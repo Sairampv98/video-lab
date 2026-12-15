@@ -1,0 +1,90 @@
+{
+ "duration": 438.251,
+ "visuals": [
+  {
+   "t": 0.6,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_calcs.png"
+  },
+  {
+   "t": 30.438,
+   "kind": "clip",
+   "shot": "tiles_in"
+  },
+  {
+   "t": 59.622,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_naive.png"
+  },
+  {
+   "t": 71.245,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_circle.png"
+  },
+  {
+   "t": 93.678,
+   "kind": "clip",
+   "shot": "brackets"
+  },
+  {
+   "t": 125.957,
+   "kind": "clip",
+   "shot": "plates_drop"
+  },
+  {
+   "t": 152.741,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_wait.png"
+  },
+  {
+   "t": 172.529,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_title.png"
+  },
+  {
+   "t": 182.593,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_timeline.png"
+  },
+  {
+   "t": 217.386,
+   "kind": "clip",
+   "shot": "cellar"
+  },
+  {
+   "t": 273.814,
+   "kind": "clip",
+   "shot": "trays"
+  },
+  {
+   "t": 354.84,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_code.png"
+  },
+  {
+   "t": 354.84999999999997,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_code.png"
+  },
+  {
+   "t": 367.459,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_builtin.png"
+  },
+  {
+   "t": 379.093,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_cost.png"
+  },
+  {
+   "t": 401.875,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_everywhere.png"
+  },
+  {
+   "t": 425.165,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep03_end.png"
+  }
+ ]
+}

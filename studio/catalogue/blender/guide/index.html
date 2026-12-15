@@ -1,0 +1,154 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Build and render a Blender scene from a script - an EEVEE hero still and a Grease Pencil sketch</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Build and render a Blender scene from a script - an EEVEE hero still and a Grease Pencil sketch</h1><p>Two headless Blender 5.3 jobs written as Python scripts. One builds a thumbnail scene around the Episode 3 plate dispenser and renders it with EEVEE (and Cycles for a CPU-only timing). The other draws a binary search with Grease Pencil strokes that grow frame by frame.</p>
+<p class="meta"><b>Tool:</b> Blender 5.3.1 (EEVEE on the Radeon iGPU; Cycles on the CPU) run with -b &nbsp; <b>Licence:</b> Blender is GPL-2.0-or-later and runs here as a tool; renders and our scripts are ours (Blender&#x27;s licence does not cover its output)<br><b>Verdict:</b> Good for a few beautiful stills (thumbnails, end cards) and for ink-style sketches; too heavy for long shots on this laptop. Weak spot: 2.1 to 2.4 GB peak RAM, so it runs alone, and EEVEE needs a GPU.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/engines.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Blender is a free 3D suite. With <code>-b</code> (background) it opens no window and runs a Python script against its full API,
+so a whole scene can be built, lit and rendered by code. Grease Pencil is Blender's 2D drawing system: strokes made of
+points that live in 3D space and render as ink lines.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li><strong>Everything is data.</strong> <code>bpy.data</code> holds meshes, materials, lights, cameras. The script starts from an empty file
+   (<code>read_factory_settings(use_empty=True)</code>), so nothing depends on the user's settings.</li>
+<li><strong>The cyclorama.</strong> The floor is one mesh whose profile curves up into the wall (a quarter circle), with smooth
+   shading, so the background has no horizon line, like a photo studio.</li>
+<li><strong>Three-point light.</strong> A big warm key light at the front left, a weak cool fill on the right and a rim light behind
+   the prop that outlines its edges. Each area light is aimed with <code>to_track_quat</code>.</li>
+<li><strong>EEVEE</strong> rasterises on the GPU and averages 32 jittered samples for soft edges and shadows. <strong>Cycles</strong> traces
+   light paths on the CPU: more physically exact glass, much slower.</li>
+<li><strong>AgX</strong> tone mapping turns scene light into screen colour without harsh clipping of the bright plates.</li>
+<li><strong>Grease Pencil strokes as data.</strong> Each stroke is a list of points with a position and a radius. Frame k stores a
+   copy of every stroke cut to the fraction drawn by time k, so lines grow. The wobble is two slow sine waves along the
+   line with seeded phases, so it wavers like a hand and is identical on every render.</li>
+<li><strong>Flat ink needs no lights.</strong> Grease Pencil layers react to scene lights by default; with no lights the colours
+   came out almost black. <code>layer.use_lights = False</code> keeps the ink colours exact.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code># Blender 5.3.1 was already installed: BLENDER in studio.env points to blender.exe. No add-ons, no MCP server.
+</code></pre></div>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Hero still (EEVEE)</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>bash catalogue/blender/make.sh still
+</code></pre></div>
+<p>It imports <code>catalogue/sculta/plate_dispenser.glb</code>, scales it to 2.4 m, adds the cyclorama, lights, an OFL 3D title
+(Inter Bold), and renders <code>$STUDIO_OUT/blender/hero_ep03.png</code>.</p>
+<h3><span class="n">2</span>Grease Pencil clip, in two resumable pieces</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>bash catalogue/blender/make.sh gp
+</code></pre></div>
+<p>Frames 1 to 48, then 49 to 96, each in its own Blender process (an earlier round saw Blender crash after about 139
+frames, so long renders are split). Existing PNGs are skipped, so a killed run resumes. ffmpeg holds the last frame
+for 2 s, encodes, and the frame folder is deleted.</p>
+<figure><img src="img/term_blender.png" alt=""><figcaption>The real transcript, shortened where 45 identical &quot;Saved&quot; lines were</figcaption></figure>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/engines.png" alt=""><figcaption>EEVEE and Cycles renders of the same scene</figcaption></figure>
+<figure><img src="img/gp_frames.png" alt=""><figcaption>Grease Pencil frames: drawing and finished</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: blender-eevee-still, blender-cycles-cpu-still, blender-gp-1-48, blender-gp-49-96 -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blender-eevee-still</td>
+<td>1</td>
+<td>23.9 s</td>
+<td>23.912</td>
+<td>2427 MB</td>
+<td>1.24 GB</td>
+</tr>
+<tr>
+<td>blender-cycles-cpu-still</td>
+<td>1</td>
+<td>79.8 s</td>
+<td>79.847</td>
+<td>1875 MB</td>
+<td>2.04 GB</td>
+</tr>
+<tr>
+<td>blender-gp-1-48</td>
+<td>48</td>
+<td>28.4 s</td>
+<td>0.591</td>
+<td>2129 MB</td>
+<td>1.67 GB</td>
+</tr>
+<tr>
+<td>blender-gp-49-96</td>
+<td>48</td>
+<td>29.5 s</td>
+<td>0.614</td>
+<td>2101 MB</td>
+<td>1.69 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>blender-eevee-still</span><span><span class="b" style="width:29.9%"></span></span><span class="v">23.912 s/frame</span></div>
+<div class="bar"><span>blender-cycles-cpu-still</span><span><span class="b" style="width:100.0%"></span></span><span class="v">79.847 s/frame</span></div>
+<div class="bar"><span>blender-gp-1-48</span><span><span class="b" style="width:2.0%"></span></span><span class="v">0.591 s/frame</span></div>
+<div class="bar"><span>blender-gp-49-96</span><span><span class="b" style="width:2.0%"></span></span><span class="v">0.614 s/frame</span></div></div>
+
+<p>EEVEE: 21 s render for one 1080p still with 32 samples (24 s with start-up), 2.4 GB peak, and free RAM fell to 1.2 GB.
+Cycles on 4 CPU threads: 77 s for the same still, 1.9 GB peak. Grease Pencil: 0.53 to 0.61 s a frame on EEVEE,
+2.1 GB peak per piece. Most of each Grease Pencil frame is EEVEE's per-render overhead, not the strokes.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li><code>bpy.path.abspath()</code> resolves paths against the .blend file, which does not exist in a scripted scene; the font failed
+  to load. <code>os.path.abspath()</code> fixed it.</li>
+<li>Blender exited with code 0 even though the script had raised an error. <code>--python-exit-code 1</code> makes a script error fail
+  the run, so the measure records it.</li>
+<li>Grease Pencil colours came out nearly black until the layer's lighting was turned off.</li>
+<li>The first wobble (random per point) looked jagged; two slow sine waves look hand-drawn.</li>
+<li>Free RAM fell to 1.2 GB during the EEVEE still: run Blender alone.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Blender is GPL-2.0-or-later, used as a tool. Its output and our scripts are ours. Fonts are OFL. The model is our
+sculta model.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: photographic stills with little code; Cycles for the best glass; Grease Pencil ink with exact control.</li>
+<li>Weaknesses: heavy RAM; EEVEE needs a GPU (Cycles CPU is 3.7 times slower here); per-frame overhead.</li>
+<li>Scene types: thumbnails, end cards, a few hero frames, ink sketches over 3D.</li>
+<li>Stage inputs and outputs: in a GLB and an OFL font; out PNG stills and an MP4, timings in <code>catalogue/timings.jsonl</code>.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/blender/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

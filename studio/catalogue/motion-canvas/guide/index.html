@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Write the find-63 walk as a Motion Canvas scene and render it headless</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Write the find-63 walk as a Motion Canvas scene and render it headless</h1><p>Motion Canvas scenes are TypeScript generators; we drive its player headless so every frame is seeked and grabbed.</p>
+<p class="meta"><b>Tool:</b> Motion Canvas 3.17.2 &nbsp; <b>Licence:</b> MIT<br><b>Verdict:</b> Scene code reads like the algorithm; signals; fast canvas. Weak spot: headless rendering is not an official path.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/still_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Motion Canvas is a library for programmatic animation: a scene is a generator function that yields animations in order.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li><strong>Frame clock.</strong> The page exposes <code>window.studio = {duration, fps, seek(t)}</code>. <code>tools/capture.mjs</code> calls <code>seek(n / fps)</code> for every frame <code>n</code>, grabs the pixels and pipes them to ffmpeg, so the clip never depends on how fast the browser is.</li>
+<li>A generator pauses at each <code>yield</code>; the player advances it frame by frame, so time is always counted in frames.</li>
+<li>We bundle the scene with esbuild and drive <code>PlaybackManager</code> and <code>Stage</code> ourselves instead of the editor, then read the stage canvas.</li>
+<li>Signals tie values together (a pointer's x follows an index), so the scene code reads like the algorithm.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>git clone --depth 1 https://github.com/motion-canvas/motion-canvas vendor/motion-canvas   # read the source before running anything
+npm install --ignore-scripts @motion-canvas/core @motion-canvas/2d
+</code></pre></div>
+<p>Installs never run package scripts (<code>--ignore-scripts</code>). Chrome is the installed one, driven by puppeteer-core.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Read the code</h3>
+<p>The parts used were read first: the animation core and anything that touches the clock or the network.</p>
+<h3><span class="n">2</span>Write the scene</h3>
+<p><code>catalogue/motion-canvas/scene.src.tsx</code> builds the scene and exposes <code>window.studio.seek(t)</code>: 16 cells, low, mid and high pointers, find 63 in four checks.</p>
+<h3><span class="n">3</span>Render</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/make_browser_asset.py motion-canvas --grab canvas --stills 2.5,9.0
+</code></pre></div>
+<p>It bundles the page with esbuild if needed, renders the clip, records time and peak RAM, renders again with the
+GPU fully off (SwiftShader) when that comparison is useful, and saves stills.</p>
+<figure><img src="img/term_render.png" alt=""><figcaption>The real render transcript</figcaption></figure>
+<h2 id="result" data-k="Result">Result</h2>
+<p>A 8 s clip of the find-63 walk.</p>
+<figure><img src="img/still_annotated.png" alt=""><figcaption>The algorithm written as a generator, one yield per step</figcaption></figure>
+<figure><img src="img/sheet.jpg" alt=""><figcaption>Nine frames across the clip</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: motion-canvas-gpu, motion-canvas-swiftshader -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>motion-canvas-gpu</td>
+<td>243</td>
+<td>8.4 s</td>
+<td>0.035</td>
+<td>1325 MB</td>
+<td>4.11 GB</td>
+</tr>
+<tr>
+<td>motion-canvas-swiftshader</td>
+<td>243</td>
+<td>29.9 s</td>
+<td>0.123</td>
+<td>1291 MB</td>
+<td>4.19 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>motion-canvas-gpu</span><span><span class="b" style="width:28.3%"></span></span><span class="v">0.035 s/frame</span></div>
+<div class="bar"><span>motion-canvas-swiftshader</span><span><span class="b" style="width:100.0%"></span></span><span class="v">0.123 s/frame</span></div></div>
+
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The editor is the normal way to render; the headless driver needed <code>ReadOnlyTimeEvents</code> from <code>@motion-canvas/core/lib/scenes/timeEvents</code>.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>MIT. Our scene files are ours; fonts are OFL.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: scene code reads like the algorithm; signals; fast canvas.</li>
+<li>Weaknesses: headless rendering is not an official path.</li>
+<li>Scene types: algorithm walks, tables, overlays with alpha.</li>
+<li>Stage inputs and outputs: in <code>catalogue/motion-canvas/scene.src.tsx</code> (+ <code>scene.html</code>); out the MP4 in <code>$STUDIO_OUT/motion-canvas/</code> and
+  <code>catalogue/motion-canvas/find63_mc.mp4</code>, stills in <code>guide/raw/</code>, timings in <code>catalogue/timings.jsonl</code>.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/motion-canvas/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

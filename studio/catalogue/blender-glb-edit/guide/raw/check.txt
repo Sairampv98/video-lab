@@ -1,0 +1,14 @@
+$ godot --headless --path round3/pilot-gator --script res://check_glb.gd -- res://models/dictionary.glb res://models/dictionary_blender.glb
+CHECK dictionary.glb meshes 12
+  Book_Cover_Back   parent=root              tris=44   origin=(0.0, 0.0, 0.0)
+  Book_Cover_Front  parent=root              tris=20   origin=(0.0, 0.036, 0.0)
+  Book_Page_01      parent=root              tris=12   origin=(0.0, 0.035, 0.0)
+  Book_Page_06      parent=root              tris=12   origin=(0.0, 0.035, 0.0)
+  Book_Spine        parent=root              tris=48   origin=(0.0, 0.0, 0.0)
+CHECK dictionary_blender.glb meshes 13
+  Book_Cover_Back   parent=root              tris=428  origin=(0.0, 0.0, 0.0)
+  Book_Cover_Front  parent=root              tris=116  origin=(0.0, 0.036, 0.0)
+  Book_Title_Plate  parent=Book_Cover_Front  tris=12   origin=(0.112, 0.073, 0.0)
+  Book_Page_01      parent=root              tris=12   origin=(0.0, 0.035, 0.0)
+  Book_Page_06      parent=root              tris=12   origin=(0.0, 0.035, 0.0)
+  Book_Spine        parent=root              tris=48   origin=(0.0, 0.0, 0.0)

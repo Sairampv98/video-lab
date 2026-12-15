@@ -1,0 +1,2093 @@
+{
+ "about": "Phase-2 samples: one finished Episode 1 sample per method. samples/run.py reads this file. Anchors: see run.py.",
+ "voice": "am_michael",
+ "fps": 30,
+ "res": "1920x1080",
+ "samples": [
+  {
+   "id": "s01",
+   "slug": "s01_m02_flagship",
+   "method": "M02",
+   "name": "Flagship: Godot plates + overlay layer + Natron comp",
+   "scenes": [
+    {
+     "id": "e01-01",
+     "hold": 0.5
+    },
+    {
+     "id": "e01-02"
+    }
+   ],
+   "lead": 1.0,
+   "tail": 2.2,
+   "music": [
+    {
+     "cue": "C1"
+    }
+   ],
+   "music_fade_in": 1.2,
+   "events": {
+    "quokka": "w:quokka",
+    "page1": "w:page",
+    "opened": "w:opened",
+    "glanced": "w:glanced",
+    "jumped": "w:jumped",
+    "today": "w:today",
+    "algorithm": "w:algorithm",
+    "nine": "w:nine",
+    "correctly": "w:correctly",
+    "episode": "w:episode",
+    "title": "w:dictionary@e01-02"
+   },
+   "sfx": [
+    {
+     "name": "book_thud",
+     "at": 0.35
+    },
+    {
+     "name": "page_riffle",
+     "at": "ev:opened-0.15"
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:glanced"
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jumped-0.1"
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:nine+0.2"
+    },
+    {
+     "name": "riser_short",
+     "at": "ev:episode-1.9"
+    },
+    {
+     "name": "hit_soft",
+     "at": "ev:episode"
+    }
+   ],
+   "tools": "Godot 4.8 Forward+ (stage look: fog shafts, glossy grid floor, dust), seek page captured as RGBA PNG, Natron RB-2.6 (grade, glow, light leak, vignette, lens, grain), ffmpeg",
+   "best_for": "Hero beats: cold opens, title reveals, the 'aha' shot of each episode",
+   "render": [
+    {
+     "name": "shot",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "{HOME}/shot.py"
+     ],
+     "frames": false
+    },
+    {
+     "name": "godot",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/godot/render_shot.py",
+      "--shot",
+      "s01",
+      "--look",
+      "stage",
+      "--format",
+      "png",
+      "--fps",
+      "30",
+      "--out",
+      "{WORK}",
+      "--shots",
+      "{HOME}/shots.json",
+      "--extra=--no-post",
+      "--label",
+      "s01-godot"
+     ],
+     "note": "Godot beauty PNG, stage look"
+    },
+    {
+     "name": "overlay",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s01_m02_flagship/overlay.html",
+      "--png-dir",
+      "{WORK}/overlay"
+     ],
+     "note": "overlay RGBA PNG"
+    },
+    {
+     "name": "natron-graph",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/flagship/comp.py",
+      "--plate",
+      "{WORK}/s01_stage_forward_plus_beauty/frame########.png",
+      "--overlay",
+      "{WORK}/overlay/frame#####.png",
+      "--out",
+      "{WORK}/comp",
+      "--look",
+      "catalogue/flagship/looks/stage_night.json",
+      "--fps",
+      "30",
+      "--extra",
+      "{HOME}/comp_extra.json",
+      "--label",
+      "s01-natron",
+      "--first",
+      "0",
+      "--last",
+      "960",
+      "--build-only"
+     ],
+     "frames": false
+    },
+    {
+     "name": "natron-0",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/flagship/comp.py",
+      "--plate",
+      "{WORK}/s01_stage_forward_plus_beauty/frame########.png",
+      "--overlay",
+      "{WORK}/overlay/frame#####.png",
+      "--out",
+      "{WORK}/comp",
+      "--look",
+      "catalogue/flagship/looks/stage_night.json",
+      "--fps",
+      "30",
+      "--extra",
+      "{HOME}/comp_extra.json",
+      "--label",
+      "s01-natron",
+      "--first",
+      "0",
+      "--last",
+      "199",
+      "--render-only"
+     ],
+     "note": "Natron low-RAM chunk"
+    },
+    {
+     "name": "natron-200",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/flagship/comp.py",
+      "--plate",
+      "{WORK}/s01_stage_forward_plus_beauty/frame########.png",
+      "--overlay",
+      "{WORK}/overlay/frame#####.png",
+      "--out",
+      "{WORK}/comp",
+      "--look",
+      "catalogue/flagship/looks/stage_night.json",
+      "--fps",
+      "30",
+      "--extra",
+      "{HOME}/comp_extra.json",
+      "--label",
+      "s01-natron",
+      "--first",
+      "200",
+      "--last",
+      "399",
+      "--render-only"
+     ],
+     "note": "Natron low-RAM chunk"
+    },
+    {
+     "name": "natron-400",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/flagship/comp.py",
+      "--plate",
+      "{WORK}/s01_stage_forward_plus_beauty/frame########.png",
+      "--overlay",
+      "{WORK}/overlay/frame#####.png",
+      "--out",
+      "{WORK}/comp",
+      "--look",
+      "catalogue/flagship/looks/stage_night.json",
+      "--fps",
+      "30",
+      "--extra",
+      "{HOME}/comp_extra.json",
+      "--label",
+      "s01-natron",
+      "--first",
+      "400",
+      "--last",
+      "599",
+      "--render-only"
+     ],
+     "note": "Natron low-RAM chunk"
+    },
+    {
+     "name": "natron-600",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/flagship/comp.py",
+      "--plate",
+      "{WORK}/s01_stage_forward_plus_beauty/frame########.png",
+      "--overlay",
+      "{WORK}/overlay/frame#####.png",
+      "--out",
+      "{WORK}/comp",
+      "--look",
+      "catalogue/flagship/looks/stage_night.json",
+      "--fps",
+      "30",
+      "--extra",
+      "{HOME}/comp_extra.json",
+      "--label",
+      "s01-natron",
+      "--first",
+      "600",
+      "--last",
+      "799",
+      "--render-only"
+     ],
+     "note": "Natron low-RAM chunk"
+    },
+    {
+     "name": "natron-800",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/flagship/comp.py",
+      "--plate",
+      "{WORK}/s01_stage_forward_plus_beauty/frame########.png",
+      "--overlay",
+      "{WORK}/overlay/frame#####.png",
+      "--out",
+      "{WORK}/comp",
+      "--look",
+      "catalogue/flagship/looks/stage_night.json",
+      "--fps",
+      "30",
+      "--extra",
+      "{HOME}/comp_extra.json",
+      "--label",
+      "s01-natron",
+      "--first",
+      "800",
+      "--last",
+      "960",
+      "--render-only"
+     ],
+     "note": "Natron low-RAM chunk"
+    }
+   ],
+   "video": "{WORK}/comp/comp%04d.png"
+  },
+  {
+   "id": "s02",
+   "slug": "s02_m01_godot",
+   "method": "M01",
+   "name": "Godot 4.8 3D plate (stage look, HUD drawn by Godot)",
+   "scenes": [
+    {
+     "id": "e01-13"
+    }
+   ],
+   "lead": 0.8,
+   "tail": 1.6,
+   "music": [
+    {
+     "cue": "C5"
+    }
+   ],
+   "events": {
+    "run": "s:0",
+    "sixteen": "w:sixteen",
+    "looking": "w:looking",
+    "lowstarts": "w:starts",
+    "m7": "w:middle",
+    "low8": "w:moves",
+    "m11": "w:middle#2",
+    "low12": "w:moves#2",
+    "m13": "w:middle#3",
+    "high12": "w:moves#3",
+    "both": "w:both",
+    "found63": "w:63#4",
+    "found": "w:found"
+   },
+   "sfx": [
+    {
+     "name": "whoosh_soft",
+     "at": "ev:sixteen-0.3",
+     "db": -6
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:lowstarts",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:m7+0.2",
+     "db": -3
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:low8",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:m11+0.2",
+     "db": -3
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:low12",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:m13+0.2",
+     "db": -3
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:high12",
+     "db": -5
+    },
+    {
+     "name": "chime_found",
+     "at": "ev:found63"
+    },
+    {
+     "name": "hit_soft",
+     "at": "ev:found",
+     "db": -4
+    }
+   ],
+   "tools": "Godot 4.8 Forward+ Movie Maker, stage look, Godot CanvasLayer HUD, ffmpeg",
+   "best_for": "Every 3D teaching beat: arrays, pointers, objects that move in space",
+   "render": [
+    {
+     "name": "shot",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "{HOME}/shot.py"
+     ],
+     "frames": false
+    },
+    {
+     "name": "godot",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/godot/render_shot.py",
+      "--shot",
+      "s02",
+      "--look",
+      "stage",
+      "--format",
+      "png",
+      "--fps",
+      "30",
+      "--out",
+      "{WORK}",
+      "--shots",
+      "{HOME}/shots.json",
+      "--extra=--hud {HOME}/hud.json",
+      "--label",
+      "s02-godot"
+     ],
+     "note": "Godot 4.8 Forward+, Movie Maker PNG"
+    }
+   ],
+   "video": "{WORK}/s02_stage_forward_plus_beauty/frame%08d.png"
+  },
+  {
+   "id": "s03",
+   "slug": "s03_m03_cppguide",
+   "method": "M03",
+   "name": "cpp-motion-guide previz + CPU style pass",
+   "scenes": [
+    {
+     "id": "e01-06"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.4,
+   "music": [
+    {
+     "cue": "C2"
+    }
+   ],
+   "events": {
+    "number": "w:thinking",
+    "higher": "w:higher",
+    "lower": "w:lower",
+    "guess": "s:3",
+    "fifty": "w:50",
+    "half": "w:half",
+    "dead": "w:higher#2+0.4",
+    "other": "s:8",
+    "risk": "w:risks",
+    "bigger": "w:bigger"
+   },
+   "sfx": [
+    {
+     "name": "riser_short",
+     "at": "ev:number-1.0",
+     "db": -9
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:higher",
+     "db": -4
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:lower",
+     "db": -4
+    },
+    {
+     "name": "hit_soft",
+     "at": "ev:fifty",
+     "db": -3
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:half",
+     "db": -5
+    },
+    {
+     "name": "clay_scrape",
+     "at": "ev:dead",
+     "db": -6
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:other-0.3",
+     "db": -4
+    },
+    {
+     "name": "buzz_wrong",
+     "at": "ev:bigger",
+     "db": -4
+    }
+   ],
+   "tools": "cpp-motion-guide (C++, MinGW), style_pass.py (NumPy), ffmpeg",
+   "best_for": "Previz and animatics of 3D scenes on any CPU; a paper-cut look",
+   "render": [
+    {
+     "name": "events",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "{HOME}/make_events.py"
+     ],
+     "frames": false
+    },
+    {
+     "name": "style",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "catalogue/cpp-motion-guide/style_pass.py",
+      "{HOME}/film",
+      "{WORK}/style.mp4"
+     ],
+     "note": "C++ grey box (MinGW g++, CPU rasteriser) + numpy style pass"
+    },
+    {
+     "name": "labels",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "{HOME}/labels.py",
+      "{WORK}/style.mp4",
+      "{WORK}/video.mp4"
+     ],
+     "note": "ffmpeg drawtext, Inter"
+    }
+   ]
+  },
+  {
+   "id": "s04",
+   "slug": "s04_m04_threejs",
+   "method": "M04",
+   "name": "three.js toon (headless Chrome)",
+   "scenes": [
+    {
+     "id": "e01-03"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.4,
+   "music": [
+    {
+     "cue": "C1"
+    }
+   ],
+   "events": {
+    "problem": "w:problem",
+    "long": "w:long",
+    "dictionary": "w:dictionary",
+    "contacts": "w:contacts",
+    "account": "w:account",
+    "high": "w:highscore",
+    "question": "w:question",
+    "thing": "w:thing",
+    "where": "w:where",
+    "person": "w:persons",
+    "billion": "w:billion",
+    "thousands": "w:thousands",
+    "fast": "w:fast#2"
+   },
+   "sfx": [
+    {
+     "name": "whoosh_soft",
+     "at": "ev:long-0.3",
+     "db": -6
+    },
+    {
+     "name": "page_riffle",
+     "at": "ev:dictionary",
+     "db": -5
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:contacts",
+     "db": -4
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:account",
+     "db": -4
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:high",
+     "db": -4
+    },
+    {
+     "name": "hit_soft",
+     "at": "ev:thing",
+     "db": -3
+    },
+    {
+     "name": "riser_short",
+     "at": "ev:billion-1.4",
+     "db": -6
+    },
+    {
+     "name": "crowd_murmur",
+     "at": "ev:thousands-0.3",
+     "db": -10
+    },
+    {
+     "name": "stamp",
+     "at": "ev:fast",
+     "db": -3
+    }
+   ],
+   "tools": "three.js 0.187 in headless Chrome (GPU), 2D canvas labels, capture.mjs",
+   "best_for": "Quick 3D diagrams beside 2D labels in the browser pipeline",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s04_m04_threejs/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s04_m04_threejs/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s04_m04_threejs/page.html",
+      "--grab",
+      "canvas",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "three.js WebGL on the GPU (ANGLE), 2D text canvas"
+    }
+   ]
+  },
+  {
+   "id": "s05",
+   "slug": "s05_m05_motioncanvas",
+   "method": "M05",
+   "name": "Motion Canvas (headless driver)",
+   "scenes": [
+    {
+     "id": "e01-14"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.6,
+   "music": [
+    {
+     "cue": "C5"
+    }
+   ],
+   "events": {
+    "find": "s:0",
+    "s1": "s:1",
+    "b1": "w:becomes",
+    "s2": "s:2",
+    "b2": "w:becomes#2",
+    "s3": "s:3",
+    "b3": "w:becomes#3",
+    "s4": "s:4",
+    "b4": "w:becomes#4",
+    "passed": "w:passed",
+    "empty": "w:empty",
+    "bonus": "w:bonus",
+    "insert": "w:insert"
+   },
+   "sfx": [
+    {
+     "name": "tick_soft",
+     "at": "ev:s1",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:s2",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:s3",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:s4",
+     "db": -4
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:b1",
+     "db": -6
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:b2",
+     "db": -6
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:b3",
+     "db": -6
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:b4",
+     "db": -6
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:passed",
+     "db": -3
+    },
+    {
+     "name": "buzz_wrong",
+     "at": "ev:empty"
+    },
+    {
+     "name": "chime_found",
+     "at": "ev:insert",
+     "db": -3
+    }
+   ],
+   "tools": "Motion Canvas 3.17 (PlaybackManager + Stage driven per frame), capture.mjs",
+   "best_for": "Step-by-step algorithm walks with state tables",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s05_m05_motioncanvas/page.src.tsx",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--jsx=automatic",
+      "--define:process.env.NODE_ENV=\"production\"",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s05_m05_motioncanvas/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s05_m05_motioncanvas/page.html",
+      "--grab",
+      "canvas",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "Motion Canvas canvas, headless driver"
+    }
+   ]
+  },
+  {
+   "id": "s06",
+   "slug": "s06_m06_manim",
+   "method": "M06",
+   "name": "Manim Community (Cairo, CPU)",
+   "scenes": [
+    {
+     "id": "e01-08"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 2.2,
+   "music": [
+    {
+     "cue": "C2"
+    }
+   ],
+   "events": {
+    "why": "s:0",
+    "answer": "w:answer",
+    "yes": "w:yes",
+    "no": "w:no",
+    "picture": "w:picture",
+    "leaf": "w:leaf",
+    "splits": "w:splits",
+    "half": "w:half",
+    "after": "w:after#2",
+    "over": "w:over",
+    "reach": "w:reach",
+    "million": "w:million",
+    "twenty": "w:twenty",
+    "trick": "w:trick",
+    "limit": "w:limit"
+   },
+   "sfx": [
+    {
+     "name": "pop_small",
+     "at": "ev:yes",
+     "db": -4
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:no",
+     "db": -4
+    },
+    {
+     "name": "riser_short",
+     "at": "ev:picture-0.6",
+     "db": -8
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:half-0.2",
+     "db": -5
+    },
+    {
+     "name": "chalk_scribble",
+     "at": "ev:over-0.3",
+     "db": -5
+    },
+    {
+     "name": "chalk_scribble",
+     "at": "ev:reach-0.5",
+     "db": -6
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:twenty",
+     "db": -3
+    },
+    {
+     "name": "stamp",
+     "at": "ev:limit-0.1",
+     "db": -3
+    }
+   ],
+   "tools": "Manim CE 0.19.2 (Cairo), timeline-driven waits",
+   "best_for": "Proofs, equations, trees and number lines",
+   "render": [
+    {
+     "name": "manim",
+     "cmd": [
+      "D:/video-studio-out/venvs/manim/Scripts/python.exe",
+      "-I",
+      "-m",
+      "manim",
+      "render",
+      "-q",
+      "h",
+      "-r",
+      "1920,1080",
+      "--fps",
+      "30",
+      "--media_dir",
+      "{WORK}/manim",
+      "samples/s06_m06_manim/scene.py",
+      "Limit"
+     ],
+     "note": "Manim CE, Cairo, CPU"
+    }
+   ],
+   "video": "{WORK}/manim/videos/scene/1080p30/Limit.mp4"
+  },
+  {
+   "id": "s07",
+   "slug": "s07_m07_animejs",
+   "method": "M07",
+   "name": "anime.js timeline on DOM/SVG",
+   "scenes": [
+    {
+     "id": "e01-04"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.6,
+   "music": [
+    {
+     "cue": "C2"
+    }
+   ],
+   "events": {
+    "title": "w:attempt",
+    "walk": "w:start+0.10",
+    "works": "w:works",
+    "unsorted": "w:sorted",
+    "thousand": "w:thousand",
+    "thousand2": "w:thousand#2",
+    "million": "w:million",
+    "million2": "w:million#2",
+    "notice": "w:notice",
+    "sorted2": "w:sorted#2",
+    "ignored": "w:ignored",
+    "order": "w:order",
+    "threw": "w:threw"
+   },
+   "sfx": [
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+0.000",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+0.360",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+0.720",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+1.080",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+1.440",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+1.800",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+2.160",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+2.520",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+2.880",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+3.240",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+3.600",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:walk+3.960",
+     "db": -5
+    },
+    {
+     "name": "chime_found",
+     "at": "ev:walk+4.320"
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:thousand-0.2",
+     "db": -4
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:million-0.1"
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:notice",
+     "db": -3
+    },
+    {
+     "name": "chalk_scribble",
+     "at": "ev:threw+0.05"
+    }
+   ],
+   "tools": "anime.js 5.0.1 (paused timeline, seek), capture.mjs (Chrome, GPU off)",
+   "best_for": "Counters, pointer walks, callouts, step tables",
+   "params": {
+    "step": 0.36
+   },
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s07_m07_animejs/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/kit.js",
+      "--outfile=samples/s07_m07_animejs/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s07_m07_animejs/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "anime.js DOM, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s08",
+   "slug": "s08_m08_konva",
+   "method": "M08",
+   "name": "Konva canvas scene graph",
+   "scenes": [
+    {
+     "id": "e01-07"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.8,
+   "music": [
+    {
+     "cue": "C2"
+    }
+   ],
+   "events": {
+    "title": "w:keep",
+    "win": "w:win",
+    "surprising": "w:surprising",
+    "double": "w:200",
+    "thousand": "w:thousand",
+    "million": "w:million",
+    "billion": "w:billion"
+   },
+   "sfx": [
+    {
+     "name": "tick_soft",
+     "at": "w:100",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "w:50",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "w:25",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "w:13",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "w:7",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "w:4",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "w:2",
+     "db": -4
+    },
+    {
+     "name": "chime_found",
+     "at": "w:1"
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:double+0.1",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:thousand+0.1",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:million+0.1",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:billion+0.1",
+     "db": -3
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:surprising-0.2",
+     "db": -5
+    }
+   ],
+   "tools": "Konva 10.14 (Canvas 2D, toDataURL grab), capture.mjs (GPU)",
+   "best_for": "Many moving objects, bars and tables that change fast",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s08_m08_konva/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/kit.js",
+      "--outfile=samples/s08_m08_konva/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s08_m08_konva/page.html",
+      "--grab",
+      "canvas",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "Konva canvas, GPU, toDataURL"
+    }
+   ]
+  },
+  {
+   "id": "s09",
+   "slug": "s09_m09_twojs",
+   "method": "M09",
+   "name": "Two.js vector scene",
+   "scenes": [
+    {
+     "id": "e01-16"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.8,
+   "music": [
+    {
+     "cue": "C5"
+    }
+   ],
+   "events": {
+    "how": "w:how",
+    "halve": "w:halve",
+    "left": "w:left",
+    "log": "w:logarithm",
+    "double": "w:double",
+    "costs": "w:costs",
+    "sorted": "w:sorted",
+    "jump": "w:jump",
+    "array": "w:array",
+    "chain": "w:chain",
+    "walk": "w:walk"
+   },
+   "sfx": [
+    {
+     "name": "tick_soft",
+     "at": "ev:halve+0.000",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:halve+0.657",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:halve+1.314",
+     "db": -4
+    },
+    {
+     "name": "chime_found",
+     "at": "ev:left+0.2",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:log",
+     "db": -2
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:costs-0.3",
+     "db": -5
+    },
+    {
+     "name": "stamp",
+     "at": "ev:sorted",
+     "db": -4
+    },
+    {
+     "name": "stamp",
+     "at": "ev:jump",
+     "db": -4
+    },
+    {
+     "name": "whoosh_fast",
+     "at": "ev:array+0.2",
+     "db": -4
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:walk-0.6",
+     "db": -4
+    }
+   ],
+   "tools": "Two.js 0.8.26 (SVG renderer), capture.mjs",
+   "best_for": "Clean geometric diagrams: charts, chains, arrays",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s09_m09_twojs/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s09_m09_twojs/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s09_m09_twojs/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "Two.js SVG, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "slug": "s10_m10_lume",
+   "method": "M10",
+   "name": "Lume CSS3D cards",
+   "scenes": [
+    {
+     "id": "e01-12",
+     "to_sentence": 6
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.6,
+   "music": [
+    {
+     "cue": "C4"
+    }
+   ],
+   "events": {
+    "c1": "s:0",
+    "strange": "s:2",
+    "c2": "s:3",
+    "n1": "w:1",
+    "n3": "w:3",
+    "n7": "w:7",
+    "n15": "w:15",
+    "n31": "w:31",
+    "c3": "s:4",
+    "c4": "s:5",
+    "c5": "s:6",
+    "moore": "w:moore",
+    "mauchly": "w:mauchly",
+    "mention": "w:mention"
+   },
+   "sfx": [
+    {
+     "name": "whoosh_soft",
+     "at": "ev:c2-0.9",
+     "db": -6
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:c3-0.9",
+     "db": -6
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:c4-0.9",
+     "db": -6
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:c5-0.9",
+     "db": -6
+    },
+    {
+     "name": "riser_short",
+     "at": "ev:strange-0.4",
+     "db": -6
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:n1",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:n3",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:n7",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:n15",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:n31",
+     "db": -5
+    },
+    {
+     "name": "stamp",
+     "at": "ev:c3+0.2",
+     "db": -5
+    },
+    {
+     "name": "keyclick",
+     "at": "ev:c4+0.2",
+     "db": -6
+    },
+    {
+     "name": "buzz_wrong",
+     "at": "ev:c5+0.3",
+     "db": -6
+    }
+   ],
+   "tools": "Lume 0.3 (CSS 3D transforms), Ola counter, capture.mjs",
+   "best_for": "Timelines and cards in depth without a 3D engine",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s10_m10_lume/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s10_m10_lume/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s10_m10_lume/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "Lume CSS3D DOM, vclock, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "slug": "s11_m11_lottie",
+   "method": "M11",
+   "name": "Lottie JSON generated in Python, played by lottie-web",
+   "scenes": [
+    {
+     "id": "e01-09",
+     "hold": 0.5
+    },
+    {
+     "id": "e01-10"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 2.0,
+   "music": [
+    {
+     "cue": "C2",
+     "to": "s:3-0.2"
+    },
+    {
+     "cue": "C3",
+     "from": "s:3-0.2"
+    }
+   ],
+   "events": {
+    "hands": "w:hands",
+    "opened": "w:opened",
+    "middle": "w:middle",
+    "quokka": "w:quokka",
+    "before": "w:before",
+    "after": "w:after",
+    "threw": "w:threw",
+    "again": "w:again",
+    "name": "w:name",
+    "binary": "w:binary",
+    "binary2": "w:binary#2",
+    "splits": "w:splits",
+    "two": "w:two"
+   },
+   "sfx": [
+    {
+     "name": "page_riffle",
+     "at": "ev:opened-0.1",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:middle",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:quokka",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:after",
+     "db": -3
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:threw",
+     "db": -2
+    },
+    {
+     "name": "whoosh_fast",
+     "at": "ev:again",
+     "db": -4
+    },
+    {
+     "name": "riser_short",
+     "at": "ev:binary-1.9",
+     "db": -4
+    },
+    {
+     "name": "hit_soft",
+     "at": "ev:binary"
+    },
+    {
+     "name": "slide_wood",
+     "at": "ev:splits",
+     "db": -5
+    },
+    {
+     "name": "chalk_scribble",
+     "at": "ev:two",
+     "db": -5
+    }
+   ],
+   "tools": "make_lottie.py (our generator), lottie-web 5.13 (SVG renderer, goToAndStop per frame), capture.mjs",
+   "best_for": "Reusable vector assets (icons, lower thirds, reveals) that also play on the web",
+   "render": [
+    {
+     "name": "lottie",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "samples/s11_m11_lottie/make_anim.py",
+      "{HOME}/timeline.json",
+      "samples/s11_m11_lottie/anim.json"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s11_m11_lottie/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "lottie-web SVG, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "slug": "s12_m12_kinetic",
+   "method": "M12",
+   "name": "Kinetic type (cinetic patterns on seek(t))",
+   "scenes": [
+    {
+     "id": "e01-17"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 2.2,
+   "music": [
+    {
+     "cue": "C6"
+    }
+   ],
+   "events": {
+    "far": "w:far",
+    "program": "w:program",
+    "worked": "w:worked",
+    "broken": "w:broken",
+    "thousand": "w:thousand",
+    "middle": "w:middle",
+    "half": "w:half",
+    "about": "w:about",
+    "ten": "w:ten",
+    "git": "w:git",
+    "bisect": "w:bisect",
+    "remember": "w:remember",
+    "sorted": "w:sorted",
+    "what": "w:what",
+    "instantly": "w:instantly",
+    "next": "w:next",
+    "wedding": "w:wedding",
+    "you": "s:0"
+   },
+   "sfx": [
+    {
+     "name": "whoosh_soft",
+     "at": "ev:far-0.2",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:middle",
+     "db": -4
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:half",
+     "db": -4
+    },
+    {
+     "name": "keyclick",
+     "at": "ev:git-0.1"
+    },
+    {
+     "name": "stamp",
+     "at": "ev:git+1.0"
+    },
+    {
+     "name": "stamp",
+     "at": "ev:git+1.45",
+     "db": -2
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:sorted",
+     "db": -3
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:what",
+     "db": -5
+    },
+    {
+     "name": "crowd_murmur",
+     "at": "ev:wedding-1.5",
+     "db": -6
+    }
+   ],
+   "tools": "our cinetic port (RiseLine, MarkPhrase, RollType), term-style card, capture.mjs",
+   "best_for": "Titles, quotes, chapter cards, closings and end cards",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s12_m12_kinetic/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s12_m12_kinetic/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s12_m12_kinetic/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "DOM type, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "slug": "s13_m13_codetrace",
+   "method": "M13",
+   "name": "Code trace (Shiki colours, line highlight, live variables)",
+   "scenes": [
+    {
+     "id": "e01-15"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.6,
+   "music": [
+    {
+     "cue": "C5"
+    }
+   ],
+   "events": {
+    "here": "w:here",
+    "same": "w:same",
+    "java": "w:java",
+    "c": "w:c",
+    "rust": "w:rust",
+    "typescript": "w:typescript",
+    "three": "w:three",
+    "first": "w:first",
+    "alone": "w:alone",
+    "second": "w:second",
+    "write": "w:write",
+    "shrinking": "w:shrinking",
+    "ends": "w:ends",
+    "third": "w:third",
+    "over": "w:over",
+    "both": "w:both",
+    "java2": "w:java#2",
+    "overflow": "w:overflow",
+    "negative": "w:negative",
+    "bug": "w:bug"
+   },
+   "sfx": [
+    {
+     "name": "keyclick",
+     "at": "ev:here-0.1"
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:first",
+     "db": -2
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:second",
+     "db": -2
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:third",
+     "db": -2
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:shrinking",
+     "db": -4
+    },
+    {
+     "name": "buzz_wrong",
+     "at": "ev:negative"
+    }
+   ],
+   "tools": "Shiki 4.6 (editor-exact tokens), our trace page, capture.mjs",
+   "best_for": "Code beats: the line the voice names is the line that lights",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s13_m13_codetrace/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s13_m13_codetrace/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s13_m13_codetrace/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "Shiki DOM, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s14",
+   "slug": "s14_m15_roughjs",
+   "method": "M15",
+   "name": "Rough.js whiteboard",
+   "scenes": [
+    {
+     "id": "e01-05"
+    }
+   ],
+   "lead": 0.6,
+   "tail": 1.6,
+   "music": [
+    {
+     "cue": "C2"
+    }
+   ],
+   "events": {
+    "title": "w:attempt",
+    "jump": "w:jump",
+    "overshoot": "w:overshoot",
+    "stepback": "w:step+0.10",
+    "found": "w:step+1.35",
+    "thousand": "w:thousand",
+    "hundred": "w:hundred",
+    "nine": "w:nine",
+    "better": "w:better",
+    "look": "w:look",
+    "piece": "w:jumped",
+    "smaller": "w:smaller",
+    "why": "w:why",
+    "again": "w:again",
+    "again2": "w:again#2"
+   },
+   "sfx": [
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jump+0.000",
+     "db": -7
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jump+0.420",
+     "db": -7
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jump+0.840",
+     "db": -7
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jump+1.260",
+     "db": -7
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jump+1.680",
+     "db": -7
+    },
+    {
+     "name": "buzz_wrong",
+     "at": "ev:overshoot"
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:stepback+0.000",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:stepback+0.300",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:stepback+0.600",
+     "db": -5
+    },
+    {
+     "name": "tick_soft",
+     "at": "ev:stepback+0.900",
+     "db": -5
+    },
+    {
+     "name": "chime_found",
+     "at": "ev:found",
+     "db": -3
+    },
+    {
+     "name": "pop_small",
+     "at": "ev:better",
+     "db": -3
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:piece-0.2",
+     "db": -4
+    },
+    {
+     "name": "chalk_scribble",
+     "at": "ev:why"
+    }
+   ],
+   "tools": "Rough.js 4.6.6 on SVG (seeded wobble, stroke draw-on), Caveat font, capture.mjs",
+   "best_for": "Naive attempts and sketches, crossings-out",
+   "params": {
+    "jump": 0.42,
+    "step": 0.3
+   },
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s14_m15_roughjs/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/kit.js",
+      "--outfile=samples/s14_m15_roughjs/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s14_m15_roughjs/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "Rough.js SVG, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s15",
+   "slug": "s15_m17_map",
+   "method": "M17",
+   "name": "Paper atlas map (Natural Earth + d3-geo)",
+   "scenes": [
+    {
+     "id": "e01-12",
+     "to_sentence": 1
+    }
+   ],
+   "lead": 1.6,
+   "tail": 2.0,
+   "music": [
+    {
+     "cue": "C4"
+    }
+   ],
+   "events": {
+    "jump": "w:jump",
+    "y1946": "w:1946",
+    "moore": "w:moore",
+    "philadelphia": "w:philadelphia",
+    "lecture": "w:lecture",
+    "mauchly": "w:mauchly",
+    "designers": "w:designers",
+    "eniac": "w:eniac",
+    "mention": "w:mention"
+   },
+   "sfx": [
+    {
+     "name": "whoosh_soft",
+     "at": "ev:jump-0.3"
+    },
+    {
+     "name": "stamp",
+     "at": "ev:y1946",
+     "db": -3
+    },
+    {
+     "name": "hit_soft",
+     "at": "ev:philadelphia+0.3",
+     "db": -2
+    },
+    {
+     "name": "page_riffle",
+     "at": "ev:moore-0.4",
+     "db": -6
+    },
+    {
+     "name": "keyclick",
+     "at": "ev:eniac-0.2",
+     "db": -6
+    },
+    {
+     "name": "chalk_scribble",
+     "at": "ev:mention",
+     "db": -5
+    }
+   ],
+   "tools": "d3-geo 3 + Natural Earth 1:110m (public domain), capture.mjs",
+   "best_for": "Origin stories: places and dates",
+   "render": [
+    {
+     "name": "bundle",
+     "cmd": [
+      "npx.cmd",
+      "esbuild",
+      "samples/s15_m17_map/page.src.js",
+      "--bundle",
+      "--format=esm",
+      "--log-level=warning",
+      "--external:/tools/*",
+      "--external:../kit/*",
+      "--outfile=samples/s15_m17_map/page.js"
+     ],
+     "frames": false
+    },
+    {
+     "name": "capture",
+     "cmd": [
+      "node",
+      "tools/capture.mjs",
+      "--page",
+      "samples/s15_m17_map/page.html",
+      "--out",
+      "{WORK}/video.mp4",
+      "--crf",
+      "14"
+     ],
+     "note": "d3-geo SVG, Chrome GPU off"
+    }
+   ]
+  },
+  {
+   "id": "s16",
+   "slug": "s16_m16_blender",
+   "method": "M16",
+   "name": "Blender EEVEE stills (thumbnail, end card)",
+   "scenes": [
+    {
+     "id": "e01-17",
+     "from_sentence": 6
+    }
+   ],
+   "lead": 4.6,
+   "tail": 3.0,
+   "music": [
+    {
+     "cue": "C6"
+    }
+   ],
+   "events": {
+    "next": "s:0",
+    "wedding": "w:wedding"
+   },
+   "sfx": [
+    {
+     "name": "riser_short",
+     "at": "ev:next-2.0",
+     "db": -7
+    },
+    {
+     "name": "whoosh_soft",
+     "at": "ev:next-0.5",
+     "db": -5
+    },
+    {
+     "name": "crowd_murmur",
+     "at": "ev:wedding-1.2",
+     "db": -8
+    }
+   ],
+   "tools": "Blender 5.3 EEVEE (32 samples), ffmpeg zoompan",
+   "best_for": "Thumbnails, end cards, rare hero stills",
+   "render": [
+    {
+     "name": "thumb",
+     "cmd": [
+      "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe",
+      "-b",
+      "--factory-startup",
+      "--python-exit-code",
+      "1",
+      "-P",
+      "samples/s16_m16_blender/stills.py",
+      "--",
+      "--mode",
+      "thumb",
+      "--out",
+      "{OUT}/s16_thumbnail.png"
+     ],
+     "frames": false,
+     "note": "Blender EEVEE, 32 samples"
+    },
+    {
+     "name": "end",
+     "cmd": [
+      "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe",
+      "-b",
+      "--factory-startup",
+      "--python-exit-code",
+      "1",
+      "-P",
+      "samples/s16_m16_blender/stills.py",
+      "--",
+      "--mode",
+      "end",
+      "--out",
+      "{OUT}/s16_endcard.png"
+     ],
+     "frames": false,
+     "note": "Blender EEVEE, 32 samples"
+    },
+    {
+     "name": "video",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "{HOME}/make_video.py",
+      "{OUT}/s16_thumbnail.png",
+      "{OUT}/s16_endcard.png",
+      "{WORK}/video.mp4"
+     ],
+     "note": "ffmpeg zoompan + xfade"
+    }
+   ]
+  },
+  {
+   "id": "s17",
+   "slug": "s17_m14_gif",
+   "method": "M14",
+   "name": "GIF loop cut from sample 7 (gifenc)",
+   "scenes": [],
+   "lead": 0,
+   "tail": 0,
+   "music": [],
+   "events": {},
+   "sfx": [],
+   "tools": "gifenc 1.0.3 in Node (frame differencing)",
+   "best_for": "Community posts, README loops",
+   "render": [
+    {
+     "name": "make",
+     "cmd": [
+      "{PY}",
+      "-I",
+      "samples/s17_m14_gif/make.py"
+     ],
+     "note": "cut from s07, gifenc 640 px 12 fps; no audio stage"
+    }
+   ]
+  }
+ ]
+}

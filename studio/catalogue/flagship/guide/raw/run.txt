@@ -1,0 +1,14 @@
+PS studio> python -I catalogue/godot/render_shot.py --shot hero --look pretty --pass beauty --format png --from 130 --to 141 --label flagship-guide-plate
+Vulkan 1.3.217 - Forward+ - Using Device #0: AMD - AMD Radeon(TM) Graphics
+12 frames at 24 FPS (movie length: 00:00:00:12), recorded in 00:00:01 (100% of real-time speed).
+MEASURE {"label": "flagship-guide-plate", "exit": 0, "wall_s": 2.07, "s_per_frame": null, "peak_tree_ram_mb": 721, "min_free_sys_gb": 4.9}
+RESULT {"out": "D:\\video-studio-out\\godot\\hero_pretty_forward_plus_beauty", "frames": 12, "label": "flagship-guide-plate"}
+PS studio> node tools/capture.mjs --page catalogue/flagship/overlay_title.html --png-dir D:/video-studio-out/flagship/overlay --fps 24 --from 36 --to 48
+{"page":"catalogue/flagship/overlay_title.html","res":"1920x1080","fps":24,"frames":"36-48","mode":"nogpu","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
+RESULT {"pngDir":"D:/video-studio-out/flagship/overlay","frames":12,"seconds":0.7,"perFrame":0.055,"mode":"nogpu","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","jsErrors":0}
+PS studio> python -I catalogue/flagship/comp.py --plate 'D:/video-studio-out/godot/hero_pretty_forward_plus_beauty/frame########.png' --overlay 'D:/video-studio-out/flagship/overlay/frame#####.png' --first 0 --last 11 --out D:/video-studio-out/flagship/guide_comp --label flagship-guide-comp
+Info: init.py script not loaded (this is not an error)
+SAVED D:/video-studio-out/flagship/guide_comp/comp.ntp
+MEASURE {"label": "flagship-guide-comp-build", "exit": 0, "wall_s": 2.08, "s_per_frame": null, "peak_tree_ram_mb": 166, "min_free_sys_gb": 5.47}
+Info: init.py script not loaded (this is not an error)
+MEASURE {"label": "flagship-guide-comp", "exit": 0, "wall_s": 23.24, "s_per_frame": 1.9371, "peak_tree_ram_mb": 1433, "min_free_sys_gb": 4.23}

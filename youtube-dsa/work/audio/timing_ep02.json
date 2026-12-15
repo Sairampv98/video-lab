@@ -1,0 +1,1818 @@
+{
+ "duration": 503.204,
+ "voice": "af_heart",
+ "sentences": [
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "Last time we found anything in a sorted list in about 20 steps, even with a million items.",
+   "start": 0.6,
+   "end": 6.104
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "Today we're going to find things in one step.",
+   "start": 6.404,
+   "end": 8.708
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "Not 20.",
+   "start": 9.008,
+   "end": 9.947
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "One.",
+   "start": 10.247,
+   "end": 10.887
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "And we'll get there by standing behind the bag counter at a very busy wedding.",
+   "start": 11.187,
+   "end": 15.389
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "Five hundred guests.",
+   "start": 18.339,
+   "end": 19.641
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "Every one of them hands you a bag on the way in.",
+   "start": 19.941,
+   "end": 22.522
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "At the end of the night they come back, tired, and want their bag right now.",
+   "start": 22.822,
+   "end": 26.555
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "A normal counter cheats.",
+   "start": 27.205,
+   "end": 28.635
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "It gives you a token with a number, and the number is the hook.",
+   "start": 28.935,
+   "end": 32.049
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "Token 37 means hook 37.",
+   "start": 32.349,
+   "end": 34.888
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "You don't search at all, you walk straight to it.",
+   "start": 35.188,
+   "end": 37.449
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "Remember that, because it's the whole secret.",
+   "start": 37.749,
+   "end": 40.075
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 2,
+   "show": "But tonight the tokens ran out.",
+   "start": 40.725,
+   "end": 42.495
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 2,
+   "show": "Guests just tell you their name.",
+   "start": 42.795,
+   "end": 44.289
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 2,
+   "show": "Now what?",
+   "start": 44.589,
+   "end": 45.442
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 2,
+   "show": "The key is a name, not a hook number, and that's the real version of the problem.",
+   "start": 45.742,
+   "end": 50.137
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 2,
+   "show": "A computer constantly gets asked \"what's stored under this name, this email, this phone number, this word?\"",
+   "start": 50.437,
+   "end": 56.261
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "Attempt one: one big pile.",
+   "start": 59.211,
+   "end": 61.045
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "Someone says \"Sai\", you dig through the pile.",
+   "start": 61.345,
+   "end": 63.607
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "That's the linear search from last episode, up to 500 checks for one guest.",
+   "start": 63.907,
+   "end": 68.557
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "Attempt two: keep the bags in alphabetical order and use last episode's binary search.",
+   "start": 69.207,
+   "end": 74.626
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "Finding gets fast, about 9 checks for 500 bags.",
+   "start": 74.926,
+   "end": 78.617
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "But guests arrive in random order.",
+   "start": 78.917,
+   "end": 80.837
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "Every new arrival has to be squeezed into the right place, and everyone after them shifts along.",
+   "start": 81.137,
+   "end": 86.534
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "With an array, that's a lot of moving.",
+   "start": 86.834,
+   "end": 88.797
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Attempt three: copy the token trick.",
+   "start": 90.347,
+   "end": 92.544
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Ask for the phone number and use it as the hook number.",
+   "start": 92.844,
+   "end": 95.681
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Phone numbers have 10 digits, so you'd need ten billion hooks for 500 bags.",
+   "start": 95.981,
+   "end": 100.909
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Instant, and absurd.",
+   "start": 101.209,
+   "end": 102.639
+  },
+  {
+   "beat": 2,
+   "seg": 2,
+   "para": 0,
+   "show": "Attempt four: one hook per first letter.",
+   "start": 104.189,
+   "end": 106.429
+  },
+  {
+   "beat": 2,
+   "seg": 2,
+   "para": 0,
+   "show": "Now we only need 26 hooks.",
+   "start": 106.729,
+   "end": 108.777
+  },
+  {
+   "beat": 2,
+   "seg": 2,
+   "para": 0,
+   "show": "But look what happens at a wedding in Hyderabad: Sai, Srinivas, Sravani, Sandeep, Swathi, all on the S hook, while X and Q sit empty.",
+   "start": 109.077,
+   "end": 118.421
+  },
+  {
+   "beat": 2,
+   "seg": 2,
+   "para": 0,
+   "show": "The idea is right, but the spread is terrible.",
+   "start": 118.721,
+   "end": 121.238
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "So here's what we actually want.",
+   "start": 124.188,
+   "end": 125.873
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "A little recipe, a machine, that takes any name and gives back a hook number between 0 and 9.",
+   "start": 126.173,
+   "end": 131.912
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "It must follow three rules.",
+   "start": 132.212,
+   "end": 133.748
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "The same name always gives the same number.",
+   "start": 134.398,
+   "end": 136.766
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "Otherwise you'd never find the bag again.",
+   "start": 137.066,
+   "end": 139.327
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 2,
+   "show": "The number is always one of the hooks we have.",
+   "start": 139.977,
+   "end": 142.196
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 3,
+   "show": "The names spread out evenly, so no hook gets crushed like the S hook did.",
+   "start": 142.846,
+   "end": 146.857
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 4,
+   "show": "Let's build a simple one.",
+   "start": 147.507,
+   "end": 148.979
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 4,
+   "show": "Give each letter its place in the alphabet, A is 1, B is 2, up to Z is 26.",
+   "start": 149.279,
+   "end": 154.783
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 4,
+   "show": "Add them up.",
+   "start": 155.083,
+   "end": 155.936
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 4,
+   "show": "Keep only the last digit.",
+   "start": 156.236,
+   "end": 157.857
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "Now when Sai comes back, you don't search.",
+   "start": 159.407,
+   "end": 161.647
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "You add up S, A, I, get 29, walk to hook 9.",
+   "start": 161.947,
+   "end": 165.339
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "One step, just like the token.",
+   "start": 165.639,
+   "end": 167.431
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "The name has become its own token.",
+   "start": 167.731,
+   "end": 169.737
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 0,
+   "show": "Then Asha arrives.",
+   "start": 172.687,
+   "end": 173.839
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 0,
+   "show": "A is 1, S is 19, H is 8, A is 1.",
+   "start": 174.139,
+   "end": 177.253
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 0,
+   "show": "That's 29, hook 9, and Sai's bag is already there.",
+   "start": 177.553,
+   "end": 181.137
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 0,
+   "show": "This is called a collision, and it will always happen eventually, because there are more possible names than hooks.",
+   "start": 181.437,
+   "end": 187.624
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 1,
+   "show": "Two fixes, both natural.",
+   "start": 188.274,
+   "end": 189.959
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 2,
+   "show": "Hang it on the same hook.",
+   "start": 190.609,
+   "end": 192.081
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 2,
+   "show": "Hook 9 now holds two bags.",
+   "start": 192.381,
+   "end": 194.173
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 2,
+   "show": "When someone asks for Asha, you go to hook 9 and check two bags instead of one.",
+   "start": 194.473,
+   "end": 198.932
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 2,
+   "show": "That's called chaining.",
+   "start": 199.232,
+   "end": 200.448
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 3,
+   "show": "Use the next free hook.",
+   "start": 201.098,
+   "end": 202.463
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 3,
+   "show": "Hook 9 is taken, so try 0, then 1, then 2, until you find an empty one.",
+   "start": 202.763,
+   "end": 207.969
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 3,
+   "show": "Asha ends up on hook 3.",
+   "start": 208.269,
+   "end": 209.805
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 3,
+   "show": "When looking her up, you start at 9 and walk forward until you find her or hit an empty hook.",
+   "start": 210.105,
+   "end": 214.969
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 3,
+   "show": "That's called linear probing.",
+   "start": 215.269,
+   "end": 216.719
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 0,
+   "show": "The recipe is called a hash function, and the rack of hooks is a hash table.",
+   "start": 219.669,
+   "end": 223.893
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 0,
+   "show": "The idea shows up in early 1953 at IBM, in an internal memo by an engineer named Hans Peter Luhn.",
+   "start": 225.443,
+   "end": 233.593
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 0,
+   "show": "He wanted to speed up searching through large files, and he proposed sorting records into \"buckets\" computed from the record itself, with records that land in the same bucket kept together.",
+   "start": 233.893,
+   "end": 244.687
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 0,
+   "show": "That's our first fix, chaining.",
+   "start": 244.987,
+   "end": 246.694
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Here's the flavour of his recipe.",
+   "start": 248.244,
+   "end": 250.228
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Take a phone number, 314-159-2652.",
+   "start": 250.528,
+   "end": 254.709
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Split it into pairs: 31, 41, 59, 26, 52.",
+   "start": 255.009,
+   "end": 259.98
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Add each pair's two digits: 4, 5, 14, 8, 7.",
+   "start": 260.28,
+   "end": 263.992
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Keep only the last digit of each: 4, 5, 4, 8, 7.",
+   "start": 264.292,
+   "end": 268.303
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "The bucket is 45487.",
+   "start": 268.603,
+   "end": 270.736
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Chop up the key, mix the pieces, keep a small part.",
+   "start": 271.036,
+   "end": 273.852
+  },
+  {
+   "beat": 5,
+   "seg": 2,
+   "para": 0,
+   "show": "Same idea as our letter sums.",
+   "start": 274.152,
+   "end": 276.029
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 0,
+   "show": "Around the same time, a team at IBM building an assembler for the IBM 701 computer, Gene Amdahl, Elaine Boehme (later Elaine McGraw), Nathaniel Rochester and Arthur Samuel, used hashing too.",
+   "start": 277.579,
+   "end": 291.681
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 0,
+   "show": "Amdahl is credited with our second fix, using the next free slot, which we now call open addressing with linear probing.",
+   "start": 291.981,
+   "end": 299.127
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 0,
+   "show": "In the Soviet Union, Andrey Ershov came up with the same idea independently in 1957.",
+   "start": 299.427,
+   "end": 306.019
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 1,
+   "show": "The first description in a published journal came from Arnold Dumey in December 1956, in a magazine called Computers and Automation.",
+   "start": 306.669,
+   "end": 315.48
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 1,
+   "show": "He suggested dividing the key by a prime number and using the remainder as the address, which is still one of the standard recipes.",
+   "start": 315.78,
+   "end": 323.268
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 2,
+   "show": "And the name?",
+   "start": 323.918,
+   "end": 324.793
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 2,
+   "show": "In English, to hash means to chop and mix, like hash browns.",
+   "start": 325.093,
+   "end": 328.783
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 2,
+   "show": "But the word didn't appear in print with this meaning until the late 1960s.",
+   "start": 329.083,
+   "end": 333.67
+  },
+  {
+   "beat": 5,
+   "seg": 3,
+   "para": 2,
+   "show": "Programmers were using it for years before anyone wrote it down.",
+   "start": 333.97,
+   "end": 337.447
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Let's run the whole night with ten hooks.",
+   "start": 340.397,
+   "end": 342.296
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Sai goes to 9.",
+   "start": 342.596,
+   "end": 343.833
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Ravi to 0.",
+   "start": 344.133,
+   "end": 345.243
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Anu to 6.",
+   "start": 345.543,
+   "end": 346.609
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Meera to 2.",
+   "start": 346.909,
+   "end": 347.933
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Dev to 1.",
+   "start": 348.233,
+   "end": 349.151
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Asha computes 9, collides with Sai.",
+   "start": 349.451,
+   "end": 351.819
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 1,
+   "show": "With chaining, Asha hangs under Sai on hook 9.",
+   "start": 352.469,
+   "end": 355.327
+  },
+  {
+   "beat": 6,
+   "seg": 1,
+   "para": 0,
+   "show": "With linear probing, Asha walks past Ravi, Dev and Meera and lands on hook 3.",
+   "start": 356.877,
+   "end": 361.507
+  },
+  {
+   "beat": 6,
+   "seg": 1,
+   "para": 0,
+   "show": "Notice the bags are starting to bunch up in a row.",
+   "start": 361.807,
+   "end": 364.431
+  },
+  {
+   "beat": 6,
+   "seg": 1,
+   "para": 0,
+   "show": "Bunches make later probes longer, which is one reason real tables keep plenty of hooks empty.",
+   "start": 364.731,
+   "end": 370.192
+  },
+  {
+   "beat": 6,
+   "seg": 1,
+   "para": 1,
+   "show": "One more weakness of our letter-sum recipe: Sai and Isa have the same letters, so they always collide.",
+   "start": 370.842,
+   "end": 376.922
+  },
+  {
+   "beat": 6,
+   "seg": 1,
+   "para": 1,
+   "show": "Real hash functions also mix in each letter's position, so the order of letters changes the result.",
+   "start": 377.222,
+   "end": 383.43
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 0,
+   "show": "The h * 31 step mixes in the position of each letter, so SAI and ISA land on different hooks (0 and 4).",
+   "start": 386.38,
+   "end": 393.932
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 0,
+   "show": "Each hook is a small list, which is chaining.",
+   "start": 394.232,
+   "end": 396.664
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 1,
+   "show": "Notice the size is 11, not 10.",
+   "start": 397.314,
+   "end": 399.554
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 1,
+   "show": "With 10 hooks, multiplying by 31 does nothing useful: 31 leaves a remainder of 1 when divided by 10, so we'd be back to plain letter sums and SAI and ISA would collide again.",
+   "start": 399.854,
+   "end": 412.27
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 1,
+   "show": "A prime number of hooks avoids that, which is the same advice Dumey gave in 1956.",
+   "start": 412.57,
+   "end": 418.757
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 2,
+   "show": "You rarely write this yourself.",
+   "start": 419.407,
+   "end": 421.028
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 2,
+   "show": "Python's dict, Java's HashMap, C++'s unordered_map and Rust's HashMap are all hash tables underneath, with much better hash functions.",
+   "start": 421.328,
+   "end": 430.608
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 0,
+   "show": "If the bags are spread evenly and there are enough hooks, finding a bag takes about the same tiny amount of work whether there are 10 guests or 10 million.",
+   "start": 433.558,
+   "end": 442.774
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 0,
+   "show": "People write that as O(1), meaning the work doesn't grow with the size.",
+   "start": 443.074,
+   "end": 447.063
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "The catch is the word \"if\".",
+   "start": 447.713,
+   "end": 449.185
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "With a bad recipe, or too few hooks, everything lands in one place and you're back to searching a pile.",
+   "start": 449.485,
+   "end": 455.181
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "So real tables watch how full they are, and when they get too crowded they build a bigger rack and move every bag over.",
+   "start": 455.481,
+   "end": 462.116
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 2,
+   "show": "And you lose one thing for that speed: order.",
+   "start": 462.766,
+   "end": 465.283
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 2,
+   "show": "A hash table can't hand you the guests in alphabetical order.",
+   "start": 465.583,
+   "end": 468.975
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 2,
+   "show": "The binary search list could.",
+   "start": 469.275,
+   "end": 470.854
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 0,
+   "show": "So the trick behind one-step lookup is the same one the token counter uses.",
+   "start": 473.804,
+   "end": 478.327
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 0,
+   "show": "Turn the key into a location.",
+   "start": 478.627,
+   "end": 480.227
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 0,
+   "show": "A hash function is just a way to make a token out of anything.",
+   "start": 480.527,
+   "end": 484.004
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 1,
+   "show": "Next time, a different problem.",
+   "start": 484.654,
+   "end": 486.489
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 1,
+   "show": "Type 2 + 3 × 4 into a cheap calculator and it may say 20.",
+   "start": 486.789,
+   "end": 491.354
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 1,
+   "show": "A scientific one says 14.",
+   "start": 491.654,
+   "end": 493.553
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 1,
+   "show": "How does a machine that reads one symbol at a time, left to right, know to wait?",
+   "start": 493.853,
+   "end": 498.205
+  },
+  {
+   "beat": 9,
+   "seg": 0,
+   "para": 1,
+   "show": "The answer is a stack of plates.",
+   "start": 498.505,
+   "end": 500.254
+  }
+ ],
+ "beats": [
+  {
+   "n": 1,
+   "title": "Hook",
+   "time": "0:00 to 0:40",
+   "segments": [
+    {
+     "direction": "Face cam.",
+     "paras": [
+      {
+       "text": "Last time we found anything in a sorted list in about 20 steps, even with a million items. Today we're going to find things in one step. Not 20. One. And we'll get there by standing behind the bag counter at a very busy wedding.",
+       "sentences": [
+        {
+         "show": "Last time we found anything in a sorted list in about 20 steps, even with a million items.",
+         "say": "Last time we found anything in a sorted list in about 20 steps, even with a million items."
+        },
+        {
+         "show": "Today we're going to find things in one step.",
+         "say": "Today we're going to find things in one step."
+        },
+        {
+         "show": "Not 20.",
+         "say": "Not 20."
+        },
+        {
+         "show": "One.",
+         "say": "One."
+        },
+        {
+         "show": "And we'll get there by standing behind the bag counter at a very busy wedding.",
+         "say": "And we'll get there by standing behind the bag counter at a very busy wedding."
+        }
+       ]
+      }
+     ],
+     "start": 0.6,
+     "end": 16.039
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "The problem in the real world",
+   "time": "0:40 to 2:00",
+   "segments": [
+    {
+     "direction": "3D: the counter and the hook rack, a queue of bags arriving.",
+     "paras": [
+      {
+       "text": "Five hundred guests. Every one of them hands you a bag on the way in. At the end of the night they come back, tired, and want their bag right now.",
+       "sentences": [
+        {
+         "show": "Five hundred guests.",
+         "say": "Five hundred guests."
+        },
+        {
+         "show": "Every one of them hands you a bag on the way in.",
+         "say": "Every one of them hands you a bag on the way in."
+        },
+        {
+         "show": "At the end of the night they come back, tired, and want their bag right now.",
+         "say": "At the end of the night they come back, tired, and want their bag right now."
+        }
+       ]
+      },
+      {
+       "text": "A normal counter cheats. It gives you a token with a number, and the number is the hook. Token 37 means hook 37. You don't search at all, you walk straight to it. Remember that, because it's the whole secret.",
+       "sentences": [
+        {
+         "show": "A normal counter cheats.",
+         "say": "A normal counter cheats."
+        },
+        {
+         "show": "It gives you a token with a number, and the number is the hook.",
+         "say": "It gives you a token with a number, and the number is the hook."
+        },
+        {
+         "show": "Token 37 means hook 37.",
+         "say": "Token 37 means hook 37."
+        },
+        {
+         "show": "You don't search at all, you walk straight to it.",
+         "say": "You don't search at all, you walk straight to it."
+        },
+        {
+         "show": "Remember that, because it's the whole secret.",
+         "say": "Remember that, because it's the whole secret."
+        }
+       ]
+      },
+      {
+       "text": "But tonight the tokens ran out. Guests just tell you their name. Now what? The key is a name, not a hook number, and that's the real version of the problem. A computer constantly gets asked \"what's stored under this name, this email, this phone number, this word?\"",
+       "sentences": [
+        {
+         "show": "But tonight the tokens ran out.",
+         "say": "But tonight the tokens ran out."
+        },
+        {
+         "show": "Guests just tell you their name.",
+         "say": "Guests just tell you their name."
+        },
+        {
+         "show": "Now what?",
+         "say": "Now what?"
+        },
+        {
+         "show": "The key is a name, not a hook number, and that's the real version of the problem.",
+         "say": "The key is a name, not a hook number, and that's the real version of the problem."
+        },
+        {
+         "show": "A computer constantly gets asked \"what's stored under this name, this email, this phone number, this word?\"",
+         "say": "A computer constantly gets asked \"what's stored under this name, this email, this phone number, this word?\""
+        }
+       ]
+      }
+     ],
+     "start": 18.339,
+     "end": 56.911
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Naive attempts, and why they fail",
+   "time": "2:00 to 4:30",
+   "segments": [
+    {
+     "direction": "Whiteboard: a pile of bags.",
+     "paras": [
+      {
+       "text": "Attempt one: one big pile. Someone says \"Sai\", you dig through the pile. That's the linear search from last episode, up to 500 checks for one guest.",
+       "sentences": [
+        {
+         "show": "Attempt one: one big pile.",
+         "say": "Attempt one: one big pile."
+        },
+        {
+         "show": "Someone says \"Sai\", you dig through the pile.",
+         "say": "Someone says \"Sai\", you dig through the pile."
+        },
+        {
+         "show": "That's the linear search from last episode, up to 500 checks for one guest.",
+         "say": "That's the linear search from last episode, up to 500 checks for one guest."
+        }
+       ]
+      },
+      {
+       "text": "Attempt two: keep the bags in alphabetical order and use last episode's binary search. Finding gets fast, about 9 checks for 500 bags. But guests arrive in random order. Every new arrival has to be squeezed into the right place, and everyone after them shifts along. With an array, that's a lot of moving.",
+       "sentences": [
+        {
+         "show": "Attempt two: keep the bags in alphabetical order and use last episode's binary search.",
+         "say": "Attempt two: keep the bags in alphabetical order and use last episode's binary search."
+        },
+        {
+         "show": "Finding gets fast, about 9 checks for 500 bags.",
+         "say": "Finding gets fast, about 9 checks for 500 bags."
+        },
+        {
+         "show": "But guests arrive in random order.",
+         "say": "But guests arrive in random order."
+        },
+        {
+         "show": "Every new arrival has to be squeezed into the right place, and everyone after them shifts along.",
+         "say": "Every new arrival has to be squeezed into the right place, and everyone after them shifts along."
+        },
+        {
+         "show": "With an array, that's a lot of moving.",
+         "say": "With an array, that's a lot of moving."
+        }
+       ]
+      }
+     ],
+     "start": 59.211,
+     "end": 89.447
+    },
+    {
+     "direction": "Whiteboard: a wall with 10,000,000,000 hooks, camera pulls back and back.",
+     "paras": [
+      {
+       "text": "Attempt three: copy the token trick. Ask for the phone number and use it as the hook number. Phone numbers have 10 digits, so you'd need ten billion hooks for 500 bags. Instant, and absurd.",
+       "sentences": [
+        {
+         "show": "Attempt three: copy the token trick.",
+         "say": "Attempt three: copy the token trick."
+        },
+        {
+         "show": "Ask for the phone number and use it as the hook number.",
+         "say": "Ask for the phone number and use it as the hook number."
+        },
+        {
+         "show": "Phone numbers have 10 digits, so you'd need ten billion hooks for 500 bags.",
+         "say": "Phone numbers have 10 digits, so you'd need ten billion hooks for 500 bags."
+        },
+        {
+         "show": "Instant, and absurd.",
+         "say": "Instant, and absurd."
+        }
+       ]
+      }
+     ],
+     "start": 90.347,
+     "end": 103.289
+    },
+    {
+     "direction": "Whiteboard: 26 hooks labelled A to Z. The S hook is overloaded, the X hook is empty.",
+     "paras": [
+      {
+       "text": "Attempt four: one hook per first letter. Now we only need 26 hooks. But look what happens at a wedding in Hyderabad: Sai, Srinivas, Sravani, Sandeep, Swathi, all on the S hook, while X and Q sit empty. The idea is right, but the spread is terrible.",
+       "sentences": [
+        {
+         "show": "Attempt four: one hook per first letter.",
+         "say": "Attempt four: one hook per first letter."
+        },
+        {
+         "show": "Now we only need 26 hooks.",
+         "say": "Now we only need 26 hooks."
+        },
+        {
+         "show": "But look what happens at a wedding in Hyderabad: Sai, Srinivas, Sravani, Sandeep, Swathi, all on the S hook, while X and Q sit empty.",
+         "say": "But look what happens at a wedding in Hyderabad: Sai, Srinivas, Sravani, Sandeep, Swathi, all on the S hook, while X and Q sit empty."
+        },
+        {
+         "show": "The idea is right, but the spread is terrible.",
+         "say": "The idea is right, but the spread is terrible."
+        }
+       ]
+      }
+     ],
+     "start": 104.189,
+     "end": 121.888
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "The intuition",
+   "time": "4:30 to 6:30",
+   "segments": [
+    {
+     "direction": "3D: HashMachine. A name card goes in the top, a hook number comes out the chute.",
+     "paras": [
+      {
+       "text": "So here's what we actually want. A little recipe, a machine, that takes any name and gives back a hook number between 0 and 9. It must follow three rules.",
+       "sentences": [
+        {
+         "show": "So here's what we actually want.",
+         "say": "So here's what we actually want."
+        },
+        {
+         "show": "A little recipe, a machine, that takes any name and gives back a hook number between 0 and 9.",
+         "say": "A little recipe, a machine, that takes any name and gives back a hook number between 0 and 9."
+        },
+        {
+         "show": "It must follow three rules.",
+         "say": "It must follow three rules."
+        }
+       ]
+      },
+      {
+       "text": "The same name always gives the same number. Otherwise you'd never find the bag again.",
+       "sentences": [
+        {
+         "show": "The same name always gives the same number.",
+         "say": "The same name always gives the same number."
+        },
+        {
+         "show": "Otherwise you'd never find the bag again.",
+         "say": "Otherwise you'd never find the bag again."
+        }
+       ]
+      },
+      {
+       "text": "The number is always one of the hooks we have.",
+       "sentences": [
+        {
+         "show": "The number is always one of the hooks we have.",
+         "say": "The number is always one of the hooks we have."
+        }
+       ]
+      },
+      {
+       "text": "The names spread out evenly, so no hook gets crushed like the S hook did.",
+       "sentences": [
+        {
+         "show": "The names spread out evenly, so no hook gets crushed like the S hook did.",
+         "say": "The names spread out evenly, so no hook gets crushed like the S hook did."
+        }
+       ]
+      },
+      {
+       "text": "Let's build a simple one. Give each letter its place in the alphabet, A is 1, B is 2, up to Z is 26. Add them up. Keep only the last digit.",
+       "sentences": [
+        {
+         "show": "Let's build a simple one.",
+         "say": "Let's build a simple one."
+        },
+        {
+         "show": "Give each letter its place in the alphabet, A is 1, B is 2, up to Z is 26.",
+         "say": "Give each letter its place in the alphabet, A is 1, B is 2, up to Z is 26."
+        },
+        {
+         "show": "Add them up.",
+         "say": "Add them up."
+        },
+        {
+         "show": "Keep only the last digit.",
+         "say": "Keep only the last digit."
+        }
+       ]
+      }
+     ],
+     "start": 124.188,
+     "end": 158.507
+    },
+    {
+     "direction": "Whiteboard table: SAI is 19 + 1 + 9 = 29, hook 9. RAVI is 18 + 1 + 22 + 9 = 50, hook 0. ANU is 1 + 14 + 21 = 36, hook 6. MEERA is 13 + 5 + 5 + 18 + 1 = 42, hook 2. DEV is 4 + 5 + 22 = 31, hook 1.",
+     "paras": [
+      {
+       "text": "Now when Sai comes back, you don't search. You add up S, A, I, get 29, walk to hook 9. One step, just like the token. The name has become its own token.",
+       "sentences": [
+        {
+         "show": "Now when Sai comes back, you don't search.",
+         "say": "Now when Sai comes back, you don't search."
+        },
+        {
+         "show": "You add up S, A, I, get 29, walk to hook 9.",
+         "say": "You add up S, A, I, get 29, walk to hook 9."
+        },
+        {
+         "show": "One step, just like the token.",
+         "say": "One step, just like the token."
+        },
+        {
+         "show": "The name has become its own token.",
+         "say": "The name has become its own token."
+        }
+       ]
+      }
+     ],
+     "start": 159.407,
+     "end": 170.387
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "The collision",
+   "time": "6:30 to 7:30",
+   "segments": [
+    {
+     "direction": "3D: ASHA's bag arrives. The machine says 9. Hook 9 already holds SAI's bag.",
+     "paras": [
+      {
+       "text": "Then Asha arrives. A is 1, S is 19, H is 8, A is 1. That's 29, hook 9, and Sai's bag is already there. This is called a collision, and it will always happen eventually, because there are more possible names than hooks.",
+       "sentences": [
+        {
+         "show": "Then Asha arrives.",
+         "say": "Then Asha arrives."
+        },
+        {
+         "show": "A is 1, S is 19, H is 8, A is 1.",
+         "say": "A is 1, S is 19, H is 8, A is 1."
+        },
+        {
+         "show": "That's 29, hook 9, and Sai's bag is already there.",
+         "say": "That's 29, hook 9, and Sai's bag is already there."
+        },
+        {
+         "show": "This is called a collision, and it will always happen eventually, because there are more possible names than hooks.",
+         "say": "This is called a collision, and it will always happen eventually, because there are more possible names than hooks."
+        }
+       ]
+      },
+      {
+       "text": "Two fixes, both natural.",
+       "sentences": [
+        {
+         "show": "Two fixes, both natural.",
+         "say": "Two fixes, both natural."
+        }
+       ]
+      },
+      {
+       "text": "Hang it on the same hook. Hook 9 now holds two bags. When someone asks for Asha, you go to hook 9 and check two bags instead of one. That's called chaining.",
+       "sentences": [
+        {
+         "show": "Hang it on the same hook.",
+         "say": "Hang it on the same hook."
+        },
+        {
+         "show": "Hook 9 now holds two bags.",
+         "say": "Hook 9 now holds two bags."
+        },
+        {
+         "show": "When someone asks for Asha, you go to hook 9 and check two bags instead of one.",
+         "say": "When someone asks for Asha, you go to hook 9 and check two bags instead of one."
+        },
+        {
+         "show": "That's called chaining.",
+         "say": "That's called chaining."
+        }
+       ]
+      },
+      {
+       "text": "Use the next free hook. Hook 9 is taken, so try 0, then 1, then 2, until you find an empty one. Asha ends up on hook 3. When looking her up, you start at 9 and walk forward until you find her or hit an empty hook. That's called linear probing.",
+       "sentences": [
+        {
+         "show": "Use the next free hook.",
+         "say": "Use the next free hook."
+        },
+        {
+         "show": "Hook 9 is taken, so try 0, then 1, then 2, until you find an empty one.",
+         "say": "Hook 9 is taken, so try 0, then 1, then 2, until you find an empty one."
+        },
+        {
+         "show": "Asha ends up on hook 3.",
+         "say": "Asha ends up on hook 3."
+        },
+        {
+         "show": "When looking her up, you start at 9 and walk forward until you find her or hit an empty hook.",
+         "say": "When looking her up, you start at 9 and walk forward until you find her or hit an empty hook."
+        },
+        {
+         "show": "That's called linear probing.",
+         "say": "That's called linear probing."
+        }
+       ]
+      }
+     ],
+     "start": 172.687,
+     "end": 217.369
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "The reveal and where it came from",
+   "time": "7:30 to 10:00",
+   "segments": [
+    {
+     "direction": "Title card: HASH TABLE.",
+     "paras": [
+      {
+       "text": "The recipe is called a hash function, and the rack of hooks is a hash table.",
+       "sentences": [
+        {
+         "show": "The recipe is called a hash function, and the rack of hooks is a hash table.",
+         "say": "The recipe is called a hash function, and the rack of hooks is a hash table."
+        }
+       ]
+      }
+     ],
+     "start": 219.669,
+     "end": 224.543
+    },
+    {
+     "direction": "Excalidraw: 1953 IBM memo.",
+     "paras": [
+      {
+       "text": "The idea shows up in early 1953 at IBM, in an internal memo by an engineer named Hans Peter Luhn. He wanted to speed up searching through large files, and he proposed sorting records into \"buckets\" computed from the record itself, with records that land in the same bucket kept together. That's our first fix, chaining.",
+       "sentences": [
+        {
+         "show": "The idea shows up in early 1953 at IBM, in an internal memo by an engineer named Hans Peter Luhn.",
+         "say": "The idea shows up in early 1953 at IBM, in an internal memo by an engineer named Hans Peter Luhn."
+        },
+        {
+         "show": "He wanted to speed up searching through large files, and he proposed sorting records into \"buckets\" computed from the record itself, with records that land in the same bucket kept together.",
+         "say": "He wanted to speed up searching through large files, and he proposed sorting records into \"buckets\" computed from the record itself, with records that land in the same bucket kept together."
+        },
+        {
+         "show": "That's our first fix, chaining.",
+         "say": "That's our first fix, chaining."
+        }
+       ]
+      }
+     ],
+     "start": 225.443,
+     "end": 247.344
+    },
+    {
+     "direction": "Whiteboard: Luhn's own example, shown as IEEE Spectrum describes it.",
+     "paras": [
+      {
+       "text": "Here's the flavour of his recipe. Take a phone number, 314-159-2652. Split it into pairs: 31, 41, 59, 26, 52. Add each pair's two digits: 4, 5, 14, 8, 7. Keep only the last digit of each: 4, 5, 4, 8, 7. The bucket is 45487. Chop up the key, mix the pieces, keep a small part. Same idea as our letter sums.",
+       "sentences": [
+        {
+         "show": "Here's the flavour of his recipe.",
+         "say": "Here's the flavour of his recipe."
+        },
+        {
+         "show": "Take a phone number, 314-159-2652.",
+         "say": "Take a phone number, 3 1 4, 1 5 9, 2 6 5 2."
+        },
+        {
+         "show": "Split it into pairs: 31, 41, 59, 26, 52.",
+         "say": "Split it into pairs: 31, 41, 59, 26, 52."
+        },
+        {
+         "show": "Add each pair's two digits: 4, 5, 14, 8, 7.",
+         "say": "Add each pair's two digits: 4, 5, 14, 8, 7."
+        },
+        {
+         "show": "Keep only the last digit of each: 4, 5, 4, 8, 7.",
+         "say": "Keep only the last digit of each: 4, 5, 4, 8, 7."
+        },
+        {
+         "show": "The bucket is 45487.",
+         "say": "The bucket is 4 5 4 8 7."
+        },
+        {
+         "show": "Chop up the key, mix the pieces, keep a small part.",
+         "say": "Chop up the key, mix the pieces, keep a small part."
+        },
+        {
+         "show": "Same idea as our letter sums.",
+         "say": "Same idea as our letter sums."
+        }
+       ]
+      }
+     ],
+     "start": 248.244,
+     "end": 276.679
+    },
+    {
+     "direction": "Excalidraw: IBM 701 photo-style box, four names.",
+     "paras": [
+      {
+       "text": "Around the same time, a team at IBM building an assembler for the IBM 701 computer, Gene Amdahl, Elaine Boehme (later Elaine McGraw), Nathaniel Rochester and Arthur Samuel, used hashing too. Amdahl is credited with our second fix, using the next free slot, which we now call open addressing with linear probing. In the Soviet Union, Andrey Ershov came up with the same idea independently in 1957.",
+       "sentences": [
+        {
+         "show": "Around the same time, a team at IBM building an assembler for the IBM 701 computer, Gene Amdahl, Elaine Boehme (later Elaine McGraw), Nathaniel Rochester and Arthur Samuel, used hashing too.",
+         "say": "Around the same time, a team at IBM building an assembler for the IBM 701 computer, Gene Amdahl, Elaine Boehme (later Elaine McGraw), Nathaniel Rochester and Arthur Samuel, used hashing too."
+        },
+        {
+         "show": "Amdahl is credited with our second fix, using the next free slot, which we now call open addressing with linear probing.",
+         "say": "Amdahl is credited with our second fix, using the next free slot, which we now call open addressing with linear probing."
+        },
+        {
+         "show": "In the Soviet Union, Andrey Ershov came up with the same idea independently in 1957.",
+         "say": "In the Soviet Union, Andrey Ershov came up with the same idea independently in 1957."
+        }
+       ]
+      },
+      {
+       "text": "The first description in a published journal came from Arnold Dumey in December 1956, in a magazine called Computers and Automation. He suggested dividing the key by a prime number and using the remainder as the address, which is still one of the standard recipes.",
+       "sentences": [
+        {
+         "show": "The first description in a published journal came from Arnold Dumey in December 1956, in a magazine called Computers and Automation.",
+         "say": "The first description in a published journal came from Arnold Dumey in December 1956, in a magazine called Computers and Automation."
+        },
+        {
+         "show": "He suggested dividing the key by a prime number and using the remainder as the address, which is still one of the standard recipes.",
+         "say": "He suggested dividing the key by a prime number and using the remainder as the address, which is still one of the standard recipes."
+        }
+       ]
+      },
+      {
+       "text": "And the name? In English, to hash means to chop and mix, like hash browns. But the word didn't appear in print with this meaning until the late 1960s. Programmers were using it for years before anyone wrote it down.",
+       "sentences": [
+        {
+         "show": "And the name?",
+         "say": "And the name?"
+        },
+        {
+         "show": "In English, to hash means to chop and mix, like hash browns.",
+         "say": "In English, to hash means to chop and mix, like hash browns."
+        },
+        {
+         "show": "But the word didn't appear in print with this meaning until the late 1960s.",
+         "say": "But the word didn't appear in print with this meaning until the late 1960s."
+        },
+        {
+         "show": "Programmers were using it for years before anyone wrote it down.",
+         "say": "Programmers were using it for years before anyone wrote it down."
+        }
+       ]
+      }
+     ],
+     "start": 277.579,
+     "end": 338.097
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Worked example",
+   "time": "10:00 to 11:30",
+   "segments": [
+    {
+     "direction": "3D: hooks Hook_0 to Hook_9. Bags fly in one at a time.",
+     "paras": [
+      {
+       "text": "Let's run the whole night with ten hooks. Sai goes to 9. Ravi to 0. Anu to 6. Meera to 2. Dev to 1. Asha computes 9, collides with Sai.",
+       "sentences": [
+        {
+         "show": "Let's run the whole night with ten hooks.",
+         "say": "Let's run the whole night with ten hooks."
+        },
+        {
+         "show": "Sai goes to 9.",
+         "say": "Sai goes to 9."
+        },
+        {
+         "show": "Ravi to 0.",
+         "say": "Ravi to 0."
+        },
+        {
+         "show": "Anu to 6.",
+         "say": "Anu to 6."
+        },
+        {
+         "show": "Meera to 2.",
+         "say": "Meera to 2."
+        },
+        {
+         "show": "Dev to 1.",
+         "say": "Dev to 1."
+        },
+        {
+         "show": "Asha computes 9, collides with Sai.",
+         "say": "Asha computes 9, collides with Sai."
+        }
+       ]
+      },
+      {
+       "text": "With chaining, Asha hangs under Sai on hook 9.",
+       "sentences": [
+        {
+         "show": "With chaining, Asha hangs under Sai on hook 9.",
+         "say": "With chaining, Asha hangs under Sai on hook 9."
+        }
+       ]
+      }
+     ],
+     "start": 340.397,
+     "end": 355.977
+    },
+    {
+     "direction": "Rewind. Same arrivals, but now Asha walks 9, 0, 1, 2 and lands on 3.",
+     "paras": [
+      {
+       "text": "With linear probing, Asha walks past Ravi, Dev and Meera and lands on hook 3. Notice the bags are starting to bunch up in a row. Bunches make later probes longer, which is one reason real tables keep plenty of hooks empty.",
+       "sentences": [
+        {
+         "show": "With linear probing, Asha walks past Ravi, Dev and Meera and lands on hook 3.",
+         "say": "With linear probing, Asha walks past Ravi, Dev and Meera and lands on hook 3."
+        },
+        {
+         "show": "Notice the bags are starting to bunch up in a row.",
+         "say": "Notice the bags are starting to bunch up in a row."
+        },
+        {
+         "show": "Bunches make later probes longer, which is one reason real tables keep plenty of hooks empty.",
+         "say": "Bunches make later probes longer, which is one reason real tables keep plenty of hooks empty."
+        }
+       ]
+      },
+      {
+       "text": "One more weakness of our letter-sum recipe: Sai and Isa have the same letters, so they always collide. Real hash functions also mix in each letter's position, so the order of letters changes the result.",
+       "sentences": [
+        {
+         "show": "One more weakness of our letter-sum recipe: Sai and Isa have the same letters, so they always collide.",
+         "say": "One more weakness of our letter-sum recipe: Sai and Isa have the same letters, so they always collide."
+        },
+        {
+         "show": "Real hash functions also mix in each letter's position, so the order of letters changes the result.",
+         "say": "Real hash functions also mix in each letter's position, so the order of letters changes the result."
+        }
+       ]
+      }
+     ],
+     "start": 356.877,
+     "end": 384.08
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "title": "The code",
+   "time": "11:30 to 12:45",
+   "segments": [
+    {
+     "direction": "Screen: editor. Python, with a note that the same idea works in any language.",
+     "paras": [
+      {
+       "text": "The h * 31 step mixes in the position of each letter, so SAI and ISA land on different hooks (0 and 4). Each hook is a small list, which is chaining.",
+       "sentences": [
+        {
+         "show": "The h * 31 step mixes in the position of each letter, so SAI and ISA land on different hooks (0 and 4).",
+         "say": "The h times 31 step mixes in the position of each letter, so Sai and Isa land on different hooks (0 and 4)."
+        },
+        {
+         "show": "Each hook is a small list, which is chaining.",
+         "say": "Each hook is a small list, which is chaining."
+        }
+       ]
+      },
+      {
+       "text": "Notice the size is 11, not 10. With 10 hooks, multiplying by 31 does nothing useful: 31 leaves a remainder of 1 when divided by 10, so we'd be back to plain letter sums and SAI and ISA would collide again. A prime number of hooks avoids that, which is the same advice Dumey gave in 1956.",
+       "sentences": [
+        {
+         "show": "Notice the size is 11, not 10.",
+         "say": "Notice the size is 11, not 10."
+        },
+        {
+         "show": "With 10 hooks, multiplying by 31 does nothing useful: 31 leaves a remainder of 1 when divided by 10, so we'd be back to plain letter sums and SAI and ISA would collide again.",
+         "say": "With 10 hooks, multiplying by 31 does nothing useful: 31 leaves a remainder of 1 when divided by 10, so we'd be back to plain letter sums and Sai and Isa would collide again."
+        },
+        {
+         "show": "A prime number of hooks avoids that, which is the same advice Dumey gave in 1956.",
+         "say": "A prime number of hooks avoids that, which is the same advice Dumey gave in 1956."
+        }
+       ]
+      },
+      {
+       "text": "You rarely write this yourself. Python's dict, Java's HashMap, C++'s unordered_map and Rust's HashMap are all hash tables underneath, with much better hash functions.",
+       "sentences": [
+        {
+         "show": "You rarely write this yourself.",
+         "say": "You rarely write this yourself."
+        },
+        {
+         "show": "Python's dict, Java's HashMap, C++'s unordered_map and Rust's HashMap are all hash tables underneath, with much better hash functions.",
+         "say": "Python's dict, Java's HashMap, C plus plus's unordered map and Rust's HashMap are all hash tables underneath, with much better hash functions."
+        }
+       ]
+      }
+     ],
+     "code": "class HashTable:\n    def __init__(self, size=11):\n        self.hooks = [[] for _ in range(size)]\n\n    def _hook(self, key):\n        h = 0\n        for ch in key:\n            h = (h * 31 + ord(ch)) % len(self.hooks)\n        return h\n\n    def put(self, key, value):\n        hook = self.hooks[self._hook(key)]\n        for i, (k, _) in enumerate(hook):\n            if k == key:\n                hook[i] = (key, value)\n                return\n        hook.append((key, value))\n\n    def get(self, key):\n        for k, v in self.hooks[self._hook(key)]:\n            if k == key:\n                return v\n        raise KeyError(key)",
+     "start": 386.38,
+     "end": 431.258
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Complexity in plain words",
+   "time": "12:45 to 13:30",
+   "segments": [
+    {
+     "direction": "Whiteboard: load = bags ÷ hooks.",
+     "paras": [
+      {
+       "text": "If the bags are spread evenly and there are enough hooks, finding a bag takes about the same tiny amount of work whether there are 10 guests or 10 million. People write that as O(1), meaning the work doesn't grow with the size.",
+       "sentences": [
+        {
+         "show": "If the bags are spread evenly and there are enough hooks, finding a bag takes about the same tiny amount of work whether there are 10 guests or 10 million.",
+         "say": "If the bags are spread evenly and there are enough hooks, finding a bag takes about the same tiny amount of work whether there are 10 guests or 10 million."
+        },
+        {
+         "show": "People write that as O(1), meaning the work doesn't grow with the size.",
+         "say": "People write that as O of 1, meaning the work doesn't grow with the size."
+        }
+       ]
+      },
+      {
+       "text": "The catch is the word \"if\". With a bad recipe, or too few hooks, everything lands in one place and you're back to searching a pile. So real tables watch how full they are, and when they get too crowded they build a bigger rack and move every bag over.",
+       "sentences": [
+        {
+         "show": "The catch is the word \"if\".",
+         "say": "The catch is the word \"if\"."
+        },
+        {
+         "show": "With a bad recipe, or too few hooks, everything lands in one place and you're back to searching a pile.",
+         "say": "With a bad recipe, or too few hooks, everything lands in one place and you're back to searching a pile."
+        },
+        {
+         "show": "So real tables watch how full they are, and when they get too crowded they build a bigger rack and move every bag over.",
+         "say": "So real tables watch how full they are, and when they get too crowded they build a bigger rack and move every bag over."
+        }
+       ]
+      },
+      {
+       "text": "And you lose one thing for that speed: order. A hash table can't hand you the guests in alphabetical order. The binary search list could.",
+       "sentences": [
+        {
+         "show": "And you lose one thing for that speed: order.",
+         "say": "And you lose one thing for that speed: order."
+        },
+        {
+         "show": "A hash table can't hand you the guests in alphabetical order.",
+         "say": "A hash table can't hand you the guests in alphabetical order."
+        },
+        {
+         "show": "The binary search list could.",
+         "say": "The binary search list could."
+        }
+       ]
+      }
+     ],
+     "start": 433.558,
+     "end": 471.504
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Closing",
+   "time": "13:30 to 14:10",
+   "segments": [
+    {
+     "direction": "Face cam.",
+     "paras": [
+      {
+       "text": "So the trick behind one-step lookup is the same one the token counter uses. Turn the key into a location. A hash function is just a way to make a token out of anything.",
+       "sentences": [
+        {
+         "show": "So the trick behind one-step lookup is the same one the token counter uses.",
+         "say": "So the trick behind one-step lookup is the same one the token counter uses."
+        },
+        {
+         "show": "Turn the key into a location.",
+         "say": "Turn the key into a location."
+        },
+        {
+         "show": "A hash function is just a way to make a token out of anything.",
+         "say": "A hash function is just a way to make a token out of anything."
+        }
+       ]
+      },
+      {
+       "text": "Next time, a different problem. Type 2 + 3 × 4 into a cheap calculator and it may say 20. A scientific one says 14. How does a machine that reads one symbol at a time, left to right, know to wait? The answer is a stack of plates.",
+       "sentences": [
+        {
+         "show": "Next time, a different problem.",
+         "say": "Next time, a different problem."
+        },
+        {
+         "show": "Type 2 + 3 × 4 into a cheap calculator and it may say 20.",
+         "say": "Type 2 plus 3 times 4 into a cheap calculator and it may say 20."
+        },
+        {
+         "show": "A scientific one says 14.",
+         "say": "A scientific one says 14."
+        },
+        {
+         "show": "How does a machine that reads one symbol at a time, left to right, know to wait?",
+         "say": "How does a machine that reads one symbol at a time, left to right, know to wait?"
+        },
+        {
+         "show": "The answer is a stack of plates.",
+         "say": "The answer is a stack of plates."
+        }
+       ]
+      }
+     ],
+     "start": 473.804,
+     "end": 500.904
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{"mode": "sfx", "jobs": [
+ {"out": "D:/video-studio-out/round3/audio/sfx/book_thud.wav", "prompt": "heavy hardback book set down on a wooden desk, soft thud, short", "seconds": 0.6, "seed": 3},
+ {"out": "D:/video-studio-out/round3/audio/sfx/page_riffle.wav", "prompt": "paper dictionary pages riffled quickly by a thumb, close and dry, 1.5 seconds", "seconds": 1.6, "seed": 21},
+ {"out": "D:/video-studio-out/round3/audio/sfx/tick_soft.wav", "prompt": "single soft wooden tick, like a pencil tapping a desk, very short", "seconds": 0.6, "seed": 3},
+ {"out": "D:/video-studio-out/round3/audio/sfx/page_turn.wav", "prompt": "several thin dictionary pages turned one after another by hand, soft paper flutter, close and dry", "seconds": 1.6, "seed": 7}
+]}

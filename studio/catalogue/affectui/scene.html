@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/tools/page.css">
+<style>
+/* AffectUI is sized for app UIs (13 px). Scale it to video type and theme it through its own CSS variables. */
+.code-host .ui-codec { --ui-codec-mark: #FDF1CF; --ui-codec-mark-edge: #F5B731; border-radius: 18px; }
+.code-host .ui-codec__pre, .code-host .ui-codec__code { font-family: 'JetBrains Mono', monospace !important; font-size: 30px !important; line-height: 1.6 !important;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }   /* show <= and == as typed, not as ligatures */
+.code-host .ui-codec__label { font: 600 24px Inter !important; }
+.code-host .ui-codec__line[data-marked] { box-shadow: inset 8px 0 0 var(--ui-codec-mark-edge) !important; }
+</style></head>
+<body><div id="stage"></div><script type="module" src="./scene.js"></script></body></html>

@@ -1,0 +1,703 @@
+{
+ "sid": "s09",
+ "slug": "s09_m09_twojs",
+ "fps": 30,
+ "duration": 30.133333333333333,
+ "frames": 904,
+ "scenes": [
+  {
+   "id": "e01-16",
+   "offset": 0.6,
+   "end": 27.994,
+   "src_from": 0.2,
+   "src_to": 27.714,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-16.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-16",
+   "i": 0,
+   "text": "How many steps?",
+   "start": 0.65,
+   "end": 1.887
+  },
+  {
+   "scene": "e01-16",
+   "i": 1,
+   "text": "As many as the times you can halve n before one item is left.",
+   "start": 2.167,
+   "end": 6.349
+  },
+  {
+   "scene": "e01-16",
+   "i": 2,
+   "text": "Mathematicians call that the base-two logarithm of n.",
+   "start": 6.629,
+   "end": 10.127
+  },
+  {
+   "scene": "e01-16",
+   "i": 3,
+   "text": "In plain words: double the data, add one step.",
+   "start": 10.407,
+   "end": 13.565
+  },
+  {
+   "scene": "e01-16",
+   "i": 4,
+   "text": "But binary search has two costs.",
+   "start": 13.845,
+   "end": 15.935
+  },
+  {
+   "scene": "e01-16",
+   "i": 5,
+   "text": "The list must already be sorted.",
+   "start": 16.215,
+   "end": 18.285
+  },
+  {
+   "scene": "e01-16",
+   "i": 6,
+   "text": "And you must be able to jump straight to the middle, which is why it works on an array, a row of numbered lockers, and not on a chain you have to walk along.",
+   "start": 18.565,
+   "end": 27.994
+  }
+ ],
+ "words": [
+  {
+   "w": "How",
+   "start": 0.74,
+   "end": 0.991,
+   "scene": "e01-16",
+   "s": 0
+  },
+  {
+   "w": "many",
+   "start": 0.991,
+   "end": 1.304,
+   "scene": "e01-16",
+   "s": 0
+  },
+  {
+   "w": "steps?",
+   "start": 1.304,
+   "end": 1.68,
+   "scene": "e01-16",
+   "s": 0
+  },
+  {
+   "w": "As",
+   "start": 2.287,
+   "end": 2.484,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "many",
+   "start": 2.484,
+   "end": 2.812,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "as",
+   "start": 2.812,
+   "end": 3.009,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 3.009,
+   "end": 3.271,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "times",
+   "start": 3.271,
+   "end": 3.664,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "you",
+   "start": 3.664,
+   "end": 3.927,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "can",
+   "start": 3.927,
+   "end": 4.189,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "halve",
+   "start": 4.189,
+   "end": 4.582,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "n",
+   "start": 4.582,
+   "end": 4.714,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "before",
+   "start": 4.714,
+   "end": 5.173,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "one",
+   "start": 5.173,
+   "end": 5.435,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "item",
+   "start": 5.435,
+   "end": 5.763,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "is",
+   "start": 5.763,
+   "end": 5.959,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "left.",
+   "start": 5.959,
+   "end": 6.287,
+   "scene": "e01-16",
+   "s": 1
+  },
+  {
+   "w": "Mathematicians",
+   "start": 6.719,
+   "end": 7.665,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "call",
+   "start": 7.665,
+   "end": 7.98,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "that",
+   "start": 7.98,
+   "end": 8.296,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "the",
+   "start": 8.296,
+   "end": 8.548,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "base-two",
+   "start": 8.548,
+   "end": 9.053,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "logarithm",
+   "start": 9.053,
+   "end": 9.683,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "of",
+   "start": 9.683,
+   "end": 9.873,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "n.",
+   "start": 9.873,
+   "end": 9.999,
+   "scene": "e01-16",
+   "s": 2
+  },
+  {
+   "w": "In",
+   "start": 10.447,
+   "end": 10.633,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "plain",
+   "start": 10.633,
+   "end": 11.005,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "words:",
+   "start": 11.005,
+   "end": 11.377,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "double",
+   "start": 11.677,
+   "end": 12.417,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 12.417,
+   "end": 12.839,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "data,",
+   "start": 12.839,
+   "end": 13.367,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "add",
+   "start": 13.477,
+   "end": 13.48,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "one",
+   "start": 13.48,
+   "end": 13.483,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "step.",
+   "start": 13.483,
+   "end": 13.487,
+   "scene": "e01-16",
+   "s": 3
+  },
+  {
+   "w": "But",
+   "start": 13.885,
+   "end": 14.122,
+   "scene": "e01-16",
+   "s": 4
+  },
+  {
+   "w": "binary",
+   "start": 14.122,
+   "end": 14.538,
+   "scene": "e01-16",
+   "s": 4
+  },
+  {
+   "w": "search",
+   "start": 14.538,
+   "end": 14.953,
+   "scene": "e01-16",
+   "s": 4
+  },
+  {
+   "w": "has",
+   "start": 14.953,
+   "end": 15.191,
+   "scene": "e01-16",
+   "s": 4
+  },
+  {
+   "w": "two",
+   "start": 15.191,
+   "end": 15.428,
+   "scene": "e01-16",
+   "s": 4
+  },
+  {
+   "w": "costs.",
+   "start": 15.428,
+   "end": 15.785,
+   "scene": "e01-16",
+   "s": 4
+  },
+  {
+   "w": "The",
+   "start": 16.265,
+   "end": 16.507,
+   "scene": "e01-16",
+   "s": 5
+  },
+  {
+   "w": "list",
+   "start": 16.507,
+   "end": 16.808,
+   "scene": "e01-16",
+   "s": 5
+  },
+  {
+   "w": "must",
+   "start": 16.808,
+   "end": 17.11,
+   "scene": "e01-16",
+   "s": 5
+  },
+  {
+   "w": "already",
+   "start": 17.11,
+   "end": 17.592,
+   "scene": "e01-16",
+   "s": 5
+  },
+  {
+   "w": "be",
+   "start": 17.592,
+   "end": 17.773,
+   "scene": "e01-16",
+   "s": 5
+  },
+  {
+   "w": "sorted.",
+   "start": 17.773,
+   "end": 18.195,
+   "scene": "e01-16",
+   "s": 5
+  },
+  {
+   "w": "And",
+   "start": 18.675,
+   "end": 18.849,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "you",
+   "start": 18.849,
+   "end": 19.022,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "must",
+   "start": 19.022,
+   "end": 19.24,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "be",
+   "start": 19.24,
+   "end": 19.37,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "able",
+   "start": 19.37,
+   "end": 19.587,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "to",
+   "start": 19.587,
+   "end": 19.718,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "jump",
+   "start": 19.718,
+   "end": 19.935,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "straight",
+   "start": 19.935,
+   "end": 20.326,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "to",
+   "start": 20.326,
+   "end": 20.457,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 20.457,
+   "end": 20.63,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "middle,",
+   "start": 20.63,
+   "end": 20.935,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "which",
+   "start": 21.385,
+   "end": 21.716,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "is",
+   "start": 21.716,
+   "end": 21.882,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "why",
+   "start": 21.882,
+   "end": 22.103,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "it",
+   "start": 22.103,
+   "end": 22.269,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "works",
+   "start": 22.269,
+   "end": 22.601,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "on",
+   "start": 22.601,
+   "end": 22.767,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "an",
+   "start": 22.767,
+   "end": 22.933,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "array,",
+   "start": 22.933,
+   "end": 23.265,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "a",
+   "start": 23.705,
+   "end": 23.833,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "row",
+   "start": 23.833,
+   "end": 24.09,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "of",
+   "start": 24.09,
+   "end": 24.283,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "numbered",
+   "start": 24.283,
+   "end": 24.861,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "lockers,",
+   "start": 24.861,
+   "end": 25.375,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "and",
+   "start": 25.745,
+   "end": 25.947,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "not",
+   "start": 25.947,
+   "end": 26.148,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "on",
+   "start": 26.148,
+   "end": 26.3,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "a",
+   "start": 26.3,
+   "end": 26.401,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "chain",
+   "start": 26.401,
+   "end": 26.704,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "you",
+   "start": 26.704,
+   "end": 26.906,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "have",
+   "start": 26.906,
+   "end": 27.158,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "to",
+   "start": 27.158,
+   "end": 27.309,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "walk",
+   "start": 27.309,
+   "end": 27.562,
+   "scene": "e01-16",
+   "s": 6
+  },
+  {
+   "w": "along.",
+   "start": 27.562,
+   "end": 27.865,
+   "scene": "e01-16",
+   "s": 6
+  }
+ ],
+ "events": {
+  "how": 0.74,
+  "halve": 4.189,
+  "left": 5.959,
+  "log": 9.053,
+  "double": 11.677,
+  "costs": 15.428,
+  "sorted": 17.773,
+  "jump": 19.718,
+  "array": 22.933,
+  "chain": 26.401,
+  "walk": 27.309
+ },
+ "sfx": [
+  {
+   "name": "tick_soft",
+   "t": 4.189,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 4.846,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 5.503,
+   "db": -4
+  },
+  {
+   "name": "chime_found",
+   "t": 6.159,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 9.053,
+   "db": -2
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 15.128,
+   "db": -5
+  },
+  {
+   "name": "stamp",
+   "t": 17.773,
+   "db": -4
+  },
+  {
+   "name": "stamp",
+   "t": 19.718,
+   "db": -4
+  },
+  {
+   "name": "whoosh_fast",
+   "t": 23.133,
+   "db": -4
+  },
+  {
+   "name": "slide_wood",
+   "t": 26.709,
+   "db": -4
+  }
+ ],
+ "music": [
+  {
+   "cue": "C5",
+   "from": 0.0,
+   "to": 30.133
+  }
+ ],
+ "params": {}
+}

@@ -1,0 +1,356 @@
+{
+ "fonts": {
+  "bold": "C:/Users/user/work/video-lab/studio/fonts/Inter-ExtraBold.otf",
+  "semi": "C:/Users/user/work/video-lab/studio/fonts/Inter-SemiBold.otf",
+  "mono": "C:/Users/user/work/video-lab/studio/fonts/JetBrainsMono-Bold.ttf"
+ },
+ "items": [
+  {
+   "text": "Run it by hand",
+   "x": 96,
+   "y": 70,
+   "size": 64,
+   "font": "bold",
+   "color": "#F7F3EA",
+   "from": 0.6499999999999999,
+   "to": 6.917
+  },
+  {
+   "text": "16 sorted numbers \u00b7 indexes 0 to 15",
+   "x": 98,
+   "y": 150,
+   "size": 38,
+   "font": "semi",
+   "color": "#C9D3E6",
+   "from": 2.759,
+   "to": 6.917
+  },
+  {
+   "text": "find 63",
+   "x": 96,
+   "y": 70,
+   "size": 64,
+   "font": "bold",
+   "color": "#F5B731",
+   "from": 7.417,
+   "to": 46.166666666666664
+  },
+  {
+   "text": "",
+   "x": 1180,
+   "y": 64,
+   "w": 650,
+   "h": 86,
+   "bg": "#141A28E6",
+   "border": "#3B82F6",
+   "border_w": 3,
+   "radius": 18,
+   "from": 9.2,
+   "to": 46.166666666666664
+  },
+  {
+   "text": "low 0",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 9.2,
+   "to": 11.812000000000001
+  },
+  {
+   "text": "mid \u2013",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 9.2,
+   "to": 11.812000000000001
+  },
+  {
+   "text": "high 15",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 9.2,
+   "to": 11.812000000000001
+  },
+  {
+   "text": "low 0",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 11.812000000000001,
+   "to": 20.95
+  },
+  {
+   "text": "mid 7",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 11.812000000000001,
+   "to": 20.95
+  },
+  {
+   "text": "high 15",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 11.812000000000001,
+   "to": 20.95
+  },
+  {
+   "text": "low 8",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 20.95,
+   "to": 22.244
+  },
+  {
+   "text": "mid \u2013",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 20.95,
+   "to": 22.244
+  },
+  {
+   "text": "high 15",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 20.95,
+   "to": 22.244
+  },
+  {
+   "text": "low 8",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 22.244,
+   "to": 28.259
+  },
+  {
+   "text": "mid 11",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 22.244,
+   "to": 28.259
+  },
+  {
+   "text": "high 15",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 22.244,
+   "to": 28.259
+  },
+  {
+   "text": "low 12",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 28.259,
+   "to": 29.644
+  },
+  {
+   "text": "mid \u2013",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 28.259,
+   "to": 29.644
+  },
+  {
+   "text": "high 15",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 28.259,
+   "to": 29.644
+  },
+  {
+   "text": "low 12",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 29.644,
+   "to": 35.46
+  },
+  {
+   "text": "mid 13",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 29.644,
+   "to": 35.46
+  },
+  {
+   "text": "high 15",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 29.644,
+   "to": 35.46
+  },
+  {
+   "text": "low 12",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 35.46,
+   "to": 37.836
+  },
+  {
+   "text": "mid \u2013",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 35.46,
+   "to": 37.836
+  },
+  {
+   "text": "high 12",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 35.46,
+   "to": 37.836
+  },
+  {
+   "text": "low 12",
+   "x": 1210,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#7FB0FF",
+   "from": 37.836,
+   "to": 46.166666666666664
+  },
+  {
+   "text": "mid 12",
+   "x": 1415,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#F5B731",
+   "from": 37.836,
+   "to": 46.166666666666664
+  },
+  {
+   "text": "high 12",
+   "x": 1620,
+   "y": 80,
+   "size": 40,
+   "font": "mono",
+   "color": "#FF7A7A",
+   "from": 37.836,
+   "to": 46.166666666666664
+  },
+  {
+   "text": "a[7] = 35  <  63  \u2192 go right",
+   "x": 1180,
+   "y": 162,
+   "w": 650,
+   "h": 60,
+   "bg": "#141A28CC",
+   "radius": 12,
+   "pad": [
+    24,
+    8
+   ],
+   "size": 36,
+   "font": "semi",
+   "color": "#F5B731",
+   "from": 12.212000000000002,
+   "to": 21.55
+  },
+  {
+   "text": "a[11] = 58  <  63  \u2192 go right",
+   "x": 1180,
+   "y": 162,
+   "w": 650,
+   "h": 60,
+   "bg": "#141A28CC",
+   "radius": 12,
+   "pad": [
+    24,
+    8
+   ],
+   "size": 36,
+   "font": "semi",
+   "color": "#F5B731",
+   "from": 22.844,
+   "to": 28.859
+  },
+  {
+   "text": "a[13] = 70  >  63  \u2192 go left",
+   "x": 1180,
+   "y": 162,
+   "w": 650,
+   "h": 60,
+   "bg": "#141A28CC",
+   "radius": 12,
+   "pad": [
+    24,
+    8
+   ],
+   "size": 36,
+   "font": "semi",
+   "color": "#F5B731",
+   "from": 30.244,
+   "to": 36.06
+  },
+  {
+   "text": "Found in 4 checks",
+   "x": 1180,
+   "y": 166,
+   "size": 52,
+   "font": "bold",
+   "color": "#2EC4B6",
+   "from": 41.611,
+   "to": 46.166666666666664
+  }
+ ]
+}

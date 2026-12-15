@@ -1,0 +1,105 @@
+{
+ "duration": 487.076,
+ "visuals": [
+  {
+   "t": 0.6,
+   "kind": "clip",
+   "shot": "dict_orbit"
+  },
+  {
+   "t": 27.268,
+   "kind": "clip",
+   "shot": "array_dolly"
+  },
+  {
+   "t": 63.261,
+   "kind": "clip",
+   "shot": "linear_walk"
+  },
+  {
+   "t": 87.527,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_jump_ten.png"
+  },
+  {
+   "t": 113.749,
+   "kind": "clip",
+   "shot": "numberline"
+  },
+  {
+   "t": 138.531,
+   "kind": "clip",
+   "shot": "halving"
+  },
+  {
+   "t": 146.906,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_halving.png"
+  },
+  {
+   "t": 183.378,
+   "kind": "clip",
+   "shot": "pages_split"
+  },
+  {
+   "t": 195.845,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_title.png"
+  },
+  {
+   "t": 204.927,
+   "kind": "clip",
+   "shot": "tablet"
+  },
+  {
+   "t": 229.457,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_timeline.png"
+  },
+  {
+   "t": 304.929,
+   "kind": "clip",
+   "shot": "find63"
+  },
+  {
+   "t": 340.749,
+   "kind": "clip",
+   "shot": "search50"
+  },
+  {
+   "t": 377.933,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_code.png"
+  },
+  {
+   "t": 380.823,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_code_cond.png"
+  },
+  {
+   "t": 390.051,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_code_step.png"
+  },
+  {
+   "t": 399.641,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_code_mid.png"
+  },
+  {
+   "t": 419.555,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_complexity.png"
+  },
+  {
+   "t": 447.992,
+   "kind": "clip",
+   "shot": "hero"
+  },
+  {
+   "t": 466.202,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep01_end.png"
+  }
+ ]
+}

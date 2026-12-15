@@ -1,0 +1,660 @@
+{
+ "sid": "s14",
+ "slug": "s14_m15_roughjs",
+ "fps": 30,
+ "duration": 27.366666666666667,
+ "frames": 821,
+ "scenes": [
+  {
+   "id": "e01-05",
+   "offset": 0.6,
+   "end": 25.415,
+   "src_from": 0.2,
+   "src_to": 25.135,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-05.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-05",
+   "i": 0,
+   "text": "Attempt two: use the order a little.",
+   "start": 0.65,
+   "end": 3.018
+  },
+  {
+   "scene": "e01-05",
+   "i": 1,
+   "text": "Jump ten pages at a time, and when you overshoot, step back one page at a time.",
+   "start": 3.298,
+   "end": 8.866
+  },
+  {
+   "scene": "e01-05",
+   "i": 2,
+   "text": "For a thousand pages, that is at most a hundred jumps and nine steps back.",
+   "start": 9.146,
+   "end": 13.946
+  },
+  {
+   "scene": "e01-05",
+   "i": 3,
+   "text": "Better.",
+   "start": 14.226,
+   "end": 15.015
+  },
+  {
+   "scene": "e01-05",
+   "i": 4,
+   "text": "But look at what we just did.",
+   "start": 15.295,
+   "end": 16.917
+  },
+  {
+   "scene": "e01-05",
+   "i": 5,
+   "text": "We jumped, then searched a smaller piece.",
+   "start": 17.197,
+   "end": 19.543
+  },
+  {
+   "scene": "e01-05",
+   "i": 6,
+   "text": "Why stop at one level?",
+   "start": 19.823,
+   "end": 21.551
+  },
+  {
+   "scene": "e01-05",
+   "i": 7,
+   "text": "Why not jump again inside the smaller piece, and again?",
+   "start": 21.831,
+   "end": 25.415
+  }
+ ],
+ "words": [
+  {
+   "w": "Attempt",
+   "start": 0.76,
+   "end": 1.273,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "two:",
+   "start": 1.273,
+   "end": 1.53,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "use",
+   "start": 1.69,
+   "end": 1.89,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "the",
+   "start": 1.89,
+   "end": 2.09,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "order",
+   "start": 2.09,
+   "end": 2.39,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "a",
+   "start": 2.39,
+   "end": 2.49,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "little.",
+   "start": 2.49,
+   "end": 2.84,
+   "scene": "e01-05",
+   "s": 0
+  },
+  {
+   "w": "Jump",
+   "start": 3.338,
+   "end": 3.694,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "ten",
+   "start": 3.694,
+   "end": 3.979,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "pages",
+   "start": 3.979,
+   "end": 4.406,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "at",
+   "start": 4.406,
+   "end": 4.62,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 4.62,
+   "end": 4.762,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "time,",
+   "start": 4.762,
+   "end": 5.118,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "and",
+   "start": 5.368,
+   "end": 5.549,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "when",
+   "start": 5.549,
+   "end": 5.775,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "you",
+   "start": 5.775,
+   "end": 5.956,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "overshoot,",
+   "start": 5.956,
+   "end": 6.408,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "step",
+   "start": 6.788,
+   "end": 7.128,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "back",
+   "start": 7.128,
+   "end": 7.467,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "one",
+   "start": 7.467,
+   "end": 7.739,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "page",
+   "start": 7.739,
+   "end": 8.079,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "at",
+   "start": 8.079,
+   "end": 8.282,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 8.282,
+   "end": 8.418,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "time.",
+   "start": 8.418,
+   "end": 8.758,
+   "scene": "e01-05",
+   "s": 1
+  },
+  {
+   "w": "For",
+   "start": 9.206,
+   "end": 9.467,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 9.467,
+   "end": 9.597,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "thousand",
+   "start": 9.597,
+   "end": 10.185,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "pages,",
+   "start": 10.185,
+   "end": 10.576,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "that",
+   "start": 10.956,
+   "end": 11.236,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "is",
+   "start": 11.236,
+   "end": 11.404,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "at",
+   "start": 11.404,
+   "end": 11.572,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "most",
+   "start": 11.572,
+   "end": 11.851,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 11.851,
+   "end": 11.963,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "hundred",
+   "start": 11.963,
+   "end": 12.411,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "jumps",
+   "start": 12.411,
+   "end": 12.747,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "and",
+   "start": 12.747,
+   "end": 12.971,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "nine",
+   "start": 12.971,
+   "end": 13.25,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "steps",
+   "start": 13.25,
+   "end": 13.586,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "back.",
+   "start": 13.586,
+   "end": 13.866,
+   "scene": "e01-05",
+   "s": 2
+  },
+  {
+   "w": "Better.",
+   "start": 14.266,
+   "end": 14.816,
+   "scene": "e01-05",
+   "s": 3
+  },
+  {
+   "w": "But",
+   "start": 15.335,
+   "end": 15.531,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "look",
+   "start": 15.531,
+   "end": 15.776,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "at",
+   "start": 15.776,
+   "end": 15.923,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "what",
+   "start": 15.923,
+   "end": 16.168,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "we",
+   "start": 16.168,
+   "end": 16.315,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "just",
+   "start": 16.315,
+   "end": 16.559,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "did.",
+   "start": 16.559,
+   "end": 16.755,
+   "scene": "e01-05",
+   "s": 4
+  },
+  {
+   "w": "We",
+   "start": 17.257,
+   "end": 17.416,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "jumped,",
+   "start": 17.416,
+   "end": 17.787,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "then",
+   "start": 17.937,
+   "end": 18.192,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "searched",
+   "start": 18.192,
+   "end": 18.651,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "a",
+   "start": 18.651,
+   "end": 18.753,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "smaller",
+   "start": 18.753,
+   "end": 19.161,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "piece.",
+   "start": 19.161,
+   "end": 19.467,
+   "scene": "e01-05",
+   "s": 5
+  },
+  {
+   "w": "Why",
+   "start": 19.923,
+   "end": 20.169,
+   "scene": "e01-05",
+   "s": 6
+  },
+  {
+   "w": "stop",
+   "start": 20.169,
+   "end": 20.476,
+   "scene": "e01-05",
+   "s": 6
+  },
+  {
+   "w": "at",
+   "start": 20.476,
+   "end": 20.66,
+   "scene": "e01-05",
+   "s": 6
+  },
+  {
+   "w": "one",
+   "start": 20.66,
+   "end": 20.905,
+   "scene": "e01-05",
+   "s": 6
+  },
+  {
+   "w": "level?",
+   "start": 20.905,
+   "end": 21.273,
+   "scene": "e01-05",
+   "s": 6
+  },
+  {
+   "w": "Why",
+   "start": 21.931,
+   "end": 22.158,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "not",
+   "start": 22.158,
+   "end": 22.384,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "jump",
+   "start": 22.384,
+   "end": 22.667,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "again",
+   "start": 22.667,
+   "end": 23.007,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "inside",
+   "start": 23.007,
+   "end": 23.403,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "the",
+   "start": 23.403,
+   "end": 23.629,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "smaller",
+   "start": 23.629,
+   "end": 24.082,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "piece,",
+   "start": 24.082,
+   "end": 24.421,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "and",
+   "start": 24.701,
+   "end": 24.929,
+   "scene": "e01-05",
+   "s": 7
+  },
+  {
+   "w": "again?",
+   "start": 24.929,
+   "end": 25.271,
+   "scene": "e01-05",
+   "s": 7
+  }
+ ],
+ "events": {
+  "title": 0.76,
+  "jump": 3.338,
+  "overshoot": 5.956,
+  "stepback": 6.888,
+  "found": 8.138,
+  "thousand": 9.597,
+  "hundred": 11.963,
+  "nine": 12.971,
+  "better": 14.266,
+  "look": 15.531,
+  "piece": 17.416,
+  "smaller": 18.753,
+  "why": 19.923,
+  "again": 22.667,
+  "again2": 24.929
+ },
+ "sfx": [
+  {
+   "name": "whoosh_soft",
+   "t": 3.338,
+   "db": -7
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 3.758,
+   "db": -7
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 4.178,
+   "db": -7
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 4.598,
+   "db": -7
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 5.018,
+   "db": -7
+  },
+  {
+   "name": "buzz_wrong",
+   "t": 5.956,
+   "db": 0
+  },
+  {
+   "name": "tick_soft",
+   "t": 6.888,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 7.188,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 7.488,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 7.788,
+   "db": -5
+  },
+  {
+   "name": "chime_found",
+   "t": 8.138,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 14.266,
+   "db": -3
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 17.216,
+   "db": -4
+  },
+  {
+   "name": "chalk_scribble",
+   "t": 19.923,
+   "db": 0
+  }
+ ],
+ "music": [
+  {
+   "cue": "C2",
+   "from": 0.0,
+   "to": 27.367
+  }
+ ],
+ "params": {
+  "jump": 0.42,
+  "step": 0.3
+ }
+}

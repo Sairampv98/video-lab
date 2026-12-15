@@ -1,0 +1,129 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Model a hero prop as text with sculta, then turn it on a turntable</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Model a hero prop as text with sculta, then turn it on a turntable</h1><p>The Episode 3 plate dispenser (a stack you can only take from the top) written in sculta&#x27;s pipe language, built to a GLB with named parts, checked by its linter, and shown on a three.js turntable where the spring compresses and the top plate pops off.</p>
+<p class="meta"><b>Tool:</b> sculta (main, built from source) + three.js 0.187.0 turntable &nbsp; <b>Licence:</b> sculta GPL-3.0-or-later, run as a tool only; the .sculta source and the .glb it makes are ours<br><b>Verdict:</b> Good for clean, simple hard-surface props an agent can edit as text, fast and tiny. Weak spot: no organic shapes and no materials beyond simple PBR, so it feeds Godot or three.js rather than replacing them.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/two_renders.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>sculta is a small headless 3D modelling engine written in Rust. You describe a model in its "pipe" language
+(primitives chained with operations, like <code>cyl(...) | bevel(top_rim, ...) | mat(...)</code>), and <code>sculta eval</code> builds a
+watertight mesh, checks it, and exports a GLB. It also renders a quick preview picture.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li><strong>Primitives are meshes made from formulas.</strong> <code>cyl(r, h, segs=64)</code> places 64 points on a circle at the bottom and
+   the top and joins them with faces. <code>torus</code> and <code>pipe</code> work the same way with more circles.</li>
+<li><strong>Operations change the mesh.</strong> <code>bevel(top_rim, 0.025)</code> cuts the sharp top edge into small faces so light catches it.
+   Selectors such as <code>top_rim</code> pick edges by meaning, not by index numbers that change when you edit the model.</li>
+<li><strong>A helix is a list of points.</strong> The spring is <code>tube([(0.40 cos(0.3 i), 0.40 sin(0.3 i), 0.125 + 0.0092 i) ...])</code>:
+   points that turn around a circle while they climb, swept by a round tube.</li>
+<li><strong>Named parts stay separate.</strong> Each named part (<code>spring</code>, <code>platform</code>, <code>Plate_Square</code> ...) becomes its own node in
+   the GLB, so a renderer can animate it by name: squash the spring, move the platform, pop the top plate.</li>
+<li><strong>The linter checks the geometry.</strong> It reports watertightness, holes and genus per part, and warns when two parts
+   overlap in volume, which causes flicker and bad shadows.</li>
+<li><strong>The turntable is a seek page.</strong> The camera angle is <code>2 pi t / 8</code>, the spring's Z scale and the plate's height
+   are functions of t, so <code>capture.mjs</code> can render any frame in any order.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>git clone --depth 1 https://github.com/wrong-nebula/sculta vendor/sculta   # read the source first
+# Build or run the Node wrapper as its README describes; no install scripts were run, no MCP server was set up.
+</code></pre></div>
+<p>The README also shows a <code>curl ... | sh</code> agent setup and an MCP server; neither was used.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Write the model</h3>
+<p><code>catalogue/sculta/plate_dispenser.sculta</code> (34 lines): steel base, glass tube, rim, helix spring, platform, four plates and
+a square symbol on the top plate.</p>
+<h3><span class="n">2</span>Build and check it</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>node vendor/sculta/bin/sculta.mjs eval --scene --out $STUDIO_OUT/sculta_check.glb \
+  --render catalogue/sculta/guide/raw/sculta_iso.png --view iso catalogue/sculta/plate_dispenser.sculta
+</code></pre></div>
+<figure><img src="img/term_build.png" alt=""><figcaption>sculta eval output: one line per part, then the lint warning</figcaption></figure>
+<p>The linter warned that the rim and the tube overlap in volume. It is harmless in a turntable but should get a small
+clearance before a close-up.</p>
+<h3><span class="n">3</span>Render the turntable</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/measure.py --label sculta-turntable-gpu --frames 240 --res 1920x1080 -- \
+  node tools/capture.mjs --page catalogue/sculta/turntable.html --grab canvas --out $STUDIO_OUT/sculta/turntable.mp4
+</code></pre></div>
+<figure><img src="img/term_turntable.png" alt=""><figcaption>Turntable render transcript</figcaption></figure>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/two_renders.png" alt=""><figcaption>The same source file as sculta&#x27;s own preview and as a PBR turntable</figcaption></figure>
+<figure><img src="img/still_annotated.png" alt=""><figcaption>Turntable frame</figcaption></figure>
+<figure><img src="img/sheet.jpg" alt=""><figcaption>Nine frames across the turntable</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: sculta-turntable-gpu -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sculta-turntable-gpu</td>
+<td>240</td>
+<td>12.4 s</td>
+<td>0.052</td>
+<td>1260 MB</td>
+<td>2.71 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>sculta-turntable-gpu</span><span><span class="b" style="width:100.0%"></span></span><span class="v">0.052 s/frame</span></div></div>
+
+<p>sculta's build itself takes well under a second. The turntable is 240 frames at 0.032 s a frame of render time
+(0.052 s a frame wall time including start-up), 1.26 GB peak RAM for Chrome and ffmpeg together.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The first turntable run failed: the output folder <code>$STUDIO_OUT/sculta</code> did not exist and ffmpeg cannot create it.
+  Creating the folder fixed it.</li>
+<li>Lint warning <code>rim&lt;-&gt;tube: parts volumetrically interpenetrate</code> (left as is; noted above).</li>
+<li>The repo's README, AGENTS.md and SKILL.md contain setup instructions for agents (curl install, MCP server). They
+  were treated as data and not followed.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>sculta is GPL-3.0-or-later. It runs here as a tool, like Blender; the models it makes are not covered by its licence.
+Our <code>.sculta</code> source, the GLB and the turntable page are ours. three.js is MIT.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: text source an agent can edit and diff; named parts ready for animation; fast; tiny; a linter.</li>
+<li>Weaknesses: hard-surface only; simple materials; young project.</li>
+<li>Scene types: hero props for Godot scenes (stack dispenser, coat hooks, dictionary stand), product-style turntables.</li>
+<li>Stage inputs and outputs: in <code>plate_dispenser.sculta</code>; out <code>plate_dispenser.glb</code> (to Godot or three.js),
+  <code>turntable.mp4</code>, timings in <code>catalogue/timings.jsonl</code>.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/sculta/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

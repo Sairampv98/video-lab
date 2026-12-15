@@ -1,0 +1,494 @@
+{
+ "sid": "s11",
+ "slug": "s11_m11_lottie",
+ "fps": 30,
+ "duration": 20.766666666666666,
+ "frames": 623,
+ "scenes": [
+  {
+   "id": "e01-09",
+   "offset": 0.6,
+   "end": 11.514,
+   "src_from": 0.2,
+   "src_to": 11.234,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-09.wav"
+  },
+  {
+   "id": "e01-10",
+   "offset": 12.014,
+   "end": 18.424,
+   "src_from": 0.2,
+   "src_to": 6.73,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-10.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-09",
+   "i": 0,
+   "text": "And that is what your hands did with the dictionary.",
+   "start": 0.65,
+   "end": 3.594
+  },
+  {
+   "scene": "e01-09",
+   "i": 1,
+   "text": "You opened near the middle, saw whether quokka comes before or after, and threw half the book away.",
+   "start": 3.874,
+   "end": 9.783
+  },
+  {
+   "scene": "e01-09",
+   "i": 2,
+   "text": "Then you did it again.",
+   "start": 10.063,
+   "end": 11.514
+  },
+  {
+   "scene": "e01-10",
+   "i": 3,
+   "text": "This idea has a name: binary search.",
+   "start": 12.064,
+   "end": 14.773
+  },
+  {
+   "scene": "e01-10",
+   "i": 4,
+   "text": "Binary, because every step splits what is left in two.",
+   "start": 15.053,
+   "end": 18.424
+  }
+ ],
+ "words": [
+  {
+   "w": "And",
+   "start": 0.77,
+   "end": 0.979,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "that",
+   "start": 0.979,
+   "end": 1.241,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "is",
+   "start": 1.241,
+   "end": 1.398,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "what",
+   "start": 1.398,
+   "end": 1.659,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "your",
+   "start": 1.659,
+   "end": 1.921,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "hands",
+   "start": 1.921,
+   "end": 2.235,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "did",
+   "start": 2.235,
+   "end": 2.444,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "with",
+   "start": 2.444,
+   "end": 2.705,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "the",
+   "start": 2.705,
+   "end": 2.915,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "dictionary.",
+   "start": 2.915,
+   "end": 3.49,
+   "scene": "e01-09",
+   "s": 0
+  },
+  {
+   "w": "You",
+   "start": 3.924,
+   "end": 4.096,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "opened",
+   "start": 4.096,
+   "end": 4.397,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "near",
+   "start": 4.397,
+   "end": 4.611,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 4.611,
+   "end": 4.783,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "middle,",
+   "start": 4.783,
+   "end": 5.084,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "saw",
+   "start": 5.474,
+   "end": 5.714,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "whether",
+   "start": 5.714,
+   "end": 6.194,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "quokka",
+   "start": 6.194,
+   "end": 6.614,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "comes",
+   "start": 6.614,
+   "end": 6.974,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "before",
+   "start": 6.974,
+   "end": 7.394,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "or",
+   "start": 7.394,
+   "end": 7.574,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "after,",
+   "start": 7.574,
+   "end": 7.934,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "and",
+   "start": 8.224,
+   "end": 8.424,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "threw",
+   "start": 8.424,
+   "end": 8.724,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "half",
+   "start": 8.724,
+   "end": 8.974,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 8.974,
+   "end": 9.174,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "book",
+   "start": 9.174,
+   "end": 9.424,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "away.",
+   "start": 9.424,
+   "end": 9.674,
+   "scene": "e01-09",
+   "s": 1
+  },
+  {
+   "w": "Then",
+   "start": 10.113,
+   "end": 10.402,
+   "scene": "e01-09",
+   "s": 2
+  },
+  {
+   "w": "you",
+   "start": 10.402,
+   "end": 10.633,
+   "scene": "e01-09",
+   "s": 2
+  },
+  {
+   "w": "did",
+   "start": 10.633,
+   "end": 10.864,
+   "scene": "e01-09",
+   "s": 2
+  },
+  {
+   "w": "it",
+   "start": 10.864,
+   "end": 11.037,
+   "scene": "e01-09",
+   "s": 2
+  },
+  {
+   "w": "again.",
+   "start": 11.037,
+   "end": 11.383,
+   "scene": "e01-09",
+   "s": 2
+  },
+  {
+   "w": "This",
+   "start": 12.104,
+   "end": 12.404,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "idea",
+   "start": 12.404,
+   "end": 12.704,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "has",
+   "start": 12.704,
+   "end": 12.944,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "a",
+   "start": 12.944,
+   "end": 13.064,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "name:",
+   "start": 13.064,
+   "end": 13.364,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "binary",
+   "start": 13.634,
+   "end": 14.164,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "search.",
+   "start": 14.164,
+   "end": 14.694,
+   "scene": "e01-10",
+   "s": 3
+  },
+  {
+   "w": "Binary,",
+   "start": 15.093,
+   "end": 15.663,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "because",
+   "start": 15.813,
+   "end": 16.255,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "every",
+   "start": 16.255,
+   "end": 16.586,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "step",
+   "start": 16.586,
+   "end": 16.862,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "splits",
+   "start": 16.862,
+   "end": 17.249,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "what",
+   "start": 17.249,
+   "end": 17.525,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "is",
+   "start": 17.525,
+   "end": 17.691,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "left",
+   "start": 17.691,
+   "end": 17.967,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "in",
+   "start": 17.967,
+   "end": 18.132,
+   "scene": "e01-10",
+   "s": 4
+  },
+  {
+   "w": "two.",
+   "start": 18.132,
+   "end": 18.353,
+   "scene": "e01-10",
+   "s": 4
+  }
+ ],
+ "events": {
+  "hands": 1.921,
+  "opened": 4.096,
+  "middle": 4.783,
+  "quokka": 6.194,
+  "before": 6.974,
+  "after": 7.574,
+  "threw": 8.424,
+  "again": 11.037,
+  "name": 13.064,
+  "binary": 13.634,
+  "binary2": 15.093,
+  "splits": 16.862,
+  "two": 18.132
+ },
+ "sfx": [
+  {
+   "name": "page_riffle",
+   "t": 3.996,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 4.783,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 6.194,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 7.574,
+   "db": -3
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 8.424,
+   "db": -2
+  },
+  {
+   "name": "whoosh_fast",
+   "t": 11.037,
+   "db": -4
+  },
+  {
+   "name": "riser_short",
+   "t": 11.734,
+   "db": -4
+  },
+  {
+   "name": "hit_soft",
+   "t": 13.634,
+   "db": 0
+  },
+  {
+   "name": "slide_wood",
+   "t": 16.862,
+   "db": -5
+  },
+  {
+   "name": "chalk_scribble",
+   "t": 18.132,
+   "db": -5
+  }
+ ],
+ "music": [
+  {
+   "cue": "C2",
+   "from": 0.0,
+   "to": 11.864
+  },
+  {
+   "cue": "C3",
+   "from": 11.864,
+   "to": 20.767
+  }
+ ],
+ "params": {}
+}

@@ -1,0 +1,17 @@
+$ type round3\pilot\shots\e01-01.paths.json
+{
+ "_help":
+   "One entry per shot. Each key is [seconds, camera position, look-at point, lens mm, easing], in
+   Godot units (Y is up), the same layout as the owner's flythrough paths.json plus lens and easing.
+   Between keys the camera moves with the key's easing (shotspec.py), not a Hermite spline; play it
+   with addons/previz2godot/paths_player.gd for an exact match with the shot."
+ "e01-01": {
+  "title": "Cold open: find quokka", "seconds": 28.9, "fps": 24, "sensor_mm": 36,
+  "keys": [   // [seconds, camera position, look-at point, lens mm, easing]  (Godot units, Y up)
+   [0, [-1.02, 1.86, 2.72], [0.03, 1.08, 0.02], 50, "in_out_sine"],
+   [12, [-0.42, 1.62, 1.97], [0.03, 1.08, 0.02], 50, "in_out_sine"],
+   [22, [0.27, 1.68, 1.76], [0.03, 1.14, 0.02], 50, "in_out_cubic"],
+   [22.198, [0.07, 1.3, 0.46], [-0.03, 0.96, 0.04], 50, "in_out_sine"],
+  ]
+ }
+}

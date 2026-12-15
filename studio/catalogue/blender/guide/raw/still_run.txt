@@ -1,0 +1,24 @@
+C:\Users\user\work\video-lab\studio\catalogue\blender\hero_still.py:55: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world = bpy.data.worlds.new('World'); sc.world = world; world.use_nodes = True
+C:\Users\user\work\video-lab\studio\catalogue\blender\hero_still.py:60: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True
+ENGINE BLENDER_EEVEE
+14:20:11 | INFO: Data are loaded, start creating Blender stuff
+14:20:11 | INFO: Blender create Mesh node Plate_1
+14:20:11 | INFO: Blender create Mesh node Plate_Square
+14:20:11 | INFO: Blender create Mesh node Square_Symbol
+14:20:11 | INFO: Blender create Mesh node base
+14:20:11 | INFO: Blender create Mesh node platform
+14:20:11 | INFO: Blender create Mesh node rim
+14:20:11 | INFO: Blender create Mesh node spring
+14:20:11 | INFO: Blender create Mesh node tube
+14:20:11 | INFO: glTF import finished in 0.03s
+C:\Users\user\work\video-lab\studio\catalogue\blender\hero_still.py:60: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True
+00:23.265  render           | Saved: 'D:\video-studio-out\blender\hero_ep03.png'
+MODEL 10 meshes, size 1.59
+RESULT {"out": "D:/video-studio-out/blender/hero_ep03.png", "engine": "BLENDER_EEVEE", "samples": 32, "setup_s": 0.5, "render_s": 21.2}
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit
+MEASURE {"label": "blender-eevee-still", "exit": 0, "wall_s": 23.91, "s_per_frame": 23.9121, "peak_tree_ram_mb": 2427, "min_free_sys_gb": 1.24}

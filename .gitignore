@@ -1,0 +1,46 @@
+# video-lab: code, docs, guides and small source assets only.
+# Media, downloads, third-party clones and environments stay on disk, not in git.
+
+# Environments and caches
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.godot/
+*.blend1
+
+# Secrets never go in git
+.env
+.env.*
+
+# Third-party clones (versions are recorded in studio/ENV.md)
+/studio/vendor/
+
+# Downloads, owner test inputs and third-party material
+/dl/
+/round2-shading/
+/round3-inputs/
+/skills/
+/finn-maps-test/
+/studio/inputs/
+
+# Media and model files (renders live in D:/video-studio-out)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.gif
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.exr
+*.onnx
+*.safetensors
+*.tpz
+*.zip
+*.log
+/frame22.jpg
+
+# Third-party addon inside the Gator test copy (re-download from the Godot Asset Store; sha256 in studio/PROGRESS.md)
+/studio/round3/pilot-gator/addons/gator_model_studio/

@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/tools/page.css">
+<style>
+html,body,#stage{background:transparent!important}
+.ab{position:absolute;will-change:transform,opacity}
+.hand{font:700 128px Caveat;color:#FFF4E6;text-shadow:0 4px 18px rgba(0,0,0,.55)}
+.chip{font:600 40px Inter;color:#F7F3EA;background:rgba(15,20,32,.72);border:2px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 26px 14px 20px;display:flex;align-items:center;gap:18px;white-space:nowrap}
+.chip b{font:700 32px 'JetBrains Mono';color:#0F1420;background:#F5B731;border-radius:10px;width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center}
+.panel{background:rgba(15,20,32,.74);border:2px solid rgba(255,255,255,.14);border-radius:26px;padding:34px 40px;color:#F7F3EA}
+.dot{width:38px;height:38px;border-radius:50%;background:#C9C1B1;display:inline-block;margin-right:12px}
+</style></head>
+<body><div id="stage">
+ <div id="q" class="ab hand" style="left:1150px;top:150px">quokka?</div>
+ <svg id="qline" class="ab" width="520" height="60" style="left:1150px;top:312px"><path id="qp" d="M8 34 C 120 18, 260 44, 380 26 S 480 30, 505 22" fill="none" stroke="#F5B731" stroke-width="9" stroke-linecap="round"/></svg>
+ <div id="p1" class="ab hand" style="left:1260px;top:420px;font-size:104px">page 1</div>
+ <svg id="p1s" class="ab" width="360" height="80" style="left:1240px;top:470px"><path id="p1p" d="M6 52 L 330 30" fill="none" stroke="#EF4444" stroke-width="11" stroke-linecap="round"/></svg>
+ <div id="c1" class="ab chip" style="left:1180px;top:200px"><b>1</b>open near the middle</div>
+ <div id="c2" class="ab chip" style="left:1180px;top:300px"><b>2</b>glance: before or after?</div>
+ <div id="c3" class="ab chip" style="left:1180px;top:400px"><b>3</b>jump, and again</div>
+ <div id="stat" class="ab panel" style="left:1170px;top:170px;width:560px">
+  <div style="font:800 132px/1 Inter;letter-spacing:-.03em"><span id="n9">9</span><span style="color:#8C93A3;font-weight:700"> / 10</span></div>
+  <div id="dots" style="margin:26px 0 22px"></div>
+  <div style="font:600 38px/1.25 Inter">professional programmers could not write it correctly</div>
+  <div style="font:400 28px Inter;color:#AEB5C2;margin-top:14px">Jon Bentley's classes</div>
+ </div>
+ <div id="ep" class="ab" style="left:0;width:1920px;top:604px;text-align:center;font:700 34px Inter;letter-spacing:.32em;color:#F5B731">EPISODE 1</div>
+ <div id="title" class="ab" style="left:0;width:1920px;top:654px;text-align:center;font:800 116px/1.05 Inter;letter-spacing:-.02em;color:#FFF8EC;text-shadow:0 6px 30px rgba(0,0,0,.6)"></div>
+ <svg id="ul" class="ab" width="1920" height="40" style="left:0;top:790px"><path id="ulp" d="M 0 20 L 10 20" fill="none" stroke="#8B5CF6" stroke-width="12" stroke-linecap="round"/></svg>
+ <div id="sub" class="ab" style="left:0;width:1920px;top:838px;text-align:center;font:600 38px Inter;color:#D7DCE6">DSA from first principles</div>
+</div>
+<script type="module">
+import { loadTimeline, register, seg, outCubic, inOutCubic, springEase, env, words, clamp, mix } from '../kit/kit.js';
+const $ = (id) => document.getElementById(id);
+window.studioReady = (async () => {
+const tl = await loadTimeline(); const E = tl.ev;
+const pop = springEase(0.5, 14);
+const dots = $('dots'); for (let i = 0; i < 10; i++) dots.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
+const dotEls = [...dots.children];
+const tw = words($('title'), 'The dictionary problem', 'tw');
+const draw = (path, p) => { const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = (1 - p) * L; };
+let ulDone = false;
+function seek(t) {
+  // 1. quokka? written on (wipe), underline drawn, gone before "page one"
+  const qa = env(t, E.quokka - 0.1, E.page1 - 0.4, 0.2, 0.35);
+  $('q').style.opacity = qa; $("q").style.clipPath = `inset(-20% ${100 - 115 * outCubic(seg(t, E.quokka - 0.1, E.quokka + 0.6))}% -20% -5%)`;
+  $('qline').style.opacity = qa; draw($('qp'), outCubic(seg(t, E.quokka + 0.45, E.quokka + 0.95)));
+  // 2. "page 1" struck out on "Nobody does"
+  const pa = env(t, E.page1 - 0.05, E.opened - 0.3, 0.25, 0.3);
+  $('p1').style.opacity = pa; $('p1').style.transform = `translateY(${(1 - outCubic(seg(t, E.page1 - 0.05, E.page1 + 0.35))) * 24}px)`;
+  $('p1s').style.opacity = pa; draw($('p1p'), outCubic(seg(t, tl.s(3), tl.s(3) + 0.3)));
+  // 3. the three steps your hands did, each on its word
+  [[$('c1'), E.opened], [$('c2'), E.glanced], [$('c3'), E.jumped]].forEach(([el, a], i) => {
+    const o = env(t, a - 0.1, E.algorithm - 0.6 + i * 0.08, 0.25, 0.35);
+    el.style.opacity = o; el.style.transform = `translateX(${(1 - pop(seg(t, a - 0.1, a + 0.5))) * 60}px)`;
+  });
+  // 4. nine out of ten: dots fill on "nine", turn red on "not"
+  const sa = env(t, E.nine - 0.9, E.correctly + 0.7, 0.3, 0.35);
+  $('stat').style.opacity = sa; $('stat').style.transform = `translateY(${(1 - outCubic(seg(t, E.nine - 0.9, E.nine - 0.4))) * 30}px)`;
+  const notT = tl.w('not', 2);
+  dotEls.forEach((d, i) => {
+    const on = seg(t, E.nine + i * 0.05, E.nine + i * 0.05 + 0.15);
+    const red = i < 9 ? seg(t, notT + i * 0.04, notT + i * 0.04 + 0.12) : 0;
+    d.style.transform = `scale(${0.6 + 0.4 * pop(on)})`;
+    d.style.background = i === 9 ? (on > 0.5 ? '#2EC4B6' : '#C9C1B1') : (red > 0.5 ? '#EF4444' : on > 0.5 ? '#F7F3EA' : '#5B6272');
+  });
+  // 5. title: EPISODE 1 on "Episode", words rise on "dictionary", underline on "dictionary", subtitle
+  const ea = seg(t, E.episode - 0.05, E.episode + 0.4);
+  $('ep').style.opacity = ea; $('ep').style.letterSpacing = `${mix(0.6, 0.32, outCubic(ea))}em`;
+  tw.forEach((w, i) => { const p = outCubic(seg(t, E.title - 0.35 + i * 0.09, E.title + 0.25 + i * 0.09));
+    w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 70}px)`; w.style.filter = `blur(${(1 - p) * 8}px)`; });
+  if (!ulDone && t > 0) { const r = tw[1].getBoundingClientRect(); $('ulp').setAttribute('d', `M ${r.left + 6} 20 C ${r.left + r.width * 0.35} 26, ${r.left + r.width * 0.7} 14, ${r.right - 26} 20`); ulDone = true; }
+  $('ul').style.opacity = t > E.title ? 1 : 0; draw($('ulp'), inOutCubic(seg(t, E.title + 0.45, E.title + 1.05)));
+  const sb = outCubic(seg(t, E.title + 0.8, E.title + 1.3)); $('sub').style.opacity = sb; $('sub').style.transform = `translateY(${(1 - sb) * 16}px)`;
+}
+register(tl.duration, seek);
+await document.fonts.ready; seek(0.01); return true;
+})().catch((e) => String(e && e.stack || e));
+</script></body></html>

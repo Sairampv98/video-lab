@@ -1,0 +1,721 @@
+{
+ "sid": "s04",
+ "slug": "s04_m04_threejs",
+ "fps": 30,
+ "duration": 33.6,
+ "frames": 1008,
+ "scenes": [
+  {
+   "id": "e01-03",
+   "offset": 0.6,
+   "end": 31.858,
+   "src_from": 0.2,
+   "src_to": 31.578,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-03.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-03",
+   "i": 0,
+   "text": "Here is the problem, stated plainly.",
+   "start": 0.65,
+   "end": 2.997
+  },
+  {
+   "scene": "e01-03",
+   "i": 1,
+   "text": "We have a long list, and the list is in order.",
+   "start": 3.277,
+   "end": 6.199
+  },
+  {
+   "scene": "e01-03",
+   "i": 2,
+   "text": "A dictionary is in alphabetical order.",
+   "start": 6.479,
+   "end": 9.231
+  },
+  {
+   "scene": "e01-03",
+   "i": 3,
+   "text": "So are your phone's contacts, a bank's account numbers, a game's high-score table.",
+   "start": 9.511,
+   "end": 14.759
+  },
+  {
+   "scene": "e01-03",
+   "i": 4,
+   "text": "We want to answer one question fast: is this thing in the list, and if so, where?",
+   "start": 15.039,
+   "end": 19.989
+  },
+  {
+   "scene": "e01-03",
+   "i": 5,
+   "text": "A person's dictionary has about a thousand pages.",
+   "start": 20.269,
+   "end": 23.661
+  },
+  {
+   "scene": "e01-03",
+   "i": 6,
+   "text": "A computer's list might hold a billion entries, and it gets asked thousands of times a second.",
+   "start": 23.941,
+   "end": 29.893
+  },
+  {
+   "scene": "e01-03",
+   "i": 7,
+   "text": "So fast really matters.",
+   "start": 30.173,
+   "end": 31.858
+  }
+ ],
+ "words": [
+  {
+   "w": "Here",
+   "start": 0.71,
+   "end": 1.02,
+   "scene": "e01-03",
+   "s": 0
+  },
+  {
+   "w": "is",
+   "start": 1.02,
+   "end": 1.206,
+   "scene": "e01-03",
+   "s": 0
+  },
+  {
+   "w": "the",
+   "start": 1.206,
+   "end": 1.454,
+   "scene": "e01-03",
+   "s": 0
+  },
+  {
+   "w": "problem,",
+   "start": 1.454,
+   "end": 1.95,
+   "scene": "e01-03",
+   "s": 0
+  },
+  {
+   "w": "stated",
+   "start": 1.95,
+   "end": 2.384,
+   "scene": "e01-03",
+   "s": 0
+  },
+  {
+   "w": "plainly.",
+   "start": 2.384,
+   "end": 2.88,
+   "scene": "e01-03",
+   "s": 0
+  },
+  {
+   "w": "We",
+   "start": 3.397,
+   "end": 3.559,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "have",
+   "start": 3.559,
+   "end": 3.829,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 3.829,
+   "end": 3.937,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "long",
+   "start": 3.937,
+   "end": 4.207,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "list,",
+   "start": 4.207,
+   "end": 4.477,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "and",
+   "start": 4.717,
+   "end": 4.923,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 4.923,
+   "end": 5.129,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "list",
+   "start": 5.129,
+   "end": 5.387,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "is",
+   "start": 5.387,
+   "end": 5.542,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "in",
+   "start": 5.542,
+   "end": 5.697,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "order.",
+   "start": 5.697,
+   "end": 6.007,
+   "scene": "e01-03",
+   "s": 1
+  },
+  {
+   "w": "A",
+   "start": 6.579,
+   "end": 6.708,
+   "scene": "e01-03",
+   "s": 2
+  },
+  {
+   "w": "dictionary",
+   "start": 6.708,
+   "end": 7.417,
+   "scene": "e01-03",
+   "s": 2
+  },
+  {
+   "w": "is",
+   "start": 7.417,
+   "end": 7.611,
+   "scene": "e01-03",
+   "s": 2
+  },
+  {
+   "w": "in",
+   "start": 7.611,
+   "end": 7.804,
+   "scene": "e01-03",
+   "s": 2
+  },
+  {
+   "w": "alphabetical",
+   "start": 7.804,
+   "end": 8.642,
+   "scene": "e01-03",
+   "s": 2
+  },
+  {
+   "w": "order.",
+   "start": 8.642,
+   "end": 9.029,
+   "scene": "e01-03",
+   "s": 2
+  },
+  {
+   "w": "So",
+   "start": 9.551,
+   "end": 9.732,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "are",
+   "start": 9.732,
+   "end": 9.974,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "your",
+   "start": 9.974,
+   "end": 10.276,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "phone's",
+   "start": 10.276,
+   "end": 10.698,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "contacts,",
+   "start": 10.698,
+   "end": 11.241,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "a",
+   "start": 11.581,
+   "end": 11.69,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "bank's",
+   "start": 11.69,
+   "end": 12.015,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "account",
+   "start": 12.015,
+   "end": 12.448,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "numbers,",
+   "start": 12.448,
+   "end": 12.881,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "a",
+   "start": 13.161,
+   "end": 13.285,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "game's",
+   "start": 13.285,
+   "end": 13.655,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "high-score",
+   "start": 13.655,
+   "end": 14.271,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "table.",
+   "start": 14.271,
+   "end": 14.641,
+   "scene": "e01-03",
+   "s": 3
+  },
+  {
+   "w": "We",
+   "start": 15.079,
+   "end": 15.264,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "want",
+   "start": 15.264,
+   "end": 15.572,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "to",
+   "start": 15.572,
+   "end": 15.756,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "answer",
+   "start": 15.756,
+   "end": 16.187,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "one",
+   "start": 16.187,
+   "end": 16.433,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "question",
+   "start": 16.433,
+   "end": 16.987,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "fast:",
+   "start": 16.987,
+   "end": 17.295,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "is",
+   "start": 17.295,
+   "end": 17.479,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "this",
+   "start": 17.479,
+   "end": 17.787,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "thing",
+   "start": 17.787,
+   "end": 18.156,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "in",
+   "start": 18.156,
+   "end": 18.341,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "the",
+   "start": 18.341,
+   "end": 18.587,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "list,",
+   "start": 18.587,
+   "end": 18.895,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "and",
+   "start": 18.895,
+   "end": 19.141,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "if",
+   "start": 19.141,
+   "end": 19.325,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "so,",
+   "start": 19.325,
+   "end": 19.51,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "where?",
+   "start": 19.51,
+   "end": 19.879,
+   "scene": "e01-03",
+   "s": 4
+  },
+  {
+   "w": "A",
+   "start": 20.369,
+   "end": 20.503,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "person's",
+   "start": 20.503,
+   "end": 21.04,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "dictionary",
+   "start": 21.04,
+   "end": 21.777,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "has",
+   "start": 21.777,
+   "end": 22.046,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "about",
+   "start": 22.046,
+   "end": 22.448,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "a",
+   "start": 22.448,
+   "end": 22.582,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "thousand",
+   "start": 22.582,
+   "end": 23.186,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "pages.",
+   "start": 23.186,
+   "end": 23.589,
+   "scene": "e01-03",
+   "s": 5
+  },
+  {
+   "w": "A",
+   "start": 24.051,
+   "end": 24.17,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "computer's",
+   "start": 24.17,
+   "end": 24.765,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "list",
+   "start": 24.765,
+   "end": 25.063,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "might",
+   "start": 25.063,
+   "end": 25.421,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "hold",
+   "start": 25.421,
+   "end": 25.718,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "a",
+   "start": 25.718,
+   "end": 25.838,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "billion",
+   "start": 25.838,
+   "end": 26.314,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "entries,",
+   "start": 26.314,
+   "end": 26.791,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "and",
+   "start": 27.201,
+   "end": 27.422,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "it",
+   "start": 27.422,
+   "end": 27.589,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "gets",
+   "start": 27.589,
+   "end": 27.866,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "asked",
+   "start": 27.866,
+   "end": 28.198,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "thousands",
+   "start": 28.198,
+   "end": 28.753,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "of",
+   "start": 28.753,
+   "end": 28.919,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "times",
+   "start": 28.919,
+   "end": 29.252,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "a",
+   "start": 29.252,
+   "end": 29.363,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "second.",
+   "start": 29.363,
+   "end": 29.751,
+   "scene": "e01-03",
+   "s": 6
+  },
+  {
+   "w": "So",
+   "start": 30.213,
+   "end": 30.398,
+   "scene": "e01-03",
+   "s": 7
+  },
+  {
+   "w": "fast",
+   "start": 30.398,
+   "end": 30.707,
+   "scene": "e01-03",
+   "s": 7
+  },
+  {
+   "w": "really",
+   "start": 30.707,
+   "end": 31.139,
+   "scene": "e01-03",
+   "s": 7
+  },
+  {
+   "w": "matters.",
+   "start": 31.139,
+   "end": 31.633,
+   "scene": "e01-03",
+   "s": 7
+  }
+ ],
+ "events": {
+  "problem": 1.454,
+  "long": 3.937,
+  "dictionary": 6.708,
+  "contacts": 10.698,
+  "account": 12.015,
+  "high": 13.655,
+  "question": 16.433,
+  "thing": 17.787,
+  "where": 19.51,
+  "person": 20.503,
+  "billion": 25.838,
+  "thousands": 28.198,
+  "fast": 30.398
+ },
+ "sfx": [
+  {
+   "name": "whoosh_soft",
+   "t": 3.637,
+   "db": -6
+  },
+  {
+   "name": "page_riffle",
+   "t": 6.708,
+   "db": -5
+  },
+  {
+   "name": "pop_small",
+   "t": 10.698,
+   "db": -4
+  },
+  {
+   "name": "pop_small",
+   "t": 12.015,
+   "db": -4
+  },
+  {
+   "name": "pop_small",
+   "t": 13.655,
+   "db": -4
+  },
+  {
+   "name": "hit_soft",
+   "t": 17.787,
+   "db": -3
+  },
+  {
+   "name": "riser_short",
+   "t": 24.438,
+   "db": -6
+  },
+  {
+   "name": "crowd_murmur",
+   "t": 27.898,
+   "db": -10
+  },
+  {
+   "name": "stamp",
+   "t": 30.398,
+   "db": -3
+  }
+ ],
+ "music": [
+  {
+   "cue": "C1",
+   "from": 0.0,
+   "to": 33.6
+  }
+ ],
+ "params": {}
+}

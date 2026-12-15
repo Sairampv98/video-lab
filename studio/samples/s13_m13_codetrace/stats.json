@@ -1,0 +1,25 @@
+{
+ "audio": {
+  "wall_s": 4.97,
+  "peak_tree_ram_mb": 98,
+  "lufs": "-13.9",
+  "true_peak": "-1.0",
+  "duration": 45.13333333333333
+ },
+ "render:bundle": {
+  "wall_s": 0.79,
+  "peak_tree_ram_mb": 89
+ },
+ "render:capture": {
+  "wall_s": 80.01,
+  "peak_tree_ram_mb": 1094
+ },
+ "encode": {
+  "wall_s": 11.04,
+  "peak_tree_ram_mb": 655,
+  "frames": 1354,
+  "size": "1920x1080",
+  "rate": "30/1",
+  "mb": 4.6
+ }
+}

@@ -1,0 +1,26 @@
+# A simple low-poly human body in T-pose, written by an LLM, built with sculta (the tool only), for the
+# Mesh2Motion auto-rig test. Units metres, Z up, 1.78 m tall, feet on z = 0, facing -y
+# (sculta writes Y-up GLB files, so -y here becomes +z, the glTF "front" that Mesh2Motion expects).
+# One watertight part, so the skin weights spread over one mesh. Arms straight out to the sides
+# (the T-pose Mesh2Motion's human skeleton template uses).
+
+def skin(m) = m | mat("skin", color=(0.86, 0.68, 0.56), roughness=0.7)
+
+_pelvis = box(0.30, 0.17, 0.16, z0=0.86) | bevel(all, 0.03, segs=2)
+_torso = loft([(0.98, [(-0.15, -0.085), (0.15, -0.085), (0.15, 0.085), (-0.15, 0.085)]), (1.25, [(-0.17, -0.10), (0.17, -0.10), (0.17, 0.10), (-0.17, 0.10)]), (1.43, [(-0.19, -0.09), (0.19, -0.09), (0.19, 0.09), (-0.19, 0.09)])])
+_waist = cyl(0.13, 0.16, segs=16, z0=0.90) | scale(1.0, 0.68, 1)
+_neck = cyl(0.048, 0.12, segs=12, z0=1.40)
+_head = sphere(0.105, segs=20) | scale(0.86, 0.95, 1.12) | move(0, -0.005, 1.63)
+_nose = box(0.03, 0.03, 0.04) | move(0, -0.10, 1.62)
+_shoulder = sphere(0.06, segs=12)
+_upper = cyl(0.046, 0.29, segs=12, axis=x)
+_fore = cyl(0.038, 0.26, segs=12, axis=x)
+_hand = box(0.17, 0.085, 0.028) | bevel(all, 0.01)
+_thigh = cyl(0.072, 0.46, segs=14, z0=0.44)
+_shin = cyl(0.052, 0.44, segs=12, z0=0.04)
+_foot = box(0.095, 0.23, 0.06, z0=0) | bevel(all, 0.015) | move(0, -0.045, 0)
+
+_arms = [_shoulder | move(s * 0.20, 0, 1.40) for s in [-1, 1]] + [_upper | move(s * 0.355, 0, 1.40) for s in [-1, 1]] + [_fore | move(s * 0.63, 0, 1.40) for s in [-1, 1]] + [_hand | move(s * 0.84, 0, 1.40) for s in [-1, 1]]
+_legs = [_thigh | move(s * 0.095, 0, 0) for s in [-1, 1]] + [_shin | move(s * 0.095, 0, 0) for s in [-1, 1]] + [_foot | move(s * 0.095, 0, 0) for s in [-1, 1]]
+
+Body = skin(union([_pelvis, _torso, _waist, _neck, _head, _nose] + _arms + _legs) | smooth(40))

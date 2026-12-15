@@ -1,0 +1,17 @@
+$ node vendor/sculta/bin/sculta.mjs eval --scene --out dictionary.glb --view iso dictionary.sculta
+OK [33.60ms] parts=12
+- Book_Cover_Back   V=24  F=26  watertight=ok  size=[0.20,0.27,0.00]
+- Book_Cover_Front  V=12  F=10  watertight=ok  size=[0.20,0.27,0.00]
+- Book_Page_01      V=8   F=6   watertight=ok  size=[0.19,0.26,0.00]
+- Book_Page_02      V=8   F=6   watertight=ok  size=[0.19,0.26,0.00]
+- Book_Page_03      V=8   F=6   watertight=ok  size=[0.19,0.26,0.00]
+- Book_Page_04      V=8   F=6   watertight=ok  size=[0.19,0.26,0.00]
+- Book_Page_05      V=8   F=6   watertight=ok  size=[0.19,0.26,0.00]
+- Book_Page_06      V=8   F=6   watertight=ok  size=[0.19,0.26,0.00]
+- Book_Pages_Left   V=8   F=6   watertight=ok  size=[0.19,0.26,0.03]
+- Book_Pages_Right  V=8   F=6   watertight=ok  size=[0.19,0.26,0.03]
+- Book_Ribbon       V=8   F=6   watertight=ok  size=[0.01,0.05,0.00]
+- Book_Spine        V=26  F=48  watertight=ok  size=[0.01,0.27,0.07]
+$ python -I tools/glbinfo.py dictionary.glb
+dictionary.glb: 21.6 KB, 220 tris, 12 meshes, 12 nodes, 4 materials, 0 textures, skins 0 (0 joints), 0 animations, bounds [-0.0126, -0.0036, -0.135] .. [0.2, 0.072, 0.1845],
+  generator 'sculta-core 0.4.8-dev'

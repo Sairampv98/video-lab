@@ -1,0 +1,4 @@
+PS studio> python -I tools/measure.py --label sculta-turntable-gpu --frames 240 --res 1920x1080 -- node tools/capture.mjs --page catalogue/sculta/turntable.html --grab canvas --out D:/video-studio-out/sculta/turntable.mp4 --still 3.6:catalogue/sculta/guide/raw/still_3_6.png --sheet catalogue/sculta/guide/img/sheet.jpg
+still 3.6 catalogue/sculta/guide/raw/still_3_6.png
+RESULT {"out":"D:/video-studio-out/sculta/turntable.mp4","frames":240,"seconds":7.6,"perFrame":0.032,"mode":"gpu","gpu":"ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)","jsErrors":0}
+MEASURE {"label": "sculta-turntable-gpu", "exit": 0, "wall_s": 12.45, "s_per_frame": 0.0519, "peak_tree_ram_mb": 1260, "min_free_sys_gb": 2.71}

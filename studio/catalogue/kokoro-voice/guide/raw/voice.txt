@@ -1,0 +1,9 @@
+PS studio> python -I tools/measure.py --label kokoro-voice -- python -I tools/voice.py text "Find the word quokka in this dictionary. Go on, picture yourself doing it. You did not start at page one. Nobody does. You opened it somewhere near the middle, glanced, and jumped. Today we are going to work out exactly what your hands just did, from scratch. By the end, you will have reinvented an algorithm that, by one famous count, nine out of ten professional programmers could not write correctly." catalogue/kokoro-voice/hook_af_heart.wav --voice af_heart
+model loaded in 0.7s
+hook_af_heart.wav: 25.1s audio
+RESULT 25.1s of speech in 8.2s = 3.06x real time
+MEASURE {"label": "kokoro-voice", "exit": 0, "wall_s": 9.5, "s_per_frame": null, "peak_tree_ram_mb": 600, "min_free_sys_gb": 3.91}
+PS studio> python -I tools/voice.py text "Each yes or no answer can rule out at most half the options. So halving is the best any comparison can do." catalogue/kokoro-voice/principle_am_michael.wav --voice am_michael
+model loaded in 0.9s
+principle_am_michael.wav: 8.2s audio
+RESULT 8.2s of speech in 2.7s = 2.99x real time

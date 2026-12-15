@@ -1,0 +1,40 @@
+# Episode 1 cold open: small props on the reading desk. Low-poly stand-ins, written by an LLM, built with sculta
+# (the tool only). Units metres, Z up, same origin as desk.sculta (floor under the desk; the desk top is z = 0.92).
+# Colours come from the studio3d palette: lamp = low blue, mug = found teal, pencils = mid yellow, ink for dark parts.
+
+top = 0.92
+
+# ---------- desk lamp, back left, its shade aimed at the book ----------
+Lamp_Base = cyl(0.075, 0.022, segs=32, z0=top) | bevel(top_rim, 0.008, segs=2) | move(-0.40, 0.17, 0)
+  | mat("lamp_blue", color=(0.23, 0.51, 0.96), roughness=0.35, metallic=0.1)
+Lamp_Arm = tube([(-0.40, 0.17, top + 0.02), (-0.38, 0.19, top + 0.24), (-0.33, 0.17, top + 0.38), (-0.24, 0.12, top + 0.40)], r=0.009)
+  | mat("lamp_steel", color=(0.72, 0.74, 0.78), metallic=0.9, roughness=0.3)
+# the shade is a cone opening downward, tipped toward the book
+Lamp_Shade = cone(0.028, 0.075, 0.10, segs=32) | shell(0.003, open_top=true) | rot(180, 0, 0) | rot(-25, 0, 35) | move(-0.22, 0.11, top + 0.37)
+  | mat("lamp_blue", color=(0.23, 0.51, 0.96), roughness=0.35, metallic=0.1)
+Lamp_Bulb = sphere(0.022, segs=16) | move(-0.215, 0.105, top + 0.355)
+  | mat("bulb", color=(1.0, 0.93, 0.75), emissive=(1.0, 0.85, 0.55))
+
+# ---------- mug, back right ----------
+Mug = cyl(0.042, 0.10, segs=40, z0=top) | cut(cyl(0.036, 0.10, segs=40, z0=top + 0.008))
+  | add(torus(0.028, 0.008, segs=24, rings=10) | rot(90, 0, 0) | move(0.046, 0, top + 0.052))
+  | move(0.40, 0.18, 0)
+  | mat("mug_teal", color=(0.18, 0.77, 0.71), roughness=0.4)
+
+# ---------- pencil cup with three pencils, right ----------
+Pencil_Cup = cyl(0.036, 0.10, segs=6, z0=top) | cut(cyl(0.031, 0.10, segs=6, z0=top + 0.006)) | move(0.47, 0.02, 0)
+  | mat("ink", color=(0.11, 0.12, 0.16), roughness=0.5)
+_pencil = cyl(0.0045, 0.16, segs=6, z0=0) | add(cone(0.0045, 0.0005, 0.018, segs=6) | move(0, 0, 0.16 + 0.009))
+Pencils = union([_pencil | rot(rx, ry, 0) | move(0.47 + dx, 0.02 + dy, top + 0.008) for (rx, ry, dx, dy) in [(8, 6, 0.008, 0.0), (-6, 10, -0.008, 0.006), (4, -9, 0.0, -0.01)]])
+  | mat("pencil_yellow", color=(0.96, 0.72, 0.19), roughness=0.45)
+
+# ---------- a small stack of other books, back middle ----------
+_bk = box(0.17, 0.24, 0.035, z0=0) | bevel(vertical, 0.003)
+Book_Stack = _bk | rot(0, 0, 8) | move(0.10, 0.22, top) | mat("book_blue", color=(0.20, 0.30, 0.52), roughness=0.6)
+  | add(_bk | rot(0, 0, -4) | move(0.105, 0.215, top + 0.035) | mat("book_green", color=(0.16, 0.42, 0.33), roughness=0.6))
+  | add(_bk | scale(0.9, 0.9, 0.8) | rot(0, 0, 14) | move(0.10, 0.22, top + 0.07) | mat("book_ochre", color=(0.80, 0.55, 0.22), roughness=0.6))
+
+# ---------- sticky notes, front right ----------
+Notes = box(0.075, 0.075, 0.002, z0=top) | rot(0, 0, -12) | move(0.33, -0.17, 0)
+  | add(box(0.075, 0.075, 0.002, z0=top + 0.002) | rot(0, 0, 7) | move(0.345, -0.16, 0))
+  | mat("note_yellow", color=(1.0, 0.86, 0.36), roughness=0.8)

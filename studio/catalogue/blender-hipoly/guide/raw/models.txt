@@ -1,0 +1,9 @@
+$ python -I tools/glb/glb_info.py models/*.glb models-hi/*.glb
+low  dictionary.glb: 21.6 KB, 220 tris, 12 meshes, 12 nodes, 4 materials, skins [], 0 animations
+low  desk.glb: 14.6 KB, 248 tris, 4 meshes, 4 nodes, 2 materials, skins [], 0 animations
+low  props.glb: 74.6 KB, 2186 tris, 9 meshes, 9 nodes, 10 materials, skins [], 0 animations
+low  reader_sculta_rigged.glb: 209.9 KB, 1852 tris, 1 meshes, 29 nodes, 1 materials, skins [28], 5 animations
+high dictionary.glb: 1070.1 KB, 7496 tris, 12 meshes, 12 nodes, 5 materials, skins [], 0 animations
+high desk.glb: 550.1 KB, 3860 tris, 4 meshes, 4 nodes, 3 materials, skins [], 0 animations
+high props.glb: 1147.3 KB, 20408 tris, 9 meshes, 9 nodes, 14 materials, skins [], 0 animations
+high reader_base_m2m.glb: 779.7 KB, 13757 tris, 1 meshes, 67 nodes, 1 materials, skins [66], 5 animations

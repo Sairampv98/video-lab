@@ -1,0 +1,259 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Render every 3D beat in Godot 4.8, frame by frame</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Render every 3D beat in Godot 4.8, frame by frame</h1><p>The main 3D method of the channel. A free MIT game engine loads the episode GLB and a shot list, then Movie Maker mode writes every frame at a fixed clock. Three looks are swappable folders; passes give beauty, alpha and depth for compositing.</p>
+<p class="meta"><b>Tool:</b> Godot 4.8 (Forward+ on Vulkan, Compatibility on OpenGL), Movie Maker mode &nbsp; <b>Licence:</b> MIT (engine); our project, looks and scripts are ours<br><b>Verdict:</b> Best quality for the time on this laptop. The pretty look costs about 0.10 s a frame at 1080p, all-in, with 0.7 GB RAM. Use it for every 3D beat; keep cpp-motion-guide for previz.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/looks_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Godot is an open-source game engine (MIT licence). A game engine draws a 3D scene many times a second; Godot's
+<strong>Movie Maker mode</strong> (<code>--write-movie</code>) turns that loop into a renderer: it advances the clock by exactly one frame
+(<code>--fixed-fps 24</code>) and writes each frame to an AVI or a PNG sequence, however long the frame took. So a slow machine
+never drops frames, and every run of the same shot gives the same pictures.</p>
+<p>The owner's round-2 tests picked Godot as the main 3D method (0.08 to 0.48 s a frame on a 4-core cloud CPU). Their
+Godot project was not supplied, so this entry rebuilds it from the description: it loads the GLB, plays
+<code>shots_ep01.json</code>, and accepts the same options (<code>--shot</code>, <code>--look</code>, <code>--exposure</code>, <code>--ambient</code>, <code>--sun</code>, <code>--floor-y</code>, <code>--no-floor</code>).</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li><strong>A frame is a function of the frame number.</strong> <code>main.gd</code> keeps a frame counter. In <code>_process</code> it computes the time
+   <code>t = frame / fps</code>, sets every animated node and the camera for that time, and lets Godot draw. Movie Maker then saves
+   the picture and calls <code>_process</code> again with exactly 1/fps of "time" passed.</li>
+<li><strong>The shot list is data.</strong> <code>shots_ep01.json</code> holds, per shot, the frame count, fps, keyed changes
+   (<code>[node, dloc|scale|drot, value, frame]</code>), material changes and camera keys (<code>[frame, position, target, lens]</code>).
+   Coordinates are Blender's (Z up); Godot is Y up, so <code>(x, y, z)</code> becomes <code>(x, z, -y)</code>. Values between keys use
+   smoothstep, <code>3u² - 2u³</code>, so motion starts and stops gently.</li>
+<li><strong>The lens.</strong> A lens in millimetres on a 36 mm sensor becomes a horizontal field of view <code>2 atan(18 / lens)</code>, so
+   <code>lens 32</code> here frames like 32 mm in Blender.</li>
+<li><strong>The GLB is loaded at run time</strong> with <code>GLTFDocument</code>, so a new model needs no editor import step.</li>
+<li><strong>Looks are a swappable layer.</strong> <code>--look pretty</code> reads <code>project/looks/pretty/look.json</code>, which names an
+   <code>environment.tres</code> (sky, tone map, SSAO, glow), a <code>camera_attributes.tres</code> (depth of field), a sun, a floor material
+   and material overrides by node-name pattern. Nothing about the look is in <code>main.gd</code>, so the owner's shading test is a
+   new folder.</li>
+<li><strong>The pretty look.</strong> AgX tone mapping squeezes bright light into the screen range without neon colours; soft (PCSS)
+   shadows widen with distance like a real sun; SSAO darkens creases; a little glow; a <strong>shadow-catcher floor</strong>
+   (transparent except for shadows, <code>shadow_to_opacity</code>) fades into the background with distance; DOF focuses on the
+   camera target.</li>
+<li><strong>Passes for compositing.</strong> <code>--pass alpha</code> renders with a transparent background (per-pixel transparency allowed in
+   <code>project.godot</code>) and no floor; <code>--pass depth</code> draws a full-screen shader that turns the depth buffer into linear
+   distance as grey (near bright). Both are written as lossless PNG.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Read the release notes, download the official build and its published sums, and compare:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>curl -sSL -o Godot_v4.8-stable_win64.exe.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
+curl -sSL -o SHA512-SUMS.txt https://github.com/godotengine/godot/releases/download/4.8-stable/SHA512-SUMS.txt
+sha512sum Godot_v4.8-stable_win64.exe.zip     # must equal the line in SHA512-SUMS.txt
+</code></pre></div>
+<p>Unzip into <code>D:\video-studio-out\tools\godot-4.8\</code> and set <code>GODOT</code> in <code>studio.env</code> to the <code>_console.exe</code> (it prints to
+the terminal). No export templates and no editor plug-ins are needed. godot-mcp and blender-mcp were not installed.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Check the download</h3>
+<p><code>raw/install.txt</code> is the real transcript: the SHA512 matched the published sum, and <code>--version</code> prints <code>4.8.stable.official.6b1d9928d</code>.</p>
+<figure><img src="img/term_install.png" alt=""><figcaption>Download, compare the SHA512 with the published list, check the version</figcaption></figure>
+<h3><span class="n">2</span>Render a shot</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I catalogue/godot/render_shot.py --shot hero --look pretty --renderer forward_plus --to 216 --mp4
+</code></pre></div>
+<p>This is the owner's round-2 command wrapped as a stage: <code>godot --path project --rendering-method forward_plus
+--write-movie &lt;out&gt;.avi --fixed-fps 24 --resolution 1920x1080 -- --shot hero --look pretty</code>. It records the GPU name,
+GPU milliseconds per frame and encode milliseconds into <code>catalogue/timings.jsonl</code>.</p>
+<figure><img src="img/term_render.png" alt=""><figcaption>Compatibility uses OpenGL, Forward+ uses Vulkan, both on the Radeon; the alpha pass writes PNG</figcaption></figure>
+<h3><span class="n">3</span>Compare the three looks</h3>
+<p><code>--renderer gl_compatibility --look plain</code> (OpenGL 3.3), <code>--renderer forward_plus --look plain</code> and
+<code>--renderer forward_plus --look pretty</code> (Vulkan).</p>
+<figure><img src="img/looks_annotated.png" alt=""><figcaption>Frame 150 of the hero shot in each look, next to the owner&#x27;s reference</figcaption></figure>
+<h3><span class="n">4</span>Render passes for compositing</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I catalogue/godot/render_shot.py --shot hero --look pretty --pass beauty --format png --from 100 --to 147
+python -I catalogue/godot/render_shot.py --shot hero --look pretty --pass alpha --format png --from 100 --to 147
+python -I catalogue/godot/render_shot.py --shot hero --look pretty --pass depth --format png --from 100 --to 147
+</code></pre></div>
+<figure><img src="img/passes_annotated.png" alt=""><figcaption>One frame, three passes: beauty, alpha over a checkerboard, linear depth</figcaption></figure>
+<h3><span class="n">5</span>Free camera ("4D camera") in the editor</h3>
+<p>Open the project in the Godot editor, pause the scene, fly the editor camera to a better framing, and copy its
+transform into the shot's camera keys. That is the one step that needs clicks; it changes data, never code.</p>
+<h2 id="result" data-k="Result">Result</h2>
+<p>The hero shot in the pretty look (216 frames, 9 s) is <code>hero_pretty.mp4</code>. The three passes of one frame are in the
+guide. Compared with the owner's reference frame, our label "mid" sits higher and the floor shadows are fainter;
+both are noted as open points.</p>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: godot-gl_compatibility-plain-hero, godot-forward_plus-plain-hero, godot-forward_plus-pretty-hero, godot-gl_compatibility-plain-find63, godot-forward_plus-plain-find63, godot-forward_plus-pretty-find63, godot-forward_plus-pretty-hero-png, godot-forward_plus-pretty-hero-alpha, godot-forward_plus-pretty-hero-depth -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>godot-gl_compatibility-plain-hero</td>
+<td>216</td>
+<td>23.1 s</td>
+<td>0.107</td>
+<td>299 MB</td>
+<td>5.06 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-plain-hero</td>
+<td>216</td>
+<td>17.9 s</td>
+<td>0.083</td>
+<td>650 MB</td>
+<td>4.68 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-pretty-hero</td>
+<td>216</td>
+<td>20.5 s</td>
+<td>0.095</td>
+<td>721 MB</td>
+<td>4.87 GB</td>
+</tr>
+<tr>
+<td>godot-gl_compatibility-plain-find63</td>
+<td>96</td>
+<td>10.2 s</td>
+<td>0.106</td>
+<td>292 MB</td>
+<td>5.05 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-plain-find63</td>
+<td>96</td>
+<td>8.6 s</td>
+<td>0.089</td>
+<td>648 MB</td>
+<td>4.68 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-pretty-find63</td>
+<td>96</td>
+<td>9.8 s</td>
+<td>0.103</td>
+<td>719 MB</td>
+<td>4.62 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-pretty-hero-png</td>
+<td>48</td>
+<td>5.7 s</td>
+<td>0.119</td>
+<td>696 MB</td>
+<td>4.92 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-pretty-hero-alpha</td>
+<td>48</td>
+<td>4.9 s</td>
+<td>0.103</td>
+<td>680 MB</td>
+<td>4.94 GB</td>
+</tr>
+<tr>
+<td>godot-forward_plus-pretty-hero-depth</td>
+<td>48</td>
+<td>5.4 s</td>
+<td>0.113</td>
+<td>736 MB</td>
+<td>4.88 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>godot-gl_compatibility-plain-hero</span><span><span class="b" style="width:89.8%"></span></span><span class="v">0.107 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-plain-hero</span><span><span class="b" style="width:69.6%"></span></span><span class="v">0.083 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-pretty-hero</span><span><span class="b" style="width:79.4%"></span></span><span class="v">0.095 s/frame</span></div>
+<div class="bar"><span>godot-gl_compatibility-plain-find63</span><span><span class="b" style="width:88.7%"></span></span><span class="v">0.106 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-plain-find63</span><span><span class="b" style="width:74.9%"></span></span><span class="v">0.089 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-pretty-find63</span><span><span class="b" style="width:86.1%"></span></span><span class="v">0.103 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-pretty-hero-png</span><span><span class="b" style="width:100.0%"></span></span><span class="v">0.119 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-pretty-hero-alpha</span><span><span class="b" style="width:86.2%"></span></span><span class="v">0.103 s/frame</span></div>
+<div class="bar"><span>godot-forward_plus-pretty-hero-depth</span><span><span class="b" style="width:95.1%"></span></span><span class="v">0.113 s/frame</span></div></div>
+
+<p>Next to the owner's round-2 numbers (4-core cloud CPU, 1080p):</p>
+<table>
+<thead>
+<tr>
+<th>Look</th>
+<th>Round 2 cloud CPU, s/frame</th>
+<th>This laptop (Radeon iGPU), s/frame all-in</th>
+<th>GPU time per frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compatibility (plain)</td>
+<td>0.08</td>
+<td>0.106 to 0.107</td>
+<td>7 ms</td>
+</tr>
+<tr>
+<td>Forward+ (plain)</td>
+<td>0.12</td>
+<td>0.083 to 0.089</td>
+<td>8 ms</td>
+</tr>
+<tr>
+<td>Forward+ pretty</td>
+<td>0.48</td>
+<td>0.096 to 0.103</td>
+<td>23 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Most of the laptop's time is not drawing: the MJPEG encoder takes 14 to 19 ms a frame and start-up about 1.5 s per run.
+Compatibility is slower here than Forward+ because OpenGL's frame read-back is slower on this driver.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li><strong>The owner's project is missing</strong>, so the look was tuned by eye against frame 150 of <code>hero_pretty.mp4</code>. Differences
+  remain (label height, shadow strength).</li>
+<li><strong>Movie Maker names PNGs <code>&lt;name&gt;00000000.png</code></strong> and writes a <code>.wav</code> next to them; scripts must use 8-digit patterns.</li>
+<li><strong>Every run starts at frame 0 in the file names</strong>, even with <code>--from 100</code>; keep chunk folders apart.</li>
+<li><strong>Alpha pass drops the shadow-catcher floor</strong>, so shadows are lost when compositing 3D over 2D. Use the beauty pass
+  with the floor when the background is the studio set.</li>
+<li><strong>A short guide run overwrote the full AVI</strong> with the same name; <code>render_shot.py</code> now writes per shot/look/renderer/pass,
+  so use <code>--out</code> to keep test runs apart.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Godot is MIT: free for commercial use, no royalties, credit optional. Our project files, looks and the GLB are ours.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: fast pretty look on an integrated GPU; deterministic; looks and passes are data; low RAM; runs on a
+  GPU-less cloud box too (Compatibility 0.08 s/f in round 2).</li>
+<li>Weaknesses: Forward+ needs Vulkan; text in 3D must be meshes or Label3D; the editor free camera is a manual step.</li>
+<li>Scene types: every 3D beat; hero shots; object reveals; worked examples with dimming cells; plates for the flagship.</li>
+<li>Stage inputs and outputs: in <code>project/</code>, <code>shots_epNN.json</code>, the GLB, <code>looks/&lt;look&gt;/</code>; out AVI or PNG folders in
+  <code>$STUDIO_OUT/godot/</code>, timings in <code>catalogue/timings.jsonl</code>.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/godot/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

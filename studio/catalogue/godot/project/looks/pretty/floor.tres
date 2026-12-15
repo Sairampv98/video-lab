@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Shadow catcher: invisible except where shadows fall (shadow_to_opacity), so the floor melts into the background.
+; distance_fade with min > max fades the shadows out far from the camera.
+[resource]
+transparency = 1
+shadow_to_opacity = true
+albedo_color = Color(0.2, 0.18, 0.16, 0.8)
+roughness = 1.0
+metallic_specular = 0.0
+distance_fade_mode = 1
+distance_fade_min_distance = 70.0
+distance_fade_max_distance = 30.0

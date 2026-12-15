@@ -1,0 +1,12 @@
+PS studio> node vendor/sculta/bin/sculta.mjs eval --scene --out D:/video-studio-out/sculta_check.glb --render catalogue/sculta/guide/raw/sculta_iso.png --view iso --size 1024 --critique catalogue/sculta/plate_dispenser.sculta
+- Plate_1: V=386 F=448 WT=ok NM=0 B=0 g=0 vol=0.011 bbox=[-0.47,-0.47,1.34]..[0.47,0.47,1.41] size=[0.94,0.94,0.07]
+- Plate_2: V=386 F=448 WT=ok NM=0 B=0 g=0 vol=0.011 bbox=[-0.47,-0.47,1.40]..[0.47,0.47,1.47] size=[0.94,0.94,0.07]
+- Plate_3: V=386 F=448 WT=ok NM=0 B=0 g=0 vol=0.011 bbox=[-0.47,-0.47,1.46]..[0.47,0.47,1.53] size=[0.94,0.94,0.07]
+- Plate_Square: V=386 F=448 WT=ok NM=0 B=0 g=0 vol=0.011 bbox=[-0.47,-0.47,1.52]..[0.47,0.47,1.59] size=[0.94,0.94,0.07]
+- Square_Symbol: V=16 F=10 WT=ok NM=0 B=0 g=0 vol=1.66e-4 bbox=[-0.06,-0.14,1.53]..[0.06,0.14,1.55] size=[0.12,0.28,0.01]
+- base: V=256 F=194 WT=ok NM=0 B=0 g=0 vol=0.120 bbox=[-0.62,-0.62,0.00]..[0.62,0.62,0.10] size=[1.24,1.24,0.10]
+- platform: V=128 F=66 WT=ok NM=0 B=0 g=0 vol=0.031 bbox=[-0.50,-0.50,1.30]..[0.50,0.50,1.34] size=[1.00,1.00,0.04]
+- rim: V=768 F=768 WT=ok NM=0 B=0 g=1 vol=0.00496 bbox=[-0.57,-0.57,1.38]..[0.57,0.57,1.42] size=[1.13,1.13,0.04]
+- spring: V=1512 F=1502 WT=ok NM=0 B=0 g=0 vol=0.022 bbox=[-0.42,-0.42,0.10]..[0.42,0.42,1.30] size=[0.84,0.84,1.19]
+- tube: V=256 F=256 WT=ok NM=0 B=0 g=1 vol=0.133 bbox=[-0.56,-0.56,0.10]..[0.56,0.56,1.40] size=[1.12,1.12,1.30]
+lint[WARN|PART_INTERSECTION]: rim<->tube: parts volumetrically interpenetrate (add clearance or boolean-union)

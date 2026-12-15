@@ -1,0 +1,15 @@
+$ node round3/game-guess/measure_web.mjs          (desktop Chrome, headless; phone = CPU throttling, no real phone)
+file           raw bytes     gzip -9    brotli 11
+index.wasm    32,012,415   9,620,207   6,810,862
+index.pck        337,548     335,330     333,825
+total         32,687,556  10,068,566   7,247,171
+served as   cold starts (s, new profile)   cold median   warm median   transfer   wasm memory
+desktop none   10.85  11.05  11.43           11.05 s        0.99 s      32.7 MB    55.4 MB
+desktop gzip   10.60  10.36  10.30           10.36 s        0.97 s      10.1 MB    55.4 MB
+desktop br     10.68  10.58  10.01           10.58 s        0.96 s       7.2 MB    55.4 MB
+             cold start   frames   frame mean   p95       max      wasm memory
+phone 4x       13.4 s       280     14.3 ms    16.7 ms   391 ms     66.5 MB
+phone 6x       17.3 s       149     27.1 ms    33.4 ms   549 ms     66.5 MB
+phone 6x + 4G  23.4 s       144     27.9 ms    41.5 ms   566 ms     66.5 MB
+hooks: start(73) -> 6 guesses -> finished; guess after the end "invalid"; window.__game removed after quit
+MEASURE {"label": "r3-web-measure", "exit": 0, "wall_s": 331.39, "peak_tree_ram_mb": 1144, "min_free_sys_gb": 4.35}

@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Animate the bracket checker with Manim</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Animate the bracket checker with Manim</h1><p>Episode 3&#x27;s bracket checker: each open bracket drops a plate on a stack, each close bracket takes the top plate off; ( [ { } ] ) passes and ( ] fails.</p>
+<p class="meta"><b>Tool:</b> Manim Community 0.19.2 (Cairo renderer, CPU) &nbsp; <b>Licence:</b> MIT (Manim Community); fonts OFL (Inter, JetBrains Mono)<br><b>Verdict:</b> The best tool here for exact, morphing diagrams and code-step animations; CPU only and slow to start cold. Weak spot: 3D and photoreal looks.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/still_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Manim is a Python library for mathematical animation. A scene is a Python class; <code>self.play(...)</code> animates objects (shapes and text) between states.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li>Every object is a set of Bezier curves. An animation interpolates the curve points from the start shape to the end shape: <code>points(u) = start + (end - start) * rate(u)</code>.</li>
+<li>The Cairo renderer draws each frame on the CPU and pipes raw frames to ffmpeg, so frame n is always the same picture.</li>
+<li><code>obj.animate.move_to(...)</code> turns a change of position into an animation; the stack is a Python list of plate objects, so the drawing and the algorithm share one data structure.</li>
+<li>Text uses Pango with our OFL fonts; there is no LaTeX on this machine, so maths uses KaTeX pages instead.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -m venv D:/video-studio-out/venvs/manim
+D:/video-studio-out/venvs/manim/Scripts/pip install manim==0.19.2   # wheels only; ManimPango 0.7.1
+</code></pre></div>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Write the scene</h3>
+<p><code>catalogue/manim/brackets.py</code> defines <code>BracketCheck</code>: the input string, a cursor, a plate stack, and a verdict for <code>([{}])</code> and then <code>(]</code>.</p>
+<h3><span class="n">2</span>Render</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/measure.py --label manim-cairo-cpu --frames 291 --res 1920x1080 -- \
+  manim render -r 1920,1080 --fps 30 catalogue/manim/brackets.py BracketCheck
+</code></pre></div>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/term_render.png" alt=""><figcaption>The real render transcript</figcaption></figure>
+<figure><img src="img/still_annotated.png" alt=""><figcaption>Mid-check: the stack holds what is still open</figcaption></figure>
+<figure><img src="img/sheet.jpg" alt=""><figcaption>Nine frames across the clip</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: manim-cairo-cpu -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>manim-cairo-cpu</td>
+<td>291</td>
+<td>16.8 s</td>
+<td>0.058</td>
+<td>641 MB</td>
+<td>4.42 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>manim-cairo-cpu</span><span><span class="b" style="width:100.0%"></span></span><span class="v">0.058 s/frame</span></div></div>
+
+<p>Warm cache: 291 frames in 16.8 s (0.037 to 0.058 s a frame, 0.64 GB peak). A cold first render after a font change took 62 s and peaked at 3.2 GB, because Manim rebuilds its text cache.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>DejaVu Sans Mono was the default code font but is not OFL; the scene now uses JetBrains Mono (OFL), converted from WOFF to TTF with tools/woff2sfnt.py.</li>
+<li>The cold render peaked at 3.2 GB and left 2.4 GB free; run Manim alone.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>MIT (Manim Community); fonts OFL (Inter, JetBrains Mono).</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: exact geometry and morphs; Python; deterministic.</li>
+<li>Weaknesses: CPU only (Cairo); cold start is heavy; no LaTeX installed.</li>
+<li>Scene types: algorithm steps, stacks, trees, proofs.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/manim/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

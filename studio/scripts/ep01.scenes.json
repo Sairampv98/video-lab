@@ -1,0 +1,1938 @@
+{
+ "episode": {
+  "title": "Episode 1: The dictionary problem (binary search)",
+  "logline": "The viewer opens a dictionary, rebuilds binary search from the fact that a yes/no answer can rule out at most half, and learns why professionals got it wrong for decades.",
+  "facts": {
+   "First principle": "Each yes/no answer can rule out at most half of the options, so halving is the best any comparison method can do.",
+   "Reveals": "Binary search on a sorted array",
+   "3D file": "ep01_binary_search.glb (dictionary, 16-cell array, low/mid/high pointers, number line, clay tablet)",
+   "Shots file": "shots_ep01.json (existing shots: dict_orbit, array_dolly, linear_walk, numberline, halving, pages_split, tablet, find63, search50, hero)",
+   "Hands off to": "Episode 2: things arrive in random order and cannot be kept sorted"
+  },
+  "sources": [
+   "Binary search algorithm, WikiJournal of Science (2019), doi 10.15347/WJS/2019.005: Inakibit-Anu tablet, Mauchly 1946, Lehmer 1960, Bottenbruch 1962, Bentley 90 percent, Java bug present more than nine years.",
+   "The 2006 Java bug date comes from the Google Research blog post (2 June 2006) cited by that article; the owner did not open it. Check before publishing.",
+   "Honesty: nobody knows whether Babylonian scribes searched by halving; the VO says so. Bentley's figure comes from his own classes, not a formal study."
+  ]
+ },
+ "wpm": 150,
+ "total_s": 534.1,
+ "music_cues": {
+  "C1": {
+   "mood": "curious, light",
+   "bpm": 92,
+   "prompt": "curious playful underscore, felt piano and soft pizzicato strings, light brushed percussion, 92 BPM, D major, sparse, no vocals, warm documentary feel"
+  },
+  "C2": {
+   "mood": "thinking, steady",
+   "bpm": 100,
+   "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice"
+  },
+  "C3": {
+   "mood": "reveal, warm",
+   "bpm": 84,
+   "prompt": "warm cinematic reveal, swelling strings and piano, gentle timpani roll, 84 BPM, C major, uplifting, no vocals"
+  },
+  "C4": {
+   "mood": "history, ancient to modern",
+   "bpm": 72,
+   "prompt": "documentary history underscore, plucked oud-like strings over a low drone moving into a soft analog synth arpeggio, 72 BPM, D dorian, no vocals"
+  },
+  "C5": {
+   "mood": "focused, calm",
+   "bpm": 96,
+   "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive"
+  },
+  "C6": {
+   "mood": "hopeful outro",
+   "bpm": 104,
+   "prompt": "bright hopeful outro, plucked acoustic guitar and glockenspiel, light claps, 104 BPM, G major, no vocals"
+  }
+ },
+ "scenes": [
+  {
+   "id": "e01-01",
+   "beat": "Cold open: find quokka",
+   "start_s": 0.0,
+   "start": "0:00.0",
+   "duration_s": 28.9,
+   "vo": "Find the word quokka in a dictionary. Picture your hands doing it. You did not start at page one. Nobody does. You opened it near the middle, glanced, and jumped. Today we work out exactly what your hands just did, from nothing. By the end you will have rebuilt an algorithm that, by one famous count, nine out of ten professional programmers could not write correctly.",
+   "vo_words": 66,
+   "on_screen_text": [
+    "quokka?"
+   ],
+   "elements_3d": [
+    {
+     "element": "Dictionary (Book_Cover, Book_Pages_Left, Book_Pages_Right)",
+     "tool": "Godot M01, model from the episode GLB"
+    }
+   ],
+   "background": "Warm studio grey-cream gradient; shadow-catcher floor fades into it",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Dictionary at left third, 3/4 view, spine toward camera; word \"quokka?\" as a handwritten Caveat callout upper right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -3.5,
+      -9,
+      3.2
+     ],
+     "target": [
+      0,
+      0,
+      0.6
+     ],
+     "lens": 50,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 12,
+     "position": [
+      -1.5,
+      -6.5,
+      2.4
+     ],
+     "target": [
+      0,
+      0,
+      0.6
+     ],
+     "lens": 50,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 22,
+     "position": [
+      0.8,
+      -5.8,
+      2.6
+     ],
+     "target": [
+      0,
+      0,
+      0.8
+     ],
+     "lens": 50,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": "dict_orbit",
+   "music": {
+    "mood": "curious, light",
+    "bpm": 92,
+    "prompt": "curious playful underscore, felt piano and soft pizzicato strings, light brushed percussion, 92 BPM, D major, sparse, no vocals, warm documentary feel",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "book lands",
+     "t": 0.4,
+     "name": "book_thud",
+     "prompt": "heavy hardback book set down on a wooden desk, soft thud, short"
+    },
+    {
+     "event": "pages riffle to the middle",
+     "t": 9.5,
+     "name": "page_riffle",
+     "prompt": "paper dictionary pages riffled quickly by a thumb, close and dry, 1.5 seconds"
+    },
+    {
+     "event": "glance tick",
+     "t": 13.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    }
+   ],
+   "vfx": "Godot DOF on the book; Natron grade: warm highlights, 6 percent vignette, 2 percent film grain; callout drawn on with a stroke reveal",
+   "transition": {
+    "type": "cut on the word \"correctly\"",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-02",
+   "beat": "Title: The dictionary problem",
+   "start_s": 28.9,
+   "start": "0:28.9",
+   "duration_s": 5.5,
+   "vo": "Episode one. The dictionary problem.",
+   "vo_words": 5,
+   "on_screen_text": [
+    "The dictionary problem",
+    "DSA from first principles · 1"
+   ],
+   "elements_3d": [
+    {
+     "element": "Dictionary closed, slow push",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Same studio set, exposure lowered 0.3 stops so the title reads",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Title centred on the lower third safe line; book softly out of focus behind it",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0.8,
+      -5.8,
+      2.6
+     ],
+     "target": [
+      0,
+      0,
+      0.8
+     ],
+     "lens": 50,
+     "easing": "linear"
+    },
+    {
+     "t": 4.5,
+     "position": [
+      0.6,
+      -5.2,
+      2.4
+     ],
+     "target": [
+      0,
+      0,
+      0.8
+     ],
+     "lens": 50,
+     "easing": "linear"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "curious, light",
+    "bpm": 92,
+    "prompt": "curious playful underscore, felt piano and soft pizzicato strings, light brushed percussion, 92 BPM, D major, sparse, no vocals, warm documentary feel",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "title hit",
+     "t": 0.2,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "Kinetic type RiseLine per word (M12 overlay PNG with alpha); light leak sweep across the title in Natron",
+   "transition": {
+    "type": "dip through paper colour",
+    "length_s": 0.5
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-03",
+   "beat": "The problem, stated plainly",
+   "start_s": 34.4,
+   "start": "0:34.4",
+   "duration_s": 34.3,
+   "vo": "Here is the problem, stated plainly. We have a long list, and the list is in order. A dictionary is in alphabetical order. So are your phone's contacts, a bank's account numbers, a game's high-score table. We want to answer one question fast: is this thing in the list, and if so, where? A person's dictionary has about a thousand pages. A computer's list might hold a billion entries, and it gets asked thousands of times a second. So fast really matters.",
+   "vo_words": 82,
+   "on_screen_text": [
+    "sorted list",
+    "Is it here? Where?",
+    "1,000 pages · 1,000,000,000 entries"
+   ],
+   "elements_3d": [
+    {
+     "element": "ArrayRow, Cell_00 to Cell_15 with values",
+     "tool": "Godot M01"
+    },
+    {
+     "element": "Row extends to infinity (instanced cells)",
+     "tool": "Godot M01, MultiMesh"
+    }
+   ],
+   "background": "Studio set; cells recede into fog-free fade to background",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Low dolly along the array, cells fill the lower half; questions appear as lower-third cards",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -9,
+      -6,
+      1.6
+     ],
+     "target": [
+      -4,
+      0,
+      0.6
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 16,
+     "position": [
+      2,
+      -6,
+      1.8
+     ],
+     "target": [
+      6,
+      0,
+      0.6
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 28,
+     "position": [
+      6,
+      -16,
+      6
+     ],
+     "target": [
+      0,
+      0,
+      0.6
+     ],
+     "lens": 28,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": "array_dolly",
+   "music": {
+    "mood": "curious, light",
+    "bpm": 92,
+    "prompt": "curious playful underscore, felt piano and soft pizzicato strings, light brushed percussion, 92 BPM, D major, sparse, no vocals, warm documentary feel",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "cards slide in",
+     "t": 6.0,
+     "name": "whoosh_soft",
+     "prompt": "soft airy whoosh passing left to right, 0.6 seconds"
+    },
+    {
+     "event": "number counter rolls up",
+     "t": 22.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    }
+   ],
+   "vfx": "Numbers roll from 1,000 to 1,000,000,000 (Ola overlay); slight motion blur from 2-frame accumulation",
+   "transition": {
+    "type": "match cut: 3D row becomes the flat 2D row",
+    "length_s": 0.6
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e01-04",
+   "beat": "Attempt one: check every cell",
+   "start_s": 68.7,
+   "start": "1:08.7",
+   "duration_s": 27.2,
+   "vo": "Attempt one: start at the beginning and check every item until you find it. It always works, even when the list is not sorted. But a thousand pages can mean a thousand checks, and a million items, a million checks. And notice what we wasted. The list is sorted, and we ignored that completely. The order is information, and we threw it away.",
+   "vo_words": 63,
+   "on_screen_text": [
+    "Attempt one: check every cell",
+    "checks so far: 13",
+    "1,000,000 items? Up to 1,000,000 checks."
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "HTML/SVG page + anime.js/Motion/Shifty/Ola, capture.mjs (Chrome GPU off)",
+   "shading": "flat 2D, paper palette, soft drop shadow",
+   "composition": "Title top left at the safe line; 16-cell row centred; counter bottom left; red verdict bottom right (as in catalogue/animejs)",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 18,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 22,
+     "position": [
+      1300,
+      520,
+      1.25
+     ],
+     "target": [
+      1300,
+      520
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M07",
+    "name": "DOM/SVG tween page"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "each check",
+     "t": 2.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "found",
+     "t": 13.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    },
+    {
+     "event": "\"threw it away\" crumple",
+     "t": 24.0,
+     "name": "chalk_scribble",
+     "prompt": "marker pen scribbling on a whiteboard, short"
+    }
+   ],
+   "vfx": "Checked cells grey out with a 6-frame ease; the word \"order\" glows amber then is struck through",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-05",
+   "beat": "Attempt two: jump by ten",
+   "start_s": 95.9,
+   "start": "1:35.9",
+   "duration_s": 29.6,
+   "vo": "Attempt two: use the order a little. Jump ten pages at a time, and when you overshoot, step back one page at a time. For a thousand pages, that is at most a hundred jumps and nine steps back. Better. But look at what we just did. We jumped, then searched a smaller piece. Why stop at one level? Why not jump again inside the smaller piece, and again?",
+   "vo_words": 69,
+   "on_screen_text": [
+    "Attempt two: jump by ten",
+    "≤ 100 jumps + 9 steps back",
+    "Why stop at one level?"
+   ],
+   "elements_3d": [],
+   "background": "Paper with faint whiteboard grain",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Rough.js SVG sketch page with seek(t), capture.mjs",
+   "shading": "hand-drawn strokes, hachure fills, Caveat notes",
+   "composition": "Hand-drawn row of 100 boxes in 10 groups across the middle; jump arcs above; step-back arrows below",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 14,
+     "position": [
+      700,
+      560,
+      1.6
+     ],
+     "target": [
+      700,
+      560
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 26,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M15",
+    "name": "Rough.js whiteboard"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "each jump arc",
+     "t": 1.5,
+     "name": "whoosh_soft",
+     "prompt": "soft airy whoosh passing left to right, 0.6 seconds"
+    },
+    {
+     "event": "overshoot",
+     "t": 7.5,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    },
+    {
+     "event": "steps back",
+     "t": 9.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "question drawn",
+     "t": 22.0,
+     "name": "chalk_scribble",
+     "prompt": "marker pen scribbling on a whiteboard, short"
+    }
+   ],
+   "vfx": "Rough.js strokes draw on over 8 frames; the smaller piece zooms out of the row and splits again (recursive hint)",
+   "transition": {
+    "type": "whip pan right",
+    "length_s": 0.4
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-06",
+   "beat": "Guess the number",
+   "start_s": 125.5,
+   "start": "2:05.5",
+   "duration_s": 26.3,
+   "vo": "Let us play a game. I am thinking of a number from 1 to 100. You guess, and I only answer higher or lower. What is your first guess? Most people say 50. Why? Because whatever I answer, half the numbers are gone. Say I answer higher: 1 to 50 are dead. Any other first guess risks leaving you the bigger piece.",
+   "vo_words": 62,
+   "on_screen_text": [
+    "1 to 100",
+    "higher? lower?",
+    "50"
+   ],
+   "elements_3d": [
+    {
+     "element": "NumberLine, RangeBar, GuessMarker(_Label)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Studio set, slightly cooler key for the game",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Number line spans the frame at eye level; guess marker drops from above at 50; dead half sinks and greys",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -12,
+      3.0
+     ],
+     "target": [
+      0,
+      0,
+      0.5
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 14,
+     "position": [
+      0,
+      -10,
+      2.4
+     ],
+     "target": [
+      0,
+      0,
+      0.5
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 22,
+     "position": [
+      3,
+      -9,
+      2.2
+     ],
+     "target": [
+      3,
+      0,
+      0.5
+     ],
+     "lens": 40,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": "numberline",
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "marker drops at 50",
+     "t": 12.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "half sinks",
+     "t": 17.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    }
+   ],
+   "vfx": "Dead half desaturates to the out colour and drops 0.3 m with an out_back ease",
+   "transition": {
+    "type": "continuous: camera keeps moving into the next scene",
+    "length_s": 0.0
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e01-07",
+   "beat": "The halving table",
+   "start_s": 151.8,
+   "start": "2:31.8",
+   "duration_s": 20.4,
+   "vo": "So keep halving. 100, 50, 25, 13, 7, 4, 2, 1. Seven questions, and you always win. Now the surprising part. Double the range to 200, and you need only one more question. A thousand needs ten. A million needs twenty. A billion needs about thirty.",
+   "vo_words": 46,
+   "on_screen_text": [
+    "100 → 50 → 25 → 13 → 7 → 4 → 2 → 1",
+    "7 questions",
+    "1,000 → 10 · 1,000,000 → 20 · 1,000,000,000 → 30"
+   ],
+   "elements_3d": [
+    {
+     "element": "RangeBar halves per step",
+     "tool": "Godot M01 (plate)"
+    },
+    {
+     "element": "Table",
+     "tool": "overlay"
+    }
+   ],
+   "background": "Number line plate darkened 40 percent behind a paper card",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Halving chain across the upper third; question count big at left; growth table at right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      3,
+      -9,
+      2.2
+     ],
+     "target": [
+      3,
+      0,
+      0.5
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 18,
+     "position": [
+      0,
+      -14,
+      3.4
+     ],
+     "target": [
+      0,
+      0,
+      0.5
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": "halving",
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "each halving",
+     "t": 1.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "seven",
+     "t": 7.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    },
+    {
+     "event": "table rows",
+     "t": 12.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    }
+   ],
+   "vfx": "Overlay table from Motion Canvas (alpha PNG) over the Godot halving plate; Natron blur 6 px on the plate under the card",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-08",
+   "beat": "First principle: why halving is the limit",
+   "start_s": 172.2,
+   "start": "2:52.2",
+   "duration_s": 42.9,
+   "vo": "Here is why nothing built on comparisons can do better. Each answer is a yes or a no. Picture every possible secret number as a leaf at the bottom of a tree of questions. One question splits the leaves into two groups, so after one answer, at least half of them can still be the secret. After k answers, at least n over two to the k are left. To get down to one, two to the k must reach n. For a million, k must be at least twenty. Halving is not just a good trick. It is the limit.",
+   "vo_words": 101,
+   "on_screen_text": [
+    "yes / no",
+    "after k answers: ≥ n ÷ 2ᵏ left",
+    "2ᵏ ≥ n  ⇒  k ≥ log₂ n",
+    "1,000,000 → k ≥ 20"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "Binary decision tree grows from the top centre; leaves along the bottom; inequality builds at right third",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      300,
+      1.4
+     ],
+     "target": [
+      960,
+      300
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 10,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 30,
+     "position": [
+      1400,
+      540,
+      1.3
+     ],
+     "target": [
+      1400,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "tree splits",
+     "t": 3.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "inequality lands",
+     "t": 26.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    },
+    {
+     "event": "\"the limit\"",
+     "t": 36.0,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "Manim TransformMatchingTex for the inequality; surviving leaves glow found-teal, ruled-out leaves fade to 30 percent",
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-09",
+   "beat": "Back to the dictionary",
+   "start_s": 215.1,
+   "start": "3:35.1",
+   "duration_s": 14.7,
+   "vo": "And that is what your hands did with the dictionary. You opened near the middle, saw whether quokka comes before or after, and threw half the book away. Then you did it again.",
+   "vo_words": 33,
+   "on_screen_text": [
+    "before or after?"
+   ],
+   "elements_3d": [
+    {
+     "element": "Book_Pages_Left, Book_Pages_Right split; one half slides away",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Studio set",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Book centred, top-down 3/4; the discarded half exits frame right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -6,
+      4.5
+     ],
+     "target": [
+      0,
+      0,
+      0.5
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 12,
+     "position": [
+      0.5,
+      -4.5,
+      3.6
+     ],
+     "target": [
+      0.5,
+      0,
+      0.5
+     ],
+     "lens": 40,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": "pages_split",
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "book opens",
+     "t": 1.0,
+     "name": "page_riffle",
+     "prompt": "paper dictionary pages riffled quickly by a thumb, close and dry, 1.5 seconds"
+    },
+    {
+     "event": "half slides away",
+     "t": 7.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    },
+    {
+     "event": "again",
+     "t": 10.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    }
+   ],
+   "vfx": "DOF pulls from the left half to the right half as it leaves",
+   "transition": {
+    "type": "push in to white light",
+    "length_s": 0.5
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e01-10",
+   "beat": "Reveal: BINARY SEARCH",
+   "start_s": 229.8,
+   "start": "3:49.8",
+   "duration_s": 10.8,
+   "vo": "This idea has a name: binary search. Binary, because every step splits what is left in two.",
+   "vo_words": 17,
+   "on_screen_text": [
+    "BINARY SEARCH",
+    "bi- = two"
+   ],
+   "elements_3d": [
+    {
+     "element": "16-cell array, pointers lit, hero camera",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Studio set, warm sun, glowing found cell",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Hero framing of the array (owner hero shot), title over the upper third",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -4,
+      -17,
+      8
+     ],
+     "target": [
+      0,
+      3,
+      1
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 9,
+     "position": [
+      4,
+      -16,
+      7.5
+     ],
+     "target": [
+      0,
+      3,
+      1
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": "hero",
+   "music": {
+    "mood": "reveal, warm",
+    "bpm": 84,
+    "prompt": "warm cinematic reveal, swelling strings and piano, gentle timpani roll, 84 BPM, C major, uplifting, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "riser",
+     "t": 0.0,
+     "name": "riser_short",
+     "prompt": "short airy riser building tension, 2 seconds, ends clean"
+    },
+    {
+     "event": "title hit",
+     "t": 2.0,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "Natron glow on the title and the found cell, anamorphic streak 0.2, light leak; MarkPhrase underline on \"two\"",
+   "transition": {
+    "type": "dissolve to dark",
+    "length_s": 0.8
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-11",
+   "beat": "Origin: the Babylonian tablet",
+   "start_s": 240.6,
+   "start": "4:00.6",
+   "duration_s": 30.0,
+   "vo": "The habit behind it, putting things in order so you can find them, is very old. This is a reconstruction of the Inakibit-Anu tablet, from around 200 BCE. It lists about five hundred numbers in base sixty with their reciprocals, in sorted order. We do not know whether the scribes looked things up by halving. We do know that someone sorted a table so it would be easier to use.",
+   "vo_words": 70,
+   "on_screen_text": [
+    "Inakibit-Anu tablet · c. 200 BCE",
+    "~500 base-60 numbers, sorted",
+    "reconstruction"
+   ],
+   "elements_3d": [
+    {
+     "element": "Tablet (clay, carved rows)",
+     "tool": "Godot M01, look night"
+    }
+   ],
+   "background": "Near-black warm background, single warm key light from top left",
+   "palette": {
+    "name": "clay",
+    "bg": "#2A1F17",
+    "ink": "#F3E3C3",
+    "clay": "#B9774A",
+    "gold": "#E2B259",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/night (to make in phase 2): AgX, dark blue background, one warm key light, rim light, stronger glow, fog off",
+   "composition": "Tablet turns slowly at centre; caption in Fraunces at lower left; \"reconstruction\" tag always visible",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -3.2,
+      1.2
+     ],
+     "target": [
+      0,
+      0,
+      0.9
+     ],
+     "lens": 65,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 24,
+     "position": [
+      0.9,
+      -2.6,
+      1.6
+     ],
+     "target": [
+      0,
+      0,
+      0.9
+     ],
+     "lens": 65,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": "tablet",
+   "music": {
+    "mood": "history, ancient to modern",
+    "bpm": 72,
+    "prompt": "documentary history underscore, plucked oud-like strings over a low drone moving into a soft analog synth arpeggio, 72 BPM, D dorian, no vocals",
+    "cue": "C4"
+   },
+   "sfx": [
+    {
+     "event": "stylus on clay",
+     "t": 4.0,
+     "name": "clay_scrape",
+     "prompt": "stylus scraping wet clay tablet, slow, close"
+    }
+   ],
+   "vfx": "Dust motes (GPUParticles3D, seeded); Natron grain 3 percent; vignette 12 percent",
+   "transition": {
+    "type": "dissolve through a map",
+    "length_s": 0.8
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-12",
+   "beat": "Origin: 1946 to 2006",
+   "start_s": 270.6,
+   "start": "4:30.6",
+   "duration_s": 58.0,
+   "vo": "Jump to 1946, at the Moore School of Electrical Engineering in Philadelphia. In a lecture series there, John Mauchly, one of the designers of the ENIAC, gave the first known mention of binary search in computing. Then it gets strange. For fourteen years, the published versions only worked when the list length was one less than a power of two: 1, 3, 7, 15, 31. In 1960 Derrick Henry Lehmer published one that works for any length. In 1962 Hermann Bottenbruch wrote one in ALGOL 60 with a single comparison per step. And it stayed tricky. Jon Bentley gave the problem to professional programmers in his classes, and about ninety percent could not write a correct version in several hours. Java's own library carried a binary search bug for about nine years, reported in 2006. Keep that bug in mind.",
+   "vo_words": 140,
+   "on_screen_text": [
+    "1946 Mauchly, Moore School",
+    "1, 3, 7, 15, 31 (2ᵏ − 1)",
+    "1960 Lehmer",
+    "1962 Bottenbruch, ALGOL 60",
+    "~90% (Bentley's classes)",
+    "2006 Java bug"
+   ],
+   "elements_3d": [],
+   "background": "Dark paper (night palette) with a faint grid",
+   "palette": {
+    "name": "night",
+    "bg": "#0F1420",
+    "bg2": "#1A2233",
+    "ink": "#F7F3EA",
+    "key": "#FFF4E6",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6"
+   },
+   "render_technique": "Lume elements, CSS 3D transforms, capture.mjs",
+   "shading": "flat cards with CSS shadows in perspective",
+   "composition": "Map of Philadelphia for 6 s, then five timeline cards in CSS3D receding left to right, each card lifts forward when spoken",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 8,
+     "position": [
+      400,
+      540,
+      1.1
+     ],
+     "target": [
+      400,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 48,
+     "position": [
+      1500,
+      540,
+      1.1
+     ],
+     "target": [
+      1500,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "linear"
+    },
+    {
+     "t": 55,
+     "position": [
+      1600,
+      540,
+      1.3
+     ],
+     "target": [
+      1600,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M10",
+    "name": "Lume CSS3D cards"
+   },
+   "shot": null,
+   "music": {
+    "mood": "history, ancient to modern",
+    "bpm": 72,
+    "prompt": "documentary history underscore, plucked oud-like strings over a low drone moving into a soft analog synth arpeggio, 72 BPM, D dorian, no vocals",
+    "cue": "C4"
+   },
+   "sfx": [
+    {
+     "event": "map pin",
+     "t": 3.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "each card",
+     "t": 10.0,
+     "name": "whoosh_soft",
+     "prompt": "soft airy whoosh passing left to right, 0.6 seconds"
+    },
+    {
+     "event": "\"bug\"",
+     "t": 57.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "First 6 s use M17 (Natural Earth map, pin on Philadelphia); cards have a 2 px paper edge and soft shadow; 90 percent counts up with Ola",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-13",
+   "beat": "Worked example: find 63",
+   "start_s": 328.6,
+   "start": "5:28.6",
+   "duration_s": 41.5,
+   "vo": "Let us run it by hand. Sixteen sorted numbers, indexes 0 to 15. We are looking for 63. Low starts at 0, high at 15. The middle is index 7, which holds 35. 35 is smaller than 63, so 63 must be to the right, and low moves to 8. The middle of 8 to 15 is 11, which holds 58. Still smaller. Low moves to 12. The middle of 12 to 15 is 13, which holds 70. Too big. High moves to 12. Low and high are both 12, and index 12 holds 63. Found it in four checks.",
+   "vo_words": 100,
+   "on_screen_text": [
+    "find 63",
+    "low · mid · high",
+    "checks: 4"
+   ],
+   "elements_3d": [
+    {
+     "element": "Cell_00..15 (Mat_Cell_* dim per step)",
+     "tool": "Godot M01"
+    },
+    {
+     "element": "Ptr_Low, Ptr_Mid, Ptr_High",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Studio set",
+   "palette": {
+    "name": "studio3d",
+    "bg": "#E9E2D4",
+    "floor_shadow": "#332E29",
+    "cell": "#FFFBF2",
+    "ink": "#1B1F2A",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#8C8577"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Array across the lower middle at 3/4 view; pointers above; a 3-row state card (low, mid, high) at upper right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -14,
+      7
+     ],
+     "target": [
+      0,
+      0,
+      0.9
+     ],
+     "lens": 31,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 20,
+     "position": [
+      2,
+      -12,
+      6
+     ],
+     "target": [
+      2,
+      0,
+      0.9
+     ],
+     "lens": 33,
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 36,
+     "position": [
+      3.5,
+      -9,
+      4.5
+     ],
+     "target": [
+      3.5,
+      0,
+      0.9
+     ],
+     "lens": 38,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": "find63",
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "pointer moves",
+     "t": 4.0,
+     "name": "whoosh_fast",
+     "prompt": "fast tight whoosh for a quick camera move, 0.4 seconds"
+    },
+    {
+     "event": "compare",
+     "t": 8.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "found 63",
+     "t": 36.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "Cells outside low..high dim to the out colour over 8 frames; found cell lifts 0.2 m and glows",
+   "transition": {
+    "type": "match cut to the same row in 2D",
+    "length_s": 0.4
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e01-14",
+   "beat": "Worked example: search 50 (absent)",
+   "start_s": 370.1,
+   "start": "6:10.1",
+   "duration_s": 34.8,
+   "vo": "Now search for 50, which is not there. Index 7 holds 35, too small, so low becomes 8. Index 11 holds 58, too big, so high becomes 10. Index 9 holds 47, too small, so low becomes 10. Index 10 holds 52, too big, so high becomes 9. Now low has passed high. The range is empty, so 50 is not in the list. And a bonus: low stopped at 10, exactly where 50 would go if you wanted to insert it.",
+   "vo_words": 82,
+   "on_screen_text": [
+    "find 50",
+    "low > high → not found",
+    "insert at 10"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Motion Canvas 3.17 scene, headless PlaybackManager driver, canvas grab",
+   "shading": "flat 2D, paper palette, 6 px rounded corners, soft drop shadow",
+   "composition": "Same row layout as e01-13 in 2D (match cut); state table at the bottom; ghost cell for 50 slides in at index 10",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 24,
+     "position": [
+      1250,
+      540,
+      1.35
+     ],
+     "target": [
+      1250,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M05",
+    "name": "Motion Canvas"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "steps",
+     "t": 3.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "low passes high",
+     "t": 20.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    },
+    {
+     "event": "ghost cell",
+     "t": 27.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    }
+   ],
+   "vfx": "Low and high arrows cross with a small swap animation; ghost cell dashed outline",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-15",
+   "beat": "The code",
+   "start_s": 404.9,
+   "start": "6:44.9",
+   "duration_s": 48.0,
+   "vo": "Here it is in Python. The same loop works in Java, C, Rust or TypeScript. Three details are where people go wrong. First, the loop runs while low is less than or equal to high. With less-than alone, a one-item range never gets checked. Second, after checking the middle we move past it, plus one or minus one. Write low equals mid, and the range can stop shrinking, so the loop never ends. Third, the middle is low plus half the distance to high, not low plus high over two. In Python both work. In Java or C, low plus high can overflow and wrap to a negative number. That was the Java library bug.",
+   "vo_words": 115,
+   "on_screen_text": [
+    "binary_search.py",
+    "while low <= high",
+    "low = mid + 1 · high = mid - 1",
+    "mid = low + (high - low) // 2",
+    "Java/C: low + high can overflow"
+   ],
+   "elements_3d": [],
+   "background": "Code palette, full-frame editor card on dark",
+   "palette": {
+    "name": "code",
+    "bg": "#1B1F2A",
+    "text": "#E6E1D6",
+    "keyword": "#8B5CF6",
+    "string": "#2EC4B6",
+    "number": "#F5B731",
+    "comment": "#7D8597",
+    "line_highlight": "#F5B73133"
+   },
+   "render_technique": "React + AffectUI CodeBlock page, capture.mjs",
+   "shading": "code palette, line highlight",
+   "composition": "Code card left 60 percent; variable panel right (low, mid, high live values); the three details appear as numbered pins",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 12,
+     "position": [
+      700,
+      470,
+      1.35
+     ],
+     "target": [
+      700,
+      470
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 28,
+     "position": [
+      700,
+      560,
+      1.35
+     ],
+     "target": [
+      700,
+      560
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 40,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M13",
+    "name": "Code trace"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "typing",
+     "t": 0.5,
+     "name": "keyclick",
+     "prompt": "mechanical keyboard typing, a few keys, close"
+    },
+    {
+     "event": "pin 1",
+     "t": 12.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "pin 2",
+     "t": 22.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "overflow",
+     "t": 40.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "Line highlight follows the VO; overflow shown as an odometer rolling past 2,147,483,647 to a negative number",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-16",
+   "beat": "Complexity in plain words",
+   "start_s": 452.9,
+   "start": "7:32.9",
+   "duration_s": 34.0,
+   "vo": "How many steps? As many as the times you can halve n before one item is left. Mathematicians call that the base-two logarithm of n. In plain words: double the data, add one step. But binary search has two costs. The list must already be sorted. And you must be able to jump straight to the middle, which is why it works on an array, a row of numbered lockers, and not on a chain you have to walk along.",
+   "vo_words": 80,
+   "on_screen_text": [
+    "steps ≈ log₂ n",
+    "double the data → +1 step",
+    "cost 1: sorted",
+    "cost 2: jump to the middle (array, not chain)"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "Growth chart left (n on a log axis, steps as bars); two cost cards right; array versus chain at the bottom",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 22,
+     "position": [
+      1350,
+      600,
+      1.2
+     ],
+     "target": [
+      1350,
+      600
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "bars grow",
+     "t": 6.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "cost cards",
+     "t": 18.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    }
+   ],
+   "vfx": "Chain links light one by one to show walking; the array jumps straight to the middle",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e01-17",
+   "beat": "Closing: git bisect and the hand-off",
+   "start_s": 486.9,
+   "start": "8:06.9",
+   "duration_s": 47.2,
+   "vo": "You will use this far beyond lists. If a program worked last month and is broken today, with a thousand changes in between, test the middle change, then the middle of the bad half. About ten tests find the guilty change. Git even has a command for it: git bisect. But remember the first cost: the list must be sorted. What if things arrive all day, in random order, and you need any of them instantly? Next time, we stand behind the coat-check counter at a crowded wedding.",
+   "vo_words": 88,
+   "on_screen_text": [
+    "git bisect",
+    "1,000 commits → ~10 tests",
+    "Next: The coat check problem",
+    "Music: Powered by Stability AI"
+   ],
+   "elements_3d": [
+    {
+     "element": "Hero array fades; wedding counter teaser silhouette",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Terminal card on paper, then the studio set darkens to a warm teaser",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "cinetic patterns (RiseLine, MarkPhrase, RollType) on seek(t), capture.mjs",
+   "shading": "type only, Inter/Fraunces",
+   "composition": "Terminal card centre for git bisect; then end card with next-episode teaser left and subscribe-safe area right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 20,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 26,
+     "position": [
+      0,
+      -10,
+      3
+     ],
+     "target": [
+      0,
+      0,
+      1
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M12",
+    "name": "Kinetic type"
+   },
+   "shot": null,
+   "music": {
+    "mood": "hopeful outro",
+    "bpm": 104,
+    "prompt": "bright hopeful outro, plucked acoustic guitar and glockenspiel, light claps, 104 BPM, G major, no vocals",
+    "cue": "C6"
+   },
+   "sfx": [
+    {
+     "event": "terminal keys",
+     "t": 6.0,
+     "name": "keyclick",
+     "prompt": "mechanical keyboard typing, a few keys, close"
+    },
+    {
+     "event": "good/bad stamps",
+     "t": 12.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    },
+    {
+     "event": "teaser",
+     "t": 28.0,
+     "name": "crowd_murmur",
+     "prompt": "distant cheerful wedding hall crowd murmur, indoor, no words"
+    }
+   ],
+   "vfx": "Terminal drawn from captured text (term.py look); end card holds 12 s for YouTube end screen elements",
+   "transition": {
+    "type": "fade to black",
+    "length_s": 1.0
+   },
+   "continues_into_next": false
+  }
+ ]
+}

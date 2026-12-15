@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mix voice, music and effects to -14 LUFS with ffmpeg</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Mix voice, music and effects to -14 LUFS with ffmpeg</h1><p>The Episode 1 hook: voice on top, music ducked under it, a whoosh and a chime, measured to -14 LUFS and -1 dBTP.</p>
+<p class="meta"><b>Tool:</b> ffmpeg 9.0.2 (sidechaincompress, loudnorm two-pass) &nbsp; <b>Licence:</b> ffmpeg LGPL/GPL build, run as a tool; tools/mix.py is ours<br><b>Verdict:</b> One command gives a broadcast-clean mix at YouTube loudness. Weak spot: the ducking settings are global, not per scene.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/lanes.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p><code>tools/mix.py</code> builds one ffmpeg filter graph: it places effects at their times, ducks the music under the voice, and normalises loudness in two passes.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li>Loudness is measured in LUFS, which weights frequencies the way ears do. YouTube plays at about -14 LUFS, so we mix to that.</li>
+<li>Ducking: a sidechain compressor listens to the voice and turns the music down by up to 6:1 while the voice is present (attack 40 ms, release 600 ms).</li>
+<li>Two-pass loudnorm: pass one measures the mix, pass two applies a linear gain with the measured values, so the sound is not pumped.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code># ffmpeg on PATH; nothing else
+</code></pre></div>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Mix</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/mix.py --voice catalogue/kokoro-voice/hook_af_heart.wav --music catalogue/stable-audio/cue_ep01_curious.wav \
+  --sfx 0.05:catalogue/stable-audio/sfx_whoosh.wav,9.6:catalogue/stable-audio/sfx_chime.wav --out catalogue/audio-mix/hook_mix.wav
+</code></pre></div>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/term_mix.png" alt=""><figcaption>The real transcript</figcaption></figure>
+<figure><img src="img/lanes.png" alt=""><figcaption>Voice, raw music and the final mix</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings:  -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+
+
+<p>The mix of a 25 s hook takes about 2 s on the CPU. Result: integrated -14.0 LUFS, true peak -1.0 dBFS.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>Nothing failed. Music at -20 dB under the voice before ducking was the level that kept every word clear.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>ffmpeg LGPL/GPL build, run as a tool; tools/mix.py is ours.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: repeatable; correct loudness; one command.</li>
+<li>Weaknesses: global ducking settings.</li>
+<li>Scene types: every episode's final audio.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/audio-mix/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

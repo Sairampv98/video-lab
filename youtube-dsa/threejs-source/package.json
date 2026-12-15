@@ -1,0 +1,7 @@
+{
+  "name": "dsa-channel-assets",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs ../assets" },
+  "dependencies": { "three": "0.170.0" }
+}

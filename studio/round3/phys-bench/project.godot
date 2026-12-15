@@ -1,0 +1,18 @@
+; phys-presets comparison bench (round 3): phys-presets vs SoftBody3D vs Jolt vs GPUParticles3D.
+config_version=5
+
+[application]
+
+config/name="phys-presets bench"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="viewport"
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/physics_engine="Jolt Physics"

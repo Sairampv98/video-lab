@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/tools/page.css">
+<style>
+#stage{background:radial-gradient(1400px 900px at 50% 40%,#FBF8F1 0%,#F7F3EA 55%,#EDE6D8 100%)}
+.ab{position:absolute}
+.cell{position:absolute;top:0;width:96px;height:96px;border-radius:16px;background:var(--cream);border:4px solid var(--ink);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:700 40px Inter;box-shadow:0 6px 0 rgba(27,31,42,.15)}
+.idx{position:absolute;bottom:-50px;left:0;width:100%;text-align:center;font:400 28px 'JetBrains Mono';color:var(--ink2)}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 rgba(27,31,42,.15);padding:22px 30px}
+</style></head>
+<body><div id="stage"><div id="cam" class="ab" style="left:0;top:0;width:1920px;height:1080px;transform-origin:0 0">
+ <div id="t1" class="ab" style="left:96px;top:84px;font:800 72px Inter;letter-spacing:-.02em">Attempt one: <span style="color:var(--high)">check every cell</span></div>
+ <div id="t2" class="ab" style="left:98px;top:182px;font:500 36px Inter;color:var(--ink2)">Looking for <b style="color:var(--ink);font-weight:800">63</b> in a sorted list of 16</div>
+ <div id="row" class="ab" style="left:102px;top:420px;width:1716px;height:96px"></div>
+ <div id="ptr" class="ab" style="left:102px;top:300px;width:96px;text-align:center;font:700 32px Inter;color:var(--low)">check<div style="margin:6px auto 0;width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:34px solid var(--low)"></div></div>
+ <svg id="arrow" class="ab" width="1716" height="90" style="left:102px;top:590px"><path id="ap" d="M 30 40 L 1660 40" stroke="#8B5CF6" stroke-width="8" stroke-linecap="round" fill="none"/><path id="ah" d="M 1640 18 L 1680 40 L 1640 62" stroke="#8B5CF6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+ <div id="sortedTag" class="ab" style="left:1450px;top:690px;font:700 40px Caveat;font-size:54px;color:var(--accent)">sorted, small to big</div>
+ <div id="ignoredTag" class="ab" style="left:1450px;top:690px;font:700 54px Caveat;color:var(--high)">...and we ignored it</div>
+ <div id="cntWrap" class="ab" style="left:96px;top:700px">
+  <div style="font:600 40px Inter;color:var(--ink2)">checks so far</div>
+  <div id="count" class="tnum" style="font:800 150px/1.05 Inter;color:var(--ink)">0</div>
+ </div>
+ <div id="badge" class="ab card" style="left:700px;top:770px;font:600 38px Inter;color:#0E7C72;border-color:#2EC4B6">&#10003; works even on an unsorted list</div>
+ <div id="verdict" class="ab card" style="left:700px;top:760px;width:1080px">
+  <div style="font:600 36px Inter;color:var(--ink2)"><span id="vItems" class="tnum">1,000 pages</span></div>
+  <div style="font:800 76px/1.1 Inter;color:var(--high)">up to <span id="vChecks" class="tnum">1,000</span> checks</div>
+ </div>
+ <div id="phrase" class="ab" style="left:0;width:1920px;top:770px;text-align:center;font:800 96px Inter;letter-spacing:-.02em">The <span id="ord" style="position:relative;display:inline-block">order<svg id="strike" width="300" height="60" style="position:absolute;left:-14px;top:40px;overflow:visible"><path id="sp" d="M 0 36 C 80 18, 180 30, 290 8" stroke="#EF4444" stroke-width="14" stroke-linecap="round" fill="none"/></svg></span> is information</div>
+</div></div>
+<script type="module" src="./page.js"></script></body></html>

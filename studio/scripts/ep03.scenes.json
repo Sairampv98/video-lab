@@ -1,0 +1,1892 @@
+{
+ "episode": {
+  "title": "Episode 3: The calculator that reads left to right (stacks)",
+  "logline": "The viewer builds a calculator that reads each symbol once, discovers it must set things aside and finish the newest first, and arrives at the stack.",
+  "facts": {
+   "First principle": "In properly nested work, whatever was opened last must be closed first, so only the newest unfinished item ever matters.",
+   "Reveals": "The stack (last in, first out) with push and pop",
+   "3D file": "ep03_stack.glb (PlateDispenser, Plate_Round/Square/Curly, Tok_* bracket tokens, Tile_* symbols, Tray_Numbers, Tray_Ops, Cellar)",
+   "Shots file": "shots_ep03.json (existing framings reused; new shots listed per scene)",
+   "Hands off to": "Episode 4 idea: a railway ticket queue, first come first served"
+  },
+  "sources": [
+   "Stack (abstract data type), Wikipedia: Turing \"bury\" and \"unbury\" (1946, citing his 1945 proposal), Z4 two-level stack 1945, Bauer and Samelson \"Operationskeller\" 1955, patent DE 1094019 of 30 March 1957, Hamblin independent, Bauer 1988 IEEE Computer Pioneer Award after Samelson's death.",
+   "History of Stacks and Queues, Pomona College CS62: Bauer and Samelson at TU Munich proposed and patented the stack in 1957, motivated by ALGOL.",
+   "Honesty: Hamblin is \"at about the same time\" (sources give 1954 and 1957); the VO does not name who first used the plate picture; the two-stack method is later known through Dijkstra's shunting yard, left out to keep the story on Bauer and Samelson."
+  ]
+ },
+ "wpm": 150,
+ "total_s": 499.7,
+ "music_cues": {
+  "C1": {
+   "mood": "quirky, curious",
+   "bpm": 100,
+   "prompt": "quirky curious underscore, bouncy synth bass, muted electric piano and finger snaps, 100 BPM, F major, playful, no vocals"
+  },
+  "C2": {
+   "mood": "thinking, steady",
+   "bpm": 100,
+   "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice"
+  },
+  "C3": {
+   "mood": "reveal, warm",
+   "bpm": 84,
+   "prompt": "warm cinematic reveal, swelling strings and piano, gentle timpani roll, 84 BPM, E-flat major, uplifting, no vocals"
+  },
+  "C4": {
+   "mood": "1940s to 1950s history",
+   "bpm": 76,
+   "prompt": "post-war documentary underscore, solo piano with soft clarinet and low strings, 76 BPM, D minor turning to F major, reflective, no vocals"
+  },
+  "C5": {
+   "mood": "focused, calm",
+   "bpm": 96,
+   "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive"
+  },
+  "C6": {
+   "mood": "hopeful outro",
+   "bpm": 104,
+   "prompt": "bright hopeful outro, plucked acoustic guitar and glockenspiel, light claps, 104 BPM, G major, no vocals"
+  }
+ },
+ "scenes": [
+  {
+   "id": "e03-01",
+   "beat": "Cold open: 20 or 14?",
+   "start_s": 0.0,
+   "start": "0:00.0",
+   "duration_s": 29.7,
+   "vo": "I am going to type the same thing into two calculators. Two, plus, three, times, four. This one says twenty. This one says fourteen. Fourteen is right, because multiplication comes first. But think about the machine. It reads one symbol at a time, left to right. When it sees two plus, it cannot add yet, because it does not know what comes next. So how does it wait?",
+   "vo_words": 68,
+   "on_screen_text": [
+    "2 + 3 × 4",
+    "= 20 ?",
+    "= 14 ✓"
+   ],
+   "elements_3d": [
+    {
+     "element": "Tiles 2, +, 3, ×, 4 (Tile_*)",
+     "tool": "Godot M01"
+    },
+    {
+     "element": "Two calculator bodies (new, Blender)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Canteen-cool studio grey, soft top light",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Two calculators side by side, displays readable; symbol tiles slide in from the right along the lower third",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -7,
+      3
+     ],
+     "target": [
+      0,
+      0,
+      1
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 10,
+     "position": [
+      -1.2,
+      -5,
+      2.4
+     ],
+     "target": [
+      -1.2,
+      0,
+      1
+     ],
+     "lens": 45,
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 16,
+     "position": [
+      1.2,
+      -5,
+      2.4
+     ],
+     "target": [
+      1.2,
+      0,
+      1
+     ],
+     "lens": 45,
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 26,
+     "position": [
+      0,
+      -8,
+      3.2
+     ],
+     "target": [
+      0,
+      0,
+      1
+     ],
+     "lens": 38,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "quirky, curious",
+    "bpm": 100,
+    "prompt": "quirky curious underscore, bouncy synth bass, muted electric piano and finger snaps, 100 BPM, F major, playful, no vocals",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "keys",
+     "t": 2.0,
+     "name": "calculator_beep",
+     "prompt": "cheap pocket calculator key beep, short"
+    },
+    {
+     "event": "20",
+     "t": 9.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    },
+    {
+     "event": "14",
+     "t": 15.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "Display glow in Natron; tiles cast soft shadows; vignette 6 percent",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-02",
+   "beat": "Title: The calculator that reads left to right",
+   "start_s": 29.7,
+   "start": "0:29.7",
+   "duration_s": 7.1,
+   "vo": "Episode three. The calculator that reads left to right.",
+   "vo_words": 9,
+   "on_screen_text": [
+    "The calculator that reads left to right",
+    "DSA from first principles · 3"
+   ],
+   "elements_3d": [
+    {
+     "element": "Tiles row, slow push",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Same set, exposure down 0.3 stops",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Title on the lower third line over the out-of-focus tiles",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -8,
+      3.2
+     ],
+     "target": [
+      0,
+      0,
+      1
+     ],
+     "lens": 38,
+     "easing": "linear"
+    },
+    {
+     "t": 5,
+     "position": [
+      0,
+      -7.2,
+      3.0
+     ],
+     "target": [
+      0,
+      0,
+      1
+     ],
+     "lens": 38,
+     "easing": "linear"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "quirky, curious",
+    "bpm": 100,
+    "prompt": "quirky curious underscore, bouncy synth bass, muted electric piano and finger snaps, 100 BPM, F major, playful, no vocals",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "title hit",
+     "t": 0.2,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "RiseLine title (M12 overlay with alpha); light leak",
+   "transition": {
+    "type": "dip through paper colour",
+    "length_s": 0.5
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-03",
+   "beat": "The problem, precisely",
+   "start_s": 36.8,
+   "start": "0:36.8",
+   "duration_s": 30.8,
+   "vo": "Here is the problem precisely. Symbols arrive one at a time, left to right, and we want to read each one only once. We need the correct answer: multiplication before addition, and anything in brackets before everything else. This is not only about calculators. Every programming language does this with your code, and your editor does a small version every time it highlights the bracket that matches the one under your cursor.",
+   "vo_words": 72,
+   "on_screen_text": [
+    "read each symbol once",
+    "× before +",
+    "( ) first"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "HTML/SVG page + anime.js/Motion/Shifty/Ola, capture.mjs (Chrome GPU off)",
+   "shading": "flat 2D, paper palette, soft drop shadow",
+   "composition": "Symbol stream enters from the right through a reading window at centre; three rule cards bottom",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 20,
+     "position": [
+      960,
+      700,
+      1.2
+     ],
+     "target": [
+      960,
+      700
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M07",
+    "name": "DOM/SVG tween page"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "each symbol",
+     "t": 1.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "cards",
+     "t": 12.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "editor match",
+     "t": 24.0,
+     "name": "click_ui",
+     "prompt": "clean soft user-interface click, short, no reverb"
+    }
+   ],
+   "vfx": "Reading window as a glass lens over the stream; editor bracket-match mini clip at the end",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-04",
+   "beat": "Naive attempts",
+   "start_s": 67.6,
+   "start": "1:07.6",
+   "duration_s": 33.2,
+   "vo": "Attempt one: calculate as you go. Two plus three is five, times four is twenty. Fast, simple, and wrong. That is exactly what the cheap calculator did. Attempt two: read the whole thing first. Find the multiplication, do it, rewrite the expression, then scan again for the next job. It works, but you scan over and over, and with brackets inside brackets inside brackets you keep hunting for the innermost pair. We wanted to read each symbol once.",
+   "vo_words": 78,
+   "on_screen_text": [
+    "as you go: (2 + 3) × 4 = 20 ✗",
+    "rescan: works, but reads again and again"
+   ],
+   "elements_3d": [],
+   "background": "Paper with whiteboard grain",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Rough.js SVG sketch page with seek(t), capture.mjs",
+   "shading": "hand-drawn strokes, hachure fills, Caveat notes",
+   "composition": "Left: running total crossed out in red; right: rescans as repeated sweeps over the expression",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      480,
+      540,
+      1.3
+     ],
+     "target": [
+      480,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 14,
+     "position": [
+      1440,
+      540,
+      1.3
+     ],
+     "target": [
+      1440,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 28,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M15",
+    "name": "Rough.js whiteboard"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "cross out",
+     "t": 8.0,
+     "name": "chalk_scribble",
+     "prompt": "marker pen scribbling on a whiteboard, short"
+    },
+    {
+     "event": "sweeps",
+     "t": 18.0,
+     "name": "whoosh_soft",
+     "prompt": "soft airy whoosh passing left to right, 0.6 seconds"
+    }
+   ],
+   "vfx": "Rough.js strokes; each rescan leaves a faint pass mark, piling up visibly",
+   "transition": {
+    "type": "whip pan",
+    "length_s": 0.4
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-05",
+   "beat": "A simpler problem: brackets",
+   "start_s": 100.8,
+   "start": "1:40.8",
+   "duration_s": 21.9,
+   "vo": "Let us start with something simpler than arithmetic: checking brackets. Is this line balanced? Curly, square, round, close round, close square, close curly. When I see an opening bracket, I cannot do anything with it yet. I have to remember it until its partner shows up. So I set it aside.",
+   "vo_words": 51,
+   "on_screen_text": [
+    "{ [ ( ) ] }",
+    "balanced?",
+    "set it aside"
+   ],
+   "elements_3d": [
+    {
+     "element": "Tok_CurlyOpen … Tok_CurlyClose (BracketTokens)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Canteen studio",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Six tokens in a row at eye level; each opener lifts and moves to a side shelf",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -1.2,
+      -10,
+      2.6
+     ],
+     "target": [
+      -1.2,
+      0,
+      1.3
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 18,
+     "position": [
+      -0.5,
+      -8,
+      2.3
+     ],
+     "target": [
+      -0.5,
+      0,
+      1.3
+     ],
+     "lens": 42,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "token lift",
+     "t": 8.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    },
+    {
+     "event": "set aside",
+     "t": 14.0,
+     "name": "drawer_close",
+     "prompt": "wooden drawer closing gently, short"
+    }
+   ],
+   "vfx": "Openers glow push-blue, closers stay neutral until matched",
+   "transition": {
+    "type": "continuous",
+    "length_s": 0.0
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e03-06",
+   "beat": "First principle: the newest must close first",
+   "start_s": 122.7,
+   "start": "2:02.7",
+   "duration_s": 35.7,
+   "vo": "Now a closing round bracket arrives. Which of the brackets I set aside must it match? Not the first one. The most recent one. Here is why. Brackets nest: each pair sits completely inside another or completely outside it, never half across. If this round bracket closed the curly one instead, it would have to cross the square and round pairs still open inside. So the last bracket opened is always the first that must close. I only ever need the newest one.",
+   "vo_words": 83,
+   "on_screen_text": [
+    "which one does ) match?",
+    "pairs nest, never cross",
+    "last opened → first closed"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "Brackets drawn as nested arcs over the line; a wrong crossing arc is tried in red and snaps away",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 22,
+     "position": [
+      960,
+      430,
+      1.3
+     ],
+     "target": [
+      960,
+      430
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "arc tries",
+     "t": 14.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    },
+    {
+     "event": "newest",
+     "t": 30.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "Manim arcs; the illegal crossing flashes high-red and retracts",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-07",
+   "beat": "The plate dispenser",
+   "start_s": 158.4,
+   "start": "2:38.4",
+   "duration_s": 16.3,
+   "vo": "That is exactly how a spring-loaded stack of plates in a canteen works. You put a clean plate on top. You can only ever take the top plate. The last plate in is the first plate out.",
+   "vo_words": 37,
+   "on_screen_text": [
+    "last in, first out"
+   ],
+   "elements_3d": [
+    {
+     "element": "PlateDispenser (Tube, Spring, Platform), Plate_Round/Square/Curly",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Canteen studio, steel and soft daylight",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Dispenser centre, slightly low angle; plates drop in; spring sinks",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      11,
+      -8.5,
+      5
+     ],
+     "target": [
+      9,
+      0,
+      0
+     ],
+     "lens": 38,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 12,
+     "position": [
+      10,
+      -6,
+      3.2
+     ],
+     "target": [
+      9,
+      0,
+      0.8
+     ],
+     "lens": 45,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "plate in",
+     "t": 3.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "spring",
+     "t": 3.4,
+     "name": "spring_settle",
+     "prompt": "metal spring compressing softly under weight, short"
+    },
+    {
+     "event": "plate out",
+     "t": 9.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    }
+   ],
+   "vfx": "Brushed steel material from the shading layer; plate symbols as decals",
+   "transition": {
+    "type": "continuous",
+    "length_s": 0.0
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e03-08",
+   "beat": "The bracket rule",
+   "start_s": 174.7,
+   "start": "2:54.7",
+   "duration_s": 22.4,
+   "vo": "So, the rule. When an opening bracket arrives, put it on the stack. When a closing bracket arrives, take the top plate and check that it matches. If it does not, or the stack is empty, the line is broken. If the stack is empty at the very end, everything matched.",
+   "vo_words": 51,
+   "on_screen_text": [
+    "open → push",
+    "close → pop and compare",
+    "empty at the end → balanced"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "The existing Manim bracket check (catalogue/manim): line at top, plates stacking at bottom",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 16,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "push",
+     "t": 3.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "pop",
+     "t": 7.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "balanced",
+     "t": 15.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "Plates drop with out_back; mismatches flash high-red",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-09",
+   "beat": "Back to arithmetic",
+   "start_s": 197.1,
+   "start": "3:17.1",
+   "duration_s": 22.8,
+   "vo": "Arithmetic is the same idea. When I see two plus, I cannot finish, so I set the two and the plus aside. Then three, then times. Times is stronger than plus, so the plus has to keep waiting underneath it. Again, the newest thing set aside is the first one we finish.",
+   "vo_words": 52,
+   "on_screen_text": [
+    "2 + … wait",
+    "× is stronger than +",
+    "newest finishes first"
+   ],
+   "elements_3d": [
+    {
+     "element": "Tiles drop into Tray_Numbers and Tray_Ops",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Canteen studio",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Two trays side by side, numbers left, operators right; tiles drop in as read",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -6,
+      3.5
+     ],
+     "target": [
+      0,
+      0,
+      0.8
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 16,
+     "position": [
+      0.8,
+      -5,
+      3.0
+     ],
+     "target": [
+      0.8,
+      0,
+      0.8
+     ],
+     "lens": 42,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "thinking, steady",
+    "bpm": 100,
+    "prompt": "minimal thinking music, marimba ostinato over a soft synth pad, 100 BPM, A minor, steady pulse, no vocals, leaves space for a voice",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "tile drop",
+     "t": 2.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "× on +",
+     "t": 10.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    }
+   ],
+   "vfx": "Operator tiles colour-coded op-violet; the waiting plus dims slightly",
+   "transition": {
+    "type": "push in to white",
+    "length_s": 0.5
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-10",
+   "beat": "Reveal: STACK",
+   "start_s": 219.9,
+   "start": "3:39.9",
+   "duration_s": 16.0,
+   "vo": "This is a stack. You can push something on top, and you can pop the top off. That is all, and it is enough for a surprising amount of computing.",
+   "vo_words": 30,
+   "on_screen_text": [
+    "STACK",
+    "push · pop"
+   ],
+   "elements_3d": [
+    {
+     "element": "PlateDispenser hero",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Canteen studio hero light",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Low hero angle on the dispenser; title upper third",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      12,
+      -9.5,
+      3.5
+     ],
+     "target": [
+      9,
+      0,
+      1
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 8,
+     "position": [
+      7,
+      -9.5,
+      3.5
+     ],
+     "target": [
+      9,
+      0,
+      1
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "reveal, warm",
+    "bpm": 84,
+    "prompt": "warm cinematic reveal, swelling strings and piano, gentle timpani roll, 84 BPM, E-flat major, uplifting, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "riser",
+     "t": 0.0,
+     "name": "riser_short",
+     "prompt": "short airy riser building tension, 2 seconds, ends clean"
+    },
+    {
+     "event": "title hit",
+     "t": 1.8,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "Natron glow, light leak; push and pop words animate as arrows up and down",
+   "transition": {
+    "type": "dissolve to dark",
+    "length_s": 0.8
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-11",
+   "beat": "Origin: Turing and Zuse",
+   "start_s": 235.9,
+   "start": "3:55.9",
+   "duration_s": 35.6,
+   "vo": "The first hints are older than you might think. In 1945 and 1946 Alan Turing was designing a computer in Britain. He needed a way for the machine to jump into a small piece of code, a subroutine, and later get back. He called the two moves bury and unbury. If one subroutine calls another, the return points pile up, and the last one buried is the first one unburied. In Germany, Konrad Zuse's Z4 of 1945 already had a two-level version of this.",
+   "vo_words": 84,
+   "on_screen_text": [
+    "1945–46 · Turing: \"bury\" / \"unbury\"",
+    "return points pile up",
+    "1945 · Zuse Z4: two levels"
+   ],
+   "elements_3d": [],
+   "background": "Night palette with faint grid",
+   "palette": {
+    "name": "night",
+    "bg": "#0F1420",
+    "bg2": "#1A2233",
+    "ink": "#F7F3EA",
+    "key": "#FFF4E6",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6"
+   },
+   "render_technique": "Lume elements, CSS 3D transforms, capture.mjs",
+   "shading": "flat cards with CSS shadows in perspective",
+   "composition": "Map: London and Germany (Natural Earth) 6 s; then return points stack as cards in CSS3D",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 8,
+     "position": [
+      600,
+      540,
+      1.1
+     ],
+     "target": [
+      600,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 28,
+     "position": [
+      1400,
+      540,
+      1.1
+     ],
+     "target": [
+      1400,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M10",
+    "name": "Lume CSS3D cards"
+   },
+   "shot": null,
+   "music": {
+    "mood": "1940s to 1950s history",
+    "bpm": 76,
+    "prompt": "post-war documentary underscore, solo piano with soft clarinet and low strings, 76 BPM, D minor turning to F major, reflective, no vocals",
+    "cue": "C4"
+   },
+   "sfx": [
+    {
+     "event": "pins",
+     "t": 2.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "bury",
+     "t": 18.0,
+     "name": "drawer_close",
+     "prompt": "wooden drawer closing gently, short"
+    },
+    {
+     "event": "unbury",
+     "t": 24.0,
+     "name": "drawer_close",
+     "prompt": "wooden drawer closing gently, short"
+    }
+   ],
+   "vfx": "First 6 s use M17 map; cards lower into the page on bury and rise on unbury",
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.6
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-12",
+   "beat": "Origin: the operation cellar",
+   "start_s": 271.5,
+   "start": "4:31.5",
+   "duration_s": 27.9,
+   "vo": "The version we built today, for reading formulas, comes from Munich. In 1955 Friedrich Bauer and Klaus Samelson were working out how a machine could translate formulas written by people. They called their idea the Operationskeller, the operation cellar. You put things down into the cellar, and you always fetch the one on top. They filed a patent on it on the thirtieth of March, 1957.",
+   "vo_words": 66,
+   "on_screen_text": [
+    "1955 · Bauer & Samelson, Munich",
+    "Operationskeller = operation cellar",
+    "patent filed 30 March 1957"
+   ],
+   "elements_3d": [
+    {
+     "element": "Cellar (Door, Pit, Label)",
+     "tool": "Godot M01, look night"
+    }
+   ],
+   "background": "Dark cellar set, warm lamp from above",
+   "palette": {
+    "name": "clay",
+    "bg": "#2A1F17",
+    "ink": "#F3E3C3",
+    "clay": "#B9774A",
+    "gold": "#E2B259",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/night (to make in phase 2): AgX, dark blue background, one warm key light, rim light, stronger glow, fog off",
+   "composition": "Trapdoor opens at centre; symbol tiles go down into the cellar and the top one comes back up",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -5,
+      4
+     ],
+     "target": [
+      0,
+      0,
+      0
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 22,
+     "position": [
+      0,
+      -2.5,
+      3.2
+     ],
+     "target": [
+      0,
+      0,
+      -0.5
+     ],
+     "lens": 35,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "1940s to 1950s history",
+    "bpm": 76,
+    "prompt": "post-war documentary underscore, solo piano with soft clarinet and low strings, 76 BPM, D minor turning to F major, reflective, no vocals",
+    "cue": "C4"
+   },
+   "sfx": [
+    {
+     "event": "trapdoor",
+     "t": 3.0,
+     "name": "trapdoor",
+     "prompt": "small wooden trapdoor creaking open, short"
+    },
+    {
+     "event": "tile down",
+     "t": 12.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    },
+    {
+     "event": "stamp patent",
+     "t": 24.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    }
+   ],
+   "vfx": "Dust motes; lamp flicker 2 percent; Natron grain",
+   "transition": {
+    "type": "slide left",
+    "length_s": 0.5
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e03-13",
+   "beat": "Origin: Hamblin, 1988, and the plates",
+   "start_s": 299.4,
+   "start": "4:59.4",
+   "duration_s": 28.4,
+   "vo": "At about the same time, on the other side of the world, the Australian philosopher and computer scientist Charles Hamblin reached a similar idea independently. In 1988 Bauer received the IEEE Computer Pioneer Award for the stack principle. Samelson had died by then, so he never shared that recognition. Nobody seems to know who first compared it to a stack of plates. But the picture stuck.",
+   "vo_words": 66,
+   "on_screen_text": [
+    "Charles Hamblin, Australia: independently",
+    "1988 · IEEE Computer Pioneer Award · Bauer",
+    "who said \"plates\"? unknown"
+   ],
+   "elements_3d": [],
+   "background": "Night palette",
+   "palette": {
+    "name": "night",
+    "bg": "#0F1420",
+    "bg2": "#1A2233",
+    "ink": "#F7F3EA",
+    "key": "#FFF4E6",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6"
+   },
+   "render_technique": "cinetic patterns (RiseLine, MarkPhrase, RollType) on seek(t), capture.mjs",
+   "shading": "type only, Inter/Fraunces",
+   "composition": "Globe turn to Sydney (M17) then type cards; ends on a plate icon",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 18,
+     "position": [
+      1200,
+      540,
+      1.15
+     ],
+     "target": [
+      1200,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M12",
+    "name": "Kinetic type"
+   },
+   "shot": null,
+   "music": {
+    "mood": "1940s to 1950s history",
+    "bpm": 76,
+    "prompt": "post-war documentary underscore, solo piano with soft clarinet and low strings, 76 BPM, D minor turning to F major, reflective, no vocals",
+    "cue": "C4"
+   },
+   "sfx": [
+    {
+     "event": "pin",
+     "t": 2.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "award",
+     "t": 12.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "MarkPhrase underline on \"independently\"; quiet hold on Samelson line (no SFX)",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-14",
+   "beat": "Worked example: 2 + 3 × 4 with two stacks",
+   "start_s": 327.8,
+   "start": "5:27.8",
+   "duration_s": 31.9,
+   "vo": "We keep two stacks, one for numbers and one for operators. The rule: before you put an operator down, finish any operator on top that is at least as strong. Read two: numbers, two. Read plus: operators, plus. Read three. Read times: the plus on top is weaker, so it waits. Operators: plus, times. Read four. At the end, pop times: three times four is twelve. Numbers: two, twelve. Pop plus: two plus twelve is fourteen.",
+   "vo_words": 76,
+   "on_screen_text": [
+    "numbers | operators",
+    "rule: finish ops on top that are at least as strong",
+    "3 × 4 = 12",
+    "2 + 12 = 14"
+   ],
+   "elements_3d": [
+    {
+     "element": "Tray_Numbers, Tray_Ops, Tile_2/3/4/Plus/Times/12/14",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Canteen studio",
+   "palette": {
+    "name": "canteen",
+    "bg": "#EEF2F0",
+    "ink": "#1B1F2A",
+    "steel": "#9AA5B1",
+    "plate": "#FFFBF2",
+    "push": "#3B82F6",
+    "pop": "#2EC4B6",
+    "bad": "#EF4444",
+    "op": "#8B5CF6"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Trays centre; a state table overlay at the right third (M05 alpha)",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -6,
+      3.5
+     ],
+     "target": [
+      0,
+      0,
+      0.8
+     ],
+     "lens": 40,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 29,
+     "position": [
+      0.5,
+      -5.2,
+      3.2
+     ],
+     "target": [
+      0.5,
+      0,
+      0.8
+     ],
+     "lens": 42,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "each tile",
+     "t": 4.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "pop and combine",
+     "t": 24.0,
+     "name": "machine_whir",
+     "prompt": "small toy-like mechanical whir and click, playful, 1 second"
+    },
+    {
+     "event": "14",
+     "t": 29.5,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "Combined tiles fuse into the result tile with a short flash; overlay table from Motion Canvas",
+   "transition": {
+    "type": "match cut to the 2D table",
+    "length_s": 0.4
+   },
+   "continues_into_next": true
+  },
+  {
+   "id": "e03-15",
+   "beat": "Worked example: (2 + 3) × 4",
+   "start_s": 359.7,
+   "start": "5:59.7",
+   "duration_s": 28.8,
+   "vo": "Now brackets. Read an opening bracket: it goes on the operator stack as a wall. Read two, plus, three. Read the closing bracket: pop operators until the wall. Two plus three is five, and the wall is thrown away. Read times, then four. At the end, five times four is twenty. Each symbol went onto a stack once and came off once. One pass, left to right.",
+   "vo_words": 67,
+   "on_screen_text": [
+    "( is a wall",
+    ") → pop to the wall: 2 + 3 = 5",
+    "5 × 4 = 20",
+    "each symbol: on once, off once"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Motion Canvas 3.17 scene, headless PlaybackManager driver, canvas grab",
+   "shading": "flat 2D, paper palette, 6 px rounded corners, soft drop shadow",
+   "composition": "Two stack columns centre; the expression ribbon at the top with a reading cursor",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 24,
+     "position": [
+      960,
+      600,
+      1.15
+     ],
+     "target": [
+      960,
+      600
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M05",
+    "name": "Motion Canvas"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "wall",
+     "t": 4.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    },
+    {
+     "event": "pop to wall",
+     "t": 12.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "20",
+     "t": 22.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "Wall drawn as a brick tile; it crumbles when discarded",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-16",
+   "beat": "The code",
+   "start_s": 388.5,
+   "start": "6:28.5",
+   "duration_s": 33.6,
+   "vo": "Here is the bracket checker in Python. A plain list already works as a stack: append pushes, pop pops from the end. For each character, an opener is pushed. A closer pops the top and compares. If the stack is empty or the pair is wrong, the line is broken. At the end the line is balanced only if nothing is left. Java has ArrayDeque, C++ has std::stack, and Rust and Zig use a growable array the same way.",
+   "vo_words": 79,
+   "on_screen_text": [
+    "brackets_ok(text)",
+    "append = push · pop = pop",
+    "return not plates"
+   ],
+   "elements_3d": [],
+   "background": "Code palette",
+   "palette": {
+    "name": "code",
+    "bg": "#1B1F2A",
+    "text": "#E6E1D6",
+    "keyword": "#8B5CF6",
+    "string": "#2EC4B6",
+    "number": "#F5B731",
+    "comment": "#7D8597",
+    "line_highlight": "#F5B73133"
+   },
+   "render_technique": "React + AffectUI CodeBlock page, capture.mjs",
+   "shading": "code palette, line highlight",
+   "composition": "Code card left; live plate stack right following a sample line",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 14,
+     "position": [
+      700,
+      520,
+      1.3
+     ],
+     "target": [
+      700,
+      520
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 30,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M13",
+    "name": "Code trace"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "typing",
+     "t": 0.5,
+     "name": "keyclick",
+     "prompt": "mechanical keyboard typing, a few keys, close"
+    },
+    {
+     "event": "push",
+     "t": 10.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    },
+    {
+     "event": "pop",
+     "t": 14.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    }
+   ],
+   "vfx": "Line highlight tracks the VO; the full two-stack calculator is linked in the description",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-17",
+   "beat": "Complexity in plain words",
+   "start_s": 422.1,
+   "start": "7:02.1",
+   "duration_s": 27.6,
+   "vo": "Pushing and popping touch only the top, so each takes the same tiny amount of work however tall the stack is. Each symbol goes on once and comes off once, so checking a line of n symbols takes work in proportion to n. The cost: you can only see the top. If you need something from the middle, a stack is the wrong tool.",
+   "vo_words": 64,
+   "on_screen_text": [
+    "push, pop: O(1)",
+    "a line of n symbols: O(n)",
+    "only the top is visible"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "Tall stack at left with a flashlight on the top only; linear growth line at right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 14,
+     "position": [
+      600,
+      540,
+      1.2
+     ],
+     "target": [
+      600,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "line grows",
+     "t": 6.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "middle blocked",
+     "t": 16.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "Everything below the top plate sits in shadow",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false
+  },
+  {
+   "id": "e03-18",
+   "beat": "Closing: stacks everywhere",
+   "start_s": 449.7,
+   "start": "7:29.7",
+   "duration_s": 50.0,
+   "vo": "Once you see it, it is everywhere. Undo takes back your most recent change first. The back button returns to the most recent page. And every time one function calls another, your computer does what Turing described: it buries the return point on a stack. Call too many functions inside each other and you run out of room. That is where the name stack overflow comes from. Next time, the opposite rule. At a railway ticket counter, the first to arrive is served first. What changes when the oldest item matters instead of the newest?",
+   "vo_words": 95,
+   "on_screen_text": [
+    "undo · back · function calls",
+    "stack overflow",
+    "Next: first come, first served",
+    "Music: Powered by Stability AI"
+   ],
+   "elements_3d": [
+    {
+     "element": "Plate dispenser overflowing (plates spill)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Paper, then the canteen set",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "cinetic patterns (RiseLine, MarkPhrase, RollType) on seek(t), capture.mjs",
+   "shading": "type only, Inter/Fraunces",
+   "composition": "Three quick vignettes in thirds; then the dispenser overflows; end card",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 22,
+     "position": [
+      11,
+      -8.5,
+      5
+     ],
+     "target": [
+      9,
+      0,
+      0
+     ],
+     "lens": 38,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M12",
+    "name": "Kinetic type"
+   },
+   "shot": null,
+   "music": {
+    "mood": "hopeful outro",
+    "bpm": 104,
+    "prompt": "bright hopeful outro, plucked acoustic guitar and glockenspiel, light claps, 104 BPM, G major, no vocals",
+    "cue": "C6"
+   },
+   "sfx": [
+    {
+     "event": "undo",
+     "t": 3.0,
+     "name": "click_ui",
+     "prompt": "clean soft user-interface click, short, no reverb"
+    },
+    {
+     "event": "back",
+     "t": 6.0,
+     "name": "click_ui",
+     "prompt": "clean soft user-interface click, short, no reverb"
+    },
+    {
+     "event": "overflow spill",
+     "t": 24.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    }
+   ],
+   "vfx": "Overflow spill is precomputed (seeded) motion, no live physics; end card holds 12 s for end screen elements",
+   "transition": {
+    "type": "fade to black",
+    "length_s": 1.0
+   },
+   "continues_into_next": false
+  }
+ ]
+}

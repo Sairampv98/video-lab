@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a DSA episode on your laptop</title>
+<meta name="claude:search" content="A step-by-step guide for making an explainer video about data structures and algorithms on a laptop with no graphics card. It goes from a written script to a 3D model, a narration voice, background music, rendered 3D shots, an edit in Blender's video editor, a thumbnail and captions. Each step has a real screenshot with numbered red callout boxes and the commands to copy. Like a setup tutorial or a how-to manual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#14201d,#e8efe9);--soft:light-dark(#4b5a56,#a9b8b2);--line:light-dark(#dfe6e3,#26312e);--panel:light-dark(#f3f7f5,#17201d);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--code:light-dark(#14201d,#0a0f0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:700;margin-bottom:12px}
+h3{font-size:20px;font-weight:600;margin:28px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit}
+code{font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:4px}
+pre{overflow-x:auto}.scroll{overflow-x:auto}
+html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--green);color:#fff;padding:40px 0 36px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:center}
+header p{color:var(--lime);font-size:18px}
+.thumbs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.thumbs img{width:100%;display:block;border-radius:8px}
+.thumbs img:first-child{grid-column:1/3}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;padding:0;list-style:none}
+.flow li{background:rgba(255,255,255,.1);color:#fff;border-radius:6px;padding:4px 10px;font-size:14px}
+.flow li::after{content:" →";color:var(--lime)}.flow li:last-child::after{content:""}
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;white-space:nowrap;padding:10px 20px;max-width:1240px;margin:0 auto}
+nav a{flex:none;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:14px;font-weight:600;color:var(--soft)}
+nav a:hover,nav a:focus-visible{background:var(--panel);color:var(--ink)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+.num{display:inline-block;background:var(--coral);color:#fff;font:700 16px/1 "Inter Tight";padding:7px 10px;border-radius:6px;margin-bottom:12px}
+.cmd{position:relative;margin:12px 0 18px}
+.cmd pre{margin:0;background:var(--code);color:#e5ece9;border-radius:8px;padding:14px 16px;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace}
+.cmd pre .c{color:#8fa69e}
+.cmd button{position:absolute;top:8px;right:8px;font:600 13px Inter;border:0;border-radius:6px;padding:6px 10px;background:var(--lime);color:var(--green);cursor:pointer;min-height:32px}
+.cmd button:focus-visible{outline:2px solid var(--coral)}
+figure{margin:16px 0 22px}
+figure img{max-width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:80ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}
+.note{background:var(--panel);border-left:4px solid var(--coral);padding:12px 16px;border-radius:6px;margin:14px 0;max-width:80ch}
+.note p:last-child{margin:0}
+table{border-collapse:collapse;width:100%;max-width:820px;font-size:15px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft)}
+.times{display:grid;gap:8px;max-width:760px;margin:14px 0}
+.times div{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.times span{display:block;height:14px;background:var(--coral);border-radius:3px}
+.times b{text-align:right;font-weight:600}
+ol.steps{padding-left:22px;max-width:80ch}ol.steps li{margin-bottom:10px}
+footer{padding:30px 0 50px;color:var(--soft);font-size:14px}
+@media(max-width:800px){header .wrap{grid-template-columns:minmax(0,1fr)}.times div{grid-template-columns:7em minmax(0,1fr) 4.5em}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div>
+   <h1>Make a DSA episode on your laptop, no graphics card needed</h1>
+   <p>This is how the first three episodes were made. A script becomes a narration track, a 3D model becomes shots in Blender, and Blender's video editor puts voice, music, shots and captions together. Every tool is free and open source.</p>
+   <ul class="flow"><li>Script</li><li>3D model</li><li>Voice</li><li>Music</li><li>3D shots</li><li>Edit</li><li>Thumbnail</li></ul>
+  </div>
+  <div class="thumbs">
+   <img src="img/thumb_ep01.webp" width="960" height="540" alt="Episode 1 thumbnail: 1 million items, 20 looks, with a row of numbered boxes">
+   <img src="img/thumb_ep02.webp" width="960" height="540" alt="Episode 2 thumbnail: find it in 1 step, with a coat-check rack">
+   <img src="img/thumb_ep03.webp" width="960" height="540" alt="Episode 3 thumbnail: 20 or 14, with a stack of plates">
+  </div>
+ </div>
+</header>
+<nav><div class="scroll">
+ <a href="#setup">Set up once</a><a href="#script">1 Script</a><a href="#model">2 3D model</a><a href="#voice">3 Voice</a><a href="#music">4 Music</a><a href="#shots">5 3D shots</a><a href="#edit">6 Edit</a><a href="#thumb">7 Thumbnail and captions</a><a href="#check">8 Check and upload</a><a href="#limits">What didn't fit</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="time">
+ <h2>One 8-minute episode takes under an hour of computer time</h2>
+ <p>Most of it is waiting while Blender renders. These are the times measured on a computer with 4 CPU cores and no graphics card.</p>
+ <div class="times">
+  <div>Voice</div><span style="width:12%"></span><b>3–4 min</b>
+  <div>Music</div><span style="width:3%"></span><b>1 min</b>
+  <div>3D shots (720p)</div><span style="width:100%"></span><b>~22 min</b>
+  <div>Edit (1080p)</div><span style="width:92%"></span><b>~20 min</b>
+  <div>Thumbnail</div><span style="width:5%"></span><b>1–2 min</b>
+ </div>
+ <p>Every command below is run from a terminal opened in the <code>youtube-dsa</code> folder. Where a command starts with <code>blender</code>, use the full path to Blender if the word alone doesn't work (see the last setup step).</p>
+</section>
+
+<section id="setup">
+ <span class="num">Set up once</span>
+ <h2>Install four programs and the voice tools, about 30 minutes</h2>
+ <ol class="steps">
+  <li>Install <b>Python</b> 3.11 or newer (python.org), <b>Node.js</b> LTS (nodejs.org), <b>Blender</b> 5.0 or newer (blender.org) and <b>ffmpeg</b> (ffmpeg.org). On Windows, tick "Add python.exe to PATH" in the Python installer.</li>
+  <li>Download the <code>youtube-dsa</code> folder from this project's files and put it somewhere easy, like your home folder. Open a terminal inside it. On Windows, right-click the folder and choose Open in Terminal.</li>
+  <li>Make a Python environment and install the voice and picture tools.</li>
+ </ol>
+ <div class="cmd"><pre>python3 -m venv venv
+source venv/bin/activate      <span class="c"># Windows: venv\Scripts\activate</span>
+pip install kokoro-onnx soundfile numpy scipy pillow pygments</pre><button>Copy</button></div>
+ <figure><img src="img/t01_install.webp" width="1600" height="322" loading="lazy" alt="Terminal: creating the venv and installing kokoro-onnx and the other tools"><figcaption>Box 2 is a check: <code>pip list</code> should show these five packages.</figcaption></figure>
+ <ol class="steps" start="4">
+  <li>Download the two Kokoro voice files, <code>kokoro-v1.0.onnx</code> (about 310 MB) and <code>voices-v1.0.bin</code> (about 27 MB). They are on the Releases page of the kokoro-onnx project on GitHub, under "model-files-v1.0". Make a <code>models</code> folder inside <code>youtube-dsa</code> and put both files in it.</li>
+  <li>Find Blender's program file. On a Mac it is <code>/Applications/Blender.app/Contents/MacOS/Blender</code>. On Windows it is <code>blender.exe</code> inside <code>C:\Program Files\Blender Foundation\</code>, in the folder for your version. Wherever this guide says <code>blender</code>, type that full path in quotes, or add its folder to PATH once.</li>
+ </ol>
+ <h3>What's in the folder</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Folder</th><th>What it holds</th></tr></thead>
+  <tbody>
+   <tr><td><code>scripts/</code></td><td>The three episode scripts as Markdown</td></tr>
+   <tr><td><code>threejs-source/</code></td><td>The three.js code that builds the 3D models</td></tr>
+   <tr><td><code>assets/</code></td><td>The 3D models (.glb) that Blender imports</td></tr>
+   <tr><td><code>tools/</code></td><td>The Python scripts used in every step below</td></tr>
+   <tr><td><code>fonts/</code></td><td>Inter and DejaVu Sans Mono, used on cards, captions and thumbnails (both free fonts)</td></tr>
+   <tr><td><code>work/</code></td><td>Everything in between: beats, voice, music, cards, shots. Made as you go</td></tr>
+   <tr><td><code>videos/</code>, <code>thumbnails/</code>, <code>captions/</code></td><td>The finished files for YouTube</td></tr>
+   <tr><td><code>blender/</code></td><td>The saved edit of each episode, to open and adjust by hand</td></tr>
+  </tbody>
+ </table></div>
+</section>
+
+<section id="script">
+ <span class="num">Step 1</span>
+ <h2>Turn the script into beats</h2>
+ <p>Write the episode in its Claude Doc, then export it as Markdown and save it as <code>scripts/ep01.md</code>. The three episodes are already there. Lines in square brackets are directions for the picture and are never read aloud.</p>
+ <div class="cmd"><pre>python tools/parse_script.py scripts/ep01.md work/beats_ep01.json</pre><button>Copy</button></div>
+ <p>It prints how many beats it found, as box 1 in the Step 3 screenshot shows. Do this for all three episodes before Step 5, because the card maker draws cards for all three.</p>
+</section>
+
+<section id="model">
+ <span class="num">Step 2</span>
+ <h2>Build the 3D model, then look at it in Blender</h2>
+ <h3>Option A: three.js, for a whole scene of named objects</h3>
+ <p>The numbers in the array, the guest names and the plate labels are near the top of <code>ep01.mjs</code>, <code>ep02.mjs</code> and <code>ep03.mjs</code>. Change one, then rebuild.</p>
+ <div class="cmd"><pre>cd threejs-source
+npm install          <span class="c"># only the first time</span>
+npm run build        <span class="c"># writes ../assets/*.glb</span>
+cd ..</pre><button>Copy</button></div>
+ <figure><img src="img/t04.webp" width="1600" height="528" loading="lazy" alt="Terminal: npm install and npm run build in threejs-source, writing three .glb files"><figcaption>The "normalized normal" lines are harmless notes from the exporter.</figcaption></figure>
+ <h3>Option B: Sculta, for a single prop written as text</h3>
+ <p>Sculta describes a model in a few lines of text and builds it with Node, with no install step. It worked here for small props, like the brass coat-check token below. For a whole scene with many objects to animate, three.js is still easier. Put the Sculta folder next to <code>youtube-dsa</code> (the terminal below has it in the home folder) and run:</p>
+ <div class="cmd"><pre>node ~/sculta/bin/sculta.mjs eval --scene sculta/token.sculta --out assets/token.glb --render sculta/token.png</pre><button>Copy</button></div>
+ <div class="two">
+  <figure><img src="img/t05.webp" width="1600" height="371" loading="lazy" alt="Terminal: the token.sculta file and the Sculta command that builds it"><figcaption>The whole token is 6 lines: a disc with a hole and a slot cut out, and a steel ring.</figcaption></figure>
+  <figure><img src="img/token.webp" width="600" height="600" loading="lazy" alt="Sculta's preview of the brass token with a steel ring" style="max-width:300px"><figcaption>Sculta's own preview of <code>token.glb</code>.</figcaption></figure>
+ </div>
+ <div class="note"><p>Before running Sculta I read its code. It is GPL-3.0, written in Rust and compiled to WebAssembly, and uses no network except loading its own WebAssembly file. Its Blender bridge only starts a Blender that is already on your computer. I didn't install its optional packages.</p></div>
+ <h3>List the objects for the shot planner</h3>
+ <div class="cmd"><pre>blender -b -P tools/dump_objs.py -- assets/ep01_binary_search.glb work/objs_ep01_binary_search.json</pre><button>Copy</button></div>
+ <h3>Look at the model in Blender</h3>
+ <div class="two">
+  <figure><img src="img/g01_splash.webp" width="1600" height="900" loading="lazy" alt="Blender splash screen with Continue boxed"><figcaption>Open Blender and click past the first screen.</figcaption></figure>
+  <figure><img src="img/g02_import_menu.webp" width="900" height="560" loading="lazy" alt="File menu, Import, glTF 2.0 boxed"><figcaption>File &gt; Import &gt; glTF 2.0.</figcaption></figure>
+  <figure><img src="img/g03_import_file.webp" width="1120" height="660" loading="lazy" alt="Blender file browser with the folder path, the .glb file and the Import button boxed"><figcaption>Go to your <code>assets</code> folder and pick the episode's file.</figcaption></figure>
+  <figure><img src="img/g04_imported.webp" width="1600" height="900" loading="lazy" alt="The imported binary search scene with the Outliner boxed"><figcaption>Every object arrives with a name, like <code>Cell_07</code> or <code>Ptr_Mid</code>.</figcaption></figure>
+ </div>
+</section>
+
+<section id="voice">
+ <span class="num">Step 3</span>
+ <h2>Read the script aloud with Kokoro</h2>
+ <p>Kokoro is an open-source voice that runs on the CPU. It writes the voice track and a timing file that says when every sentence starts and ends. Everything after this step is timed from that file.</p>
+ <div class="cmd"><pre>python tools/make_voice.py work/beats_ep01.json work/audio/voice_ep01.wav work/audio/timing_ep01.json</pre><button>Copy</button></div>
+ <figure><img src="img/t02.webp" width="1600" height="186" loading="lazy" alt="Terminal: parse_script then make_voice, ending with DONE"><figcaption>This test read one beat: 27 seconds of speech in 17 seconds. A whole episode takes 3 to 4 minutes.</figcaption></figure>
+ <p>The episodes use the voice <code>af_heart</code>. To try another, add its name at the end of the command, for example <code>am_michael</code> (US male) or <code>bm_george</code> (UK male). Kokoro has 54 voices, including four Hindi ones (<code>hf_alpha</code>, <code>hf_beta</code>, <code>hm_omega</code>, <code>hm_psi</code>), but none for Telugu or Kannada.</p>
+</section>
+
+<section id="music">
+ <span class="num">Step 4</span>
+ <h2>Make 10 minutes of background music</h2>
+ <p>The music is made from code: soft chords, a simple melody and a little echo. No samples and no AI model, so it's yours to use. The editor trims it to the episode's length and keeps it quiet under the voice.</p>
+ <div class="cmd"><pre>python tools/make_music.py work/music/music_ep01.wav 600 0 0
+python tools/make_music.py work/music/music_ep02.wav 600 3 1
+python tools/make_music.py work/music/music_ep03.wav 600 5 2</pre><button>Copy</button></div>
+ <figure><img src="img/t03.webp" width="1600" height="141" loading="lazy" alt="Terminal: make_music writing a 30-second file"><figcaption>The last two numbers change the key and the chord pattern. The screenshot made a 30-second test.</figcaption></figure>
+</section>
+
+<section id="shots">
+ <span class="num">Step 5</span>
+ <h2>Render the 3D shots with Blender's Workbench engine</h2>
+ <p>Workbench is Blender's fastest engine and needs no graphics card. The planner reads the timing file and decides which card or 3D shot is on screen for each sentence. It also sets the moves, so the pointer lands on 63 when the voice says "63".</p>
+ <div class="cmd"><pre>python tools/make_cards.py                                  <span class="c"># title, timeline and code cards for all 3 episodes</span>
+python tools/plan.py 01
+blender -b -P tools/render_shots.py -- work/shots_ep01.json   <span class="c"># all shots, about 22 min</span></pre><button>Copy</button></div>
+ <figure><img src="img/t06.webp" width="1600" height="220" loading="lazy" alt="Terminal: make_cards, plan and render_shots for one shot"><figcaption>Adding a shot's name at the end, like <code>pages_split</code>, renders just that one. Each shot ends up as <code>clip.mp4</code> plus its last frame.</figcaption></figure>
+ <h3>Or make a shot by hand in Blender</h3>
+ <p>Use this for a new shot the script doesn't cover yet. Import the model as in Step 2, then:</p>
+ <div class="two">
+  <figure><img src="img/g05_render_engine.webp" width="920" height="580" loading="lazy" alt="Render properties with Workbench selected"><figcaption>Render tab: choose Workbench and keep Color on Material. Lower down, under Color Management, set View Transform to Standard.</figcaption></figure>
+  <figure><img src="img/g06_output.webp" width="920" height="700" loading="lazy" alt="Output properties: resolution, frame rate, frame end, output path and FFmpeg video"><figcaption>Output tab: size, 24 fps, the last frame, where the video goes and FFmpeg Video.</figcaption></figure>
+  <figure><img src="img/g07_keyframe.webp" width="1400" height="900" loading="lazy" alt="Inserting a Location keyframe on a selected object"><figcaption>Move an object: set the frame, press I and pick Location. Move to a later frame, move the object, press I again.</figcaption></figure>
+  <figure><img src="img/g08_render_menu.webp" width="700" height="260" loading="lazy" alt="Render menu with Render Animation boxed"><figcaption>Render &gt; Render Animation writes the video.</figcaption></figure>
+ </div>
+</section>
+
+<section id="edit">
+ <span class="num">Step 6</span>
+ <h2>Edit the episode in Blender's video editor</h2>
+ <p>The edit script lays out four channels: pictures, music, voice and captions. It saves the edit as a <code>.blend</code> file and renders a 1920×1080 MP4. Test 10 seconds first, then render the whole episode.</p>
+ <div class="cmd"><pre>blender -b -P tools/edit_video.py -- 01 --start 60 --seconds 10   <span class="c"># test, goes to work/test/</span>
+blender -b -P tools/edit_video.py -- 01                            <span class="c"># videos/ep01_binary_search.mp4</span></pre><button>Copy</button></div>
+ <figure><img src="img/t07.webp" width="1600" height="178" loading="lazy" alt="Terminal: an edit test, then make_srt and make_thumbs"><figcaption>Boxes 2 and 3 belong to Step 7.</figcaption></figure>
+ <h3>Adjust it by hand</h3>
+ <p>Open <code>blender/edit_ep01_binary_search.blend</code> in Blender to move a strip, fix a caption or change the music volume. To start an edit from nothing, use the menus below. No add-ons are needed: everything here is built into Blender.</p>
+ <div class="two">
+  <figure><img src="img/g09_new_video_editing.webp" width="760" height="300" loading="lazy" alt="File, New, Video Editing"><figcaption>File &gt; New &gt; Video Editing.</figcaption></figure>
+  <figure><img src="img/g11_add_menu.webp" width="800" height="360" loading="lazy" alt="Add menu with Movie, Sound, Image and Text boxed"><figcaption>Add: Movie for a 3D shot, Sound for voice and music, Image for a card, Text for a caption.</figcaption></figure>
+ </div>
+ <figure><img src="img/g10_vse.webp" width="1600" height="900" loading="lazy" alt="The video editor with the preview and four channels boxed"><figcaption>The finished layout. Drag the playhead to watch any moment.</figcaption></figure>
+ <figure><img src="img/g12_text_strip.webp" width="1600" height="501" loading="lazy" alt="A caption strip selected with its text, size, box and position boxed"><figcaption>A caption is a Text strip: its words, size 46, a dark box behind it, near the bottom.</figcaption></figure>
+ <div class="two">
+  <figure><img src="img/g13_video_output.webp" width="920" height="580" loading="lazy" alt="Output settings: FFmpeg, MPEG-4, H.264, High quality, AAC audio"><figcaption>Output: MPEG-4, H.264, AAC sound. Then Render &gt; Render Animation, as in Step 5.</figcaption></figure>
+ </div>
+ <div class="note"><p>Before rendering, open the Render tab, find Color Management and set View Transform to Standard. Blender's default, AgX, makes every card and shot look grey and dull in the finished video. The scripts set this for you.</p></div>
+</section>
+
+<section id="thumb">
+ <span class="num">Step 7</span>
+ <h2>Make the thumbnail and the caption file</h2>
+ <div class="cmd"><pre>blender -b -P tools/thumb_render.py -- ep01    <span class="c"># a lit render of the scene, repeat for ep02 and ep03</span>
+python tools/make_thumbs.py                    <span class="c"># thumbnails/thumbnail_ep01.png and the others</span>
+python tools/make_srt.py 01                    <span class="c"># captions/ep01.srt</span></pre><button>Copy</button></div>
+ <p>The thumbnail text lives in <code>tools/make_thumbs.py</code>: big words on the left, the 3D render on the right. The <code>.srt</code> file is the captions as text, timed to the voice, which YouTube shows as subtitles.</p>
+</section>
+
+<section id="check">
+ <span class="num">Step 8</span>
+ <h2>Watch it through, then upload it yourself</h2>
+ <ol class="steps">
+  <li>Watch the whole video once. Listen for names the voice says oddly. To fix one, spell it the way it sounds in the script and redo Steps 1, 3 and 5 to 7 for that episode.</li>
+  <li>Check that the music never covers the voice and that the last frame isn't cut short.</li>
+  <li>Upload the MP4 and the thumbnail in YouTube Studio. Under Subtitles, upload the <code>.srt</code> file for English.</li>
+ </ol>
+</section>
+
+<section id="limits">
+ <h2>What didn't fit a computer with no graphics card</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Tried or asked</th><th>What happened</th></tr></thead>
+  <tbody>
+   <tr><td>ACE-Step music model</td><td>Not run: it is a 3.5-billion-parameter model and too slow on 4 CPU cores. The music here is made from code instead.</td></tr>
+   <tr><td>ComfyUI with video and image models</td><td>Not used: these models need a graphics card to run in reasonable time.</td></tr>
+   <tr><td>Blender 5 screenshots</td><td>Blender's download site couldn't be reached from this computer, so the screenshots show Blender 4.0. The menus are the same in 5.x. The videos were rendered with Blender 5.3.</td></tr>
+   <tr><td>Edit command in the screenshot</td><td>Step 6's screenshot runs the edit through Blender's Python module (<code>bpy-venv</code>), as it ran here. On your laptop, use the <code>blender -b -P</code> line above.</td></tr>
+  </tbody>
+ </table></div>
+</section>
+</main>
+<footer><div class="wrap">Made for the DSA channel. Tools: Python, Kokoro (Apache-2.0), three.js (MIT), Sculta (GPL-3.0), Blender (GPL), ffmpeg.</div></footer>
+<script>
+{
+ for (const b of document.querySelectorAll('.cmd button')) {
+  b.addEventListener('click', async () => {
+   const txt = b.previousElementSibling.innerText.split('\n').map(l => l.replace(/\s+#.*$/, '')).join('\n').trim();
+   try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy'; }
+   setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+  });
+ }
+}
+</script>
+</body>
+</html>

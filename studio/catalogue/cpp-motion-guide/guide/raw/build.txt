@@ -1,0 +1,14 @@
+PS studio> python catalogue/cpp-motion-guide/cmg.py info catalogue/cpp-motion-guide/films/ep01_find63 --renderer cpu
+built cpu renderer in 1.2s
+built film ep01_find63-ead7175659e4.exe in 1.1s
+ep01_find63-ead7175659e4.exe: 30 fps, 300 frames
+  shot 01 Establish                first     0 frames 90
+  shot 02 Halve                    first    90 frames 120
+  shot 03 Found                    first   210 frames 90
+PS studio> python catalogue/cpp-motion-guide/cmg.py info catalogue/cpp-motion-guide/films/ep01_find63 --renderer d3d
+built d3d renderer in 2.8s
+built film ep01_find63-ead7175659e4.exe in 1.3s
+ep01_find63-ead7175659e4.exe: 30 fps, 300 frames
+  shot 01 Establish                first     0 frames 90
+  shot 02 Halve                    first    90 frames 120
+  shot 03 Found                    first   210 frames 90

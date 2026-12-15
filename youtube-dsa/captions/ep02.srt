@@ -1,0 +1,480 @@
+1
+00:00:00,600 --> 00:00:06,254
+Last time we found anything in a sorted list in about 20 steps, even with a million items.
+
+2
+00:00:06,404 --> 00:00:08,858
+Today we're going to find things in one step.
+
+3
+00:00:09,008 --> 00:00:10,097
+Not 20.
+
+4
+00:00:10,247 --> 00:00:11,037
+One.
+
+5
+00:00:11,187 --> 00:00:15,539
+And we'll get there by standing behind the bag counter at a very busy wedding.
+
+6
+00:00:18,339 --> 00:00:19,791
+Five hundred guests.
+
+7
+00:00:19,941 --> 00:00:22,672
+Every one of them hands you a bag on the way in.
+
+8
+00:00:22,822 --> 00:00:26,705
+At the end of the night they come back, tired, and want their bag right now.
+
+9
+00:00:27,205 --> 00:00:28,785
+A normal counter cheats.
+
+10
+00:00:28,935 --> 00:00:32,199
+It gives you a token with a number, and the number is the hook.
+
+11
+00:00:32,349 --> 00:00:35,038
+Token 37 means hook 37.
+
+12
+00:00:35,188 --> 00:00:37,599
+You don't search at all, you walk straight to it.
+
+13
+00:00:37,749 --> 00:00:40,225
+Remember that, because it's the whole secret.
+
+14
+00:00:40,725 --> 00:00:42,645
+But tonight the tokens ran out.
+
+15
+00:00:42,795 --> 00:00:44,439
+Guests just tell you their name.
+
+16
+00:00:44,589 --> 00:00:45,592
+Now what?
+
+17
+00:00:45,742 --> 00:00:50,287
+The key is a name, not a hook number, and that's the real version of the problem.
+
+18
+00:00:50,437 --> 00:00:56,411
+A computer constantly gets asked "what's stored under this name, this email, this phone number, this word?"
+
+19
+00:00:59,211 --> 00:01:01,195
+Attempt one: one big pile.
+
+20
+00:01:01,345 --> 00:01:03,757
+Someone says "Sai", you dig through the pile.
+
+21
+00:01:03,907 --> 00:01:08,707
+That's the linear search from last episode, up to 500 checks for one guest.
+
+22
+00:01:09,207 --> 00:01:14,776
+Attempt two: keep the bags in alphabetical order and use last episode's binary search.
+
+23
+00:01:14,926 --> 00:01:18,767
+Finding gets fast, about 9 checks for 500 bags.
+
+24
+00:01:18,917 --> 00:01:20,987
+But guests arrive in random order.
+
+25
+00:01:21,137 --> 00:01:26,684
+Every new arrival has to be squeezed into the right place, and everyone after them shifts along.
+
+26
+00:01:26,834 --> 00:01:28,947
+With an array, that's a lot of moving.
+
+27
+00:01:30,347 --> 00:01:32,694
+Attempt three: copy the token trick.
+
+28
+00:01:32,844 --> 00:01:35,831
+Ask for the phone number and use it as the hook number.
+
+29
+00:01:35,981 --> 00:01:41,059
+Phone numbers have 10 digits, so you'd need ten billion hooks for 500 bags.
+
+30
+00:01:41,209 --> 00:01:42,789
+Instant, and absurd.
+
+31
+00:01:44,189 --> 00:01:46,579
+Attempt four: one hook per first letter.
+
+32
+00:01:46,729 --> 00:01:48,927
+Now we only need 26 hooks.
+
+33
+00:01:49,077 --> 00:01:58,571
+But look what happens at a wedding in Hyderabad: Sai, Srinivas, Sravani, Sandeep, Swathi, all on the S hook, while X and Q sit empty.
+
+34
+00:01:58,721 --> 00:02:01,388
+The idea is right, but the spread is terrible.
+
+35
+00:02:04,188 --> 00:02:06,023
+So here's what we actually want.
+
+36
+00:02:06,173 --> 00:02:12,062
+A little recipe, a machine, that takes any name and gives back a hook number between 0 and 9.
+
+37
+00:02:12,212 --> 00:02:13,898
+It must follow three rules.
+
+38
+00:02:14,398 --> 00:02:16,916
+The same name always gives the same number.
+
+39
+00:02:17,066 --> 00:02:19,477
+Otherwise you'd never find the bag again.
+
+40
+00:02:19,977 --> 00:02:22,346
+The number is always one of the hooks we have.
+
+41
+00:02:22,846 --> 00:02:27,007
+The names spread out evenly, so no hook gets crushed like the S hook did.
+
+42
+00:02:27,507 --> 00:02:29,129
+Let's build a simple one.
+
+43
+00:02:29,279 --> 00:02:34,933
+Give each letter its place in the alphabet, A is 1, B is 2, up to Z is 26.
+
+44
+00:02:35,083 --> 00:02:36,086
+Add them up.
+
+45
+00:02:36,236 --> 00:02:38,007
+Keep only the last digit.
+
+46
+00:02:39,407 --> 00:02:41,797
+Now when Sai comes back, you don't search.
+
+47
+00:02:41,947 --> 00:02:45,489
+You add up S, A, I, get 29, walk to hook 9.
+
+48
+00:02:45,639 --> 00:02:47,581
+One step, just like the token.
+
+49
+00:02:47,731 --> 00:02:49,887
+The name has become its own token.
+
+50
+00:02:52,687 --> 00:02:53,989
+Then Asha arrives.
+
+51
+00:02:54,139 --> 00:02:57,403
+A is 1, S is 19, H is 8, A is 1.
+
+52
+00:02:57,553 --> 00:03:01,287
+That's 29, hook 9, and Sai's bag is already there.
+
+53
+00:03:01,437 --> 00:03:07,774
+This is called a collision, and it will always happen eventually, because there are more possible names than hooks.
+
+54
+00:03:08,274 --> 00:03:10,109
+Two fixes, both natural.
+
+55
+00:03:10,609 --> 00:03:12,231
+Hang it on the same hook.
+
+56
+00:03:12,381 --> 00:03:14,323
+Hook 9 now holds two bags.
+
+57
+00:03:14,473 --> 00:03:19,082
+When someone asks for Asha, you go to hook 9 and check two bags instead of one.
+
+58
+00:03:19,232 --> 00:03:20,598
+That's called chaining.
+
+59
+00:03:21,098 --> 00:03:22,613
+Use the next free hook.
+
+60
+00:03:22,763 --> 00:03:28,119
+Hook 9 is taken, so try 0, then 1, then 2, until you find an empty one.
+
+61
+00:03:28,269 --> 00:03:29,955
+Asha ends up on hook 3.
+
+62
+00:03:30,105 --> 00:03:35,119
+When looking her up, you start at 9 and walk forward until you find her or hit an empty hook.
+
+63
+00:03:35,269 --> 00:03:36,869
+That's called linear probing.
+
+64
+00:03:39,669 --> 00:03:44,043
+The recipe is called a hash function, and the rack of hooks is a hash table.
+
+65
+00:03:45,443 --> 00:03:53,743
+The idea shows up in early 1953 at IBM, in an internal memo by an engineer named Hans Peter Luhn.
+
+66
+00:03:53,893 --> 00:04:04,837
+He wanted to speed up searching through large files, and he proposed sorting records into "buckets" computed from the record itself, with records that land in the same bucket kept together.
+
+67
+00:04:04,987 --> 00:04:06,844
+That's our first fix, chaining.
+
+68
+00:04:08,244 --> 00:04:10,378
+Here's the flavour of his recipe.
+
+69
+00:04:10,528 --> 00:04:14,859
+Take a phone number, 314-159-2652.
+
+70
+00:04:15,009 --> 00:04:20,130
+Split it into pairs: 31, 41, 59, 26, 52.
+
+71
+00:04:20,280 --> 00:04:24,142
+Add each pair's two digits: 4, 5, 14, 8, 7.
+
+72
+00:04:24,292 --> 00:04:28,453
+Keep only the last digit of each: 4, 5, 4, 8, 7.
+
+73
+00:04:28,603 --> 00:04:30,886
+The bucket is 45487.
+
+74
+00:04:31,036 --> 00:04:34,002
+Chop up the key, mix the pieces, keep a small part.
+
+75
+00:04:34,152 --> 00:04:36,179
+Same idea as our letter sums.
+
+76
+00:04:37,579 --> 00:04:51,831
+Around the same time, a team at IBM building an assembler for the IBM 701 computer, Gene Amdahl, Elaine Boehme (later Elaine McGraw), Nathaniel Rochester and Arthur Samuel, used hashing too.
+
+77
+00:04:51,981 --> 00:04:59,277
+Amdahl is credited with our second fix, using the next free slot, which we now call open addressing with linear probing.
+
+78
+00:04:59,427 --> 00:05:06,169
+In the Soviet Union, Andrey Ershov came up with the same idea independently in 1957.
+
+79
+00:05:06,669 --> 00:05:15,630
+The first description in a published journal came from Arnold Dumey in December 1956, in a magazine called Computers and Automation.
+
+80
+00:05:15,780 --> 00:05:23,418
+He suggested dividing the key by a prime number and using the remainder as the address, which is still one of the standard recipes.
+
+81
+00:05:23,918 --> 00:05:24,943
+And the name?
+
+82
+00:05:25,093 --> 00:05:28,933
+In English, to hash means to chop and mix, like hash browns.
+
+83
+00:05:29,083 --> 00:05:33,820
+But the word didn't appear in print with this meaning until the late 1960s.
+
+84
+00:05:33,970 --> 00:05:37,597
+Programmers were using it for years before anyone wrote it down.
+
+85
+00:05:40,397 --> 00:05:42,446
+Let's run the whole night with ten hooks.
+
+86
+00:05:42,596 --> 00:05:43,983
+Sai goes to 9.
+
+87
+00:05:44,133 --> 00:05:45,393
+Ravi to 0.
+
+88
+00:05:45,543 --> 00:05:46,759
+Anu to 6.
+
+89
+00:05:46,909 --> 00:05:48,083
+Meera to 2.
+
+90
+00:05:48,233 --> 00:05:49,301
+Dev to 1.
+
+91
+00:05:49,451 --> 00:05:51,969
+Asha computes 9, collides with Sai.
+
+92
+00:05:52,469 --> 00:05:55,477
+With chaining, Asha hangs under Sai on hook 9.
+
+93
+00:05:56,877 --> 00:06:01,657
+With linear probing, Asha walks past Ravi, Dev and Meera and lands on hook 3.
+
+94
+00:06:01,807 --> 00:06:04,581
+Notice the bags are starting to bunch up in a row.
+
+95
+00:06:04,731 --> 00:06:10,342
+Bunches make later probes longer, which is one reason real tables keep plenty of hooks empty.
+
+96
+00:06:10,842 --> 00:06:17,072
+One more weakness of our letter-sum recipe: Sai and Isa have the same letters, so they always collide.
+
+97
+00:06:17,222 --> 00:06:23,580
+Real hash functions also mix in each letter's position, so the order of letters changes the result.
+
+98
+00:06:26,380 --> 00:06:34,082
+The h * 31 step mixes in the position of each letter, so SAI and ISA land on different hooks (0 and 4).
+
+99
+00:06:34,232 --> 00:06:36,814
+Each hook is a small list, which is chaining.
+
+100
+00:06:37,314 --> 00:06:39,704
+Notice the size is 11, not 10.
+
+101
+00:06:39,854 --> 00:06:52,420
+With 10 hooks, multiplying by 31 does nothing useful: 31 leaves a remainder of 1 when divided by 10, so we'd be back to plain letter sums and SAI and ISA would collide again.
+
+102
+00:06:52,570 --> 00:06:58,907
+A prime number of hooks avoids that, which is the same advice Dumey gave in 1956.
+
+103
+00:06:59,407 --> 00:07:01,178
+You rarely write this yourself.
+
+104
+00:07:01,328 --> 00:07:10,758
+Python's dict, Java's HashMap, C++'s unordered_map and Rust's HashMap are all hash tables underneath, with much better hash functions.
+
+105
+00:07:13,558 --> 00:07:22,924
+If the bags are spread evenly and there are enough hooks, finding a bag takes about the same tiny amount of work whether there are 10 guests or 10 million.
+
+106
+00:07:23,074 --> 00:07:27,213
+People write that as O(1), meaning the work doesn't grow with the size.
+
+107
+00:07:27,713 --> 00:07:29,335
+The catch is the word "if".
+
+108
+00:07:29,485 --> 00:07:35,331
+With a bad recipe, or too few hooks, everything lands in one place and you're back to searching a pile.
+
+109
+00:07:35,481 --> 00:07:42,266
+So real tables watch how full they are, and when they get too crowded they build a bigger rack and move every bag over.
+
+110
+00:07:42,766 --> 00:07:45,433
+And you lose one thing for that speed: order.
+
+111
+00:07:45,583 --> 00:07:49,125
+A hash table can't hand you the guests in alphabetical order.
+
+112
+00:07:49,275 --> 00:07:51,004
+The binary search list could.
+
+113
+00:07:53,804 --> 00:07:58,477
+So the trick behind one-step lookup is the same one the token counter uses.
+
+114
+00:07:58,627 --> 00:08:00,377
+Turn the key into a location.
+
+115
+00:08:00,527 --> 00:08:04,154
+A hash function is just a way to make a token out of anything.
+
+116
+00:08:04,654 --> 00:08:06,639
+Next time, a different problem.
+
+117
+00:08:06,789 --> 00:08:11,504
+Type 2 + 3 × 4 into a cheap calculator and it may say 20.
+
+118
+00:08:11,654 --> 00:08:13,703
+A scientific one says 14.
+
+119
+00:08:13,853 --> 00:08:18,355
+How does a machine that reads one symbol at a time, left to right, know to wait?
+
+120
+00:08:18,505 --> 00:08:20,404
+The answer is a stack of plates.
+

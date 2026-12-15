@@ -1,0 +1,5 @@
+{"about": "Flagship comp look for the Godot stage plates (phase 2, after the owner's build_comp.py): cool lifted shadows, warm highlights, glow from the bright parts only, 22 percent vignette, slight barrel distortion, light grain.",
+ "grade_multiply": [1.0, 1.0, 1.0, 1.0], "grade_gamma": [0.96, 0.96, 0.96, 1.0],
+ "grade_black": [0.008, 0.012, 0.03, 0.0], "grade_white": [1.05, 1.0, 0.95, 1.0],
+ "glow": "brights", "glow_black_point": 0.62, "glow_size": 55.0, "glow_mix": 0.35,
+ "vignette": 0.22, "lens_k1": 0.006, "grain": 0.3}

@@ -1,0 +1,616 @@
+{
+ "sid": "s07",
+ "slug": "s07_m07_animejs",
+ "fps": 30,
+ "duration": 25.433333333333334,
+ "frames": 763,
+ "scenes": [
+  {
+   "id": "e01-04",
+   "offset": 0.6,
+   "end": 23.49,
+   "src_from": 0.2,
+   "src_to": 23.21,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-04.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-04",
+   "i": 0,
+   "text": "Attempt one: start at the beginning and check every item until you find it.",
+   "start": 0.65,
+   "end": 5.045
+  },
+  {
+   "scene": "e01-04",
+   "i": 1,
+   "text": "It always works, even when the list is not sorted.",
+   "start": 5.325,
+   "end": 8.802
+  },
+  {
+   "scene": "e01-04",
+   "i": 2,
+   "text": "But a thousand pages can mean a thousand checks, and a million items, a million checks.",
+   "start": 9.082,
+   "end": 14.714
+  },
+  {
+   "scene": "e01-04",
+   "i": 3,
+   "text": "And notice what we wasted.",
+   "start": 14.994,
+   "end": 16.765
+  },
+  {
+   "scene": "e01-04",
+   "i": 4,
+   "text": "The list is sorted, and we ignored that completely.",
+   "start": 17.045,
+   "end": 20.266
+  },
+  {
+   "scene": "e01-04",
+   "i": 5,
+   "text": "The order is information, and we threw it away.",
+   "start": 20.546,
+   "end": 23.49
+  }
+ ],
+ "words": [
+  {
+   "w": "Attempt",
+   "start": 0.75,
+   "end": 1.23,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "one:",
+   "start": 1.23,
+   "end": 1.47,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "start",
+   "start": 1.88,
+   "end": 2.176,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "at",
+   "start": 2.176,
+   "end": 2.324,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "the",
+   "start": 2.324,
+   "end": 2.522,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "beginning",
+   "start": 2.522,
+   "end": 3.015,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "and",
+   "start": 3.015,
+   "end": 3.213,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "check",
+   "start": 3.213,
+   "end": 3.509,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "every",
+   "start": 3.509,
+   "end": 3.805,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "item",
+   "start": 3.805,
+   "end": 4.052,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "until",
+   "start": 4.052,
+   "end": 4.348,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "you",
+   "start": 4.348,
+   "end": 4.545,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "find",
+   "start": 4.545,
+   "end": 4.792,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "it.",
+   "start": 4.792,
+   "end": 4.94,
+   "scene": "e01-04",
+   "s": 0
+  },
+  {
+   "w": "It",
+   "start": 5.395,
+   "end": 5.601,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "always",
+   "start": 5.601,
+   "end": 6.082,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "works,",
+   "start": 6.082,
+   "end": 6.495,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "even",
+   "start": 6.845,
+   "end": 7.123,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "when",
+   "start": 7.123,
+   "end": 7.402,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 7.402,
+   "end": 7.625,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "list",
+   "start": 7.625,
+   "end": 7.904,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "is",
+   "start": 7.904,
+   "end": 8.071,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "not",
+   "start": 8.071,
+   "end": 8.294,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "sorted.",
+   "start": 8.294,
+   "end": 8.685,
+   "scene": "e01-04",
+   "s": 1
+  },
+  {
+   "w": "But",
+   "start": 9.112,
+   "end": 9.341,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 9.341,
+   "end": 9.456,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "thousand",
+   "start": 9.456,
+   "end": 9.971,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "pages",
+   "start": 9.971,
+   "end": 10.315,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "can",
+   "start": 10.315,
+   "end": 10.544,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "mean",
+   "start": 10.544,
+   "end": 10.831,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 10.831,
+   "end": 10.945,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "thousand",
+   "start": 10.945,
+   "end": 11.461,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "checks,",
+   "start": 11.461,
+   "end": 11.862,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "and",
+   "start": 12.252,
+   "end": 12.486,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 12.486,
+   "end": 12.603,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "million",
+   "start": 12.603,
+   "end": 13.071,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "items,",
+   "start": 13.071,
+   "end": 13.422,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 13.562,
+   "end": 13.688,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "million",
+   "start": 13.688,
+   "end": 14.191,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "checks.",
+   "start": 14.191,
+   "end": 14.632,
+   "scene": "e01-04",
+   "s": 2
+  },
+  {
+   "w": "And",
+   "start": 15.094,
+   "end": 15.326,
+   "scene": "e01-04",
+   "s": 3
+  },
+  {
+   "w": "notice",
+   "start": 15.326,
+   "end": 15.733,
+   "scene": "e01-04",
+   "s": 3
+  },
+  {
+   "w": "what",
+   "start": 15.733,
+   "end": 16.023,
+   "scene": "e01-04",
+   "s": 3
+  },
+  {
+   "w": "we",
+   "start": 16.023,
+   "end": 16.197,
+   "scene": "e01-04",
+   "s": 3
+  },
+  {
+   "w": "wasted.",
+   "start": 16.197,
+   "end": 16.604,
+   "scene": "e01-04",
+   "s": 3
+  },
+  {
+   "w": "The",
+   "start": 17.075,
+   "end": 17.304,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "list",
+   "start": 17.304,
+   "end": 17.591,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "is",
+   "start": 17.591,
+   "end": 17.763,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "sorted,",
+   "start": 17.763,
+   "end": 18.165,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "and",
+   "start": 18.495,
+   "end": 18.706,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "we",
+   "start": 18.706,
+   "end": 18.865,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "ignored",
+   "start": 18.865,
+   "end": 19.288,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "that",
+   "start": 19.288,
+   "end": 19.553,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "completely.",
+   "start": 19.553,
+   "end": 20.135,
+   "scene": "e01-04",
+   "s": 4
+  },
+  {
+   "w": "The",
+   "start": 20.586,
+   "end": 20.816,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "order",
+   "start": 20.816,
+   "end": 21.162,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "is",
+   "start": 21.162,
+   "end": 21.335,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "information,",
+   "start": 21.335,
+   "end": 22.026,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "and",
+   "start": 22.336,
+   "end": 22.538,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "we",
+   "start": 22.538,
+   "end": 22.689,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "threw",
+   "start": 22.689,
+   "end": 22.992,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "it",
+   "start": 22.992,
+   "end": 23.144,
+   "scene": "e01-04",
+   "s": 5
+  },
+  {
+   "w": "away.",
+   "start": 23.144,
+   "end": 23.396,
+   "scene": "e01-04",
+   "s": 5
+  }
+ ],
+ "events": {
+  "title": 0.75,
+  "walk": 1.98,
+  "works": 6.082,
+  "unsorted": 8.294,
+  "thousand": 9.456,
+  "thousand2": 10.945,
+  "million": 12.603,
+  "million2": 13.688,
+  "notice": 15.326,
+  "sorted2": 17.763,
+  "ignored": 18.865,
+  "order": 20.816,
+  "threw": 22.689
+ },
+ "sfx": [
+  {
+   "name": "tick_soft",
+   "t": 1.98,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 2.34,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 2.7,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 3.06,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 3.42,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 3.78,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 4.14,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 4.5,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 4.86,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 5.22,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 5.58,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 5.94,
+   "db": -5
+  },
+  {
+   "name": "chime_found",
+   "t": 6.3,
+   "db": 0
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 9.256,
+   "db": -4
+  },
+  {
+   "name": "pop_small",
+   "t": 12.503,
+   "db": 0
+  },
+  {
+   "name": "pop_small",
+   "t": 15.326,
+   "db": -3
+  },
+  {
+   "name": "chalk_scribble",
+   "t": 22.739,
+   "db": 0
+  }
+ ],
+ "music": [
+  {
+   "cue": "C2",
+   "from": 0.0,
+   "to": 25.433
+  }
+ ],
+ "params": {
+  "step": 0.36
+ }
+}

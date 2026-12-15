@@ -1,0 +1,198 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Flagship look - Godot plates, an overlay layer and a Natron composite, with no clicks</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Flagship look - Godot plates, an overlay layer and a Natron composite, with no clicks</h1><p>The channel&#x27;s top-quality method. Godot renders lossless 3D plates, a seek-driven web page renders titles and callouts as PNG with alpha, and Natron (driven from Python, rendered headless) layers them and adds grade, glow, vignette, lens and grain. ffmpeg adds the mixed audio once at the end.</p>
+<p class="meta"><b>Tool:</b> Godot 4.8 + capture.mjs overlays (Friction for hand design) + Natron RB-2.6 + ffmpeg &nbsp; <b>Licence:</b> Godot MIT; Natron GPL-2.0 and Friction GPL-3.0, both run as tools; our scripts are ours<br><b>Verdict:</b> Works end to end headless. Natron costs 1.8 s a frame in its low-RAM mode (1.5 GB) or 0.56 s a frame at full speed (4.2 GB peak). Friction 1.0.0 cannot render without its window, so it is kept for hand-designed overlays only.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/layers.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Three tools, each doing one job:</p>
+<ul>
+<li><strong>Godot</strong> renders the 3D plate of a shot (see <code>catalogue/godot</code>), as a PNG sequence: beauty, and if needed alpha and depth.</li>
+<li><strong>An overlay layer</strong> holds the motion graphics: titles, callouts, lower thirds, kinetic type. The coordinator proposed
+  <strong>Friction</strong> (a GPL 2D motion-graphics editor, a fork of enve). Its first official release cannot render from a command
+  line (below), so the scripted overlays come from a seek-driven web page captured as <strong>lossless PNG with alpha</strong>
+  (<code>tools/capture.mjs --png-dir</code>). Any 2D method of the studio can make that page (M05 Motion Canvas, M07 anime.js, M12 kinetic type).</li>
+<li><strong>Natron</strong> is an open-source node compositor (like Nuke). It reads the layers, merges them, and adds the finish:
+  grade, glow, vignette, lens distortion and film grain. Its graph is built by a Python script and rendered by
+  <code>NatronRenderer</code>, with no window.</li>
+<li><strong>ffmpeg</strong> muxes the mixed audio (<code>tools/mix.py</code>) and makes the only lossy file, the final MP4.</li>
+</ul>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li><strong>Layers.</strong> A frame of the final video is a stack: the 3D plate at the back, motion graphics on top. Each layer pixel
+   has a colour and a coverage (alpha). "A over B" is <code>A + (1 - alpha_A) * B</code> with premultiplied colours, which is what
+   Natron's Merge node computes. Our overlay PNGs are straight alpha; Natron's PNG reader premultiplies them on read.</li>
+<li><strong>Why separate tools.</strong> The 3D renderer is good at light and shadow; a web page is good at text and layout; a
+   compositor is good at the finish. Keeping them apart means a typo in a title re-renders only the overlay (0.06 s a
+   frame), never the 3D plate.</li>
+<li><strong>Lossless hand-offs.</strong> Every file between tools is PNG. Each lossy encode throws detail away, and errors compound
+   if a lossy file is decoded and encoded again; so only the last step is lossy.</li>
+<li><strong>The finish, in order.</strong> Grade (multiply per channel: slightly warm) and gamma, then a bloom (a blurred copy added
+   back, mixed at 22 percent) for glow, then the overlays, then a vignette (a Grade through an inverted radial mask,
+   darkening the corners 18 percent), a very small barrel distortion (<code>k1 = 0.006</code>), and film grain last so it sits on top
+   of everything, like real film. All values live in <code>looks/warm.json</code>, so the comp look is swappable like the 3D look.</li>
+<li><strong>Headless Natron.</strong> <code>NatronRenderer -t natron_graph.py</code> runs a Python script inside Natron: it creates nodes
+   (<code>app.createNode</code>), sets parameters, connects inputs (Merge input 0 is B, the back; input 1 is A, the front), saves a
+   <code>.ntp</code> project, and quits. <code>NatronRenderer -w Write1 0-47 comp.ntp</code> then renders that project. The <code>.ntp</code> can also be
+   opened in the Natron window to inspect or tweak the graph by hand.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Natron and Friction are run as tools (GPL); nothing is linked into our code.</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code># Friction 1.0.0 (official GitHub release): SHA512 and SHA256 both match the published files
+curl -sSL -O https://github.com/friction2d/friction/releases/download/v1.0.0/friction-1.0.0-windows-x64.7z
+curl -sSL -O https://github.com/friction2d/friction/releases/download/v1.0.0/friction-1.0.0-windows-x64.7z.sha512
+sha512sum friction-1.0.0-windows-x64.7z
+# Natron: the stable 2.5.0 Windows zip has no published checksum and crashed on this laptop (below);
+# the official weekly build of the 2.6 branch publishes a .sha256 and works:
+curl -sSL -O https://github.com/NatronGitHub/Natron/releases/download/natron-weekly/Natron-RB-2.6-Windows-x86_64-20261212-75d0ad9.zip
+curl -sSL -O https://github.com/NatronGitHub/Natron/releases/download/natron-weekly/Natron-RB-2.6-Windows-x86_64-20261212-75d0ad9.zip.sha256
+sha256sum Natron-RB-2.6-Windows-x86_64-20261212-75d0ad9.zip   # 4ff82942...e0008, same as the .sha256 file
+</code></pre></div>
+<p>Unzip each into its own folder under <code>D:\video-studio-out\tools\</code> and set <code>NATRON_RENDERER</code> in <code>studio.env</code>.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Render the 3D plate as PNG</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I catalogue/godot/render_shot.py --shot hero --look pretty --pass beauty --format png --from 100 --to 147
+</code></pre></div>
+<h3><span class="n">2</span>Render the overlay layer as PNG with alpha</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>node tools/capture.mjs --page catalogue/flagship/overlay_title.html --png-dir D:/video-studio-out/flagship/overlay --fps 24
+</code></pre></div>
+<p>The page has a transparent background; <code>--png-dir</code> tells Chrome to keep it transparent and writes one PNG per frame
+(skipping frames already on disk, so a killed run resumes).</p>
+<h3><span class="n">3</span>Build the comp in Python and render it headless</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I catalogue/flagship/comp.py --plate &quot;D:/video-studio-out/godot/hero_pretty_forward_plus_beauty/frame########.png&quot; \
+  --overlay &quot;D:/video-studio-out/flagship/overlay/frame#####.png&quot; --first 0 --last 47 \
+  --out D:/video-studio-out/flagship/comp_test --mp4 D:/video-studio-out/flagship/comp_test.mp4
+</code></pre></div>
+<p><code>comp.py</code> writes <code>comp.json</code>, runs <code>natron_graph.py</code> inside Natron to save <code>comp.ntp</code>, renders it with <code>-w Write1</code>, and
+encodes the PNGs once. The <code>#</code> count in a file pattern is the frame-number padding.</p>
+<figure><img src="img/term_run.png" alt=""><figcaption>The whole chain in one transcript: plate, overlay, graph saved, Natron render</figcaption></figure>
+<h3><span class="n">4</span>Add the audio and finish</h3>
+<p><code>tools/mix.py</code> makes the mixed WAV at -14 LUFS; ffmpeg muxes it with the comp PNGs into the MP4 (phase 2).</p>
+<h2 id="result" data-k="Result">Result</h2>
+<p><code>hero_comp_48f.mp4</code> is 48 frames of the hero shot with the "BINARY SEARCH" title, a lower third, warm grade, glow,
+vignette and grain.</p>
+<figure><img src="img/layers.png" alt=""><figcaption>Plate, overlay and the Natron result for the same frame</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: flagship-guide-plate, flagship-overlay-png, flagship-natron-hero48, flagship-natron-hero48-mid, flagship-natron-hero48-lowram -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>flagship-guide-plate</td>
+<td>12</td>
+<td>2.1 s</td>
+<td>0.172</td>
+<td>721 MB</td>
+<td>4.9 GB</td>
+</tr>
+<tr>
+<td>flagship-overlay-png</td>
+<td>48</td>
+<td>3.7 s</td>
+<td>0.076</td>
+<td>505 MB</td>
+<td>5.16 GB</td>
+</tr>
+<tr>
+<td>flagship-natron-hero48</td>
+<td>48</td>
+<td>27.0 s</td>
+<td>0.562</td>
+<td>4158 MB</td>
+<td>1.4 GB</td>
+</tr>
+<tr>
+<td>flagship-natron-hero48-mid</td>
+<td>48</td>
+<td>72.8 s</td>
+<td>1.516</td>
+<td>2071 MB</td>
+<td>3.67 GB</td>
+</tr>
+<tr>
+<td>flagship-natron-hero48-lowram</td>
+<td>48</td>
+<td>87.5 s</td>
+<td>1.823</td>
+<td>1504 MB</td>
+<td>4.21 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>flagship-guide-plate</span><span><span class="b" style="width:9.5%"></span></span><span class="v">0.172 s/frame</span></div>
+<div class="bar"><span>flagship-overlay-png</span><span><span class="b" style="width:4.2%"></span></span><span class="v">0.076 s/frame</span></div>
+<div class="bar"><span>flagship-natron-hero48</span><span><span class="b" style="width:30.8%"></span></span><span class="v">0.562 s/frame</span></div>
+<div class="bar"><span>flagship-natron-hero48-mid</span><span><span class="b" style="width:83.1%"></span></span><span class="v">1.516 s/frame</span></div>
+<div class="bar"><span>flagship-natron-hero48-lowram</span><span><span class="b" style="width:100.0%"></span></span><span class="v">1.823 s/frame</span></div></div>
+
+<p>Per stage for one 1080p frame: Godot plate 0.11 s, overlay 0.06 s, Natron 0.56 s (fast, 4.2 GB peak, free RAM fell to
+1.4 GB) or 1.52 s (2 parallel renders, 2.1 GB) or 1.82 s (low-RAM default, 1.5 GB). The bloom is the heaviest node.
+A 34 s flagship scene (1,032 frames) is about 35 minutes in low-RAM mode, split into four chunks of under 10 minutes.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li><strong>Friction cannot render headless.</strong> In Friction 1.0.0's <code>src/app/main.cpp</code> the renderer flag is hard-coded:
+  <code>const bool isRenderer = false; // todo</code>. The only command-line argument is a project path, which opens the GUI.
+  Its project files can in principle be generated (it imports XEV, a zip of XML files), but rendering still needs clicks.
+  Friction stays a hand-design tool; for its designs to enter the pipeline without clicks, export them from Friction as
+  animated SVG and capture them with a seek page (to test in phase 2).</li>
+<li><strong>Natron 2.5.0 crashed</strong> (<code>NatronRenderer -t</code>, access violation) on this laptop, even with every OpenFX plug-in moved
+  out and OpenGL disabled; its bundled Python 3.10 itself runs fine. The RB-2.6 weekly build works.</li>
+<li><strong><code>-t</code> waits for input.</strong> With a script, NatronRenderer then opens its interpreter; end scripts with <code>quit()</code> and run
+  with stdin closed, or it hangs.</li>
+<li><strong>RAM.</strong> Default settings render frames in parallel and peaked at 4.2 GB. <code>comp.py</code> passes
+  <code>--setting nParallelRenders=1 --setting noRenderThreads=4 --setting maxRAMPercent=8</code> unless told otherwise.</li>
+<li><strong>Setting names</strong> are not the labels in the GUI: list them with
+  <code>NatronEngine.natron.getSettings().getParams()</code> (we did; see <code>dump_params.py</code> and <code>probe_plugins.py</code>).</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Godot MIT. Natron GPL-2.0 and Friction GPL-3.0 are used as separate programs; their output files carry no licence
+obligation. The overlay page, fonts (OFL) and comp scripts are ours.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: best finish of any method here; every stage is a command; the comp look is a JSON file; layers re-render separately.</li>
+<li>Weaknesses: Natron is CPU-only here and the slowest stage; the stable Natron release crashed; Friction needs clicks.</li>
+<li>Scene types: cold opens, title reveals, hero beats, end cards.</li>
+<li>Stage inputs and outputs: plate PNGs (Godot), overlay PNGs (capture.mjs), <code>looks/warm.json</code> in; <code>comp.json</code>,
+  <code>comp.ntp</code>, comp PNGs and the MP4 out (<code>$STUDIO_OUT/flagship/</code>).</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/flagship/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

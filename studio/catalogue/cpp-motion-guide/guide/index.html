@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Block and time every shot in a C++ grey box first</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Block and time every shot in a C++ grey box first</h1><p>WHITEOUT previz for the DSA channel. A tiny C++ renderer draws simple shapes at 1080p in a few seconds, so you can fix cameras, lenses and cuts before any slow or styled render. Four passes (shaded, wire, depth, object IDs) then feed a style pass: a CPU one today, a GPU video model on Colab later.</p>
+<p class="meta"><b>Tool:</b> cpp-motion-guide (C++17, Direct3D 11 or software renderer, ffmpeg) &nbsp; <b>Licence:</b> MIT (tool and our film code)<br><b>Verdict:</b> Works on this laptop with MinGW g++, no Visual Studio. 0.02 s a frame; the fastest way to dial in a shot. Keep it as stage 1 of every 3D scene.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#timings-and-ram">Timings and RAM</a><a href="#where-a-style-pass-plugs-in">Where a style pass plugs in</a><a href="#strengths">Strengths</a><a href="#weaknesses">Weaknesses</a><a href="#fits-these-scenes">Fits these scenes</a><a href="#pitfalls-and-fixes">Pitfalls and fixes</a><a href="#licence">Licence</a></div></div><div><img src="img/style_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p><code>cpp-motion-guide</code> is a small motion-previz kit by Chase AI. You write a "film" in C++: a function that, for each frame number, puts boxes, tubes and balls into a scene and places a camera. A shared renderer draws it at 1920x1080 and pipes raw pixels into ffmpeg. The author's WHITEOUT workflow uses the grey video as a <em>motion reference</em>: it fixes framing, camera travel and cut timing; the look comes later from a separate stage.</p>
+<p>For this channel it is <strong>stage 1 of every 3D scene</strong>: block the action, choose lenses, time the cuts in whole frames, check both sides of every cut. Only then spend time on toon shading, Blender or a video model.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li><strong>A frame is a function of the frame number.</strong> <code>stage(Scene&amp;, Beat&amp;)</code> gets the frame, the shot and the progress <code>u</code> (0 to 1) inside the shot. Nothing is stored between frames, so any frame can be rendered alone, in any order, by any of 4 worker threads.</li>
+<li><strong>Everything is triangles.</strong> <code>box</code>, <code>tube</code> and <code>ball</code> in <code>engine/scene.hpp</code> emit triangles in metres, Y up. The camera is a position, a look-at point and a lens in millimetres on a 36 mm-wide sensor, so <code>lens 28</code> is a wide shot and <code>lens 55</code> is a tight one, exactly like Blender.</li>
+<li><strong>Rasterising.</strong> <code>engine/cpu.cpp</code> moves each triangle into camera space (dot products with the camera's right, up and forward vectors), divides by depth to project it onto the screen, then fills the pixels inside it. A <strong>depth buffer</strong> keeps, for every pixel, the nearest surface seen so far (it stores 1/z, which is linear across the triangle on screen), so near objects hide far ones without sorting.</li>
+<li><strong>Clipping.</strong> A triangle that crosses the camera plane is cut against it <em>before</em> the divide, otherwise the divide by a tiny or negative depth would explode.</li>
+<li><strong>Passes.</strong> The same triangles are drawn four ways: <em>guide</em> (flat light, fog toward the horizon, cast shadows squashed onto the floor along the sun direction), <em>wire</em> (distance to the triangle's edges becomes a line), <em>depth</em> (white near, black far) and <em>ids</em> (one exact colour per object group). These are the AOVs (arbitrary output variables) of film production.</li>
+<li><strong>Streaming.</strong> Each worker owns one colour and one depth buffer; frames are written to stdout in order. Nothing is buffered, so a 10-minute film uses the same memory as a 1-second one.</li>
+</ol>
+<p>The <strong>style pass</strong> (<code>style_pass.py</code>) is the second stage: for each pixel it knows <em>what</em> it is (ids), <em>how far</em> it is (depth) and <em>how lit</em> it is (guide). It paints the studio palette by group, quantises the light into two tones (cel shading), draws ink lines where the object or the depth jumps, fades distant things toward the sky colour and adds seeded paper grain.</p>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Clone into its own folder and read the code before running it (we did: <code>engine/*.cpp</code>, <code>guide.py</code>, <code>doctor.py</code>, the two films).</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>git clone --depth 1 https://github.com/cth9191/cpp-motion-guide.git vendor\cpp-motion-guide
+</code></pre></div>
+<p>The upstream launcher calls <code>engine/compile.cmd</code>, which needs Visual Studio's <code>cl</code>. This laptop has no MSVC, so <code>catalogue/cpp-motion-guide/cmg.py</code> does the same two builds with MinGW g++ 16.1 (already installed at <code>C:\mingw64</code>). MinGW ships <code>d3d11.h</code>, <code>d3dcompiler.h</code> and <code>wrl/client.h</code>, so the Direct3D 11 renderer builds too. Nothing else to install: ffmpeg is on PATH, and the venv Python runs the scripts.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Write the shot list in whole frames</h3>
+<p><code>films/ep01_find63/film.cpp</code> is Episode 1's "find 63" beat: 16 cells at <code>x = -7.5 + i</code> (the same layout as <code>ep01_binary_search.glb</code>), low, mid and high pointers, a range bar, and three shots at 30 fps: Establish (90 frames), Halve (120), Found (90). Each shot sets <code>s.camera(position, look_at, lens_mm, roll)</code>. Object groups choose the ID colour: low 9 (blue), high 2 (red), mid 4 (gold), live cells 12, dropped cells 1, found cell 8, range bar 10, value ticks 13.</p>
+<h3><span class="n">2</span>Build the renderer and the film</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python catalogue/cpp-motion-guide/cmg.py info catalogue/cpp-motion-guide/films/ep01_find63 --renderer cpu
+python catalogue/cpp-motion-guide/cmg.py info catalogue/cpp-motion-guide/films/ep01_find63 --renderer d3d
+</code></pre></div>
+<figure><img src="img/term_build.png" alt=""><figcaption>Building both renderers with g++ and reading the shot list back from the film program</figcaption></figure>
+<h3><span class="n">3</span>Render the four passes</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass guide --renderer cpu --out D:/video-studio-out/cmg/find63_guide.mp4
+python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass wire  --out D:/video-studio-out/cmg/find63_wire.mp4
+python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass depth --out D:/video-studio-out/cmg/find63_depth.mp4
+python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass ids   --shot 2 --out D:/video-studio-out/cmg/find63_ids_shot2.mp4
+</code></pre></div>
+<figure><img src="img/term_render.png" alt=""><figcaption>Each pass of 300 frames takes seconds; --shot renders one shot</figcaption></figure>
+<h3><span class="n">4</span>Watch, fix one thing, render again</h3>
+<p>Watch the guide pass at normal speed with the sound off. Check the first, middle and last frame of each shot and both sides of each cut. Our first pass framed the establishing shot too tight (the low and high pointers were outside the frame), so we moved the camera from <code>(-1.5, 5.0, 14)</code> to <code>(-1.0, 5.6, 16.5)</code> and the lens from 34 to 30 mm, and rendered again in 7 seconds. That loop is the whole point of WHITEOUT.</p>
+<h3><span class="n">5</span>Run the CPU style pass</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python catalogue/cpp-motion-guide/style_pass.py catalogue/cpp-motion-guide/films/ep01_find63 D:/video-studio-out/cmg/find63_style.mp4
+</code></pre></div>
+<figure><img src="img/term_style.png" alt=""><figcaption>The style pass reads three passes at once, losslessly, and writes the toon video</figcaption></figure>
+<h3><span class="n">6</span>Remake everything with one command</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>bash catalogue/cpp-motion-guide/render_all.sh
+</code></pre></div>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/style_annotated.png" alt=""><figcaption>Style pass at 5 s: the pointers, the range bar and the dropped cells</figcaption></figure>
+<figure><video controls preload="metadata" poster="img/find63_passes_grid_poster.jpg" src="../find63_passes_grid.mp4"></video><img class="printonly" src="img/find63_passes_grid_poster.jpg" alt=""><figcaption>The four passes side by side (guide, wire, depth, CPU style pass) (clip: <code>find63_passes_grid.mp4</code>)</figcaption></figure>
+<h2 id="timings-and-ram" data-k="Measured here">Timings and RAM</h2>
+<!-- timings: cmg-guide-cpu, cmg-wire-cpu, cmg-depth-cpu, cmg-ids-cpu, cmg-guide-d3d, cmg-stylepass-cpu -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cmg-guide-cpu</td>
+<td>300</td>
+<td>7.8 s</td>
+<td>0.026</td>
+<td>498 MB</td>
+<td>4.15 GB</td>
+</tr>
+<tr>
+<td>cmg-wire-cpu</td>
+<td>300</td>
+<td>8.1 s</td>
+<td>0.027</td>
+<td>478 MB</td>
+<td>4.21 GB</td>
+</tr>
+<tr>
+<td>cmg-depth-cpu</td>
+<td>300</td>
+<td>39.7 s</td>
+<td>0.132</td>
+<td>473 MB</td>
+<td>4.01 GB</td>
+</tr>
+<tr>
+<td>cmg-ids-cpu</td>
+<td>300</td>
+<td>5.1 s</td>
+<td>0.017</td>
+<td>542 MB</td>
+<td>4.23 GB</td>
+</tr>
+<tr>
+<td>cmg-guide-d3d</td>
+<td>300</td>
+<td>5.8 s</td>
+<td>0.019</td>
+<td>586 MB</td>
+<td>4.16 GB</td>
+</tr>
+<tr>
+<td>cmg-stylepass-cpu</td>
+<td>300</td>
+<td>124.7 s</td>
+<td>0.416</td>
+<td>875 MB</td>
+<td>3.6 GB</td>
+</tr>
+</tbody>
+</table>
+<div class="bars">
+<div class="bar"><span>cmg-guide-cpu</span><span><span class="b" style="width:6.3%"></span></span><span class="v">0.026 s/frame</span></div>
+<div class="bar"><span>cmg-wire-cpu</span><span><span class="b" style="width:6.5%"></span></span><span class="v">0.027 s/frame</span></div>
+<div class="bar"><span>cmg-depth-cpu</span><span><span class="b" style="width:31.8%"></span></span><span class="v">0.132 s/frame</span></div>
+<div class="bar"><span>cmg-ids-cpu</span><span><span class="b" style="width:4.1%"></span></span><span class="v">0.017 s/frame</span></div>
+<div class="bar"><span>cmg-guide-d3d</span><span><span class="b" style="width:4.7%"></span></span><span class="v">0.019 s/frame</span></div>
+<div class="bar"><span>cmg-stylepass-cpu</span><span><span class="b" style="width:100.0%"></span></span><span class="v">0.416 s/frame</span></div></div>
+
+<p>Seconds per frame include the ffmpeg H.264 encode. Peak RAM is the whole process tree (Python, the film program, ffmpeg). The depth pass is slower on the CPU because it calls <code>pow()</code> for every pixel.</p>
+<h2 id="where-a-style-pass-plugs-in" data-k="Notes">Where a style pass plugs in</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Input</th>
+<th>Output</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Blocking (this tool)</td>
+<td><code>film.cpp</code></td>
+<td>guide, wire, depth, ids passes</td>
+<td>laptop, seconds</td>
+</tr>
+<tr>
+<td>2a. CPU style pass</td>
+<td>depth + ids + guide</td>
+<td>flat toon MP4</td>
+<td>laptop, 0.4 s a frame</td>
+</tr>
+<tr>
+<td>2b. three.js re-render</td>
+<td>the same cameras, exported as keyframes</td>
+<td>toon render of the real GLB models</td>
+<td>laptop, 0.04 s a frame (see <code>threejs-toon</code>)</td>
+</tr>
+<tr>
+<td>2c. GPU style pass</td>
+<td>depth video as the control signal, one styled keyframe</td>
+<td>painterly or photoreal video</td>
+<td>free Colab T4: Wan 2.2 (Apache-2.0) with a depth control model, keyframe from FLUX.1 Schnell (Apache-2.0); see <code>COLAB-PLAN.md</code></td>
+</tr>
+</tbody>
+</table>
+<p>The contract between stage 1 and stage 2 is the pass videos plus the shot table (<code>cmg.py info</code>). Keep the frame count and the cameras fixed once a shot is approved; change only the look.</p>
+<h2 id="strengths" data-k="Verdict">Strengths</h2>
+<ul>
+<li>Fastest 3D renderer in the studio: 0.015 to 0.025 s a frame at 1080p, so a whole episode's blocking renders in minutes.</li>
+<li>Deterministic, frame-addressable, streams to ffmpeg; frame ranges make long renders resumable.</li>
+<li>Gives the AOVs (depth, IDs) that any later style pass or AI video model needs.</li>
+</ul>
+<h2 id="weaknesses" data-k="Verdict">Weaknesses</h2>
+<ul>
+<li>Only boxes, tubes, balls; no text, textures or imported models. Use it to block, not to finish.</li>
+<li>Films are C++: each change is a 1-second recompile.</li>
+<li>The CPU style pass is a flat look, not a painted one.</li>
+</ul>
+<h2 id="fits-these-scenes" data-k="Use it for">Fits these scenes</h2>
+<p>Any 3D beat before it is styled: array walks, pointer moves, hook racks, plate stacks, camera fly-throughs, cut timing for a whole act.</p>
+<h2 id="pitfalls-and-fixes" data-k="What went wrong">Pitfalls and fixes</h2>
+<ul>
+<li><code>compile.cmd</code> needs MSVC: replaced by <code>cmg.py</code> with g++.</li>
+<li>g++ refused <code>_mm_shuffle_epi8</code> in <code>renderer.cpp</code> ("target specific option mismatch"): MSVC enables SSE intrinsics by default, g++ needs <code>-mssse3 -msse4.1</code>.</li>
+<li>The D3D renderer loads <code>preview.hlsl</code> from its working folder: <code>cmg.py</code> copies it next to <code>Guide.dll</code> and runs from there.</li>
+<li>ID colours must be exact for the style pass, so it reads the film program's raw RGB output directly instead of decoding a compressed MP4.</li>
+<li>Only 8 distinct ID colours exist in <code>matte()</code>; plan the groups.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>cpp-motion-guide is MIT (copyright Chase AI). Our film code and the style pass are the owner's. No third-party assets. Upstream's README prompts mention HappyWan through Higgsfield (a paid service); we do not use it.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/cpp-motion-guide/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

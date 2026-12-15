@@ -1,0 +1,833 @@
+{
+ "sid": "s10",
+ "slug": "s10_m10_lume",
+ "fps": 30,
+ "duration": 44.63333333333333,
+ "frames": 1339,
+ "scenes": [
+  {
+   "id": "e01-12",
+   "offset": 0.6,
+   "end": 42.671,
+   "src_from": 0.2,
+   "src_to": 42.391,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-12.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-12",
+   "i": 0,
+   "text": "Jump to 1946, at the Moore School of Electrical Engineering in Philadelphia.",
+   "start": 0.65,
+   "end": 6.773
+  },
+  {
+   "scene": "e01-12",
+   "i": 1,
+   "text": "In a lecture series there, John Mauchly, one of the designers of the ENIAC, gave the first known mention of binary search in computing.",
+   "start": 7.053,
+   "end": 15.693
+  },
+  {
+   "scene": "e01-12",
+   "i": 2,
+   "text": "Then it gets strange.",
+   "start": 15.973,
+   "end": 17.317
+  },
+  {
+   "scene": "e01-12",
+   "i": 3,
+   "text": "For fourteen years, the published versions only worked when the list length was one less than a power of two: 1, 3, 7, 15, 31.",
+   "start": 17.597,
+   "end": 27.325
+  },
+  {
+   "scene": "e01-12",
+   "i": 4,
+   "text": "In 1960 Derrick Henry Lehmer published one that works for any length.",
+   "start": 27.605,
+   "end": 33.13
+  },
+  {
+   "scene": "e01-12",
+   "i": 5,
+   "text": "In 1962 Hermann Bottenbruch wrote one in ALGOL 60 with a single comparison per step.",
+   "start": 33.41,
+   "end": 40.877
+  },
+  {
+   "scene": "e01-12",
+   "i": 6,
+   "text": "And it stayed tricky.",
+   "start": 41.157,
+   "end": 42.671
+  }
+ ],
+ "words": [
+  {
+   "w": "Jump",
+   "start": 0.69,
+   "end": 1.197,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "to",
+   "start": 1.197,
+   "end": 1.501,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "1946,",
+   "start": 1.501,
+   "end": 2.84,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "at",
+   "start": 3.27,
+   "end": 3.435,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "the",
+   "start": 3.435,
+   "end": 3.654,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "Moore",
+   "start": 3.654,
+   "end": 3.983,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "School",
+   "start": 3.983,
+   "end": 4.367,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "of",
+   "start": 4.367,
+   "end": 4.531,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "Electrical",
+   "start": 4.531,
+   "end": 5.135,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "Engineering",
+   "start": 5.135,
+   "end": 5.793,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "in",
+   "start": 5.793,
+   "end": 5.957,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "Philadelphia.",
+   "start": 5.957,
+   "end": 6.67,
+   "scene": "e01-12",
+   "s": 0
+  },
+  {
+   "w": "In",
+   "start": 7.073,
+   "end": 7.223,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 7.223,
+   "end": 7.323,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "lecture",
+   "start": 7.323,
+   "end": 7.723,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "series",
+   "start": 7.723,
+   "end": 8.073,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "there,",
+   "start": 8.073,
+   "end": 8.373,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "John",
+   "start": 8.763,
+   "end": 9.14,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "Mauchly,",
+   "start": 9.14,
+   "end": 9.743,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "one",
+   "start": 10.173,
+   "end": 10.388,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "of",
+   "start": 10.388,
+   "end": 10.549,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 10.549,
+   "end": 10.765,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "designers",
+   "start": 10.765,
+   "end": 11.303,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "of",
+   "start": 11.303,
+   "end": 11.464,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 11.464,
+   "end": 11.68,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "ENIAC,",
+   "start": 11.68,
+   "end": 12.003,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "gave",
+   "start": 12.273,
+   "end": 12.554,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 12.554,
+   "end": 12.779,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "first",
+   "start": 12.779,
+   "end": 13.117,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "known",
+   "start": 13.117,
+   "end": 13.454,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "mention",
+   "start": 13.454,
+   "end": 13.905,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "of",
+   "start": 13.905,
+   "end": 14.073,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "binary",
+   "start": 14.073,
+   "end": 14.467,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "search",
+   "start": 14.467,
+   "end": 14.861,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "in",
+   "start": 14.861,
+   "end": 15.03,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "computing.",
+   "start": 15.03,
+   "end": 15.593,
+   "scene": "e01-12",
+   "s": 1
+  },
+  {
+   "w": "Then",
+   "start": 16.033,
+   "end": 16.302,
+   "scene": "e01-12",
+   "s": 2
+  },
+  {
+   "w": "it",
+   "start": 16.302,
+   "end": 16.463,
+   "scene": "e01-12",
+   "s": 2
+  },
+  {
+   "w": "gets",
+   "start": 16.463,
+   "end": 16.732,
+   "scene": "e01-12",
+   "s": 2
+  },
+  {
+   "w": "strange.",
+   "start": 16.732,
+   "end": 17.163,
+   "scene": "e01-12",
+   "s": 2
+  },
+  {
+   "w": "For",
+   "start": 17.657,
+   "end": 17.928,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "fourteen",
+   "start": 17.928,
+   "end": 18.538,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "years,",
+   "start": 18.538,
+   "end": 18.945,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 18.945,
+   "end": 19.216,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "published",
+   "start": 19.216,
+   "end": 19.894,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "versions",
+   "start": 19.894,
+   "end": 20.505,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "only",
+   "start": 20.505,
+   "end": 20.844,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "worked",
+   "start": 20.844,
+   "end": 21.318,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "when",
+   "start": 21.318,
+   "end": 21.657,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 21.657,
+   "end": 21.928,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "list",
+   "start": 21.928,
+   "end": 22.267,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "length",
+   "start": 22.267,
+   "end": 22.742,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "was",
+   "start": 22.742,
+   "end": 23.013,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "one",
+   "start": 23.013,
+   "end": 23.285,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "less",
+   "start": 23.285,
+   "end": 23.624,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "than",
+   "start": 23.624,
+   "end": 23.963,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "a",
+   "start": 23.963,
+   "end": 24.098,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "power",
+   "start": 24.098,
+   "end": 24.505,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "of",
+   "start": 24.505,
+   "end": 24.709,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "two:",
+   "start": 24.709,
+   "end": 24.98,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "1,",
+   "start": 24.98,
+   "end": 25.278,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "3,",
+   "start": 25.278,
+   "end": 25.685,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "7,",
+   "start": 25.685,
+   "end": 26.092,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "15,",
+   "start": 26.092,
+   "end": 26.607,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "31.",
+   "start": 26.607,
+   "end": 27.177,
+   "scene": "e01-12",
+   "s": 3
+  },
+  {
+   "w": "In",
+   "start": 27.665,
+   "end": 27.874,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "1960",
+   "start": 27.874,
+   "end": 28.796,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "Derrick",
+   "start": 28.796,
+   "end": 29.354,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "Henry",
+   "start": 29.354,
+   "end": 29.773,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "Lehmer",
+   "start": 29.773,
+   "end": 30.262,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "published",
+   "start": 30.262,
+   "end": 30.96,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "one",
+   "start": 30.96,
+   "end": 31.239,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "that",
+   "start": 31.239,
+   "end": 31.588,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "works",
+   "start": 31.588,
+   "end": 32.007,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "for",
+   "start": 32.007,
+   "end": 32.287,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "any",
+   "start": 32.287,
+   "end": 32.566,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "length.",
+   "start": 32.566,
+   "end": 33.055,
+   "scene": "e01-12",
+   "s": 4
+  },
+  {
+   "w": "In",
+   "start": 33.45,
+   "end": 33.679,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "1962",
+   "start": 33.679,
+   "end": 34.627,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "Hermann",
+   "start": 34.627,
+   "end": 35.239,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "Bottenbruch",
+   "start": 35.239,
+   "end": 36.157,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "wrote",
+   "start": 36.157,
+   "end": 36.615,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "one",
+   "start": 36.615,
+   "end": 36.921,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "in",
+   "start": 36.921,
+   "end": 37.151,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "ALGOL",
+   "start": 37.151,
+   "end": 37.609,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "60",
+   "start": 37.609,
+   "end": 38.19,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "with",
+   "start": 38.19,
+   "end": 38.573,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "a",
+   "start": 38.573,
+   "end": 38.726,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "single",
+   "start": 38.726,
+   "end": 39.261,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "comparison",
+   "start": 39.261,
+   "end": 40.102,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "per",
+   "start": 40.102,
+   "end": 40.408,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "step.",
+   "start": 40.408,
+   "end": 40.79,
+   "scene": "e01-12",
+   "s": 5
+  },
+  {
+   "w": "And",
+   "start": 41.267,
+   "end": 41.484,
+   "scene": "e01-12",
+   "s": 6
+  },
+  {
+   "w": "it",
+   "start": 41.484,
+   "end": 41.647,
+   "scene": "e01-12",
+   "s": 6
+  },
+  {
+   "w": "stayed",
+   "start": 41.647,
+   "end": 42.027,
+   "scene": "e01-12",
+   "s": 6
+  },
+  {
+   "w": "tricky.",
+   "start": 42.027,
+   "end": 42.407,
+   "scene": "e01-12",
+   "s": 6
+  }
+ ],
+ "events": {
+  "c1": 0.65,
+  "strange": 15.973,
+  "c2": 17.597,
+  "n1": 24.98,
+  "n3": 25.278,
+  "n7": 25.685,
+  "n15": 26.092,
+  "n31": 26.607,
+  "c3": 27.605,
+  "c4": 33.41,
+  "c5": 41.157,
+  "moore": 3.654,
+  "mauchly": 9.14,
+  "mention": 13.454
+ },
+ "sfx": [
+  {
+   "name": "whoosh_soft",
+   "t": 16.697,
+   "db": -6
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 26.705,
+   "db": -6
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 32.51,
+   "db": -6
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 40.257,
+   "db": -6
+  },
+  {
+   "name": "riser_short",
+   "t": 15.573,
+   "db": -6
+  },
+  {
+   "name": "tick_soft",
+   "t": 24.98,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 25.278,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 25.685,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 26.092,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 26.607,
+   "db": -5
+  },
+  {
+   "name": "stamp",
+   "t": 27.805,
+   "db": -5
+  },
+  {
+   "name": "keyclick",
+   "t": 33.61,
+   "db": -6
+  },
+  {
+   "name": "buzz_wrong",
+   "t": 41.457,
+   "db": -6
+  }
+ ],
+ "music": [
+  {
+   "cue": "C4",
+   "from": 0.0,
+   "to": 44.633
+  }
+ ],
+ "params": {}
+}

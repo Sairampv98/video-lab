@@ -1,0 +1,760 @@
+{
+ "sid": "s12",
+ "slug": "s12_m12_kinetic",
+ "fps": 30,
+ "duration": 35.03333333333333,
+ "frames": 1051,
+ "scenes": [
+  {
+   "id": "e01-17",
+   "offset": 0.6,
+   "end": 32.495,
+   "src_from": 0.2,
+   "src_to": 32.215,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-17.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-17",
+   "i": 0,
+   "text": "You will use this far beyond lists.",
+   "start": 0.65,
+   "end": 2.89
+  },
+  {
+   "scene": "e01-17",
+   "i": 1,
+   "text": "If a program worked last month and is broken today, with a thousand changes in between, test the middle change, then the middle of the bad half.",
+   "start": 3.17,
+   "end": 12.535
+  },
+  {
+   "scene": "e01-17",
+   "i": 2,
+   "text": "About ten tests find the guilty change.",
+   "start": 12.815,
+   "end": 15.269
+  },
+  {
+   "scene": "e01-17",
+   "i": 3,
+   "text": "Git even has a command for it: git bisect.",
+   "start": 15.549,
+   "end": 18.429
+  },
+  {
+   "scene": "e01-17",
+   "i": 4,
+   "text": "But remember the first cost: the list must be sorted.",
+   "start": 18.709,
+   "end": 22.101
+  },
+  {
+   "scene": "e01-17",
+   "i": 5,
+   "text": "What if things arrive all day, in random order, and you need any of them instantly?",
+   "start": 22.381,
+   "end": 27.778
+  },
+  {
+   "scene": "e01-17",
+   "i": 6,
+   "text": "Next time, we stand behind the coat-check counter at a crowded wedding.",
+   "start": 28.058,
+   "end": 32.495
+  }
+ ],
+ "words": [
+  {
+   "w": "You",
+   "start": 0.72,
+   "end": 0.945,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "will",
+   "start": 0.945,
+   "end": 1.227,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "use",
+   "start": 1.227,
+   "end": 1.452,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "this",
+   "start": 1.452,
+   "end": 1.733,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "far",
+   "start": 1.733,
+   "end": 1.958,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "beyond",
+   "start": 1.958,
+   "end": 2.352,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "lists.",
+   "start": 2.352,
+   "end": 2.69,
+   "scene": "e01-17",
+   "s": 0
+  },
+  {
+   "w": "If",
+   "start": 3.2,
+   "end": 3.378,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 3.378,
+   "end": 3.496,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "program",
+   "start": 3.496,
+   "end": 3.97,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "worked",
+   "start": 3.97,
+   "end": 4.384,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "last",
+   "start": 4.384,
+   "end": 4.68,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "month",
+   "start": 4.68,
+   "end": 5.036,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "and",
+   "start": 5.036,
+   "end": 5.273,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "is",
+   "start": 5.273,
+   "end": 5.45,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "broken",
+   "start": 5.45,
+   "end": 5.865,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "today,",
+   "start": 5.865,
+   "end": 6.22,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "with",
+   "start": 6.62,
+   "end": 6.921,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 6.921,
+   "end": 7.042,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "thousand",
+   "start": 7.042,
+   "end": 7.585,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "changes",
+   "start": 7.585,
+   "end": 8.067,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "in",
+   "start": 8.067,
+   "end": 8.248,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "between,",
+   "start": 8.248,
+   "end": 8.73,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "test",
+   "start": 9.15,
+   "end": 9.43,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 9.43,
+   "end": 9.655,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "middle",
+   "start": 9.655,
+   "end": 10.047,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "change,",
+   "start": 10.047,
+   "end": 10.44,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "then",
+   "start": 10.83,
+   "end": 11.082,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 11.082,
+   "end": 11.283,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "middle",
+   "start": 11.283,
+   "end": 11.635,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "of",
+   "start": 11.635,
+   "end": 11.786,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "the",
+   "start": 11.786,
+   "end": 11.987,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "bad",
+   "start": 11.987,
+   "end": 12.188,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "half.",
+   "start": 12.188,
+   "end": 12.44,
+   "scene": "e01-17",
+   "s": 1
+  },
+  {
+   "w": "About",
+   "start": 12.925,
+   "end": 13.273,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "ten",
+   "start": 13.273,
+   "end": 13.505,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "tests",
+   "start": 13.505,
+   "end": 13.853,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "find",
+   "start": 13.853,
+   "end": 14.142,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "the",
+   "start": 14.142,
+   "end": 14.374,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "guilty",
+   "start": 14.374,
+   "end": 14.78,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "change.",
+   "start": 14.78,
+   "end": 15.185,
+   "scene": "e01-17",
+   "s": 2
+  },
+  {
+   "w": "Git",
+   "start": 15.599,
+   "end": 15.807,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "even",
+   "start": 15.807,
+   "end": 16.067,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "has",
+   "start": 16.067,
+   "end": 16.275,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "a",
+   "start": 16.275,
+   "end": 16.379,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "command",
+   "start": 16.379,
+   "end": 16.795,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "for",
+   "start": 16.795,
+   "end": 17.003,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "it:",
+   "start": 17.003,
+   "end": 17.159,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "git",
+   "start": 17.489,
+   "end": 17.794,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "bisect.",
+   "start": 17.794,
+   "end": 18.329,
+   "scene": "e01-17",
+   "s": 3
+  },
+  {
+   "w": "But",
+   "start": 18.749,
+   "end": 18.954,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "remember",
+   "start": 18.954,
+   "end": 19.417,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "the",
+   "start": 19.417,
+   "end": 19.623,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "first",
+   "start": 19.623,
+   "end": 19.932,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "cost:",
+   "start": 19.932,
+   "end": 20.189,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "the",
+   "start": 20.529,
+   "end": 20.769,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "list",
+   "start": 20.769,
+   "end": 21.069,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "must",
+   "start": 21.069,
+   "end": 21.369,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "be",
+   "start": 21.369,
+   "end": 21.549,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "sorted.",
+   "start": 21.549,
+   "end": 21.969,
+   "scene": "e01-17",
+   "s": 4
+  },
+  {
+   "w": "What",
+   "start": 22.491,
+   "end": 22.791,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "if",
+   "start": 22.791,
+   "end": 22.971,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "things",
+   "start": 22.971,
+   "end": 23.391,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "arrive",
+   "start": 23.391,
+   "end": 23.811,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "all",
+   "start": 23.811,
+   "end": 24.051,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "day,",
+   "start": 24.051,
+   "end": 24.291,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "in",
+   "start": 24.591,
+   "end": 24.776,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "random",
+   "start": 24.776,
+   "end": 25.209,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "order,",
+   "start": 25.209,
+   "end": 25.581,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "and",
+   "start": 25.991,
+   "end": 26.184,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "you",
+   "start": 26.184,
+   "end": 26.377,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "need",
+   "start": 26.377,
+   "end": 26.618,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "any",
+   "start": 26.618,
+   "end": 26.812,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "of",
+   "start": 26.812,
+   "end": 26.956,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "them",
+   "start": 26.956,
+   "end": 27.198,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "instantly?",
+   "start": 27.198,
+   "end": 27.681,
+   "scene": "e01-17",
+   "s": 5
+  },
+  {
+   "w": "Next",
+   "start": 28.098,
+   "end": 28.468,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "time,",
+   "start": 28.468,
+   "end": 28.838,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "we",
+   "start": 29.088,
+   "end": 29.251,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "stand",
+   "start": 29.251,
+   "end": 29.578,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "behind",
+   "start": 29.578,
+   "end": 29.959,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 29.959,
+   "end": 30.176,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "coat-check",
+   "start": 30.176,
+   "end": 30.72,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "counter",
+   "start": 30.72,
+   "end": 31.155,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "at",
+   "start": 31.155,
+   "end": 31.319,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "a",
+   "start": 31.319,
+   "end": 31.427,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "crowded",
+   "start": 31.427,
+   "end": 31.863,
+   "scene": "e01-17",
+   "s": 6
+  },
+  {
+   "w": "wedding.",
+   "start": 31.863,
+   "end": 32.298,
+   "scene": "e01-17",
+   "s": 6
+  }
+ ],
+ "events": {
+  "far": 1.733,
+  "program": 3.496,
+  "worked": 3.97,
+  "broken": 5.45,
+  "thousand": 7.042,
+  "middle": 9.655,
+  "half": 12.188,
+  "about": 12.925,
+  "ten": 13.273,
+  "git": 15.599,
+  "bisect": 17.794,
+  "remember": 18.954,
+  "sorted": 21.549,
+  "what": 22.491,
+  "instantly": 27.198,
+  "next": 28.098,
+  "wedding": 31.863
+ },
+ "sfx": [
+  {
+   "name": "whoosh_soft",
+   "t": 1.533,
+   "db": -5
+  },
+  {
+   "name": "tick_soft",
+   "t": 9.655,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 12.188,
+   "db": -4
+  },
+  {
+   "name": "keyclick",
+   "t": 15.499,
+   "db": 0
+  },
+  {
+   "name": "stamp",
+   "t": 18.294,
+   "db": 0
+  },
+  {
+   "name": "stamp",
+   "t": 18.694,
+   "db": -2
+  },
+  {
+   "name": "pop_small",
+   "t": 21.549,
+   "db": -3
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 22.491,
+   "db": -5
+  },
+  {
+   "name": "crowd_murmur",
+   "t": 30.363,
+   "db": -6
+  }
+ ],
+ "music": [
+  {
+   "cue": "C6",
+   "from": 0.0,
+   "to": 35.033
+  }
+ ],
+ "params": {}
+}

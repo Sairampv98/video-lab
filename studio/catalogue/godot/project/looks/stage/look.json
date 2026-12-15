@@ -1,0 +1,144 @@
+{
+ "about": "Stage look (phase 2), after the owner's Godot flythrough: night sky, volumetric fog with two spot-light shafts, a glossy floor with a glowing grid and screen-space reflections, dust motes, warm key light, AgX. Labels stay in focus: depth of field only past the subject. Forward+ only.",
+ "environment": "environment.tres",
+ "camera_attributes": "camera_attributes.tres",
+ "focus_on_target": true,
+ "focus_far": 9.0,
+ "focus_near": 6.0,
+ "sun": {
+  "energy": 1.25,
+  "color": "#ffe9cf",
+  "from": [
+   -12,
+   5,
+   14
+  ],
+  "angular_distance": 1.5,
+  "shadow_blur": 1.5,
+  "shadow_distance": 60
+ },
+ "material_overrides": {
+  "Mat_Cell_*": "cell.tres"
+ },
+ "fx": {
+  "sky": {
+   "top": "#05070f",
+   "horizon": "#1a1630",
+   "ground_horizon": "#0f0d1c",
+   "ground": "#030306",
+   "energy": 1.0
+  },
+  "fog": {
+   "density": 0.018,
+   "albedo": "#dfe2f5",
+   "anisotropy": 0.55,
+   "length": 60,
+   "ambient_inject": 0.25,
+   "sky_affect": 0.35
+  },
+  "ssr": true,
+  "ssil": true,
+  "ssil_intensity": 1.0,
+  "grid_floor": {
+   "accent": "#3fb8ff",
+   "base": "#06070b",
+   "cell": 1.0,
+   "glow": 0.55,
+   "fade": 0.07,
+   "roughness": 0.42,
+   "y": 0.0,
+   "center": [
+    0,
+    0
+   ]
+  },
+  "spots": [
+   {
+    "pos": [
+     -5,
+     2,
+     11
+    ],
+    "target": [
+     -3,
+     -0.5,
+     0
+    ],
+    "color": "#53b6ff",
+    "energy": 12,
+    "angle": 22,
+    "range": 24,
+    "fog": 2.6
+   },
+   {
+    "pos": [
+     5,
+     2,
+     11
+    ],
+    "target": [
+     3,
+     -0.5,
+     0
+    ],
+    "color": "#ffb46a",
+    "energy": 12,
+    "angle": 22,
+    "range": 24,
+    "fog": 2.6
+   }
+  ],
+  "rim": {
+   "pos": [
+    0,
+    6,
+    3
+   ],
+   "color": "#4aa8ff",
+   "energy": 2.5,
+   "range": 18
+  },
+  "dust": {
+   "center": [
+    0,
+    0,
+    1.6
+   ],
+   "extent": [
+    12,
+    6,
+    3
+   ],
+   "amount": 1000,
+   "size": 0.03,
+   "energy": 1.3
+  },
+  "post": {
+   "fringe": 0.0018,
+   "vignette": 0.38,
+   "grain": 0.03
+  },
+  "drift": {
+   "amp": 0.025,
+   "bank": 0.015
+  }
+ },
+ "node_materials": {
+  "Ptr_*_Label": {
+   "color": "#F7F3EA",
+   "emission": 0.35
+  },
+  "TickLabel_*": {
+   "color": "#F7F3EA",
+   "emission": 0.3
+  },
+  "GuessMarker_Label": {
+   "color": "#F7F3EA",
+   "emission": 0.35
+  },
+  "Idx_*": {
+   "color": "#C9D3E6",
+   "emission": 0.25
+  }
+ }
+}

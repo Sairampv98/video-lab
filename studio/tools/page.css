@@ -1,0 +1,16 @@
+/* Shared page base for browser-rendered scenes: OFL fonts from @fontsource, the channel palette, a 1920x1080 stage. */
+@font-face{font-family:Inter;font-weight:400;src:url(/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(/node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(/node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2)}
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2)}
+@font-face{font-family:'JetBrains Mono';font-weight:700;src:url(/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2)}
+@font-face{font-family:Caveat;font-weight:400;src:url(/node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2)}
+@font-face{font-family:Caveat;font-weight:700;src:url(/node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2)}
+@font-face{font-family:Fraunces;font-weight:400;src:url(/node_modules/@fontsource/fraunces/files/fraunces-latin-400-normal.woff2)}
+@font-face{font-family:Fraunces;font-weight:700;src:url(/node_modules/@fontsource/fraunces/files/fraunces-latin-700-normal.woff2)}
+:root{--paper:#F7F3EA;--paper2:#EDE6D8;--ink:#1B1F2A;--ink2:#4A5262;--slate:#3A4558;--night:#0F1420;--low:#3B82F6;--high:#EF4444;--mid:#F5B731;--window:#22C55E;--found:#2EC4B6;--accent:#8B5CF6;--hash:#F97316;--cream:#FFFBF2}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+.tnum{font-variant-numeric:tabular-nums}

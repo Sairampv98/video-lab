@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Remake this guide's pictures from the saved transcript and the tool's real output. Run from anywhere.
+set -e; cd "$(dirname "$0")/../../.."
+PY="${PY:-$(grep ^VENV_BIN studio.env | cut -d= -f2)/python}"; T=catalogue/stable-audio; C=$T/guide; mkdir -p $C/img
+FONT=fonts/Inter-SemiBold.otf
+$PY -I tools/guide/term.py $C/raw/audio.txt $C/img/term_audio.png "Stable Audio on the CPU" --mark "^RESULT music=>20 s of music - 12 s to generate" --mark "sa-music-20s=>3.8 GB peak - run it alone"
+ffmpeg -v error -y -i $T/cue_ep01_curious.wav -i $T/sfx_whoosh.wav -i $T/sfx_chime.wav -filter_complex "[0]aformat=channel_layouts=mono,showwavespic=s=1800x253:colors=0x2EC4B6:scale=sqrt[s0];color=c=0xFFFBF2:s=1800x253[b0];[b0][s0]overlay=shortest=1,pad=1920:293:60:30:color=0xF7F3EA,drawtext=fontfile=$FONT:text='music cue - 20 s':x=70:y=8:fontsize=30:fontcolor=0x1B1F2A[w0];[1]aformat=channel_layouts=mono,showwavespic=s=1800x253:colors=0xF97316:scale=sqrt[s1];color=c=0xFFFBF2:s=1800x253[b1];[b1][s1]overlay=shortest=1,pad=1920:293:60:30:color=0xF7F3EA,drawtext=fontfile=$FONT:text='sfx whoosh - 1.0 s':x=70:y=8:fontsize=30:fontcolor=0x1B1F2A[w1];[2]aformat=channel_layouts=mono,showwavespic=s=1800x253:colors=0xF5B731:scale=sqrt[s2];color=c=0xFFFBF2:s=1800x253[b2];[b2][s2]overlay=shortest=1,pad=1920:293:60:30:color=0xF7F3EA,drawtext=fontfile=$FONT:text='sfx chime - 1.6 s':x=70:y=8:fontsize=30:fontcolor=0x1B1F2A[w2];[w0][w1][w2]vstack=inputs=3,pad=1920:1080:0:120:color=0xF7F3EA,drawtext=fontfile=fonts/Inter-Bold.otf:text='One prompt and one seed per sound':x=60:y=40:fontsize=52:fontcolor=0x1B1F2A" -frames:v 1 $C/img/audio.png
+$PY -I tools/guide/build_guide.py catalogue/stable-audio

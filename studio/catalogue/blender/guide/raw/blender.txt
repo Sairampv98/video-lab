@@ -1,0 +1,19 @@
+PS studio> bash catalogue/blender/make.sh still
+  (blender -b --factory-startup --python-exit-code 1 -P catalogue/blender/hero_still.py -- --glb catalogue/sculta/plate_dispenser.glb --font fonts/Inter-Bold.otf --samples 32)
+ENGINE BLENDER_EEVEE
+14:20:11 | INFO: glTF import finished in 0.03s
+MODEL 10 meshes, size 1.59
+RESULT {"out": "D:/video-studio-out/blender/hero_ep03.png", "engine": "BLENDER_EEVEE", "samples": 32, "setup_s": 0.5, "render_s": 21.2}
+MEASURE {"label": "blender-eevee-still", "exit": 0, "wall_s": 23.91, "s_per_frame": 23.9121, "peak_tree_ram_mb": 2427, "min_free_sys_gb": 1.24}
+PS studio> bash catalogue/blender/make.sh gp      # two pieces of 48 frames, then encode
+00:03.391  render           | Saved: 'D:\video-studio-out\blender\gp_frames\frame00001.png'
+00:03.953  render           | Saved: 'D:\video-studio-out\blender\gp_frames\frame00002.png'
+... (frames 3 to 47 saved the same way; transcript shortened here)
+RESULT {"frames": 48, "range": "1-48", "setup_s": 0.9, "render_s": 25.4, "per_frame": 0.530}
+MEASURE {"label": "blender-gp-1-48", "exit": 0, "wall_s": 28.39, "s_per_frame": 0.5914, "peak_tree_ram_mb": 2129, "min_free_sys_gb": 1.67}
+RESULT {"frames": 48, "range": "49-96", "setup_s": 1.5, "render_s": 26.0, "per_frame": 0.543}
+MEASURE {"label": "blender-gp-49-96", "exit": 0, "wall_s": 29.49, "s_per_frame": 0.6143, "peak_tree_ram_mb": 2101, "min_free_sys_gb": 1.69}
+PS studio> python -I tools/measure.py --label blender-cycles-cpu-still --frames 1 -- blender -b --factory-startup -t 4 -P catalogue/blender/hero_still.py -- ... --engine cycles --samples 32
+ENGINE CYCLES
+RESULT {"out": "D:/video-studio-out/blender/hero_ep03_cycles.png", "engine": "CYCLES", "samples": 32, "setup_s": 0.6, "render_s": 77.4}
+MEASURE {"label": "blender-cycles-cpu-still", "exit": 0, "wall_s": 79.85, "s_per_frame": 79.8465, "peak_tree_ram_mb": 1875, "min_free_sys_gb": 2.04}

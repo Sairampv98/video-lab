@@ -1,0 +1,14 @@
+{
+ "cut": {
+  "wall_s": 1.13,
+  "peak_tree_ram_mb": 841
+ },
+ "gifenc": {
+  "wall_s": 1.14,
+  "peak_tree_ram_mb": 314
+ },
+ "mp4": {
+  "wall_s": 0.48,
+  "peak_tree_ram_mb": 369
+ }
+}

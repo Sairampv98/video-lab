@@ -1,0 +1,9 @@
+PS studio> python -I tools/measure.py --label sa-music-20s -- python -I tools/sa_audio.py music "curious playful explainer underscore, pizzicato strings and soft marimba, light brushed kick, 96 BPM, bright and focused, no vocals" 20 catalogue/stable-audio/cue_ep01_curious.wav --seed 11
+RESULT music load 8.2s generate 11.9s -> catalogue/stable-audio/cue_ep01_curious.wav (20.00s)
+MEASURE {"label": "sa-music-20s", "exit": 0, "wall_s": 20.82, "s_per_frame": null, "peak_tree_ram_mb": 3803, "min_free_sys_gb": 1.06}
+PS studio> python -I tools/measure.py --label sa-sfx-whoosh -- python -I tools/sa_audio.py sfx "soft airy whoosh, smooth swish for a slide transition, clean, no music" 1.0 catalogue/stable-audio/sfx_whoosh.wav --seed 3
+RESULT sfx load 7.2s generate 5.6s -> catalogue/stable-audio/sfx_whoosh.wav (1.00s)
+MEASURE {"label": "sa-sfx-whoosh", "exit": 0, "wall_s": 13.38, "s_per_frame": null, "peak_tree_ram_mb": 3818, "min_free_sys_gb": 1.83}
+PS studio> python -I tools/measure.py --label sa-sfx-chime -- python -I tools/sa_audio.py sfx "bright gentle success chime, two soft bell notes rising, clean, no music" 1.6 catalogue/stable-audio/sfx_chime.wav --seed 5
+RESULT sfx load 7.0s generate 5.4s -> catalogue/stable-audio/sfx_chime.wav (1.60s)
+MEASURE {"label": "sa-sfx-chime", "exit": 0, "wall_s": 12.84, "s_per_frame": null, "peak_tree_ram_mb": 3652, "min_free_sys_gb": 2.03}

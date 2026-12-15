@@ -1,0 +1,17 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 8.172,
+ "sentences": [
+  {
+   "text": "Each yes or no answer can rule out at most half the options.",
+   "start": 0.25,
+   "end": 4.154
+  },
+  {
+   "text": "So halving is the best any comparison can do.",
+   "start": 4.434,
+   "end": 7.442
+  }
+ ]
+}

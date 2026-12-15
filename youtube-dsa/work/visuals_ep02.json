@@ -1,0 +1,105 @@
+{
+ "duration": 503.204,
+ "visuals": [
+  {
+   "t": 0.6,
+   "kind": "clip",
+   "shot": "overview"
+  },
+  {
+   "t": 18.339,
+   "kind": "clip",
+   "shot": "bags_arrive"
+  },
+  {
+   "t": 59.211,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_pile.png"
+  },
+  {
+   "t": 90.347,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_billion.png"
+  },
+  {
+   "t": 104.189,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_letters.png"
+  },
+  {
+   "t": 124.188,
+   "kind": "clip",
+   "shot": "machine"
+  },
+  {
+   "t": 159.407,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_sums.png"
+  },
+  {
+   "t": 172.687,
+   "kind": "clip",
+   "shot": "collision"
+  },
+  {
+   "t": 219.669,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_title.png"
+  },
+  {
+   "t": 225.443,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_memo.png"
+  },
+  {
+   "t": 248.244,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_luhn.png"
+  },
+  {
+   "t": 277.579,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_people.png"
+  },
+  {
+   "t": 340.397,
+   "kind": "clip",
+   "shot": "chain"
+  },
+  {
+   "t": 356.877,
+   "kind": "clip",
+   "shot": "probe"
+  },
+  {
+   "t": 386.38,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_code_hook.png"
+  },
+  {
+   "t": 397.314,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_code_size.png"
+  },
+  {
+   "t": 419.407,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_builtin.png"
+  },
+  {
+   "t": 433.558,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_load.png"
+  },
+  {
+   "t": 473.804,
+   "kind": "clip",
+   "shot": "wide_end"
+  },
+  {
+   "t": 484.654,
+   "kind": "card",
+   "file": "C:\\Users\\user\\work\\video-lab\\youtube-dsa\\work/cards/ep02_end.png"
+  }
+ ]
+}

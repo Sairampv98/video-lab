@@ -1,0 +1,11 @@
+[gd_resource type="Environment" format=3]
+
+; Plain look: flat paper background, soft white ambient light, no tone mapping (like the three.js test player).
+[resource]
+background_mode = 1
+background_color = Color(0.968627, 0.952941, 0.917647, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.45
+reflected_light_source = 1
+tonemap_mode = 0

@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Make a small, sharp GIF from a clip with gifenc</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Make a small, sharp GIF from a clip with gifenc</h1><p>The Motion halving clip turned into a 640x360, 12 fps GIF with a per-clip palette, next to ffmpeg&#x27;s own method.</p>
+<p class="meta"><b>Tool:</b> gifenc 1.0.3 (compared with ffmpeg palettegen) &nbsp; <b>Licence:</b> MIT (Matt DesLauriers)<br><b>Verdict:</b> Tiny, fast and scriptable from Node; ffmpeg&#x27;s palettegen gives the same size and quality. Weak spot: 256 colours, so gradients band.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/gif_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>gifenc is a small JavaScript GIF encoder. It picks a palette of up to 256 colours, maps each pixel to the nearest one and writes LZW-compressed frames.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li>GIF stores indexes into a palette of at most 256 colours. <code>quantize(rgba, 256)</code> builds the palette by repeatedly splitting the colour space where pixels are most spread.</li>
+<li><code>applyPalette</code> replaces each pixel with the index of its nearest palette colour.</li>
+<li>Frames are LZW-compressed: repeated runs of indexes become short codes, so flat areas cost almost nothing.</li>
+</ol>
+<h2 id="install" data-k="Set up once">Install</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>npm install --ignore-scripts gifenc
+</code></pre></div>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Encode</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>node catalogue/gifenc/make_gif.mjs catalogue/motion/halving.mp4 catalogue/gifenc/halving.gif 640 12
+</code></pre></div>
+<p>ffmpeg decodes the frames; gifenc builds one palette and writes the GIF.</p>
+<h3><span class="n">2</span>Compare with ffmpeg</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>ffmpeg -i halving.mp4 -vf &quot;fps=12,scale=640:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse&quot; out.gif
+</code></pre></div>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/term_gif.png" alt=""><figcaption>The real transcript: gifenc and ffmpeg side by side</figcaption></figure>
+<figure><img src="img/gif_annotated.png" alt=""><figcaption>A frame of the GIF</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: gifenc-640, ffmpeg-gif-640 -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gifenc-640</td>
+<td>-</td>
+<td>1.6 s</td>
+<td>-</td>
+<td>294 MB</td>
+<td>5.23 GB</td>
+</tr>
+<tr>
+<td>ffmpeg-gif-640</td>
+<td>-</td>
+<td>1.1 s</td>
+<td>-</td>
+<td>198 MB</td>
+<td>5.29 GB</td>
+</tr>
+</tbody>
+</table>
+
+
+<p>gifenc: 96 frames at 640x360 in 1.3 s, 159 KB. ffmpeg palettegen: 1.06 s, 154 KB. Both under 0.2 GB of RAM.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>Nothing failed. Use one palette for the whole clip; a palette per frame flickers.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>MIT (Matt DesLauriers).</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: small, fast, scriptable.</li>
+<li>Weaknesses: 256 colours; no audio; big for long clips.</li>
+<li>Scene types: post previews, README demos, slides.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/gifenc/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

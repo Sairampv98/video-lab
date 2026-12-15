@@ -1,0 +1,487 @@
+extends SceneTree
+## previz2godot builder: turns the JSON that previz2godot.py writes (from a shot spec) into a Godot scene file.
+## Run headless from the project folder (previz2godot.py does this for you):
+##   godot --headless --path PROJECT --script res://addons/previz2godot/build_scene.gd -- --in X.godot.json --out res://shots/X.tscn
+## Every value arrives already converted to Godot's Y-up metres, so this script only creates nodes and keys.
+
+var shot_root: Node3D
+var nodes := {}
+var models := false
+var stats := {"nodes": 0, "standins": 0, "models": 0, "labels": 0, "tracks": 0, "keys": 0}
+
+
+func _init() -> void:
+	var a := {}
+	var raw := OS.get_cmdline_user_args()
+	var i := 0
+	while i < raw.size():
+		a[raw[i].trim_prefix("--")] = raw[i + 1] if i + 1 < raw.size() else ""
+		i += 2
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["in"]))
+	if d.is_empty():
+		push_error("BUILD cannot read " + str(a.get("in")))
+		quit(1)
+		return
+	models = bool(d.get("models", false))
+	_build(d, a["out"])
+	quit(0)
+
+
+func v3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func q4(a: Array) -> Quaternion:
+	return Quaternion(a[0], a[1], a[2], a[3])
+
+
+func col(s: String) -> Color:
+	return Color.html(s)
+
+
+func own(n: Node) -> void:
+	n.owner = shot_root
+
+
+func path_of(name: String) -> NodePath:
+	if name == "__camera":
+		return NodePath("ShotCamera")
+	if name == "__target":
+		return NodePath("ShotTarget")
+	var parts: PackedStringArray = []
+	var n: Node = nodes[name]
+	while n != shot_root:
+		parts.insert(0, String(n.name))
+		n = n.get_parent()
+	return NodePath("/".join(parts))
+
+
+func _build(d: Dictionary, out: String) -> void:
+	shot_root = Node3D.new()
+	shot_root.name = String(d["id"]).validate_node_name()
+	shot_root.set_script(load("res://addons/previz2godot/shot_driver.gd"))
+	shot_root.set("fps", int(d["fps"]))
+	shot_root.set("frames", int(d["frames"]))
+	shot_root.set("shot_name", String(d["id"]))
+	shot_root.set_meta("events", d["events"])
+	shot_root.set_meta("palette", d.get("palette", {}))
+
+	for n in d["nodes"]:
+		var node := Node3D.new()
+		node.name = n["name"]
+		var parent: Node = shot_root if n["parent"] == null else nodes[n["parent"]]
+		parent.add_child(node)
+		own(node)
+		node.position = v3(n["pos"])
+		node.quaternion = q4(n["quat"])
+		node.scale = v3(n["scale"])
+		node.visible = n["visible"]
+		if not (n["meta"] as Dictionary).is_empty():
+			node.set_meta("shotspec", n["meta"])
+		if n.get("follow") != null:
+			node.set_script(load("res://addons/previz2godot/follow_anchors.gd"))
+		for k in (n.get("props", {}) as Dictionary):
+			var pv = n["props"][k]
+			node.set_meta(k, v3(pv) if pv is Array else pv)
+		nodes[n["name"]] = node
+		stats.nodes += 1
+		var standin := Node3D.new()
+		standin.name = "StandIn"
+		node.add_child(standin)
+		own(standin)
+		var k := 0
+		for sh in n["shapes"]:
+			standin.add_child(_shape(sh, k))
+			own(standin.get_child(k))
+			k += 1
+			stats.standins += 1
+		if models and n["model"] != null:
+			if _attach_model(node, n["model"], n):
+				standin.visible = false
+		if models and n["hide_with_models"]:
+			node.visible = false
+			node.set_meta("stand_in_only", true)   # the ids look shows it again, to compare with the previz
+
+	# second pass, now that every node exists: follow anchors and character rigs
+	for n in d["nodes"]:
+		if n.get("follow") != null:
+			var fnode: Node3D = nodes[n["name"]]
+			var paths: Array[NodePath] = []
+			var names := PackedStringArray()
+			for a in n["follow"]["anchors"]:
+				paths.append(_rel(fnode, nodes[a]))
+				names.append(String(a))
+			fnode.set("anchors", paths)
+			fnode.set("anchor_names", names)
+		if models and n.get("rig") != null:
+			_rig(nodes[n["name"]], n)
+
+	for lb in d["labels"]:
+		_label(lb)
+
+	if d.get("floor", true):
+		var fl := MeshInstance3D.new()
+		fl.name = "Floor"
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(40, 40)
+		fl.mesh = pm
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = col(d.get("floor_color", "#E9E2D4"))
+		fm.roughness = 0.9
+		fl.material_override = fm
+		shot_root.add_child(fl)
+		own(fl)
+		fl.add_to_group("shotspec_floor", true)
+
+	var cam := Camera3D.new()
+	cam.name = "ShotCamera"
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.near = 0.03
+	cam.far = 200.0
+	cam.position = v3(d["camera"]["pos"])
+	cam.quaternion = q4(d["camera"]["quat"])
+	cam.fov = d["camera"]["fov"]
+	cam.current = true
+	shot_root.add_child(cam)
+	own(cam)
+	var tgt := Node3D.new()
+	tgt.name = "ShotTarget"
+	tgt.position = v3(d["camera"]["target"])
+	shot_root.add_child(tgt)
+	own(tgt)
+
+	var anim := _animation(d)
+	var lib := AnimationLibrary.new()
+	lib.add_animation(String(d["id"]), anim)
+	var ap := AnimationPlayer.new()
+	ap.name = "ShotAnimation"
+	shot_root.add_child(ap)
+	own(ap)
+	ap.add_animation_library("", lib)
+	ap.assigned_animation = String(d["id"])
+
+	var ps := PackedScene.new()
+	var err := ps.pack(shot_root)
+	if err == OK:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out.get_base_dir()))
+		err = ResourceSaver.save(ps, out)
+	if err != OK:
+		push_error("BUILD failed: " + error_string(err))
+		return
+	print("BUILD OK %s  nodes %d, stand-in shapes %d, models %d, labels %d, tracks %d, keys %d" % [
+		out, stats.nodes, stats.standins, stats.models, stats.labels, stats.tracks, stats.keys])
+	shot_root.free()
+
+
+func _shape(sh: Dictionary, k: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Shape%d" % k
+	var s := v3(sh["size"])
+	match sh["prim"]:
+		"box":
+			var m := BoxMesh.new()
+			m.size = s
+			mi.mesh = m
+		"ball":
+			var m := SphereMesh.new()
+			m.radius = 0.5
+			m.height = 1.0
+			mi.mesh = m
+			mi.scale = s
+		"cyl":
+			var m := CylinderMesh.new()
+			m.top_radius = s.x / 2.0
+			m.bottom_radius = s.x / 2.0
+			m.height = s.y
+			m.radial_segments = 16
+			mi.mesh = m
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col(sh["color"])
+	mat.roughness = 0.8
+	mi.material_override = mat
+	mi.position = v3(sh["pos"])
+	mi.quaternion = q4(sh["quat"])
+	mi.set_meta("previz_group", int(sh["group"]))
+	return mi
+
+
+func _attach_model(node: Node3D, m: Dictionary, n: Dictionary) -> bool:
+	var glb := "res://" + String(m["glb"])
+	if not ResourceLoader.exists(glb):
+		push_warning("BUILD model not found (run godot --import first): " + glb)
+		return false
+	var ps: PackedScene = load(glb)
+	if m.get("node", null) != null:
+		# one part of a multi-part GLB: its origin must be the spec object's pivot (sculta: | pivot(...))
+		var inst := ps.instantiate()
+		var part := inst.find_child(String(m["node"]), true, false)
+		if part == null or not (part is MeshInstance3D):
+			push_warning("BUILD no mesh node %s in %s" % [m["node"], glb])
+			inst.free()
+			return false
+		var mesh: Mesh = (part as MeshInstance3D).mesh.duplicate(true)
+		var dir := "res://shots/parts"
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+		var res_path := "%s/%s__%s.res" % [dir, glb.get_file().get_basename(), m["node"]]
+		ResourceSaver.save(mesh, res_path)
+		var mi := MeshInstance3D.new()
+		mi.name = "Model"
+		mi.mesh = load(res_path)
+		node.add_child(mi)
+		own(mi)
+		inst.free()
+	else:
+		# edit state: material overrides and nodes added inside the instance (rig modifiers) are saved with the shot
+		var inst := ps.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+		inst.name = "Model"
+		node.add_child(inst)
+		own(inst)
+		shot_root.set_editable_instance(inst, true)     # 'editable children': pack() keeps what is added or changed inside
+		if m.get("scale", null) != null:
+			# uniform scale of the whole model (e.g. a stock character resized to the height the shot was staged for)
+			inst.scale = Vector3.ONE * float(m["scale"])
+		if m.get("material", null) != null:
+			# one procedural material for the whole model (e.g. a mannequin's plain clay instead of its texture)
+			var mm := StandardMaterial3D.new()
+			mm.albedo_color = col(String(m["material"].get("color", "#C8B8A6")))
+			mm.roughness = float(m["material"].get("roughness", 0.7))
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = mm
+		if n.get("clips") != null:
+			_character(node, inst, n)
+	stats.models += 1
+	return true
+
+
+## AnimationTree with one Transition node ("Clips"): each spec clip key ('idle', 'reach' ...) is an input that
+## plays one of the GLB's animations; the shot's clip track sets parameters/Clips/transition_request.
+func _character(node: Node3D, model: Node, n: Dictionary) -> void:
+	var ap: AnimationPlayer = null
+	for c in model.find_children("*", "AnimationPlayer", true, false):
+		ap = c
+		break
+	if ap == null:
+		push_warning("BUILD %s has clips but its model has no AnimationPlayer" % n["name"])
+		return
+	var rel: PackedStringArray = []
+	var w: Node = ap
+	while w != model:
+		rel.insert(0, String(w.name))
+		w = w.get_parent()
+	var tree := AnimationTree.new()
+	tree.name = "AnimationTree"
+	node.add_child(tree)
+	own(tree)
+	tree.anim_player = NodePath("../Model/" + "/".join(rel))
+	var bt := AnimationNodeBlendTree.new()
+	var tr := AnimationNodeTransition.new()
+	tr.xfade_time = float(n.get("xfade", 0.3))
+	var clips: Dictionary = n["clips"]
+	var keys := clips.keys()
+	tr.input_count = keys.size()
+	bt.add_node("Clips", tr, Vector2(300, 0))
+	var loops: Array = n.get("loop_clips", [])
+	for i in keys.size():
+		var key: String = keys[i]
+		tr.set_input_name(i, key)
+		tr.set_input_reset(i, true)
+		var an := AnimationNodeAnimation.new()
+		an.animation = StringName(clips[key])
+		if key in loops and ap.has_animation(StringName(clips[key])):
+			an.use_custom_timeline = true
+			an.timeline_length = ap.get_animation(StringName(clips[key])).length
+			an.stretch_time_scale = false
+			an.loop_mode = Animation.LOOP_LINEAR
+		bt.add_node(key, an, Vector2(0, 140 * i))
+		bt.connect_node("Clips", i, key)
+	bt.connect_node("output", 0, "Clips")
+	tree.tree_root = bt
+	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	tree.active = true
+
+
+func _rel(from: Node, to: Node) -> NodePath:
+	# path between two nodes of the scene being built (not yet in a SceneTree)
+	var a: Array[Node] = []
+	var w: Node = from
+	while w != null:
+		a.append(w)
+		w = w.get_parent()
+	var down: PackedStringArray = []
+	w = to
+	while w != null and not (w in a):
+		down.insert(0, String(w.name))
+		w = w.get_parent()
+	var ups := a.find(w)
+	var parts: PackedStringArray = []
+	for _i in ups:
+		parts.append("..")
+	parts.append_array(down)
+	return NodePath("/".join(parts) if parts.size() > 0 else ".")
+
+
+## Character contact rig from the spec's 'rig' block (Godot only; the previz shows stand-ins):
+##   arms: [{side, target, pole?, contact?, upper?, lower?, hand?}] -> under the model's Skeleton3D, in order:
+##         HandRig3D PREP, TwoBoneIK3D (upper/lower/hand, wrist node, pole node), HandRig3D ORIENT,
+##         and a BoneAttachment3D on the hand with the contact node (registered by name for bake_shot.gd)
+##   look: {bone, target, limit_deg?} -> LookAtModifier3D (last)
+func _rig(node: Node3D, n: Dictionary) -> void:
+	var model := node.get_node_or_null("Model")
+	var sks := model.find_children("*", "Skeleton3D", true, false) if model else []
+	if sks.is_empty():
+		push_warning("BUILD %s has a rig block but no Skeleton3D" % n["name"])
+		return
+	var sk: Skeleton3D = sks[0]
+	var hr := load("res://addons/previz2godot/hand_rig.gd")
+	var rig: Dictionary = n["rig"]
+	for arm in rig.get("arms", []):
+		var s := String(arm["side"])
+		var S := s.to_upper()
+		var wrist := Node3D.new()
+		wrist.name = "IK_Wrist_" + S
+		node.add_child(wrist)
+		own(wrist)
+		var att := BoneAttachment3D.new()
+		att.name = "Hand_" + S
+		att.bone_name = String(arm.get("hand", "hand_" + s))
+		sk.add_child(att)
+		own(att)
+		var cn := Node3D.new()
+		cn.name = String(arm.get("contact", "Contact_" + S))
+		att.add_child(cn)
+		own(cn)
+		nodes[String(cn.name)] = cn
+		var tgt: Node3D = nodes[String(arm["target"])]
+		var stages := []
+		for st in [0, 1]:
+			var m: SkeletonModifier3D = hr.new()
+			m.name = ("HandPrep_" if st == 0 else "HandOrient_") + S
+			m.set("stage", st)
+			m.set("side", s)
+			stages.append(m)
+		var ik := TwoBoneIK3D.new()
+		ik.name = "ArmIK_" + S
+		for m in [stages[0], ik, stages[1]]:
+			sk.add_child(m)
+			own(m)
+		for m in stages:
+			m.set("target", _rel(m, tgt))
+			m.set("wrist", _rel(m, wrist))
+			m.set("contact", _rel(m, cn))
+		ik.set_setting_count(1)
+		ik.set_root_bone_name(0, String(arm.get("upper", "upperarm_" + s)))
+		ik.set_middle_bone_name(0, String(arm.get("lower", "lowerarm_" + s)))
+		ik.set_end_bone_name(0, String(arm.get("hand", "hand_" + s)))
+		ik.set_target_node(0, _rel(ik, wrist))
+		if arm.get("pole", null) != null:
+			ik.set_pole_node(0, _rel(ik, nodes[String(arm["pole"])]))
+	var lk = rig.get("look", null)
+	if lk != null:
+		var la := LookAtModifier3D.new()
+		la.name = "LookAt"
+		sk.add_child(la)
+		own(la)
+		la.bone_name = String(lk.get("bone", "head"))
+		la.target_node = _rel(la, nodes[String(lk["target"])])
+		# forward axis: the bone's local axis closest to the model's forward (+Z) in the rest pose
+		var bi := sk.find_bone(la.bone_name)
+		var fwd := sk.get_bone_global_rest(bi).basis.inverse() * Vector3(0, 0, 1)
+		var ax := fwd.abs().max_axis_index()
+		la.forward_axis = ax * 2 + (1 if fwd[ax] < 0.0 else 0)
+		la.use_angle_limitation = true
+		la.symmetry_limitation = true
+		la.primary_limit_angle = deg_to_rad(float(lk.get("limit_deg", 60.0)))
+		la.secondary_limit_angle = deg_to_rad(float(lk.get("limit_deg", 60.0)))
+
+
+func _label(lb: Dictionary) -> void:
+	var l := Label3D.new()
+	l.name = lb["name"]
+	l.text = lb["text"]
+	var font_path := "res://" + String(lb.get("font", "fonts/Inter-Regular.otf"))
+	if ResourceLoader.exists(font_path):
+		l.font = load(font_path)
+	l.font_size = 96
+	# Inter's capital letters are about 0.727 of the font size tall
+	l.pixel_size = float(lb["height"]) / (0.727 * 96.0)
+	l.modulate = col(lb.get("color", "#1B1F2A"))
+	l.outline_size = 0
+	l.shaded = bool(lb.get("shaded", false))   # ink reads truer unshaded; set "shaded": true for foil or paint that should catch light
+	l.double_sided = false
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	l.position = v3(lb["pos"])
+	l.quaternion = q4(lb["quat"])
+	var parent: Node = nodes[lb["object"]]
+	parent.add_child(l)
+	own(l)
+	stats.labels += 1
+
+
+func _animation(d: Dictionary) -> Animation:
+	var anim := Animation.new()
+	var fps := float(d["fps"])
+	anim.length = float(d["frames"]) / fps
+	anim.step = 1.0 / fps
+	for t in d["tracks"]:
+		var p := path_of(t["node"])
+		var i := -1
+		match t["type"]:
+			"position_3d":
+				i = anim.add_track(Animation.TYPE_POSITION_3D)
+				anim.track_set_path(i, p)
+				var f := 0
+				for v in t["values"]:
+					anim.position_track_insert_key(i, f / fps, v3(v))
+					f += 1
+			"rotation_3d":
+				i = anim.add_track(Animation.TYPE_ROTATION_3D)
+				anim.track_set_path(i, p)
+				var f := 0
+				for v in t["values"]:
+					anim.rotation_track_insert_key(i, f / fps, q4(v))
+					f += 1
+			"scale_3d":
+				i = anim.add_track(Animation.TYPE_SCALE_3D)
+				anim.track_set_path(i, p)
+				var f := 0
+				for v in t["values"]:
+					anim.scale_track_insert_key(i, f / fps, v3(v))
+					f += 1
+			"fov":
+				i = anim.add_track(Animation.TYPE_VALUE)
+				anim.track_set_path(i, NodePath(String(p) + ":fov"))
+				anim.value_track_set_update_mode(i, Animation.UPDATE_CONTINUOUS)
+				var f := 0
+				for v in t["values"]:
+					anim.track_insert_key(i, f / fps, float(v))
+					f += 1
+			"meta":
+				i = anim.add_track(Animation.TYPE_VALUE)
+				anim.track_set_path(i, NodePath(String(p) + ":metadata/" + String(t["name"])))
+				anim.value_track_set_update_mode(i, Animation.UPDATE_CONTINUOUS)
+				var f := 0
+				for v in t["values"]:
+					anim.track_insert_key(i, f / fps, v3(v) if v is Array else float(v))
+					f += 1
+			"visible":
+				i = anim.add_track(Animation.TYPE_VALUE)
+				anim.track_set_path(i, NodePath(String(p) + ":visible"))
+				anim.value_track_set_update_mode(i, Animation.UPDATE_DISCRETE)
+				for k in t["keys"]:
+					anim.track_insert_key(i, float(k[0]), bool(k[1]))
+		if i >= 0:
+			stats.tracks += 1
+			stats.keys += anim.track_get_key_count(i)
+	for c in d["clip_tracks"]:
+		var node: Node = nodes[c["node"]]
+		if node.get_node_or_null("AnimationTree") == null:
+			continue
+		var i := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(i, NodePath(String(path_of(c["node"])) + "/AnimationTree:parameters/Clips/transition_request"))
+		anim.value_track_set_update_mode(i, Animation.UPDATE_DISCRETE)
+		for k in c["keys"]:
+			anim.track_insert_key(i, float(k[0]), String(k[1]))
+		stats.tracks += 1
+		stats.keys += anim.track_get_key_count(i)
+	return anim

@@ -1,0 +1,1843 @@
+{
+ "duration": 487.076,
+ "voice": "af_heart",
+ "sentences": [
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "Find the word \"quokka\" in this dictionary.",
+   "start": 0.6,
+   "end": 2.819
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 0,
+   "show": "Go on, picture yourself doing it.",
+   "start": 3.119,
+   "end": 4.996
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 1,
+   "show": "You didn't start at page one.",
+   "start": 5.646,
+   "end": 7.203
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 1,
+   "show": "Nobody does.",
+   "start": 7.503,
+   "end": 8.506
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 1,
+   "show": "You opened it somewhere in the middle, glanced, and jumped.",
+   "start": 8.806,
+   "end": 11.601
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 1,
+   "show": "Today we're going to work out exactly what your hands just did, from scratch.",
+   "start": 11.901,
+   "end": 15.911
+  },
+  {
+   "beat": 0,
+   "seg": 0,
+   "para": 1,
+   "show": "By the end you'll have reinvented an algorithm that, by one famous count, nine out of ten professional programmers couldn't write correctly.",
+   "start": 16.211,
+   "end": 24.318
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "Here's the problem stated plainly.",
+   "start": 27.268,
+   "end": 29.145
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "We have a long list of things, and the list is in order.",
+   "start": 29.445,
+   "end": 32.389
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "A dictionary is in alphabetical order.",
+   "start": 32.689,
+   "end": 35.121
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "Your phone's contacts are in order.",
+   "start": 35.421,
+   "end": 37.299
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "A bank's account numbers, a railway's train numbers, a game's high-score table.",
+   "start": 37.599,
+   "end": 42.036
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 0,
+   "show": "We want to answer one question fast: is this thing in the list, and if so, where?",
+   "start": 42.336,
+   "end": 46.923
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "For a person, a dictionary has a thousand pages.",
+   "start": 47.573,
+   "end": 50.709
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "For a computer, the list might have a million entries, or a billion, and it gets asked this question thousands of times a second.",
+   "start": 51.009,
+   "end": 58.433
+  },
+  {
+   "beat": 1,
+   "seg": 0,
+   "para": 1,
+   "show": "So \"fast\" really matters.",
+   "start": 58.733,
+   "end": 60.311
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "Attempt one: start at the first page and read every word until you find it.",
+   "start": 63.261,
+   "end": 67.485
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "This always works, even if the list isn't in order.",
+   "start": 67.785,
+   "end": 70.559
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "But for a thousand-page dictionary you might read a thousand pages.",
+   "start": 70.859,
+   "end": 74.891
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 0,
+   "show": "For a million items, a million checks.",
+   "start": 75.191,
+   "end": 77.516
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "Notice what we wasted.",
+   "start": 78.166,
+   "end": 79.595
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "The dictionary is sorted, and we ignored that completely.",
+   "start": 79.895,
+   "end": 83.053
+  },
+  {
+   "beat": 2,
+   "seg": 0,
+   "para": 1,
+   "show": "The order is information, and we threw it away.",
+   "start": 83.353,
+   "end": 85.977
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Attempt two: use the order a little.",
+   "start": 87.527,
+   "end": 89.575
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Jump ten pages at a time.",
+   "start": 89.875,
+   "end": 91.603
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "When you overshoot the word, step back one page at a time.",
+   "start": 91.903,
+   "end": 95.103
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Now it's about a hundred jumps plus ten steps back, not a thousand.",
+   "start": 95.403,
+   "end": 99.328
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 0,
+   "show": "Better.",
+   "start": 99.628,
+   "end": 100.375
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 1,
+   "show": "But look at what we just did.",
+   "start": 101.025,
+   "end": 102.518
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 1,
+   "show": "We jumped, then searched a smaller piece.",
+   "start": 102.818,
+   "end": 104.994
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 1,
+   "show": "Why stop at one level?",
+   "start": 105.294,
+   "end": 106.723
+  },
+  {
+   "beat": 2,
+   "seg": 1,
+   "para": 1,
+   "show": "Why not jump, then jump again inside the smaller piece, and again?",
+   "start": 107.023,
+   "end": 110.799
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "Let's play a game.",
+   "start": 113.749,
+   "end": 114.901
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "I'm thinking of a number from 1 to 100.",
+   "start": 115.201,
+   "end": 117.761
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "You guess, and I only say \"higher\" or \"lower\".",
+   "start": 118.061,
+   "end": 120.685
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 0,
+   "show": "What's your first guess?",
+   "start": 120.985,
+   "end": 122.244
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "Most people say 50.",
+   "start": 122.894,
+   "end": 124.387
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "Why?",
+   "start": 124.687,
+   "end": 125.37
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "Because whatever I answer, half the numbers are gone.",
+   "start": 125.67,
+   "end": 128.465
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "If I say \"higher\", 1 to 50 are dead.",
+   "start": 128.765,
+   "end": 131.069
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "If I say \"lower\", 50 to 100 are dead.",
+   "start": 131.369,
+   "end": 134.035
+  },
+  {
+   "beat": 3,
+   "seg": 0,
+   "para": 1,
+   "show": "Any other guess risks leaving you with the bigger piece.",
+   "start": 134.335,
+   "end": 136.981
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "Keep halving.",
+   "start": 138.531,
+   "end": 139.469
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "100, 50, 25, 13, 7, 4, 2, 1.",
+   "start": 139.769,
+   "end": 143.631
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 0,
+   "show": "Seven questions, and you always win.",
+   "start": 143.931,
+   "end": 146.256
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 1,
+   "show": "Now the surprising part.",
+   "start": 146.906,
+   "end": 148.399
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 1,
+   "show": "Double the range to 200, and you need just one more question.",
+   "start": 148.699,
+   "end": 152.561
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 1,
+   "show": "A thousand needs about 10.",
+   "start": 152.861,
+   "end": 154.461
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 1,
+   "show": "A million needs about 20.",
+   "start": 154.761,
+   "end": 156.425
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 1,
+   "show": "A billion needs about 30.",
+   "start": 156.725,
+   "end": 158.41
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 2,
+   "show": "Here's the first-principles reason it can't do better.",
+   "start": 159.06,
+   "end": 161.833
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 2,
+   "show": "Each \"higher or lower\" answer is a yes-or-no.",
+   "start": 162.133,
+   "end": 164.821
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 2,
+   "show": "A yes-or-no can at best cut your options in half.",
+   "start": 165.121,
+   "end": 167.681
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 2,
+   "show": "So to narrow a million options down to one, you need at least as many halvings as it takes to get from a million to one, which is about 20.",
+   "start": 167.981,
+   "end": 175.853
+  },
+  {
+   "beat": 3,
+   "seg": 1,
+   "para": 2,
+   "show": "Halving isn't just a good trick, it's the best any method built on yes/no comparisons can do.",
+   "start": 176.153,
+   "end": 181.828
+  },
+  {
+   "beat": 3,
+   "seg": 2,
+   "para": 0,
+   "show": "And that's what your hands did with the dictionary.",
+   "start": 183.378,
+   "end": 185.682
+  },
+  {
+   "beat": 3,
+   "seg": 2,
+   "para": 0,
+   "show": "You opened near the middle, saw whether \"quokka\" comes before or after, and threw half the book away.",
+   "start": 185.982,
+   "end": 191.294
+  },
+  {
+   "beat": 3,
+   "seg": 2,
+   "para": 0,
+   "show": "Then you did it again.",
+   "start": 191.594,
+   "end": 192.895
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 0,
+   "show": "This idea has a name: binary search.",
+   "start": 195.845,
+   "end": 198.341
+  },
+  {
+   "beat": 4,
+   "seg": 0,
+   "para": 0,
+   "show": "And the habit behind it, putting things in order so that you can find them, is very old.",
+   "start": 198.641,
+   "end": 203.377
+  },
+  {
+   "beat": 4,
+   "seg": 1,
+   "para": 0,
+   "show": "This is a reconstruction of a Babylonian clay tablet known as the Inakibit-Anu tablet, from around 200 BCE.",
+   "start": 204.927,
+   "end": 212.821
+  },
+  {
+   "beat": 4,
+   "seg": 1,
+   "para": 0,
+   "show": "It holds about 500 numbers in base 60 with their reciprocals, written in sorted order.",
+   "start": 213.121,
+   "end": 218.625
+  },
+  {
+   "beat": 4,
+   "seg": 1,
+   "para": 0,
+   "show": "We don't know whether the scribes looked things up by halving.",
+   "start": 218.925,
+   "end": 221.591
+  },
+  {
+   "beat": 4,
+   "seg": 1,
+   "para": 0,
+   "show": "What we do know is that someone, more than two thousand years ago, sorted a table so it would be easier to use.",
+   "start": 221.891,
+   "end": 227.907
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 0,
+   "show": "Fast forward to 1946, at the Moore School of Electrical Engineering in Philadelphia, where one of the first electronic computers had just been built.",
+   "start": 229.457,
+   "end": 239.207
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 0,
+   "show": "A series of lectures there trained the first generation of computer people.",
+   "start": 239.507,
+   "end": 243.539
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 0,
+   "show": "In those lectures John Mauchly, one of the ENIAC's designers, gave the first known mention of binary search in computing.",
+   "start": 243.839,
+   "end": 251.391
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 1,
+   "show": "Here's where it gets strange.",
+   "start": 252.041,
+   "end": 253.577
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 1,
+   "show": "For the next fourteen years, every published version only worked when the list had a length one less than a power of two: 1, 3, 7, 15, 31 items.",
+   "start": 253.877,
+   "end": 263.669
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 1,
+   "show": "It wasn't until 1960 that Derrick Henry Lehmer published a version that worked for any length.",
+   "start": 263.969,
+   "end": 269.963
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 1,
+   "show": "In 1962 Hermann Bottenbruch wrote one in the language ALGOL 60 that did only one comparison per step.",
+   "start": 270.263,
+   "end": 278.007
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 2,
+   "show": "And it stayed tricky.",
+   "start": 278.657,
+   "end": 279.873
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 2,
+   "show": "The programmer and author Jon Bentley gave this problem to professional programmers in his classes, and he reported that about 90 percent couldn't produce a correct version after several hours.",
+   "start": 280.173,
+   "end": 291.501
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 2,
+   "show": "Even Java's own library had a bug in its binary search for about nine years, publicly reported in 2006.",
+   "start": 291.801,
+   "end": 299.055
+  },
+  {
+   "beat": 4,
+   "seg": 2,
+   "para": 2,
+   "show": "We'll see exactly what that bug was in the code.",
+   "start": 299.355,
+   "end": 301.979
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 0,
+   "show": "Let's find 63.",
+   "start": 304.929,
+   "end": 306.358
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 0,
+   "show": "Low starts at index 0, high at index 15.",
+   "start": 306.658,
+   "end": 309.773
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 1,
+   "show": "Middle is index 7, which holds 35.",
+   "start": 310.423,
+   "end": 313.217
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 1,
+   "show": "35 is smaller than 63, so 63 must be to the right.",
+   "start": 313.517,
+   "end": 317.869
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 1,
+   "show": "Low moves to 8.",
+   "start": 318.169,
+   "end": 319.407
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 2,
+   "show": "Middle of 8 to 15 is 11, which holds 58.",
+   "start": 320.057,
+   "end": 323.449
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 2,
+   "show": "Still smaller.",
+   "start": 323.749,
+   "end": 324.73
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 2,
+   "show": "Low moves to 12.",
+   "start": 325.03,
+   "end": 326.353
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 3,
+   "show": "Middle of 12 to 15 is 13, which holds 70.",
+   "start": 327.003,
+   "end": 330.373
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 3,
+   "show": "Too big.",
+   "start": 330.673,
+   "end": 331.548
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 3,
+   "show": "High moves to 12.",
+   "start": 331.848,
+   "end": 333.149
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 4,
+   "show": "Low and high are both 12.",
+   "start": 333.799,
+   "end": 335.399
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 4,
+   "show": "Index 12 holds 63.",
+   "start": 335.699,
+   "end": 337.491
+  },
+  {
+   "beat": 5,
+   "seg": 0,
+   "para": 4,
+   "show": "Found it in four checks.",
+   "start": 337.791,
+   "end": 339.199
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 0,
+   "show": "Now search for 50, which isn't there.",
+   "start": 340.749,
+   "end": 343.011
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 1,
+   "show": "Index 7 holds 35, too small.",
+   "start": 343.661,
+   "end": 346.093
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 1,
+   "show": "Low becomes 8.",
+   "start": 346.393,
+   "end": 347.545
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 2,
+   "show": "Index 11 holds 58, too big.",
+   "start": 348.195,
+   "end": 350.669
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 2,
+   "show": "High becomes 10.",
+   "start": 350.969,
+   "end": 352.185
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 3,
+   "show": "Index 9 holds 47, too small.",
+   "start": 352.835,
+   "end": 355.417
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 3,
+   "show": "Low becomes 10.",
+   "start": 355.717,
+   "end": 356.869
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 4,
+   "show": "Index 10 holds 52, too big.",
+   "start": 357.519,
+   "end": 359.737
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 4,
+   "show": "High becomes 9.",
+   "start": 360.037,
+   "end": 361.232
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 5,
+   "show": "Now low is 10 and high is 9.",
+   "start": 361.882,
+   "end": 364.037
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 5,
+   "show": "Low has passed high, so the range is empty and 50 isn't in the list.",
+   "start": 364.337,
+   "end": 368.539
+  },
+  {
+   "beat": 5,
+   "seg": 1,
+   "para": 5,
+   "show": "And here's a bonus: low stopped at 10, which is exactly where 50 would go if you wanted to insert it.",
+   "start": 368.839,
+   "end": 374.983
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 0,
+   "show": "Three details are where people go wrong:",
+   "start": 377.933,
+   "end": 380.173
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 1,
+   "show": "The loop condition: it's low <= high, not low < high.",
+   "start": 380.823,
+   "end": 386.114
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 1,
+   "show": "With <, a one-item range never gets checked.",
+   "start": 386.414,
+   "end": 389.401
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 2,
+   "show": "Plus one and minus one: after checking mid, we move past it.",
+   "start": 390.051,
+   "end": 393.891
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 2,
+   "show": "If you write low = mid, the range can stop shrinking and the loop runs forever.",
+   "start": 394.191,
+   "end": 398.991
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 3,
+   "show": "The middle: we write low + (high - low) // 2 and not (low + high) // 2.",
+   "start": 399.641,
+   "end": 405.849
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 3,
+   "show": "In Python both work.",
+   "start": 406.149,
+   "end": 407.535
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 3,
+   "show": "In Java or C, low + high can be bigger than the largest integer and wrap around to a negative number.",
+   "start": 407.835,
+   "end": 414.321
+  },
+  {
+   "beat": 6,
+   "seg": 0,
+   "para": 3,
+   "show": "That was the Java library bug.",
+   "start": 414.621,
+   "end": 416.605
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 0,
+   "show": "The number of steps is the number of times you can halve the list before one item is left.",
+   "start": 419.555,
+   "end": 424.355
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 0,
+   "show": "Mathematicians call that the base-2 logarithm, written log n.",
+   "start": 424.655,
+   "end": 428.431
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 0,
+   "show": "In plain words: double the data, add one step.",
+   "start": 428.731,
+   "end": 431.632
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 1,
+   "show": "But binary search has two costs.",
+   "start": 432.282,
+   "end": 434.181
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 1,
+   "show": "The list must already be sorted.",
+   "start": 434.481,
+   "end": 436.337
+  },
+  {
+   "beat": 7,
+   "seg": 0,
+   "para": 1,
+   "show": "And you must be able to jump straight to the middle, which is why it works on an array, a row of lockers, and not on a chain where you'd have to walk to the middle.",
+   "start": 436.637,
+   "end": 445.042
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 0,
+   "show": "You use this outside of searching lists, too.",
+   "start": 447.992,
+   "end": 450.339
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 0,
+   "show": "If a program worked last month and is broken today, and there are a thousand changes in between, you can test the middle change, then the middle of the bad half, and find the guilty change in about ten tests.",
+   "start": 450.639,
+   "end": 462.671
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 0,
+   "show": "Git even has a command for it, git bisect.",
+   "start": 462.971,
+   "end": 465.552
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "But remember that first cost: the list must be sorted.",
+   "start": 466.202,
+   "end": 469.295
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "What if things arrive all day, in random order, and you need to find any of them instantly?",
+   "start": 469.595,
+   "end": 474.609
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "Next time we'll stand behind a coat-check counter at a crowded wedding and solve that problem.",
+   "start": 474.909,
+   "end": 480.306
+  },
+  {
+   "beat": 8,
+   "seg": 0,
+   "para": 1,
+   "show": "It leads to one of the most useful ideas in all of computing.",
+   "start": 480.606,
+   "end": 484.126
+  }
+ ],
+ "beats": [
+  {
+   "n": 1,
+   "title": "Hook",
+   "time": "0:00 to 0:40",
+   "segments": [
+    {
+     "direction": "Face cam. Hold up a real dictionary, or cut to the 3D dictionary.",
+     "paras": [
+      {
+       "text": "Find the word \"quokka\" in this dictionary. Go on, picture yourself doing it.",
+       "sentences": [
+        {
+         "show": "Find the word \"quokka\" in this dictionary.",
+         "say": "Find the word \"quokka\" in this dictionary."
+        },
+        {
+         "show": "Go on, picture yourself doing it.",
+         "say": "Go on, picture yourself doing it."
+        }
+       ]
+      },
+      {
+       "text": "You didn't start at page one. Nobody does. You opened it somewhere in the middle, glanced, and jumped. Today we're going to work out exactly what your hands just did, from scratch. By the end you'll have reinvented an algorithm that, by one famous count, nine out of ten professional programmers couldn't write correctly.",
+       "sentences": [
+        {
+         "show": "You didn't start at page one.",
+         "say": "You didn't start at page one."
+        },
+        {
+         "show": "Nobody does.",
+         "say": "Nobody does."
+        },
+        {
+         "show": "You opened it somewhere in the middle, glanced, and jumped.",
+         "say": "You opened it somewhere in the middle, glanced, and jumped."
+        },
+        {
+         "show": "Today we're going to work out exactly what your hands just did, from scratch.",
+         "say": "Today we're going to work out exactly what your hands just did, from scratch."
+        },
+        {
+         "show": "By the end you'll have reinvented an algorithm that, by one famous count, nine out of ten professional programmers couldn't write correctly.",
+         "say": "By the end you'll have reinvented an algorithm that, by one famous count, nine out of ten professional programmers couldn't write correctly."
+        }
+       ]
+      }
+     ],
+     "start": 0.6,
+     "end": 24.968
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "The problem in the real world",
+   "time": "0:40 to 2:00",
+   "segments": [
+    {
+     "direction": "3D: the dictionary sits closed. Then cut to a long row of numbered lockers, the 16-cell array.",
+     "paras": [
+      {
+       "text": "Here's the problem stated plainly. We have a long list of things, and the list is in order. A dictionary is in alphabetical order. Your phone's contacts are in order. A bank's account numbers, a railway's train numbers, a game's high-score table. We want to answer one question fast: is this thing in the list, and if so, where?",
+       "sentences": [
+        {
+         "show": "Here's the problem stated plainly.",
+         "say": "Here's the problem stated plainly."
+        },
+        {
+         "show": "We have a long list of things, and the list is in order.",
+         "say": "We have a long list of things, and the list is in order."
+        },
+        {
+         "show": "A dictionary is in alphabetical order.",
+         "say": "A dictionary is in alphabetical order."
+        },
+        {
+         "show": "Your phone's contacts are in order.",
+         "say": "Your phone's contacts are in order."
+        },
+        {
+         "show": "A bank's account numbers, a railway's train numbers, a game's high-score table.",
+         "say": "A bank's account numbers, a railway's train numbers, a game's high-score table."
+        },
+        {
+         "show": "We want to answer one question fast: is this thing in the list, and if so, where?",
+         "say": "We want to answer one question fast: is this thing in the list, and if so, where?"
+        }
+       ]
+      },
+      {
+       "text": "For a person, a dictionary has a thousand pages. For a computer, the list might have a million entries, or a billion, and it gets asked this question thousands of times a second. So \"fast\" really matters.",
+       "sentences": [
+        {
+         "show": "For a person, a dictionary has a thousand pages.",
+         "say": "For a person, a dictionary has a thousand pages."
+        },
+        {
+         "show": "For a computer, the list might have a million entries, or a billion, and it gets asked this question thousands of times a second.",
+         "say": "For a computer, the list might have a million entries, or a billion, and it gets asked this question thousands of times a second."
+        },
+        {
+         "show": "So \"fast\" really matters.",
+         "say": "So \"fast\" really matters."
+        }
+       ]
+      }
+     ],
+     "start": 27.268,
+     "end": 60.961
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Naive attempts, and why they fail",
+   "time": "2:00 to 4:00",
+   "segments": [
+    {
+     "direction": "Whiteboard: a row of boxes. Animate a finger, or Ptr_Mid, walking left to right.",
+     "paras": [
+      {
+       "text": "Attempt one: start at the first page and read every word until you find it. This always works, even if the list isn't in order. But for a thousand-page dictionary you might read a thousand pages. For a million items, a million checks.",
+       "sentences": [
+        {
+         "show": "Attempt one: start at the first page and read every word until you find it.",
+         "say": "Attempt one: start at the first page and read every word until you find it."
+        },
+        {
+         "show": "This always works, even if the list isn't in order.",
+         "say": "This always works, even if the list isn't in order."
+        },
+        {
+         "show": "But for a thousand-page dictionary you might read a thousand pages.",
+         "say": "But for a thousand-page dictionary you might read a thousand pages."
+        },
+        {
+         "show": "For a million items, a million checks.",
+         "say": "For a million items, a million checks."
+        }
+       ]
+      },
+      {
+       "text": "Notice what we wasted. The dictionary is sorted, and we ignored that completely. The order is information, and we threw it away.",
+       "sentences": [
+        {
+         "show": "Notice what we wasted.",
+         "say": "Notice what we wasted."
+        },
+        {
+         "show": "The dictionary is sorted, and we ignored that completely.",
+         "say": "The dictionary is sorted, and we ignored that completely."
+        },
+        {
+         "show": "The order is information, and we threw it away.",
+         "say": "The order is information, and we threw it away."
+        }
+       ]
+      }
+     ],
+     "start": 63.261,
+     "end": 86.627
+    },
+    {
+     "direction": "Whiteboard: jump 10 boxes at a time, overshoot, step back.",
+     "paras": [
+      {
+       "text": "Attempt two: use the order a little. Jump ten pages at a time. When you overshoot the word, step back one page at a time. Now it's about a hundred jumps plus ten steps back, not a thousand. Better.",
+       "sentences": [
+        {
+         "show": "Attempt two: use the order a little.",
+         "say": "Attempt two: use the order a little."
+        },
+        {
+         "show": "Jump ten pages at a time.",
+         "say": "Jump ten pages at a time."
+        },
+        {
+         "show": "When you overshoot the word, step back one page at a time.",
+         "say": "When you overshoot the word, step back one page at a time."
+        },
+        {
+         "show": "Now it's about a hundred jumps plus ten steps back, not a thousand.",
+         "say": "Now it's about a hundred jumps plus ten steps back, not a thousand."
+        },
+        {
+         "show": "Better.",
+         "say": "Better."
+        }
+       ]
+      },
+      {
+       "text": "But look at what we just did. We jumped, then searched a smaller piece. Why stop at one level? Why not jump, then jump again inside the smaller piece, and again?",
+       "sentences": [
+        {
+         "show": "But look at what we just did.",
+         "say": "But look at what we just did."
+        },
+        {
+         "show": "We jumped, then searched a smaller piece.",
+         "say": "We jumped, then searched a smaller piece."
+        },
+        {
+         "show": "Why stop at one level?",
+         "say": "Why stop at one level?"
+        },
+        {
+         "show": "Why not jump, then jump again inside the smaller piece, and again?",
+         "say": "Why not jump, then jump again inside the smaller piece, and again?"
+        }
+       ]
+      }
+     ],
+     "start": 87.527,
+     "end": 111.449
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "The intuition",
+   "time": "4:00 to 6:00",
+   "segments": [
+    {
+     "direction": "3D: NumberLine_1_100 with RangeBar covering the whole line.",
+     "paras": [
+      {
+       "text": "Let's play a game. I'm thinking of a number from 1 to 100. You guess, and I only say \"higher\" or \"lower\". What's your first guess?",
+       "sentences": [
+        {
+         "show": "Let's play a game.",
+         "say": "Let's play a game."
+        },
+        {
+         "show": "I'm thinking of a number from 1 to 100.",
+         "say": "I'm thinking of a number from 1 to 100."
+        },
+        {
+         "show": "You guess, and I only say \"higher\" or \"lower\".",
+         "say": "You guess, and I only say \"higher\" or \"lower\"."
+        },
+        {
+         "show": "What's your first guess?",
+         "say": "What's your first guess?"
+        }
+       ]
+      },
+      {
+       "text": "Most people say 50. Why? Because whatever I answer, half the numbers are gone. If I say \"higher\", 1 to 50 are dead. If I say \"lower\", 50 to 100 are dead. Any other guess risks leaving you with the bigger piece.",
+       "sentences": [
+        {
+         "show": "Most people say 50.",
+         "say": "Most people say 50."
+        },
+        {
+         "show": "Why?",
+         "say": "Why?"
+        },
+        {
+         "show": "Because whatever I answer, half the numbers are gone.",
+         "say": "Because whatever I answer, half the numbers are gone."
+        },
+        {
+         "show": "If I say \"higher\", 1 to 50 are dead.",
+         "say": "If I say \"higher\", 1 to 50 are dead."
+        },
+        {
+         "show": "If I say \"lower\", 50 to 100 are dead.",
+         "say": "If I say \"lower\", 50 to 100 are dead."
+        },
+        {
+         "show": "Any other guess risks leaving you with the bigger piece.",
+         "say": "Any other guess risks leaving you with the bigger piece."
+        }
+       ]
+      }
+     ],
+     "start": 113.749,
+     "end": 137.631
+    },
+    {
+     "direction": "RangeBar shrinks by half on each step. Whiteboard: 100, 50, 25, 13, 7, 4, 2, 1.",
+     "paras": [
+      {
+       "text": "Keep halving. 100, 50, 25, 13, 7, 4, 2, 1. Seven questions, and you always win.",
+       "sentences": [
+        {
+         "show": "Keep halving.",
+         "say": "Keep halving."
+        },
+        {
+         "show": "100, 50, 25, 13, 7, 4, 2, 1.",
+         "say": "100, 50, 25, 13, 7, 4, 2, 1."
+        },
+        {
+         "show": "Seven questions, and you always win.",
+         "say": "Seven questions, and you always win."
+        }
+       ]
+      },
+      {
+       "text": "Now the surprising part. Double the range to 200, and you need just one more question. A thousand needs about 10. A million needs about 20. A billion needs about 30.",
+       "sentences": [
+        {
+         "show": "Now the surprising part.",
+         "say": "Now the surprising part."
+        },
+        {
+         "show": "Double the range to 200, and you need just one more question.",
+         "say": "Double the range to 200, and you need just one more question."
+        },
+        {
+         "show": "A thousand needs about 10.",
+         "say": "A thousand needs about 10."
+        },
+        {
+         "show": "A million needs about 20.",
+         "say": "A million needs about 20."
+        },
+        {
+         "show": "A billion needs about 30.",
+         "say": "A billion needs about 30."
+        }
+       ]
+      },
+      {
+       "text": "Here's the first-principles reason it can't do better. Each \"higher or lower\" answer is a yes-or-no. A yes-or-no can at best cut your options in half. So to narrow a million options down to one, you need at least as many halvings as it takes to get from a million to one, which is about 20. Halving isn't just a good trick, it's the best any method built on yes/no comparisons can do.",
+       "sentences": [
+        {
+         "show": "Here's the first-principles reason it can't do better.",
+         "say": "Here's the first-principles reason it can't do better."
+        },
+        {
+         "show": "Each \"higher or lower\" answer is a yes-or-no.",
+         "say": "Each \"higher or lower\" answer is a yes-or-no."
+        },
+        {
+         "show": "A yes-or-no can at best cut your options in half.",
+         "say": "A yes-or-no can at best cut your options in half."
+        },
+        {
+         "show": "So to narrow a million options down to one, you need at least as many halvings as it takes to get from a million to one, which is about 20.",
+         "say": "So to narrow a million options down to one, you need at least as many halvings as it takes to get from a million to one, which is about 20."
+        },
+        {
+         "show": "Halving isn't just a good trick, it's the best any method built on yes/no comparisons can do.",
+         "say": "Halving isn't just a good trick, it's the best any method built on yes or no comparisons can do."
+        }
+       ]
+      }
+     ],
+     "start": 138.531,
+     "end": 182.478
+    },
+    {
+     "direction": "Back to the dictionary. Book_Pages_Left and Book_Pages_Right split; one half slides away.",
+     "paras": [
+      {
+       "text": "And that's what your hands did with the dictionary. You opened near the middle, saw whether \"quokka\" comes before or after, and threw half the book away. Then you did it again.",
+       "sentences": [
+        {
+         "show": "And that's what your hands did with the dictionary.",
+         "say": "And that's what your hands did with the dictionary."
+        },
+        {
+         "show": "You opened near the middle, saw whether \"quokka\" comes before or after, and threw half the book away.",
+         "say": "You opened near the middle, saw whether \"quokka\" comes before or after, and threw half the book away."
+        },
+        {
+         "show": "Then you did it again.",
+         "say": "Then you did it again."
+        }
+       ]
+      }
+     ],
+     "start": 183.378,
+     "end": 193.545
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "The reveal and where it came from",
+   "time": "6:00 to 8:30",
+   "segments": [
+    {
+     "direction": "Title card: BINARY SEARCH. \"Binary\" because every step splits the problem in two.",
+     "paras": [
+      {
+       "text": "This idea has a name: binary search. And the habit behind it, putting things in order so that you can find them, is very old.",
+       "sentences": [
+        {
+         "show": "This idea has a name: binary search.",
+         "say": "This idea has a name: binary search."
+        },
+        {
+         "show": "And the habit behind it, putting things in order so that you can find them, is very old.",
+         "say": "And the habit behind it, putting things in order so that you can find them, is very old."
+        }
+       ]
+      }
+     ],
+     "start": 195.845,
+     "end": 204.027
+    },
+    {
+     "direction": "3D: Tablet rotates into view.",
+     "paras": [
+      {
+       "text": "This is a reconstruction of a Babylonian clay tablet known as the Inakibit-Anu tablet, from around 200 BCE. It holds about 500 numbers in base 60 with their reciprocals, written in sorted order. We don't know whether the scribes looked things up by halving. What we do know is that someone, more than two thousand years ago, sorted a table so it would be easier to use.",
+       "sentences": [
+        {
+         "show": "This is a reconstruction of a Babylonian clay tablet known as the Inakibit-Anu tablet, from around 200 BCE.",
+         "say": "This is a reconstruction of a Babylonian clay tablet known as the Inakibit Anu tablet, from around 200 BCE."
+        },
+        {
+         "show": "It holds about 500 numbers in base 60 with their reciprocals, written in sorted order.",
+         "say": "It holds about 500 numbers in base 60 with their reciprocals, written in sorted order."
+        },
+        {
+         "show": "We don't know whether the scribes looked things up by halving.",
+         "say": "We don't know whether the scribes looked things up by halving."
+        },
+        {
+         "show": "What we do know is that someone, more than two thousand years ago, sorted a table so it would be easier to use.",
+         "say": "What we do know is that someone, more than two thousand years ago, sorted a table so it would be easier to use."
+        }
+       ]
+      }
+     ],
+     "start": 204.927,
+     "end": 228.557
+    },
+    {
+     "direction": "Excalidraw timeline: 1946, 1960, 1962, 1986, 2006.",
+     "paras": [
+      {
+       "text": "Fast forward to 1946, at the Moore School of Electrical Engineering in Philadelphia, where one of the first electronic computers had just been built. A series of lectures there trained the first generation of computer people. In those lectures John Mauchly, one of the ENIAC's designers, gave the first known mention of binary search in computing.",
+       "sentences": [
+        {
+         "show": "Fast forward to 1946, at the Moore School of Electrical Engineering in Philadelphia, where one of the first electronic computers had just been built.",
+         "say": "Fast forward to 1946, at the Moore School of Electrical Engineering in Philadelphia, where one of the first electronic computers had just been built."
+        },
+        {
+         "show": "A series of lectures there trained the first generation of computer people.",
+         "say": "A series of lectures there trained the first generation of computer people."
+        },
+        {
+         "show": "In those lectures John Mauchly, one of the ENIAC's designers, gave the first known mention of binary search in computing.",
+         "say": "In those lectures John Mauchly, one of the ENIAC's designers, gave the first known mention of binary search in computing."
+        }
+       ]
+      },
+      {
+       "text": "Here's where it gets strange. For the next fourteen years, every published version only worked when the list had a length one less than a power of two: 1, 3, 7, 15, 31 items. It wasn't until 1960 that Derrick Henry Lehmer published a version that worked for any length. In 1962 Hermann Bottenbruch wrote one in the language ALGOL 60 that did only one comparison per step.",
+       "sentences": [
+        {
+         "show": "Here's where it gets strange.",
+         "say": "Here's where it gets strange."
+        },
+        {
+         "show": "For the next fourteen years, every published version only worked when the list had a length one less than a power of two: 1, 3, 7, 15, 31 items.",
+         "say": "For the next fourteen years, every published version only worked when the list had a length one less than a power of two: 1, 3, 7, 15, 31 items."
+        },
+        {
+         "show": "It wasn't until 1960 that Derrick Henry Lehmer published a version that worked for any length.",
+         "say": "It wasn't until 1960 that Derrick Henry Lehmer published a version that worked for any length."
+        },
+        {
+         "show": "In 1962 Hermann Bottenbruch wrote one in the language ALGOL 60 that did only one comparison per step.",
+         "say": "In 1962 Hermann Bottenbruch wrote one in the language ALGOL 60 that did only one comparison per step."
+        }
+       ]
+      },
+      {
+       "text": "And it stayed tricky. The programmer and author Jon Bentley gave this problem to professional programmers in his classes, and he reported that about 90 percent couldn't produce a correct version after several hours. Even Java's own library had a bug in its binary search for about nine years, publicly reported in 2006. We'll see exactly what that bug was in the code.",
+       "sentences": [
+        {
+         "show": "And it stayed tricky.",
+         "say": "And it stayed tricky."
+        },
+        {
+         "show": "The programmer and author Jon Bentley gave this problem to professional programmers in his classes, and he reported that about 90 percent couldn't produce a correct version after several hours.",
+         "say": "The programmer and author Jon Bentley gave this problem to professional programmers in his classes, and he reported that about 90 percent couldn't produce a correct version after several hours."
+        },
+        {
+         "show": "Even Java's own library had a bug in its binary search for about nine years, publicly reported in 2006.",
+         "say": "Even Java's own library had a bug in its binary search for about nine years, publicly reported in 2006."
+        },
+        {
+         "show": "We'll see exactly what that bug was in the code.",
+         "say": "We'll see exactly what that bug was in the code."
+        }
+       ]
+      }
+     ],
+     "start": 229.457,
+     "end": 302.629
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Worked example",
+   "time": "8:30 to 10:30",
+   "segments": [
+    {
+     "direction": "3D: the 16-cell array with values 3, 8, 12, 17, 21, 26, 30, 35, 41, 47, 52, 58, 63, 70, 77, 85 at indexes 0 to 15. Ptr_Low on 0, Ptr_High on 15.",
+     "paras": [
+      {
+       "text": "Let's find 63. Low starts at index 0, high at index 15.",
+       "sentences": [
+        {
+         "show": "Let's find 63.",
+         "say": "Let's find 63."
+        },
+        {
+         "show": "Low starts at index 0, high at index 15.",
+         "say": "Low starts at index 0, high at index 15."
+        }
+       ]
+      },
+      {
+       "text": "Middle is index 7, which holds 35. 35 is smaller than 63, so 63 must be to the right. Low moves to 8.",
+       "sentences": [
+        {
+         "show": "Middle is index 7, which holds 35.",
+         "say": "Middle is index 7, which holds 35."
+        },
+        {
+         "show": "35 is smaller than 63, so 63 must be to the right.",
+         "say": "35 is smaller than 63, so 63 must be to the right."
+        },
+        {
+         "show": "Low moves to 8.",
+         "say": "Low moves to 8."
+        }
+       ]
+      },
+      {
+       "text": "Middle of 8 to 15 is 11, which holds 58. Still smaller. Low moves to 12.",
+       "sentences": [
+        {
+         "show": "Middle of 8 to 15 is 11, which holds 58.",
+         "say": "Middle of 8 to 15 is 11, which holds 58."
+        },
+        {
+         "show": "Still smaller.",
+         "say": "Still smaller."
+        },
+        {
+         "show": "Low moves to 12.",
+         "say": "Low moves to 12."
+        }
+       ]
+      },
+      {
+       "text": "Middle of 12 to 15 is 13, which holds 70. Too big. High moves to 12.",
+       "sentences": [
+        {
+         "show": "Middle of 12 to 15 is 13, which holds 70.",
+         "say": "Middle of 12 to 15 is 13, which holds 70."
+        },
+        {
+         "show": "Too big.",
+         "say": "Too big."
+        },
+        {
+         "show": "High moves to 12.",
+         "say": "High moves to 12."
+        }
+       ]
+      },
+      {
+       "text": "Low and high are both 12. Index 12 holds 63. Found it in four checks.",
+       "sentences": [
+        {
+         "show": "Low and high are both 12.",
+         "say": "Low and high are both 12."
+        },
+        {
+         "show": "Index 12 holds 63.",
+         "say": "Index 12 holds 63."
+        },
+        {
+         "show": "Found it in four checks.",
+         "say": "Found it in four checks."
+        }
+       ]
+      }
+     ],
+     "start": 304.929,
+     "end": 339.849
+    },
+    {
+     "direction": "Cells outside the low-to-high range dim on each step.",
+     "paras": [
+      {
+       "text": "Now search for 50, which isn't there.",
+       "sentences": [
+        {
+         "show": "Now search for 50, which isn't there.",
+         "say": "Now search for 50, which isn't there."
+        }
+       ]
+      },
+      {
+       "text": "Index 7 holds 35, too small. Low becomes 8.",
+       "sentences": [
+        {
+         "show": "Index 7 holds 35, too small.",
+         "say": "Index 7 holds 35, too small."
+        },
+        {
+         "show": "Low becomes 8.",
+         "say": "Low becomes 8."
+        }
+       ]
+      },
+      {
+       "text": "Index 11 holds 58, too big. High becomes 10.",
+       "sentences": [
+        {
+         "show": "Index 11 holds 58, too big.",
+         "say": "Index 11 holds 58, too big."
+        },
+        {
+         "show": "High becomes 10.",
+         "say": "High becomes 10."
+        }
+       ]
+      },
+      {
+       "text": "Index 9 holds 47, too small. Low becomes 10.",
+       "sentences": [
+        {
+         "show": "Index 9 holds 47, too small.",
+         "say": "Index 9 holds 47, too small."
+        },
+        {
+         "show": "Low becomes 10.",
+         "say": "Low becomes 10."
+        }
+       ]
+      },
+      {
+       "text": "Index 10 holds 52, too big. High becomes 9.",
+       "sentences": [
+        {
+         "show": "Index 10 holds 52, too big.",
+         "say": "Index 10 holds 52, too big."
+        },
+        {
+         "show": "High becomes 9.",
+         "say": "High becomes 9."
+        }
+       ]
+      },
+      {
+       "text": "Now low is 10 and high is 9. Low has passed high, so the range is empty and 50 isn't in the list. And here's a bonus: low stopped at 10, which is exactly where 50 would go if you wanted to insert it.",
+       "sentences": [
+        {
+         "show": "Now low is 10 and high is 9.",
+         "say": "Now low is 10 and high is 9."
+        },
+        {
+         "show": "Low has passed high, so the range is empty and 50 isn't in the list.",
+         "say": "Low has passed high, so the range is empty and 50 isn't in the list."
+        },
+        {
+         "show": "And here's a bonus: low stopped at 10, which is exactly where 50 would go if you wanted to insert it.",
+         "say": "And here's a bonus: low stopped at 10, which is exactly where 50 would go if you wanted to insert it."
+        }
+       ]
+      }
+     ],
+     "start": 340.749,
+     "end": 375.633
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "The code",
+   "time": "10:30 to 12:00",
+   "segments": [
+    {
+     "direction": "Screen: editor. Python here; say on screen that the loop is the same in Java, C, Rust, Zig or TypeScript.",
+     "paras": [
+      {
+       "text": "Three details are where people go wrong:",
+       "sentences": [
+        {
+         "show": "Three details are where people go wrong:",
+         "say": "Three details are where people go wrong:"
+        }
+       ]
+      },
+      {
+       "text": "The loop condition: it's low <= high, not low < high. With <, a one-item range never gets checked.",
+       "sentences": [
+        {
+         "show": "The loop condition: it's low <= high, not low < high.",
+         "say": "The loop condition: it's low is less than or equal to high, not low is less than high."
+        },
+        {
+         "show": "With <, a one-item range never gets checked.",
+         "say": "With less than, a one-item range never gets checked."
+        }
+       ]
+      },
+      {
+       "text": "Plus one and minus one: after checking mid, we move past it. If you write low = mid, the range can stop shrinking and the loop runs forever.",
+       "sentences": [
+        {
+         "show": "Plus one and minus one: after checking mid, we move past it.",
+         "say": "Plus one and minus one: after checking mid, we move past it."
+        },
+        {
+         "show": "If you write low = mid, the range can stop shrinking and the loop runs forever.",
+         "say": "If you write low equals mid, the range can stop shrinking and the loop runs forever."
+        }
+       ]
+      },
+      {
+       "text": "The middle: we write low + (high - low) // 2 and not (low + high) // 2. In Python both work. In Java or C, low + high can be bigger than the largest integer and wrap around to a negative number. That was the Java library bug.",
+       "sentences": [
+        {
+         "show": "The middle: we write low + (high - low) // 2 and not (low + high) // 2.",
+         "say": "The middle: we write low plus half the gap between high and low and not low plus high, divided by two."
+        },
+        {
+         "show": "In Python both work.",
+         "say": "In Python both work."
+        },
+        {
+         "show": "In Java or C, low + high can be bigger than the largest integer and wrap around to a negative number.",
+         "say": "In Java or C, low plus high can be bigger than the largest integer and wrap around to a negative number."
+        },
+        {
+         "show": "That was the Java library bug.",
+         "say": "That was the Java library bug."
+        }
+       ]
+      }
+     ],
+     "code": "def binary_search(items, target):\n    low, high = 0, len(items) - 1\n    while low <= high:\n        mid = low + (high - low) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1",
+     "start": 377.933,
+     "end": 417.255
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Complexity in plain words",
+   "time": "12:00 to 12:45",
+   "segments": [
+    {
+     "direction": "Whiteboard: n = 1,000 needs 10 steps; n = 1,000,000 needs 20; n = 1,000,000,000 needs 30.",
+     "paras": [
+      {
+       "text": "The number of steps is the number of times you can halve the list before one item is left. Mathematicians call that the base-2 logarithm, written log n. In plain words: double the data, add one step.",
+       "sentences": [
+        {
+         "show": "The number of steps is the number of times you can halve the list before one item is left.",
+         "say": "The number of steps is the number of times you can halve the list before one item is left."
+        },
+        {
+         "show": "Mathematicians call that the base-2 logarithm, written log n.",
+         "say": "Mathematicians call that the base-2 logarithm, written log n."
+        },
+        {
+         "show": "In plain words: double the data, add one step.",
+         "say": "In plain words: double the data, add one step."
+        }
+       ]
+      },
+      {
+       "text": "But binary search has two costs. The list must already be sorted. And you must be able to jump straight to the middle, which is why it works on an array, a row of lockers, and not on a chain where you'd have to walk to the middle.",
+       "sentences": [
+        {
+         "show": "But binary search has two costs.",
+         "say": "But binary search has two costs."
+        },
+        {
+         "show": "The list must already be sorted.",
+         "say": "The list must already be sorted."
+        },
+        {
+         "show": "And you must be able to jump straight to the middle, which is why it works on an array, a row of lockers, and not on a chain where you'd have to walk to the middle.",
+         "say": "And you must be able to jump straight to the middle, which is why it works on an array, a row of lockers, and not on a chain where you'd have to walk to the middle."
+        }
+       ]
+      }
+     ],
+     "start": 419.555,
+     "end": 445.692
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Closing",
+   "time": "12:45 to 13:30",
+   "segments": [
+    {
+     "direction": "Face cam.",
+     "paras": [
+      {
+       "text": "You use this outside of searching lists, too. If a program worked last month and is broken today, and there are a thousand changes in between, you can test the middle change, then the middle of the bad half, and find the guilty change in about ten tests. Git even has a command for it, git bisect.",
+       "sentences": [
+        {
+         "show": "You use this outside of searching lists, too.",
+         "say": "You use this outside of searching lists, too."
+        },
+        {
+         "show": "If a program worked last month and is broken today, and there are a thousand changes in between, you can test the middle change, then the middle of the bad half, and find the guilty change in about ten tests.",
+         "say": "If a program worked last month and is broken today, and there are a thousand changes in between, you can test the middle change, then the middle of the bad half, and find the guilty change in about ten tests."
+        },
+        {
+         "show": "Git even has a command for it, git bisect.",
+         "say": "Git even has a command for it, git bisect."
+        }
+       ]
+      },
+      {
+       "text": "But remember that first cost: the list must be sorted. What if things arrive all day, in random order, and you need to find any of them instantly? Next time we'll stand behind a coat-check counter at a crowded wedding and solve that problem. It leads to one of the most useful ideas in all of computing.",
+       "sentences": [
+        {
+         "show": "But remember that first cost: the list must be sorted.",
+         "say": "But remember that first cost: the list must be sorted."
+        },
+        {
+         "show": "What if things arrive all day, in random order, and you need to find any of them instantly?",
+         "say": "What if things arrive all day, in random order, and you need to find any of them instantly?"
+        },
+        {
+         "show": "Next time we'll stand behind a coat-check counter at a crowded wedding and solve that problem.",
+         "say": "Next time we'll stand behind a coat-check counter at a crowded wedding and solve that problem."
+        },
+        {
+         "show": "It leads to one of the most useful ideas in all of computing.",
+         "say": "It leads to one of the most useful ideas in all of computing."
+        }
+       ]
+      }
+     ],
+     "start": 447.992,
+     "end": 484.776
+    }
+   ]
+  }
+ ]
+}

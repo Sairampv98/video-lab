@@ -1,0 +1,24 @@
+$ python -I round3/phys-bench/run_bench.py
+case           engine         points      ms    max  same twice
+xpbd-cloth-8   GDScript XPBD      81    1.69   2.96  yes
+xpbd-cloth-12  GDScript XPBD     169    3.59   5.48  yes
+xpbd-cloth-16  GDScript XPBD     289    6.47  12.90  yes
+xpbd-cloth-24  GDScript XPBD     625   14.14  23.95  yes
+xpbd-cloth-32  GDScript XPBD    1089   24.60  49.97  yes
+xpbd-paper-8   GDScript XPBD      81    2.10   4.38  yes
+xpbd-paper-12  GDScript XPBD     169    4.55   7.05  yes
+xpbd-paper-16  GDScript XPBD     289    8.24  20.78  yes
+xpbd-paper-24  GDScript XPBD     625   17.28  33.47  yes
+xpbd-paper-32  GDScript XPBD    1089   31.17  62.09  yes
+xpbd-rubber-12 GDScript XPBD     169    4.78   8.81  yes
+xpbd-rigid-12  GDScript XPBD     169    3.12   5.11  yes
+xpbd-card-12   GDScript XPBD     169    6.48  14.10  yes
+soft-12        Jolt              169    0.17   0.32  yes
+soft-24        Jolt              625    0.28   1.17  yes
+rigid-64       Jolt               64    0.19   2.66  yes
+rigid-256      Jolt              256    0.50   5.12  yes
+soft-12        GodotPhysics3D    169    0.08   0.13  yes
+soft-24        GodotPhysics3D    625    0.35   1.11  yes
+rigid-64       GodotPhysics3D     64    1.82   5.06  yes
+rigid-256      GodotPhysics3D    256    8.38  13.25  yes
+wrote D:/video-studio-out/round3/phys/bench.json

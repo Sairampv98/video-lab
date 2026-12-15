@@ -1,0 +1,580 @@
+{
+ "sid": "s03",
+ "slug": "s03_m03_cppguide",
+ "fps": 30,
+ "duration": 25.166666666666668,
+ "frames": 755,
+ "scenes": [
+  {
+   "id": "e01-06",
+   "offset": 0.6,
+   "end": 23.413,
+   "src_from": 0.2,
+   "src_to": 23.133,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-06.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-06",
+   "i": 0,
+   "text": "Let us play a game.",
+   "start": 0.65,
+   "end": 2.037
+  },
+  {
+   "scene": "e01-06",
+   "i": 1,
+   "text": "I am thinking of a number from 1 to 100.",
+   "start": 2.317,
+   "end": 5.41
+  },
+  {
+   "scene": "e01-06",
+   "i": 2,
+   "text": "You guess, and I only answer higher or lower.",
+   "start": 5.69,
+   "end": 8.399
+  },
+  {
+   "scene": "e01-06",
+   "i": 3,
+   "text": "What is your first guess?",
+   "start": 8.679,
+   "end": 10.237
+  },
+  {
+   "scene": "e01-06",
+   "i": 4,
+   "text": "Most people say 50.",
+   "start": 10.517,
+   "end": 12.159
+  },
+  {
+   "scene": "e01-06",
+   "i": 5,
+   "text": "Why?",
+   "start": 12.439,
+   "end": 13.143
+  },
+  {
+   "scene": "e01-06",
+   "i": 6,
+   "text": "Because whatever I answer, half the numbers are gone.",
+   "start": 13.423,
+   "end": 16.645
+  },
+  {
+   "scene": "e01-06",
+   "i": 7,
+   "text": "Say I answer higher: 1 to 50 are dead.",
+   "start": 16.925,
+   "end": 19.997
+  },
+  {
+   "scene": "e01-06",
+   "i": 8,
+   "text": "Any other first guess risks leaving you the bigger piece.",
+   "start": 20.277,
+   "end": 23.413
+  }
+ ],
+ "words": [
+  {
+   "w": "Let",
+   "start": 0.77,
+   "end": 1.008,
+   "scene": "e01-06",
+   "s": 0
+  },
+  {
+   "w": "us",
+   "start": 1.008,
+   "end": 1.186,
+   "scene": "e01-06",
+   "s": 0
+  },
+  {
+   "w": "play",
+   "start": 1.186,
+   "end": 1.484,
+   "scene": "e01-06",
+   "s": 0
+  },
+  {
+   "w": "a",
+   "start": 1.484,
+   "end": 1.603,
+   "scene": "e01-06",
+   "s": 0
+  },
+  {
+   "w": "game.",
+   "start": 1.603,
+   "end": 1.9,
+   "scene": "e01-06",
+   "s": 0
+  },
+  {
+   "w": "I",
+   "start": 2.447,
+   "end": 2.563,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "am",
+   "start": 2.563,
+   "end": 2.738,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "thinking",
+   "start": 2.738,
+   "end": 3.263,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "of",
+   "start": 3.263,
+   "end": 3.438,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 3.438,
+   "end": 3.555,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "number",
+   "start": 3.555,
+   "end": 3.963,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "from",
+   "start": 3.963,
+   "end": 4.255,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "1",
+   "start": 4.255,
+   "end": 4.512,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "to",
+   "start": 4.512,
+   "end": 4.687,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "100.",
+   "start": 4.687,
+   "end": 5.317,
+   "scene": "e01-06",
+   "s": 1
+  },
+  {
+   "w": "You",
+   "start": 5.74,
+   "end": 5.944,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "guess,",
+   "start": 5.944,
+   "end": 6.25,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "and",
+   "start": 6.38,
+   "end": 6.605,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "I",
+   "start": 6.605,
+   "end": 6.717,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "only",
+   "start": 6.717,
+   "end": 6.998,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "answer",
+   "start": 6.998,
+   "end": 7.391,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "higher",
+   "start": 7.391,
+   "end": 7.784,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "or",
+   "start": 7.784,
+   "end": 7.953,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "lower.",
+   "start": 7.953,
+   "end": 8.29,
+   "scene": "e01-06",
+   "s": 2
+  },
+  {
+   "w": "What",
+   "start": 8.739,
+   "end": 8.997,
+   "scene": "e01-06",
+   "s": 3
+  },
+  {
+   "w": "is",
+   "start": 8.997,
+   "end": 9.152,
+   "scene": "e01-06",
+   "s": 3
+  },
+  {
+   "w": "your",
+   "start": 9.152,
+   "end": 9.41,
+   "scene": "e01-06",
+   "s": 3
+  },
+  {
+   "w": "first",
+   "start": 9.41,
+   "end": 9.72,
+   "scene": "e01-06",
+   "s": 3
+  },
+  {
+   "w": "guess?",
+   "start": 9.72,
+   "end": 10.029,
+   "scene": "e01-06",
+   "s": 3
+  },
+  {
+   "w": "Most",
+   "start": 10.557,
+   "end": 10.852,
+   "scene": "e01-06",
+   "s": 4
+  },
+  {
+   "w": "people",
+   "start": 10.852,
+   "end": 11.265,
+   "scene": "e01-06",
+   "s": 4
+  },
+  {
+   "w": "say",
+   "start": 11.265,
+   "end": 11.501,
+   "scene": "e01-06",
+   "s": 4
+  },
+  {
+   "w": "50.",
+   "start": 11.501,
+   "end": 11.997,
+   "scene": "e01-06",
+   "s": 4
+  },
+  {
+   "w": "Why?",
+   "start": 12.489,
+   "end": 12.979,
+   "scene": "e01-06",
+   "s": 5
+  },
+  {
+   "w": "Because",
+   "start": 13.443,
+   "end": 13.859,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "whatever",
+   "start": 13.859,
+   "end": 14.326,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "I",
+   "start": 14.326,
+   "end": 14.43,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "answer,",
+   "start": 14.43,
+   "end": 14.793,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "half",
+   "start": 15.123,
+   "end": 15.385,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 15.385,
+   "end": 15.594,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "numbers",
+   "start": 15.594,
+   "end": 16.013,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "are",
+   "start": 16.013,
+   "end": 16.222,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "gone.",
+   "start": 16.222,
+   "end": 16.483,
+   "scene": "e01-06",
+   "s": 6
+  },
+  {
+   "w": "Say",
+   "start": 16.955,
+   "end": 17.213,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "I",
+   "start": 17.213,
+   "end": 17.342,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "answer",
+   "start": 17.342,
+   "end": 17.793,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "higher:",
+   "start": 17.793,
+   "end": 18.245,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "1",
+   "start": 18.565,
+   "end": 18.786,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "to",
+   "start": 18.786,
+   "end": 18.938,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "50",
+   "start": 18.938,
+   "end": 19.361,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "are",
+   "start": 19.361,
+   "end": 19.563,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "dead.",
+   "start": 19.563,
+   "end": 19.815,
+   "scene": "e01-06",
+   "s": 7
+  },
+  {
+   "w": "Any",
+   "start": 20.377,
+   "end": 20.585,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "other",
+   "start": 20.585,
+   "end": 20.898,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "first",
+   "start": 20.898,
+   "end": 21.21,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "guess",
+   "start": 21.21,
+   "end": 21.523,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "risks",
+   "start": 21.523,
+   "end": 21.836,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "leaving",
+   "start": 21.836,
+   "end": 22.252,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "you",
+   "start": 22.252,
+   "end": 22.461,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "the",
+   "start": 22.461,
+   "end": 22.669,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "bigger",
+   "start": 22.669,
+   "end": 23.034,
+   "scene": "e01-06",
+   "s": 8
+  },
+  {
+   "w": "piece.",
+   "start": 23.034,
+   "end": 23.347,
+   "scene": "e01-06",
+   "s": 8
+  }
+ ],
+ "events": {
+  "number": 2.738,
+  "higher": 7.391,
+  "lower": 7.953,
+  "guess": 8.679,
+  "fifty": 11.501,
+  "half": 15.123,
+  "dead": 18.193,
+  "other": 20.277,
+  "risk": 21.523,
+  "bigger": 22.669
+ },
+ "sfx": [
+  {
+   "name": "riser_short",
+   "t": 1.738,
+   "db": -9
+  },
+  {
+   "name": "pop_small",
+   "t": 7.391,
+   "db": -4
+  },
+  {
+   "name": "pop_small",
+   "t": 7.953,
+   "db": -4
+  },
+  {
+   "name": "hit_soft",
+   "t": 11.501,
+   "db": -3
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 15.123,
+   "db": -5
+  },
+  {
+   "name": "clay_scrape",
+   "t": 18.193,
+   "db": -6
+  },
+  {
+   "name": "tick_soft",
+   "t": 19.977,
+   "db": -4
+  },
+  {
+   "name": "buzz_wrong",
+   "t": 22.669,
+   "db": -4
+  }
+ ],
+ "music": [
+  {
+   "cue": "C2",
+   "from": 0.0,
+   "to": 25.167
+  }
+ ],
+ "params": {}
+}

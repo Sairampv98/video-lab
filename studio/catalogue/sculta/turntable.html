@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>sculta model turntable: plate dispenser</title>
+<style>html,body{margin:0;background:#EEF2F0;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+// Turntable of a model made with sculta (pipe source plate_dispenser.sculta -> plate_dispenser.glb).
+// Physically based materials from the GLB, a room environment for reflections, one soft key light, and a camera that
+// orbits once in 8 s. The spring compresses and the top plate pops off, to prove the named parts animate.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { seg, smoother, mix } from '/tools/motion.js';
+const q = new URLSearchParams(location.search), W = +q.get('w') || 1920, H = +q.get('h') || 1080, DUR = 8, FPS = 30;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xEEF2F0);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xfff4e6, 2.0); key.position.set(-3, 6, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); scene.add(key);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.ShadowMaterial({ opacity: 0.25 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 100);
+const parts = {}; let base = {};
+window.studioReady = (async () => {
+  const g = await new GLTFLoader().loadAsync('./plate_dispenser.glb');
+  g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } if (o.name) parts[o.name] = o; });
+  scene.add(g.scene);
+  for (const n of Object.keys(parts)) base[n] = { y: parts[n].position.y, s: parts[n].scale.y };
+  return true;
+})();
+window.studio = { duration: DUR, fps: FPS, canvas: r.domElement, seek(t) {
+  const a = -0.6 + (t / DUR) * Math.PI * 2;                       // one orbit
+  cam.position.set(Math.sin(a) * 4.2, 1.9, Math.cos(a) * 4.2); cam.lookAt(0, 0.85, 0);
+  const pop = smoother(seg(t, 3.0, 4.2)), press = smoother(seg(t, 5.0, 6.2)) * (1 - smoother(seg(t, 6.6, 7.6)));
+  for (const n of ['Plate_Square', 'Square_Symbol']) if (parts[n]) parts[n].position.y = base[n].y + pop * 0.6;   // the top plate pops
+  if (parts.spring) parts.spring.scale.y = base.spring.s * (1 - 0.25 * press);
+  r.render(scene, cam);
+} };
+</script></body></html>

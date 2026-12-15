@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/tools/page.css">
+<script src="/tools/vclock.js"></script>
+<style>
+#stage{background:radial-gradient(1500px 900px at 50% 45%,#1A2233,#0F1420 80%)}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(247,243,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(247,243,234,.045) 1px,transparent 1px);background-size:60px 60px}
+lume-scene{position:absolute;inset:0}
+.card{width:440px;height:560px;box-sizing:border-box;border-radius:22px;background:#F7F3EA;border:2px solid #FFF4E6;padding:34px 36px;
+  box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 0 0 6px rgba(201,193,177,.35);color:#1B1F2A;font-family:Inter;position:relative;overflow:hidden}
+.card .yr{font:700 104px/1 Fraunces;color:#B07A00;letter-spacing:-.02em}
+.card h3{font:800 38px/1.15 Inter;margin:18px 0 10px}.card p{font:500 28px/1.35 Inter;color:#4A5262;margin:0 0 10px}
+.card .k{font:700 30px 'JetBrains Mono';color:#1B1F2A}
+.card.live{border-color:#F5B731;box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 4px #F5B731,0 0 60px rgba(245,183,49,.35)}
+.seq{display:flex;gap:14px;align-items:flex-end;margin-top:14px}.seq div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.seq i{display:block;width:30px;background:#3B82F6;border-radius:4px}.seq b{font:800 30px Inter}
+#title{position:absolute;left:96px;top:70px;font:800 56px Inter;color:#F7F3EA;letter-spacing:-.02em;z-index:3}
+#strange{position:absolute;left:100px;top:142px;font:700 64px Caveat;color:#F5B731;z-index:3}
+#rail{position:absolute;left:96px;right:96px;top:900px;height:4px;background:rgba(247,243,234,.15);z-index:3}
+#dot{position:absolute;top:-10px;width:24px;height:24px;border-radius:50%;background:#F5B731;box-shadow:0 0 20px #F5B731}
+.tick{position:absolute;top:18px;font:600 26px 'JetBrains Mono';color:rgba(247,243,234,.6);transform:translateX(-50%)}
+</style></head>
+<body><div id="stage"><div id="grid"></div><div id="title">Binary search, a short history</div><div id="strange">then it gets strange…</div>
+<div id="rail"><div id="dot"></div></div>
+<lume-scene id="scene" perspective="1300"><lume-element3d id="root" align-point="0.5 0.5"><lume-element3d id="row"></lume-element3d></lume-element3d></lume-scene></div>
+<script type="module" src="./page.js"></script></body></html>

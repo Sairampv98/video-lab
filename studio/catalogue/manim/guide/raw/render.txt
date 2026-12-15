@@ -1,0 +1,5 @@
+PS studio> python -I tools/measure.py --label manim-cairo-cpu --frames 291 --res 1920x1080 --note 'Cairo renderer, CPU only, warm cache' -- /d/video-studio-out/venvs/manim/Scripts/manim.exe render -r 1920,1080 --fps 30 --disable_caching --media_dir D:/video-studio-out/manim catalogue/manim/brackets.py BracketCheck
+                             File ready at                                     
+                    INFO     Rendered BracketCheck                 scene.py:278
+                             Played 28 animations                              
+MEASURE {"label": "manim-cairo-cpu", "exit": 0, "wall_s": 16.77, "s_per_frame": 0.0576, "peak_tree_ram_mb": 641, "min_free_sys_gb": 4.42}

@@ -1,0 +1,15 @@
+PS studio> curl -sSL -o Godot_v4.8-stable_win64.exe.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
+PS studio> curl -sSL -o SHA512-SUMS.txt https://github.com/godotengine/godot/releases/download/4.8-stable/SHA512-SUMS.txt
+PS studio> grep win64.exe.zip SHA512-SUMS.txt | grep -v mono
+77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a  Godot_v4.8-stable_win64.exe.zip
+PS studio> sha512sum Godot_v4.8-stable_win64.exe.zip
+77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a *Godot_v4.8-stable_win64.exe.zip
+PS studio> grep -q "$(sha512sum Godot_v4.8-stable_win64.exe.zip | cut -d' ' -f1)" SHA512-SUMS.txt && echo 'SHA512 matches the published sum'
+SHA512 matches the published sum
+PS studio> unzip -o -q Godot_v4.8-stable_win64.exe.zip && ls
+Godot_v4.8-stable_win64.exe
+Godot_v4.8-stable_win64.exe.zip
+Godot_v4.8-stable_win64_console.exe
+SHA512-SUMS.txt
+PS studio> ./Godot_v4.8-stable_win64_console.exe --version
+4.8.stable.official.6b1d9928d

@@ -1,0 +1,3 @@
+$ python -I tools/previz2godot/previz2godot.py round3/e01-01/shotspec.json --project round3/pilot --models
+BUILD OK res://shots/e01-01.tscn  nodes 20, stand-in shapes 34, models 15, labels 10, tracks 17, keys 11110
+paths.json -> C:\Users\user\work\video-lab\studio\round3\pilot\shots\e01-01.paths.json

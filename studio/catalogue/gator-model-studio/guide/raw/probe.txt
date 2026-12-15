@@ -1,0 +1,13 @@
+$ GATOR_SHOTS=... godot --path round3/pilot-gator -e        # editor + GMS 1.0.1 + our probe plugin
+   8.7 s  gms main screen found: true
+  ERROR: The editor name 'GMS' was not found.      (EditorInterface.set_main_screen_editor)
+  12.5 s  GMS tab button pressed: false
+  20.1 s  imported 13 objects: Cube (new document) + the 12 named book parts
+  20.3 s  inset face 4 of Book_Cover_Front: faces 20 -> 23
+  27.8 s  export exists: true
+  29.3 s  toggle 1/10: enabled=true screen=true
+  42.9 s  toggle 10/10: enabled=true screen=true
+  42.9 s  toggles done in 15.1 s; quitting
+
+exit 0, no crash. On exit Godot warns: 2 resources still in use (a small leak)
+MEASURE wall 44.8 s, peak RAM 1.47 GB (editor + plugin; 1.46-1.62 GB over 4 runs)

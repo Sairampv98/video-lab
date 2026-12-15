@@ -1,0 +1,3 @@
+PS studio> python -I tools/mix.py --voice catalogue/kokoro-voice/hook_af_heart.wav --music catalogue/stable-audio/cue_ep01_curious.wav --sfx 0.05:catalogue/stable-audio/sfx_whoosh.wav,9.6:catalogue/stable-audio/sfx_chime.wav --out catalogue/audio-mix/hook_mix.wav --dur 26
+RESULT catalogue/audio-mix/hook_mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP)
+PS studio> ffmpeg -v error -y -i catalogue/kokoro-voice/hook_af_heart.wav -af ebur128 -f null - 2>&1 | grep -E 'I:|LRA:' | head -2

@@ -1,0 +1,965 @@
+{
+ "sid": "s13",
+ "slug": "s13_m13_codetrace",
+ "fps": 30,
+ "duration": 45.13333333333333,
+ "frames": 1354,
+ "scenes": [
+  {
+   "id": "e01-15",
+   "offset": 0.6,
+   "end": 43.173,
+   "src_from": 0.2,
+   "src_to": 42.893,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-15.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-15",
+   "i": 0,
+   "text": "Here it is in Python.",
+   "start": 0.65,
+   "end": 2.314
+  },
+  {
+   "scene": "e01-15",
+   "i": 1,
+   "text": "The same loop works in Java, C, Rust or TypeScript.",
+   "start": 2.594,
+   "end": 6.413
+  },
+  {
+   "scene": "e01-15",
+   "i": 2,
+   "text": "Three details are where people go wrong.",
+   "start": 6.693,
+   "end": 9.231
+  },
+  {
+   "scene": "e01-15",
+   "i": 3,
+   "text": "First, the loop runs while low is less than or equal to high.",
+   "start": 9.511,
+   "end": 13.266
+  },
+  {
+   "scene": "e01-15",
+   "i": 4,
+   "text": "With less-than alone, a one-item range never gets checked.",
+   "start": 13.546,
+   "end": 17.429
+  },
+  {
+   "scene": "e01-15",
+   "i": 5,
+   "text": "Second, after checking the middle we move past it, plus one or minus one.",
+   "start": 17.709,
+   "end": 22.487
+  },
+  {
+   "scene": "e01-15",
+   "i": 6,
+   "text": "Write low equals mid, and the range can stop shrinking, so the loop never ends.",
+   "start": 22.767,
+   "end": 27.887
+  },
+  {
+   "scene": "e01-15",
+   "i": 7,
+   "text": "Third, the middle is low plus half the distance to high, not low plus high over two.",
+   "start": 28.167,
+   "end": 33.479
+  },
+  {
+   "scene": "e01-15",
+   "i": 8,
+   "text": "In Python both work.",
+   "start": 33.759,
+   "end": 35.423
+  },
+  {
+   "scene": "e01-15",
+   "i": 9,
+   "text": "In Java or C, low plus high can overflow and wrap to a negative number.",
+   "start": 35.703,
+   "end": 40.909
+  },
+  {
+   "scene": "e01-15",
+   "i": 10,
+   "text": "That was the Java library bug.",
+   "start": 41.189,
+   "end": 43.173
+  }
+ ],
+ "words": [
+  {
+   "w": "Here",
+   "start": 0.7,
+   "end": 1.019,
+   "scene": "e01-15",
+   "s": 0
+  },
+  {
+   "w": "it",
+   "start": 1.019,
+   "end": 1.21,
+   "scene": "e01-15",
+   "s": 0
+  },
+  {
+   "w": "is",
+   "start": 1.21,
+   "end": 1.402,
+   "scene": "e01-15",
+   "s": 0
+  },
+  {
+   "w": "in",
+   "start": 1.402,
+   "end": 1.593,
+   "scene": "e01-15",
+   "s": 0
+  },
+  {
+   "w": "Python.",
+   "start": 1.593,
+   "end": 2.04,
+   "scene": "e01-15",
+   "s": 0
+  },
+  {
+   "w": "The",
+   "start": 2.644,
+   "end": 2.863,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "same",
+   "start": 2.863,
+   "end": 3.136,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "loop",
+   "start": 3.136,
+   "end": 3.409,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "works",
+   "start": 3.409,
+   "end": 3.737,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "in",
+   "start": 3.737,
+   "end": 3.901,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "Java,",
+   "start": 3.901,
+   "end": 4.174,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "C,",
+   "start": 4.374,
+   "end": 6.124,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "Rust",
+   "start": 6.254,
+   "end": 6.262,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "or",
+   "start": 6.262,
+   "end": 6.267,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "TypeScript.",
+   "start": 6.267,
+   "end": 6.284,
+   "scene": "e01-15",
+   "s": 1
+  },
+  {
+   "w": "Three",
+   "start": 6.743,
+   "end": 7.092,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "details",
+   "start": 7.092,
+   "end": 7.558,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "are",
+   "start": 7.558,
+   "end": 7.791,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "where",
+   "start": 7.791,
+   "end": 8.141,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "people",
+   "start": 8.141,
+   "end": 8.548,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "go",
+   "start": 8.548,
+   "end": 8.723,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "wrong.",
+   "start": 8.723,
+   "end": 9.073,
+   "scene": "e01-15",
+   "s": 2
+  },
+  {
+   "w": "First,",
+   "start": 9.561,
+   "end": 9.951,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 10.061,
+   "end": 10.29,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "loop",
+   "start": 10.29,
+   "end": 10.576,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "runs",
+   "start": 10.576,
+   "end": 10.862,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "while",
+   "start": 10.862,
+   "end": 11.206,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "low",
+   "start": 11.206,
+   "end": 11.435,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "is",
+   "start": 11.435,
+   "end": 11.606,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "less",
+   "start": 11.606,
+   "end": 11.892,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "than",
+   "start": 11.892,
+   "end": 12.179,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "or",
+   "start": 12.179,
+   "end": 12.35,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "equal",
+   "start": 12.35,
+   "end": 12.694,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "to",
+   "start": 12.694,
+   "end": 12.865,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "high.",
+   "start": 12.865,
+   "end": 13.151,
+   "scene": "e01-15",
+   "s": 3
+  },
+  {
+   "w": "With",
+   "start": 13.596,
+   "end": 13.884,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "less-than",
+   "start": 13.884,
+   "end": 14.401,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "alone,",
+   "start": 14.401,
+   "end": 14.746,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "a",
+   "start": 15.146,
+   "end": 15.272,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "one-item",
+   "start": 15.272,
+   "end": 15.775,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "range",
+   "start": 15.775,
+   "end": 16.152,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "never",
+   "start": 16.152,
+   "end": 16.529,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "gets",
+   "start": 16.529,
+   "end": 16.843,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "checked.",
+   "start": 16.843,
+   "end": 17.346,
+   "scene": "e01-15",
+   "s": 4
+  },
+  {
+   "w": "Second,",
+   "start": 17.739,
+   "end": 20.159,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "after",
+   "start": 20.559,
+   "end": 20.653,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "checking",
+   "start": 20.653,
+   "end": 20.794,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "the",
+   "start": 20.794,
+   "end": 20.857,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "middle",
+   "start": 20.857,
+   "end": 20.967,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "we",
+   "start": 20.967,
+   "end": 21.014,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "move",
+   "start": 21.014,
+   "end": 21.093,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "past",
+   "start": 21.093,
+   "end": 21.172,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "it,",
+   "start": 21.172,
+   "end": 21.219,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "plus",
+   "start": 21.489,
+   "end": 21.682,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "one",
+   "start": 21.682,
+   "end": 21.836,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "or",
+   "start": 21.836,
+   "end": 21.952,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "minus",
+   "start": 21.952,
+   "end": 22.184,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "one.",
+   "start": 22.184,
+   "end": 22.339,
+   "scene": "e01-15",
+   "s": 5
+  },
+  {
+   "w": "Write",
+   "start": 22.797,
+   "end": 23.209,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "low",
+   "start": 23.209,
+   "end": 23.483,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "equals",
+   "start": 23.483,
+   "end": 23.963,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "mid,",
+   "start": 23.963,
+   "end": 24.237,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "and",
+   "start": 24.567,
+   "end": 24.766,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 24.766,
+   "end": 24.965,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "range",
+   "start": 24.965,
+   "end": 25.263,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "can",
+   "start": 25.263,
+   "end": 25.462,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "stop",
+   "start": 25.462,
+   "end": 25.71,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "shrinking,",
+   "start": 25.71,
+   "end": 26.207,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "so",
+   "start": 26.407,
+   "end": 26.59,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 26.59,
+   "end": 26.833,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "loop",
+   "start": 26.833,
+   "end": 27.138,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "never",
+   "start": 27.138,
+   "end": 27.503,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "ends.",
+   "start": 27.503,
+   "end": 27.807,
+   "scene": "e01-15",
+   "s": 6
+  },
+  {
+   "w": "Third,",
+   "start": 28.217,
+   "end": 28.596,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "the",
+   "start": 28.596,
+   "end": 28.849,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "middle",
+   "start": 28.849,
+   "end": 29.291,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "is",
+   "start": 29.291,
+   "end": 29.481,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "low",
+   "start": 29.481,
+   "end": 29.733,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "plus",
+   "start": 29.733,
+   "end": 30.049,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "half",
+   "start": 30.049,
+   "end": 30.365,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "the",
+   "start": 30.365,
+   "end": 30.618,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "distance",
+   "start": 30.618,
+   "end": 31.186,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "to",
+   "start": 31.186,
+   "end": 31.376,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "high,",
+   "start": 31.376,
+   "end": 31.692,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "not",
+   "start": 31.692,
+   "end": 31.944,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "low",
+   "start": 31.944,
+   "end": 32.197,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "plus",
+   "start": 32.197,
+   "end": 32.513,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "high",
+   "start": 32.513,
+   "end": 32.829,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "over",
+   "start": 32.829,
+   "end": 33.145,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "two.",
+   "start": 33.145,
+   "end": 33.397,
+   "scene": "e01-15",
+   "s": 7
+  },
+  {
+   "w": "In",
+   "start": 33.849,
+   "end": 34.056,
+   "scene": "e01-15",
+   "s": 8
+  },
+  {
+   "w": "Python",
+   "start": 34.056,
+   "end": 34.539,
+   "scene": "e01-15",
+   "s": 8
+  },
+  {
+   "w": "both",
+   "start": 34.539,
+   "end": 34.884,
+   "scene": "e01-15",
+   "s": 8
+  },
+  {
+   "w": "work.",
+   "start": 34.884,
+   "end": 35.229,
+   "scene": "e01-15",
+   "s": 8
+  },
+  {
+   "w": "In",
+   "start": 35.743,
+   "end": 36.036,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "Java",
+   "start": 36.036,
+   "end": 36.525,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "or",
+   "start": 36.525,
+   "end": 36.818,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "C,",
+   "start": 36.818,
+   "end": 37.013,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "low",
+   "start": 37.473,
+   "end": 37.707,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "plus",
+   "start": 37.707,
+   "end": 37.999,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "high",
+   "start": 37.999,
+   "end": 38.291,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "can",
+   "start": 38.291,
+   "end": 38.525,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "overflow",
+   "start": 38.525,
+   "end": 39.051,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "and",
+   "start": 39.051,
+   "end": 39.284,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "wrap",
+   "start": 39.284,
+   "end": 39.576,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "to",
+   "start": 39.576,
+   "end": 39.752,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "a",
+   "start": 39.752,
+   "end": 39.869,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "negative",
+   "start": 39.869,
+   "end": 40.394,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "number.",
+   "start": 40.394,
+   "end": 40.803,
+   "scene": "e01-15",
+   "s": 9
+  },
+  {
+   "w": "That",
+   "start": 41.239,
+   "end": 41.542,
+   "scene": "e01-15",
+   "s": 10
+  },
+  {
+   "w": "was",
+   "start": 41.542,
+   "end": 41.785,
+   "scene": "e01-15",
+   "s": 10
+  },
+  {
+   "w": "the",
+   "start": 41.785,
+   "end": 42.027,
+   "scene": "e01-15",
+   "s": 10
+  },
+  {
+   "w": "Java",
+   "start": 42.027,
+   "end": 42.331,
+   "scene": "e01-15",
+   "s": 10
+  },
+  {
+   "w": "library",
+   "start": 42.331,
+   "end": 42.816,
+   "scene": "e01-15",
+   "s": 10
+  },
+  {
+   "w": "bug.",
+   "start": 42.816,
+   "end": 43.059,
+   "scene": "e01-15",
+   "s": 10
+  }
+ ],
+ "events": {
+  "here": 0.7,
+  "same": 2.863,
+  "java": 3.901,
+  "c": 4.374,
+  "rust": 6.254,
+  "typescript": 6.267,
+  "three": 6.743,
+  "first": 9.561,
+  "alone": 14.401,
+  "second": 17.739,
+  "write": 22.797,
+  "shrinking": 25.71,
+  "ends": 27.503,
+  "third": 28.217,
+  "over": 32.829,
+  "both": 34.539,
+  "java2": 36.036,
+  "overflow": 38.525,
+  "negative": 39.869,
+  "bug": 42.816
+ },
+ "sfx": [
+  {
+   "name": "keyclick",
+   "t": 0.6,
+   "db": 0
+  },
+  {
+   "name": "pop_small",
+   "t": 9.561,
+   "db": -2
+  },
+  {
+   "name": "pop_small",
+   "t": 17.739,
+   "db": -2
+  },
+  {
+   "name": "pop_small",
+   "t": 28.217,
+   "db": -2
+  },
+  {
+   "name": "tick_soft",
+   "t": 25.71,
+   "db": -4
+  },
+  {
+   "name": "buzz_wrong",
+   "t": 39.869,
+   "db": 0
+  }
+ ],
+ "music": [
+  {
+   "cue": "C5",
+   "from": 0.0,
+   "to": 45.133
+  }
+ ],
+ "params": {}
+}

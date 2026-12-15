@@ -1,0 +1,29 @@
+{
+ "audio": {
+  "wall_s": 1.57,
+  "peak_tree_ram_mb": 91,
+  "lufs": "-13.9",
+  "true_peak": "-1.0",
+  "duration": 12.433333333333334
+ },
+ "render:thumb": {
+  "wall_s": 8.55,
+  "peak_tree_ram_mb": 1895
+ },
+ "render:end": {
+  "wall_s": 6.52,
+  "peak_tree_ram_mb": 1878
+ },
+ "render:video": {
+  "wall_s": 11.2,
+  "peak_tree_ram_mb": 938
+ },
+ "encode": {
+  "wall_s": 12.44,
+  "peak_tree_ram_mb": 654,
+  "frames": 373,
+  "size": "1920x1080",
+  "rate": "30/1",
+  "mb": 3.6
+ }
+}

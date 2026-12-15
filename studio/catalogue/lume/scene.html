@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/tools/page.css">
+<script src="/tools/vclock.js"></script>
+<style>
+lume-scene { position: absolute; inset: 0; }
+.card { width: 96px; height: 120px; box-sizing: border-box; border: 4px solid #1B1F2A; border-radius: 14px; background: #FFFBF2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 0 rgba(27,31,42,.15); }
+.card b { font: 800 40px Inter; color: #1B1F2A; } .card i { font: 400 20px 'JetBrains Mono'; color: #4A5262; font-style: normal; margin-top: 6px; }
+.card.out { background: #C9C3B6; } .card.out b { color: #7A7F8A; }
+.card.found { background: #2EC4B6; }
+.title { position: absolute; left: 120px; top: 80px; font: 800 60px Inter; letter-spacing: -.02em; z-index: 2; }
+.floor { width: 1900px; height: 520px; border-radius: 40px; background: #EDE6D8; }
+</style></head>
+<body><div id="stage"><div class="title">Halve the pile, three times</div>
+<lume-scene id="scene" perspective="1100">
+  <lume-element3d id="root" align-point="0.5 0.58" rotation="38 0 0">
+    <lume-element3d size="1900 520" mount-point="0.5 0.5" position="0 0 -2"><div class="floor"></div></lume-element3d>
+  </lume-element3d>
+</lume-scene></div>
+<script type="module" src="./scene.js"></script></body></html>

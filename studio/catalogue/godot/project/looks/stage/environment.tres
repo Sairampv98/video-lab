@@ -1,0 +1,24 @@
+[gd_resource type="Environment" format=3]
+
+; Stage look (phase 2): AgX, SSAO, strong glow for emissive things; sky, fog, SSR and SSIL are switched on by look.json "fx".
+[resource]
+background_mode = 1
+background_color = Color(0.03, 0.035, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.66, 0.82, 1)
+ambient_light_energy = 0.42
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.15
+ssao_enabled = true
+ssao_radius = 0.9
+ssao_intensity = 2.0
+glow_enabled = true
+glow_intensity = 0.7
+glow_strength = 1.0
+glow_bloom = 0.03
+glow_hdr_threshold = 1.0
+glow_blend_mode = 1
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.12

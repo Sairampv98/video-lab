@@ -1,0 +1,40 @@
+{
+  "name": "dsa-video-studio",
+  "private": true,
+  "type": "module",
+  "description": "Local, open-source video studio for a DSA explainer channel. See ENV.md.",
+  "dependencies": {
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@motion-canvas/2d": "^3.17.2",
+    "@motion-canvas/core": "^3.17.2",
+    "@theatre/core": "0.7.2",
+    "animejs": "5.0.1",
+    "d3": "7.9.2",
+    "esbuild": "0.28.2",
+    "gifenc": "1.0.3",
+    "katex": "0.19.1",
+    "konva": "10.14.0",
+    "lottie-web": "5.13.0",
+    "lume": "0.3.0-alpha.46",
+    "motion": "15.0.2",
+    "ola": "1.2.2",
+    "p5": "2.4.0",
+    "puppeteer-core": "26.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "roughjs": "4.6.6",
+    "shifty": "3.0.9",
+    "shiki": "4.6.1",
+    "shiki-magic-move": "1.4.0",
+    "three": "0.187.0",
+    "two.js": "0.8.26"
+  },
+  "overrides": {
+    "@lume/element": {
+      "classy-solid": "0.4.3"
+    }
+  }
+}

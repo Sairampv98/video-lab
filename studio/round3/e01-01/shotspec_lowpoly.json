@@ -1,0 +1,1898 @@
+{
+ "format": "shotspec/1",
+ "id": "e01-01",
+ "title": "Cold open: find quokka",
+ "fps": 24,
+ "duration_s": 28.9,
+ "up": "z",
+ "units": "m",
+ "source": {
+  "scenes": "scripts/ep01.scenes.json",
+  "scene": "e01-01",
+  "voice_timing": "e01-01.timing.json",
+  "anchors": {
+   "quokka": 1.074,
+   "picture": 2.917,
+   "start": 5.693,
+   "opened": 9.059,
+   "middle": 9.781,
+   "glanced": 10.297,
+   "jumped": 11.383,
+   "today": 11.823,
+   "exactly": 12.917,
+   "nothing": 15.362,
+   "end": 16.508,
+   "algorithm": 17.919,
+   "famous": 19.714,
+   "nine": 21.198,
+   "correctly": 24.431,
+   "hands2": 14.012
+  }
+ },
+ "floor": true,
+ "floor_color": "#E9E2D4",
+ "camera": {
+  "sensor_mm": 36,
+  "keys": [
+   {
+    "t": 0,
+    "position": [
+     -1.02,
+     -2.7199999999999998,
+     1.86
+    ],
+    "target": [
+     0.03,
+     -0.02,
+     1.08
+    ],
+    "lens": 50,
+    "easing": "in_out_sine"
+   },
+   {
+    "t": 12,
+    "position": [
+     -0.41999999999999993,
+     -1.97,
+     1.62
+    ],
+    "target": [
+     0.03,
+     -0.02,
+     1.08
+    ],
+    "lens": 50,
+    "easing": "in_out_sine"
+   },
+   {
+    "t": 22,
+    "position": [
+     0.27,
+     -1.76,
+     1.6800000000000002
+    ],
+    "target": [
+     0.03,
+     -0.02,
+     1.1400000000000001
+    ],
+    "lens": 50,
+    "easing": "in_out_cubic"
+   },
+   {
+    "t": 22.198,
+    "position": [
+     0.07,
+     -0.45999999999999996,
+     1.3
+    ],
+    "target": [
+     -0.03,
+     -0.04,
+     0.9600000000000001
+    ],
+    "lens": 50,
+    "easing": "in_out_sine"
+   }
+  ]
+ },
+ "objects": [
+  {
+   "name": "Set",
+   "parent": null,
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "set",
+   "shapes": []
+  },
+  {
+   "name": "Desk",
+   "parent": "Set",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "set",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      1.1,
+      0.62,
+      0.035
+     ],
+     "at": [
+      0,
+      0,
+      0.9025
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#A37850"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.98,
+      0.5,
+      0.02
+     ],
+     "at": [
+      0,
+      0,
+      0.17
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#A37850"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.045,
+      0.045,
+      0.885
+     ],
+     "at": [
+      -0.5,
+      -0.26,
+      0.4425
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#6B4A2E"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.045,
+      0.045,
+      0.885
+     ],
+     "at": [
+      -0.5,
+      0.26,
+      0.4425
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#6B4A2E"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.045,
+      0.045,
+      0.885
+     ],
+     "at": [
+      0.5,
+      -0.26,
+      0.4425
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#6B4A2E"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.045,
+      0.045,
+      0.885
+     ],
+     "at": [
+      0.5,
+      0.26,
+      0.4425
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#6B4A2E"
+    }
+   ],
+   "model": {
+    "glb": "models/desk.glb"
+   }
+  },
+  {
+   "name": "Props",
+   "parent": "Set",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "set",
+   "shapes": [
+    {
+     "prim": "cyl",
+     "size": [
+      0.15,
+      0.15,
+      0.022
+     ],
+     "at": [
+      -0.4,
+      0.17,
+      0.931
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3B82F6"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.018,
+      0.018,
+      0.4
+     ],
+     "at": [
+      -0.37,
+      0.17,
+      1.1300000000000001
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#B8BCC6"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.12,
+      0.12,
+      0.1
+     ],
+     "at": [
+      -0.22,
+      0.11,
+      1.29
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#3B82F6"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.084,
+      0.084,
+      0.1
+     ],
+     "at": [
+      0.4,
+      0.18,
+      0.9700000000000001
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2EC4B6"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.072,
+      0.072,
+      0.1
+     ],
+     "at": [
+      0.47,
+      0.02,
+      0.9700000000000001
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1B1F2A"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.17,
+      0.24,
+      0.1
+     ],
+     "at": [
+      0.1,
+      0.22,
+      0.9700000000000001
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#33507F"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.08,
+      0.08,
+      0.004
+     ],
+     "at": [
+      0.34,
+      -0.165,
+      0.922
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FFDB5C"
+    }
+   ],
+   "model": {
+    "glb": "models/props.glb"
+   }
+  },
+  {
+   "name": "Dictionary",
+   "parent": "Desk",
+   "pos": [
+    -0.13,
+    -0.04,
+    0.92
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": []
+  },
+  {
+   "name": "Book_Cover_Back",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.2,
+      0.27,
+      0.004
+     ],
+     "at": [
+      0.1,
+      0,
+      0.002
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#80211F"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Cover_Back"
+   }
+  },
+  {
+   "name": "Book_Spine",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.0126,
+      0.27,
+      0.072
+     ],
+     "at": [
+      -0.0063,
+      0,
+      0.036
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#80211F"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Spine"
+   }
+  },
+  {
+   "name": "Book_Cover_Front",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.036
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.2,
+      0.27,
+      0.004
+     ],
+     "at": [
+      0.1,
+      0,
+      0.033999999999999996
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#80211F"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Cover_Front"
+   }
+  },
+  {
+   "name": "Book_Pages_Left",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.036
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0315
+     ],
+     "at": [
+      0.1,
+      0,
+      0.01625
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#F2EBD4"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Pages_Left"
+   }
+  },
+  {
+   "name": "Book_Pages_Right",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0279
+     ],
+     "at": [
+      0.1,
+      0,
+      0.01795
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#F2EBD4"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Pages_Right"
+   }
+  },
+  {
+   "name": "Book_Page_01",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.0355
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "second",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0006
+     ],
+     "at": [
+      0.1,
+      0,
+      -0.0003
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FAF5E6"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Page_01"
+   },
+   "meta": {
+    "sim": "paper",
+    "hinge_axis": [
+     0,
+     1,
+     0
+    ],
+    "flip_deg": -180
+   }
+  },
+  {
+   "name": "Book_Page_02",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.0355
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "second",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0006
+     ],
+     "at": [
+      0.1,
+      0,
+      -0.0009
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FAF5E6"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Page_02"
+   },
+   "meta": {
+    "sim": "paper",
+    "hinge_axis": [
+     0,
+     1,
+     0
+    ],
+    "flip_deg": -180
+   }
+  },
+  {
+   "name": "Book_Page_03",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.0355
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "second",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0006
+     ],
+     "at": [
+      0.1,
+      0,
+      -0.0014999999999999998
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FAF5E6"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Page_03"
+   },
+   "meta": {
+    "sim": "paper",
+    "hinge_axis": [
+     0,
+     1,
+     0
+    ],
+    "flip_deg": -180
+   }
+  },
+  {
+   "name": "Book_Page_04",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.0355
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "second",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0006
+     ],
+     "at": [
+      0.1,
+      0,
+      -0.0021
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FAF5E6"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Page_04"
+   },
+   "meta": {
+    "sim": "paper",
+    "hinge_axis": [
+     0,
+     1,
+     0
+    ],
+    "flip_deg": -180
+   }
+  },
+  {
+   "name": "Book_Page_05",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.0355
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "second",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0006
+     ],
+     "at": [
+      0.1,
+      0,
+      -0.0026999999999999997
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FAF5E6"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Page_05"
+   },
+   "meta": {
+    "sim": "paper",
+    "hinge_axis": [
+     0,
+     1,
+     0
+    ],
+    "flip_deg": -180
+   }
+  },
+  {
+   "name": "Book_Page_06",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0.0355
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "second",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.192,
+      0.262,
+      0.0006
+     ],
+     "at": [
+      0.1,
+      0,
+      -0.0032999999999999995
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#FAF5E6"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Page_06"
+   },
+   "meta": {
+    "sim": "paper",
+    "hinge_axis": [
+     0,
+     1,
+     0
+    ],
+    "flip_deg": -180
+   }
+  },
+  {
+   "name": "Book_Ribbon",
+   "parent": "Dictionary",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.007,
+      0.055,
+      0.0006
+     ],
+     "at": [
+      0.11,
+      -0.157,
+      0.0003
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#F5B731"
+    }
+   ],
+   "model": {
+    "glb": "models/dictionary.glb",
+    "node": "Book_Ribbon"
+   }
+  },
+  {
+   "name": "Quokka_Highlight",
+   "parent": "Book_Pages_Right",
+   "pos": [
+    0.032,
+    0.006,
+    0.032299999999999995
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "fx",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.066,
+      0.013,
+      0.0006
+     ],
+     "at": [
+      0.033,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#F5B731"
+    }
+   ],
+   "scale": [
+    0.001,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Reader",
+   "parent": "Set",
+   "pos": [
+    0.42,
+    -0.5,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    205
+   ],
+   "group": "crowd",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.3,
+      0.17,
+      0.16
+     ],
+     "at": [
+      0,
+      0,
+      0.94
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    },
+    {
+     "prim": "box",
+     "size": [
+      0.36,
+      0.2,
+      0.46
+     ],
+     "at": [
+      0,
+      0,
+      1.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.13,
+      0.13,
+      0.88
+     ],
+     "at": [
+      -0.095,
+      0,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.13,
+      0.13,
+      0.88
+     ],
+     "at": [
+      0.095,
+      0,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    },
+    {
+     "prim": "cyl",
+     "size": [
+      0.09,
+      0.09,
+      0.12
+     ],
+     "at": [
+      0,
+      0,
+      1.46
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    },
+    {
+     "prim": "ball",
+     "size": [
+      0.18,
+      0.2,
+      0.24
+     ],
+     "at": [
+      0,
+      0,
+      1.63
+     ],
+     "color": "#D9AE90"
+    }
+   ],
+   "model": {
+    "glb": "models/reader_sculta_rigged.glb"
+   },
+   "clips": {
+    "idle": "Idle_Subtle",
+    "reach": "PickUp_Table",
+    "flip": "Interact",
+    "nod": "Head_Nod",
+    "look": "Idle_Listening"
+   },
+   "xfade": 0.3
+  },
+  {
+   "name": "Reader_ArmL",
+   "parent": "Reader",
+   "pos": [
+    0.2,
+    0,
+    1.4
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "crowd",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.08,
+      0.08,
+      0.62
+     ],
+     "at": [
+      0,
+      0,
+      -0.31
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    }
+   ],
+   "stand_in_for": "Reader"
+  },
+  {
+   "name": "Reader_ArmR",
+   "parent": "Reader",
+   "pos": [
+    -0.2,
+    0,
+    1.4
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "group": "crowd",
+   "shapes": [
+    {
+     "prim": "box",
+     "size": [
+      0.08,
+      0.08,
+      0.62
+     ],
+     "at": [
+      0,
+      0,
+      -0.31
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#D9AE90"
+    }
+   ],
+   "stand_in_for": "Reader"
+  }
+ ],
+ "tracks": [
+  {
+   "object": "Dictionary",
+   "prop": "pos",
+   "keys": [
+    [
+     0,
+     [
+      -0.13,
+      -0.04,
+      1.08
+     ],
+     "in_cubic"
+    ],
+    [
+     0.4,
+     [
+      -0.13,
+      -0.04,
+      0.92
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Cover_Front",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_cubic"
+    ],
+    [
+     8.508999999999999,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_cubic"
+    ],
+    [
+     9.508999999999999,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Pages_Left",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_cubic"
+    ],
+    [
+     8.508999999999999,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_cubic"
+    ],
+    [
+     9.508999999999999,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Spine",
+   "prop": "scale",
+   "keys": [
+    [
+     0,
+     [
+      1,
+      1,
+      1
+     ],
+     "in_out_cubic"
+    ],
+    [
+     8.508999999999999,
+     [
+      1,
+      1,
+      1
+     ],
+     "in_out_cubic"
+    ],
+    [
+     9.508999999999999,
+     [
+      1,
+      1,
+      0.42
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Page_01",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     10.647,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.197000000000001,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Page_02",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     10.807,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.357000000000001,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Page_03",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     10.967,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.517000000000001,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Page_04",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.127,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.677000000000001,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Page_05",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.287,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.837000000000002,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Book_Page_06",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.447000000000001,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.997000000000002,
+     [
+      0,
+      -180,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Quokka_Highlight",
+   "prop": "scale",
+   "keys": [
+    [
+     0,
+     [
+      0.001,
+      1,
+      1
+     ],
+     "out_cubic"
+    ],
+    [
+     21.198,
+     [
+      0.001,
+      1,
+      1
+     ],
+     "out_cubic"
+    ],
+    [
+     21.798000000000002,
+     [
+      1,
+      1,
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Reader_ArmR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_cubic"
+    ],
+    [
+     7.808999999999998,
+     [
+      0,
+      0,
+      0
+     ],
+     "in_out_cubic"
+    ],
+    [
+     8.508999999999999,
+     [
+      -62,
+      0,
+      -18
+     ],
+     "in_out_cubic"
+    ],
+    [
+     9.508999999999999,
+     [
+      -75,
+      0,
+      25
+     ],
+     "in_out_cubic"
+    ],
+    [
+     10.147,
+     [
+      -60,
+      0,
+      -15
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.147,
+     [
+      -70,
+      0,
+      20
+     ],
+     "in_out_quad"
+    ],
+    [
+     11.647,
+     [
+      -60,
+      0,
+      -10
+     ],
+     "in_out_quad"
+    ],
+    [
+     12.247,
+     [
+      -70,
+      0,
+      20
+     ],
+     "in_out_cubic"
+    ],
+    [
+     13.047,
+     [
+      0,
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "object": "Reader",
+   "prop": "clip",
+   "keys": [
+    [
+     0,
+     "idle"
+    ],
+    [
+     7.808999999999998,
+     "reach"
+    ],
+    [
+     9.408999999999999,
+     "flip"
+    ],
+    [
+     12.847000000000001,
+     "look"
+    ],
+    [
+     12.917,
+     "nod"
+    ],
+    [
+     13.717,
+     "idle"
+    ]
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "object": "Book_Cover_Front",
+   "name": "Cover_Title",
+   "text": "DICTIONARY",
+   "at": [
+    0.1,
+    0.035,
+    0.0368
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "height": 0.016,
+   "font": "fonts/Inter-Bold.otf",
+   "color": "#E8C66A",
+   "width": 0.14,
+   "shaded": true
+  },
+  {
+   "object": "Book_Cover_Front",
+   "name": "Cover_Sub",
+   "text": "of the English language",
+   "at": [
+    0.1,
+    0.005,
+    0.0368
+   ],
+   "height": 0.0065,
+   "font": "fonts/Inter-Regular.otf",
+   "color": "#E8C66A",
+   "width": 0.11,
+   "shaded": true
+  },
+  {
+   "object": "Book_Spine",
+   "name": "Spine_Title",
+   "text": "DICTIONARY",
+   "at": [
+    -0.0128,
+    0,
+    0.036
+   ],
+   "rot": [
+    90,
+    0,
+    -90
+   ],
+   "height": 0.0075,
+   "font": "fonts/Inter-Bold.otf",
+   "color": "#E8C66A",
+   "width": 0.08,
+   "shaded": true
+  },
+  {
+   "object": "Book_Pages_Right",
+   "name": "Page_Header",
+   "text": "quod \u2013 quoth",
+   "at": [
+    0.1,
+    0.112,
+    0.0322
+   ],
+   "height": 0.0055,
+   "font": "fonts/Inter-SemiBold.otf",
+   "color": "#1B1F2A",
+   "width": 0.06
+  },
+  {
+   "object": "Book_Pages_Right",
+   "name": "Entry_Quoit",
+   "text": "quoit  n.  a ring thrown at a peg in a game",
+   "at": [
+    0.1,
+    0.04,
+    0.0322
+   ],
+   "height": 0.0042,
+   "font": "fonts/Inter-Regular.otf",
+   "color": "#2A2F3A",
+   "width": 0.16
+  },
+  {
+   "object": "Book_Pages_Right",
+   "name": "Entry_Quokka_Word",
+   "text": "quokka",
+   "at": [
+    0.065,
+    0.007,
+    0.0331
+   ],
+   "height": 0.0072,
+   "font": "fonts/Inter-Bold.otf",
+   "color": "#1B1F2A",
+   "width": 0.06
+  },
+  {
+   "object": "Book_Pages_Right",
+   "name": "Entry_Quokka_Def",
+   "text": "n.  a small wallaby of south-west Australia",
+   "at": [
+    0.1,
+    -0.01,
+    0.0322
+   ],
+   "height": 0.0042,
+   "font": "fonts/Inter-Regular.otf",
+   "color": "#2A2F3A",
+   "width": 0.16
+  },
+  {
+   "object": "Book_Pages_Right",
+   "name": "Entry_Quorum",
+   "text": "quorum  n.  the least number needed to vote",
+   "at": [
+    0.1,
+    -0.045,
+    0.0322
+   ],
+   "height": 0.0042,
+   "font": "fonts/Inter-Regular.otf",
+   "color": "#2A2F3A",
+   "width": 0.16
+  },
+  {
+   "object": "Book_Pages_Right",
+   "name": "Entry_Quota",
+   "text": "quota  n.  a fixed share",
+   "at": [
+    0.1,
+    -0.075,
+    0.0322
+   ],
+   "height": 0.0042,
+   "font": "fonts/Inter-Regular.otf",
+   "color": "#2A2F3A",
+   "width": 0.16
+  },
+  {
+   "object": "Book_Pages_Left",
+   "name": "Left_Header",
+   "text": "quire \u2013 quiz",
+   "at": [
+    0.1,
+    -0.112,
+    -0.0003
+   ],
+   "rot": [
+    180,
+    0,
+    0
+   ],
+   "height": 0.0055,
+   "font": "fonts/Inter-SemiBold.otf",
+   "color": "#1B1F2A",
+   "width": 0.06
+  }
+ ],
+ "events": [
+  {
+   "t": 0.4,
+   "name": "book_lands",
+   "sfx": "book_thud"
+  },
+  {
+   "t": 1.074,
+   "name": "callout_quokka"
+  },
+  {
+   "t": 8.759,
+   "name": "book_opens",
+   "sfx": "page_riffle"
+  },
+  {
+   "t": 10.297,
+   "name": "glance",
+   "sfx": "tick_soft"
+  },
+  {
+   "t": 10.647,
+   "name": "page_flip_01",
+   "sfx": "page_turn"
+  },
+  {
+   "t": 10.807,
+   "name": "page_flip_02",
+   "sfx": ""
+  },
+  {
+   "t": 10.967,
+   "name": "page_flip_03",
+   "sfx": ""
+  },
+  {
+   "t": 11.127,
+   "name": "page_flip_04",
+   "sfx": ""
+  },
+  {
+   "t": 11.287,
+   "name": "page_flip_05",
+   "sfx": ""
+  },
+  {
+   "t": 11.447,
+   "name": "page_flip_06",
+   "sfx": ""
+  },
+  {
+   "t": 21.198,
+   "name": "highlight"
+  },
+  {
+   "t": 24.431,
+   "name": "cut_word"
+  }
+ ],
+ "palette": {
+  "name": "studio3d",
+  "bg": "#E9E2D4",
+  "floor_shadow": "#332E29",
+  "cell": "#FFFBF2",
+  "ink": "#1B1F2A",
+  "low": "#3B82F6",
+  "high": "#EF4444",
+  "mid": "#F5B731",
+  "found": "#2EC4B6",
+  "out": "#8C8577"
+ }
+}

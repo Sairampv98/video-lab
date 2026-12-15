@@ -1,0 +1,43 @@
+# Episode 1 cold open: the dictionary. Low-poly stand-in, written by an LLM, built with sculta (the tool only).
+# Units metres, Z up. The book lies closed on its back cover. The spine (hinge line) runs along Y at x = 0;
+# the book extends to +x. Every moving part has its pivot on the hinge, so a scene only rotates it about Y:
+#   Book_Cover_Front and Book_Pages_Left open together:   rot Y 0 -> -180 degrees about (0, 0, T/2)
+#   Book_Page_01..06 (single sheets) flip one at a time:   rot Y 0 -> -180 degrees about (0, 0, T/2 - g)
+# Text (title, entries) is added in Godot with Label3D (sculta's text is capitals only and its font is fixed).
+
+W = 0.20      # book width, spine to fore-edge
+D = 0.27      # book height (the page's top-to-bottom), along Y
+T = 0.072     # closed thickness
+c = 0.004     # board thickness
+o = 0.004     # how far the boards stand out past the pages
+g = 0.0005    # air gap between the two page blocks
+s = 0.0006    # one flippable sheet
+
+def leather(m) = m | mat("leather", color=(0.50, 0.13, 0.13), roughness=0.62)
+def paper(m) = m | mat("paper_edge", color=(0.95, 0.92, 0.83), roughness=0.92)
+def leaf(m) = m | mat("paper", color=(0.98, 0.96, 0.90), roughness=0.85)
+
+# back board, lying on the desk
+Book_Cover_Back = leather(box(W, D, c, z0=0) | move(W / 2, 0, 0) | bevel(all, 0.0012))
+
+# rounded spine: half a cylinder, flattened, bulging out to -x
+Book_Spine = leather(cyl(T / 2, D, segs=24, axis=y) | move(0, 0, T / 2) | cut(box(T, D + 0.01, T + 0.01) | move(T / 2, 0, T / 2)) | scale(0.35, 1, 1))
+
+# front board with a pressed panel; hinge on the spine at half thickness
+Book_Cover_Front = leather(box(W, D, c, z0=T - c) | move(W / 2, 0, 0) | inset(top, 0.014, depth=0.0006)) | pivot((0, 0, T / 2))
+
+# the two page blocks: the upper half travels with the front cover when the book is opened at the middle
+_bw = W - c - o
+Book_Pages_Left = paper(box(_bw, D - 2 * o, T / 2 - c - g, z0=T / 2 + g) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2))
+Book_Pages_Right = paper(box(_bw, D - 2 * o, T / 2 - c - g - 6 * s, z0=c) | move(c + _bw / 2, 0, 0))
+
+# six single sheets on top of the right block (top sheet first); each flips onto the left block
+Book_Page_01 = leaf(box(_bw, D - 2 * o, s, z0=T / 2 - g - 1 * s) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2 - g))
+Book_Page_02 = leaf(box(_bw, D - 2 * o, s, z0=T / 2 - g - 2 * s) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2 - g))
+Book_Page_03 = leaf(box(_bw, D - 2 * o, s, z0=T / 2 - g - 3 * s) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2 - g))
+Book_Page_04 = leaf(box(_bw, D - 2 * o, s, z0=T / 2 - g - 4 * s) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2 - g))
+Book_Page_05 = leaf(box(_bw, D - 2 * o, s, z0=T / 2 - g - 5 * s) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2 - g))
+Book_Page_06 = leaf(box(_bw, D - 2 * o, s, z0=T / 2 - g - 6 * s) | move(c + _bw / 2, 0, 0)) | pivot((0, 0, T / 2 - g))
+
+# a ribbon bookmark that hangs out of the bottom edge and lies on the desk
+Book_Ribbon = box(0.007, 0.055, 0.0006, z0=0) | move(0.11, -D / 2 - 0.022, 0) | mat("ribbon", color=(0.96, 0.72, 0.19), roughness=0.5)

@@ -1,0 +1,21 @@
+# Episode 1 cold open: a standing reading desk (a low lectern table). Low-poly stand-in, written by an LLM,
+# built with sculta (the tool only). Units metres, Z up, origin on the floor under the middle of the top.
+# The top surface is at z = 0.92, a comfortable height for a standing reader's hands.
+
+def oak(m) = m | mat("oak", color=(0.64, 0.47, 0.31), roughness=0.55)
+def oak_dark(m) = m | mat("oak_dark", color=(0.42, 0.29, 0.18), roughness=0.6)
+
+Desk_Top = oak(box(1.10, 0.62, 0.035, z0=0.885) | bevel(all, 0.006, segs=2))
+
+# four slightly tapered legs: the top of each leg is wider than its foot
+_leg = loft([(0.0, [(-0.017, -0.017), (0.017, -0.017), (0.017, 0.017), (-0.017, 0.017)]), (0.80, [(-0.024, -0.024), (0.024, -0.024), (0.024, 0.024), (-0.024, 0.024)])])
+Desk_Legs = oak_dark(union([_leg | move(x, y, 0) for (x, y) in [(-0.50, -0.26), (0.50, -0.26), (-0.50, 0.26), (0.50, 0.26)]]))
+
+# apron: a frame under the top that ties the legs together
+Desk_Apron = oak_dark(box(1.02, 0.02, 0.08, z0=0.805) | move(0, -0.265, 0)
+  | add(box(1.02, 0.02, 0.08, z0=0.805) | move(0, 0.265, 0))
+  | add(box(0.02, 0.51, 0.08, z0=0.805) | move(-0.505, 0, 0))
+  | add(box(0.02, 0.51, 0.08, z0=0.805) | move(0.505, 0, 0)))
+
+# a low shelf between the legs
+Desk_Shelf = oak(box(0.98, 0.50, 0.02, z0=0.16) | bevel(all, 0.004))

@@ -1,0 +1,42 @@
+{
+ "voice": "af_heart",
+ "speed": 1.0,
+ "duration": 25.124,
+ "sentences": [
+  {
+   "text": "Find the word quokka in this dictionary.",
+   "start": 0.25,
+   "end": 2.405
+  },
+  {
+   "text": "Go on, picture yourself doing it.",
+   "start": 2.685,
+   "end": 4.562
+  },
+  {
+   "text": "You did not start at page one.",
+   "start": 4.842,
+   "end": 6.527
+  },
+  {
+   "text": "Nobody does.",
+   "start": 6.807,
+   "end": 7.81
+  },
+  {
+   "text": "You opened it somewhere near the middle, glanced, and jumped.",
+   "start": 8.09,
+   "end": 10.991
+  },
+  {
+   "text": "Today we are going to work out exactly what your hands just did, from scratch.",
+   "start": 11.271,
+   "end": 15.389
+  },
+  {
+   "text": "By the end, you will have reinvented an algorithm that, by one famous count, nine out of ten professional programmers could not write correctly.",
+   "start": 15.669,
+   "end": 24.394
+  }
+ ]
+}

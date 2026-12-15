@@ -1,0 +1,17 @@
+PS studio> npx esbuild catalogue/animejs/scene.src.js --bundle --format=esm --log-level=warning --outfile=catalogue/animejs/scene.js
+PS studio> python -I tools/measure.py --label animejs-gpu --res 1920x1080 -- node tools/capture.mjs --page catalogue/animejs/scene.html --res 1920x1080 --grab screenshot --out D:/video-studio-out/animejs/linear_search.mp4
+{"page":"catalogue/animejs/scene.html","res":"1920x1080","fps":30,"frames":"0-240","mode":"nogpu","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
+frame 0/240 0.1s
+frame 60/240 3.6s
+frame 120/240 7.6s
+frame 180/240 10.9s
+RESULT {"out":"D:/video-studio-out/animejs/linear_search.mp4","frames":240,"seconds":14.2,"perFrame":0.059,"mode":"nogpu","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","jsErrors":0}
+MEASURE {"label": "animejs-gpu", "exit": 0, "wall_s": 15.14, "s_per_frame": null, "peak_tree_ram_mb": 990, "min_free_sys_gb": 5.28}
+PS studio> python -I tools/measure.py --label animejs-cpu --res 1920x1080 -- node tools/capture.mjs --page catalogue/animejs/scene.html --res 1920x1080 --grab screenshot --cpu --out D:/video-studio-out/animejs/linear_search_cpu.mp4
+{"page":"catalogue/animejs/scene.html","res":"1920x1080","fps":30,"frames":"0-240","mode":"swiftshader","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
+frame 0/240 0.2s
+frame 60/240 10.9s
+frame 120/240 22.0s
+frame 180/240 32.9s
+RESULT {"out":"D:/video-studio-out/animejs/linear_search_cpu.mp4","frames":240,"seconds":43.9,"perFrame":0.183,"mode":"swiftshader","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","jsErrors":0}
+MEASURE {"label": "animejs-cpu", "exit": 0, "wall_s": 45.04, "s_per_frame": null, "peak_tree_ram_mb": 1095, "min_free_sys_gb": 4.96}

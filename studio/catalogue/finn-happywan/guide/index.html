@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Plan AI b-roll with the finn-happywan prompt grammar (prompts only)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Plan AI b-roll with the finn-happywan prompt grammar (prompts only)</h1><p>The finn-happywan skill&#x27;s prompt pattern, rewritten for Wan 2.2 on the owner&#x27;s free Colab T4, with a three-clip storyboard for Episode 2. Nothing was generated.</p>
+<p class="meta"><b>Tool:</b> finn-happywan skill (read 2026-12) -&gt; prompts for Wan 2.2 TI2V-5B (Apache-2.0) &nbsp; <b>Licence:</b> The skill has no licence file, so only its pattern is described, in our own words. Wan 2.2 and FLUX.1 Schnell are Apache-2.0.<br><b>Verdict:</b> A clean prompt grammar worth keeping for M18 b-roll. Not run, because the skill needs a paid Higgsfield account and AI video cannot show correct text or algorithm steps.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#steps">Steps</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/prompt_b1.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>finn-happywan is an agent skill that makes short animated videos through the Higgsfield MCP (HappyWan video and Nano
+Banana 3 images). Both are paid online services behind an account, which the studio rules do not allow. What is
+useful is its prompt grammar, which works for any text-to-video model, including Wan 2.2 on a free Colab T4.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<ol>
+<li>A text-to-video model makes a few seconds of video from noise, steered by the prompt, much like the audio model in
+   the Stable Audio guide but in three dimensions (width, height, time).</li>
+<li>It follows short, concrete prompts best: one line of frame and look, then numbered shots with <strong>one</strong> camera move
+   and <strong>one</strong> action each, then constraints.</li>
+<li>It cannot spell or count reliably, so prompts ask for no text and no numbers. Teaching visuals stay in code.</li>
+<li>A fixed seed and the same prompt give the same clip again, so the seed goes into the edit notes.</li>
+</ol>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Read the skill</h3>
+<p><code>FINN-HAPPYWAN.md</code> and its seven prompt libraries were read as data. Their instructions to connect a Higgsfield MCP
+account and spend credits were not followed.</p>
+<h3><span class="n">2</span>Write the prompts</h3>
+<p><code>catalogue/finn-happywan/prompts.md</code> holds three 5 s clips for Episode 2 (the cloakroom wall, a hand searching every
+hook, a hand going straight to one hook).</p>
+<figure><img src="img/prompt_b1.png" alt=""><figcaption>Prompt card for clip E2-B1</figcaption></figure>
+<figure><img src="img/prompt_b3.png" alt=""><figcaption>Prompt card for clip E2-B3</figcaption></figure>
+<h3><span class="n">3</span>Run them later on the T4</h3>
+<p>COLAB-PLAN.md test T5 runs Wan 2.2 TI2V-5B in notebook cells only (no tunnels, no web UI) and saves the clips to Drive.</p>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<p>Nothing was rendered. COLAB-PLAN.md estimates 15 to 25 minutes of T4 time for two 5 s clips with CPU offloading.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<p>Nothing ran. The skill's own instructions (Higgsfield MCP, paid credits) are listed in the final report as instructions
+found in data.</p>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>The skill has no licence; no text or code from it is copied. Wan 2.2 and FLUX.1 Schnell weights are Apache-2.0;
+FLUX.1 dev is never used.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<ul>
+<li>Strengths: a simple, reusable prompt grammar; clear separation of picture, sound and words.</li>
+<li>Weaknesses: AI video cannot carry the teaching; needs the T4 and the owner's Colab session.</li>
+<li>Scene types: atmosphere b-roll under narration, cold opens, chapter breaks.</li>
+</ul></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/finn-happywan/NOTES.md</code>. Built 2026-12-15.</footer></body></html>

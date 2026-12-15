@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/tools/page.css">
+<!-- e01-01 (round 3, low-poly pilot) overlay: the on-screen text of the scene spec, "quokka?", as a handwritten
+     Caveat callout in the upper right (the book holds the left third), with a stroke reveal. Captured as RGBA PNGs by
+     tools/capture.mjs --png-dir and laid over the Godot plate in Natron. Times come from timeline.json (the voice). -->
+<style>
+html,body,#stage{background:transparent!important}
+.ab{position:absolute;will-change:transform,opacity}
+.hand{font:700 136px Caveat;color:#1B1F2A}
+</style></head>
+<body><div id="stage">
+ <div id="q" class="ab hand" style="left:1240px;top:118px">quokka?</div>
+ <svg id="qline" class="ab" width="520" height="60" style="left:1236px;top:286px"><path id="qp" d="M8 34 C 120 18, 260 44, 380 26 S 470 30, 492 22" fill="none" stroke="#F5B731" stroke-width="10" stroke-linecap="round"/></svg>
+ <svg id="arrow" class="ab" width="420" height="300" style="left:960px;top:250px"><path id="ap" d="M 330 20 C 250 60, 170 140, 60 250 M 60 250 L 70 205 M 60 250 L 104 236" fill="none" stroke="#1B1F2A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<script type="module">
+import { loadTimeline, register, seg, outCubic, env } from '../../samples/kit/kit.js';
+const $ = (id) => document.getElementById(id);
+window.studioReady = (async () => {
+const tl = await loadTimeline(); const E = tl.ev;
+const draw = (path, p) => { const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = (1 - p) * L; };
+const off = tl.w('start') - 0.2;                   // gone as the VO says "You did not start at page one"
+function seek(t) {
+  // the word is written on with a left-to-right wipe, then underlined, then an arrow points at the book
+  const qa = env(t, E.quokka - 0.1, off, 0.2, 0.4);
+  $('q').style.opacity = qa;
+  $('q').style.clipPath = `inset(-20% ${100 - 115 * outCubic(seg(t, E.quokka - 0.1, E.quokka + 0.6))}% -20% -5%)`;
+  $('qline').style.opacity = qa; draw($('qp'), outCubic(seg(t, E.quokka + 0.45, E.quokka + 0.95)));
+  $('arrow').style.opacity = qa; draw($('ap'), outCubic(seg(t, E.quokka + 0.9, E.quokka + 1.5)));
+}
+register(tl.duration, seek, { fps: tl.fps });
+await document.fonts.ready; seek(0.01); return true;
+})().catch((e) => String(e && e.stack || e));
+</script></body></html>

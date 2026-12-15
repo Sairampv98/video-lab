@@ -1,0 +1,29 @@
+$ node vendor/sculta/bin/sculta.mjs eval --scene --out D:/video-studio-out/round3/models/dictionary.glb --render .../dictionary.png --view iso round3/e01-01/models/dictionary.sculta
+OK [33.60ms] parts=12
+- Book_Cover_Back: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=2.15e-4 bbox=[0.00,-0.14,0.00]..[0.20,0.14,0.00] size=[0.20,0.27,0.00]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Cover_Front: V=12 F=10 WT=ok NM=0 B=0 g=0 vol=2.45e-4 bbox=[0.00,-0.14,0.07]..[0.20,0.14,0.07] size=[0.20,0.27,0.00]
+  tags: back(1) bottom(1) front(1) inner(1) left(1) right(1) rim(4) top(1)
+- Book_Page_01: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=3.02e-5 bbox=[0.00,-0.13,0.03]..[0.20,0.13,0.04] size=[0.19,0.26,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Page_02: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=3.02e-5 bbox=[0.00,-0.13,0.03]..[0.20,0.13,0.03] size=[0.19,0.26,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Page_03: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=3.02e-5 bbox=[0.00,-0.13,0.03]..[0.20,0.13,0.03] size=[0.19,0.26,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Page_04: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=3.02e-5 bbox=[0.00,-0.13,0.03]..[0.20,0.13,0.03] size=[0.19,0.26,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Page_05: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=3.02e-5 bbox=[0.00,-0.13,0.03]..[0.20,0.13,0.03] size=[0.19,0.26,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Page_06: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=3.02e-5 bbox=[0.00,-0.13,0.03]..[0.20,0.13,0.03] size=[0.19,0.26,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Pages_Left: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.00158 bbox=[0.00,-0.13,0.04]..[0.20,0.13,0.07] size=[0.19,0.26,0.03]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Pages_Right: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.00140 bbox=[0.00,-0.13,0.00]..[0.20,0.13,0.03] size=[0.19,0.26,0.03]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Ribbon: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=2.31e-7 bbox=[0.11,-0.18,0.00]..[0.11,-0.13,0.00] size=[0.01,0.05,0.00]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- Book_Spine: V=26 F=48 WT=ok NM=0 B=0 g=0 vol=1.90e-4 bbox=[-0.01,-0.14,-0.00]..[0.00,0.14,0.07] size=[0.01,0.27,0.07]
+  tags: bottom(11) left(2) side(24) top(11)
+diff: +Book_Cover_Back (vol=2.15e-4); +Book_Cover_Front (vol=2.45e-4); +Book_Page_01 (vol=3.02e-5); +Book_Page_02 (vol=3.02e-5); +Book_Page_03 (vol=3.02e-5); +Book_Page_04 (vol=3.02e-5); +Book_Page_05 (vol=3.02e-5); +Book_Page_06 (vol=3.02e-5); +Book_Pages_Left (vol=0.00158); +Book_Pages_Right (vol=0.00140); +Book_Ribbon (vol=2.31e-7); +Book_Spine (vol=1.90e-4)
+$ python -I tools/glbinfo.py dictionary.glb
+dictionary_check.glb: 21.6 KB, 220 tris, 12 meshes, 12 nodes, 4 materials, 0 textures, skins 0 (0 joints), 0 animations, bounds [-0.0126, -0.0036, -0.135] .. [0.2, 0.072, 0.1845], generator 'sculta-core 0.4.8-dev'

@@ -1,0 +1,6 @@
+PS studio> python catalogue/cpp-motion-guide/style_pass.py catalogue/cpp-motion-guide/films/ep01_find63 D:/video-studio-out/cmg/style_part.mp4 --first 150 --count 30
+frame 0/30 0.9s
+RESULT style pass 30 frames 13.7s = 0.456 s/frame -> D:/video-studio-out/cmg/style_part.mp4
+Hardware adapter: CPU (C++ software renderer, 4 workers)
+Hardware adapter: CPU (C++ software renderer, 4 workers)
+Hardware adapter: CPU (C++ software renderer, 4 workers)

@@ -1,0 +1,483 @@
+{
+ "sid": "s08",
+ "slug": "s08_m08_konva",
+ "fps": 30,
+ "duration": 24.333333333333332,
+ "frames": 730,
+ "scenes": [
+  {
+   "id": "e01-07",
+   "offset": 0.6,
+   "end": 22.194,
+   "src_from": 0.2,
+   "src_to": 21.914,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-07.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-07",
+   "i": 0,
+   "text": "So keep halving.",
+   "start": 0.65,
+   "end": 1.909
+  },
+  {
+   "scene": "e01-07",
+   "i": 1,
+   "text": "100, 50, 25, 13, 7, 4, 2, 1.",
+   "start": 2.189,
+   "end": 6.413
+  },
+  {
+   "scene": "e01-07",
+   "i": 2,
+   "text": "Seven questions, and you always win.",
+   "start": 6.693,
+   "end": 9.295
+  },
+  {
+   "scene": "e01-07",
+   "i": 3,
+   "text": "Now the surprising part.",
+   "start": 9.575,
+   "end": 11.346
+  },
+  {
+   "scene": "e01-07",
+   "i": 4,
+   "text": "Double the range to 200, and you need only one more question.",
+   "start": 11.626,
+   "end": 15.999
+  },
+  {
+   "scene": "e01-07",
+   "i": 5,
+   "text": "A thousand needs ten.",
+   "start": 16.279,
+   "end": 17.943
+  },
+  {
+   "scene": "e01-07",
+   "i": 6,
+   "text": "A million needs twenty.",
+   "start": 18.223,
+   "end": 19.973
+  },
+  {
+   "scene": "e01-07",
+   "i": 7,
+   "text": "A billion needs about thirty.",
+   "start": 20.253,
+   "end": 22.194
+  }
+ ],
+ "words": [
+  {
+   "w": "So",
+   "start": 0.69,
+   "end": 0.876,
+   "scene": "e01-07",
+   "s": 0
+  },
+  {
+   "w": "keep",
+   "start": 0.876,
+   "end": 1.185,
+   "scene": "e01-07",
+   "s": 0
+  },
+  {
+   "w": "halving.",
+   "start": 1.185,
+   "end": 1.68,
+   "scene": "e01-07",
+   "s": 0
+  },
+  {
+   "w": "100,",
+   "start": 2.259,
+   "end": 3.047,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "50,",
+   "start": 3.047,
+   "end": 3.66,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "25,",
+   "start": 3.66,
+   "end": 4.215,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "13,",
+   "start": 4.215,
+   "end": 4.829,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "7,",
+   "start": 4.829,
+   "end": 5.267,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "4,",
+   "start": 5.267,
+   "end": 5.646,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "2,",
+   "start": 5.646,
+   "end": 5.967,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "1.",
+   "start": 5.967,
+   "end": 6.289,
+   "scene": "e01-07",
+   "s": 1
+  },
+  {
+   "w": "Seven",
+   "start": 6.743,
+   "end": 7.129,
+   "scene": "e01-07",
+   "s": 2
+  },
+  {
+   "w": "questions,",
+   "start": 7.129,
+   "end": 7.773,
+   "scene": "e01-07",
+   "s": 2
+  },
+  {
+   "w": "and",
+   "start": 8.013,
+   "end": 8.248,
+   "scene": "e01-07",
+   "s": 2
+  },
+  {
+   "w": "you",
+   "start": 8.248,
+   "end": 8.484,
+   "scene": "e01-07",
+   "s": 2
+  },
+  {
+   "w": "always",
+   "start": 8.484,
+   "end": 8.897,
+   "scene": "e01-07",
+   "s": 2
+  },
+  {
+   "w": "win.",
+   "start": 8.897,
+   "end": 9.133,
+   "scene": "e01-07",
+   "s": 2
+  },
+  {
+   "w": "Now",
+   "start": 9.645,
+   "end": 9.887,
+   "scene": "e01-07",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 9.887,
+   "end": 10.129,
+   "scene": "e01-07",
+   "s": 3
+  },
+  {
+   "w": "surprising",
+   "start": 10.129,
+   "end": 10.793,
+   "scene": "e01-07",
+   "s": 3
+  },
+  {
+   "w": "part.",
+   "start": 10.793,
+   "end": 11.095,
+   "scene": "e01-07",
+   "s": 3
+  },
+  {
+   "w": "Double",
+   "start": 11.656,
+   "end": 12.076,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "the",
+   "start": 12.076,
+   "end": 12.317,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "range",
+   "start": 12.317,
+   "end": 12.677,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "to",
+   "start": 12.677,
+   "end": 12.857,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "200,",
+   "start": 12.857,
+   "end": 13.506,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "and",
+   "start": 13.946,
+   "end": 14.162,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "you",
+   "start": 14.162,
+   "end": 14.377,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "need",
+   "start": 14.377,
+   "end": 14.647,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "only",
+   "start": 14.647,
+   "end": 14.916,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "one",
+   "start": 14.916,
+   "end": 15.132,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "more",
+   "start": 15.132,
+   "end": 15.401,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "question.",
+   "start": 15.401,
+   "end": 15.886,
+   "scene": "e01-07",
+   "s": 4
+  },
+  {
+   "w": "A",
+   "start": 16.389,
+   "end": 16.516,
+   "scene": "e01-07",
+   "s": 5
+  },
+  {
+   "w": "thousand",
+   "start": 16.516,
+   "end": 17.086,
+   "scene": "e01-07",
+   "s": 5
+  },
+  {
+   "w": "needs",
+   "start": 17.086,
+   "end": 17.466,
+   "scene": "e01-07",
+   "s": 5
+  },
+  {
+   "w": "ten.",
+   "start": 17.466,
+   "end": 17.719,
+   "scene": "e01-07",
+   "s": 5
+  },
+  {
+   "w": "A",
+   "start": 18.343,
+   "end": 18.463,
+   "scene": "e01-07",
+   "s": 6
+  },
+  {
+   "w": "million",
+   "start": 18.463,
+   "end": 18.943,
+   "scene": "e01-07",
+   "s": 6
+  },
+  {
+   "w": "needs",
+   "start": 18.943,
+   "end": 19.303,
+   "scene": "e01-07",
+   "s": 6
+  },
+  {
+   "w": "twenty.",
+   "start": 19.303,
+   "end": 19.723,
+   "scene": "e01-07",
+   "s": 6
+  },
+  {
+   "w": "A",
+   "start": 20.373,
+   "end": 20.491,
+   "scene": "e01-07",
+   "s": 7
+  },
+  {
+   "w": "billion",
+   "start": 20.491,
+   "end": 20.966,
+   "scene": "e01-07",
+   "s": 7
+  },
+  {
+   "w": "needs",
+   "start": 20.966,
+   "end": 21.322,
+   "scene": "e01-07",
+   "s": 7
+  },
+  {
+   "w": "about",
+   "start": 21.322,
+   "end": 21.677,
+   "scene": "e01-07",
+   "s": 7
+  },
+  {
+   "w": "thirty.",
+   "start": 21.677,
+   "end": 22.093,
+   "scene": "e01-07",
+   "s": 7
+  }
+ ],
+ "events": {
+  "title": 0.876,
+  "win": 8.897,
+  "surprising": 10.129,
+  "double": 12.857,
+  "thousand": 16.516,
+  "million": 18.463,
+  "billion": 20.491
+ },
+ "sfx": [
+  {
+   "name": "tick_soft",
+   "t": 2.259,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 3.047,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 3.66,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 4.215,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 4.829,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 5.267,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 5.646,
+   "db": -4
+  },
+  {
+   "name": "chime_found",
+   "t": 5.967,
+   "db": 0
+  },
+  {
+   "name": "pop_small",
+   "t": 12.957,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 16.616,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 18.563,
+   "db": -3
+  },
+  {
+   "name": "pop_small",
+   "t": 20.591,
+   "db": -3
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 9.929,
+   "db": -5
+  }
+ ],
+ "music": [
+  {
+   "cue": "C2",
+   "from": 0.0,
+   "to": 24.333
+  }
+ ],
+ "params": {}
+}

@@ -1,0 +1,3 @@
+PS studio> IMAGEIO_FFMPEG_EXE=C:/ProgramData/chocolatey/bin/ffmpeg.exe FFMPEG_BINARY=C:/ProgramData/chocolatey/bin/ffmpeg.exe python -I tools/measure.py --label moviepy-edit -- D:/video-studio-out/venvs/moviepy/Scripts/python.exe -I catalogue/moviepy/edit_demo.py --out D:/video-studio-out/moviepy/edit_demo.mp4
+RESULT {"out": "D:/video-studio-out/moviepy/edit_demo.mp4", "seconds": 9.40, "frames": 282, "setup_s": 1.7, "render_s": 58.3, "per_frame": 0.207}
+MEASURE {"label": "moviepy-edit", "exit": 0, "wall_s": 61.71, "s_per_frame": null, "peak_tree_ram_mb": 1701, "min_free_sys_gb": 2.22}

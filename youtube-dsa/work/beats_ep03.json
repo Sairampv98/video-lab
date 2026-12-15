@@ -1,0 +1,808 @@
+[
+ {
+  "n": 1,
+  "title": "Hook",
+  "time": "0:00 to 0:40",
+  "segments": [
+   {
+    "direction": "Face cam. Two calculators side by side: a basic one and a scientific one, or the phone calculator in both modes.",
+    "paras": [
+     {
+      "text": "I'm going to type the same thing into two calculators. Two, plus, three, times, four.",
+      "sentences": [
+       {
+        "show": "I'm going to type the same thing into two calculators.",
+        "say": "I'm going to type the same thing into two calculators."
+       },
+       {
+        "show": "Two, plus, three, times, four.",
+        "say": "Two, plus, three, times, four."
+       }
+      ]
+     },
+     {
+      "text": "This one says 20. This one says 14.",
+      "sentences": [
+       {
+        "show": "This one says 20.",
+        "say": "This one says 20."
+       },
+       {
+        "show": "This one says 14.",
+        "say": "This one says 14."
+       }
+      ]
+     },
+     {
+      "text": "The right answer is 14, because multiplication comes first. But think about what that means for a machine. It reads the symbols one at a time, left to right. When it sees \"2 +\", it can't add yet, because it doesn't know what's coming. So how does it wait? Today we'll build the answer from nothing.",
+      "sentences": [
+       {
+        "show": "The right answer is 14, because multiplication comes first.",
+        "say": "The right answer is 14, because multiplication comes first."
+       },
+       {
+        "show": "But think about what that means for a machine.",
+        "say": "But think about what that means for a machine."
+       },
+       {
+        "show": "It reads the symbols one at a time, left to right.",
+        "say": "It reads the symbols one at a time, left to right."
+       },
+       {
+        "show": "When it sees \"2 +\", it can't add yet, because it doesn't know what's coming.",
+        "say": "When it sees \"2 plus \", it can't add yet, because it doesn't know what's coming."
+       },
+       {
+        "show": "So how does it wait?",
+        "say": "So how does it wait?"
+       },
+       {
+        "show": "Today we'll build the answer from nothing.",
+        "say": "Today we'll build the answer from nothing."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "title": "The problem in the real world",
+  "time": "0:40 to 1:45",
+  "segments": [
+   {
+    "direction": "3D: tiles 2, +, 3, ×, 4 slide in one at a time from the right.",
+    "paras": [
+     {
+      "text": "Here's the problem precisely. Symbols arrive one at a time, left to right, and we want to read them only once. We need the correct answer, which means multiplication before addition, and anything in brackets before everything else.",
+      "sentences": [
+       {
+        "show": "Here's the problem precisely.",
+        "say": "Here's the problem precisely."
+       },
+       {
+        "show": "Symbols arrive one at a time, left to right, and we want to read them only once.",
+        "say": "Symbols arrive one at a time, left to right, and we want to read them only once."
+       },
+       {
+        "show": "We need the correct answer, which means multiplication before addition, and anything in brackets before everything else.",
+        "say": "We need the correct answer, which means multiplication before addition, and anything in brackets before everything else."
+       }
+      ]
+     },
+     {
+      "text": "This isn't only about calculators. Every programming language has to do this with your code. Your editor does a small version of it every time it highlights the bracket that matches the one under your cursor.",
+      "sentences": [
+       {
+        "show": "This isn't only about calculators.",
+        "say": "This isn't only about calculators."
+       },
+       {
+        "show": "Every programming language has to do this with your code.",
+        "say": "Every programming language has to do this with your code."
+       },
+       {
+        "show": "Your editor does a small version of it every time it highlights the bracket that matches the one under your cursor.",
+        "say": "Your editor does a small version of it every time it highlights the bracket that matches the one under your cursor."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "title": "Naive attempts, and why they fail",
+  "time": "1:45 to 3:30",
+  "segments": [
+   {
+    "direction": "Whiteboard: 2 + 3 = 5, then 5 × 4 = 20, crossed out in red.",
+    "paras": [
+     {
+      "text": "Attempt one: calculate as you go. 2 plus 3 is 5, times 4 is 20. Fast, simple and wrong. That's exactly what the basic calculator did.",
+      "sentences": [
+       {
+        "show": "Attempt one: calculate as you go.",
+        "say": "Attempt one: calculate as you go."
+       },
+       {
+        "show": "2 plus 3 is 5, times 4 is 20.",
+        "say": "2 plus 3 is 5, times 4 is 20."
+       },
+       {
+        "show": "Fast, simple and wrong.",
+        "say": "Fast, simple and wrong."
+       },
+       {
+        "show": "That's exactly what the basic calculator did.",
+        "say": "That's exactly what the basic calculator did."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "direction": "Whiteboard: the whole expression; circle the ×, rewrite, circle again.",
+    "paras": [
+     {
+      "text": "Attempt two: read the whole thing first. Find the multiplication, do it, rewrite the expression, then scan again for the next thing to do. It works, but you scan the expression over and over. Add brackets inside brackets inside brackets, and you're hunting for the innermost pair again and again. We wanted to read each symbol once.",
+      "sentences": [
+       {
+        "show": "Attempt two: read the whole thing first.",
+        "say": "Attempt two: read the whole thing first."
+       },
+       {
+        "show": "Find the multiplication, do it, rewrite the expression, then scan again for the next thing to do.",
+        "say": "Find the multiplication, do it, rewrite the expression, then scan again for the next thing to do."
+       },
+       {
+        "show": "It works, but you scan the expression over and over.",
+        "say": "It works, but you scan the expression over and over."
+       },
+       {
+        "show": "Add brackets inside brackets inside brackets, and you're hunting for the innermost pair again and again.",
+        "say": "Add brackets inside brackets inside brackets, and you're hunting for the innermost pair again and again."
+       },
+       {
+        "show": "We wanted to read each symbol once.",
+        "say": "We wanted to read each symbol once."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "title": "The intuition",
+  "time": "3:30 to 6:00",
+  "segments": [
+   {
+    "direction": "3D: the bracket tokens { [ ( ) ] } in a row.",
+    "paras": [
+     {
+      "text": "Let's start with something simpler than arithmetic: just checking brackets. Is this line balanced? Curly, square, round, close round, close square, close curly.",
+      "sentences": [
+       {
+        "show": "Let's start with something simpler than arithmetic: just checking brackets.",
+        "say": "Let's start with something simpler than arithmetic: just checking brackets."
+       },
+       {
+        "show": "Is this line balanced?",
+        "say": "Is this line balanced?"
+       },
+       {
+        "show": "Curly, square, round, close round, close square, close curly.",
+        "say": "Curly, square, round, close round, close square, close curly."
+       }
+      ]
+     },
+     {
+      "text": "When I see an opening bracket, I can't do anything with it yet. I have to remember it until its partner shows up. So I set it aside.",
+      "sentences": [
+       {
+        "show": "When I see an opening bracket, I can't do anything with it yet.",
+        "say": "When I see an opening bracket, I can't do anything with it yet."
+       },
+       {
+        "show": "I have to remember it until its partner shows up.",
+        "say": "I have to remember it until its partner shows up."
+       },
+       {
+        "show": "So I set it aside.",
+        "say": "So I set it aside."
+       }
+      ]
+     },
+     {
+      "text": "Now a closing round bracket arrives. Which of the brackets I set aside must it match? Not the first one. The most recent one. The last bracket opened is always the first one that has to close.",
+      "sentences": [
+       {
+        "show": "Now a closing round bracket arrives.",
+        "say": "Now a closing round bracket arrives."
+       },
+       {
+        "show": "Which of the brackets I set aside must it match?",
+        "say": "Which of the brackets I set aside must it match?"
+       },
+       {
+        "show": "Not the first one.",
+        "say": "Not the first one."
+       },
+       {
+        "show": "The most recent one.",
+        "say": "The most recent one."
+       },
+       {
+        "show": "The last bracket opened is always the first one that has to close.",
+        "say": "The last bracket opened is always the first one that has to close."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "direction": "3D: PlateDispenser. Each opening bracket is printed on a plate; plates drop in and the spring sinks.",
+    "paras": [
+     {
+      "text": "That's exactly how a spring-loaded stack of plates in a canteen works. You put a clean plate on top. You can only ever take the top plate. The last plate in is the first plate out.",
+      "sentences": [
+       {
+        "show": "That's exactly how a spring-loaded stack of plates in a canteen works.",
+        "say": "That's exactly how a spring-loaded stack of plates in a canteen works."
+       },
+       {
+        "show": "You put a clean plate on top.",
+        "say": "You put a clean plate on top."
+       },
+       {
+        "show": "You can only ever take the top plate.",
+        "say": "You can only ever take the top plate."
+       },
+       {
+        "show": "The last plate in is the first plate out.",
+        "say": "The last plate in is the first plate out."
+       }
+      ]
+     },
+     {
+      "text": "So: when an opening bracket arrives, put it on the stack. When a closing bracket arrives, take the top plate and check it matches. If it doesn't, or the stack is empty, the line is broken. If the stack is empty at the very end, everything matched.",
+      "sentences": [
+       {
+        "show": "So: when an opening bracket arrives, put it on the stack.",
+        "say": "So: when an opening bracket arrives, put it on the stack."
+       },
+       {
+        "show": "When a closing bracket arrives, take the top plate and check it matches.",
+        "say": "When a closing bracket arrives, take the top plate and check it matches."
+       },
+       {
+        "show": "If it doesn't, or the stack is empty, the line is broken.",
+        "say": "If it doesn't, or the stack is empty, the line is broken."
+       },
+       {
+        "show": "If the stack is empty at the very end, everything matched.",
+        "say": "If the stack is empty at the very end, everything matched."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "direction": "Back to arithmetic. Whiteboard: 2 + 3 × 4.",
+    "paras": [
+     {
+      "text": "Arithmetic is the same idea. When I see \"2 +\", I can't finish, so I set the 2 and the + aside. Then 3, then ×. The × is stronger than the +, so the + has to keep waiting underneath it. Again, the newest thing set aside is the first one we finish.",
+      "sentences": [
+       {
+        "show": "Arithmetic is the same idea.",
+        "say": "Arithmetic is the same idea."
+       },
+       {
+        "show": "When I see \"2 +\", I can't finish, so I set the 2 and the + aside.",
+        "say": "When I see \"2 plus \", I can't finish, so I set the 2 and the plus aside."
+       },
+       {
+        "show": "Then 3, then ×.",
+        "say": "Then 3, then times ."
+       },
+       {
+        "show": "The × is stronger than the +, so the + has to keep waiting underneath it.",
+        "say": "The times is stronger than the plus , so the plus has to keep waiting underneath it."
+       },
+       {
+        "show": "Again, the newest thing set aside is the first one we finish.",
+        "say": "Again, the newest thing set aside is the first one we finish."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "title": "The reveal and where it came from",
+  "time": "6:00 to 8:45",
+  "segments": [
+   {
+    "direction": "Title card: STACK. Push puts on top, pop takes off the top.",
+    "paras": [
+     {
+      "text": "This is a stack. You can push something on top, and you can pop the top off. That's all, and it turns out to be enough for a surprising amount of computing.",
+      "sentences": [
+       {
+        "show": "This is a stack.",
+        "say": "This is a stack."
+       },
+       {
+        "show": "You can push something on top, and you can pop the top off.",
+        "say": "You can push something on top, and you can pop the top off."
+       },
+       {
+        "show": "That's all, and it turns out to be enough for a surprising amount of computing.",
+        "say": "That's all, and it turns out to be enough for a surprising amount of computing."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "direction": "Excalidraw timeline: 1945, 1946, 1954, 1955, 1957, 1988.",
+    "paras": [
+     {
+      "text": "The first hints are older than you'd think. In 1945 and 1946, Alan Turing was designing a computer in Britain, and he needed a way for the machine to jump into a small piece of code, a subroutine, and later get back to where it came from. He called these two moves \"bury\" and \"unbury\". If one subroutine calls another, the return points pile up, and the last one buried is the first one unburied. In Germany, Konrad Zuse's Z4 computer of 1945 already had a two-level version of this.",
+      "sentences": [
+       {
+        "show": "The first hints are older than you'd think.",
+        "say": "The first hints are older than you'd think."
+       },
+       {
+        "show": "In 1945 and 1946, Alan Turing was designing a computer in Britain, and he needed a way for the machine to jump into a small piece of code, a subroutine, and later get back to where it came from.",
+        "say": "In 1945 and 1946, Alan Turing was designing a computer in Britain, and he needed a way for the machine to jump into a small piece of code, a subroutine, and later get back to where it came from."
+       },
+       {
+        "show": "He called these two moves \"bury\" and \"unbury\".",
+        "say": "He called these two moves \"bury\" and \"unbury\"."
+       },
+       {
+        "show": "If one subroutine calls another, the return points pile up, and the last one buried is the first one unburied.",
+        "say": "If one subroutine calls another, the return points pile up, and the last one buried is the first one unburied."
+       },
+       {
+        "show": "In Germany, Konrad Zuse's Z4 computer of 1945 already had a two-level version of this.",
+        "say": "In Germany, Konrad Zuse's Z 4 computer of 1945 already had a two-level version of this."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "direction": "3D: Cellar. A trapdoor opens; plates go down into it.",
+    "paras": [
+     {
+      "text": "The version we built today, for reading formulas, comes from Munich. In 1955 Friedrich Bauer and Klaus Samelson were working out how a machine could translate formulas written by humans. They called their idea the \"Operationskeller\", the operation cellar. You put things down into the cellar, and you always fetch the one on top. They filed a patent on it on 30 March 1957.",
+      "sentences": [
+       {
+        "show": "The version we built today, for reading formulas, comes from Munich.",
+        "say": "The version we built today, for reading formulas, comes from Munich."
+       },
+       {
+        "show": "In 1955 Friedrich Bauer and Klaus Samelson were working out how a machine could translate formulas written by humans.",
+        "say": "In 1955 Friedrich Bauer and Klaus Samelson were working out how a machine could translate formulas written by humans."
+       },
+       {
+        "show": "They called their idea the \"Operationskeller\", the operation cellar.",
+        "say": "They called their idea the \"Operationskeller\", the operation cellar."
+       },
+       {
+        "show": "You put things down into the cellar, and you always fetch the one on top.",
+        "say": "You put things down into the cellar, and you always fetch the one on top."
+       },
+       {
+        "show": "They filed a patent on it on 30 March 1957.",
+        "say": "They filed a patent on it on 30 March 1957."
+       }
+      ]
+     },
+     {
+      "text": "At about the same time, on the other side of the world, the Australian philosopher and computer scientist Charles Hamblin arrived at a similar idea independently.",
+      "sentences": [
+       {
+        "show": "At about the same time, on the other side of the world, the Australian philosopher and computer scientist Charles Hamblin arrived at a similar idea independently.",
+        "say": "At about the same time, on the other side of the world, the Australian philosopher and computer scientist Charles Hamblin arrived at a similar idea independently."
+       }
+      ]
+     },
+     {
+      "text": "Thirty years later, in 1988, Bauer received the IEEE Computer Pioneer Award for the invention of the stack principle. Samelson had died by then, so he never shared that recognition.",
+      "sentences": [
+       {
+        "show": "Thirty years later, in 1988, Bauer received the IEEE Computer Pioneer Award for the invention of the stack principle.",
+        "say": "Thirty years later, in 1988, Bauer received the IEEE Computer Pioneer Award for the invention of the stack principle."
+       },
+       {
+        "show": "Samelson had died by then, so he never shared that recognition.",
+        "say": "Samelson had died by then, so he never shared that recognition."
+       }
+      ]
+     },
+     {
+      "text": "Nobody seems to know who first compared it to a stack of plates. But the picture stuck.",
+      "sentences": [
+       {
+        "show": "Nobody seems to know who first compared it to a stack of plates.",
+        "say": "Nobody seems to know who first compared it to a stack of plates."
+       },
+       {
+        "show": "But the picture stuck.",
+        "say": "But the picture stuck."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "title": "Worked example",
+  "time": "8:45 to 10:45",
+  "segments": [
+   {
+    "direction": "3D: two trays side by side, Tray_Numbers and Tray_Ops. Tiles drop in as each symbol is read. Excalidraw table alongside.",
+    "paras": [
+     {
+      "text": "We'll keep two stacks: one for numbers, one for operators. Rule: before you put an operator down, finish any operator on top that's at least as strong.",
+      "sentences": [
+       {
+        "show": "We'll keep two stacks: one for numbers, one for operators.",
+        "say": "We'll keep two stacks: one for numbers, one for operators."
+       },
+       {
+        "show": "Rule: before you put an operator down, finish any operator on top that's at least as strong.",
+        "say": "Rule: before you put an operator down, finish any operator on top that's at least as strong."
+       }
+      ]
+     },
+     {
+      "text": "2 + 3 × 4:",
+      "sentences": [
+       {
+        "show": "2 + 3 × 4:",
+        "say": "2 plus 3 times 4:"
+       }
+      ]
+     },
+     {
+      "text": "Read 2. Numbers: 2.",
+      "sentences": [
+       {
+        "show": "Read 2.",
+        "say": "Read 2."
+       },
+       {
+        "show": "Numbers: 2.",
+        "say": "Numbers: 2."
+       }
+      ]
+     },
+     {
+      "text": "Read +. Operators: +.",
+      "sentences": [
+       {
+        "show": "Read +.",
+        "say": "Read plus ."
+       },
+       {
+        "show": "Operators: +.",
+        "say": "Operators: plus ."
+       }
+      ]
+     },
+     {
+      "text": "Read 3. Numbers: 2, 3.",
+      "sentences": [
+       {
+        "show": "Read 3.",
+        "say": "Read 3."
+       },
+       {
+        "show": "Numbers: 2, 3.",
+        "say": "Numbers: 2, 3."
+       }
+      ]
+     },
+     {
+      "text": "Read ×. The + on top is weaker, so it waits. Operators: +, ×.",
+      "sentences": [
+       {
+        "show": "Read ×.",
+        "say": "Read times ."
+       },
+       {
+        "show": "The + on top is weaker, so it waits.",
+        "say": "The plus on top is weaker, so it waits."
+       },
+       {
+        "show": "Operators: +, ×.",
+        "say": "Operators: plus , times ."
+       }
+      ]
+     },
+     {
+      "text": "Read 4. Numbers: 2, 3, 4.",
+      "sentences": [
+       {
+        "show": "Read 4.",
+        "say": "Read 4."
+       },
+       {
+        "show": "Numbers: 2, 3, 4.",
+        "say": "Numbers: 2, 3, 4."
+       }
+      ]
+     },
+     {
+      "text": "End. Pop ×: 3 × 4 is 12. Numbers: 2, 12. Pop +: 2 + 12 is 14.",
+      "sentences": [
+       {
+        "show": "End.",
+        "say": "End."
+       },
+       {
+        "show": "Pop ×: 3 × 4 is 12.",
+        "say": "Pop times : 3 times 4 is 12."
+       },
+       {
+        "show": "Numbers: 2, 12.",
+        "say": "Numbers: 2, 12."
+       },
+       {
+        "show": "Pop +: 2 + 12 is 14.",
+        "say": "Pop plus : 2 plus 12 is 14."
+       }
+      ]
+     },
+     {
+      "text": "Now (2 + 3) × 4:",
+      "sentences": [
+       {
+        "show": "Now (2 + 3) × 4:",
+        "say": "Now, bracket, 2 plus 3, close bracket, times 4."
+       }
+      ]
+     },
+     {
+      "text": "Read (. It goes on the operator stack as a wall.",
+      "sentences": [
+       {
+        "show": "Read (.",
+        "say": "Read the opening bracket."
+       },
+       {
+        "show": "It goes on the operator stack as a wall.",
+        "say": "It goes on the operator stack as a wall."
+       }
+      ]
+     },
+     {
+      "text": "Read 2, +, 3. Numbers: 2, 3. Operators: (, +.",
+      "sentences": [
+       {
+        "show": "Read 2, +, 3.",
+        "say": "Read 2, plus , 3."
+       },
+       {
+        "show": "Numbers: 2, 3.",
+        "say": "Numbers: 2, 3."
+       },
+       {
+        "show": "Operators: (, +.",
+        "say": "Operators: opening bracket, plus."
+       }
+      ]
+     },
+     {
+      "text": "Read ). Pop operators until the wall: 2 + 3 is 5. Throw the wall away. Numbers: 5.",
+      "sentences": [
+       {
+        "show": "Read ).",
+        "say": "Read the closing bracket."
+       },
+       {
+        "show": "Pop operators until the wall: 2 + 3 is 5.",
+        "say": "Pop operators until the wall: 2 plus 3 is 5."
+       },
+       {
+        "show": "Throw the wall away.",
+        "say": "Throw the wall away."
+       },
+       {
+        "show": "Numbers: 5.",
+        "say": "Numbers: 5."
+       }
+      ]
+     },
+     {
+      "text": "Read ×, then 4. Numbers: 5, 4. Operators: ×.",
+      "sentences": [
+       {
+        "show": "Read ×, then 4.",
+        "say": "Read times , then 4."
+       },
+       {
+        "show": "Numbers: 5, 4.",
+        "say": "Numbers: 5, 4."
+       },
+       {
+        "show": "Operators: ×.",
+        "say": "Operators: times ."
+       }
+      ]
+     },
+     {
+      "text": "End. 5 × 4 is 20.",
+      "sentences": [
+       {
+        "show": "End.",
+        "say": "End."
+       },
+       {
+        "show": "5 × 4 is 20.",
+        "say": "5 times 4 is 20."
+       }
+      ]
+     },
+     {
+      "text": "Each symbol went onto a stack once and came off once. One pass, left to right, which is what we wanted.",
+      "sentences": [
+       {
+        "show": "Each symbol went onto a stack once and came off once.",
+        "say": "Each symbol went onto a stack once and came off once."
+       },
+       {
+        "show": "One pass, left to right, which is what we wanted.",
+        "say": "One pass, left to right, which is what we wanted."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "title": "The code",
+  "time": "10:45 to 12:00",
+  "segments": [
+   {
+    "direction": "Screen: editor. Show the bracket checker; put the two-stack calculator in the description or repo.",
+    "paras": [
+     {
+      "text": "In Python a list already works as a stack: append pushes, pop pops from the end. Java has ArrayDeque, C++ has std::stack, Rust and Zig use a growable array the same way.",
+      "sentences": [
+       {
+        "show": "In Python a list already works as a stack: append pushes, pop pops from the end.",
+        "say": "In Python a list already works as a stack: append pushes, pop pops from the end."
+       },
+       {
+        "show": "Java has ArrayDeque, C++ has std::stack, Rust and Zig use a growable array the same way.",
+        "say": "Java has ArrayDeque, C plus plus has standard stack, Rust and Zig use a growable array the same way."
+       }
+      ]
+     },
+     {
+      "text": "The full calculator, with two stacks and the precedence rule, is about 25 lines. It's in ep03_stack.py alongside this script.",
+      "sentences": [
+       {
+        "show": "The full calculator, with two stacks and the precedence rule, is about 25 lines.",
+        "say": "The full calculator, with two stacks and the precedence rule, is about 25 lines."
+       },
+       {
+        "show": "It's in ep03_stack.py alongside this script.",
+        "say": "It's in the episode 3 code file alongside this script."
+       }
+      ]
+     }
+    ],
+    "code": "PAIRS = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n\ndef brackets_ok(text):\n    plates = []\n    for ch in text:\n        if ch in \"([{\":\n            plates.append(ch)                 # push\n        elif ch in PAIRS:\n            if not plates or plates.pop() != PAIRS[ch]:   # pop\n                return False\n    return not plates"
+   }
+  ]
+ },
+ {
+  "n": 8,
+  "title": "Complexity in plain words",
+  "time": "12:00 to 12:30",
+  "segments": [
+   {
+    "direction": null,
+    "paras": [
+     {
+      "text": "Pushing and popping touch only the top, so each takes the same tiny amount of work no matter how tall the stack is. Since each symbol goes on and comes off once, checking a line of n symbols takes work proportional to n.",
+      "sentences": [
+       {
+        "show": "Pushing and popping touch only the top, so each takes the same tiny amount of work no matter how tall the stack is.",
+        "say": "Pushing and popping touch only the top, so each takes the same tiny amount of work no matter how tall the stack is."
+       },
+       {
+        "show": "Since each symbol goes on and comes off once, checking a line of n symbols takes work proportional to n.",
+        "say": "Since each symbol goes on and comes off once, checking a line of n symbols takes work proportional to n."
+       }
+      ]
+     },
+     {
+      "text": "The cost is that you can only see the top. If you need something from the middle, a stack is the wrong tool.",
+      "sentences": [
+       {
+        "show": "The cost is that you can only see the top.",
+        "say": "The cost is that you can only see the top."
+       },
+       {
+        "show": "If you need something from the middle, a stack is the wrong tool.",
+        "say": "If you need something from the middle, a stack is the wrong tool."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "n": 9,
+  "title": "Closing",
+  "time": "12:30 to 13:15",
+  "segments": [
+   {
+    "direction": "Face cam. Quick cuts: Ctrl+Z in an editor, a browser back button, an error message reading \"stack overflow\".",
+    "paras": [
+     {
+      "text": "Once you see it, it's everywhere. Undo takes back your most recent change first. The back button returns to the most recent page. And every time one function calls another, your computer does exactly what Turing described: it buries the return point on a stack. Call too many functions inside each other and you run out of room, which is where the name \"stack overflow\" comes from.",
+      "sentences": [
+       {
+        "show": "Once you see it, it's everywhere.",
+        "say": "Once you see it, it's everywhere."
+       },
+       {
+        "show": "Undo takes back your most recent change first.",
+        "say": "Undo takes back your most recent change first."
+       },
+       {
+        "show": "The back button returns to the most recent page.",
+        "say": "The back button returns to the most recent page."
+       },
+       {
+        "show": "And every time one function calls another, your computer does exactly what Turing described: it buries the return point on a stack.",
+        "say": "And every time one function calls another, your computer does exactly what Turing described: it buries the return point on a stack."
+       },
+       {
+        "show": "Call too many functions inside each other and you run out of room, which is where the name \"stack overflow\" comes from.",
+        "say": "Call too many functions inside each other and you run out of room, which is where the name \"stack overflow\" comes from."
+       }
+      ]
+     },
+     {
+      "text": "Next time, the opposite rule. At a railway ticket counter, the person who arrived first should be served first. What changes when the oldest item matters instead of the newest?",
+      "sentences": [
+       {
+        "show": "Next time, the opposite rule.",
+        "say": "Next time, the opposite rule."
+       },
+       {
+        "show": "At a railway ticket counter, the person who arrived first should be served first.",
+        "say": "At a railway ticket counter, the person who arrived first should be served first."
+       },
+       {
+        "show": "What changes when the oldest item matters instead of the newest?",
+        "say": "What changes when the oldest item matters instead of the newest?"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

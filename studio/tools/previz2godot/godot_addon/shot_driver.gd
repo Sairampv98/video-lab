@@ -1,0 +1,90 @@
+extends Node3D
+## Plays a shot built by previz2godot deterministically. On every drawn frame it:
+##   1. seeks ShotAnimation to frame / fps (objects, camera, clip requests),
+##   2. advances every AnimationTree below it by exactly 1 / fps (their process mode is manual),
+##   3. sets `shot_time` on every node in the group "shot_time" (baked simulations, phys-presets players),
+##   4. emits shot_event(name, t) for spec events that fall inside the step.
+## So under Movie Maker (--write-movie with --fixed-fps) movie frame n is shot frame (from + n), on any machine.
+## User arguments (after --): --from N  start at frame N (characters and simulations are pre-rolled up to it)
+##                            --to N    quit after frame N (Movie Maker's --quit-after is the exact guard)
+##                            --hold    keep running after the last frame (editor previews)
+
+signal shot_event(name: String, t: float)
+
+@export var fps := 24
+@export var frames := 0
+@export var shot_name := ""
+
+var frame := 0
+var _player: AnimationPlayer
+var _trees: Array[Node] = []
+var _skeletons: Array = []
+var _events: Array = []
+var _last_t := -1.0
+var _to := -1
+var _hold := false
+
+
+func _ready() -> void:
+	var a := {}
+	var raw := OS.get_cmdline_user_args()
+	var i := 0
+	while i < raw.size():
+		var k := raw[i].trim_prefix("--")
+		if i + 1 < raw.size() and not raw[i + 1].begins_with("--"):
+			a[k] = raw[i + 1]
+			i += 2
+		else:
+			a[k] = "1"
+			i += 1
+	_hold = a.has("hold") or Engine.is_editor_hint()
+	_player = get_node("ShotAnimation")
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_player.play(shot_name)
+	_player.pause()
+	_trees = find_children("*", "AnimationTree", true, false)
+	for t in _trees:
+		(t as AnimationTree).callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# skeletons with modifiers (IK, hand rigs, look-at) are advanced by hand, right after their pose is set
+	for sk in find_children("*", "Skeleton3D", true, false):
+		if not sk.find_children("*", "SkeletonModifier3D", false, false).is_empty():
+			sk.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+			_skeletons.append(sk)
+	_events = get_meta("events", [])
+	var look := get_node_or_null("/root/ShotLook")
+	if look != null:
+		look.apply(self)
+	var start := int(a.get("from", "0"))
+	_to = int(a.get("to", str(frames - 1)))
+	frame = 0
+	while frame < start:          # pre-roll: characters and simulations carry state from frame to frame
+		apply_frame(frame, false)
+		frame += 1
+
+
+func _process(_delta: float) -> void:
+	if frame > _to and _hold:
+		return
+	apply_frame(mini(frame, frames - 1), true)
+	if frame >= _to and not _hold:
+		get_tree().quit()          # takes effect after this frame is drawn and written
+	frame += 1
+
+
+func apply_frame(f: int, emit := true) -> void:
+	var t := float(f) / float(fps)
+	_player.seek(t, true)
+	var dt := 0.0 if f == 0 else 1.0 / float(fps)
+	for tr in _trees:
+		(tr as AnimationTree).advance(dt)
+	for n in get_tree().get_nodes_in_group("shot_follow"):
+		n.update_now()
+	for sk in _skeletons:
+		(sk as Skeleton3D).advance(dt)
+	for n in get_tree().get_nodes_in_group("shot_time"):
+		n.set("shot_time", t)
+	if emit:
+		for e in _events:
+			if float(e["t"]) > _last_t and float(e["t"]) <= t:
+				shot_event.emit(String(e["name"]), float(e["t"]))
+	_last_t = t

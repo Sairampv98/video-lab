@@ -1,0 +1,731 @@
+{
+ "sid": "s05",
+ "slug": "s05_m05_motioncanvas",
+ "fps": 30,
+ "duration": 35.833333333333336,
+ "frames": 1075,
+ "scenes": [
+  {
+   "id": "e01-14",
+   "offset": 0.6,
+   "end": 33.885,
+   "src_from": 0.2,
+   "src_to": 33.605,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-14.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-14",
+   "i": 0,
+   "text": "Now search for 50, which is not there.",
+   "start": 0.65,
+   "end": 3.402
+  },
+  {
+   "scene": "e01-14",
+   "i": 1,
+   "text": "Index 7 holds 35, too small, so low becomes 8.",
+   "start": 3.682,
+   "end": 8.098
+  },
+  {
+   "scene": "e01-14",
+   "i": 2,
+   "text": "Index 11 holds 58, too big, so high becomes 10.",
+   "start": 8.378,
+   "end": 12.837
+  },
+  {
+   "scene": "e01-14",
+   "i": 3,
+   "text": "Index 9 holds 47, too small, so low becomes 10.",
+   "start": 13.117,
+   "end": 17.533
+  },
+  {
+   "scene": "e01-14",
+   "i": 4,
+   "text": "Index 10 holds 52, too big, so high becomes 9.",
+   "start": 17.813,
+   "end": 21.994
+  },
+  {
+   "scene": "e01-14",
+   "i": 5,
+   "text": "Now low has passed high.",
+   "start": 22.274,
+   "end": 23.874
+  },
+  {
+   "scene": "e01-14",
+   "i": 6,
+   "text": "The range is empty, so 50 is not in the list.",
+   "start": 24.154,
+   "end": 27.418
+  },
+  {
+   "scene": "e01-14",
+   "i": 7,
+   "text": "And a bonus: low stopped at 10, exactly where 50 would go if you wanted to insert it.",
+   "start": 27.698,
+   "end": 33.885
+  }
+ ],
+ "words": [
+  {
+   "w": "Now",
+   "start": 0.7,
+   "end": 0.919,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "search",
+   "start": 0.919,
+   "end": 1.302,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "for",
+   "start": 1.302,
+   "end": 1.521,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "50,",
+   "start": 1.521,
+   "end": 1.98,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "which",
+   "start": 2.18,
+   "end": 2.502,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "is",
+   "start": 2.502,
+   "end": 2.663,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "not",
+   "start": 2.663,
+   "end": 2.878,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "there.",
+   "start": 2.878,
+   "end": 3.2,
+   "scene": "e01-14",
+   "s": 0
+  },
+  {
+   "w": "Index",
+   "start": 3.702,
+   "end": 4.108,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "7",
+   "start": 4.108,
+   "end": 4.514,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "holds",
+   "start": 4.514,
+   "end": 4.92,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "35,",
+   "start": 4.92,
+   "end": 5.542,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "too",
+   "start": 5.812,
+   "end": 6.064,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "small,",
+   "start": 6.064,
+   "end": 6.442,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "so",
+   "start": 6.712,
+   "end": 6.881,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "low",
+   "start": 6.881,
+   "end": 7.105,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "becomes",
+   "start": 7.105,
+   "end": 7.555,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "8.",
+   "start": 7.555,
+   "end": 7.892,
+   "scene": "e01-14",
+   "s": 1
+  },
+  {
+   "w": "Index",
+   "start": 8.408,
+   "end": 8.785,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "11",
+   "start": 8.785,
+   "end": 9.213,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "holds",
+   "start": 9.213,
+   "end": 9.59,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "58,",
+   "start": 9.59,
+   "end": 10.168,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "too",
+   "start": 10.408,
+   "end": 10.713,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "big,",
+   "start": 10.713,
+   "end": 11.018,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "so",
+   "start": 11.328,
+   "end": 11.501,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "high",
+   "start": 11.501,
+   "end": 11.789,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "becomes",
+   "start": 11.789,
+   "end": 12.25,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "10.",
+   "start": 12.25,
+   "end": 12.688,
+   "scene": "e01-14",
+   "s": 2
+  },
+  {
+   "w": "Index",
+   "start": 13.147,
+   "end": 13.582,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "9",
+   "start": 13.582,
+   "end": 13.959,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "holds",
+   "start": 13.959,
+   "end": 14.394,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "47,",
+   "start": 14.394,
+   "end": 15.062,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "too",
+   "start": 15.062,
+   "end": 15.352,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "small,",
+   "start": 15.352,
+   "end": 15.787,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "so",
+   "start": 15.787,
+   "end": 16.005,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "low",
+   "start": 16.005,
+   "end": 16.295,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "becomes",
+   "start": 16.295,
+   "end": 16.875,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "10.",
+   "start": 16.875,
+   "end": 17.427,
+   "scene": "e01-14",
+   "s": 3
+  },
+  {
+   "w": "Index",
+   "start": 17.833,
+   "end": 18.194,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "10",
+   "start": 18.194,
+   "end": 18.653,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "holds",
+   "start": 18.653,
+   "end": 19.014,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "52,",
+   "start": 19.014,
+   "end": 19.473,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "too",
+   "start": 19.563,
+   "end": 19.863,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "big,",
+   "start": 19.863,
+   "end": 20.163,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "so",
+   "start": 20.493,
+   "end": 20.689,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "high",
+   "start": 20.689,
+   "end": 21.017,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "becomes",
+   "start": 21.017,
+   "end": 21.542,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "9.",
+   "start": 21.542,
+   "end": 21.883,
+   "scene": "e01-14",
+   "s": 4
+  },
+  {
+   "w": "Now",
+   "start": 22.304,
+   "end": 22.539,
+   "scene": "e01-14",
+   "s": 5
+  },
+  {
+   "w": "low",
+   "start": 22.539,
+   "end": 22.774,
+   "scene": "e01-14",
+   "s": 5
+  },
+  {
+   "w": "has",
+   "start": 22.774,
+   "end": 23.009,
+   "scene": "e01-14",
+   "s": 5
+  },
+  {
+   "w": "passed",
+   "start": 23.009,
+   "end": 23.42,
+   "scene": "e01-14",
+   "s": 5
+  },
+  {
+   "w": "high.",
+   "start": 23.42,
+   "end": 23.714,
+   "scene": "e01-14",
+   "s": 5
+  },
+  {
+   "w": "The",
+   "start": 24.204,
+   "end": 24.448,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "range",
+   "start": 24.448,
+   "end": 24.815,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "is",
+   "start": 24.815,
+   "end": 24.998,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "empty,",
+   "start": 24.998,
+   "end": 25.364,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "so",
+   "start": 25.674,
+   "end": 25.836,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "50",
+   "start": 25.836,
+   "end": 26.289,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "is",
+   "start": 26.289,
+   "end": 26.451,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "not",
+   "start": 26.451,
+   "end": 26.667,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "in",
+   "start": 26.667,
+   "end": 26.828,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 26.828,
+   "end": 27.044,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "list.",
+   "start": 27.044,
+   "end": 27.314,
+   "scene": "e01-14",
+   "s": 6
+  },
+  {
+   "w": "And",
+   "start": 27.798,
+   "end": 28.071,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "a",
+   "start": 28.071,
+   "end": 28.208,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "bonus:",
+   "start": 28.208,
+   "end": 28.618,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "low",
+   "start": 29.078,
+   "end": 29.308,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "stopped",
+   "start": 29.308,
+   "end": 29.768,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "at",
+   "start": 29.768,
+   "end": 29.941,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "10,",
+   "start": 29.941,
+   "end": 30.378,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "exactly",
+   "start": 30.598,
+   "end": 31.032,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "where",
+   "start": 31.032,
+   "end": 31.358,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "50",
+   "start": 31.358,
+   "end": 31.814,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "would",
+   "start": 31.814,
+   "end": 32.14,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "go",
+   "start": 32.14,
+   "end": 32.302,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "if",
+   "start": 32.302,
+   "end": 32.465,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "you",
+   "start": 32.465,
+   "end": 32.682,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "wanted",
+   "start": 32.682,
+   "end": 33.062,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "to",
+   "start": 33.062,
+   "end": 33.225,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "insert",
+   "start": 33.225,
+   "end": 33.605,
+   "scene": "e01-14",
+   "s": 7
+  },
+  {
+   "w": "it.",
+   "start": 33.605,
+   "end": 33.768,
+   "scene": "e01-14",
+   "s": 7
+  }
+ ],
+ "events": {
+  "find": 0.65,
+  "s1": 3.682,
+  "b1": 7.105,
+  "s2": 8.378,
+  "b2": 11.789,
+  "s3": 13.117,
+  "b3": 16.295,
+  "s4": 17.813,
+  "b4": 21.017,
+  "passed": 23.009,
+  "empty": 24.998,
+  "bonus": 28.208,
+  "insert": 33.225
+ },
+ "sfx": [
+  {
+   "name": "tick_soft",
+   "t": 3.682,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 8.378,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 13.117,
+   "db": -4
+  },
+  {
+   "name": "tick_soft",
+   "t": 17.813,
+   "db": -4
+  },
+  {
+   "name": "slide_wood",
+   "t": 7.105,
+   "db": -6
+  },
+  {
+   "name": "slide_wood",
+   "t": 11.789,
+   "db": -6
+  },
+  {
+   "name": "slide_wood",
+   "t": 16.295,
+   "db": -6
+  },
+  {
+   "name": "slide_wood",
+   "t": 21.017,
+   "db": -6
+  },
+  {
+   "name": "pop_small",
+   "t": 23.009,
+   "db": -3
+  },
+  {
+   "name": "buzz_wrong",
+   "t": 24.998,
+   "db": 0
+  },
+  {
+   "name": "chime_found",
+   "t": 33.225,
+   "db": -3
+  }
+ ],
+ "music": [
+  {
+   "cue": "C5",
+   "from": 0.0,
+   "to": 35.833
+  }
+ ],
+ "params": {}
+}

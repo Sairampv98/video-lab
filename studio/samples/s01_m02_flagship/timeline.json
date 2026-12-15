@@ -1,0 +1,647 @@
+{
+ "sid": "s01",
+ "slug": "s01_m02_flagship",
+ "fps": 30,
+ "duration": 32.03333333333333,
+ "frames": 961,
+ "scenes": [
+  {
+   "id": "e01-01",
+   "offset": 1.0,
+   "end": 25.898,
+   "src_from": 0.2,
+   "src_to": 25.218,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-01.wav"
+  },
+  {
+   "id": "e01-02",
+   "offset": 26.398,
+   "end": 29.48,
+   "src_from": 0.2,
+   "src_to": 3.402,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-02.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-01",
+   "i": 0,
+   "text": "Find the word quokka in a dictionary.",
+   "start": 1.05,
+   "end": 3.397
+  },
+  {
+   "scene": "e01-01",
+   "i": 1,
+   "text": "Picture your hands doing it.",
+   "start": 3.677,
+   "end": 5.405
+  },
+  {
+   "scene": "e01-01",
+   "i": 2,
+   "text": "You did not start at page one.",
+   "start": 5.685,
+   "end": 7.861
+  },
+  {
+   "scene": "e01-01",
+   "i": 3,
+   "text": "Nobody does.",
+   "start": 8.141,
+   "end": 9.357
+  },
+  {
+   "scene": "e01-01",
+   "i": 4,
+   "text": "You opened it near the middle, glanced, and jumped.",
+   "start": 9.637,
+   "end": 12.303
+  },
+  {
+   "scene": "e01-01",
+   "i": 5,
+   "text": "Today we work out exactly what your hands just did, from nothing.",
+   "start": 12.583,
+   "end": 16.658
+  },
+  {
+   "scene": "e01-01",
+   "i": 6,
+   "text": "By the end you will have rebuilt an algorithm that, by one famous count, nine out of ten professional programmers could not write correctly.",
+   "start": 16.938,
+   "end": 25.898
+  },
+  {
+   "scene": "e01-02",
+   "i": 7,
+   "text": "Episode one.",
+   "start": 26.448,
+   "end": 27.685
+  },
+  {
+   "scene": "e01-02",
+   "i": 8,
+   "text": "The dictionary problem.",
+   "start": 27.965,
+   "end": 29.48
+  }
+ ],
+ "words": [
+  {
+   "w": "Find",
+   "start": 1.11,
+   "end": 1.383,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "the",
+   "start": 1.383,
+   "end": 1.601,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "word",
+   "start": 1.601,
+   "end": 1.874,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "quokka",
+   "start": 1.874,
+   "end": 2.256,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "in",
+   "start": 2.256,
+   "end": 2.42,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "a",
+   "start": 2.42,
+   "end": 2.529,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "dictionary.",
+   "start": 2.529,
+   "end": 3.13,
+   "scene": "e01-01",
+   "s": 0
+  },
+  {
+   "w": "Picture",
+   "start": 3.717,
+   "end": 4.12,
+   "scene": "e01-01",
+   "s": 1
+  },
+  {
+   "w": "your",
+   "start": 4.12,
+   "end": 4.371,
+   "scene": "e01-01",
+   "s": 1
+  },
+  {
+   "w": "hands",
+   "start": 4.371,
+   "end": 4.673,
+   "scene": "e01-01",
+   "s": 1
+  },
+  {
+   "w": "doing",
+   "start": 4.673,
+   "end": 4.976,
+   "scene": "e01-01",
+   "s": 1
+  },
+  {
+   "w": "it.",
+   "start": 4.976,
+   "end": 5.127,
+   "scene": "e01-01",
+   "s": 1
+  },
+  {
+   "w": "You",
+   "start": 5.785,
+   "end": 6.021,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "did",
+   "start": 6.021,
+   "end": 6.257,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "not",
+   "start": 6.257,
+   "end": 6.493,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "start",
+   "start": 6.493,
+   "end": 6.847,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "at",
+   "start": 6.847,
+   "end": 7.024,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "page",
+   "start": 7.024,
+   "end": 7.319,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "one.",
+   "start": 7.319,
+   "end": 7.555,
+   "scene": "e01-01",
+   "s": 2
+  },
+  {
+   "w": "Nobody",
+   "start": 8.191,
+   "end": 8.78,
+   "scene": "e01-01",
+   "s": 3
+  },
+  {
+   "w": "does.",
+   "start": 8.78,
+   "end": 9.201,
+   "scene": "e01-01",
+   "s": 3
+  },
+  {
+   "w": "You",
+   "start": 9.707,
+   "end": 9.859,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "opened",
+   "start": 9.859,
+   "end": 10.125,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "it",
+   "start": 10.125,
+   "end": 10.239,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "near",
+   "start": 10.239,
+   "end": 10.429,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "the",
+   "start": 10.429,
+   "end": 10.581,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "middle,",
+   "start": 10.581,
+   "end": 10.847,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "glanced,",
+   "start": 11.097,
+   "end": 12.067,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "and",
+   "start": 12.147,
+   "end": 12.183,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "jumped.",
+   "start": 12.183,
+   "end": 12.247,
+   "scene": "e01-01",
+   "s": 4
+  },
+  {
+   "w": "Today",
+   "start": 12.623,
+   "end": 12.988,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "we",
+   "start": 12.988,
+   "end": 13.17,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "work",
+   "start": 13.17,
+   "end": 13.474,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "out",
+   "start": 13.474,
+   "end": 13.717,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "exactly",
+   "start": 13.717,
+   "end": 14.204,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "what",
+   "start": 14.204,
+   "end": 14.508,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "your",
+   "start": 14.508,
+   "end": 14.812,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "hands",
+   "start": 14.812,
+   "end": 15.176,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "just",
+   "start": 15.176,
+   "end": 15.48,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "did,",
+   "start": 15.48,
+   "end": 15.723,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "from",
+   "start": 15.923,
+   "end": 16.162,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "nothing.",
+   "start": 16.162,
+   "end": 16.543,
+   "scene": "e01-01",
+   "s": 5
+  },
+  {
+   "w": "By",
+   "start": 16.968,
+   "end": 17.114,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "the",
+   "start": 17.114,
+   "end": 17.308,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "end",
+   "start": 17.308,
+   "end": 17.503,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "you",
+   "start": 17.503,
+   "end": 17.697,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "will",
+   "start": 17.697,
+   "end": 17.941,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "have",
+   "start": 17.941,
+   "end": 18.184,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "rebuilt",
+   "start": 18.184,
+   "end": 18.573,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "an",
+   "start": 18.573,
+   "end": 18.719,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "algorithm",
+   "start": 18.719,
+   "end": 19.205,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "that,",
+   "start": 19.205,
+   "end": 19.448,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "by",
+   "start": 19.968,
+   "end": 20.202,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "one",
+   "start": 20.202,
+   "end": 20.514,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "famous",
+   "start": 20.514,
+   "end": 21.06,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "count,",
+   "start": 21.06,
+   "end": 21.528,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "nine",
+   "start": 21.998,
+   "end": 22.282,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "out",
+   "start": 22.282,
+   "end": 22.508,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "of",
+   "start": 22.508,
+   "end": 22.679,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "ten",
+   "start": 22.679,
+   "end": 22.905,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "professional",
+   "start": 22.905,
+   "end": 23.643,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "programmers",
+   "start": 23.643,
+   "end": 24.323,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "could",
+   "start": 24.323,
+   "end": 24.664,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "not",
+   "start": 24.664,
+   "end": 24.891,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "write",
+   "start": 24.891,
+   "end": 25.231,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "correctly.",
+   "start": 25.231,
+   "end": 25.798,
+   "scene": "e01-01",
+   "s": 6
+  },
+  {
+   "w": "Episode",
+   "start": 26.568,
+   "end": 27.155,
+   "scene": "e01-02",
+   "s": 7
+  },
+  {
+   "w": "one.",
+   "start": 27.155,
+   "end": 27.448,
+   "scene": "e01-02",
+   "s": 7
+  },
+  {
+   "w": "The",
+   "start": 28.005,
+   "end": 28.238,
+   "scene": "e01-02",
+   "s": 8
+  },
+  {
+   "w": "dictionary",
+   "start": 28.238,
+   "end": 28.879,
+   "scene": "e01-02",
+   "s": 8
+  },
+  {
+   "w": "problem.",
+   "start": 28.879,
+   "end": 29.345,
+   "scene": "e01-02",
+   "s": 8
+  }
+ ],
+ "events": {
+  "quokka": 1.874,
+  "page1": 7.024,
+  "opened": 9.859,
+  "glanced": 11.097,
+  "jumped": 12.183,
+  "today": 12.623,
+  "algorithm": 18.719,
+  "nine": 21.998,
+  "correctly": 25.231,
+  "episode": 26.568,
+  "title": 28.238
+ },
+ "sfx": [
+  {
+   "name": "book_thud",
+   "t": 0.35,
+   "db": 0
+  },
+  {
+   "name": "page_riffle",
+   "t": 9.709,
+   "db": 0
+  },
+  {
+   "name": "tick_soft",
+   "t": 11.097,
+   "db": 0
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 12.083,
+   "db": 0
+  },
+  {
+   "name": "pop_small",
+   "t": 22.198,
+   "db": 0
+  },
+  {
+   "name": "riser_short",
+   "t": 24.668,
+   "db": 0
+  },
+  {
+   "name": "hit_soft",
+   "t": 26.568,
+   "db": 0
+  }
+ ],
+ "music": [
+  {
+   "cue": "C1",
+   "from": 0.0,
+   "to": 32.033
+  }
+ ],
+ "params": {}
+}

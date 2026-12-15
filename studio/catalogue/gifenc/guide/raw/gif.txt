@@ -1,0 +1,8 @@
+PS studio> python -I tools/measure.py --label gifenc-640 -- node catalogue/gifenc/make_gif.mjs catalogue/motion/halving.mp4 catalogue/gifenc/halving.gif 640 12
+RESULT {"out":"catalogue/gifenc/halving.gif","frames":96,"size":"640x360","kb":159,"seconds":1.3,"perFrame":0.014}
+MEASURE {"label": "gifenc-640", "exit": 0, "wall_s": 1.59, "s_per_frame": null, "peak_tree_ram_mb": 294, "min_free_sys_gb": 5.23}
+PS studio> python -I tools/measure.py --label ffmpeg-gif-640 -- ffmpeg -v error -y -i catalogue/motion/halving.mp4 -vf "fps=12,scale=640:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=256[p];[b][p]paletteuse=dither=sierra2_4a" D:/video-studio-out/gifenc/halving_ffmpeg.gif
+MEASURE {"label": "ffmpeg-gif-640", "exit": 0, "wall_s": 1.06, "s_per_frame": null, "peak_tree_ram_mb": 198, "min_free_sys_gb": 5.29}
+PS studio> ls -la catalogue/gifenc/halving.gif D:/video-studio-out/gifenc/halving_ffmpeg.gif
+-rw-r--r-- 1 user 197121 157304 Dec 15 08:50 D:/video-studio-out/gifenc/halving_ffmpeg.gif
+-rw-r--r-- 1 user 197121 162889 Dec 15 08:50 catalogue/gifenc/halving.gif

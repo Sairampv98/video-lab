@@ -1,0 +1,7 @@
+{
+  "about": "Plain look: the fast preview. Works in both renderers (Compatibility and Forward+).",
+  "environment": "environment.tres",
+  "compat_light_scale": 0.75,
+  "sun": {"energy": 0.55, "from": [-8, -6, 16], "angular_distance": 0.0, "shadow_blur": 1.0, "shadow_distance": 60},
+  "floor": {"material": "floor.tres", "y": -1.0}
+}

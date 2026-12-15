@@ -1,0 +1,858 @@
+{
+ "sid": "s06",
+ "slug": "s06_m06_manim",
+ "fps": 30,
+ "duration": 37.06666666666667,
+ "frames": 1112,
+ "scenes": [
+  {
+   "id": "e01-08",
+   "offset": 0.6,
+   "end": 34.506,
+   "src_from": 0.2,
+   "src_to": 34.226,
+   "wav": "D:\\video-studio-out\\samples\\audio\\voice_am_michael\\e01-08.wav"
+  }
+ ],
+ "sentences": [
+  {
+   "scene": "e01-08",
+   "i": 0,
+   "text": "Here is why nothing built on comparisons can do better.",
+   "start": 0.65,
+   "end": 4.149
+  },
+  {
+   "scene": "e01-08",
+   "i": 1,
+   "text": "Each answer is a yes or a no.",
+   "start": 4.429,
+   "end": 6.733
+  },
+  {
+   "scene": "e01-08",
+   "i": 2,
+   "text": "Picture every possible secret number as a leaf at the bottom of a tree of questions.",
+   "start": 7.013,
+   "end": 12.517
+  },
+  {
+   "scene": "e01-08",
+   "i": 3,
+   "text": "One question splits the leaves into two groups, so after one answer, at least half of them can still be the secret.",
+   "start": 12.797,
+   "end": 19.922
+  },
+  {
+   "scene": "e01-08",
+   "i": 4,
+   "text": "After k answers, at least n over two to the k are left.",
+   "start": 20.202,
+   "end": 24.234
+  },
+  {
+   "scene": "e01-08",
+   "i": 5,
+   "text": "To get down to one, two to the k must reach n.",
+   "start": 24.514,
+   "end": 27.629
+  },
+  {
+   "scene": "e01-08",
+   "i": 6,
+   "text": "For a million, k must be at least twenty.",
+   "start": 27.909,
+   "end": 30.469
+  },
+  {
+   "scene": "e01-08",
+   "i": 7,
+   "text": "Halving is not just a good trick.",
+   "start": 30.749,
+   "end": 32.925
+  },
+  {
+   "scene": "e01-08",
+   "i": 8,
+   "text": "It is the limit.",
+   "start": 33.205,
+   "end": 34.506
+  }
+ ],
+ "words": [
+  {
+   "w": "Here",
+   "start": 0.78,
+   "end": 1.079,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "is",
+   "start": 1.079,
+   "end": 1.259,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "why",
+   "start": 1.259,
+   "end": 1.498,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "nothing",
+   "start": 1.498,
+   "end": 1.976,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "built",
+   "start": 1.976,
+   "end": 2.335,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "on",
+   "start": 2.335,
+   "end": 2.515,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "comparisons",
+   "start": 2.515,
+   "end": 3.233,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "can",
+   "start": 3.233,
+   "end": 3.472,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "do",
+   "start": 3.472,
+   "end": 3.651,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "better.",
+   "start": 3.651,
+   "end": 4.07,
+   "scene": "e01-08",
+   "s": 0
+  },
+  {
+   "w": "Each",
+   "start": 4.519,
+   "end": 4.857,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "answer",
+   "start": 4.857,
+   "end": 5.33,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "is",
+   "start": 5.33,
+   "end": 5.532,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 5.532,
+   "end": 5.668,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "yes",
+   "start": 5.668,
+   "end": 5.938,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "or",
+   "start": 5.938,
+   "end": 6.141,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "a",
+   "start": 6.141,
+   "end": 6.276,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "no.",
+   "start": 6.276,
+   "end": 6.479,
+   "scene": "e01-08",
+   "s": 1
+  },
+  {
+   "w": "Picture",
+   "start": 7.053,
+   "end": 7.566,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "every",
+   "start": 7.566,
+   "end": 7.951,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "possible",
+   "start": 7.951,
+   "end": 8.529,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "secret",
+   "start": 8.529,
+   "end": 8.978,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "number",
+   "start": 8.978,
+   "end": 9.427,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "as",
+   "start": 9.427,
+   "end": 9.619,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 9.619,
+   "end": 9.748,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "leaf",
+   "start": 9.748,
+   "end": 10.068,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "at",
+   "start": 10.068,
+   "end": 10.261,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "the",
+   "start": 10.261,
+   "end": 10.518,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "bottom",
+   "start": 10.518,
+   "end": 10.967,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "of",
+   "start": 10.967,
+   "end": 11.159,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "a",
+   "start": 11.159,
+   "end": 11.288,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "tree",
+   "start": 11.288,
+   "end": 11.608,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "of",
+   "start": 11.608,
+   "end": 11.801,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "questions.",
+   "start": 11.801,
+   "end": 12.443,
+   "scene": "e01-08",
+   "s": 2
+  },
+  {
+   "w": "One",
+   "start": 12.837,
+   "end": 13.069,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "question",
+   "start": 13.069,
+   "end": 13.592,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "splits",
+   "start": 13.592,
+   "end": 13.998,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 13.998,
+   "end": 14.231,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "leaves",
+   "start": 14.231,
+   "end": 14.637,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "into",
+   "start": 14.637,
+   "end": 14.928,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "two",
+   "start": 14.928,
+   "end": 15.16,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "groups,",
+   "start": 15.16,
+   "end": 15.567,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "so",
+   "start": 15.957,
+   "end": 16.137,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "after",
+   "start": 16.137,
+   "end": 16.497,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "one",
+   "start": 16.497,
+   "end": 16.737,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "answer,",
+   "start": 16.737,
+   "end": 17.157,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "at",
+   "start": 17.487,
+   "end": 17.636,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "least",
+   "start": 17.636,
+   "end": 17.935,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "half",
+   "start": 17.935,
+   "end": 18.184,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "of",
+   "start": 18.184,
+   "end": 18.333,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "them",
+   "start": 18.333,
+   "end": 18.582,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "can",
+   "start": 18.582,
+   "end": 18.781,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "still",
+   "start": 18.781,
+   "end": 19.08,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "be",
+   "start": 19.08,
+   "end": 19.229,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "the",
+   "start": 19.229,
+   "end": 19.428,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "secret.",
+   "start": 19.428,
+   "end": 19.777,
+   "scene": "e01-08",
+   "s": 3
+  },
+  {
+   "w": "After",
+   "start": 20.312,
+   "end": 20.777,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "k",
+   "start": 20.777,
+   "end": 20.932,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "answers,",
+   "start": 20.932,
+   "end": 21.552,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "at",
+   "start": 21.882,
+   "end": 22.06,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "least",
+   "start": 22.06,
+   "end": 22.417,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "n",
+   "start": 22.417,
+   "end": 22.536,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "over",
+   "start": 22.536,
+   "end": 22.834,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "two",
+   "start": 22.834,
+   "end": 23.071,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "to",
+   "start": 23.071,
+   "end": 23.25,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "the",
+   "start": 23.25,
+   "end": 23.488,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "k",
+   "start": 23.488,
+   "end": 23.607,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "are",
+   "start": 23.607,
+   "end": 23.845,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "left.",
+   "start": 23.845,
+   "end": 24.142,
+   "scene": "e01-08",
+   "s": 4
+  },
+  {
+   "w": "To",
+   "start": 24.554,
+   "end": 24.718,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "get",
+   "start": 24.718,
+   "end": 24.937,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "down",
+   "start": 24.937,
+   "end": 25.211,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "to",
+   "start": 25.211,
+   "end": 25.375,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "one,",
+   "start": 25.375,
+   "end": 25.594,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "two",
+   "start": 25.944,
+   "end": 26.186,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "to",
+   "start": 26.186,
+   "end": 26.367,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "the",
+   "start": 26.367,
+   "end": 26.608,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "k",
+   "start": 26.608,
+   "end": 26.729,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "must",
+   "start": 26.729,
+   "end": 27.031,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "reach",
+   "start": 27.031,
+   "end": 27.393,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "n.",
+   "start": 27.393,
+   "end": 27.514,
+   "scene": "e01-08",
+   "s": 5
+  },
+  {
+   "w": "For",
+   "start": 27.969,
+   "end": 28.323,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "a",
+   "start": 28.323,
+   "end": 28.5,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "million,",
+   "start": 28.5,
+   "end": 29.209,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "k",
+   "start": 29.289,
+   "end": 29.363,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "must",
+   "start": 29.363,
+   "end": 29.55,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "be",
+   "start": 29.55,
+   "end": 29.662,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "at",
+   "start": 29.662,
+   "end": 29.774,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "least",
+   "start": 29.774,
+   "end": 29.998,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "twenty.",
+   "start": 29.998,
+   "end": 30.259,
+   "scene": "e01-08",
+   "s": 6
+  },
+  {
+   "w": "Halving",
+   "start": 30.839,
+   "end": 31.316,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "is",
+   "start": 31.316,
+   "end": 31.495,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "not",
+   "start": 31.495,
+   "end": 31.734,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "just",
+   "start": 31.734,
+   "end": 32.033,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "a",
+   "start": 32.033,
+   "end": 32.152,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "good",
+   "start": 32.152,
+   "end": 32.45,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "trick.",
+   "start": 32.45,
+   "end": 32.809,
+   "scene": "e01-08",
+   "s": 7
+  },
+  {
+   "w": "It",
+   "start": 33.305,
+   "end": 33.488,
+   "scene": "e01-08",
+   "s": 8
+  },
+  {
+   "w": "is",
+   "start": 33.488,
+   "end": 33.672,
+   "scene": "e01-08",
+   "s": 8
+  },
+  {
+   "w": "the",
+   "start": 33.672,
+   "end": 33.917,
+   "scene": "e01-08",
+   "s": 8
+  },
+  {
+   "w": "limit.",
+   "start": 33.917,
+   "end": 34.285,
+   "scene": "e01-08",
+   "s": 8
+  }
+ ],
+ "events": {
+  "why": 0.65,
+  "answer": 4.857,
+  "yes": 5.668,
+  "no": 6.276,
+  "picture": 7.053,
+  "leaf": 9.748,
+  "splits": 13.592,
+  "half": 17.935,
+  "after": 20.312,
+  "over": 22.536,
+  "reach": 27.031,
+  "million": 28.5,
+  "twenty": 29.998,
+  "trick": 32.45,
+  "limit": 33.917
+ },
+ "sfx": [
+  {
+   "name": "pop_small",
+   "t": 5.668,
+   "db": -4
+  },
+  {
+   "name": "pop_small",
+   "t": 6.276,
+   "db": -4
+  },
+  {
+   "name": "riser_short",
+   "t": 6.453,
+   "db": -8
+  },
+  {
+   "name": "whoosh_soft",
+   "t": 17.735,
+   "db": -5
+  },
+  {
+   "name": "chalk_scribble",
+   "t": 22.236,
+   "db": -5
+  },
+  {
+   "name": "chalk_scribble",
+   "t": 26.531,
+   "db": -6
+  },
+  {
+   "name": "tick_soft",
+   "t": 29.998,
+   "db": -3
+  },
+  {
+   "name": "stamp",
+   "t": 33.817,
+   "db": -3
+  }
+ ],
+ "music": [
+  {
+   "cue": "C2",
+   "from": 0.0,
+   "to": 37.067
+  }
+ ],
+ "params": {}
+}

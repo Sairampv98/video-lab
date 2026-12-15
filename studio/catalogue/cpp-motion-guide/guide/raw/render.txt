@@ -1,0 +1,9 @@
+PS studio> python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass guide --renderer cpu --out D:/video-studio-out/cmg/find63_guide.mp4
+RESULT cpu guide 300 frames 6.84s = 0.0228 s/frame -> D:/video-studio-out/cmg/find63_guide.mp4
+Hardware adapter: CPU (C++ software renderer, 4 workers)
+PS studio> python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass guide --renderer d3d --out D:/video-studio-out/cmg/find63_guide_d3d.mp4
+RESULT d3d guide 300 frames 4.59s = 0.0153 s/frame -> D:/video-studio-out/cmg/find63_guide_d3d.mp4
+Hardware adapter: AMD Radeon(TM) Graphics
+PS studio> python catalogue/cpp-motion-guide/cmg.py render catalogue/cpp-motion-guide/films/ep01_find63 --pass ids --shot 2 --out D:/video-studio-out/cmg/find63_ids_shot2.mp4
+RESULT cpu ids 120 frames 2.59s = 0.0216 s/frame -> D:/video-studio-out/cmg/find63_ids_shot2.mp4
+Hardware adapter: CPU (C++ software renderer, 4 workers)

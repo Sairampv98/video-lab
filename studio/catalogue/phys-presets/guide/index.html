@@ -1,0 +1,261 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paper, cloth, rubber and rigid sheets in Godot with phys-presets (XPBD)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Paper, cloth, rubber and rigid sheets in Godot with phys-presets (XPBD)</h1><p>Our own GDScript plugin. One XPBD solver with material presets and forces, used two ways - baked into a cache that Movie Maker replays frame-exactly (the page flips in e01-01), or live on the CPU in a game within a stated particle budget. Compared with SoftBody3D, Jolt and GPUParticles3D.</p>
+<p class="meta"><b>Tool:</b> round3/pilot/addons/phys_presets (our GDScript code) in Godot 4.8 &nbsp; <b>Licence:</b> Our code (written for the studio; the tinyNeDO idea was a reference only, none of its code is used)<br><b>Verdict:</b> Good for videos (bake mode, deterministic, cheap). For games, keep live sheets under about 1,500 particle-steps a frame (about 4 ms); use Jolt&#x27;s SoftBody3D for anything bigger.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#comparison-which-to-use">Comparison: which to use</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/flip_sheet.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>phys-presets simulates thin sheets (a page, a cloth, a rubber mat, a card or a rigid plate) as a grid of particles.
+Pick a <strong>preset</strong>, add <strong>forces</strong> (gravity, wind with gusts, a push), and either:</p>
+<ul>
+<li><strong>bake</strong> it: the shot's animation drives the sheet, every frame's particle positions go into a <code>PhysCache</code>
+  resource, and a <code>PhysCachePlayer</code> mesh replays them from <code>shot_time</code>. Movie Maker with <code>--fixed-fps</code> then gives the
+  same frames on every run; or</li>
+<li>run it <strong>live</strong> in a game with <code>PhysLiveSheet</code>, which reports its own step time and keeps to a budget.</li>
+</ul>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p>XPBD (extended position-based dynamics) moves each particle by its velocity, then pulls the particles back until the
+constraints hold: edges keep their length (stretch and shear), neighbouring triangles resist folding (bending), held
+points follow their handles. Each constraint has a <strong>compliance</strong> (0 = stiff as paper's fibres, larger = stretchy).
+"Small steps" (Macklin 2019) means many short substeps with one pass each, which is stiffer and more stable than
+few long steps with many passes.</p>
+<p>Presets are numbers for: stretch, shear and bend compliance, density, air drag (normal and tangential), damping,
+friction, restitution, shape matching (pull toward the rest shape, for card and rigid) and substeps:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Bend</th>
+<th>Density kg/m²</th>
+<th>Air drag</th>
+<th>Shape match</th>
+<th>Substeps</th>
+<th>Droop at 25 cm (clamped edge)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>paper</td>
+<td>0.08</td>
+<td>0.045</td>
+<td>0.45</td>
+<td>0</td>
+<td>10</td>
+<td>69°</td>
+</tr>
+<tr>
+<td>card</td>
+<td>0.0005</td>
+<td>0.35</td>
+<td>0.4</td>
+<td>0.008</td>
+<td>12</td>
+<td>25°</td>
+</tr>
+<tr>
+<td>cloth</td>
+<td>20</td>
+<td>0.15</td>
+<td>0.3</td>
+<td>0</td>
+<td>8</td>
+<td>82°</td>
+</tr>
+<tr>
+<td>rubber</td>
+<td>0.05</td>
+<td>1.2</td>
+<td>0.3</td>
+<td>0</td>
+<td>10</td>
+<td>61° (bounces, restitution 0.55)</td>
+</tr>
+<tr>
+<td>rigid</td>
+<td>0</td>
+<td>2.0</td>
+<td>0.3</td>
+<td>1.0</td>
+<td>6</td>
+<td>0°</td>
+</tr>
+</tbody>
+</table>
+<p>No threads and no random numbers are used, so a run is a pure function of its inputs: the same scene gives the same
+final hash (<code>state_hash</code>, SHA-256 of all positions) in any process.</p>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Copy <code>addons/phys_presets/</code> into a Godot 4.8 project and run <code>godot --headless --import</code> once so the class names
+(<code>XpbdSheet</code>, <code>PhysPresets</code>, <code>PhysCache</code>, <code>PhysCachePlayer</code>, <code>PhysLiveSheet</code>) are known. No plugin needs enabling.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Mark what should simulate</h3>
+<p>In the shot spec, give the object a meta: <code>"meta": {"sim": "paper"}</code>. previz2godot stores it on the node.</p>
+<h3><span class="n">2</span>Bake</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>&quot;$GODOT&quot; --headless --path round3/pilot --script res://addons/phys_presets/tools/bake_shot.gd -- --scene res://shots/e01-01.tscn          # default --cells 12x10 = 13x11 particles
+</code></pre></div>
+<p>For each marked node the baker finds the frames where its animation moves it, builds a sheet the size of its model,
+pins the column at the pivot (the spine), drags the far corner along the animated path with a soft handle, lets go
+at 70% of the move so the page settles by itself on the floors at the start and end poses, and saves
+<code>shots/sim/&lt;id&gt;__&lt;node&gt;.res</code>. Extra meta on the node can add <code>wind</code>, <code>gust</code>, timed <code>impulses</code> and <code>cells</code>. It adds a <code>&lt;node&gt;_Sim</code> player beside the node and hides the rigid page.</p>
+<figure><img src="img/flip_sheet.png" alt=""><figcaption>Six pages flipping: curl, flutter, landing flat</figcaption></figure>
+<h3><span class="n">3</span>Render as usual</h3>
+<p><code>render.py</code> (previz2godot) renders the scene; the driver sets <code>shot_time</code> on every player each frame.</p>
+<h3><span class="n">4</span>Let a hand take the sheet (optional)</h3>
+<p>A page can follow a character's hand instead of its own track. Give the page the meta <code>"grab_with": "Pinch_R"</code> (a
+node that moves with the hand, such as a <code>BoneAttachment3D</code> point made by the shot spec's <code>attach</code>), <code>"grab_t":
+[grab, release]</code> in seconds, and <code>"grab_marker": "page_01"</code>. Bake with the markers file exported from Blender:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>godot --headless --path round3/pilot --script res://addons/phys_presets/tools/bake_shot.gd -- \
+    --scene res://shots/e01-01-hands.tscn --markers res://shots/e01-01-hands.markers.json
+</code></pre></div>
+<p>The bake first plays the shot once to record the hand, then pulls the page's far edge with the hand between
+<code>grab_page_01</code> and <code>release_page_01</code>. If the hand is more than 30 mm from the edge at the grab, the page keeps its own
+track and the bake says so. A rigid part such as a cover takes <code>"hinge_follow": "Pinch_R"</code> instead: between its grab
+and release it turns about its hinge so that its edge stays at the hand, then eases back onto its track in 0.25 s.
+Rebuild the scene before baking again (the hinge follow rewrites the cover's keys). The guide "Hand rigging and
+animation by hand" shows the whole loop.</p>
+<h3><span class="n">5</span>Live mode in a game</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>var sheet := PhysLiveSheet.new()
+sheet.preset = &quot;cloth&quot;; sheet.size = Vector2(0.6, 0.4); sheet.cells = Vector2i(12, 8)
+sheet.wind = Vector3(1.5, 0, 0); sheet.gust = 0.5
+add_child(sheet)
+sheet.push(Vector3(0.3, 0, 0), Vector3(0, 2, 0), 0.1)   # an impulse: where, velocity change, radius
+print(sheet.last_step_ms)
+</code></pre></div>
+<p><code>PARTICLE_STEP_BUDGET = 1500</code> (particles x substeps per physics tick, about 4 ms in GDScript on this laptop). A
+sheet over the budget is refused with a warning that names its cost; lower <code>cells</code> to fit.</p>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/look_compare.png" alt=""><figcaption>Our XPBD sheet beside Jolt SoftBody3D, rigid bodies and GPU particles</figcaption></figure>
+<figure><img src="img/term_bench.png" alt=""><figcaption>Cost per frame on this laptop</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<p>Laptop: Ryzen 5 5600H, AMD iGPU, Godot 4.8, 60 physics ticks a second for the engines; cost = wall time per frame
+minus an empty scene. All rows were deterministic across two separate processes (same final hash).</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Points</th>
+<th>ms per frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XPBD cloth (GDScript)</td>
+<td>81 / 169 / 289 / 625 / 1,089</td>
+<td>1.7 / 3.6 / 6.5 / 14.1 / 24.6</td>
+</tr>
+<tr>
+<td>XPBD paper (GDScript)</td>
+<td>169 / 289 / 625 / 1,089</td>
+<td>4.6 / 8.2 / 17.3 / 31.2</td>
+</tr>
+<tr>
+<td>XPBD rubber / rigid / card (GDScript)</td>
+<td>169</td>
+<td>4.8 / 3.1 / 6.5</td>
+</tr>
+<tr>
+<td>SoftBody3D, Jolt</td>
+<td>169 / 625</td>
+<td>0.17 / 0.28</td>
+</tr>
+<tr>
+<td>SoftBody3D, Godot Physics</td>
+<td>169 / 625</td>
+<td>0.08 / 0.35</td>
+</tr>
+<tr>
+<td>RigidBody3D boxes, Jolt</td>
+<td>64 / 256</td>
+<td>0.19 / 0.50</td>
+</tr>
+<tr>
+<td>RigidBody3D boxes, Godot Physics</td>
+<td>64 / 256</td>
+<td>1.8 / 8.4</td>
+</tr>
+<tr>
+<td>GPUParticles3D (4,000)</td>
+<td>4,000</td>
+<td>+0.4 GPU (frames identical across runs with a fixed seed)</td>
+</tr>
+</tbody>
+</table>
+<p>GDScript XPBD costs about 2.6 microseconds per particle-substep. e01-01's bake: 6 pages of 13x11 particles, about
+0.22 s a page (4.3 ms a frame); <code>Book_Page_01</code> final hash <code>008027c549922cd1</code> in three separate runs.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>Skipping-one-particle bending was too weak for paper; triangle bending (Kelager 2010) fixed it.</li>
+<li>A droop test with one pinned column measures a hinge, not stiffness: clamp two columns.</li>
+<li>Rigid plates drooped 45° until pinned points got 10,000x weight in shape matching.</li>
+<li>Pages rendered grey: the triangles were wound the wrong way for Godot's front faces.</li>
+<li><code>bake_shot.gd</code> hung after an error (a headless script that errors never quits): collect targets before changing
+  the tree, and use <code>take_over_path</code> when saving a cache over an old one.</li>
+</ul>
+<h2 id="comparison-which-to-use" data-k="Notes">Comparison: which to use</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A page or cloth in a video</td>
+<td>phys-presets bake</td>
+<td>art-directable (handles follow the animation), exact replay, material presets</td>
+</tr>
+<tr>
+<td>A cloth in a game, more than ~1,500 particle-steps</td>
+<td>SoftBody3D (Jolt)</td>
+<td>native code, 20 to 50x cheaper per particle</td>
+</tr>
+<tr>
+<td>Many falling objects</td>
+<td>RigidBody3D (Jolt)</td>
+<td>256 boxes in 0.5 ms; Godot Physics was 17x slower</td>
+</tr>
+<tr>
+<td>Sparks, dust, paper bits</td>
+<td>GPUParticles3D</td>
+<td>almost free on the GPU; no collisions with the sheet</td>
+</tr>
+</tbody>
+</table>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Our code. The tinyNeDO project was read as an idea reference only; none of its code is copied.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Keep the bake mode for videos: it gave the e01-01 page flips a real curl and settle at 4 ms a frame, identical on
+every run. The live mode is a convenience for small sheets in games; past the budget, use Jolt. The prototype moves
+into the repo later through a kit session.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/phys-presets/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

@@ -308,3 +308,60 @@ controls and hand shapes, contact markers, Godot BoneAttachment3D grab handles, 
 animates the hand himself later. Work done so far for H (contact version of make_spec.py, follow anchors, HandRig3D,
 TwoBoneIK3D/LookAtModifier3D wiring in build_scene.gd, contact_check.gd, round3/anim/make_handoff.py draft) is kept for
 step 5; the contact version of the shot spec is set aside, and the low-poly spec is the base for the high-poly render.
+
+## 2026-12-16 Part I (high-poly) and the F proposal
+- Part I models: round3/e01-01/hipoly/build_hipoly.py (Blender 5.3 by script, about 2 s) -> D:/video-studio-out/round3/models-hi/
+  {dictionary,desk,props}.glb + tex/ + hipoly_build.blend; review stills in models-hi/review/ (review_stills.py).
+  Reader: Mesh2Motion "base" human (Quaternius, CC0), re-exported with the five low-poly clips (66 joints, 779.7 KB,
+  sha256 a0573de7...), scaled 0.9554 to the low-poly reader's 1.748 m, skin material #D9AE90.
+  make_spec.py restored from make_spec_lowpoly.py with --models lo|hi (lo output is byte-identical to shotspec_lowpoly.json).
+  The contact version is round3/anim/make_spec_contact.py (now also --handoff for shot e01-01-hands).
+- Measured (GLB, tools/glb/glb_info.py):
+  | model | low-poly (sculta) | high-poly |
+  | dictionary | 220 tris, 21.6 KB | 7,496 tris, 1,070 KB (textures about 0.75 MB) |
+  | desk | 248 tris, 14.6 KB | 3,860 tris, 550 KB (oak textures about 0.43 MB) |
+  | props | 2,186 tris, 74.6 KB | 20,408 tris, 1,147 KB |
+  | reader | 1,852 tris, 210 KB, 28 joints | 13,757 tris, 780 KB, 66 joints |
+  | all | 4,506 tris, 321 KB | 45,521 tris, 3,547 KB |
+  Godot pretty plate 1080p: low-poly 0.053 s/frame, high-poly 0.082 s/frame (694 frames 56.9 s, peak 788 MB).
+- Proposal for D-96 (shipped sculta models in web games; numbers from the measurements above and the web build):
+  per model at most 5,000 triangles and 256 KB .glb (no texture larger than 512 px); a rigged character at most
+  3,000 triangles, 32 joints and 300 KB with its clips; per game all .glb files together at most 1 MB raw. The
+  measured sculta models are 220 to 2,186 triangles and 15 to 210 KB. High-poly models like part I's (up to 20,408
+  triangles, 0.55 to 1.15 MB, mostly textures) stay in channel videos, which do not ship in the app.
+- Proposal for D-97 (Godot web games):
+  (a) size: engine files (index.wasm + index.js) at most 7.5 MB brotli / 10 MB gzip (measured 6.81 MB / 9.62 MB);
+      each game's .pck at most 1 MB compressed (measured 0.33 MB);
+  (b) desktop start: warm start (files cached by the app's service worker) at most 2 s (measured 0.96 to 0.99 s);
+      cold first open at most 12 s with a loading bar (measured 10.4 to 11.1 s, most of it shader and renderer setup);
+  (c) phones get a Canvas 2D variant by default; the Godot build only on request (estimates with CPU throttling, no real
+      phone: cold start 13.4 s at 4x, 17.3 s at 6x, 23.4 s at 6x with 4G; frame p95 16.7 ms at 4x, 33.4 ms at 6x);
+  (d) WebAssembly memory at most 128 MB after 60 s of play, next to AC-203's 150 MB JS heap (measured 55.4 MB desktop,
+      66.5 MB with the phone viewport).
+- Part I DONE 2026-12-16. Natron finish of the high-poly plate: 1.72 s/frame (1,196 s), peak 1.54 GB, lowest free 3.1 GB.
+  Delivered: D:/video-studio-out/round3/e01-01_highpoly_1080p.mp4 (28.9 s, 26.0 MB), e01-01_highpoly_720p.mp4 (5.5 MB),
+  e01-01_highpoly_sheet.jpg. Equivalence check (stand-ins, before the bake): IoU 1.000 on 116 frames. Re-baked after it
+  (page hashes unchanged). Low-poly files kept. Guide catalogue/blender-hipoly/NOTES.md filled.
+
+## 2026-12-16 Parts G and H done (round 3 complete)
+- G: guides rebuilt (make_images.sh + build_guide.py) for previz2godot, phys-presets, mesh2motion, sculta-godot,
+  blender-glb-edit, gator-model-studio, godot-web-export, blender-hipoly, and the new hand-animation
+  ("Hand rigging and animation by hand", catalogue/hand-animation/NOTES.md, 15 annotated pictures: 6 Mesh2Motion, 7
+  Blender, the loop test, the loop's terminal). guides/index.html: 46 guides. phys-presets guide: new step "Let a hand
+  take the sheet". FORMAT.md documents `attach` (offset or at_rest).
+- H (owner animates by hand): handoff file round3/anim/e01-01_anim.blend (make_handoff.py, 4 s): Reader_Rig (Mesh2Motion
+  base human, 66 bones) + Reader_Body, set and book stand-ins with the spec's book motion keyed, ShotCamera from
+  paths.json, 24 fps, frames 0-693, VO wav in the sequencer, 66 vo: markers, 14 grab_/release_ markers (cover, page_01..06),
+  IK_Hand_R/L at the pinch point (hidden child IK_Wrist_R/L is the chain-2 IK target), Pole_Elbow_R/L, bone collections
+  per finger, pose assets Hand_relaxed/pinch/point/flat, contact empties Grip_*/Entry_*/Rest_*/Block_*, everything else
+  unselectable, action e01-01_reader = rest pose only, README_anim text block.
+  Godot: shot e01-01-hands (round3/anim/shotspec.json, make_spec_contact.py --models hi --handoff) reads
+  round3/pilot/models-anim/e01-01_reader.glb; BoneAttachment3D Attach_Pinch_R/L on hand_r/l (at_rest from
+  round3/anim/grip_points.json); bake_shot.gd: --markers, recording pass, grab_with (page handles follow Pinch_R),
+  hinge_follow (cover), 30 mm guard. Equivalence e01-01-hands IoU 1.000 (116 frames).
+  Preview loop: python -I tools/anim_preview.py (or round3/anim/preview.cmd), 50 s, prints
+  D:/video-studio-out/round3/anim-preview/e01-01-hands_preview.mp4 (960x540 with VO).
+  Loop test (scratch copy D:/video-studio-out/round3/tmp/anim_test.blend, not delivered): cover 4 mm, pages 10-12 mm,
+  cover and pages follow the hand: D:/video-studio-out/round3/anim-preview/e01-01-hands_looptest.mp4.
+- Fixed on the way: PhysCache is a tool script (import error gone); glTF animation renamed to the scene name;
+  BoneAttachment lag in the bake; Blender 5 layered actions; handoff stand-in colours (sRGB bug).

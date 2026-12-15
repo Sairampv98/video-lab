@@ -1,3 +1,4 @@
+@tool
 class_name PhysCache
 extends Resource
 ## A baked simulation: the sheet's vertex positions for every frame from `start_frame`, plus its fixed topology.

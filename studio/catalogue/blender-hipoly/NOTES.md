@@ -118,7 +118,26 @@ The overlay frames and the audio mix are the low-poly cut's own: the camera and 
 
 ![Triangles and file sizes, low-poly against high-poly](guide/img/term_models.png)
 
-MEASURED_HERE
+| Model | Low-poly (sculta) | High-poly (Blender; reader from Mesh2Motion) |
+|---|---|---|
+| dictionary | 220 triangles, 21.6 KB | 7,496 triangles, 1,070 KB (textures about 0.75 MB) |
+| desk | 248 triangles, 14.6 KB | 3,860 triangles, 550 KB (oak textures about 0.43 MB) |
+| props (lamp, mug, pencils, notes, hardbacks) | 2,186 triangles, 74.6 KB | 20,408 triangles, 1,147 KB |
+| reader | 1,852 triangles, 210 KB, 28 bones | 13,757 triangles, 780 KB, 66 bones |
+| all four | 4,506 triangles, 321 KB | 45,521 triangles, 3,547 KB |
+
+| Step (694 frames, 1920x1080) | Low-poly | High-poly |
+|---|---|---|
+| build the models (Blender, no window) | - | about 2 s of script, 4 s with Blender's start |
+| Godot import + scene build + page bake | 6 s + 6 sheets at about 200 ms | the same |
+| Godot plate, pretty look | 0.053 s a frame, peak 0.8 GB | 0.082 s a frame (56.9 s in all), peak 0.79 GB |
+| Natron finish | 1.79 to 1.89 s a frame, peak 1.5 GB | 1.72 s a frame (19.9 min in all), peak 1.54 GB |
+| encode (1080p, 720p, contact sheet) | not timed | 29 s |
+| 1080p file / 720p file | 26.3 MB / 5.1 MB | 26.0 MB / 5.5 MB |
+
+The equivalence check (`tools/previz2godot/compare.py`, stand-ins only, before the page bake) still gives an IoU of
+1.000 on 116 frames: the spec's objects move exactly as before. The page bake gives the same motion (see below).
+Machine: Ryzen 5 5600H, AMD Radeon integrated graphics, 15.4 GB RAM; lowest free RAM during the Natron run 3.1 GB.
 
 ## What went wrong
 
@@ -139,4 +158,13 @@ Other Mesh2Motion variations are CC-BY or CC-SA and are not used.
 
 ## Verdict
 
-VERDICT_LONG
+Good, and cheap where it matters. Keeping every object name and pivot made the swap a one-word change in the spec
+(`models/` to `models-hi/`): the camera, the timing, the clips and the page simulation needed nothing new, and the
+equivalence check still passes exactly. The Godot render costs about 55 percent more per frame, but the Natron finish
+dominates the total and costs the same, so the whole high-poly cut took about as long as the low-poly one. The models
+are 10 to 34 times heavier in triangles and about 11 times larger on disk, mostly because of the textures, so they
+belong in videos, not in shipped web games (see the D-96 proposal in PROGRESS.md). Use this script as the template for
+other scenes: write each part in sculta coordinates, keep the names and pivots, and check the result with the review
+stills before rendering. The reader's shape is still the cause of the remaining weaknesses (the back fills the right
+third of the frame and the hand never touches the book); those are staging and animation problems, handled in the
+hand-animation guide.

@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Export a small Godot 4.8 game for the web, test it from JavaScript, and measure it</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Export a small Godot 4.8 game for the web, test it from JavaScript, and measure it</h1><p>The round-3 test game (guess the number, from scene e01-06) exported with the official, hash-checked 4.8 web templates - Compatibility renderer, no threads, no PWA, no CDN - with window.__game test hooks, then measured in desktop Chrome and under 4x and 6x CPU throttling with a phone viewport. The numbers feed the D-96 and D-97 proposals.</p>
+<p class="meta"><b>Tool:</b> Godot 4.8 web export (web_nothreads templates), JavaScriptBridge, Chrome + puppeteer-core, tools/serve_static.mjs &nbsp; <b>Licence:</b> Godot and its templates MIT; the game, hooks and measuring scripts are ours<br><b>Verdict:</b> Works, with a cost. The export, the test hooks and the cleanup all pass, but the engine is 6.8 MB with brotli and a cold start takes about 10.5 s on desktop (under 1 s warm); a phone estimate is 13 to 23 s.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/game_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>A minimal but real 3D web game in the studio's style, used to measure what a Godot web build costs before the
+owner sets budgets: the sculta desk and dictionary, a number line of 100 cells, a pin for the guess, and the dead
+half of the range turning grey and dropping as the player closes in. It stays in the studio and does not ship.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p>A Godot web export is three things a browser downloads: the engine compiled to WebAssembly (<code>index.wasm</code>, the same
+for every game made with that template), a small JavaScript loader (<code>index.js</code>) and the game's own data (<code>index.pck</code>).
+The browser compiles the WebAssembly, starts the engine, creates a WebGL 2 context (the <strong>Compatibility</strong> renderer is
+the one that runs in browsers and on phones) and loads the scene. <strong>No threads</strong> means the build does not need
+SharedArrayBuffer, so it works on any static host without special cross-origin headers. <strong>No PWA</strong> means no service
+worker that caches files behind the player's back. <strong>No CDN</strong>: every file comes from our own server.</p>
+<p><code>JavaScriptBridge</code> lets the game publish a small JavaScript object, <code>window.__game</code>, so a test script (or a person
+in the browser console) can read the state and play: <code>state()</code>, <code>start(secret)</code>, <code>guess(n)</code>, <code>quit()</code>. The game
+removes the object when it exits.</p>
+<h2 id="install" data-k="Set up once">Install</h2>
+<ol>
+<li>Download <code>Godot_v4.8-stable_export_templates.tpz</code> and <code>SHA512-SUMS.txt</code> from the official 4.8 release. Compare:
+   SHA-512 <code>1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307</code>
+   matched the official list.</li>
+<li>Take <code>web_nothreads_release.zip</code> and <code>web_nothreads_debug.zip</code> out of the .tpz (it is a zip) into
+   <code>D:/video-studio-out/round3/tools/godot-web-templates/</code>, and point the export preset at them
+   (<code>custom_template/release</code>, <code>custom_template/debug</code>). Nothing is installed into the user's Godot folder.</li>
+</ol>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>The project settings that matter</h3>
+<p><code>round3/game-guess/project.godot</code>: <code>renderer/rendering_method="gl_compatibility"</code> (and <code>.mobile</code>), stretch mode
+<code>canvas_items</code> with aspect <code>expand</code> on a square 720x720 base (so the interface keeps its size in landscape and in
+portrait), touch emulates mouse, the Inter font (OFL), boot splash off.</p>
+<p><code>export_presets.cfg</code>: <code>variant/thread_support=false</code>, <code>progressive_web_app/enabled=false</code>,
+<code>variant/extensions_support=false</code>, the two custom templates, export path <code>D:/video-studio-out/round3/export/guess-web/</code>.</p>
+<h3><span class="n">2</span>The test hooks</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>JavaScriptBridge.eval(&quot;&quot;&quot;window.__game = { _cb: {}, _out: 'null', ready: false,
+    state() { this._cb.state(); return JSON.parse(this._out); },
+    start(secret) { this._cb.start(secret === undefined ? -1 : secret); return JSON.parse(this._out); },
+    guess(n) { this._cb.guess(n); return JSON.parse(this._out); },
+    quit() { this._cb.quit(); return true; } };&quot;&quot;&quot;, true)
+var cb: JavaScriptObject = JavaScriptBridge.get_interface(&quot;__game&quot;)._cb
+_js[&quot;guess&quot;] = JavaScriptBridge.create_callback(_cb_guess)   # keep a reference, or the callback is freed
+cb.guess = _js[&quot;guess&quot;]
+</code></pre></div>
+<p>A Godot callback cannot return a value to JavaScript reliably, so each callback writes its answer as JSON into
+<code>__game._out</code> and the JavaScript wrapper returns it. On <code>_exit_tree</code> the game runs <code>delete window.__game</code>.</p>
+<h3><span class="n">3</span>Export</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>&quot;$GODOT&quot; --headless --path round3/game-guess --export-release &quot;Web&quot; D:/video-studio-out/round3/export/guess-web/index.html
+</code></pre></div>
+<h3><span class="n">4</span>Serve it and play</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>node tools/serve_static.mjs D:/video-studio-out/round3/export/guess-web --port 8770 --compress br
+# open http://127.0.0.1:8770/  (the server listens on 127.0.0.1 only)
+</code></pre></div>
+<figure><img src="img/game_annotated.png" alt=""><figcaption>The game in desktop Chrome after two guesses</figcaption></figure>
+<h3><span class="n">5</span>Measure</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>node round3/game-guess/measure_web.mjs --runs 3            # writes D:/video-studio-out/round3/export/web-measure.json
+node round3/game-guess/measure_web.mjs --breakdown         # where the cold start goes
+</code></pre></div>
+<p>The script compresses every file (gzip -9, brotli 11), serves the build three ways (plain, gzip, brotli) with
+compressed copies prepared in advance, and for each: three cold starts (new browser profile) and three warm starts
+(reload in the same browser). "Ready" is the moment the game has drawn its first frames. Then it plays a full game
+through the hooks, quits, and checks the hooks are gone. Phone <strong>estimates</strong> use Chrome DevTools CPU throttling (4x
+and 6x) with a Pixel-7-size viewport, and once more with a 4G-like network (10 Mbit/s, 40 ms). No real phone was
+available.</p>
+<figure><img src="img/term_measure.png" alt=""><figcaption>What the measurement prints</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine <code>index.wasm</code></td>
+<td>32.0 MB raw, 9.6 MB gzip, 6.8 MB brotli</td>
+</tr>
+<tr>
+<td>Game <code>index.pck</code> (scene, scripts, sculta desk, Inter fonts)</td>
+<td>337,548 bytes raw, 333,825 brotli (already compressed inside)</td>
+</tr>
+<tr>
+<td>Transfer on a cold start</td>
+<td>32.7 MB plain, 10.1 MB gzip, 7.2 MB brotli</td>
+</tr>
+<tr>
+<td>Desktop cold start (median of 3, new profile)</td>
+<td>11.05 s plain, 10.36 s gzip, 10.58 s brotli</td>
+</tr>
+<tr>
+<td>Desktop warm start (median of 3, reload)</td>
+<td>0.99 s, 0.97 s, 0.96 s</td>
+</tr>
+<tr>
+<td>Where a cold start goes</td>
+<td>WebAssembly ready at about 0.6 s, the WebGL renderer at about 3.5 s, first frames at about 9.4 s: shader and renderer setup, not the download</td>
+</tr>
+<tr>
+<td>WebAssembly memory</td>
+<td>55.4 MB at start (desktop), 66.5 MB with the phone viewport; JS heap 11 to 13 MB</td>
+</tr>
+<tr>
+<td>Phone estimate, 4x CPU</td>
+<td>cold 13.4 s; frames mean 14.3 ms, p95 16.7 ms, max 391 ms</td>
+</tr>
+<tr>
+<td>Phone estimate, 6x CPU</td>
+<td>cold 17.3 s; frames mean 27.1 ms, p95 33.4 ms, max 549 ms</td>
+</tr>
+<tr>
+<td>Phone estimate, 6x CPU and 4G</td>
+<td>cold 23.4 s; p95 41.5 ms</td>
+</tr>
+<tr>
+<td>Hooks</td>
+<td>a full game in 6 guesses through <code>window.__game</code>; hooks gone after quit</td>
+</tr>
+<tr>
+<td>The measurement itself</td>
+<td>331 s, peak 1.14 GB RAM</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>Puppeteer's request interception turns Chrome's HTTP cache off, so "warm" starts were not warm. Non-local hosts
+  are blocked with <code>--host-resolver-rules</code> instead.</li>
+<li>Compressing the 32 MB engine with brotli on every request made the first load measure the server, not the
+  browser. <code>serve_static.mjs</code> now keeps compressed copies in memory (like precompressed <code>.br</code> files on a real host).</li>
+<li>First layout: the camera cropped the ends of the number line, the dead cells sank into the desk, and the buttons
+  fell off the bottom edge. Fixed with a wider camera, squashed grey cells and a full-screen margin layout; portrait
+  phones needed a square base size so the controls are not tiny.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Godot engine and templates: MIT. A shipped game must include Godot's licence text (and the third-party notices in
+its COPYRIGHT file). Inter font: SIL OFL 1.1. The game is ours and does not ship.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>The pipeline is sound: hash-checked templates, Compatibility renderer, no threads, no PWA, no CDN, JavaScript test
+hooks that play a whole game and remove themselves, and a cleanup that leaves nothing behind. Size and start time are
+the price. The engine alone is 6.8 MB with brotli for a game whose own data is 0.33 MB, and a cold start spends most
+of its 10 s setting up shaders and the renderer, so a faster server would not help much. A warm start (files cached)
+is under 1 s. On phones the CPU-throttled estimates suggest 13 to 23 s to start and frames that hold 30 fps only at 4x
+slowdown, which is why the D-97 proposal gives phones a Canvas 2D variant. A real phone was not tested.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/godot-web-export/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

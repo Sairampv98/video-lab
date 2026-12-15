@@ -10,8 +10,12 @@ What the file holds (Blender is Z up in metres, like the shot spec, so spec valu
     every frame from paths.json (lens on a 36 mm sensor, aimed with a Track To at 'ShotTarget');
   * the set and the book as stand-ins built from the spec's shapes, with the spec's names, parents and pivots (the
     cover and every page turn about their real hinge), the page text as Blender text objects, desk and props GLBs;
-  * contact empties from the spec (Contact_Cover, Contact_Page_01..06, Contact_Quokka ...), parented to what they are
-    on; their arrows show the intended hand frame (+Y fingers, -Z palm side);
+  * contact empties from the spec's anchors (Grip_Cover, Grip_Page_01..06, Entry_Quokka, Rest_R ...), parented to what
+    they are on, so they move with the cover and the pages; their arrows show the intended hand frame (+Y fingers,
+    -Z palm side);
+  * the book's motion from the spec keyed on every frame (the cover opens and the pages turn at the spec's times);
+  * contact markers 'grab_cover' / 'release_cover', 'grab_page_01' / 'release_page_01' ... at the spec's times (move them
+    to match the animation: Godot's page grab handles follow the right hand's pinch point between each pair);
   * the reader: the Mesh2Motion human (66 bones, fingers 3 bones each) as 'Reader_Rig' + 'Reader_Body', rest pose,
     with arm IK (chain 2) to 'IK_Hand_R/L' empties and elbow poles 'Pole_Elbow_R/L', the hand copying its IK
     empty's rotation, bone collections per finger, and a pose library (Hand_relaxed, Hand_pinch, Hand_point,
@@ -20,7 +24,7 @@ What the file holds (Blender is Z up in metres, like the shot spec, so spec valu
   * the voice-over in the sequencer at frame 0 and one timeline marker per spoken word ('vo:<word>');
   * everything except the rig and its controls is unselectable.
 """
-import sys, json, math
+import sys, os, json, math
 import bpy
 from mathutils import Vector, Matrix, Quaternion
 
@@ -61,7 +65,7 @@ def mat(color):
         m.use_nodes = True
         bsdf = m.node_tree.nodes.get('Principled BSDF')
         rgb = ss.color_rgb(color)
-        lin = [((c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4) for c in rgb]
+        lin = [(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) for c in rgb]     # sRGB 0..1 -> linear
         bsdf.inputs['Base Color'].default_value = (*lin, 1)
         bsdf.inputs['Roughness'].default_value = 0.7
         m.diffuse_color = (*lin, 1)            # solid-mode viewport colour
@@ -93,6 +97,7 @@ def shape_mesh(name, shapes):
 
 
 # ------------------------------------------------------------------ set and book stand-ins, contact empties (from the spec)
+IS_CONTACT = lambda n: n.startswith(('Grip_', 'Entry_', 'Rest_', 'Block_'))
 SKIP = {'Reader'}
 skip_tree = set()
 for o in spec.order:
@@ -122,9 +127,9 @@ for o in spec.order:
         ob = bpy.data.objects.new(n, me)
     else:
         ob = bpy.data.objects.new(n, None)
-        ob.empty_display_type = 'ARROWS' if n.startswith('Contact_') else 'PLAIN_AXES'
-        ob.empty_display_size = 0.03 if n.startswith('Contact_') else 0.1
-    target = C_CONTACT if n.startswith('Contact_') else (C_BOOK if o.get('group') in ('lead', 'second', 'fx') else C_SET)
+        ob.empty_display_type = 'ARROWS' if IS_CONTACT(n) else 'PLAIN_AXES'
+        ob.empty_display_size = 0.03 if IS_CONTACT(n) else 0.1
+    target = C_CONTACT if IS_CONTACT(n) else (C_BOOK if o.get('group') in ('lead', 'second', 'fx') else C_SET)
     target.objects.link(ob)
     ob.location = o.get('pos', [0, 0, 0])
     ob.rotation_mode = 'XYZ'
@@ -206,42 +211,7 @@ for gname, names in groups.items():
         if n in bones:
             bc.assign(bones[n])
 
-# arm IK: empties at the wrists (rest), poles behind the elbows; the hand copies its IK empty's rotation
-FACE = (arm.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()     # the body faces -Y in its own space
-ctrls = []
-for s in ('r', 'l'):
-    S = s.upper()
-    hand, low, up = bones['hand_' + s], bones['lowerarm_' + s], bones['upperarm_' + s]
-    mw = arm.matrix_world @ hand.matrix_local
-    e = bpy.data.objects.new('IK_Hand_' + S, None)
-    e.empty_display_type, e.empty_display_size = 'CUBE', 0.035
-    C_CTRL.objects.link(e)
-    e.matrix_world = Matrix.Translation(mw.translation) @ mw.to_quaternion().to_matrix().to_4x4()
-    p = bpy.data.objects.new('Pole_Elbow_' + S, None)
-    p.empty_display_type, p.empty_display_size = 'SPHERE', 0.03
-    C_CTRL.objects.link(p)
-    p.location = (arm.matrix_world @ low.head_local) - FACE * 0.40 + Vector((0, 0, -0.05))
-    ik = arm.pose.bones['lowerarm_' + s].constraints.new('IK')
-    ik.name = 'Arm IK'
-    ik.target, ik.pole_target, ik.chain_count = e, p, 2
-    cr = arm.pose.bones['hand_' + s].constraints.new('COPY_ROTATION')
-    cr.name = 'Hand follows IK empty'
-    cr.target = e
-    ctrls += [e, p]
-    # pole angle: the one that leaves the rest pose untouched (smallest upper-arm twist)
-    best = None
-    for ang in (-180, -90, 0, 90):
-        ik.pole_angle = math.radians(ang)
-        bpy.context.view_layer.update()
-        q = arm.pose.bones['upperarm_' + s].matrix.to_quaternion()
-        q0 = (up.matrix_local).to_quaternion()
-        d = q0.rotation_difference(q).angle
-        if best is None or d < best[0]:
-            best = (d, ang)
-    ik.pole_angle = math.radians(best[1])
-    print('HANDOFF IK', S, 'pole angle', best[1], 'rest twist', round(math.degrees(best[0]), 2))
-
-# ------------------------------------------------------------------ pose library: four hand shapes for both hands
+# ------------------------------------------------------------------ finger shapes (used by the pose library and the grip point)
 PALM = Vector((0, 0, -1))      # the bind pose is a T-pose with the palms down (armature space)
 POSES = {   # degrees per joint (01, 02, 03): how far each finger bends toward the palm
     'relaxed': {'thumb': (5, 10, 10), 'index': (15, 20, 10), 'middle': (20, 25, 12), 'ring': (25, 28, 14), 'pinky': (30, 30, 15)},
@@ -249,6 +219,88 @@ POSES = {   # degrees per joint (01, 02, 03): how far each finger bends toward t
     'point':   {'thumb': (30, 40, 40), 'index': (0, 0, 0), 'middle': (80, 95, 60), 'ring': (85, 95, 60), 'pinky': (85, 95, 60)},
     'flat':    {'thumb': (0, 0, 0), 'index': (0, 0, 0), 'middle': (0, 0, 0), 'ring': (0, 0, 0), 'pinky': (0, 0, 0)},
 }
+
+def finger_q(b, deg):
+    """rotation of finger bone b (rest frame) that bends it deg degrees toward the palm"""
+    d = (b.tail_local - b.head_local).normalized()
+    k = d.cross(PALM)
+    if k.length < 1e-6 or deg == 0:
+        return Quaternion((1, 0, 0, 0))
+    return Quaternion((b.matrix_local.to_3x3().inverted() @ k).normalized(), math.radians(deg))
+
+
+def pinch_point(s):
+    """the point between the thumb tip and the index tip in the Hand_pinch shape (armature space, rest arm)"""
+    names = [b.name for b in bones if b.name.endswith('_' + s) and b.name.split('_')[0] in POSES['pinch'] and '_leaf' not in b.name]
+    for n in names:
+        f, j = n.split('_')[0], int(n.split('_')[1]) - 1
+        arm.pose.bones[n].rotation_quaternion = finger_q(bones[n], POSES['pinch'][f][j])
+    bpy.context.view_layer.update()
+    g = (arm.pose.bones['index_04_leaf_' + s].head + arm.pose.bones['thumb_04_leaf_' + s].head) / 2
+    for n in names:
+        arm.pose.bones[n].rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    return g
+
+
+# arm IK. The control 'IK_Hand_<S>' sits at the hand's PINCH POINT (between the thumb and index tips in the Hand_pinch
+# shape), turned like the hand; its child 'IK_Wrist_<S>' (hidden, locked) sits at the wrist and is the IK target. Moving
+# the control onto a contact empty puts the pinch there; turning it pivots the hand about the pinch. Poles behind the
+# elbows; the hand copies the control's rotation. Godot follows the same point: grip_points.json -> the shot spec's
+# attach 'Pinch_<S>' on hand_<s>.
+FACE = (arm.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()     # the body faces -Y in its own space
+ctrls = []
+GRIP = {}
+for s in ('r', 'l'):
+    S = s.upper()
+    hand, low, up = bones['hand_' + s], bones['lowerarm_' + s], bones['upperarm_' + s]
+    mw = arm.matrix_world @ hand.matrix_local
+    g = pinch_point(s)
+    GRIP[s] = {'armature': list(g), 'hand_local': list(hand.matrix_local.inverted() @ g),
+               'godot_skeleton': [g.x, g.z, -g.y]}
+    e = bpy.data.objects.new('IK_Hand_' + S, None)
+    e.empty_display_type, e.empty_display_size = 'CUBE', 0.025
+    C_CTRL.objects.link(e)
+    e.matrix_world = Matrix.Translation(arm.matrix_world @ g) @ mw.to_quaternion().to_matrix().to_4x4()
+    w = bpy.data.objects.new('IK_Wrist_' + S, None)
+    w.empty_display_type, w.empty_display_size = 'PLAIN_AXES', 0.02
+    C_CTRL.objects.link(w)
+    w.parent = e
+    w.matrix_world = Matrix.Translation(mw.translation) @ mw.to_quaternion().to_matrix().to_4x4()
+    p = bpy.data.objects.new('Pole_Elbow_' + S, None)
+    p.empty_display_type, p.empty_display_size = 'SPHERE', 0.03
+    C_CTRL.objects.link(p)
+    p.location = (arm.matrix_world @ low.head_local) - FACE * 0.40 + Vector((0, 0, -0.05))
+    ik = arm.pose.bones['lowerarm_' + s].constraints.new('IK')
+    ik.name = 'Arm IK'
+    ik.target, ik.pole_target, ik.chain_count = w, p, 2
+    cr = arm.pose.bones['hand_' + s].constraints.new('COPY_ROTATION')
+    cr.name = 'Hand follows IK empty'
+    cr.target = e
+    ctrls += [e, p]
+    # pole angle: the one that leaves the rest pose untouched (smallest upper-arm twist)
+    best = None
+    q0 = (up.matrix_local).to_quaternion()
+    for cands in (range(-180, 180, 10), None):          # coarse, then 1 degree around the best
+        if cands is None:
+            cands = [best[1] + k for k in range(-10, 11)]
+        for ang in cands:
+            ik.pole_angle = math.radians(ang)
+            bpy.context.view_layer.update()
+            q = arm.pose.bones['upperarm_' + s].matrix.to_quaternion()
+            d = q0.rotation_difference(q).angle
+            if best is None or d < best[0]:
+                best = (d, ang)
+    ik.pole_angle = math.radians(best[1])
+    print('HANDOFF IK', S, 'pole angle', best[1], 'rest twist', round(math.degrees(best[0]), 2))
+gp = O.get('--grip-out', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grip_points.json'))
+with open(gp, 'w', encoding='utf-8') as f:
+    json.dump({'_help': 'The pinch point of each hand (between the thumb and index tips in the Hand_pinch shape) at the rest '
+               'pose: in the armature space of the reader (Blender, Z up), in hand_<s> bone space, and in the Godot '
+               'skeleton space (Y up). make_spec_contact.py --handoff attaches Pinch_R / Pinch_L there.', **GRIP}, f, indent=1)
+print('HANDOFF grip points', gp, {s: [round(v, 4) for v in GRIP[s]['armature']] for s in GRIP})
+
+# ------------------------------------------------------------------ pose library: four hand shapes for both hands
 arm.animation_data_create()
 finger_bones = [b for b in bones if any(b.name.startswith(f + '_0') for f in POSES['flat']) and '_leaf' not in b.name]
 for pname, pose in POSES.items():
@@ -256,14 +308,8 @@ for pname, pose in POSES.items():
     arm.animation_data.action = act
     for b in finger_bones:
         f, j = b.name.split('_')[0], int(b.name.split('_')[1]) - 1
-        d = (b.tail_local - b.head_local).normalized()
-        k = d.cross(PALM)
         pb = arm.pose.bones[b.name]
-        if k.length < 1e-6 or pose[f][j] == 0:
-            pb.rotation_quaternion = (1, 0, 0, 0)
-        else:
-            kl = (b.matrix_local.to_3x3().inverted() @ k).normalized()
-            pb.rotation_quaternion = Quaternion(kl, math.radians(pose[f][j]))
+        pb.rotation_quaternion = finger_q(b, pose[f][j])
         pb.keyframe_insert('rotation_quaternion', frame=0, group=b.name)
     act.asset_mark()
     act.asset_data.description = f'Hand shape "{pname}" for both hands (select the finger bones of one hand to apply it to that hand only)'
@@ -284,6 +330,27 @@ for e in ctrls:
         e.rotation_mode = 'QUATERNION'
         e.rotation_quaternion = e.matrix_world.to_quaternion()
         e.keyframe_insert('rotation_quaternion', frame=0)
+
+# ------------------------------------------------------------------ the book's motion: the spec's tracks, keyed per frame
+anim_names = sorted({tr['object'] for tr in spec.d['tracks'] if tr['prop'] in ('pos', 'rot', 'scale')} & set(objs))
+for n in anim_names:
+    ob = objs[n]
+    for f in range(NF):
+        tt = f / FPS
+        ob.location = spec.prop(n, 'pos', tt)
+        ob.rotation_euler = [math.radians(v) for v in spec.prop(n, 'rot', tt)]
+        ob.scale = spec.prop(n, 'scale', tt)
+        for dp in ('location', 'rotation_euler', 'scale'):
+            ob.keyframe_insert(dp, frame=f)
+print('HANDOFF keyed', anim_names)
+
+# ------------------------------------------------------------------ contact markers (Godot reads them: export_anim.py)
+for o in spec.order:
+    mtd = o.get('meta') or {}
+    if mtd.get('grab_marker'):
+        g0, g1 = mtd['grab_t']
+        sc.timeline_markers.new('grab_' + mtd['grab_marker'], frame=int(round(g0 * FPS)))
+        sc.timeline_markers.new('release_' + mtd['grab_marker'], frame=int(round(g1 * FPS)))
 
 # ------------------------------------------------------------------ shot camera from paths.json (Godot Y up -> Z up)
 P = json.loads(open(O['--paths'], encoding='utf-8').read())[spec.d['id']]
@@ -311,7 +378,7 @@ sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
 sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(30))
 C_SET.objects.link(sun)
 se = sc.sequence_editor_create()
-strips = getattr(se, 'strips', None) or se.sequences
+strips = se.strips if hasattr(se, 'strips') else se.sequences
 strips.new_sound('VO am_michael', O['--voice'], channel=1, frame_start=0)
 tim = json.loads(open(O['--timing'], encoding='utf-8').read())
 for s_ in tim['sentences']:
@@ -319,10 +386,28 @@ for s_ in tim['sentences']:
         sc.timeline_markers.new('vo:' + w['w'].strip('.,;:!?').lower(), frame=int(round(w['start'] * FPS)))
 
 # ------------------------------------------------------------------ lock everything but the rig and its controls
-keep = {arm.name} | {e.name for e in ctrls} | {n for n in objs if n.startswith('Contact_')}
+keep = {arm.name} | {e.name for e in ctrls} | {n for n in objs if IS_CONTACT(n)}
 for ob in bpy.data.objects:
     ob.hide_select = ob.name not in keep
 txt = bpy.data.texts.new('README_anim')
-txt.write(open(STUDIO + '/round3/anim/README_anim.txt', encoding='utf-8').read() if O.get('--readme') else '')
+txt.write("""e01-01 reader: hand animation by hand (round 3, part H). Full guide: studio/guides/ "Hand rigging and animation by hand".
+
+What is here
+  Reader_Rig   the Mesh2Motion human (66 bones, five fingers of three bones per hand). Animate it in Pose mode.
+  IK_Hand_R/L  hand controls (small cubes) at the PINCH POINT between the thumb and index tips: move and turn them in Object
+               mode; the arm follows (IK, chain 2, to the hidden child IK_Wrist_R/L), the hand turns with them.
+  Pole_Elbow_R/L  elbow direction (spheres).
+  Hand_relaxed / Hand_pinch / Hand_point / Hand_flat   pose assets: select a hand's finger bones, apply from the asset shelf.
+  Grip_Cover, Grip_Page_01..06, Entry_Quokka, Rest_R ...  contact empties on the book; they move with the cover and pages.
+  Markers      vo:<word> = the voice-over words; grab_<x> / release_<x> = when the hand takes and lets go of the cover or a page.
+  Everything else is locked (not selectable). The action e01-01_reader holds only the rest pose at frame 0.
+
+Rules
+  Keep the names. Move a grab_/release_ marker if your timing differs: Godot's pages follow the right hand's pinch point
+  (where IK_Hand_R sits) between them. At each grab marker the pinch point must be within 30 mm of the page's edge
+  (Grip_Page_xx is its corner) or the cover's edge (Grip_Cover). Snap IK_Hand_R to the Grip_ empty and it is.
+  Save, then run round3/anim/preview.cmd (or: python -I tools/anim_preview.py). It prints where the preview MP4 is.
+  Export path (fixed): round3/pilot/models-anim/e01-01_reader.glb
+""")
 bpy.ops.wm.save_as_mainfile(filepath=O['--out'], compress=True)
 print('HANDOFF saved', O['--out'], 'frames', NF, 'markers', len(sc.timeline_markers), 'objects', len(bpy.data.objects))

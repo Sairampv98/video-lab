@@ -1,0 +1,16 @@
+$ python -I tools/anim_preview.py --blend D:/video-studio-out/round3/tmp/anim_test.blend
+EXPORT glb round3\pilot\models-anim\e01-01_reader.glb 2250528 bytes, frames 0 .. 693 at 24 fps
+EXPORT markers round3\pilot\shots\e01-01-hands.markers.json 14
+[   8.4 s] 1 export from Blender
+[   6.1 s] 2 import in Godot
+[   1.2 s] 3 rebuild the shot
+BAKE res://shots/e01-01-hands.tscn: 7 sheets, scene saved: OK
+  Book_Cover_Front: hinge follow with Pinch_R, grab 3.33 s release 9.17 s, 4 mm from the edge at the grab, 294 keys
+  Book_Page_01: hand Pinch_R grab 10.42 s release 10.83 s, 12 mm from the edge
+  Book_Page_02: hand Pinch_R grab 11.21 s release 11.71 s, 268 mm from the edge (too far: rigid path used)
+  Book_Page_06: hand Pinch_R grab 13.00 s release 13.46 s, 10 mm from the edge
+WARNING: phys-presets: Book_Page_02: Pinch_R is 268 mm from the page edge at 11.21 s; rigid path
+[   1.9 s] 4 bake the pages
+[  36.9 s] 5 render
+[   4.2 s] 6 encode with the voice-over
+PREVIEW D:\video-studio-out\round3\anim-preview\e01-01-hands_preview.mp4  (59 s in all)

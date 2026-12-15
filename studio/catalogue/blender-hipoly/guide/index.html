@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>A high-poly pass by script in Blender, swapped into the shot by object name</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>A high-poly pass by script in Blender, swapped into the shot by object name</h1><p>Blender 5.3 used as a tool: one Python script builds the high-poly dictionary, desk and props with the same object names, pivots and places as the low-poly sculta parts, draws their textures with numpy and exports three GLB files. The shot spec swaps the models by name, so the staging, camera, timing and reader clips stay exactly as they were.</p>
+<p class="meta"><b>Tool:</b> Blender 5.3.1 (bmesh, glTF 2.0 exporter), numpy inside Blender; Godot 4.8 pretty look; Natron finish &nbsp; <b>Licence:</b> Blender GPL-2.0-or-later, run as a tool; the script, the models and their textures are ours; the reader is the CC0 Mesh2Motion &quot;base&quot; human (Quaternius)<br><b>Verdict:</b> Good. The swap kept every pivot, so the page simulation, the camera and the clips needed no change. The models are 10 to 34 times heavier in triangles, and textures make most of the file size. The Godot render costs about 55 percent more per frame.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/hipoly_compare_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>The low-poly cut of e01-01 was built from sculta parts: simple boxes, cylinders and lofts. The high-poly pass replaces
+those parts with detailed ones, made by a Python script that runs inside Blender with no window. Each new part has the
+same name, pivot and place as the part it replaces. The shot spec names its models by part name, so switching the
+spec's model folder from <code>models/</code> to <code>models-hi/</code> is the whole swap.</p>
+<p>What the script adds:</p>
+<ul>
+<li><strong>Dictionary.</strong> Bevelled boards; a gilt frame, two gilt rules and the embossed title on the front board; a rounded
+  spine with four raised bands and an embossed spine title; page blocks with a concave fore-edge, a gutter curl and page
+  lines on three edges; a ribbon with a notched end.</li>
+<li><strong>Desk.</strong> A rounded top and shelf with oak grain, tapered bevelled legs with foot pads, rails with a bead moulding,
+  and a drawer front with a brass knob.</li>
+<li><strong>Props.</strong> A lathe-turned lamp base, collar and bell shade with a rolled rim and a socket, a curved arm with
+  knuckles; a mug with a rolled rim, a foot, a curved handle and coffee; a bevelled hexagonal pencil cup; pencils with
+  sharpened wood and graphite tips; sticky notes with a lifted corner; three hardbacks with boards, rounded spines and
+  page blocks.</li>
+<li><strong>Reader.</strong> The CC0 Mesh2Motion "base" human (by Quaternius), exported from Mesh2Motion with the full 66-bone human
+  skeleton (five fingers of three bones on each hand) and the same five CC0 clips as the low-poly reader. It is scaled to
+  the low-poly reader's height and painted the same skin colour.</li>
+</ul>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p>A shot spec object can point at one named mesh inside a GLB (<code>{"glb": "models-hi/dictionary.glb", "node":
+"Book_Cover_Front"}</code>). Godot takes that mesh and puts it under the spec object, whose origin is the pivot that the
+spec animates (the cover turns about the spine). The mesh's own coordinates must therefore be relative to that pivot.
+The script builds each part in the sculta's coordinates (metres, Z up, the desk's origin on the floor), then moves the
+part's origin to the sculta pivot and subtracts the pivot from every vertex. The glTF exporter turns Z up into Y up,
+the same way sculta does.</p>
+<p>Each part is built from pieces. A piece is made in its own small mesh (a bevelled box, a profile swept along a line, a
+profile turned on a lathe, a tube along a curve, or extruded text), given one material, and then merged into the part.
+Building pieces apart matters: Blender's mesh tools reuse freed slots and clear marks, so in one shared mesh the new
+faces cannot be told apart reliably.</p>
+<p>The textures are drawn with numpy inside Blender. Noise is blurred in the frequency domain, which makes every texture
+tile without seams. The leather is two scales of noise shaped into pebbles, turned into a normal map. The page edges
+are one texture row per sheet, each with its own brightness, so mipmapping averages them at a distance instead of
+flickering. The oak is rings along the grain, warped by low-frequency noise, plus fine pores.</p>
+<p>The page simulation (phys-presets) reads only the bounding box and the material of each loose sheet, so the six sheets
+stay plain thin boxes with exactly the low-poly size. The page block under them curls down toward the gutter instead.</p>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Nothing new: Blender 5.3 from ENV.md. The fonts for the embossed titles are the Inter files already in
+<code>round3/pilot/fonts</code> (OFL). Blender runs with <code>--factory-startup</code>, so the user's own settings are not read or changed.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Build the models</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>&quot;C:/Program Files/Blender Foundation/Blender 5.3/blender.exe&quot; -b --factory-startup \
+    --python round3/e01-01/hipoly/build_hipoly.py -- D:/video-studio-out/round3/models-hi
+</code></pre></div>
+<p>This writes <code>dictionary.glb</code>, <code>desk.glb</code> and <code>props.glb</code>, the textures in <code>tex/</code> and <code>hipoly_build.blend</code> (for looking
+at the result in Blender). It takes about 2 seconds.</p>
+<figure><img src="img/hipoly_dictionary_annotated.png" alt=""><figcaption>The high-poly dictionary in Blender (Workbench, textures on)</figcaption></figure>
+<h3><span class="n">2</span>Look at them before the shot</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>blender -b D:/video-studio-out/round3/models-hi/hipoly_build.blend \
+    --python round3/e01-01/hipoly/review_stills.py -- D:/video-studio-out/round3/models-hi/review
+</code></pre></div>
+<p>Five Workbench stills: the closed dictionary, the spine, the page edges, the desk with the props and the props close up.
+Workbench shows the first image of each material, so the hardbacks look grey there (their only image is a normal map);
+Godot shows their colours.</p>
+<h3><span class="n">3</span>Swap them into the shot</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>cp D:/video-studio-out/round3/models-hi/*.glb round3/pilot/models-hi/
+python -I round3/e01-01/make_spec.py --models hi
+godot --headless --path round3/pilot --import
+python -I tools/previz2godot/previz2godot.py round3/e01-01/shotspec.json --project round3/pilot --models
+godot --headless --path round3/pilot --script res://addons/phys_presets/tools/bake_shot.gd -- --scene res://shots/e01-01.tscn
+</code></pre></div>
+<p><code>--models hi</code> changes only the model paths, adds the reader's <code>scale</code> and skin <code>material</code>, and leaves out the three
+cover and spine labels (their text is now embossed in the model). With <code>--models lo</code> the script writes a spec identical,
+byte for byte, to the low-poly one.</p>
+<figure><img src="img/hipoly_compare_annotated.png" alt=""><figcaption>Low-poly (left) and high-poly (right): same frame, same camera, same clip</figcaption></figure>
+<h3><span class="n">4</span>Render and finish</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/previz2godot/render.py --project round3/pilot --shot e01-01 --look pretty --from 0 --to 693 \
+    --res 1920x1080 --out D:/video-studio-out/round3/e01-01-hi --name plate
+python -I catalogue/flagship/comp.py --plate &quot;D:/video-studio-out/round3/e01-01-hi/plate/frame########.png&quot; \
+    --overlay &quot;D:/video-studio-out/round3/e01-01/overlay/frame#####.png&quot; --first 0 --last 693 \
+    --out D:/video-studio-out/round3/e01-01-hi/comp --look round3/e01-01/comp_look.json --extra round3/e01-01/comp_extra.json
+bash round3/e01-01/encode.sh highpoly
+</code></pre></div>
+<p>The overlay frames and the audio mix are the low-poly cut's own: the camera and the timing did not change.</p>
+<figure><img src="img/hipoly_closeup_annotated.png" alt=""><figcaption>The open book in the last shot: page text, gutter, fore-edges</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<figure><img src="img/term_models.png" alt=""><figcaption>Triangles and file sizes, low-poly against high-poly</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Low-poly (sculta)</th>
+<th>High-poly (Blender; reader from Mesh2Motion)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dictionary</td>
+<td>220 triangles, 21.6 KB</td>
+<td>7,496 triangles, 1,070 KB (textures about 0.75 MB)</td>
+</tr>
+<tr>
+<td>desk</td>
+<td>248 triangles, 14.6 KB</td>
+<td>3,860 triangles, 550 KB (oak textures about 0.43 MB)</td>
+</tr>
+<tr>
+<td>props (lamp, mug, pencils, notes, hardbacks)</td>
+<td>2,186 triangles, 74.6 KB</td>
+<td>20,408 triangles, 1,147 KB</td>
+</tr>
+<tr>
+<td>reader</td>
+<td>1,852 triangles, 210 KB, 28 bones</td>
+<td>13,757 triangles, 780 KB, 66 bones</td>
+</tr>
+<tr>
+<td>all four</td>
+<td>4,506 triangles, 321 KB</td>
+<td>45,521 triangles, 3,547 KB</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Step (694 frames, 1920x1080)</th>
+<th>Low-poly</th>
+<th>High-poly</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build the models (Blender, no window)</td>
+<td>-</td>
+<td>about 2 s of script, 4 s with Blender's start</td>
+</tr>
+<tr>
+<td>Godot import + scene build + page bake</td>
+<td>6 s + 6 sheets at about 200 ms</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Godot plate, pretty look</td>
+<td>0.053 s a frame, peak 0.8 GB</td>
+<td>0.082 s a frame (56.9 s in all), peak 0.79 GB</td>
+</tr>
+<tr>
+<td>Natron finish</td>
+<td>1.79 to 1.89 s a frame, peak 1.5 GB</td>
+<td>1.72 s a frame (19.9 min in all), peak 1.54 GB</td>
+</tr>
+<tr>
+<td>encode (1080p, 720p, contact sheet)</td>
+<td>not timed</td>
+<td>29 s</td>
+</tr>
+<tr>
+<td>1080p file / 720p file</td>
+<td>26.3 MB / 5.1 MB</td>
+<td>26.0 MB / 5.5 MB</td>
+</tr>
+</tbody>
+</table>
+<p>The equivalence check (<code>tools/previz2godot/compare.py</code>, stand-ins only, before the page bake) still gives an IoU of
+1.000 on 116 frames: the spec's objects move exactly as before. The page bake gives the same motion (see below).
+Machine: Ryzen 5 5600H, AMD Radeon integrated graphics, 15.4 GB RAM; lowest free RAM during the Natron run 3.1 GB.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The first build painted the whole front board gold. Blender's <code>bm.from_mesh</code> (used to merge the embossed text)
+  clears the face marks that told new faces from old ones. Marking by face index failed next, because bevels reuse freed
+  slots. Building every piece in its own mesh and merging it fixed both.</li>
+<li>The first review stills of the dictionary were empty: the dictionary is built at its own origin, not on the desk. The
+  review script moves it onto the desk.</li>
+<li>The page bake hashes differ from the low-poly bake although the sheets have the same size: the new bounds differ by
+  about a millionth of a millimetre, and the simulation hash is bit exact. The pages move the same.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Blender is GPL-2.0-or-later and runs only as a tool; the GPL does not cover what it outputs. The script, the models and
+their textures are ours (nothing downloaded). The embossed titles use Inter (SIL OFL 1.1). The reader is the Mesh2Motion
+"base" human by Quaternius, CC0 1.0 (variations.json: "license": "CC0"); the clips are Mesh2Motion's CC0 clips.
+Other Mesh2Motion variations are CC-BY or CC-SA and are not used.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Good, and cheap where it matters. Keeping every object name and pivot made the swap a one-word change in the spec
+(<code>models/</code> to <code>models-hi/</code>): the camera, the timing, the clips and the page simulation needed nothing new, and the
+equivalence check still passes exactly. The Godot render costs about 55 percent more per frame, but the Natron finish
+dominates the total and costs the same, so the whole high-poly cut took about as long as the low-poly one. The models
+are 10 to 34 times heavier in triangles and about 11 times larger on disk, mostly because of the textures, so they
+belong in videos, not in shipped web games (see the D-96 proposal in PROGRESS.md). Use this script as the template for
+other scenes: write each part in sculta coordinates, keep the names and pivots, and check the result with the review
+stills before rendering. The reader's shape is still the cause of the remaining weaknesses (the back fills the right
+third of the frame and the hand never touches the book); those are staging and animation problems, handled in the
+hand-animation guide.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/blender-hipoly/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

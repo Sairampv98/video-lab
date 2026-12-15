@@ -40,11 +40,11 @@ ap.add_argument('--out', default=str(HERE / 'shotspec.json'))
 ap.add_argument('--models', default='lo', choices=['lo', 'hi'])
 ap.add_argument('--handoff', action='store_true',
                 help="shot 'e01-01-hands' for the hand-animation handoff: the reader plays the owner's Blender action "
-                     "(models-anim/e01-01_reader.glb, action e01-01_reader), fingertip attachment points, no Godot IK")
+                     "(models-anim/e01-01_reader.glb, action e01-01_reader), pinch-point attachments (Pinch_R/L on hand_r/l), no Godot IK")
 a = ap.parse_args()
 MD = 'models' if a.models == 'lo' else 'models-hi'
 SID = 'e01-01-hands' if a.handoff else 'e01-01'
-GRAB_WITH = 'Finger_R' if a.handoff else 'Contact_R'
+GRAB_WITH = 'Pinch_R' if a.handoff else 'Contact_R'
 
 scene = next(s for s in json.loads((STUDIO / 'scripts/ep01.scenes.json').read_text(encoding='utf-8'))['scenes'] if s['id'] == 'e01-01')
 tim = json.loads(Path(a.timing).read_text(encoding='utf-8'))
@@ -166,7 +166,7 @@ cov_keys = [[0, [0, 0, 0], 'in_out_sine'], [PEEK[0], [0, 0, 0], 'in_out_sine'], 
             [PEEK[2], [0, lift, 0], 'in_out_sine'], [PEEK[3], [0, 0, 0], 'in_out_cubic'], [OPEN[0], [0, 0, 0], 'in_out_cubic'], [OPEN[1], [0, -180, 0]]]
 tracks.append({'object': 'Book_Cover_Front', 'prop': 'rot', 'keys': cov_keys})
 if a.handoff:
-    # between the grab_cover and release_cover markers the cover turns about its hinge with the fingertip (bake_shot.gd);
+    # between the grab_cover and release_cover markers the cover turns about its hinge with the pinch point (bake_shot.gd);
     # Book_Pages_Left turns with it
     next(o for o in objects if o['name'] == 'Book_Cover_Front')['meta'] = {
         'hinge_follow': GRAB_WITH, 'grab_marker': 'cover', 'grab_t': [REACH[1], COVER_LET_GO], 'hinge_axis': [0, 1, 0],
@@ -294,11 +294,14 @@ READER_KW = dict(clips={'idle': 'Idle_Subtle', 'look': 'Idle_Listening'}, xfade=
 READER_GLB = 'models-hi/reader_base_m2m.glb'
 if a.handoff:
     # the owner's export (round3/anim/e01-01_anim.blend -> export_anim.py); one action played from shot time 0.
-    # Fingertip points (BoneAttachment3D on index_03, 24 mm along the bone) carry the page grab handles.
+    # Pinch points (BoneAttachment3D on hand_r / hand_l) carry the page grab handles and turn the cover.
     READER_GLB = 'models-anim/e01-01_reader.glb'
+    # The grab point is each hand's pinch point (between the thumb and index tips in the Hand_pinch shape), the same point
+    # as the Blender control IK_Hand_R/L; make_handoff.py writes it to grip_points.json (Godot skeleton rest space).
+    GP = json.loads((Path(__file__).parent / 'grip_points.json').read_text(encoding='utf-8'))
     READER_KW = dict(clips={'anim': 'e01-01_reader'}, xfade=0.0,
-                     attach=[{'bone': 'index_03_r', 'name': 'Finger_R', 'offset': [0, 0.024, 0]},
-                             {'bone': 'index_03_l', 'name': 'Finger_L', 'offset': [0, 0.024, 0]}])
+                     attach=[{'bone': 'hand_r', 'name': 'Pinch_R', 'at_rest': [round(v, 5) for v in GP['r']['godot_skeleton']]},
+                             {'bone': 'hand_l', 'name': 'Pinch_L', 'at_rest': [round(v, 5) for v in GP['l']['godot_skeleton']]}])
 obj('Reader', 'Set', pos=READER, rot=[0, 0, READER_TURN], group='crowd',
     model={'glb': READER_GLB, 'material': {'color': '#C9B49C', 'roughness': 0.62}},
     shapes=[box([0.30, 0.17, 0.16], [0, 0, 0.94], SKIN), box([0.36, 0.20, 0.46], [0, 0, 1.2], SKIN),

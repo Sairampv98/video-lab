@@ -1,0 +1,167 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rig and animate a low-poly character with Mesh2Motion, run locally</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Rig and animate a low-poly character with Mesh2Motion, run locally</h1><p>Mesh2Motion (MIT code, CC0 rigs and animations) fits a premade human skeleton to our sculta body, skins it, and exports a GLB with the chosen animations. We build it from its repo, serve it on 127.0.0.1 only, drive it with headless Chrome, and blend the clips in a Godot AnimationTree.</p>
+<p class="meta"><b>Tool:</b> Mesh2Motion (commit 342da149, 2026-11-29), built and served locally; Godot 4.8 AnimationTree &nbsp; <b>Licence:</b> Code MIT; rigs and animations CC0 1.0. Some ready-made character meshes (&quot;variations&quot;) are CC-BY or CC-SA - not used<br><b>Verdict:</b> Good. A 1,852-triangle sculta body was rigged with 28 joints and five CC0 clips with seven scripted browser steps, no motion capture. The body&#x27;s blocky shape limits skinning quality, not the tool.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install-local-offline">Install (local, offline)</a><a href="#steps">Steps</a><a href="#what-the-other-editors-can-and-cannot-do">What the other editors can and cannot do</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/m2m_skeleton_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Mesh2Motion is a web app (TypeScript, three.js) that rigs a 3D model: load a mesh, choose a premade skeleton (human,
+fox, bird, dragon and more), move the joints to fit, let it compute skin weights, try animations from its library of
+about 250 human clips, and download a GLB with the skeleton, weights and the chosen clips. The code is MIT; the
+skeletons, animations and most sample models are CC0.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p>A skeleton is a tree of joints. Skinning ties every vertex to a few nearby joints with weights; when a joint turns,
+its vertices follow in proportion. Mesh2Motion's animations are authored on one fixed skeleton per creature, so once
+your mesh is fitted to that skeleton, every clip in the library plays on it without retargeting. Fitting means
+moving the joints into the right places inside your mesh (it offers "mesh volume" snapping and mirroring left to
+right).</p>
+<h2 id="install-local-offline" data-k="Set up once">Install (local, offline)</h2>
+<p>Treat the repo as untrusted data: clone into a new empty folder, read <code>package.json</code>, <code>vite.config.js</code> and the
+network calls before installing.</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>git clone https://github.com/Mesh2Motion/mesh2motion-app D:/video-studio-out/round3/src/mesh2motion/app
+cd D:/video-studio-out/round3/src/mesh2motion/app
+npm ci --ignore-scripts          # no install scripts run (esbuild, workerd, fsevents skipped)
+npx vite build                   # static site in dist/
+node C:/Users/user/work/video-lab/studio/tools/serve_static.mjs dist --port 8771    # 127.0.0.1 only
+</code></pre></div>
+<p>What we found when reading it: the dev server listens on all interfaces (<code>host: true</code> in vite.config.js), so we serve
+the static build ourselves on 127.0.0.1 instead. The app posts a survey and animation requests to a Cloudflare worker
+and loads Google Fonts; our headless Chrome blocks every request that is not local and logs it.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Load the model</h3>
+<p>Open <code>http://127.0.0.1:8771/create.html</code>, choose <strong>Use Your Model</strong>, upload the GLB (here the sculta human,
+<code>D:/video-studio-out/round3/models/human.glb</code>, standing in a T-pose, 1.75 m, facing +Z).</p>
+<h3><span class="n">2</span>Choose and fit the skeleton</h3>
+<p>Pick <strong>Human</strong>. Move the joints into the body (Mesh volume mode, Mirror Left/Right on), then <strong>Finish</strong>.</p>
+<figure><img src="img/m2m_skeleton_annotated.png" alt=""><figcaption>Fitting the human skeleton to the sculta body</figcaption></figure>
+<h3><span class="n">3</span>Test and choose animations</h3>
+<p>The library shows about 250 human clips. For the cold open we picked: Idle_Subtle and Idle_Listening (idle, look),
+PickUp_Table (reach), Interact (flip a page) and Head_Nod.</p>
+<figure><img src="img/m2m_animations_annotated.png" alt=""><figcaption>Testing PickUp_Table on the rigged body</figcaption></figure>
+<h3><span class="n">4</span>Download the GLB</h3>
+<p><strong>Download</strong> exports one GLB with the skin and the selected clips: <code>reader_sculta_rigged.glb</code>, 210 KB, 1,852 triangles,
+28 joints, 5 animations. The studio's steps are scripted for repeat runs (<code>round3/m2m/s0..s6</code>, run with
+<code>node tools/browser.mjs run round3/m2m/s1_upload.mjs</code>).</p>
+<h3><span class="n">5</span>Blend the clips in Godot</h3>
+<p>In the shot spec, name the clips and when each one plays:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>clips={'idle': 'Idle_Subtle', 'reach': 'PickUp_Table', 'flip': 'Interact', 'nod': 'Head_Nod', 'look': 'Idle_Listening'}, xfade=0.3
+</code></pre></div>
+<p>previz2godot builds an <code>AnimationTree</code> with one <code>AnimationNodeTransition</code> called <code>Clips</code> (0.3 s cross-fade) and a
+discrete track that sets <code>parameters/Clips/transition_request</code>. The tree runs in manual mode, advanced exactly 1/24 s
+a frame by the shot driver, so Movie Maker renders are repeatable.</p>
+<h3><span class="n">6</span>A ready-made CC0 body (Explore page, used for the high-poly reader)</h3>
+<p>The <strong>Explore</strong> page shows each rig with ready-made bodies ("variations"). For the high-poly pass we took the Human rig's
+<strong>base</strong> body ("Male", by Quaternius, marked CC0 on its card and in <code>dist/api/rigs/human/variations.json</code>). It comes with
+the full human skeleton: 66 bones, with five fingers of three bones on each hand, so hands can pinch and point.</p>
+<figure><img src="img/m2m_explore_annotated.png" alt=""><figcaption>Explore: the Human rig, the CC0 base body, the clip library</figcaption></figure>
+<p>Tick the clips (the same five as the low-poly reader), open the menu beside <strong>Download</strong> and keep the defaults: bone
+names "Default" (not Mixamo), GLB, skeleton and animations. Scripted: <code>round3/m2m-h/e0_open.mjs</code>, then
+<code>e1_human_base.mjs idle-subtle pickup-table interact head-nod idle-listening</code>, then <code>e2_export.mjs</code>.</p>
+<figure><img src="img/m2m_download_annotated.png" alt=""><figcaption>Download options: bone names, file format, contents</figcaption></figure>
+<p>The export is <code>reader_base_m2m.glb</code>: 780 KB, 13,757 triangles, 66 joints, 5 animations. In the shot spec it gets a
+uniform <code>scale</code> (1.7476 / 1.8292, the low-poly reader's height) and one skin-coloured <code>material</code>, because its own
+texture is a blue and orange guide pattern.</p>
+<h2 id="what-the-other-editors-can-and-cannot-do" data-k="Idea">What the other editors can and cannot do</h2>
+<p>Checked for contact between a hand and a prop (round 3, part H). None of them makes contact; that is done after export,
+by hand in Blender or with IK in Godot.</p>
+<table>
+<thead>
+<tr>
+<th>Editor</th>
+<th>What it does</th>
+<th>What it cannot do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Edit skeleton</strong> (create page)</td>
+<td>Move joints into the body: "Mesh volume" drag places a joint inside the mesh, or a transform widget moves and rotates it; "Move bone children" on or off; mirror left and right; a tip for A-pose bodies (rotate the upper arms down)</td>
+<td>Change the bone list: the rig's bones are fixed (Human: 66)</td>
+</tr>
+<tr>
+<td><strong>Weight skin</strong> (create page)</td>
+<td>Compute skin weights automatically when you finish the skeleton; a preview shows the weights on the mesh</td>
+<td>Fix a bad crease by itself: the result depends on the body's loops at the joints</td>
+</tr>
+<tr>
+<td><strong>Weight painting</strong> (optional create step, "Add weight painting step")</td>
+<td>Paint weights per bone with Add, Subtract and Smooth brushes, brush size and strength, mirror, undo stroke and clear all; painted vertices override the automatic weights and are kept in the export</td>
+<td>Pose or animate; it only changes how the mesh follows the bones (the fix for a collapsing shoulder)</td>
+</tr>
+<tr>
+<td><strong>Arm extension</strong> slider (animation step, also in Retarget)</td>
+<td>Raises or lowers both arms in every clip: it multiplies the upperarm_l and upperarm_r rotation tracks by a turn about Z (<code>AnimationUtility.apply_arm_extension_warp</code>)</td>
+<td>Aim a hand at a place: one global offset for the body's shape, not per frame, not per hand</td>
+</tr>
+<tr>
+<td><strong>Remix</strong> (composer page)</td>
+<td>A new clip from two: the upper-body tracks of one clip over the lower body (root motion, hip height) of another; the longer clip sets the length; 250 clips to pick from</td>
+<td>Key a pose by hand or hold a hand on a prop</td>
+</tr>
+<tr>
+<td><strong>Use Your Rigged Model</strong> (retarget page)</td>
+<td>Bring a model that already has a rig, map its bones to a Mesh2Motion skeleton (automatic mapping for human rigs), then use the clip library on it</td>
+<td>Add contacts; the clips stay the stock clips</td>
+</tr>
+</tbody>
+</table>
+<figure><img src="img/m2m_remix_annotated.png" alt=""><figcaption>Remix: upper-body and lower-body slots, the clip library</figcaption></figure>
+<figure><img src="img/m2m_retarget_annotated.png" alt=""><figcaption>Use Your Rigged Model: map your rig&#x27;s bones to the Mesh2Motion skeleton</figcaption></figure>
+<p>The create page can also import GLB or FBX animations and offers to retarget Mixamo animations onto the Human rig. We
+do not use that: Mixamo is not allowed in the studio.</p>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<ul>
+<li>Export: 210 KB GLB, 1,852 triangles, 28 joints, 5 clips (Head_Nod 0.79 s, Idle_Listening 1.63 s, Idle_Subtle
+  2.54 s, Interact 2.46 s, PickUp_Table 1.0 s at 24 fps).</li>
+<li>The whole e01-01 plate (reader with its AnimationTree, six simulated pages, the set) rendered at 0.053 s a frame in
+  Godot, so one rigged character adds no visible cost.</li>
+<li>Base body export (Explore page): 780 KB GLB, 13,757 triangles, 66 joints, the same 5 clips. With it and the
+  high-poly set the 1080p plate rendered at 0.082 s a frame.</li>
+</ul>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The single-bone hands of the human skeleton suit a low-poly mitten hand; separate fingers would need the finger
+  skeleton and a body that has fingers.</li>
+<li>Blocky sculta limbs crease at the elbows and knees in big poses (PickUp_Table bends the knees). A body with a
+  few more loops at the joints skins better; that is a model fix, not a Mesh2Motion fix.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Code MIT (LICENSE-MIT.MD). Rigs and animations CC0 1.0 (LICENSE-CC0.MD and the README). Character variations each
+carry their own licence in <code>src/lib/RigConfig.ts</code> and <code>variations.json</code>: Sophia is CC-SA 4.0; Jay, Sintel and Bunny
+(Blender Studio) and Carrot (David Revoy) are CC-BY; those are not used. The low-poly reader is our own sculta body; the
+high-poly reader is the CC0 "base" body by Quaternius. Every clip used is listed with
+its manifest hash in ASSETS.md.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Use it for every low-poly character that needs stock motion. It needs no motion capture, no account and no network
+once built. Keep to CC0 variations or your own meshes.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/mesh2motion/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

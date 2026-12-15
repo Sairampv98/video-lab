@@ -1,0 +1,152 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Gator Model Studio - a modelling workspace inside the Godot editor (stability test)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Gator Model Studio - a modelling workspace inside the Godot editor (stability test)</h1><p>An MIT Godot editor plugin (v1.0.1, marked unstable by its publisher) that adds a modelling, UV, rigging and animation workspace to the Godot 4.8 editor. We read its code, installed it only into a copy of the pilot project, imported the sculta dictionary, made one edit, exported a GLB, and toggled the plugin repeatedly to test the crash the owner saw on 4.7.</p>
+<p class="meta"><b>Tool:</b> Gator Model Studio 1.0.1 (Blackwater Gator Studios), Godot 4.8 editor &nbsp; <b>Licence:</b> MIT (LICENSE.txt in the addon)<br><b>Verdict:</b> Stable but not usable here yet. No crash on Godot 4.8 in five editor runs and 35 disable/enable cycles, but its workspace tab never appeared, so a person could not open it. Use Blender for hand edits; re-test the next GMS release.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#reading-the-code-before-enabling-it">Reading the code before enabling it</a><a href="#install-into-a-copy-only">Install (into a copy only)</a><a href="#steps">Steps</a><a href="#measured-here">Measured here</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/gms_imported_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Gator Model Studio (GMS) is a Godot editor plugin written in GDScript (57 scripts, about 39,600 lines). Enabling it
+adds a <strong>GMS</strong> tab next to 2D, 3D and Script, with mesh editing (extrude, inset, bevel, knife, loop cut), modifiers,
+a UV editor, materials, rigging and animation, and export to <code>.tscn</code>, <code>.glb</code>, <code>.gltf</code> and <code>.obj</code>. Its documents are
+Godot resources (<code>.tres</code>). Version 1.0.1 (9 August 2026) is marked <strong>unstable</strong> by its publisher; its only change is
+"activation lifecycle made safer to prevent user crashes". One store review reports a crash when enabling it in 4.7.</p>
+<h2 id="reading-the-code-before-enabling-it" data-k="Notes">Reading the code before enabling it</h2>
+<p>The download is untrusted, so it went into its own empty folder and was read before it was enabled:</p>
+<ul>
+<li><strong>No network code.</strong> No HTTPRequest, HTTPClient, sockets or WebSocket anywhere.</li>
+<li><strong>No programs started.</strong> No <code>OS.execute</code> or <code>OS.create_process</code>. One <code>OS.shell_open(url)</code> opens the documentation
+  and donation links, only when the user clicks them.</li>
+<li><strong>Files it writes:</strong> recovery copies every five minutes inside its own addon folder
+  (<code>res://addons/gator_model_studio/recovery/</code>), export staging files under <code>user://gator_model_studio/</code>, and the
+  export the user asks for. It deletes only its own staging and recovery files.</li>
+<li><strong>Extensions:</strong> it loads <code>.gd</code> scripts from its own <code>extensions/installed/</code> folder (one example ships: a procedural
+  gear). Anything copied there runs inside the editor, so treat extensions like plugins.</li>
+<li><strong>Editor settings:</strong> it reads the editor settings for theme colours; it does not change project settings.</li>
+</ul>
+<p>Nothing in the package addresses an AI agent; its README and docs are ordinary user documentation.</p>
+<h2 id="install-into-a-copy-only" data-k="Set up once">Install (into a copy only)</h2>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code># download from the Godot Asset Store page (version 1.0.1), into an empty folder; check and record the hash
+unzip gator-1.0.1.zip -d D:/video-studio-out/round3/dl/gator/src
+cp -r round3/pilot/{project.godot,models,fonts} round3/pilot-gator/
+cp -r D:/video-studio-out/round3/dl/gator/src/addons/gator_model_studio round3/pilot-gator/addons/
+</code></pre></div>
+<p>Enable it in Project &gt; Project Settings &gt; Plugins, or list it under <code>[editor_plugins]</code> in project.godot. The real
+pilot project never had it installed.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<p>The test ran in the Godot 4.8 editor (Forward+, Vulkan on the AMD iGPU) with our small probe plugin
+(<code>round3/pilot-gator/addons/gator_probe/probe.gd</code>), which drives GMS through its own functions, logs every step and
+captures the editor window. It has a 150-second watchdog so a hang cannot block the laptop.</p>
+<h3><span class="n">1</span>First import of the copy</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>&quot;$GODOT&quot; --headless --path round3/pilot-gator --import
+</code></pre></div>
+<p>The very first import prints errors: GMS's icons and its example extension are loaded before Godot has imported
+their SVG files (<code>Preload file ... gear_icon.svg has no resource loaders</code>, <code>Failed loading resource ... book.svg</code>).
+A second import is clean. This is a first-install ordering issue, not a crash.</p>
+<h3><span class="n">2</span>Open the editor with GMS enabled</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>GATOR_SHOTS=D:/video-studio-out/round3/gator GATOR_TOGGLES=10 &quot;$GODOT&quot; --path round3/pilot-gator -e
+</code></pre></div>
+<p>GMS loads ("Loaded extension: Procedural Gear Example 1.0.2") and adds its workspace control to the editor's main
+screen, but <strong>no GMS tab appears</strong> next to 2D, 3D, Script, Game and Asset Store, and
+<code>EditorInterface.set_main_screen_editor("GMS")</code> fails with <code>The editor name 'GMS' was not found.</code> Disabling and
+enabling the plugin at runtime did not bring the tab either. Without the tab a person cannot open the workspace.</p>
+<figure><img src="img/gms_imported_annotated.png" alt=""><figcaption>The editor with GMS enabled: no GMS tab</figcaption></figure>
+<h3><span class="n">3</span>Import, edit, export through GMS's own code</h3>
+<p>The probe called GMS's importer on <code>res://models/dictionary.glb</code>: 13 objects (the new document's default Cube plus
+the 12 named book parts). Exported straight back to GLB, all 12 parts kept their names and pivots (checked with
+<code>check_glb.gd</code>), with three differences: the default Cube is exported too, the root is called "Untitled Model", and
+every part gets its own material (12 instead of 4).</p>
+<p>An inset made by calling GMS's <code>inset_face</code> directly (the UI was not reachable) changed Book_Cover_Front from 20 to 23
+faces, but that part was then missing from the exported GLB. A control run without the edit exported it correctly,
+so the loss comes from editing outside GMS's UI and history; it says nothing certain about edits made by hand.</p>
+<h3><span class="n">4</span>Stability: disable and enable, ten times</h3>
+<p>The probe switched the plugin off and on ten times (0.4 s off, 0.8 s on). The editor stayed up every time, the
+workspace control came back each time, and the editor quit cleanly.</p>
+<figure><img src="img/term_probe.png" alt=""><figcaption>The probe run: what worked and what did not</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download</td>
+<td>Godot Asset Store, version 1.0.1, 867 KB zip, SHA-256 <code>3c9ea662eac11c95e732199aed3b92aa922f9d6a2932cead6528e1f6f9ff5341</code></td>
+</tr>
+<tr>
+<td>Code read</td>
+<td>57 GDScript files, 39,642 lines; no network, no process launch, one <code>OS.shell_open</code> for help links</td>
+</tr>
+<tr>
+<td>Editor start with GMS</td>
+<td>no crash in 5 editor runs (Godot 4.8 stable, Windows 11, AMD iGPU); one earlier run hung in our own probe (waiting for a redraw) and was stopped by us</td>
+</tr>
+<tr>
+<td>Disable and enable</td>
+<td>35 cycles over the runs, no crash; 10 cycles take 15.1 s</td>
+</tr>
+<tr>
+<td>Main-screen tab</td>
+<td>missing in every run (<code>The editor name 'GMS' was not found.</code>)</td>
+</tr>
+<tr>
+<td>Import of the sculta GLB</td>
+<td>12 parts, names and pivots kept</td>
+</tr>
+<tr>
+<td>Export to GLB (no edit)</td>
+<td>names and pivots kept; extra Cube, root "Untitled Model", 12 materials instead of 4</td>
+</tr>
+<tr>
+<td>Exit</td>
+<td>clean; Godot warns of 2 resources still in use (a small leak)</td>
+</tr>
+<tr>
+<td>Peak RAM</td>
+<td>1.46 to 1.62 GB for the editor with GMS (4 timed runs), about 45 s per probe run</td>
+</tr>
+</tbody>
+</table>
+<p>The owner's crash on 4.7 did not happen on 4.8 with 1.0.1, whose only change is a safer activation lifecycle.</p>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>MIT. It is an editor tool: nothing of it ships in a video. If a game ever exported with it enabled, editor plugins
+are not exported, so the game would not include it either.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Not ready for the studio pipeline. On Godot 4.8 with version 1.0.1 it did not crash, which answers the owner's
+stability worry for this version, but its workspace never got a tab, so nobody could use it without a script. Its
+export also adds a default cube and splits materials per object, which a shot would have to clean up. For hand edits,
+use Blender (see the Blender GLB guide); keep GMS on the watch list and re-test when a version newer than 1.0.1 is
+published. The real pilot project never had it installed.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/gator-model-studio/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

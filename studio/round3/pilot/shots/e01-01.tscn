@@ -3596,7 +3596,7 @@ _data = {
 &"e01-01": SubResource("Animation_dww4a")
 }
 
-[node name="e01-01" type="Node3D" unique_id=587991442]
+[node name="e01-01" type="Node3D" unique_id=1228278757]
 script = ExtResource("1_4uswk")
 frames = 694
 shot_name = "e01-01"
@@ -3659,46 +3659,46 @@ metadata/palette = {
 "out": "#8C8577"
 }
 
-[node name="Set" type="Node3D" parent="." unique_id=471227442]
+[node name="Set" type="Node3D" parent="." unique_id=652531152]
 
-[node name="StandIn" type="Node3D" parent="Set" unique_id=638020257]
+[node name="StandIn" type="Node3D" parent="Set" unique_id=376487542]
 
-[node name="Desk" type="Node3D" parent="Set" unique_id=893759560]
+[node name="Desk" type="Node3D" parent="Set" unique_id=1070745134]
 
-[node name="StandIn" type="Node3D" parent="Set/Desk" unique_id=1279503201]
+[node name="StandIn" type="Node3D" parent="Set/Desk" unique_id=1851022388]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=106899120]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1805425763]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9025, 0)
 material_override = SubResource("StandardMaterial3D_vcri5")
 mesh = SubResource("BoxMesh_er4rl")
 metadata/previz_group = 1
 
-[node name="Shape1" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=371762671]
+[node name="Shape1" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1594761044]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
 material_override = SubResource("StandardMaterial3D_e1hsx")
 mesh = SubResource("BoxMesh_fjhpv")
 metadata/previz_group = 1
 
-[node name="Shape2" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1029477856]
+[node name="Shape2" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1505894360]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.4425, 0.26)
 material_override = SubResource("StandardMaterial3D_hgbb6")
 mesh = SubResource("BoxMesh_gamrm")
 metadata/previz_group = 1
 
-[node name="Shape3" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=775992417]
+[node name="Shape3" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=799044994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.4425, -0.26)
 material_override = SubResource("StandardMaterial3D_t5m4u")
 mesh = SubResource("BoxMesh_taup2")
 metadata/previz_group = 1
 
-[node name="Shape4" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1241832932]
+[node name="Shape4" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1632345986]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.4425, 0.26)
 material_override = SubResource("StandardMaterial3D_3xq0m")
 mesh = SubResource("BoxMesh_7h1ju")
 metadata/previz_group = 1
 
-[node name="Shape5" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=1208012817]
+[node name="Shape5" type="MeshInstance3D" parent="Set/Desk/StandIn" unique_id=522906253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.4425, -0.26)
 material_override = SubResource("StandardMaterial3D_sc5f6")
 mesh = SubResource("BoxMesh_2m3lo")
@@ -3718,70 +3718,70 @@ mesh = SubResource("ArrayMesh_p2fna")
 [node name="Desk_Top" parent="Set/Desk/Model" index="3" unique_id=1383403499]
 mesh = SubResource("ArrayMesh_5al0x")
 
-[node name="Dictionary" type="Node3D" parent="Set/Desk" unique_id=811055577]
+[node name="Dictionary" type="Node3D" parent="Set/Desk" unique_id=839181222]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.92, 0.04)
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary" unique_id=611941957]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1082276308]
 
-[node name="Book_Cover_Back" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1448720212]
+[node name="Book_Cover_Back" type="Node3D" parent="Set/Desk/Dictionary" unique_id=293943238]
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Cover_Back" unique_id=279507326]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Cover_Back" unique_id=1788263703]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Back/StandIn" unique_id=487075026]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Back/StandIn" unique_id=899749009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.002, 0)
 material_override = SubResource("StandardMaterial3D_xhne4")
 mesh = SubResource("BoxMesh_2viy3")
 metadata/previz_group = 4
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Back" unique_id=2050462935]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Back" unique_id=360264357]
 mesh = ExtResource("3_g2pw7")
 
-[node name="Book_Spine" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1610350121]
+[node name="Book_Spine" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1495458939]
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Spine" unique_id=815222031]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Spine" unique_id=1673272824]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Spine/StandIn" unique_id=110327369]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Spine/StandIn" unique_id=952551532]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0063, 0.036, 0)
 material_override = SubResource("StandardMaterial3D_2txew")
 mesh = SubResource("BoxMesh_ayupo")
 metadata/previz_group = 4
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Spine" unique_id=758278917]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Spine" unique_id=134896959]
 mesh = ExtResource("4_6e63e")
 
-[node name="Book_Cover_Front" type="Node3D" parent="Set/Desk/Dictionary" unique_id=799851044]
+[node name="Book_Cover_Front" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1788525955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.036, 0)
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Cover_Front" unique_id=1979878497]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Cover_Front" unique_id=1943643967]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Front/StandIn" unique_id=700964120]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Front/StandIn" unique_id=912126666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.034, 0)
 material_override = SubResource("StandardMaterial3D_focq3")
 mesh = SubResource("BoxMesh_iw3fq")
 metadata/previz_group = 4
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Front" unique_id=534951801]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Cover_Front" unique_id=1155216428]
 mesh = ExtResource("5_sg0lc")
 
-[node name="Book_Pages_Left" type="Node3D" parent="Set/Desk/Dictionary" unique_id=666387159]
+[node name="Book_Pages_Left" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1856222690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.036, 0)
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Left" unique_id=653447699]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Left" unique_id=2019541838]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Left/StandIn" unique_id=751594228]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Left/StandIn" unique_id=906072010]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.01625, 0)
 material_override = SubResource("StandardMaterial3D_n48ae")
 mesh = SubResource("BoxMesh_g0ikp")
 metadata/previz_group = 4
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Left" unique_id=685026198]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Left" unique_id=1353424934]
 mesh = ExtResource("6_fy55j")
 
-[node name="Left_Header" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Left" unique_id=1213620138]
+[node name="Left_Header" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Left" unique_id=2013984643]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.1, -0.0003, 0.112)
 pixel_size = 7.880559e-05
 double_sided = false
@@ -3793,32 +3793,32 @@ font = ExtResource("7_3mvad")
 font_size = 96
 outline_size = 0
 
-[node name="Book_Pages_Right" type="Node3D" parent="Set/Desk/Dictionary" unique_id=882013488]
+[node name="Book_Pages_Right" type="Node3D" parent="Set/Desk/Dictionary" unique_id=283089019]
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=241631778]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=2078239414]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Right/StandIn" unique_id=1797355765]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Right/StandIn" unique_id=1433047534]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.01795, 0)
 material_override = SubResource("StandardMaterial3D_7yxd8")
 mesh = SubResource("BoxMesh_dmddq")
 metadata/previz_group = 4
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1142085409]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=149180389]
 mesh = ExtResource("8_myvtv")
 
-[node name="Quokka_Highlight" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1706222051]
+[node name="Quokka_Highlight" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=950793258]
 transform = Transform3D(0.001, 0, 0, 0, 1, 0, 0, 0, 1, 0.032, 0.0323, -0.006)
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Right/Quokka_Highlight" unique_id=1050710228]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Pages_Right/Quokka_Highlight" unique_id=227461295]
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Right/Quokka_Highlight/StandIn" unique_id=327173103]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Pages_Right/Quokka_Highlight/StandIn" unique_id=422892022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.033, 0, 0)
 material_override = SubResource("StandardMaterial3D_xkho5")
 mesh = SubResource("BoxMesh_33aov")
 metadata/previz_group = 10
 
-[node name="Page_Header" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1343265617]
+[node name="Page_Header" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1327388716]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.1, 0.0322, -0.112)
 pixel_size = 7.880559e-05
 double_sided = false
@@ -3830,7 +3830,7 @@ font = ExtResource("7_3mvad")
 font_size = 96
 outline_size = 0
 
-[node name="Entry_Quoit" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1572113682]
+[node name="Entry_Quoit" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=201145301]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.1, 0.0322, -0.04)
 pixel_size = 6.0178816e-05
 double_sided = false
@@ -3842,7 +3842,7 @@ font = ExtResource("9_5r0b0")
 font_size = 96
 outline_size = 0
 
-[node name="Entry_Quokka_Word" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=2041439395]
+[node name="Entry_Quokka_Word" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=2010955695]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.065, 0.0331, -0.007)
 pixel_size = 0.000103163686
 double_sided = false
@@ -3854,7 +3854,7 @@ font = ExtResource("10_a608k")
 font_size = 96
 outline_size = 0
 
-[node name="Entry_Quokka_Def" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=45524886]
+[node name="Entry_Quokka_Def" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=762206891]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.1, 0.0322, 0.01)
 pixel_size = 6.0178816e-05
 double_sided = false
@@ -3866,7 +3866,7 @@ font = ExtResource("9_5r0b0")
 font_size = 96
 outline_size = 0
 
-[node name="Entry_Quorum" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=71866145]
+[node name="Entry_Quorum" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1651091838]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.1, 0.0322, 0.045)
 pixel_size = 6.0178816e-05
 double_sided = false
@@ -3878,7 +3878,7 @@ font = ExtResource("9_5r0b0")
 font_size = 96
 outline_size = 0
 
-[node name="Entry_Quota" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=1079043484]
+[node name="Entry_Quota" type="Label3D" parent="Set/Desk/Dictionary/Book_Pages_Right" unique_id=490566381]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.1, 0.0322, 0.075)
 pixel_size = 6.0178816e-05
 double_sided = false
@@ -3890,7 +3890,7 @@ font = ExtResource("9_5r0b0")
 font_size = 96
 outline_size = 0
 
-[node name="Book_Page_01" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1847835098]
+[node name="Book_Page_01" type="Node3D" parent="Set/Desk/Dictionary" unique_id=714262923]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0355, 0)
 visible = false
 metadata/shotspec = {
@@ -3899,19 +3899,19 @@ metadata/shotspec = {
 "sim": "paper"
 }
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_01" unique_id=1959484765]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_01" unique_id=511037830]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_01/StandIn" unique_id=1110268956]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_01/StandIn" unique_id=584607850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.0003, 0)
 material_override = SubResource("StandardMaterial3D_d017l")
 mesh = SubResource("BoxMesh_kc1nj")
 metadata/previz_group = 8
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_01" unique_id=241783519]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_01" unique_id=874074203]
 mesh = ExtResource("11_waiw5")
 
-[node name="Book_Page_02" type="Node3D" parent="Set/Desk/Dictionary" unique_id=2116268375]
+[node name="Book_Page_02" type="Node3D" parent="Set/Desk/Dictionary" unique_id=2011187504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0355, 0)
 visible = false
 metadata/shotspec = {
@@ -3920,19 +3920,19 @@ metadata/shotspec = {
 "sim": "paper"
 }
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_02" unique_id=1351584268]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_02" unique_id=1401720080]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_02/StandIn" unique_id=187459690]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_02/StandIn" unique_id=385656833]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.0009, 0)
 material_override = SubResource("StandardMaterial3D_r060v")
 mesh = SubResource("BoxMesh_ew0np")
 metadata/previz_group = 8
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_02" unique_id=1184026774]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_02" unique_id=1724941802]
 mesh = ExtResource("12_si1mf")
 
-[node name="Book_Page_03" type="Node3D" parent="Set/Desk/Dictionary" unique_id=866410890]
+[node name="Book_Page_03" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1830406015]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0355, 0)
 visible = false
 metadata/shotspec = {
@@ -3941,19 +3941,19 @@ metadata/shotspec = {
 "sim": "paper"
 }
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_03" unique_id=573999291]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_03" unique_id=1734987467]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_03/StandIn" unique_id=1142318549]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_03/StandIn" unique_id=2034968545]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.0015, 0)
 material_override = SubResource("StandardMaterial3D_5v4te")
 mesh = SubResource("BoxMesh_2jpnf")
 metadata/previz_group = 8
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_03" unique_id=1998381964]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_03" unique_id=758506035]
 mesh = ExtResource("13_1uhuu")
 
-[node name="Book_Page_04" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1849577575]
+[node name="Book_Page_04" type="Node3D" parent="Set/Desk/Dictionary" unique_id=2086320924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0355, 0)
 visible = false
 metadata/shotspec = {
@@ -3962,19 +3962,19 @@ metadata/shotspec = {
 "sim": "paper"
 }
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_04" unique_id=1648167293]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_04" unique_id=1646599643]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_04/StandIn" unique_id=1932330476]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_04/StandIn" unique_id=1833403619]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.0021, 0)
 material_override = SubResource("StandardMaterial3D_ex37k")
 mesh = SubResource("BoxMesh_sgype")
 metadata/previz_group = 8
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_04" unique_id=2003548024]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_04" unique_id=947121693]
 mesh = ExtResource("14_a2syx")
 
-[node name="Book_Page_05" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1367099448]
+[node name="Book_Page_05" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1014694169]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0355, 0)
 visible = false
 metadata/shotspec = {
@@ -3983,19 +3983,19 @@ metadata/shotspec = {
 "sim": "paper"
 }
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_05" unique_id=1011760453]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_05" unique_id=2107496442]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_05/StandIn" unique_id=2117171588]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_05/StandIn" unique_id=1090925337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.0027, 0)
 material_override = SubResource("StandardMaterial3D_musvw")
 mesh = SubResource("BoxMesh_50wko")
 metadata/previz_group = 8
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_05" unique_id=1726682167]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_05" unique_id=323911282]
 mesh = ExtResource("15_hirg8")
 
-[node name="Book_Page_06" type="Node3D" parent="Set/Desk/Dictionary" unique_id=1253885759]
+[node name="Book_Page_06" type="Node3D" parent="Set/Desk/Dictionary" unique_id=2007176833]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0355, 0)
 visible = false
 metadata/shotspec = {
@@ -4004,110 +4004,110 @@ metadata/shotspec = {
 "sim": "paper"
 }
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_06" unique_id=566837687]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Page_06" unique_id=2013071829]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_06/StandIn" unique_id=1490456667]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_06/StandIn" unique_id=928394301]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.0033, 0)
 material_override = SubResource("StandardMaterial3D_fei1d")
 mesh = SubResource("BoxMesh_jpn5s")
 metadata/previz_group = 8
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_06" unique_id=228411836]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Page_06" unique_id=805032577]
 mesh = ExtResource("16_y80cn")
 
-[node name="Book_Ribbon" type="Node3D" parent="Set/Desk/Dictionary" unique_id=4585984]
+[node name="Book_Ribbon" type="Node3D" parent="Set/Desk/Dictionary" unique_id=83603879]
 
-[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Ribbon" unique_id=2022299781]
+[node name="StandIn" type="Node3D" parent="Set/Desk/Dictionary/Book_Ribbon" unique_id=663926135]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Ribbon/StandIn" unique_id=1293976517]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Ribbon/StandIn" unique_id=1333685969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.0003, 0.157)
 material_override = SubResource("StandardMaterial3D_2tvxm")
 mesh = SubResource("BoxMesh_ocga5")
 metadata/previz_group = 4
 
-[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Ribbon" unique_id=867765233]
+[node name="Model" type="MeshInstance3D" parent="Set/Desk/Dictionary/Book_Ribbon" unique_id=834289248]
 mesh = ExtResource("17_s7v3c")
 
-[node name="Book_Page_01_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=2137515772]
+[node name="Book_Page_01_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=1405752045]
 mesh = SubResource("ArrayMesh_sc5f6")
 script = ExtResource("22_8g3ft")
 cache = ExtResource("23_vcri5")
 material = SubResource("StandardMaterial3D_7h1ju")
 
-[node name="Book_Page_02_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=168030732]
+[node name="Book_Page_02_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=76303349]
 mesh = SubResource("ArrayMesh_xhne4")
 script = ExtResource("22_8g3ft")
 cache = ExtResource("24_er4rl")
 material = SubResource("StandardMaterial3D_2m3lo")
 
-[node name="Book_Page_03_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=1320855557]
+[node name="Book_Page_03_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=1316288247]
 mesh = SubResource("ArrayMesh_2txew")
 script = ExtResource("22_8g3ft")
 cache = ExtResource("25_e1hsx")
 material = SubResource("StandardMaterial3D_2viy3")
 
-[node name="Book_Page_04_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=506255667]
+[node name="Book_Page_04_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=634230133]
 mesh = SubResource("ArrayMesh_focq3")
 script = ExtResource("22_8g3ft")
 cache = ExtResource("26_fjhpv")
 material = SubResource("StandardMaterial3D_ayupo")
 
-[node name="Book_Page_05_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=278746028]
+[node name="Book_Page_05_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=1877279721]
 mesh = SubResource("ArrayMesh_n48ae")
 script = ExtResource("22_8g3ft")
 cache = ExtResource("27_hgbb6")
 material = SubResource("StandardMaterial3D_iw3fq")
 
-[node name="Book_Page_06_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=1680850216]
+[node name="Book_Page_06_Sim" type="MeshInstance3D" parent="Set/Desk/Dictionary" unique_id=1501959846]
 mesh = SubResource("ArrayMesh_7yxd8")
 script = ExtResource("22_8g3ft")
 cache = ExtResource("28_gamrm")
 material = SubResource("StandardMaterial3D_g0ikp")
 
-[node name="Props" type="Node3D" parent="Set" unique_id=542818922]
+[node name="Props" type="Node3D" parent="Set" unique_id=522849928]
 
-[node name="StandIn" type="Node3D" parent="Set/Props" unique_id=534276929]
+[node name="StandIn" type="Node3D" parent="Set/Props" unique_id=1522048540]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=2138518199]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=455880596]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.931, -0.17)
 material_override = SubResource("StandardMaterial3D_xo277")
 mesh = SubResource("CylinderMesh_1insv")
 metadata/previz_group = 1
 
-[node name="Shape1" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=143467547]
+[node name="Shape1" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=1615969812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.37, 1.13, -0.17)
 material_override = SubResource("StandardMaterial3D_p41hs")
 mesh = SubResource("CylinderMesh_ai3d6")
 metadata/previz_group = 1
 
-[node name="Shape2" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=1800511334]
+[node name="Shape2" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=273808333]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 1.29, -0.11)
 material_override = SubResource("StandardMaterial3D_u7mcs")
 mesh = SubResource("CylinderMesh_2fcb6")
 metadata/previz_group = 1
 
-[node name="Shape3" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=1683559455]
+[node name="Shape3" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=1746694850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.97, -0.18)
 material_override = SubResource("StandardMaterial3D_8othu")
 mesh = SubResource("CylinderMesh_kqxpj")
 metadata/previz_group = 1
 
-[node name="Shape4" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=1636552590]
+[node name="Shape4" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=773487800]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0.97, -0.02)
 material_override = SubResource("StandardMaterial3D_gb7bw")
 mesh = SubResource("CylinderMesh_adus0")
 metadata/previz_group = 1
 
-[node name="Shape5" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=1635945044]
+[node name="Shape5" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=538571744]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.97, -0.22)
 material_override = SubResource("StandardMaterial3D_eweyq")
 mesh = SubResource("BoxMesh_tacut")
 metadata/previz_group = 1
 
-[node name="Shape6" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=15115525]
+[node name="Shape6" type="MeshInstance3D" parent="Set/Props/StandIn" unique_id=2058278771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.922, 0.165)
 material_override = SubResource("StandardMaterial3D_lj2rq")
 mesh = SubResource("BoxMesh_qbsv8")
@@ -4142,43 +4142,43 @@ mesh = SubResource("ArrayMesh_a5eib")
 [node name="Pencils" parent="Set/Props/Model" index="8" unique_id=143415850]
 mesh = SubResource("ArrayMesh_a10un")
 
-[node name="Reader" type="Node3D" parent="Set" unique_id=479359762]
+[node name="Reader" type="Node3D" parent="Set" unique_id=611006186]
 transform = Transform3D(-0.90630746, 0, -0.42261896, 0, 1, 0, 0.42261896, 0, -0.90630746, 0.42, 0, 0.5)
 
-[node name="StandIn" type="Node3D" parent="Set/Reader" unique_id=38459354]
+[node name="StandIn" type="Node3D" parent="Set/Reader" unique_id=1198159270]
 visible = false
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=552532898]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=1087323320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
 material_override = SubResource("StandardMaterial3D_n2iq8")
 mesh = SubResource("BoxMesh_d0q5c")
 metadata/previz_group = 9
 
-[node name="Shape1" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=1673069036]
+[node name="Shape1" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=653874637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 material_override = SubResource("StandardMaterial3D_qt6sg")
 mesh = SubResource("BoxMesh_hggmq")
 metadata/previz_group = 9
 
-[node name="Shape2" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=716950418]
+[node name="Shape2" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=2081434470]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.095, 0.44, 0)
 material_override = SubResource("StandardMaterial3D_1gnwd")
 mesh = SubResource("CylinderMesh_g5sqo")
 metadata/previz_group = 9
 
-[node name="Shape3" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=805507393]
+[node name="Shape3" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=869533964]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.095, 0.44, 0)
 material_override = SubResource("StandardMaterial3D_8xbn1")
 mesh = SubResource("CylinderMesh_fh8lk")
 metadata/previz_group = 9
 
-[node name="Shape4" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=591145895]
+[node name="Shape4" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=1078661231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.46, 0)
 material_override = SubResource("StandardMaterial3D_ae8bl")
 mesh = SubResource("CylinderMesh_2nbp5")
 metadata/previz_group = 9
 
-[node name="Shape5" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=1792621355]
+[node name="Shape5" type="MeshInstance3D" parent="Set/Reader/StandIn" unique_id=1167798446]
 transform = Transform3D(0.18, 0, 0, 0, 0.24, 0, 0, 0, 0.2, 0, 1.63, 0)
 material_override = SubResource("StandardMaterial3D_r4vs5")
 mesh = SubResource("SphereMesh_xlo4a")
@@ -4932,7 +4932,7 @@ skeleton = NodePath("..")
 [node name="AnimationPlayer" parent="Set/Reader/Model" index="1" unique_id=406717774]
 libraries/ = SubResource("AnimationLibrary_2ywwm")
 
-[node name="AnimationTree" type="AnimationTree" parent="Set/Reader" unique_id=2071591902]
+[node name="AnimationTree" type="AnimationTree" parent="Set/Reader" unique_id=1970725319]
 callback_mode_process = 2
 tree_root = SubResource("AnimationNodeBlendTree_waii1")
 anim_player = NodePath("../Model/AnimationPlayer")
@@ -4941,37 +4941,37 @@ parameters/Clips/transition_request = ""
 parameters/Clips/current_index = -1
 parameters/Clips/observer = null
 
-[node name="Reader_ArmL" type="Node3D" parent="Set/Reader" unique_id=1402151943]
+[node name="Reader_ArmL" type="Node3D" parent="Set/Reader" unique_id=665565231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.4, 0)
 visible = false
 metadata/stand_in_only = true
 
-[node name="StandIn" type="Node3D" parent="Set/Reader/Reader_ArmL" unique_id=133729844]
+[node name="StandIn" type="Node3D" parent="Set/Reader/Reader_ArmL" unique_id=417960937]
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Reader/Reader_ArmL/StandIn" unique_id=1437550947]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Reader/Reader_ArmL/StandIn" unique_id=1209530132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.31, 0)
 material_override = SubResource("StandardMaterial3D_821y7")
 mesh = SubResource("BoxMesh_sh7gu")
 metadata/previz_group = 9
 
-[node name="Reader_ArmR" type="Node3D" parent="Set/Reader" unique_id=952488110]
+[node name="Reader_ArmR" type="Node3D" parent="Set/Reader" unique_id=1890448294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 1.4, 0)
 visible = false
 metadata/stand_in_only = true
 
-[node name="StandIn" type="Node3D" parent="Set/Reader/Reader_ArmR" unique_id=882643871]
+[node name="StandIn" type="Node3D" parent="Set/Reader/Reader_ArmR" unique_id=190111205]
 
-[node name="Shape0" type="MeshInstance3D" parent="Set/Reader/Reader_ArmR/StandIn" unique_id=1052169007]
+[node name="Shape0" type="MeshInstance3D" parent="Set/Reader/Reader_ArmR/StandIn" unique_id=334623917]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.31, 0)
 material_override = SubResource("StandardMaterial3D_0dg6a")
 mesh = SubResource("BoxMesh_btqnt")
 metadata/previz_group = 9
 
-[node name="Floor" type="MeshInstance3D" parent="." unique_id=591299542 groups=["shotspec_floor"]]
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=252244811 groups=["shotspec_floor"]]
 material_override = SubResource("StandardMaterial3D_e5e5w")
 mesh = SubResource("PlaneMesh_acg4f")
 
-[node name="ShotCamera" type="Camera3D" parent="." unique_id=1827041140]
+[node name="ShotCamera" type="Camera3D" parent="." unique_id=1766856209]
 transform = Transform3D(0.9320043, 0.09423216, -0.3499833, -9.0524554e-07, 0.9656123, 0.25998634, 0.36244723, -0.24230808, 0.8999549, -1.02, 1.86, 2.72)
 keep_aspect = 0
 current = true
@@ -4979,10 +4979,10 @@ fov = 39.59775
 near = 0.03
 far = 200.0
 
-[node name="ShotTarget" type="Node3D" parent="." unique_id=794295961]
+[node name="ShotTarget" type="Node3D" parent="." unique_id=2019687464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 1.08, 0.02)
 
-[node name="ShotAnimation" type="AnimationPlayer" parent="." unique_id=1457776368]
+[node name="ShotAnimation" type="AnimationPlayer" parent="." unique_id=1158226563]
 libraries/ = SubResource("AnimationLibrary_gjgsq")
 
 [editable path="Set/Desk/Model"]

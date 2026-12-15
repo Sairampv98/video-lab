@@ -1,0 +1,20 @@
+{
+ "fps": 24.0,
+ "source": "C:\\Users\\user\\work\\video-lab\\studio\\round3\\anim\\e01-01_anim.blend",
+ "markers": {
+  "grab_cover": 3.3333,
+  "release_cover": 9.1667,
+  "grab_page_01": 10.4167,
+  "release_page_01": 10.8333,
+  "grab_page_02": 11.2083,
+  "grab_page_03": 11.2083,
+  "grab_page_04": 11.2083,
+  "release_page_02": 11.7083,
+  "release_page_03": 11.7083,
+  "release_page_04": 11.7083,
+  "grab_page_05": 12.1667,
+  "release_page_05": 12.5833,
+  "grab_page_06": 13.0,
+  "release_page_06": 13.4583
+ }
+}

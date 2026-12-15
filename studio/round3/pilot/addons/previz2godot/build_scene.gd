@@ -115,6 +115,8 @@ func _build(d: Dictionary, out: String) -> void:
 			fnode.set("anchor_names", names)
 		if models and n.get("rig") != null:
 			_rig(nodes[n["name"]], n)
+		if models and n.get("attach") != null:
+			_attach(nodes[n["name"]], n)
 
 	for lb in d["labels"]:
 		_label(lb)
@@ -318,6 +320,36 @@ func _rel(from: Node, to: Node) -> NodePath:
 		parts.append("..")
 	parts.append_array(down)
 	return NodePath("/".join(parts) if parts.size() > 0 else ".")
+
+
+## Attachment points from the spec's 'attach' list: [{bone, name, offset?}] -> a BoneAttachment3D "Attach_<name>" on the
+## character's Skeleton3D with a child Node3D <name> at offset (bone space, metres), registered by name (bake_shot.gd's
+## grab handles and hinge follow look nodes up by this name).
+func _attach(node: Node3D, n: Dictionary) -> void:
+	var model := node.get_node_or_null("Model")
+	var sks := model.find_children("*", "Skeleton3D", true, false) if model else []
+	if sks.is_empty():
+		push_warning("BUILD %s has attach points but no Skeleton3D" % n["name"])
+		return
+	var sk: Skeleton3D = sks[0]
+	for a in n["attach"]:
+		if sk.find_bone(String(a["bone"])) < 0:
+			push_warning("BUILD %s: no bone %s" % [n["name"], a["bone"]])
+			continue
+		var att := BoneAttachment3D.new()
+		att.name = "Attach_" + String(a["name"])
+		att.bone_name = String(a["bone"])
+		sk.add_child(att)
+		own(att)
+		var pt := Node3D.new()
+		pt.name = String(a["name"])
+		if a.get("at_rest", null) != null:      # a point in the skeleton's rest space -> the bone's own space
+			pt.position = sk.get_bone_global_rest(sk.find_bone(String(a["bone"]))).affine_inverse() * v3(a["at_rest"])
+		else:
+			pt.position = v3(a.get("offset", [0, 0, 0]))
+		att.add_child(pt)
+		own(pt)
+		nodes[String(pt.name)] = pt
 
 
 ## Character contact rig from the spec's 'rig' block (Godot only; the previz shows stand-ins):

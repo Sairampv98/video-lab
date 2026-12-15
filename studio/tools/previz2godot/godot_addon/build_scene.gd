@@ -343,7 +343,10 @@ func _attach(node: Node3D, n: Dictionary) -> void:
 		own(att)
 		var pt := Node3D.new()
 		pt.name = String(a["name"])
-		pt.position = v3(a.get("offset", [0, 0, 0]))
+		if a.get("at_rest", null) != null:      # a point in the skeleton's rest space -> the bone's own space
+			pt.position = sk.get_bone_global_rest(sk.find_bone(String(a["bone"]))).affine_inverse() * v3(a["at_rest"])
+		else:
+			pt.position = v3(a.get("offset", [0, 0, 0]))
 		att.add_child(pt)
 		own(pt)
 		nodes[String(pt.name)] = pt

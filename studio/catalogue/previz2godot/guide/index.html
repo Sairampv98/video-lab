@@ -1,0 +1,171 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Turn a previz into an equal Godot 4.8 scene with previz2godot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Turn a previz into an equal Godot 4.8 scene with previz2godot</h1><p>One shot-spec JSON feeds both the cpp-motion-guide previz and a generated Godot scene (placement, timing, camera path, AnimationPlayer tracks, AnimationTree clips, Label3D text, a flythrough paths.json). A pixel check proves the two agree.</p>
+<p class="meta"><b>Tool:</b> tools/previz2godot (our code) + cpp-motion-guide + Godot 4.8 Forward+ &nbsp; <b>Licence:</b> Our code; cpp-motion-guide MIT; Godot MIT<br><b>Verdict:</b> Works. The Godot scene matches the previz exactly (per-colour IoU 1.000 on 116 frames). Use it for every 3D shot: write a spec, check the previz, then build and render in Godot.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#result">Result</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/three_views.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>previz2godot is the studio's general stage between a rough previz and the final 3D render. A shot is written once as a
+<strong>shot spec</strong> (<code>shotspec/1</code>, plain JSON): objects with a pivot, stand-in shapes, optional GLB models, keyframe tracks
+with easings, a camera path, character clips, text labels and timed events. Two stages read that one file through
+one Python module (<code>shotspec.py</code>):</p>
+<ul>
+<li>the <strong>previz</strong> (cpp-motion-guide, about 0.02 s a frame): stand-in boxes, an ID pass, a depth pass and a wireframe;</li>
+<li>the <strong>Godot 4.8 scene</strong> (<code>previz2godot.py</code>): the same objects, timing and camera as a <code>.tscn</code>, with the real models
+  dropped in by node name, ready to render with Movie Maker.</li>
+</ul>
+<p>Nothing in the tool knows what a shot is about. A new video is a new spec file, which keeps the path open to the
+owner's end goal: a desktop app that makes any video.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p>A previz and a final render disagree when each one has its own idea of where things are. Here both use the same
+evaluator: <code>shotspec.py</code> turns the spec into a position, rotation and scale for every object at every frame. The
+previz plays a per-frame bake of that evaluator. The Godot builder writes <strong>one key per frame</strong> from the same
+evaluator into an <code>AnimationPlayer</code>, so Godot never interpolates the spec's easings itself (its curves and its
+quaternion slerp differ from the spec's). The two are equal by construction; the compare step only proves it.</p>
+<p>Axes: the spec is Z up, in metres (like sculta and Blender). Godot and cpp-motion-guide are Y up, so a point
+(x, y, z) becomes (x, z, -y). Lenses are millimetres on a 36 mm sensor; the Godot camera keeps the horizontal angle
+(<code>KEEP_WIDTH</code>). The full mapping table is in <code>tools/previz2godot/FORMAT.md</code>.</p>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Nothing to install beyond the studio's Godot 4.8 (<code>GODOT</code> in studio.env), Python venv and the cpp-motion-guide build.
+The Godot side is an addon that the converter copies into the target project (<code>addons/previz2godot/</code>).</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Write the spec</h3>
+<p>Write the spec by hand or with a script. <code>round3/e01-01/make_spec.py</code> writes <code>round3/e01-01/shotspec.json</code> from the
+cold-open scene: 20 objects, 13 tracks, 10 labels, 4 camera keys, 694 frames at 24 fps.</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>PY=C:/Users/user/work/video-lab/.venv/Scripts/python.exe
+$PY -I round3/e01-01/make_spec.py
+</code></pre></div>
+<h3><span class="n">2</span>Check the previz</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>$PY -I tools/previz2godot/spec2cmg.py render round3/e01-01/shotspec.json --pass guide --out D:/video-studio-out/round3/previz/e01-01_guide.mp4
+</code></pre></div>
+<p>Look at the guide video and its contact sheet. Fix placement and timing in the spec, not later in Godot: a spec
+change rebuilds both stages in seconds.</p>
+<h3><span class="n">3</span>Build the Godot scene</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>$PY -I tools/previz2godot/previz2godot.py round3/e01-01/shotspec.json --project round3/pilot --models
+</code></pre></div>
+<figure><img src="img/term_build.png" alt=""><figcaption>The converter&#x27;s output: nodes, stand-ins, models, labels, tracks and keys</figcaption></figure>
+<p>It copies the addon into the project, writes <code>shots/e01-01.godot.json</code> (the dense bake), <code>shots/e01-01.paths.json</code>
+(the camera path in the owner's flythrough format) and runs a headless Godot script that builds
+<code>shots/e01-01.tscn</code>. The line <code>BUILD OK</code> closes a good run.</p>
+<h3><span class="n">4</span>Prove the two stages agree</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>$PY -I tools/previz2godot/compare.py round3/e01-01/shotspec.json --project round3/pilot --every 6
+</code></pre></div>
+<p>The previz ID pass and a Godot flat-matte render (<code>--look ids</code>) are both reduced to their matte colours and compared
+colour by colour (intersection over union). A thin band at colour edges is left out, because the two renderers
+anti-alias edges differently.</p>
+<figure><img src="img/three_views.png" alt=""><figcaption>Previz, Godot ID matte and Godot pretty look at the same frame</figcaption></figure>
+<h3><span class="n">5</span>Render the final look</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>$PY -I tools/previz2godot/render.py --project round3/pilot --shot e01-01 --look pretty --format png --label r3-plate-e01-01
+</code></pre></div>
+<p><code>render.py</code> runs Godot's Movie Maker at a fixed clock (<code>--fixed-fps 24</code>), so frame n is the same picture on any
+machine. <code>--from</code> and <code>--to</code> render a range; characters and simulations pre-roll from frame 0, so chunks join
+without a seam.</p>
+<h2 id="result" data-k="Result">Result</h2>
+<figure><img src="img/term_paths.png" alt=""><figcaption>The flythrough path file and the camera it drives</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<!-- timings: r3-previz-guide3, r3-previz-ids, r3-compare-e01-01, r3-plate-e01-01 -->
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Frames</th>
+<th>Wall time</th>
+<th>Seconds per frame</th>
+<th>Peak RAM (process tree)</th>
+<th>Lowest free RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>r3-previz-guide3</td>
+<td>-</td>
+<td>16.5 s</td>
+<td>-</td>
+<td>597 MB</td>
+<td>3.54 GB</td>
+</tr>
+<tr>
+<td>r3-previz-ids</td>
+<td>-</td>
+<td>14.6 s</td>
+<td>-</td>
+<td>579 MB</td>
+<td>3.54 GB</td>
+</tr>
+<tr>
+<td>r3-compare-e01-01</td>
+<td>-</td>
+<td>13.2 s</td>
+<td>-</td>
+<td>477 MB</td>
+<td>5.0 GB</td>
+</tr>
+<tr>
+<td>r3-plate-e01-01</td>
+<td>-</td>
+<td>38.1 s</td>
+<td>-</td>
+<td>799 MB</td>
+<td>4.36 GB</td>
+</tr>
+</tbody>
+</table>
+
+
+<ul>
+<li>Build: 20 nodes, 34 stand-ins, 15 model drop-ins, 10 labels, 17 tracks, 11,110 keys, a 310 kB <code>.tscn</code>.</li>
+<li>Equivalence: 116 frames (every 6th), per-colour IoU 1.000 (minimum 1.000) outside 2-pixel edge bands; raw pixel
+  agreement 99.81% with the edges included.</li>
+</ul>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li><strong>Every Godot 1080p render on this laptop was zoomed 2.9%.</strong> The screen is 1920x1080 at 150% scale, so Windows
+  clamps a 1920x1080 window to 1920x1050; Movie Maker then scales that up to 1080 lines and crops. The first
+  compare scored IoU 0.954 and blob tests showed a scale of exactly 1.0286 (1080 / 1050). Fix: set
+  <code>display/window/stretch/mode="viewport"</code> in project.godot, so the root viewport is 1920x1080 whatever the window.
+  Applied to round3/pilot, round3/phys-bench and catalogue/godot/project. Phase-2 Godot renders made before the fix
+  are zoomed 2.9%.</li>
+<li>A script that extends <code>SceneTree</code> cannot have a member named <code>root</code> (it already has one).</li>
+<li>An <code>AnimationNodeBlendTree</code> refuses <code>connect_node</code> to a node it does not hold yet: add the <code>Clips</code> node first.</li>
+<li>A headless <code>--script</code> run does not know <code>class_name</code> types until the project was imported once
+  (<code>--headless --import</code>).</li>
+<li>Rebuilding the scene replaces the <code>.tscn</code>, so anything added to it afterwards is lost: run phys-presets'
+  <code>bake_shot.gd</code> again after every rebuild (the page simulations are re-created exactly; same hashes).</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Our code. It drives cpp-motion-guide (MIT) and Godot (MIT). Nothing third-party is copied into the outputs.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Use it for every 3D shot. The spec is small enough to write by hand and exact enough that the previz is a true
+preview of the final framing and timing. Limits: dense keys are not meant for editing by hand in the Godot editor
+(edit the spec and rebuild), and rotations interpolate per Euler component, so keep large turns about one axis.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/previz2godot/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

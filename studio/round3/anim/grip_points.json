@@ -1,0 +1,37 @@
+{
+ "_help": "The pinch point of each hand (between the thumb and index tips in the Hand_pinch shape) at the rest pose: in the armature space of the reader (Blender, Z up), in hand_<s> bone space, and in the Godot skeleton space (Y up). make_spec_contact.py --handoff attaches Pinch_R / Pinch_L there.",
+ "r": {
+  "armature": [
+   -0.8352027535438538,
+   0.01609080284833908,
+   1.3315956592559814
+  ],
+  "hand_local": [
+   -0.10727816820144653,
+   0.08527529239654541,
+   0.05221964418888092
+  ],
+  "godot_skeleton": [
+   -0.8352027535438538,
+   1.3315956592559814,
+   -0.01609080284833908
+  ]
+ },
+ "l": {
+  "armature": [
+   0.8352035284042358,
+   0.01609075628221035,
+   1.3315958976745605
+  ],
+  "hand_local": [
+   0.10727827996015549,
+   0.08527544140815735,
+   0.05221958085894585
+  ],
+  "godot_skeleton": [
+   0.8352035284042358,
+   1.3315958976745605,
+   -0.01609075628221035
+  ]
+ }
+}

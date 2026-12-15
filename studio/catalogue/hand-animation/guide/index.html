@@ -1,0 +1,366 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hand rigging and animation by hand: Mesh2Motion rig, Blender keys, Godot preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Hand rigging and animation by hand: Mesh2Motion rig, Blender keys, Godot preview</h1><p>A beginner&#x27;s path from a body mesh to a hand that really takes the dictionary&#x27;s cover and turns its pages. Mesh2Motion fits the CC0 human skeleton with all fingers and paints the shoulder weights; a ready-made Blender file holds the rigged reader, arm IK, hand shapes, contact points, the shot camera and the voice-over; one command exports the animation, rebuilds the Godot shot, bakes the pages to follow the hand and renders a preview with sound.</p>
+<p class="meta"><b>Tool:</b> Mesh2Motion (commit 342da149), Blender 5.3.1, Godot 4.8 with previz2godot and phys-presets, ffmpeg &nbsp; <b>Licence:</b> Mesh2Motion code MIT, its human rig and clips CC0 1.0; the &quot;base&quot; body by Quaternius CC0 1.0; Blender GPL-2.0-or-later and Godot MIT, run as tools; the handoff file and scripts are ours<br><b>Verdict:</b> Ready for the owner to animate. The handoff file opens with everything locked except the rig, its controls and the contact points; the timeline already carries the voice-over words and the grab and release markers; and the preview loop needs no AI: save in Blender, run one command, watch the MP4 about a minute later.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#part-1-rig-the-body-in-mesh2motion">Part 1: rig the body in Mesh2Motion</a><a href="#part-2-animate-in-blender">Part 2: animate in Blender</a><a href="#part-3-the-preview-loop">Part 3: the preview loop</a><a href="#part-4-common-problems">Part 4: common problems</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/blender_layout_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>The low-poly cut of e01-01 had a problem the owner spotted at once: the reader's hand never touches the book. The
+cover opens by itself, the pages turn by themselves, and the hand only waves near them. A computer can push a hand
+towards a point (inverse kinematics), but a believable reach, grip and page turn needs an animator's eye. So the
+reader is now animated by hand, by a person, in Blender, and everything around that work is automated:</p>
+<ul>
+<li><strong>Part 1, Mesh2Motion:</strong> put a skeleton with five three-bone fingers into a body, check that it bends well, repair
+  the shoulders with weight painting, and export a rigged GLB.</li>
+<li><strong>Part 2, Blender:</strong> open the handoff file <code>round3/anim/e01-01_anim.blend</code> and key the reader's arms, hands and
+  head against the voice-over, using the IK controls, the hand shapes and the contact points.</li>
+<li><strong>Part 3, the preview loop:</strong> one command takes the saved .blend to a half-size MP4 with sound, with the cover and
+  the pages following the hand in Godot.</li>
+<li><strong>Part 4, common problems</strong> and their fixes.</li>
+</ul>
+<p>You do not need to know Godot or Python. You need Blender 5.3 and a terminal for one command.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p><strong>A skeleton moves a mesh.</strong> A rigged character is two things: a mesh (the skin) and an armature (the bones). Every
+vertex of the mesh has weights, one number per bone, that say how much that bone pulls it. A vertex on the forearm
+belongs 100 % to <code>lowerarm_r</code>; a vertex in the elbow crease belongs half to <code>upperarm_r</code> and half to <code>lowerarm_r</code>.
+Bad weights are what made the old shoulders collapse: the vertices at the top of the shoulder followed the upper arm
+when they should have stayed with the collarbone (<code>clavicle_r</code>).</p>
+<p><strong>Animation is keys on bones.</strong> A key stores a bone's rotation (and for the root, its position) at one frame. Blender
+fills the frames between keys with curves. The Dope Sheet shows the keys as diamonds on a timeline; the Graph Editor
+shows the curves.</p>
+<p><strong>IK turns a hand position into arm rotations.</strong> Rotating the shoulder, then the elbow, then the wrist until the
+fingers land on a page corner is slow (forward kinematics). With inverse kinematics you move one control and Blender
+works out <code>upperarm_r</code> and <code>lowerarm_r</code> (a chain of 2 bones). In the handoff file the control is the small cube
+<code>IK_Hand_R</code>, and it sits at the hand's <strong>pinch point</strong>: the spot between the thumb tip and the index tip when the hand
+pinches. Put the cube on a page corner and the pinch is on the corner. Turn the cube and the hand turns about the
+pinch. (The arm's real IK target is the cube's hidden child <code>IK_Wrist_R</code> at the wrist.) The sphere <code>Pole_Elbow_R</code>
+says which way the elbow points.</p>
+<p><strong>Contacts are points on the book.</strong> The file holds empties named <code>Grip_Cover</code>, <code>Grip_Page_01</code> to <code>Grip_Page_06</code>,
+<code>Entry_Quokka</code> and others, parented to the cover, the pages and the page block, so they move when the cover opens and
+a page turns. Snapping the cube to one of them puts the pinch exactly on the book at that frame.</p>
+<p><strong>Godot follows the same point.</strong> In the Godot shot, a <code>BoneAttachment3D</code> on the bone <code>hand_r</code> carries a point
+<code>Pinch_R</code> at the same pinch point. When the pages are baked, each page's grab handle (the edge that the cloth
+simulation pulls) moves with <code>Pinch_R</code> between the markers <code>grab_page_01</code> and <code>release_page_01</code>. The cover turns about
+its spine so that its edge stays at <code>Pinch_R</code> between <code>grab_cover</code> and <code>release_cover</code>. You place those markers in
+Blender; the preview loop exports them to <code>round3/pilot/shots/e01-01-hands.markers.json</code>.</p>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Nothing to install for Parts 2 and 3 beyond Blender 5.3 (its path is in <code>studio.env</code>, line <code>BLENDER</code>). Part 1 uses
+the local Mesh2Motion build from the Mesh2Motion guide (<code>D:/video-studio-out/round3/src/mesh2motion/app</code>).</p>
+<h2 id="part-1-rig-the-body-in-mesh2motion" data-k="Notes">Part 1: rig the body in Mesh2Motion</h2>
+<h3><span class="n">1</span>Start Mesh2Motion on this computer only</h3>
+<p>In a terminal:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>node C:/Users/user/work/video-lab/studio/tools/serve_static.mjs D:/video-studio-out/round3/src/mesh2motion/app/dist --port 8771
+</code></pre></div>
+<p>Open <code>http://127.0.0.1:8771/create.html</code> in Chrome. The server answers only on 127.0.0.1, so nothing outside this
+computer can reach it. Leave the terminal open while you work; press Ctrl+C in it when you are done.</p>
+<h3><span class="n">2</span>Load the model</h3>
+<p>Choose the tab <strong>Use Your Model</strong>, then drop the body GLB on <strong>Drop your 3D model here or click to browse</strong>. The guide
+uses the CC0 "base" body that ships with Mesh2Motion,
+<code>D:/video-studio-out/round3/src/mesh2motion/app/static/assets/human/variations/base.glb</code> (by Quaternius). Any body
+works if it stands upright, faces the front and has its arms out (a T-pose or an A-pose). If it faces the wrong way,
+the X, Y and Z buttons under <strong>Rotate Model to face front</strong> turn it.</p>
+<figure><img src="img/m2m_create_annotated.png" alt=""><figcaption>The body loaded; next, pick a skeleton</figcaption></figure>
+<h3><span class="n">3</span>Pick the Human skeleton with all fingers</h3>
+<p>Set <strong>Skeleton template</strong> to <strong>Human</strong> and <strong>Hand Options</strong> to <strong>All Fingers</strong>. The other hand options give fewer
+finger bones: no hand shapes later. All Fingers gives each hand <code>thumb_01..03</code>, <code>index_01..03</code>, <code>middle_01..03</code>,
+<code>ring_01..03</code> and <code>pinky_01..03</code> (plus a <code>_04_leaf</code> tip bone each), 66 bones in all. Click <strong>Edit Skeleton</strong>.</p>
+<figure><img src="img/m2m_skeleton_choice_annotated.png" alt=""><figcaption>Human skeleton, All Fingers</figcaption></figure>
+<h3><span class="n">4</span>Fit the joints, fingers included</h3>
+<p>The <strong>Position Joints</strong> step shows the joints as circles inside the body. Drag each one to where the body bends: the
+shoulder joint inside the top of the arm, the elbow at the elbow crease, the wrist at the wrist. Keep <strong>Mirror
+Left/Right Joints</strong> ticked so the left side copies the right. Zoom on one hand (mouse wheel) and put the finger joints
+on the knuckles: <code>index_01_r</code> at the big knuckle, <code>index_02_r</code> and <code>index_03_r</code> at the next two creases. A joint
+between two knuckles makes the finger bend in the middle of a bone, which looks broken.</p>
+<h3><span class="n">5</span>Skin and turn on weight painting</h3>
+<p>Tick <strong>Add weight painting step</strong>. The button at the bottom changes to <strong>Weight painting</strong>; click it. Mesh2Motion
+computes the weights (the skin) and opens the <strong>Weight painting</strong> step.</p>
+<figure><img src="img/m2m_edit_skeleton_annotated.png" alt=""><figcaption>Position Joints: the finger joints, mirror and the weight painting step</figcaption></figure>
+<h3><span class="n">6</span>Repair the shoulder with weight painting</h3>
+<p>Choose <code>clavicle_r</code> in <strong>Select Bone</strong>. The body turns into a heat map of that bone's weights: red is 1 (the vertex
+follows the bone fully), blue is 0. Use the <strong>Test</strong> tab to play clips on the body and watch the shoulders. If the top
+of the shoulder caves in when the arm rises, it follows <code>upperarm_r</code> too much: go back to <strong>Paint</strong>, keep <code>clavicle_r</code>,
+choose the <strong>Add</strong> brush, a <strong>Brush size</strong> of about 40 px and a <strong>Strength</strong> of about 30 %, and paint over the top of
+the shoulder until it stays up. <strong>Smooth</strong> across the armpit softens the step between <code>clavicle_r</code> and <code>upperarm_r</code>;
+<strong>Remove</strong> takes weight away. With <strong>Mirror L/R</strong> on, the left shoulder gets the same paint. Painted vertices replace
+the automatic weights. The undo arrow at the top of the view takes back a stroke. Click <strong>Continue</strong>.</p>
+<figure><img src="img/m2m_paint_annotated.png" alt=""><figcaption>Weight painting on clavicle_r</figcaption></figure>
+<h3><span class="n">7</span>Test with a clip</h3>
+<p>The <strong>Test animations</strong> step lists 250 CC0 clips. Click a picture to play that clip on your body; <strong>PickUp Table</strong>
+and <strong>Interact</strong> lift the arms and show the shoulders and the hands best. <strong>Expand / Contract Arms</strong> widens or narrows
+the arms for every clip if the hands cut into the body.</p>
+<figure><img src="img/m2m_test_clip_annotated.png" alt=""><figcaption>Test animations: a clip plays on the new rig</figcaption></figure>
+<h3><span class="n">8</span>Export</h3>
+<p>Tick the clips to keep (the e01-01 cut uses Idle Subtle, PickUp Table, Interact, Head Nod and Idle Listening). Open
+the arrow next to <strong>Download</strong>: keep <strong>Bone Naming Pattern</strong> on <strong>Default</strong> (not Mixamo: the handoff file uses the
+default names such as <code>hand_r</code>), <strong>File Format</strong> on <strong>GLB</strong> and <strong>Contents</strong> on <strong>Default</strong>. Click <strong>Download</strong>. The
+file lands in Chrome's download folder as <code>exported-model.glb</code>. To use it for the handoff file, copy it to
+<code>D:/video-studio-out/round3/models-hi/reader_base_m2m.glb</code> and rebuild the handoff file (Part 3, step 3).</p>
+<figure><img src="img/m2m_download_annotated.png" alt=""><figcaption>Download options</figcaption></figure>
+<h2 id="part-2-animate-in-blender" data-k="Notes">Part 2: animate in Blender</h2>
+<h3><span class="n">1</span>Open the handoff file and find your way around</h3>
+<p>Open <code>C:/Users/user/work/video-lab/studio/round3/anim/e01-01_anim.blend</code> and pick the <strong>Animation</strong> workspace (tab at
+the top). It has the 3D view (top), the Dope Sheet (bottom) and the Properties editor (right). The scene runs at 24
+frames a second from frame 0 to 693; frame f is shot time f / 24 s. The current frame shows in the 3D view's corner,
+with the name of a marker if one sits on that frame.</p>
+<ul>
+<li>The timeline already has markers. <code>vo:quokka</code> and the other <code>vo:</code> markers are the voice-over words; the sound is in
+  the sequencer, so playing (Space) or scrubbing plays the voice. <code>grab_cover</code>, <code>release_cover</code>, <code>grab_page_01</code> ...
+  <code>release_page_06</code> are the contact markers.</li>
+<li>Everything except the rig, its controls and the contact empties is locked: you cannot select the desk or the book
+  by mistake.</li>
+<li>The Text Editor holds <code>README_anim</code>, a one-page summary of these rules.</li>
+<li>The action <code>e01-01_reader</code> on <code>Reader_Rig</code> holds only the rest pose at frame 0: the performance is yours to key.</li>
+</ul>
+<figure><img src="img/blender_layout_annotated.png" alt=""><figcaption>The handoff file in the Animation workspace</figcaption></figure>
+<h3><span class="n">2</span>The controls</h3>
+<ul>
+<li><code>IK_Hand_R</code> and <code>IK_Hand_L</code> (small cubes, collection "Reader controls"): the hand controls at the pinch points.
+  Select one in <strong>Object mode</strong>, press G to move it, R to turn it. The arm follows; the hand turns with the cube.</li>
+<li><code>Pole_Elbow_R</code> and <code>Pole_Elbow_L</code> (spheres): move them to swing the elbow out or in.</li>
+<li>The bone constraint <strong>Arm IK</strong> on <code>lowerarm_r</code> (Properties, Bone Constraints tab) has <strong>Chain Length 2</strong>: it bends
+  <code>upperarm_r</code> and <code>lowerarm_r</code> only. Its <strong>Influence</strong> slider turns the IK off (0) if you want to rotate the arm bones
+  by hand. The pole angle is already set so that the rest pose does not move.</li>
+<li>The bone constraint <strong>Hand follows IK empty</strong> on <code>hand_r</code> copies the cube's rotation.</li>
+<li>Fingers, head, neck and spine are posed directly: click <code>Reader_Rig</code>, press Ctrl+Tab for <strong>Pose mode</strong>, select a bone
+  and press R (R twice turns freely). Bone collections (Properties, Object Data tab) show or hide <code>Body</code>, <code>Head</code>,
+  <code>Arm.R</code>, <code>Arm.L</code> and one collection per finger, such as <code>Finger.R.Index</code>.</li>
+</ul>
+<figure><img src="img/blender_ik_annotated.png" alt=""><figcaption>Arm IK on lowerarm_r, with the cube and the pole</figcaption></figure>
+<h3><span class="n">3</span>Block the performance on the voice-over</h3>
+<p>Blocking means placing only the main poses first, with no in-betweens. In the Dope Sheet choose <strong>Key &gt; Interpolation
+Mode &gt; Constant</strong> after keying, so the poses hold and jump.</p>
+<ol>
+<li>Go to frame 0. Put the reader in a calm start pose: select the controls and the posed bones and press I to key.</li>
+<li>Step through the voice-over markers (<strong>Marker &gt; Jump to Next Marker</strong> in the Dope Sheet). At each beat that needs a
+   change (the reach before "dictionary", the cover lift, each page turn, the finger on "quokka"), pose and press I.</li>
+<li>Play (Space) and watch only the timing. Fix the timing now, before any polish.</li>
+</ol>
+<figure><img src="img/blender_blocking_annotated.png" alt=""><figcaption>Blocking: the cube keyed at the grab_cover marker</figcaption></figure>
+<h3><span class="n">4</span>Make contact with the book</h3>
+<p>Two ways, both good:</p>
+<ul>
+<li><strong>Snap at a key.</strong> Go to the marker frame (for example <code>grab_cover</code>). Select the contact empty (<code>Grip_Cover</code>), press
+  Shift+S and choose <strong>Cursor to Selected</strong>; select <code>IK_Hand_R</code>, Shift+S, <strong>Selection to Cursor</strong>. The pinch is now on
+  the cover's corner. Turn the cube (R) until the hand meets the book naturally, look through the camera, press I.</li>
+<li><strong>Child Of for a hold.</strong> When the hand must stay on a page while the page moves, add a <strong>Child Of</strong> constraint to
+  <code>IK_Hand_R</code> (Properties, Object Constraints tab) with the target <code>Grip_Page_01</code>. At the <code>grab_page_01</code> frame press
+  <strong>Set Inverse</strong>, then key its <strong>Influence</strong>: 0 the frame before <code>grab_page_01</code>, 1 at it, 1 at <code>release_page_01</code>, 0 the
+  frame after. Between those keys the hand rides with the page. Use one Child Of per page.</li>
+</ul>
+<p>At each <code>grab_</code> marker the pinch point must be within 30 mm of the page's edge or the cover's edge; the preview loop
+says how far it is and ignores a grab that misses.</p>
+<figure><img src="img/blender_childof_annotated.png" alt=""><figcaption>Child Of with keyed influence holds the hand on page 01</figcaption></figure>
+<h3><span class="n">5</span>Finger shapes from the pose library</h3>
+<p>In Pose mode, select the finger bones of one hand (show only its <code>Finger.R.*</code> collections, then press A). The asset
+shelf at the bottom of the 3D view holds four pose assets: <strong>Hand_relaxed</strong>, <strong>Hand_pinch</strong>, <strong>Hand_point</strong> and
+<strong>Hand_flat</strong> (hover over a tile to see its name). Click one to apply it to the selected bones, then press I to key
+them. Use relaxed between actions, pinch to take a page corner (the cube sits where that pinch closes), point for the
+word "quokka", flat to press a page down. Tweak single knuckles afterwards.</p>
+<figure><img src="img/blender_poses_annotated.png" alt=""><figcaption>Hand shapes in the asset shelf</figcaption></figure>
+<h3><span class="n">6</span>Polish: easing, arcs and the head leading</h3>
+<ol>
+<li>Select all keys in the Dope Sheet and choose <strong>Key &gt; Interpolation Mode &gt; Bezier</strong>. The jumps become moves.</li>
+<li>Open the <strong>Graph Editor</strong> (Ctrl+Tab in the Dope Sheet). A move that starts and stops softly has flat handles at
+   both ends. A hand that lands on the book needs a quick, soft stop: make the curve flatten just before the grab key.</li>
+<li>Hands move in arcs, not straight lines. With <code>IK_Hand_R</code> selected, use <strong>Motion Paths</strong> (Properties, Object tab,
+   Motion Paths, Calculate) and add a key in the middle of a reach to lift the path into a curve.</li>
+<li>The head leads: key the head turning towards the book 3 to 5 frames before the hand starts to move.</li>
+<li>Offset the fingers by 1 or 2 frames from the wrist so they settle after the hand stops (overlap).</li>
+</ol>
+<figure><img src="img/blender_graph_annotated.png" alt=""><figcaption>Graph Editor: the reach eases in and out</figcaption></figure>
+<h3><span class="n">7</span>Check through the shot camera</h3>
+<p>Press Numpad 0 to look through <code>ShotCamera</code>, which already moves exactly as in the shot. Only what the camera sees
+matters: a hand that is perfect from the side and wrong in camera is wrong. Scrub the cover lift and every page turn.</p>
+<h3><span class="n">8</span>Move the grab and release markers, then save</h3>
+<p>If your grab happens at another frame, move the marker: click it in the Dope Sheet's marker row, then <strong>Marker &gt; Move
+Marker</strong> (or G with the mouse over that row). Godot reads only the markers whose names start with <code>grab_</code> and
+<code>release_</code>; keep the names. <strong>Marker &gt; Rename Marker</strong> renames one. Save with Ctrl+S. The preview loop bakes what the
+constraints do (IK, Copy Rotation, Child Of) into plain bone keys when it exports; the .blend keeps your controls.</p>
+<figure><img src="img/blender_markers_annotated.png" alt=""><figcaption>The contact markers on the Dope Sheet</figcaption></figure>
+<h2 id="part-3-the-preview-loop" data-k="Notes">Part 3: the preview loop</h2>
+<h3><span class="n">1</span>Run one command</h3>
+<p>Double-click <code>C:/Users/user/work/video-lab/studio/round3/anim/preview.cmd</code>, or in a terminal:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>cd C:/Users/user/work/video-lab/studio
+python -I tools/anim_preview.py
+</code></pre></div>
+<p>It runs six steps and prints each one's time:</p>
+<ol>
+<li>Blender (no window) exports <code>Reader_Rig</code> and <code>Reader_Body</code> with the action sampled on every frame to
+   <code>round3/pilot/models-anim/e01-01_reader.glb</code> (this exact path; the shot reads it), and the markers to
+   <code>round3/pilot/shots/e01-01-hands.markers.json</code>.</li>
+<li>Godot imports the new GLB.</li>
+<li>previz2godot rebuilds the shot <code>e01-01-hands</code> from <code>round3/anim/shotspec.json</code>.</li>
+<li>phys-presets bakes the pages with the markers (pinch-point grab handles, the cover's hinge follow).</li>
+<li>Godot renders the frames in the plain look.</li>
+<li>ffmpeg writes a 960x540 MP4 with the am_michael voice-over.</li>
+</ol>
+<p>The last line is the MP4 path: <code>D:/video-studio-out/round3/anim-preview/e01-01-hands_preview.mp4</code>. For a file with
+another name: <code>python -I tools/anim_preview.py --blend D:/somewhere/my_take.blend</code>.</p>
+<figure><img src="img/term_preview.png" alt=""><figcaption>The preview loop on a test file with three snapped grabs</figcaption></figure>
+<h3><span class="n">2</span>Read the step 4 lines</h3>
+<p>Step 4 prints one line for the cover and one per page, with the pinch point's distance from the edge at the grab. A
+line ending in "too far: rigid path used" means the hand missed: that page turned on its own, along its track. Go back
+to Blender, snap the hand at that marker (Part 2, step 4), save, and run the loop again.</p>
+<figure><img src="img/looptest_annotated.png" alt=""><figcaption>Loop test: the cover rises with the hand, page 01 lifts towards it</figcaption></figure>
+<h3><span class="n">3</span>Rebuild the handoff file (only after a new rig)</h3>
+<p>The handoff file is made by a script; run it again only if the reader's GLB or the shot spec change. It overwrites
+the .blend, so save your animation first under another name, and bring the action back afterwards with <strong>File &gt;
+Append</strong> (the action <code>e01-01_reader</code> and the <code>IK_Hand_*</code> actions). Then write the shot spec again, because the pinch
+points come from the new rig (<code>round3/anim/grip_points.json</code>). In a Windows terminal, from the studio folder:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>&quot;C:/Program Files/Blender Foundation/Blender 5.3/blender.exe&quot; -b --factory-startup --python round3/anim/make_handoff.py -- ^
+    --spec round3/anim/shotspec.json --paths round3/pilot/shots/e01-01-hands.paths.json ^
+    --reader D:/video-studio-out/round3/models-hi/reader_base_m2m.glb --set-dir round3/pilot/models-hi ^
+    --voice D:/video-studio-out/round3/audio/voice/e01-01.wav --timing D:/video-studio-out/round3/audio/voice/e01-01.timing.json ^
+    --export-glb C:/Users/user/work/video-lab/studio/round3/pilot/models-anim/e01-01_reader.glb ^
+    --markers C:/Users/user/work/video-lab/studio/round3/pilot/shots/e01-01-hands.markers.json ^
+    --out round3/anim/e01-01_anim.blend
+python -I round3/anim/make_spec_contact.py --models hi --handoff
+</code></pre></div>
+<p>(In Git Bash, end the lines with <code>\</code> instead of <code>^</code>.)</p>
+<h2 id="part-4-common-problems" data-k="Notes">Part 4: common problems</h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Why</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The shoulder collapses when the arm goes up</td>
+<td>the top of the shoulder is weighted to <code>upperarm_r</code></td>
+<td>Part 1 step 6: paint <code>clavicle_r</code> over the top of the shoulder, smooth the armpit, export again</td>
+</tr>
+<tr>
+<td>The hand slides on the page while holding it</td>
+<td>the cube is keyed at the grab and the release only, and the page moves between them</td>
+<td>hold with a Child Of on <code>IK_Hand_R</code> with keyed influence (Part 2 step 4)</td>
+</tr>
+<tr>
+<td>The arm pops or flips at one frame</td>
+<td>the cube went out of reach (arm fully straight) or crossed the pole's plane</td>
+<td>keep the cube a little closer than full reach; move <code>Pole_Elbow_R</code> further out and behind the elbow</td>
+</tr>
+<tr>
+<td>A page does not follow the hand</td>
+<td>its <code>grab_page_xx</code> marker is missing or renamed, or the pinch point is over 30 mm from the edge at that frame</td>
+<td>check the marker names; read the step 4 line; snap the cube at the marker</td>
+</tr>
+<tr>
+<td>The reader is lying down, tiny or huge in Godot</td>
+<td>the export axis or scale changed</td>
+<td>export only through the preview loop (it writes +Y up, scale 1, the armature at the origin); never apply a scale to <code>Reader_Rig</code></td>
+</tr>
+<tr>
+<td>The reader stands in a T-pose in the preview</td>
+<td>the action is not named <code>e01-01_reader</code>, or the file was not saved</td>
+<td>keep the action's name; save before running the loop</td>
+</tr>
+</tbody>
+</table>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Time</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build the handoff file (<code>make_handoff.py</code>, Blender with no window)</td>
+<td>4 s</td>
+<td>64 objects, 80 markers (66 voice-over words, 14 contact), 2.55 MB .blend</td>
+</tr>
+<tr>
+<td>preview loop, all six steps</td>
+<td>50 s</td>
+<td>export 6.0 s, import 3.5 s, rebuild 1.2 s, bake 1.9 s, render 35.4 s, encode 1.9 s</td>
+</tr>
+<tr>
+<td>exported GLB (66 bones, 694 sampled frames)</td>
+<td>-</td>
+<td>2.17 MB with the rest pose only; 2.25 MB with test keys</td>
+</tr>
+<tr>
+<td>preview MP4</td>
+<td>-</td>
+<td>960x540, 28.9 s with sound, 1.2 MB</td>
+</tr>
+<tr>
+<td>equivalence check of the shot <code>e01-01-hands</code> (stand-ins, before the bake)</td>
+<td>2.5 min</td>
+<td>IoU 1.000 on 116 frames</td>
+</tr>
+</tbody>
+</table>
+<p>Loop test on a scratch copy (not the delivered file): the cube was snapped to <code>Grip_Cover</code> at <code>grab_cover</code> and
+<code>release_cover</code>, and to <code>Grip_Page_01</code>, <code>Grip_Page_05</code> and <code>Grip_Page_06</code> at their grab markers. The bake found the
+pinch point 4 mm from the cover's edge and 10 to 12 mm from the page edges; the cover rose with the hand and the pages
+lifted towards it. Pages 02 to 04 were not snapped and reported "too far", as they should. Peak RAM of the loop
+0.7 GB. Machine: Ryzen 5 5600H, AMD Radeon integrated graphics, 15.4 GB RAM.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The first contact attempt drove the arms with Godot IK towards the pages; the hand stayed 12 to 21 cm off and the
+  owner chose to animate by hand instead. That code is kept for reference (<code>round3/anim/make_spec_contact.py</code> without
+  <code>--handoff</code>, <code>tools/previz2godot/godot_addon/contact_check.gd</code>).</li>
+<li>The IK control first sat at the wrist, so snapping it to a page corner put the wrist on the corner and the fingers
+  18 cm past it. The control now sits at the pinch point, with the wrist target as its hidden child, and Godot follows
+  the same point.</li>
+<li>Godot updates a <code>BoneAttachment3D</code> only on the next idle frame, so the bake's first recording of the hand never
+  moved. The bake now computes the point from the skeleton's pose directly.</li>
+<li>The glTF exporter named the sampled animation after the armature (<code>Reader_Rig</code>); the shot plays <code>e01-01_reader</code>, so
+  the reader stood in a T-pose. The export script renames the animation.</li>
+<li>The best of four pole angles still twisted the rest arm by 6.7 degrees; a 1-degree search brought it to 0.3.</li>
+<li>Blender 5 keeps F-curves in action layers and channel bags (<code>Action.fcurves</code> is gone); the scripts read them there.</li>
+<li>Godot's Movie Maker records at the project's 1920x1080 whatever <code>--resolution</code> says; the loop renders 1080p and
+  encodes at half size.</li>
+<li>Importing printed <code>Nonexistent function 'frame_positions'</code>: the cache player is a tool script but its cache resource
+  was not. Both are tool scripts now.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Mesh2Motion's code is MIT; its human skeleton and animation clips are CC0 1.0. The "base" body is CC0 1.0 by
+Quaternius (Mesh2Motion's <code>variations.json</code>: "license": "CC0"). Other Mesh2Motion bodies are CC-BY or CC-SA and are not
+used. Blender (GPL-2.0-or-later) and Godot (MIT) run as tools. The handoff file, the scripts and the screenshots are
+ours. No motion capture and no Mixamo.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Ready to use. The owner gets one Blender file in which only the useful things can be selected, a control that puts the
+pinch exactly on a contact point with two snaps, hand shapes one click away, and the voice-over words on the timeline.
+The preview loop closes the gap between Blender and the final shot in under a minute without any AI, and its step 4
+lines say plainly when a grab misses. The loop test shows the chain works end to end: Blender keys, a baked GLB, the
+Godot attachment point, the cover turning with the hand and the pages pulled by it. What it cannot do is judge the
+performance: whether the reach reads as curious and the page turn as careful is the animator's call, made by watching
+the preview.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/hand-animation/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

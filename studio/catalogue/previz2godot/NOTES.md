@@ -102,6 +102,12 @@ without a seam.
 ## Measured here
 
 <!-- timings: r3-previz-guide3, r3-previz-ids, r3-compare-e01-01, r3-plate-e01-01 -->
+| Run | Frames | Wall time | Seconds per frame | Peak RAM (process tree) | Lowest free RAM |
+|---|---|---|---|---|---|
+| r3-previz-guide3 | - | 16.5 s | - | 597 MB | 3.54 GB |
+| r3-previz-ids | - | 14.6 s | - | 579 MB | 3.54 GB |
+| r3-compare-e01-01 | - | 13.2 s | - | 477 MB | 5.0 GB |
+| r3-plate-e01-01 | - | 38.1 s | - | 799 MB | 4.36 GB |
 <!-- /timings -->
 
 * Build: 20 nodes, 34 stand-ins, 15 model drop-ins, 10 labels, 17 tracks, 11,110 keys, a 310 kB `.tscn`.

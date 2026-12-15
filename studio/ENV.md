@@ -86,3 +86,17 @@ $PY -I catalogue/godot/render_shot.py --shot hero --look plain --to 24 --label s
 
 Each command prints a `MEASURE` line with wall time and peak RAM and appends to `catalogue/timings.jsonl`.
 Delete `smoke` outputs after the check.
+
+## Round 3 tools (added 2026-12-16)
+
+| Tool | What it does | Command |
+|---|---|---|
+| `tools/glb/glb_info.py` | size, triangles, meshes, skins and animations of GLB files | `python -I tools/glb/glb_info.py models-hi/*.glb` |
+| `tools/serve_static.mjs` | static server on 127.0.0.1 only (Mesh2Motion, the web game, guides); `--compress none|gzip|br` compresses responses on the fly | `node tools/serve_static.mjs DIR --port 8770 [--compress br]` |
+| `round3/e01-01/hipoly/build_hipoly.py` | builds the high-poly dictionary, desk and props in Blender (no window) | `blender -b --factory-startup --python round3/e01-01/hipoly/build_hipoly.py -- OUT_DIR` |
+| `tools/previz2godot/godot_addon/contact_check.gd` | distance from each hand contact to its target, per frame (shots with a `rig` block) | `godot --headless --path PROJECT --script res://addons/previz2godot/contact_check.gd -- --scene res://shots/ID.tscn --every 12` |
+| `round3/anim/make_handoff.py` | builds the hand-animation handoff file `round3/anim/e01-01_anim.blend` | see catalogue/hand-animation/NOTES.md, Part 3 step 3 |
+| `tools/anim_preview.py` | the no-LLM preview loop: export from Blender, import, rebuild, bake, render, encode | `python -I tools/anim_preview.py` (or double-click `round3/anim/preview.cmd`) |
+
+Blender GUI captures for guides use a private settings folder so the owner's own Blender settings stay untouched:
+`BLENDER_USER_CONFIG=D:/video-studio-out/round3/blender-edit/config`.

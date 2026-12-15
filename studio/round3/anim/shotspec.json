@@ -567,7 +567,7 @@
     "node": "Book_Cover_Front"
    },
    "meta": {
-    "hinge_follow": "Finger_R",
+    "hinge_follow": "Pinch_R",
     "grab_marker": "cover",
     "grab_t": [
      3.35,
@@ -710,7 +710,7 @@
      0
     ],
     "flip_deg": -180,
-    "grab_with": "Finger_R",
+    "grab_with": "Pinch_R",
     "grab_t": [
      10.4,
      10.848
@@ -765,7 +765,7 @@
      0
     ],
     "flip_deg": -180,
-    "grab_with": "Finger_R",
+    "grab_with": "Pinch_R",
     "grab_t": [
      11.22,
      11.698
@@ -820,7 +820,7 @@
      0
     ],
     "flip_deg": -180,
-    "grab_with": "Finger_R",
+    "grab_with": "Pinch_R",
     "grab_t": [
      11.22,
      11.698
@@ -875,7 +875,7 @@
      0
     ],
     "flip_deg": -180,
-    "grab_with": "Finger_R",
+    "grab_with": "Pinch_R",
     "grab_t": [
      11.22,
      11.698
@@ -930,7 +930,7 @@
      0
     ],
     "flip_deg": -180,
-    "grab_with": "Finger_R",
+    "grab_with": "Pinch_R",
     "grab_t": [
      12.15,
      12.588
@@ -985,7 +985,7 @@
      0
     ],
     "flip_deg": -180,
-    "grab_with": "Finger_R",
+    "grab_with": "Pinch_R",
     "grab_t": [
      13.0,
      13.438
@@ -1500,21 +1500,21 @@
    "xfade": 0.0,
    "attach": [
     {
-     "bone": "index_03_r",
-     "name": "Finger_R",
-     "offset": [
-      0,
-      0.024,
-      0
+     "bone": "hand_r",
+     "name": "Pinch_R",
+     "at_rest": [
+      -0.8352,
+      1.3316,
+      -0.01609
      ]
     },
     {
-     "bone": "index_03_l",
-     "name": "Finger_L",
-     "offset": [
-      0,
-      0.024,
-      0
+     "bone": "hand_l",
+     "name": "Pinch_L",
+     "at_rest": [
+      0.8352,
+      1.3316,
+      -0.01609
      ]
     }
    ]

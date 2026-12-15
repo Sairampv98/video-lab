@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hand-edit a sculta GLB in Blender and bring it back to Godot without breaking the shot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Hand-edit a sculta GLB in Blender and bring it back to Godot without breaking the shot</h1><p>Blender 5.3 used as a tool on one model: import the dictionary GLB, merge the split vertices, bevel the covers, add a title plate parented to the front cover, export a GLB. Node names, pivots and materials survive, so the shot spec and previz2godot keep working.</p>
+<p class="meta"><b>Tool:</b> Blender 5.3.1 (glTF 2.0 importer and exporter v5.3.43), scripted with Python so the edit can be repeated and timed &nbsp; <b>Licence:</b> Blender GPL-2.0-or-later, run as a tool; the model and the script are ours<br><b>Verdict:</b> Safe for hand edits, with one rule: never rename or re-origin a part the spec animates. Merge by Distance before any bevel, because the glTF importer splits vertices at sharp edges.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#install">Install</a><a href="#steps">Steps</a><a href="#measured-here">Measured here</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/blender_edited_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>sculta writes models as text and has no editor. When a model needs a touch that is easier by hand (a bevel, a small
+added part, a UV fix), Blender can open the GLB, change it, and export it again. The risk is breaking what the shot
+relies on: the part names, the pivots (each page turns about the spine) and the material names. This guide shows the
+edit and the checks.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p>A GLB stores a tree of nodes, each with a name, a transform (its pivot) and a mesh. Blender's glTF importer makes one
+object per node, keeping names and transforms, and converts Y-up to Z-up. The exporter does the reverse. Two things
+change on the way through:</p>
+<ul>
+<li><strong>Vertices are split at sharp edges.</strong> glTF stores one normal per vertex, so a flat-shaded box arrives as six loose
+  faces with no shared edges. A Bevel modifier then finds no edges to bevel (our first run: 20 faces in, 20 out).
+  Merge by Distance first.</li>
+<li><strong>Meshes are rebuilt.</strong> Triangle counts and vertex order change; anything that relied on vertex indices (none of
+  ours) would break. Names, origins and materials stay.</li>
+</ul>
+<h2 id="install" data-k="Set up once">Install</h2>
+<p>Blender 5.3 from blender.org, path in studio.env (<code>BLENDER</code>). To keep the owner's own Blender settings untouched, the
+scripted run uses a private settings folder (<code>BLENDER_USER_RESOURCES</code>), which also turns the splash screen off.</p>
+<h2 id="steps" data-k="Make it">Steps</h2>
+<h3><span class="n">1</span>Import</h3>
+<p>File &gt; Import &gt; glTF 2.0 and choose <code>D:/video-studio-out/round3/models/dictionary.glb</code>. The outliner lists the 12
+named parts.</p>
+<figure><img src="img/blender_imported_annotated.png" alt=""><figcaption>The sculta dictionary in Blender, 12 named parts</figcaption></figure>
+<h3><span class="n">2</span>Edit</h3>
+<ul>
+<li>Select Book_Cover_Front and Book_Cover_Back. Tab into Edit Mode, Mesh &gt; Clean Up &gt; Merge by Distance (it removed
+  16 and 72 split vertices), Tab back.</li>
+<li>Add a Bevel modifier (Amount 0.002 m, Segments 2) and Apply it; then Object &gt; Shade Auto Smooth (30°).</li>
+<li>Add a cube, scale it into a thin plate on the front cover, name it <code>Book_Title_Plate</code>, give it the <code>paper_edge</code>
+  material, and parent it to Book_Cover_Front (Ctrl+P &gt; Object) so it turns with the cover.</li>
+</ul>
+<figure><img src="img/blender_edited_annotated.png" alt=""><figcaption>After the edit: bevelled covers and the new title plate</figcaption></figure>
+<h3><span class="n">3</span>Export</h3>
+<p>File &gt; Export &gt; glTF 2.0, format GLB, +Y Up on, Apply Modifiers on. Save as <code>dictionary_blender.glb</code>.</p>
+<p>The same three steps as a script, for repeat runs:</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>BLENDER_USER_RESOURCES=D:/video-studio-out/round3/blender-edit/userres &quot;$BLENDER&quot; --window-fullscreen \
+  --python round3/blender-edit/edit_dictionary.py -- D:/video-studio-out/round3/models/dictionary.glb \
+  D:/video-studio-out/round3/blender-edit/dictionary_blender.glb D:/video-studio-out/round3/blender-edit
+</code></pre></div>
+<h3><span class="n">4</span>Check it in Godot</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>&quot;$GODOT&quot; --headless --path round3/pilot-gator --script res://check_glb.gd -- res://models/dictionary.glb res://models/dictionary_blender.glb
+</code></pre></div>
+<figure><img src="img/term_check.png" alt=""><figcaption>Godot reads both files: same names and pivots, one new child part</figcaption></figure>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Before (sculta)</th>
+<th>After (Blender)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Size</td>
+<td>21.6 KB</td>
+<td>28.0 KB</td>
+</tr>
+<tr>
+<td>Triangles</td>
+<td>220</td>
+<td>712</td>
+</tr>
+<tr>
+<td>Nodes</td>
+<td>12</td>
+<td>13 (Book_Title_Plate, child of Book_Cover_Front)</td>
+</tr>
+<tr>
+<td>Pivots changed</td>
+<td></td>
+<td>none (checked for all 12 parts)</td>
+</tr>
+<tr>
+<td>Materials</td>
+<td>leather, paper, paper_edge, ribbon</td>
+<td>the same four</td>
+</tr>
+</tbody>
+</table>
+<p>The whole scripted run (start Blender, import, edit, two screenshots, export) took 12 s with 0.7 GB peak RAM.</p>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The bevel did nothing until the split vertices were merged (see above).</li>
+<li>Blender 5.3's first start shows a Quick Setup splash and writes preferences to the user's AppData. The scripted run
+  now uses its own settings folder; the AppData folder made by the first runs was removed again.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Blender is GPL-2.0-or-later and runs here as a tool; its output is ours.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Use Blender for hand touches on sculta models. Keep names and origins of animated parts, merge before bevelling, add
+new parts as children of the part they move with, and run the Godot check before rebuilding the shot. If the edit
+should last, port it back into the .sculta source (sculta has <code>bevel</code>), so the text stays the master copy.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/blender-glb-edit/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

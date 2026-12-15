@@ -69,7 +69,25 @@ at 70% of the move so the page settles by itself on the floors at the start and 
 
 `render.py` (previz2godot) renders the scene; the driver sets `shot_time` on every player each frame.
 
-### 4. Live mode in a game
+### 4. Let a hand take the sheet (optional)
+
+A page can follow a character's hand instead of its own track. Give the page the meta `"grab_with": "Pinch_R"` (a
+node that moves with the hand, such as a `BoneAttachment3D` point made by the shot spec's `attach`), `"grab_t":
+[grab, release]` in seconds, and `"grab_marker": "page_01"`. Bake with the markers file exported from Blender:
+
+```
+godot --headless --path round3/pilot --script res://addons/phys_presets/tools/bake_shot.gd -- \
+    --scene res://shots/e01-01-hands.tscn --markers res://shots/e01-01-hands.markers.json
+```
+
+The bake first plays the shot once to record the hand, then pulls the page's far edge with the hand between
+`grab_page_01` and `release_page_01`. If the hand is more than 30 mm from the edge at the grab, the page keeps its own
+track and the bake says so. A rigid part such as a cover takes `"hinge_follow": "Pinch_R"` instead: between its grab
+and release it turns about its hinge so that its edge stays at the hand, then eases back onto its track in 0.25 s.
+Rebuild the scene before baking again (the hinge follow rewrites the cover's keys). The guide "Hand rigging and
+animation by hand" shows the whole loop.
+
+### 5. Live mode in a game
 
 ```gdscript
 var sheet := PhysLiveSheet.new()

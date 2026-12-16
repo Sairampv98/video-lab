@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenes.v1.json",
+  "title": "Scene list, format v1 (join-and-finish layer)",
+  "description": "A video as an ordered list of scenes. Only the fields the join-and-finish stages read are constrained; every other field (camera, palette, vo, ...) is passed through untouched. A scene's `transition` is the join INTO THE NEXT scene (on the last scene it is the outro). Nothing here assumes a subject.",
+  "type": "object",
+  "required": ["scenes"],
+  "properties": {
+    "format": {"const": "scenes.v1", "description": "Set by the migration script."},
+    "episode": {"type": ["string", "object"]},
+    "fps": {"type": "number", "minimum": 1, "maximum": 120},
+    "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}}
+  },
+  "$defs": {
+    "hexcolor": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+    "transition": {
+      "type": "object",
+      "required": ["type", "length_s"],
+      "properties": {
+        "type": {"enum": ["cut", "match", "fade", "dissolve", "slide-left", "slide-right", "slide-up", "slide-down",
+                          "wipe-left", "wipe-right", "wipe-up", "wipe-down", "fadeblack", "fadewhite", "hblur",
+                          "whip", "zoomblur", "glitch", "luma", "flash", "dip"]},
+        "length_s": {"type": "number", "minimum": 0, "maximum": 3},
+        "color": {"$ref": "#/$defs/hexcolor", "description": "dip and flash: the colour the clips pass through"},
+        "direction": {"enum": ["left", "right", "up", "down"], "description": "whip: the way the camera pans"},
+        "anchor": {"enum": ["before", "center", "after"],
+                   "description": "where the overlap sits around the cut time: before = the incoming scene starts early (default), center, after = the outgoing scene runs on"},
+        "note": {"type": "string"}
+      }
+    },
+    "handles": {
+      "type": "object",
+      "description": "Spare seconds rendered before the scene's first frame (head) and after its last frame (tail), so a blend can use real frames.",
+      "properties": {"head_s": {"type": "number", "minimum": 0}, "tail_s": {"type": "number", "minimum": 0}}
+    },
+    "sfx_cut": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["whoosh", "riser", "boom", "impact", "none"]},
+        "offset_s": {"type": "number", "description": "seconds from the cut time (negative = before it)"},
+        "gain_db": {"type": "number", "minimum": -40, "maximum": 12}
+      }
+    },
+    "scene": {
+      "type": "object",
+      "required": ["id", "duration_s", "transition"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "duration_s": {"type": "number", "exclusiveMinimum": 0},
+        "transition": {"$ref": "#/$defs/transition"},
+        "continues_into_next": {"type": "boolean",
+          "description": "Match cut: the camera move carries into the next scene. The join is hard (no blend); the next scene must continue the motion."},
+        "handles_s": {"$ref": "#/$defs/handles"},
+        "vo_lead_s": {"type": "number", "minimum": 0, "maximum": 5,
+          "description": "J cut: this scene's voice starts this many seconds before its picture does (under the previous scene)."},
+        "vo_trail_s": {"type": "number", "minimum": 0, "maximum": 5,
+          "description": "L cut: this scene's voice runs this many seconds past its picture (into the next scene)."},
+        "sfx_on_cut": {
+          "oneOf": [
+            {"enum": ["auto", "none"]},
+            {"type": "array", "items": {"$ref": "#/$defs/sfx_cut"}}
+          ],
+          "description": "Procedural sound on the cut into the next scene. auto = chosen from the transition type (sfx_cuts.py)."
+        }
+      }
+    }
+  }
+}

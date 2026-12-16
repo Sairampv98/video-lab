@@ -1,0 +1,13 @@
+PS studio> python -I D:/video-studio-out/join/tmp/stage_table.py
+scenes          1.3 s   exit 0  
+validate        0.1 s   exit 0    warn  scenes[19] (r19): no head handle on the next scene (0s < 0.6s): its first frame will be held
+plan            0.2 s   exit 0  D:\video-studio-out\join\timeline.json: 22 scenes, 19 blends, 61.60 s @ 30 fps
+join           57.5 s   exit 0  joined 1848 frames in 57.08 s: 1506 solo (lossless), 342 blended -> D:\video-studio-out\join\joined.
+voice          11.6 s   exit 0  RESULT 44.5s of speech in 10.4s = 4.27x real time
+mix             6.9 s   exit 0  RESULT D:\video-studio-out\join\mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS,
+grade         757.3 s   exit 0  graded 1849 frames in 756.59 s (0.4092 s/frame) -> D:\video-studio-out\join\graded.mkv
+deliver        95.2 s   exit 0  delivered transition_reel_1080p.mp4 (61.6 s, 248.1 MB) in 95.1 s; manifest transition_reel.manifest.
+captions        0.1 s   exit 0  22 cues, 6 chapters, credits for ['kokoro']; required: none -> D:\video-studio-out\join
+total         930.2 s
+PS studio> python -I tools/transitions.py --bench 1920x1080
+{"whip": 119.4, "zoomblur": 381.1, "glitch": 78.7, "luma": 66.5, "flash": 250.8, "dip": 37.3}

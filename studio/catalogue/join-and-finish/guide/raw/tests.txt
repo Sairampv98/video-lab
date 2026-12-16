@@ -1,0 +1,27 @@
+PS studio> python -I tests/test_plan_timeline.py
+test_handles_decide_what_is_held (__main__.Rules.test_handles_decide_what_is_held) ... ok
+test_outro_on_last_scene (__main__.Rules.test_outro_on_last_scene) ... ok
+test_voice_j_and_l_cut (__main__.Rules.test_voice_j_and_l_cut) ... ok
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+OK
+PS studio> python -I tests/test_join_golden.py
+test_blends_differ_from_both_inputs (__main__.GoldenU05.test_blends_differ_from_both_inputs) ... ok
+test_every_type (__main__.GoldenU05.test_every_type) ... ok
+----------------------------------------------------------------------
+Ran 2 tests in 13.139s
+OK
+PS studio> python -I tests/test_stages.py
+test_events_follow_the_transition_type (__main__.Sfx.test_events_follow_the_transition_type) ... ok
+test_sfx_none_and_list (__main__.Sfx.test_sfx_none_and_list) ... ok
+test_stems_are_48k_and_on_the_cut (__main__.Sfx.test_stems_are_48k_and_on_the_cut) ... ok
+----------------------------------------------------------------------
+Ran 12 tests in 0.686s
+OK
+PS studio> python -I tests/test_scenes_and_handles.py
+test_transitions_json_matches (__main__.Schema.test_transitions_json_matches) ... ok
+test_xfade_names_exist_in_this_ffmpeg (__main__.Schema.test_xfade_names_exist_in_this_ffmpeg) ... ok
+test_rules (__main__.ValidatorRules.test_rules) ... ok
+----------------------------------------------------------------------
+Ran 9 tests in 0.288s
+OK

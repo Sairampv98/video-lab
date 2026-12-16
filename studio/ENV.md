@@ -100,3 +100,38 @@ Delete `smoke` outputs after the check.
 
 Blender GUI captures for guides use a private settings folder so the owner's own Blender settings stay untouched:
 `BLENDER_USER_CONFIG=D:/video-studio-out/round3/blender-edit/config`.
+
+## Join and finish tools (added 2026-12-16)
+
+| Tool | What it does | Command |
+|---|---|---|
+| `tools/validate_scenes.py` | checks a scene list against `schemas/scenes.v1.json` and the rules a schema cannot say | `python -I tools/validate_scenes.py scripts/ep01.scenes.v1.json` |
+| `tools/migrate_scenes.py` | free-text transitions to the closed list; writes `*.scenes.v1.json` next to the originals | `python -I tools/migrate_scenes.py scripts/ep0{1,2,3}.scenes.json --table map.md` |
+| `tools/plan_timeline.py` | scenes + clip lengths -> `timeline.json` (starts, blend windows, cut times, J and L voice starts, optional BPM lock) | `python -I tools/plan_timeline.py scenes.v1.json --clips clips.json --out timeline.json` |
+| `tools/handles.py` | hold a first or last frame to make a clip longer; the frame maths `join.py` uses | `python -I tools/handles.py extend in.mp4 out.mp4 --head 0.5 --tail 0.5` |
+| `tools/join.py` | picture track: xfade or numpy blends on the overlap frames only, lossless master | `python -I tools/join.py timeline.json --out joined.mkv` |
+| `tools/sfx_cuts.py` | procedural whoosh, riser, boom, impact stems on the cuts (48 kHz) | `python -I tools/sfx_cuts.py timeline.json --out DIR` |
+| `tools/mix.py` | voice (J and L cuts) + music + stems, ducked, -14 LUFS / -1 dBTP, two-pass loudnorm | `python -I tools/mix.py --timeline timeline.json --voice-dir DIR --stems a.wav,b.wav --out mix.wav` |
+| `tools/grade.py` | numpy grade: tone curve, grade, bloom, split-tone, vignette, grain, chroma, weave, fade; Natron look files work | `python -I tools/grade.py in.mkv look.json out.mkv --lossless` |
+| `tools/bench_grade.py` | the numpy grade against Natron: speed, RAM, SSIM, PSNR, Delta E | `python -I tools/bench_grade.py --out D:/video-studio-out/join/bench` |
+| `tools/captions.py` | SRT, VTT, ASS (burn-in), chapters, description with credit lines, from the script text and the Kokoro timing JSON | `python -I tools/captions.py --timeline t.json --timing-dir voice --out DIR` |
+| `tools/deliver.py` | final encode, 720p copy, contact sheet, manifest with sha256, CMX3600 EDL | `python -I tools/deliver.py --video v.mkv --audio mix.wav --timeline t.json --out-dir DIR --name N` |
+| `tools/image_source.py` | the picture source stage; "supplied" images copied, hashed, licence logged (ComfyUI path is an interface only until round 4) | `python -I tools/image_source.py supplied f.png --source "..." --licence CC0` |
+| `tests/` | `python -I tests/test_plan_timeline.py`, `test_scenes_and_handles.py`, `test_join_golden.py` (21 transition frames at u = 0.5; `UPDATE_GOLDEN=1` rewrites `golden_u05.json`) | run each file with the venv python |
+
+### ffmpeg under Windows: quoting notes
+
+Ported from `D:/Generate_Videos/scripts/README.md` section 4 and checked again on ffmpeg 9.0.2 here:
+
+1. A file path inside a filter argument is single-quoted AND its colon is escaped: `fontfile='C\:/Windows/Fonts/x.ttf'`. A bare `C\:/...` is rejected.
+   Easier: run ffmpeg with the working directory set to the file's folder and name the file relatively (`ass=captions.ass`), as `tools/captions.py`
+   does for subtitles; only the absolute `fontsdir='C\:/.../fonts'` still needs the quote and the escaped colon.
+2. Colours are `0xRRGGBB`, never `#RRGGBB` (`color=0xFF5A1F`, `fade=...:color=0xF59E0B`); `#` breaks the filtergraph parser.
+3. Text for `drawtext` goes through `textfile=`, never inline `text=` (`:`, `'` and `%` need escapes and renders fail silently). Better still: write an `.ass` file and use the `ass` filter.
+4. Commas inside a filter expression need `\,` (`select='not(mod(n\,58))'`). In Python pass the filter as one list item and write `\\,`.
+5. Windows paths in a concat list use forward slashes; a quote in a name is written `'\''` (`join.py` does it).
+6. Renders longer than about 30 s are launched detached (a background task, or `Start-Process`, with a log file); otherwise the parent shell can take the child with it.
+7. `-ss` before `-i` is fast and, when the video is re-encoded, frame accurate in ffmpeg 9; `-c copy` cuts only on key frames (so `join.py` re-encodes every cut, losslessly, and uses `-c copy` only for the final concat).
+8. Pipe raw frames with `-f rawvideo -pix_fmt rgb24 -`; set `bufsize` to two frames. Read exactly `w*h*3` bytes per frame and close stdin to let the encoder finish.
+9. `yuvj420p` (full range) sources must be normalised before they are mixed with `yuv420p` clips: `join.py` ends every clip chain in `format=yuv420p,setparams=...bt709...`.
+10. `xfade` needs both inputs on the same size, frame rate and time base (`fps=30,...,settb=AVTB`) and a duration of at most the shorter input.

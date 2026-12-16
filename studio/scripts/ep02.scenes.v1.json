@@ -1,0 +1,1979 @@
+{
+ "episode": {
+  "title": "Episode 2: The coat check problem (hash tables)",
+  "logline": "The viewer stands behind a wedding bag counter, turns any name into a hook number, meets the unavoidable collision, and arrives at the hash table.",
+  "facts": {
+   "First principle": "If the key itself can be turned into a location, you can go straight there with no searching. With more possible keys than locations, two keys must sometimes share one (pigeonhole), so a plan for collisions is required.",
+   "Reveals": "Hash functions and hash tables, with chaining and linear probing",
+   "3D file": "ep02_hash_table.glb (Counter, HookRack with Hook_0..10, Bag_SAI/RAVI/ANU/MEERA/DEV/ASHA/ISA, HashMachine)",
+   "Shots file": "shots_ep02.json (existing camera framings reused; new shots listed per scene)",
+   "Hands off to": "Episode 3: a calculator that reads left to right and must remember things for later"
+  },
+  "sources": [
+   "Hash table, Wikipedia: Luhn January 1953 IBM memo with chaining; Amdahl, McGraw, Rochester and Samuel on the IBM 701 assembler; Amdahl credited with open addressing and linear probing; Ershov independent; Dumey first published.",
+   "Knuth, TAOCP vol. 3, history of hashing: Dumey, Computers and Automation, December 1956, divide by a prime; Ershov 1957; \"hashing\" in print only in the late 1960s.",
+   "IEEE Spectrum, Hans Peter Luhn and the birth of the hashing algorithm: buckets and the 314-159-2652 example.",
+   "Honesty: the VO says \"early 1953\" (sources differ on the month) and \"around the same time\" for the IBM 701 team; nobody knows who chose the word \"hash\"."
+  ]
+ },
+ "wpm": 150,
+ "total_s": 533.8,
+ "music_cues": {
+  "C1": {
+   "mood": "festive, bustling",
+   "bpm": 108,
+   "prompt": "light festive underscore with tabla groove, plucked sitar-like strings and hand claps, 108 BPM, E major, celebratory but soft, no vocals"
+  },
+  "C2": {
+   "mood": "puzzle, playful",
+   "bpm": 100,
+   "prompt": "playful puzzle music, pizzicato strings and marimba, soft woodblock, 100 BPM, G major, curious, no vocals"
+  },
+  "C3": {
+   "mood": "mechanical, clever",
+   "bpm": 112,
+   "prompt": "clockwork underscore, ticking percussion, celesta and muted synth plucks, 112 BPM, C major, clever and light, no vocals"
+  },
+  "C4": {
+   "mood": "reveal, warm",
+   "bpm": 84,
+   "prompt": "warm cinematic reveal, strings and piano swell, soft timpani, 84 BPM, D major, uplifting, no vocals"
+  },
+  "C5": {
+   "mood": "1950s office history",
+   "bpm": 88,
+   "prompt": "mid-century documentary underscore, vibraphone, upright bass and brushed drums, 88 BPM, B-flat major, gentle jazz, no vocals"
+  },
+  "C6": {
+   "mood": "focused, calm",
+   "bpm": 96,
+   "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive"
+  },
+  "C7": {
+   "mood": "hopeful outro",
+   "bpm": 104,
+   "prompt": "bright hopeful outro, plucked acoustic guitar and glockenspiel, light claps, 104 BPM, G major, no vocals"
+  }
+ },
+ "scenes": [
+  {
+   "id": "e02-01",
+   "beat": "Cold open: one step, not twenty",
+   "start_s": 0.0,
+   "start": "0:00.0",
+   "duration_s": 19.3,
+   "vo": "Last time we found anything in a sorted list of a million items in about twenty steps. Today we find things in one step. Not twenty. One. And we get there by standing behind the bag counter at a very busy wedding.",
+   "vo_words": 42,
+   "on_screen_text": [
+    "20 steps → 1 step"
+   ],
+   "elements_3d": [
+    {
+     "element": "Counter, HookRack, Bags (queue arriving)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Warm hall: marigold garland bokeh (out-of-focus emissive spheres) behind the counter",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Counter low in frame, hook rack behind it; guests implied by bags sliding in from frame left",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -6,
+      -16,
+      3.5
+     ],
+     "target": [
+      0,
+      -1,
+      1.8
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 14,
+     "position": [
+      0,
+      -14,
+      4.6
+     ],
+     "target": [
+      0.5,
+      -1,
+      2.0
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "festive, bustling",
+    "bpm": 108,
+    "prompt": "light festive underscore with tabla groove, plucked sitar-like strings and hand claps, 108 BPM, E major, celebratory but soft, no vocals",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "hall ambience",
+     "t": 0.0,
+     "name": "crowd_murmur",
+     "prompt": "distant cheerful wedding hall crowd murmur, indoor, no words"
+    },
+    {
+     "event": "bag on counter",
+     "t": 6.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    }
+   ],
+   "vfx": "Bokeh lights from emissive spheres + Godot DOF; Natron warm grade, glow 0.25, vignette 8 percent",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-02",
+   "beat": "Title: The coat check problem",
+   "start_s": 19.3,
+   "start": "0:19.3",
+   "duration_s": 5.9,
+   "vo": "Episode two. The coat check problem.",
+   "vo_words": 6,
+   "on_screen_text": [
+    "The coat check problem",
+    "DSA from first principles · 2"
+   ],
+   "elements_3d": [
+    {
+     "element": "Hook rack, slow push",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Same hall, exposure down 0.3 stops",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Title on the lower third line over the out-of-focus rack",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -14,
+      4.6
+     ],
+     "target": [
+      0.5,
+      -1,
+      2.0
+     ],
+     "lens": 35,
+     "easing": "linear"
+    },
+    {
+     "t": 4.5,
+     "position": [
+      0.3,
+      -12.8,
+      4.3
+     ],
+     "target": [
+      0.5,
+      -1,
+      2.0
+     ],
+     "lens": 35,
+     "easing": "linear"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "festive, bustling",
+    "bpm": 108,
+    "prompt": "light festive underscore with tabla groove, plucked sitar-like strings and hand claps, 108 BPM, E major, celebratory but soft, no vocals",
+    "cue": "C1"
+   },
+   "sfx": [
+    {
+     "event": "title hit",
+     "t": 0.2,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "RiseLine title (M12 overlay, alpha); light leak",
+   "transition": {
+    "type": "dip",
+    "length_s": 0.5,
+    "color": "#F7F3EA"
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "dip through paper colour",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "e02-03",
+   "beat": "The real problem: names, not tokens",
+   "start_s": 25.2,
+   "start": "0:25.2",
+   "duration_s": 43.2,
+   "vo": "Five hundred guests. Every one of them hands you a bag on the way in, and at the end of the night they want it back, right now. A normal counter cheats. It gives you a token with a number, and the number is the hook. Token 37 means hook 37. You do not search at all; you walk straight to it. Remember that, because it is the whole secret. But tonight the tokens ran out. Guests just tell you their name. That is the real problem. A computer is asked all day: what is stored under this name, this email, this word?",
+   "vo_words": 103,
+   "on_screen_text": [
+    "token 37 → hook 37",
+    "no tokens tonight",
+    "name → ?"
+   ],
+   "elements_3d": [
+    {
+     "element": "Token (paper tag) and Hook_*",
+     "tool": "Godot M01"
+    },
+    {
+     "element": "Bags",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Close on a token at left; whip to hook 37 at right; then the token burns away to a question mark",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -2,
+      -5,
+      2.4
+     ],
+     "target": [
+      -1,
+      0,
+      1.6
+     ],
+     "lens": 50,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 14,
+     "position": [
+      1.5,
+      -5,
+      2.6
+     ],
+     "target": [
+      1.5,
+      0,
+      2.2
+     ],
+     "lens": 50,
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 26,
+     "position": [
+      0,
+      -12,
+      4.2
+     ],
+     "target": [
+      0.5,
+      -1,
+      2.0
+     ],
+     "lens": 35,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "puzzle, playful",
+    "bpm": 100,
+    "prompt": "playful puzzle music, pizzicato strings and marimba, soft woodblock, 100 BPM, G major, curious, no vocals",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "token",
+     "t": 6.0,
+     "name": "paper_tag",
+     "prompt": "paper tag flicked between fingers, short"
+    },
+    {
+     "event": "walk to hook",
+     "t": 14.0,
+     "name": "whoosh_fast",
+     "prompt": "fast tight whoosh for a quick camera move, 0.4 seconds"
+    },
+    {
+     "event": "hang",
+     "t": 15.5,
+     "name": "hook_clink",
+     "prompt": "bag handle hung on a metal coat hook, light clink"
+    }
+   ],
+   "vfx": "Token number matches the hook number with a shared amber glow; token dissolves (alpha erode) when the tokens run out",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-04",
+   "beat": "Attempts one and two: a pile, then sorted",
+   "start_s": 68.4,
+   "start": "1:08.4",
+   "duration_s": 30.4,
+   "vo": "Attempt one: one big pile. Someone says Sai, and you dig. That is last episode's linear search: up to five hundred checks for one guest. Attempt two: keep the bags in alphabetical order and use binary search. Finding gets fast, about nine checks. But guests arrive in random order. Every new bag must be squeezed into its place, and every bag after it shifts along. That is a lot of moving.",
+   "vo_words": 71,
+   "on_screen_text": [
+    "pile: up to 500 checks",
+    "sorted: ~9 checks",
+    "but every arrival shifts the rest"
+   ],
+   "elements_3d": [],
+   "background": "Paper with whiteboard grain",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Rough.js SVG sketch page with seek(t), capture.mjs",
+   "shading": "hand-drawn strokes, hachure fills, Caveat notes",
+   "composition": "Left half: a sketched pile; right half: a sorted shelf; arrivals push the shelf along with a wave",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      480,
+      540,
+      1.3
+     ],
+     "target": [
+      480,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 12,
+     "position": [
+      1440,
+      540,
+      1.3
+     ],
+     "target": [
+      1440,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 24,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M15",
+    "name": "Rough.js whiteboard"
+   },
+   "shot": null,
+   "music": {
+    "mood": "puzzle, playful",
+    "bpm": 100,
+    "prompt": "playful puzzle music, pizzicato strings and marimba, soft woodblock, 100 BPM, G major, curious, no vocals",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "dig",
+     "t": 3.0,
+     "name": "chalk_scribble",
+     "prompt": "marker pen scribbling on a whiteboard, short"
+    },
+    {
+     "event": "shelf shift",
+     "t": 20.0,
+     "name": "slide_wood",
+     "prompt": "wooden block sliding across a wooden table, short"
+    }
+   ],
+   "vfx": "Rough.js hachure bags; the shifting wave staggers 2 frames per bag",
+   "transition": {
+    "type": "whip",
+    "length_s": 0.4,
+    "direction": "right"
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "whip pan",
+    "length_s": 0.4
+   }
+  },
+  {
+   "id": "e02-05",
+   "beat": "Attempt three: the phone number as the hook",
+   "start_s": 98.8,
+   "start": "1:38.8",
+   "duration_s": 16.8,
+   "vo": "Attempt three: copy the token trick. Ask for a phone number and use it as the hook number. Phone numbers have ten digits, so you would need ten billion hooks for five hundred bags. Instant, and absurd.",
+   "vo_words": 37,
+   "on_screen_text": [
+    "10 digits → 10,000,000,000 hooks",
+    "for 500 bags"
+   ],
+   "elements_3d": [
+    {
+     "element": "HookRack instanced to a huge wall (MultiMesh)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set, then empty void as the camera pulls back",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Start tight on one hook; the camera pulls back until the wall is a texture of dots",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -3,
+      2
+     ],
+     "target": [
+      0,
+      0,
+      2
+     ],
+     "lens": 50,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 12,
+     "position": [
+      0,
+      -400,
+      120
+     ],
+     "target": [
+      0,
+      0,
+      2
+     ],
+     "lens": 24,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "puzzle, playful",
+    "bpm": 100,
+    "prompt": "playful puzzle music, pizzicato strings and marimba, soft woodblock, 100 BPM, G major, curious, no vocals",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "pull back",
+     "t": 1.0,
+     "name": "riser_short",
+     "prompt": "short airy riser building tension, 2 seconds, ends clean"
+    },
+    {
+     "event": "absurd",
+     "t": 11.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "Counter of hooks rolls up to 10,000,000,000 (Ola overlay); far hooks fade with distance",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-06",
+   "beat": "Attempt four: one hook per first letter",
+   "start_s": 115.6,
+   "start": "1:55.6",
+   "duration_s": 18.8,
+   "vo": "Attempt four: one hook per first letter, so only twenty-six hooks. But look at a wedding in Hyderabad. Sai, Srinivas, Sravani, Sandeep, Swathi, all on the S hook, while X and Q hang empty. The idea is right. The spread is terrible.",
+   "vo_words": 42,
+   "on_screen_text": [
+    "A to Z: 26 hooks",
+    "S hook: overloaded",
+    "X, Q: empty"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Konva or TweenJS canvas page, capture.mjs canvas mode (GPU on)",
+   "shading": "flat 2D with simple gradients",
+   "composition": "Twenty-six hooks across the frame; bags pile under S until the hook bends",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 12,
+     "position": [
+      1350,
+      600,
+      1.6
+     ],
+     "target": [
+      1350,
+      600
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M08",
+    "name": "Canvas scene graph (Konva)"
+   },
+   "shot": null,
+   "music": {
+    "mood": "puzzle, playful",
+    "bpm": 100,
+    "prompt": "playful puzzle music, pizzicato strings and marimba, soft woodblock, 100 BPM, G major, curious, no vocals",
+    "cue": "C2"
+   },
+   "sfx": [
+    {
+     "event": "bags land on S",
+     "t": 6.0,
+     "name": "hook_clink",
+     "prompt": "bag handle hung on a metal coat hook, light clink"
+    },
+    {
+     "event": "hook bends",
+     "t": 12.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "Konva physics-like stacking (precomputed keyframes, no live physics); S hook strains with a small wobble",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-07",
+   "beat": "The machine and its three rules",
+   "start_s": 134.4,
+   "start": "2:14.4",
+   "duration_s": 29.1,
+   "vo": "So here is what we actually want: a little machine that takes any name and gives back a hook number from zero to nine. It must follow three rules. The same name always gives the same number, or you would never find the bag again. The number is always one of the hooks we have. And names spread out evenly, so no hook gets crushed like the S hook.",
+   "vo_words": 69,
+   "on_screen_text": [
+    "name → machine → hook 0..9",
+    "1. same name, same number",
+    "2. always a real hook",
+    "3. spread evenly"
+   ],
+   "elements_3d": [
+    {
+     "element": "HashMachine (Funnel, Body, Chute, Display)",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set, machine on the counter in a pool of light",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Machine centre; the three rules stack as cards on the right third",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      2.5,
+      -6,
+      2.8
+     ],
+     "target": [
+      0,
+      0,
+      1.6
+     ],
+     "lens": 45,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 24,
+     "position": [
+      -1.5,
+      -5.5,
+      2.6
+     ],
+     "target": [
+      0,
+      0,
+      1.6
+     ],
+     "lens": 45,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "mechanical, clever",
+    "bpm": 112,
+    "prompt": "clockwork underscore, ticking percussion, celesta and muted synth plucks, 112 BPM, C major, clever and light, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "card in",
+     "t": 2.0,
+     "name": "paper_tag",
+     "prompt": "paper tag flicked between fingers, short"
+    },
+    {
+     "event": "machine whir",
+     "t": 4.0,
+     "name": "machine_whir",
+     "prompt": "small toy-like mechanical whir and click, playful, 1 second"
+    },
+    {
+     "event": "rule cards",
+     "t": 10.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    }
+   ],
+   "vfx": "Display digit flips (Label3D or digit meshes); Natron glow on the display",
+   "transition": {
+    "type": "match",
+    "length_s": 0.0
+   },
+   "continues_into_next": true,
+   "x_orig_transition": {
+    "type": "continuous",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-08",
+   "beat": "A first recipe: add the letters",
+   "start_s": 163.5,
+   "start": "2:43.5",
+   "duration_s": 35.6,
+   "vo": "Let us build one. Give each letter its place in the alphabet: A is one, B is two, up to Z, twenty-six. Add them up, and keep only the last digit. Sai is nineteen plus one plus nine, twenty-nine: hook nine. Ravi is fifty: hook zero. Anu, thirty-six: hook six. Meera, forty-two: hook two. Dev, thirty-one: hook one. When Sai comes back, you do not search. Add up S, A, I, get twenty-nine, walk to hook nine. The name has become its own token.",
+   "vo_words": 84,
+   "on_screen_text": [
+    "A=1 … Z=26, add, keep last digit",
+    "SAI 29 → 9",
+    "RAVI 50 → 0",
+    "ANU 36 → 6",
+    "MEERA 42 → 2",
+    "DEV 31 → 1"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "make_lottie.py JSON played by lottie-web, capture.mjs",
+   "shading": "flat vector",
+   "composition": "Lottie hash machine left (as in catalogue/lottie-web); table builds row by row right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 30,
+     "position": [
+      1300,
+      540,
+      1.2
+     ],
+     "target": [
+      1300,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M11",
+    "name": "Lottie asset"
+   },
+   "shot": null,
+   "music": {
+    "mood": "mechanical, clever",
+    "bpm": 112,
+    "prompt": "clockwork underscore, ticking percussion, celesta and muted synth plucks, 112 BPM, C major, clever and light, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "each name in",
+     "t": 8.0,
+     "name": "machine_whir",
+     "prompt": "small toy-like mechanical whir and click, playful, 1 second"
+    },
+    {
+     "event": "each hook out",
+     "t": 10.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    }
+   ],
+   "vfx": "Letter tiles fall into the funnel; sum digits roll; last digit highlights amber",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-09",
+   "beat": "First principle: why collisions must happen",
+   "start_s": 199.1,
+   "start": "3:19.1",
+   "duration_s": 32.0,
+   "vo": "Here is the first principle. If the key itself tells you the location, there is no search at all. But there is a catch you cannot avoid. There are far more possible names than hooks. Put eleven bags on ten hooks and at least one hook must hold two. Mathematicians call it the pigeonhole principle. So any recipe, however clever, will sometimes send two names to the same hook. We need a plan for that.",
+   "vo_words": 75,
+   "on_screen_text": [
+    "key → location = no search",
+    "names ≫ hooks",
+    "11 bags, 10 hooks → a shared hook",
+    "pigeonhole principle"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "Ten pigeonholes in a 5x2 grid; eleven dots fly in; the eleventh must share",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 18,
+     "position": [
+      1100,
+      520,
+      1.25
+     ],
+     "target": [
+      1100,
+      520
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "mechanical, clever",
+    "bpm": 112,
+    "prompt": "clockwork underscore, ticking percussion, celesta and muted synth plucks, 112 BPM, C major, clever and light, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "dots fly in",
+     "t": 8.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "shared hole",
+     "t": 18.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    }
+   ],
+   "vfx": "Manim LaggedStart of dots; the shared hole pulses high-red",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-10",
+   "beat": "The collision: Asha",
+   "start_s": 231.1,
+   "start": "3:51.1",
+   "duration_s": 13.2,
+   "vo": "Then Asha arrives. A is one, S is nineteen, H is eight, A is one: twenty-nine. Hook nine. And Sai's bag is already there. That is a collision.",
+   "vo_words": 28,
+   "on_screen_text": [
+    "ASHA 1+19+8+1 = 29 → 9",
+    "collision"
+   ],
+   "elements_3d": [
+    {
+     "element": "Bag_ASHA, Bag_SAI, Hook_9",
+     "tool": "Godot M01"
+    },
+    {
+     "element": "HashMachine display",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Machine left spits 9; camera whips to hook 9 where Sai hangs; Asha's bag hovers, blocked",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -1.5,
+      -5.5,
+      2.6
+     ],
+     "target": [
+      0,
+      0,
+      1.6
+     ],
+     "lens": 45,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 6,
+     "position": [
+      3,
+      -4.5,
+      2.6
+     ],
+     "target": [
+      3.5,
+      0,
+      2.2
+     ],
+     "lens": 45,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "mechanical, clever",
+    "bpm": 112,
+    "prompt": "clockwork underscore, ticking percussion, celesta and muted synth plucks, 112 BPM, C major, clever and light, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "machine",
+     "t": 2.0,
+     "name": "machine_whir",
+     "prompt": "small toy-like mechanical whir and click, playful, 1 second"
+    },
+    {
+     "event": "collision",
+     "t": 7.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "Small camera shake (2 frames, 1 cm) on the collision; hook 9 flashes high-red",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-11",
+   "beat": "Two fixes: chaining and linear probing",
+   "start_s": 244.3,
+   "start": "4:04.3",
+   "duration_s": 36.4,
+   "vo": "Two fixes, both natural. Fix one: hang it on the same hook. Hook nine now holds two bags. To find Asha, go to hook nine and check two bags instead of one. That is called chaining. Fix two: use the next free hook. Nine is taken, so try zero, then one, then two, until one is empty. Asha lands on hook three. To find her later, start at nine and walk forward until you find her or reach an empty hook. That is called linear probing.",
+   "vo_words": 86,
+   "on_screen_text": [
+    "fix 1: chaining (a list on each hook)",
+    "fix 2: linear probing (next free hook)",
+    "ASHA: 9 → 0 → 1 → 2 → 3"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper split screen",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Motion Canvas 3.17 scene, headless PlaybackManager driver, canvas grab",
+   "shading": "flat 2D, paper palette, 6 px rounded corners, soft drop shadow",
+   "composition": "Split screen: chaining left, probing right; same ten hooks on both sides",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      480,
+      540,
+      1.3
+     ],
+     "target": [
+      480,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 14,
+     "position": [
+      1440,
+      540,
+      1.3
+     ],
+     "target": [
+      1440,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 30,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M05",
+    "name": "Motion Canvas"
+   },
+   "shot": null,
+   "music": {
+    "mood": "mechanical, clever",
+    "bpm": 112,
+    "prompt": "clockwork underscore, ticking percussion, celesta and muted synth plucks, 112 BPM, C major, clever and light, no vocals",
+    "cue": "C3"
+   },
+   "sfx": [
+    {
+     "event": "chain",
+     "t": 6.0,
+     "name": "hook_clink",
+     "prompt": "bag handle hung on a metal coat hook, light clink"
+    },
+    {
+     "event": "probe steps",
+     "t": 17.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "lands on 3",
+     "t": 22.0,
+     "name": "hook_clink",
+     "prompt": "bag handle hung on a metal coat hook, light clink"
+    }
+   ],
+   "vfx": "Probe path drawn as a dashed arc that hops hook to hook",
+   "transition": {
+    "type": "flash",
+    "length_s": 0.5,
+    "color": "#FFFFFF"
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "push in to white",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "e02-12",
+   "beat": "Reveal: HASH TABLE",
+   "start_s": 280.7,
+   "start": "4:40.7",
+   "duration_s": 10.4,
+   "vo": "The recipe is called a hash function, and the rack of hooks is a hash table.",
+   "vo_words": 16,
+   "on_screen_text": [
+    "HASH FUNCTION",
+    "HASH TABLE"
+   ],
+   "elements_3d": [
+    {
+     "element": "HookRack hero with all bags hung",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set, hero light",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot passes (beauty, alpha, depth PNG) + scripted overlay PNG with alpha + Natron comp (grade, glow, vignette, grain, lens) + ffmpeg mux",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Hero three-quarter of the full rack; two-line title upper third",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -4,
+      -12,
+      4.5
+     ],
+     "target": [
+      0,
+      -1,
+      2
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 8,
+     "position": [
+      4,
+      -11.5,
+      4.2
+     ],
+     "target": [
+      0,
+      -1,
+      2
+     ],
+     "lens": 32,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M02",
+    "name": "Flagship: Godot + overlays + Natron"
+   },
+   "shot": null,
+   "music": {
+    "mood": "reveal, warm",
+    "bpm": 84,
+    "prompt": "warm cinematic reveal, strings and piano swell, soft timpani, 84 BPM, D major, uplifting, no vocals",
+    "cue": "C4"
+   },
+   "sfx": [
+    {
+     "event": "riser",
+     "t": 0.0,
+     "name": "riser_short",
+     "prompt": "short airy riser building tension, 2 seconds, ends clean"
+    },
+    {
+     "event": "title hit",
+     "t": 1.8,
+     "name": "hit_soft",
+     "prompt": "soft cinematic low hit with a short tail"
+    }
+   ],
+   "vfx": "Natron glow, light leak, anamorphic streak on the title",
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.8
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "dissolve to sepia paper",
+    "length_s": 0.8
+   }
+  },
+  {
+   "id": "e02-13",
+   "beat": "Origin: Luhn's 1953 memo",
+   "start_s": 291.1,
+   "start": "4:51.1",
+   "duration_s": 40.0,
+   "vo": "The idea shows up in early 1953, in an internal IBM memo by an engineer named Hans Peter Luhn. He wanted faster searching through large files, and proposed sorting records into buckets computed from the record itself, with records in the same bucket kept together. That is our first fix, chaining. Here is the flavour of his recipe. Take a phone number, 314 159 2652. Split it into pairs, add each pair's digits, and keep the last digit of each. The bucket is 45487. Chop up the key, mix the pieces, keep a small part.",
+   "vo_words": 95,
+   "on_screen_text": [
+    "1953 · H. P. Luhn · IBM memo",
+    "buckets = chaining",
+    "31 41 59 26 52 → 4 5 14 8 7 → 4 5 4 8 7",
+    "bucket 45487"
+   ],
+   "elements_3d": [],
+   "background": "Sepia paper with typewriter texture",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Rough.js SVG sketch page with seek(t), capture.mjs",
+   "shading": "hand-drawn strokes, hachure fills, Caveat notes",
+   "composition": "Memo card left (typewritten, generic, not a copy of the real memo); digit-pair working right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      600,
+      540,
+      1.2
+     ],
+     "target": [
+      600,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 22,
+     "position": [
+      1300,
+      560,
+      1.25
+     ],
+     "target": [
+      1300,
+      560
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M15",
+    "name": "Rough.js whiteboard"
+   },
+   "shot": null,
+   "music": {
+    "mood": "1950s office history",
+    "bpm": 88,
+    "prompt": "mid-century documentary underscore, vibraphone, upright bass and brushed drums, 88 BPM, B-flat major, gentle jazz, no vocals",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "typewriter",
+     "t": 1.0,
+     "name": "keyclick",
+     "prompt": "mechanical keyboard typing, a few keys, close"
+    },
+    {
+     "event": "pairs",
+     "t": 24.0,
+     "name": "tick_soft",
+     "prompt": "single soft wooden tick, like a pencil tapping a desk, very short"
+    },
+    {
+     "event": "result",
+     "t": 34.0,
+     "name": "stamp",
+     "prompt": "rubber stamp pressed on paper, firm, short"
+    }
+   ],
+   "vfx": "Digits regroup with a magic-move between rows; paper grain overlay 4 percent",
+   "transition": {
+    "type": "slide-left",
+    "length_s": 0.5
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "slide left",
+    "length_s": 0.5
+   },
+   "x_orig_continues_into_next": true
+  },
+  {
+   "id": "e02-14",
+   "beat": "Origin: IBM 701, Ershov, Dumey, and the word",
+   "start_s": 331.1,
+   "start": "5:31.1",
+   "duration_s": 42.4,
+   "vo": "Around the same time, an IBM team building an assembler for the IBM 701, Gene Amdahl, Elaine Boehme, later Elaine McGraw, Nathaniel Rochester and Arthur Samuel, used hashing too. Amdahl is credited with our second fix, now called open addressing with linear probing. In the Soviet Union, Andrey Ershov found the same idea independently in 1957. The first description in a published journal came from Arnold Dumey in December 1956: divide the key by a prime and use the remainder. And the word? To hash means to chop and mix. It reached print with this meaning only in the late 1960s.",
+   "vo_words": 101,
+   "on_screen_text": [
+    "IBM 701 assembler team",
+    "Amdahl: linear probing",
+    "1956 Dumey: divide by a prime",
+    "1957 Ershov",
+    "late 1960s: \"hashing\" in print"
+   ],
+   "elements_3d": [],
+   "background": "Night palette timeline with faint grid",
+   "palette": {
+    "name": "night",
+    "bg": "#0F1420",
+    "bg2": "#1A2233",
+    "ink": "#F7F3EA",
+    "key": "#FFF4E6",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6"
+   },
+   "render_technique": "Lume elements, CSS 3D transforms, capture.mjs",
+   "shading": "flat cards with CSS shadows in perspective",
+   "composition": "Map flight New York to Moscow (Natural Earth) for 6 s, then CSS3D timeline cards; four names as a typeset list",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 8,
+     "position": [
+      500,
+      540,
+      1.1
+     ],
+     "target": [
+      500,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 34,
+     "position": [
+      1500,
+      540,
+      1.1
+     ],
+     "target": [
+      1500,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "linear"
+    },
+    {
+     "t": 40,
+     "position": [
+      1600,
+      540,
+      1.25
+     ],
+     "target": [
+      1600,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M10",
+    "name": "Lume CSS3D cards"
+   },
+   "shot": null,
+   "music": {
+    "mood": "1950s office history",
+    "bpm": 88,
+    "prompt": "mid-century documentary underscore, vibraphone, upright bass and brushed drums, 88 BPM, B-flat major, gentle jazz, no vocals",
+    "cue": "C5"
+   },
+   "sfx": [
+    {
+     "event": "map pins",
+     "t": 2.0,
+     "name": "pop_small",
+     "prompt": "small bubbly pop, light and friendly, short"
+    },
+    {
+     "event": "cards",
+     "t": 9.0,
+     "name": "whoosh_soft",
+     "prompt": "soft airy whoosh passing left to right, 0.6 seconds"
+    },
+    {
+     "event": "prime",
+     "t": 30.0,
+     "name": "chime_found",
+     "prompt": "bright two-note glockenspiel chime, success, short tail"
+    }
+   ],
+   "vfx": "First 6 s use M17 map; names typeset in Fraunces; no photos of people (none cleared)",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-15",
+   "beat": "Worked example: the whole night",
+   "start_s": 373.5,
+   "start": "6:13.5",
+   "duration_s": 35.5,
+   "vo": "Let us run the night with ten hooks. Sai to nine, Ravi to zero, Anu to six, Meera to two, Dev to one. With probing, Asha walks past Ravi, Dev and Meera and lands on three. Notice the bags bunching into a row. Bunches make later walks longer, which is one reason real tables keep plenty of hooks empty. One more weakness of our recipe: Sai and Isa have the same letters, so they always collide. Real hash functions also mix in each letter's position.",
+   "vo_words": 85,
+   "on_screen_text": [
+    "SAI 9 · RAVI 0 · ANU 6 · MEERA 2 · DEV 1",
+    "ASHA → 3",
+    "clusters",
+    "SAI = ISA in letter sums"
+   ],
+   "elements_3d": [
+    {
+     "element": "Hook_0..9, all bags",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set, top-down tilt",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "Godot 4.8 Forward+ Movie Maker, 1920x1080, 24 fps, render_shot.py",
+   "shading": "Godot looks/pretty: AgX tone map, exposure 1.1, warm sun with soft PCSS shadows, SSAO, light glow, shadow-catcher floor that fades into the background, DOF focused on the camera target; cells use cell.tres (albedo kept)",
+   "composition": "Rack seen square-on; arrivals fly from the counter; cluster outlined in amber",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      -0.5,
+      -11.5,
+      3.9
+     ],
+     "target": [
+      -0.5,
+      -0.6,
+      2.3
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 30,
+     "position": [
+      -0.5,
+      -9.5,
+      3.4
+     ],
+     "target": [
+      -0.5,
+      -0.6,
+      2.3
+     ],
+     "lens": 38,
+     "easing": "in_out_sine"
+    }
+   ],
+   "method": {
+    "id": "M01",
+    "name": "Godot 3D plate"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C6"
+   },
+   "sfx": [
+    {
+     "event": "each hang",
+     "t": 2.0,
+     "name": "hook_clink",
+     "prompt": "bag handle hung on a metal coat hook, light clink"
+    },
+    {
+     "event": "cluster",
+     "t": 22.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    },
+    {
+     "event": "SAI/ISA swap",
+     "t": 30.0,
+     "name": "paper_tag",
+     "prompt": "paper tag flicked between fingers, short"
+    }
+   ],
+   "vfx": "Bag flights as arcs with out_back landing; SAI and ISA tags swap letters (magic-move)",
+   "transition": {
+    "type": "match",
+    "length_s": 0.0
+   },
+   "continues_into_next": true,
+   "x_orig_transition": {
+    "type": "match cut to the code's hook list",
+    "length_s": 0.4
+   }
+  },
+  {
+   "id": "e02-16",
+   "beat": "The code",
+   "start_s": 409.0,
+   "start": "6:49.0",
+   "duration_s": 40.8,
+   "vo": "Here is a small table in Python. Each hook is a list, which is chaining. The hook number comes from h times thirty-one plus the letter's code, so the position of each letter matters: Sai lands on hook zero, Isa on hook four. Notice the size is eleven, not ten. With ten hooks, multiplying by thirty-one does nothing useful, because thirty-one leaves a remainder of one when divided by ten. We would be back to plain letter sums, and Sai and Isa would collide. A prime number of hooks avoids that, which is Dumey's advice from 1956.",
+   "vo_words": 97,
+   "on_screen_text": [
+    "class HashTable",
+    "h = (h * 31 + ord(ch)) % size",
+    "size 11: SAI → 0, ISA → 4",
+    "size 10: both → 1"
+   ],
+   "elements_3d": [],
+   "background": "Code palette",
+   "palette": {
+    "name": "code",
+    "bg": "#1B1F2A",
+    "text": "#E6E1D6",
+    "keyword": "#8B5CF6",
+    "string": "#2EC4B6",
+    "number": "#F5B731",
+    "comment": "#7D8597",
+    "line_highlight": "#F5B73133"
+   },
+   "render_technique": "React + AffectUI CodeBlock page, capture.mjs",
+   "shading": "code palette, line highlight",
+   "composition": "Code card left; live hook diagram right with SAI and ISA; size edited live from 11 to 10 and back",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 16,
+     "position": [
+      700,
+      500,
+      1.3
+     ],
+     "target": [
+      700,
+      500
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    },
+    {
+     "t": 32,
+     "position": [
+      1400,
+      540,
+      1.3
+     ],
+     "target": [
+      1400,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M13",
+    "name": "Code trace"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C6"
+   },
+   "sfx": [
+    {
+     "event": "typing",
+     "t": 0.5,
+     "name": "keyclick",
+     "prompt": "mechanical keyboard typing, a few keys, close"
+    },
+    {
+     "event": "edit 11 → 10",
+     "t": 30.0,
+     "name": "keyclick",
+     "prompt": "mechanical keyboard typing, a few keys, close"
+    },
+    {
+     "event": "collide",
+     "t": 34.0,
+     "name": "buzz_wrong",
+     "prompt": "gentle low buzzer, wrong answer, short and not harsh"
+    }
+   ],
+   "vfx": "Line highlight tracks VO; the size literal morphs 11 → 10 → 11",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-17",
+   "beat": "Complexity in plain words",
+   "start_s": 449.8,
+   "start": "7:29.8",
+   "duration_s": 42.4,
+   "vo": "If the bags are spread evenly and there are enough hooks, finding one takes the same tiny amount of work for ten guests or ten million. People write that as O of one. The catch is the word if. With a bad recipe or too few hooks, everything lands in one place and you are back to digging through a pile. So real tables watch how full they are, and when they get crowded they build a bigger rack and move every bag over. And you lose one thing: order. A hash table cannot hand you the guests in alphabetical order.",
+   "vo_words": 101,
+   "on_screen_text": [
+    "O(1) on average",
+    "load = bags ÷ hooks",
+    "too full → bigger rack, move every bag",
+    "no order"
+   ],
+   "elements_3d": [],
+   "background": "Flat paper",
+   "palette": {
+    "name": "paper",
+    "bg": "#F7F3EA",
+    "bg2": "#EDE6D8",
+    "ink": "#1B1F2A",
+    "ink2": "#4A5262",
+    "low": "#3B82F6",
+    "high": "#EF4444",
+    "mid": "#F5B731",
+    "found": "#2EC4B6",
+    "out": "#C9C1B1",
+    "accent": "#8B5CF6"
+   },
+   "render_technique": "Manim 0.19 Cairo renderer, CPU, 30 fps",
+   "shading": "flat 2D vector, paper background",
+   "composition": "Load gauge left; rack doubling animation centre; alphabet list crossed out right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      960,
+      540,
+      1.0
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "hold"
+    },
+    {
+     "t": 20,
+     "position": [
+      960,
+      540,
+      1.15
+     ],
+     "target": [
+      960,
+      540
+     ],
+     "lens": "ortho",
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M06",
+    "name": "Manim CE"
+   },
+   "shot": null,
+   "music": {
+    "mood": "focused, calm",
+    "bpm": 96,
+    "prompt": "focused lo-fi study beat, soft kick and rimshot, mellow electric piano chords, 96 BPM, F major, no vocals, unobtrusive",
+    "cue": "C6"
+   },
+   "sfx": [
+    {
+     "event": "gauge rises",
+     "t": 10.0,
+     "name": "riser_short",
+     "prompt": "short airy riser building tension, 2 seconds, ends clean"
+    },
+    {
+     "event": "rehash",
+     "t": 22.0,
+     "name": "whoosh_soft",
+     "prompt": "soft airy whoosh passing left to right, 0.6 seconds"
+    }
+   ],
+   "vfx": "Rehash shown as all bags lifting and re-landing on a rack twice the size",
+   "transition": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "id": "e02-18",
+   "beat": "Closing: make a token out of anything",
+   "start_s": 492.2,
+   "start": "8:12.2",
+   "duration_s": 41.6,
+   "vo": "So the trick behind one-step lookup is the token counter's trick: turn the key into a location. A hash function is a way to make a token out of anything. Next time, a different problem. Type two plus three times four into a cheap calculator and it may say twenty. A scientific one says fourteen. How does a machine that reads left to right know to wait? The answer is a stack of plates.",
+   "vo_words": 74,
+   "on_screen_text": [
+    "a hash function makes a token out of anything",
+    "Next: The calculator that reads left to right",
+    "Music: Powered by Stability AI"
+   ],
+   "elements_3d": [
+    {
+     "element": "Hook rack fade; plate dispenser teaser",
+     "tool": "Godot M01"
+    }
+   ],
+   "background": "Hall set dims to the canteen teaser",
+   "palette": {
+    "name": "wedding",
+    "bg": "#F7F3EA",
+    "ink": "#1B1F2A",
+    "marigold": "#F59E0B",
+    "rose": "#E11D48",
+    "hook": "#3A4558",
+    "hash": "#F97316",
+    "found": "#2EC4B6",
+    "high": "#EF4444"
+   },
+   "render_technique": "cinetic patterns (RiseLine, MarkPhrase, RollType) on seek(t), capture.mjs",
+   "shading": "type only, Inter/Fraunces",
+   "composition": "Closing line centred; end card with teaser left and end-screen-safe area right",
+   "camera": [
+    {
+     "t": 0,
+     "position": [
+      0,
+      -14,
+      4.6
+     ],
+     "target": [
+      0.5,
+      -1,
+      2.0
+     ],
+     "lens": 35,
+     "easing": "in_out_sine"
+    },
+    {
+     "t": 16,
+     "position": [
+      11,
+      -8.5,
+      5
+     ],
+     "target": [
+      9,
+      0,
+      0
+     ],
+     "lens": 38,
+     "easing": "in_out_cubic"
+    }
+   ],
+   "method": {
+    "id": "M12",
+    "name": "Kinetic type"
+   },
+   "shot": null,
+   "music": {
+    "mood": "hopeful outro",
+    "bpm": 104,
+    "prompt": "bright hopeful outro, plucked acoustic guitar and glockenspiel, light claps, 104 BPM, G major, no vocals",
+    "cue": "C7"
+   },
+   "sfx": [
+    {
+     "event": "calculator beeps",
+     "t": 14.0,
+     "name": "calculator_beep",
+     "prompt": "cheap pocket calculator key beep, short"
+    },
+    {
+     "event": "plate",
+     "t": 22.0,
+     "name": "plate_clack",
+     "prompt": "ceramic plate set down on a stack of plates, clean clack"
+    }
+   ],
+   "vfx": "End card holds 12 s for YouTube end screen elements",
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 1.0
+   },
+   "continues_into_next": false,
+   "x_orig_transition": {
+    "type": "fade to black",
+    "length_s": 1.0
+   }
+  }
+ ],
+ "format": "scenes.v1"
+}

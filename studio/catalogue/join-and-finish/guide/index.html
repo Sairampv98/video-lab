@@ -1,0 +1,275 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Join and finish: scene format, transitions, sound, grade and delivery</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Join and finish: scene format, transitions, sound, grade and delivery</h1><p>How separate scene clips become one finished video. A closed list of 21 transitions in one scene format, a planner that puts the overlap on the right scene, a join that re-encodes only the blended frames, procedural cut sounds, a mix with one ducking rule at -14 LUFS, a numpy grade measured against Natron, captions, chapters, a manifest and an EDL. Shown on a 62 second reel with one boundary per transition.</p>
+<p class="meta"><b>Tool:</b> ffmpeg 9.0.2 (xfade, loudnorm, libass; run as a program), numpy, Kokoro (voice, Apache-2.0), Natron RB-2.6 (benchmark only) &nbsp; <b>Licence:</b> scripts are ours; ffmpeg is GPL and Natron is GPL, both run only as separate programs; Kokoro-82M is Apache-2.0; the cut sounds are maths, so they need no credit line<br><b>Verdict:</b> Ready to use for any video, not only ours. Every stage has a command and a test, the reel runs end to end in 930 s on this laptop with no GPU, the final file measures -14.0 LUFS and -1.0 dBTP, and the numpy grade matches Natron&#x27;s look to SSIM 0.9992 (without grain). Two things stay open: film grain can only match Natron statistically, and the lens barrel is not checked against Natron.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#step-by-step">Step by step</a><a href="#grade-numpy-against-natron">Grade: numpy against Natron</a><a href="#common-problems">Common problems</a><a href="#what-went-wrong">What went wrong</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/reel_sheet_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>The studio makes scenes one at a time: a Godot shot, a Manim animation, a page drawn in the browser. This layer joins
+them into one video and finishes it. It knows nothing about the subject, so it makes any video. The stages are
+separate scripts that talk through files, so you can run one, check its file, and run the next:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Script</th>
+<th>In</th>
+<th>Out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scene format</td>
+<td><code>tools/validate_scenes.py</code>, <code>tools/migrate_scenes.py</code></td>
+<td><code>*.scenes.json</code></td>
+<td><code>*.scenes.v1.json</code></td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>tools/plan_timeline.py</code></td>
+<td>scenes, clip lengths</td>
+<td><code>timeline.json</code></td>
+</tr>
+<tr>
+<td>Join</td>
+<td><code>tools/join.py</code></td>
+<td>timeline, clips</td>
+<td><code>joined.mkv</code> (lossless)</td>
+</tr>
+<tr>
+<td>Cut sounds</td>
+<td><code>tools/sfx_cuts.py</code></td>
+<td>timeline</td>
+<td>whoosh, riser, boom, impact stems</td>
+</tr>
+<tr>
+<td>Mix</td>
+<td><code>tools/mix.py</code></td>
+<td>voice lines, music, stems</td>
+<td><code>mix.wav</code> at -14 LUFS</td>
+</tr>
+<tr>
+<td>Grade</td>
+<td><code>tools/grade.py</code></td>
+<td>joined video, a look file</td>
+<td><code>graded.mkv</code></td>
+</tr>
+<tr>
+<td>Captions</td>
+<td><code>tools/captions.py</code></td>
+<td>script, Kokoro timing</td>
+<td>SRT, VTT, ASS, chapters, description</td>
+</tr>
+<tr>
+<td>Deliver</td>
+<td><code>tools/deliver.py</code></td>
+<td>all of the above</td>
+<td>MP4, 720p copy, manifest, EDL</td>
+</tr>
+</tbody>
+</table>
+<p>You need a terminal and the studio Python. Nothing here uses the GPU.</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p><strong>A transition is the join into the next scene.</strong> In scene format v1 the <code>transition</code> of a scene describes how it
+leaves and meets the next one. On the last scene it is the outro. The list is closed, so a misspelling is an error and
+not a surprise: <code>cut</code>, <code>fade</code>, <code>dissolve</code>, <code>slide-left</code>, <code>slide-right</code>, <code>slide-up</code>, <code>slide-down</code>, <code>wipe-left</code>,
+<code>wipe-right</code>, <code>wipe-up</code>, <code>wipe-down</code>, <code>fadeblack</code>, <code>fadewhite</code>, <code>hblur</code>, <code>whip</code>, <code>zoomblur</code>, <code>glitch</code>, <code>luma</code>, <code>flash</code>,
+<code>dip</code> (with a colour) and <code>match</code>. <code>cut</code> and <code>match</code> are hard joins. <code>continues_into_next: true</code> forces a match cut
+with no blend, because the next scene is the same shot carried on.</p>
+<p><strong>The overlap belongs to the incoming scene.</strong> A blend needs picture from both clips at once. The planner starts the
+next scene early by the blend length, so the total video is shorter than the sum of the clips. It clamps the blend to
+80 percent of the shorter clip, and can snap cuts to a bar of the music (<code>--bpm</code>). The old pipeline put the overlap
+on the wrong scene for two boundaries (s02 and s06); <code>tests/test_plan_timeline.py</code> reproduces that case and the new
+planner gets all 8 of 8 boundaries right.</p>
+<p><strong>Handles are spare frames.</strong> To blend two clips you need frames before the start and after the end that the viewer
+will not see otherwise. If a clip has none, the join holds its first or last frame during the blend. That is fine for
+a short dissolve and ugly for a whip. A stage that can seek (Godot with <code>--from/--to</code>, any web page with a seek(t)
+function) can render real handles cheaply; recorded footage already has them; Blender and the Natron flagship cost
+too much to re-render for a handle. The validator warns for every boundary where a hold will be used.</p>
+<p><strong>Only the blend is re-encoded.</strong> The join cuts each scene into a solo piece and each boundary into a window, writes
+them lossless (FFV1), and glues them with the concat demuxer and <code>-c copy</code>. In the reel 1506 of 1848 frames are copied
+and 342 are blended. The single lossy encode is the last one, in <code>deliver.py</code>.</p>
+<p><strong>Two tiers of blend.</strong> Fifteen types map to an ffmpeg <code>xfade</code> filter. Six (<code>whip</code>, <code>zoomblur</code>, <code>glitch</code>, <code>luma</code>,
+<code>flash</code>, <code>dip</code>) are made in numpy by <code>tools/transitions.py</code>. The golden test blends two synthetic frames at u = 0.5
+for every type and compares a hash, so a change in any look is noticed.</p>
+<p><strong>One rule for ducking.</strong> The music drops under the voice with a 30 ms attack and a 400 ms release, stored once as
+<code>DUCK</code> in <code>tools/mix.py</code>. On the e01-01 voice and music, 30/400 let the music climb 4.2 dB in a pause, against 5.4 dB
+for 40/600, and still ducked speech by 7.8 dB. Then a two-pass <code>loudnorm</code> brings the whole mix to -14 LUFS and -1 dBTP.
+A voice line can start early (<code>vo_lead_s</code>, a J cut) or run on (<code>vo_trail_s</code>, an L cut).</p>
+<h2 id="step-by-step" data-k="Notes">Step by step</h2>
+<h3><span class="n">1</span>Check or migrate the scene file</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/validate_scenes.py scripts/ep01.scenes.v1.json
+python -I tools/migrate_scenes.py scripts/ep01.scenes.json --table D:/video-studio-out/join_mapping_table.md
+</code></pre></div>
+<p>The migration never touches the original. It found 19 different spellings in 53 scenes of the three episode files, and
+18 scenes were ambiguous (for example "dissolve to dark" could be a <code>dip</code> or a <code>fadeblack</code>); each keeps the old text in
+<code>x_orig_transition</code> so a person can check.</p>
+<figure><img src="img/term_tests.png" alt=""><figcaption>The tests of the layer, run for this guide</figcaption></figure>
+<h3><span class="n">2</span>Plan the timeline</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/plan_timeline.py reel.scenes.v1.json --clips clips.json --fps 30 --out timeline.json
+</code></pre></div>
+<p>The reel gives <code>22 scenes, 19 blends, 61.60 s @ 30 fps</code>.</p>
+<h3><span class="n">3</span>Join the picture</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/join.py timeline.json --out joined.mkv
+</code></pre></div>
+<p>57 s for 1848 frames at 1080p. Look at <code>joined.mkv.report.json</code> for the window of every boundary.</p>
+<h3><span class="n">4</span>Cut sounds and the mix</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/sfx_cuts.py timeline.json --out sfx
+python -I tools/mix.py --timeline timeline.json --voice-dir voice --stems sfx --out mix.wav --report mix.report.json
+</code></pre></div>
+<p>The reel has 21 sounds on 21 cuts. The mix reports <code>-14.0 LUFS</code> and <code>-1.0 dBTP</code>, and a warning if a voice line runs
+into the next one (the first run did; the lines were shortened).</p>
+<h3><span class="n">5</span>Grade</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/grade.py joined.mkv samples/join_reel/reel_look.json graded.mkv
+</code></pre></div>
+<p>The look file drives both this grader and the Natron graph, so you can compare them. See the next section.</p>
+<h3><span class="n">6</span>Captions, then deliver</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/captions.py --timeline timeline.json --timing-dir voice --out D:/video-studio-out/join
+python -I tools/deliver.py --video graded.mkv --audio mix.wav --timeline timeline.json --ass captions.ass --out-dir D:/video-studio-out/join --name transition_reel
+</code></pre></div>
+<p><code>captions.py</code> writes SRT, VTT and ASS (an OFL font from <code>studio/fonts</code> for the burn-in), YouTube chapters, and a
+description with the credit lines the models need (for example "Powered by Stability AI" when Stable Audio is used; the
+reel only uses Kokoro, so none is required). <code>deliver.py</code> encodes the final MP4 and a 720p copy, then writes a
+manifest (sha256 of every source, ffprobe of the result, encoder settings, wall time), a contact sheet and a CMX3600
+cuts-only EDL with the transition as a comment.</p>
+<h3><span class="n">7</span>The whole reel in one go</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I samples/join_reel/make_reel.py
+</code></pre></div>
+<figure><img src="img/term_stages.png" alt=""><figcaption>The stages of the reel and what each took</figcaption></figure>
+<figure><img src="img/reel_sheet_annotated.png" alt=""><figcaption>The reel&#x27;s contact sheet: one boundary for every transition type</figcaption></figure>
+<h2 id="grade-numpy-against-natron" data-k="Notes">Grade: numpy against Natron</h2>
+<p>The grade was benchmarked on a 1080p plate (e01-01), with the full look: warm grade, bloom, 2D overlay, vignette and
+grain. Natron renders it with a graph of nine nodes (<code>catalogue/flagship/natron_graph.py</code>).</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>numpy</th>
+<th>Natron</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time per frame, full look</td>
+<td>0.66 s with PNG read and write (0.41 s in the reel video path)</td>
+<td>1.87 s low-RAM mode, 0.58 s fast mode</td>
+</tr>
+<tr>
+<td>Peak RAM</td>
+<td>about 650 MB</td>
+<td>1.5 GB low-RAM, 3.2 GB fast</td>
+</tr>
+</tbody>
+</table>
+<p>Match to Natron, over 26 frames (every 24th from frame 60), 8-bit:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>SSIM</th>
+<th>PSNR dB</th>
+<th>Colour difference (Delta E 2000, mean)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grade only</td>
+<td>1.0000</td>
+<td>54.6</td>
+<td>0.29</td>
+</tr>
+<tr>
+<td>+ bloom</td>
+<td>0.9994</td>
+<td>45.1</td>
+<td>0.46</td>
+</tr>
+<tr>
+<td>+ overlay</td>
+<td>0.9994</td>
+<td>45.1</td>
+<td>0.46</td>
+</tr>
+<tr>
+<td>+ vignette</td>
+<td>0.9992</td>
+<td>45.2</td>
+<td>0.48</td>
+</tr>
+<tr>
+<td>Full, without grain</td>
+<td>0.9992</td>
+<td>45.3</td>
+<td>0.47</td>
+</tr>
+<tr>
+<td>Full, with grain on both</td>
+<td>0.9771</td>
+<td>38.8</td>
+<td>1.65</td>
+</tr>
+</tbody>
+</table>
+<p>A Delta E under 1 is not visible to most people, so everything but the grain is a match. Grain is random: even Natron
+against itself with a different grain gives SSIM 0.9909 and Delta E 1.03. The numpy grain copies the size, the
+correlation between neighbouring pixels (0.49 against 0.49) and the per-channel strength of Natron's SeGrain, so it
+looks the same but its pixels differ.</p>
+<figure><img src="img/grade_contact_annotated.png" alt=""><figcaption>Left: Natron. Middle: numpy. Right: the difference, times 8</figcaption></figure>
+<p><strong>Verdict.</strong> numpy takes over the grade (multiply and gamma, exact to under 1/255), the overlay merge, the vignette and
+the bloom (a fitted approximation of Natron's multi-scale blur). Grain is a statistical match only. Lens distortion was
+not benchmarked: the look has <code>k1 = 0</code>, so <code>lens_barrel</code> in <code>grade.py</code> is unchecked. Heavy graphs (Roto, Transform,
+the real CImg bloom, LensDistortion) stay in Natron. Friction cannot render without a window, so it is for hand work
+only.</p>
+<h2 id="common-problems" data-k="Notes">Common problems</h2>
+<ul>
+<li><strong>A voice line runs into the next one.</strong> <code>mix.py</code> warns with the scene id. Shorten the line or set a larger
+  <code>vo_trail_s</code>.</li>
+<li><strong>A blend looks frozen at one side.</strong> The boundary has no handle. Render a longer clip, or use a <code>cut</code>.</li>
+<li><strong>Quoting an ffmpeg filter path on Windows.</strong> A drive letter and a comma inside a filter break it. See "ffmpeg under
+  Windows: quoting notes" in <code>studio/ENV.md</code>.</li>
+<li><strong>Natron crashes on start.</strong> Use RB-2.6 (<code>D:/video-studio-out/tools/natron-rb2.6</code>); 2.5.0 crashes here.</li>
+</ul>
+<h2 id="what-went-wrong" data-k="Idea">What went wrong</h2>
+<ul>
+<li>The first mix of the reel had five lines that ran into the next scene. The reel text was too long for 2.8 s clips.</li>
+<li>A boxed title style was needed: plain white titles were unreadable over scenes that already contain text.</li>
+<li>The grade decoder asked ffmpeg for frames with its default timing, which repeats the last frame; <code>graded.mkv</code> of the
+  reel has 1849 frames instead of 1848. <code>deliver.py</code> encodes only the timeline length (<code>-t</code>), so the delivered file has 1848.
+  The decoder now passes <code>-fps_mode passthrough</code>.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>The scripts are ours. ffmpeg (GPL) and Natron (GPL) run as programs and nothing of them is linked or copied. The cut
+sounds are synthesised, so they carry no credit. Kokoro-82M is Apache-2.0.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Use it. The numbers above are from this laptop (15.4 GB, CPU only), measured, not estimated.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/join-and-finish/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

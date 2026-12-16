@@ -365,3 +365,21 @@ step 5; the contact version of the shot spec is set aside, and the low-poly spec
   cover and pages follow the hand: D:/video-studio-out/round3/anim-preview/e01-01-hands_looptest.mp4.
 - Fixed on the way: PhysCache is a tool script (import error gone); glTF animation renamed to the scene name;
   BoneAttachment lag in the bake; Blender 5 layered actions; handoff stand-in colours (sRGB bug).
+
+## 2026-12-16 Join and finish port
+Ported the useful parts of the owner's earlier pipeline (D:\Generate_Videos, read-only) into general stage scripts.
+Done and tested: scene format v1 (`schemas/scenes.v1.json`, validator, migration of ep01-03, 21 transition types);
+`plan_timeline.py` (overlap on the incoming scene, regression test for the old s02/s06 bug); `handles.py`; `join.py`
+(ffmpeg xfade tier and numpy tier, golden hash of every type at u=0.5); `sfx_cuts.py`; `mix.py` (J/L offsets, one DUCK
+setting, -14 LUFS / -1 dBTP two-pass); `grade.py` and `bench_grade.py`; `captions.py`; `deliver.py` (manifest, EDL);
+`image_source.py` (supplied path); `transitions.json`, `methods.json`; METHODS.md section "Join and finish".
+Tests: `python -I tests/test_plan_timeline.py`, `test_scenes_and_handles.py`, `test_join_golden.py`, `test_stages.py`
+(all pass). Reel: `samples/join_reel/make_reel.py` -> `D:/video-studio-out/join/transition_reel_1080p.mp4` (+720p, sheet,
+manifest, EDL); about 930 s of stage time. Guides: `catalogue/join-and-finish`, `catalogue/natron-by-hand`,
+`catalogue/friction-by-hand`, listed in `guides/index.html`.
+Open: numpy grain is only a statistical match to Natron; `lens_barrel` is unverified; the Natron Transform and Roto
+nodes and a Friction render were not captured for the guides; `comp.py --build-only` printed "graph build failed" with
+no detail in one run (running NatronRenderer -t natron_graph.py directly worked); `graded.mkv` of the reel holds one
+extra frame (fixed in grade.py with `-fps_mode passthrough`; deliver trims it); `ass_filter` path quoting on Windows is
+noted in ENV.md; ambiguous transition spellings in the migrated files need the owner's check (see
+`D:/video-studio-out/join_mapping_table.md`).

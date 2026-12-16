@@ -85,3 +85,15 @@ LICENSE-Inter.txt; Caveat (SIL OFL 1.1, @fontsource) for the handwritten "quokka
 | Kokoro 82M (ONNX) | as in ENV.md | Apache-2.0 | voice |
 | Stable Audio small (ONNX fp16) | as in ENV.md | Stability AI Community License | music and SFX; credit "Powered by Stability AI" |
 | Chrome + puppeteer-core | as in ENV.md | BSD-3 / Apache-2.0 | overlay rendering, Mesh2Motion driving, web measurements |
+
+## Join and finish (2026-12-16)
+
+No third-party art was added. The cut sounds (`tools/sfx_cuts.py`) are synthesised from maths, so they need no credit.
+Credit lines for the models used in a video (Kokoro, Stable Audio and others) come from `credits.json` through
+`tools/captions.py`, which writes them into the video description. Pictures that a person supplies, or that a tool
+makes, are listed with `tools/image_source.py` (interface for `supplied`, `owner` and `comfyui`; only `supplied` is
+implemented). To print the table lines for this file from an image manifest:
+
+```bash
+python -I tools/image_source.py --assets-lines --manifest D:/video-studio-out/images/image_manifest.json
+```

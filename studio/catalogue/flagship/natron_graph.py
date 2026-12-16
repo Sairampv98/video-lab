@@ -44,9 +44,14 @@ def keys(node, name, pairs):
             p.setValueAtTime(x, f, i)
 
 
+_row = [0]
+
+
 def make(plugin, name, inputs=(), **params):
     n = app.createNode(plugin)
     n.setScriptName(name)
+    n.setPosition(0, _row[0] * 110)           # one column, top to bottom: the graph is readable when opened in the Natron window
+    _row[0] += 1
     for i, src in inputs:
         if not n.connectInput(i, src):
             raise RuntimeError('cannot connect %s input %d' % (name, i))

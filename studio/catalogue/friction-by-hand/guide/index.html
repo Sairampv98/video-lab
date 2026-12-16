@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Friction by hand: import pictures, animate a fade, add text, render</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Friction by hand: import pictures, animate a fade, add text, render</h1><p>A beginner&#x27;s tour of Friction, a free 2D motion-graphics editor with a timeline, keyframes and vector tools. You make a scene, import two pictures, key an opacity transition, add a text layer, learn the graph editor&#x27;s ease options and find the Render queue. Friction cannot render without its window, so the studio uses it by hand only.</p>
+<p class="meta"><b>Tool:</b> Friction 1.0.0 (Windows, portable) &nbsp; <b>Licence:</b> Friction is GPL-3.0, run only as a program; the sample pictures are frames of our own transition reel<br><b>Verdict:</b> Easy to learn and good for hand-made titles, SVG motion and overlays, but the studio cannot automate it: there is no headless render in 1.0.0. The render button and queue were found but a full render was not run for this guide. Use it for one-off pieces, not for the pipeline.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#step-by-step">Step by step</a><a href="#common-problems">Common problems</a><a href="#measured-here">Measured here</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/fr05_annotated.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>Friction is a 2D animation program in the same family as After Effects, but free and open source. You make a <strong>scene</strong>
+with a size, a length and a frame rate, put <strong>layers</strong> in it (pictures, video, shapes, text, SVG), and animate any
+value of a layer with <strong>keyframes</strong> on a timeline. It exports video through a render queue.</p>
+<p>For the studio it fills a gap: hand-made vector motion and titles. It is not part of the automatic pipeline, because
+version 1.0.0 has no command that renders without the window, and the free tier of everything else we use is built
+around commands. So this guide is for a person at the keyboard.</p>
+<p>You need Friction 1.0.0 at <code>D:/video-studio-out/tools/friction-1.0.0/friction-1.0.0/friction.exe</code> and two pictures
+(this guide uses <code>tA.png</code> and <code>tB.png</code>, frames of the transition reel).</p>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p><strong>A scene is a box with a clock.</strong> Width and height, and a number of frames at a frame rate. Frame 0 is the first.</p>
+<p><strong>Layers stack.</strong> The layer on top is drawn over the ones below it, using a blend mode (the default, <code>SrcOver</code>, is
+"put this over that"). Each layer has a <strong>transform</strong> (translation, rotation, scale, shear, pivot) and an <strong>opacity</strong>.</p>
+<p><strong>A key stores one value at one frame.</strong> Move the time to another frame, change the value, and Friction adds a key.
+Between two keys it fills in the frames. Opacity 100 at frame 0 and 0 at frame 30 is a fade out.</p>
+<p><strong>Ease.</strong> By default the fill is straight. The graph editor can ease in, ease out, or both, so the motion starts or
+ends gently.</p>
+<h2 id="step-by-step" data-k="Notes">Step by step</h2>
+<h3><span class="n">1</span>Start, answer the first-run questions, make a scene</h3>
+<p>The first run asks for a memory limit and some presets. The studio started it with the memory slider at 30 percent so
+the laptop keeps room; choose what suits yours. In portable mode Friction keeps its settings in its own <code>config</code>
+folder next to the program, so nothing is written to your user profile.</p>
+<p>The start page shows a <strong>New</strong> button. The window is divided into: the toolbar (New, Open, Save, Import, Link, Render,
+SVG preview and export), the tools on the left (select, nodes, pen, shapes, text), the canvas, the Fill, Stroke and
+layer panels on the right, the timeline below, and the size, resolution and layout strip at the bottom.</p>
+<figure><img src="img/fr01_annotated.png" alt=""><figcaption>The start window of Friction</figcaption></figure>
+<h3><span class="n">2</span>Set the scene size</h3>
+<p>Click <strong>New</strong>. A <strong>Scene Properties</strong> window opens. Set Width 1920 and Height 1080, <strong>Duration</strong> from 0 to 59 frames, and
+<strong>Fps</strong> 30. Click <strong>Ok</strong>. The timeline appears.</p>
+<p>(The Name field did not take typed text in our test; the name stayed <code>Scene 0</code>. It does not matter for rendering.)</p>
+<figure><img src="img/fr02_annotated.png" alt=""><figcaption>The scene properties</figcaption></figure>
+<h3><span class="n">3</span>Import the pictures</h3>
+<p>Click <strong>Import</strong> in the toolbar. In the file window type the whole path in the <strong>File name</strong> field, with backslashes,
+for example <code>D:\video-studio-out\join\tmp\tA.png</code>, and press Enter. A forward-slash path gave "The file name is not
+valid" in this dialog. The file window lists <code>.friction</code>, <code>.svg</code>, <code>.avi</code> and <code>.mp4</code> among its types, and Friction also takes pictures and audio.</p>
+<p>Each import makes a layer. The first one becomes layer <code>tA</code>. Import <code>tB.png</code> the same way: it lands on top.</p>
+<figure><img src="img/fr04_annotated.png" alt=""><figcaption>The first picture, imported as a layer</figcaption></figure>
+<h3><span class="n">4</span>Key a fade: opacity</h3>
+<p>Click the layer <code>tB</code>. The panel at the right shows the layer with a <strong>transform</strong> line; click the arrow next to it. The
+list has translation, rotation, scale, shear, pivot and <strong>opacity</strong>.</p>
+<ol>
+<li>Go to frame 0 (type 0 in the current-frame box under the canvas).</li>
+<li>Set <strong>opacity</strong> to 0 in the right panel. The dot next to it turns red: it is animated and has a key.</li>
+<li>Go to frame 30. Set opacity to 100.</li>
+</ol>
+<p>Two key dots now show on the layer's line in the timeline, at 0 and 30. This is a dissolve from <code>tA</code> to <code>tB</code>.</p>
+<p>The same layer panel has translation, rotation and scale. Key translation x from 1920 to 0 for a slide, or scale from
+1.2 to 1 for a push-in.</p>
+<figure><img src="img/fr05_annotated.png" alt=""><figcaption>Keys at frames 0 and 30 on the opacity of tB</figcaption></figure>
+<h3><span class="n">5</span>Scrub and check</h3>
+<p>Type 15 in the current-frame box. The canvas shows half of each picture.</p>
+<figure><img src="img/fr06_annotated.png" alt=""><figcaption>Frame 15: half way through the dissolve</figcaption></figure>
+<h3><span class="n">6</span>Ease the motion with the graph editor</h3>
+<p>Click the small curve button at the bottom right of the timeline. A menu offers <strong>Ease In</strong>, <strong>Ease Out</strong> and <strong>Ease
+In/Out</strong>, each with a list of curve shapes. In/Out is the usual choice for a fade that should look soft at both ends.
+We opened this menu but did not apply a curve for this guide, so try it on a copy of your scene.</p>
+<figure><img src="img/fr08_annotated.png" alt=""><figcaption>The ease options of the graph editor</figcaption></figure>
+<h3><span class="n">7</span>Add text</h3>
+<p>Click the <strong>A</strong> tool in the left strip, then click on the canvas. A text layer appears and the panel at the right
+shows the font, the style, the size and a box to type the words. Type the words there. The Fill and Stroke panels above
+set the colour. (We typed <code>Transition</code> and left the font on Arial, size 72.) Click the arrow tool to leave the text
+tool.</p>
+<p>A text layer has the same transform and opacity as a picture, so it can be keyed in the same way. An SVG file
+imported with <strong>Import</strong> is a layer too; its shapes can be opened and keyed as vectors.</p>
+<figure><img src="img/fr09_annotated.png" alt=""><figcaption>A text layer on top of the pictures</figcaption></figure>
+<h3><span class="n">8</span>Render</h3>
+<p>Click <strong>Render</strong> in the toolbar. The <strong>Queue</strong> tab at the right opens with your scene and a <strong>Render</strong> button. The scene
+is checked: untick it to leave it out. Then click <strong>Render</strong> in the queue.</p>
+<p>We opened the queue and saw its controls, but we did not run a render for this guide. Check the output format and
+frame range before you run one, and set the folder to a place on <code>D:</code>.</p>
+<figure><img src="img/fr07_annotated.png" alt=""><figcaption>The render queue</figcaption></figure>
+<h2 id="common-problems" data-k="Notes">Common problems</h2>
+<ul>
+<li><strong>The file dialog says "The file name is not valid".</strong> Use backslashes in the path you type.</li>
+<li><strong>The window is small on start.</strong> Maximise it with the button at the top right.</li>
+<li><strong>Nothing happens when you type a name for the scene.</strong> It is a field that did not take typing in 1.0.0; leave it.</li>
+<li><strong>No command line render.</strong> Right: do the render from the window.</li>
+<li><strong>Wasteful in memory.</strong> The status strip shows its memory use (about 500 MB with two pictures). Close the program
+  when you have finished and delete the <code>config</code> folder if you want to start from a clean first run.</li>
+</ul>
+<h2 id="measured-here" data-k="Notes">Measured here</h2>
+<p>With a 1920x1080 scene and two imported pictures the status strip showed 510 to 730 MB of memory. The first-run
+setup took a few clicks and needed no network.</p>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>Friction is GPL-3.0 and is run only as a program. We copy none of its code.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Use Friction for hand-made vector motion and titles. For anything that must run in the pipeline, use the join and
+finish scripts and Natron's command line.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/friction-by-hand/NOTES.md</code>. Built 2026-12-16.</footer></body></html>

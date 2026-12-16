@@ -236,3 +236,50 @@ DSA-specific today, and the change that makes each general:
 
 Rule for new builders: content in data, a command line with files in and files out, no episode names in code.
 
+
+## Join and finish (2026-12-16)
+
+The layer that turns separate scene clips into one finished video. It is general: no stage assumes DSA content. Guide:
+`guides/index.html` entry "Join and finish" (`catalogue/join-and-finish/NOTES.md`). Router data: `transitions.json`
+(the 21 transition types with tier, ffmpeg name, default length and look) and `methods.json` (every picture method and
+the join stages, with cost, RAM, handles and command). Both are generated or checked by tests (`tests/test_scenes_and_handles.py`).
+
+Stages, each a script with files in and files out:
+
+| Stage | Command | Measured here |
+|---|---|---|
+| Scene format | `tools/validate_scenes.py`, `tools/migrate_scenes.py`; schema `schemas/scenes.v1.json` | migrated 53 scenes, 19 spellings, 18 ambiguous |
+| Plan | `tools/plan_timeline.py scenes --clips clips.json --out timeline.json` | 0.2 s for 22 scenes |
+| Join | `tools/join.py timeline.json --out joined.mkv` | 57 s for 1848 frames at 1080p; 342 re-encoded |
+| Cut sounds | `tools/sfx_cuts.py timeline.json --out DIR` | 0.6 s for 21 sounds |
+| Mix | `tools/mix.py --timeline ... --voice-dir ... --stems ...` | -14.0 LUFS, -1.0 dBTP |
+| Grade | `tools/grade.py in look.json out` | 0.41 s a frame (reel), about 650 MB |
+| Captions | `tools/captions.py` | 22 cues, 6 chapters |
+| Deliver | `tools/deliver.py` | 95 s for 61.6 s of 1080p |
+
+**Transitions (closed list).** cut, fade, dissolve, slide-left/right/up/down, wipe-left/right/up/down, fadeblack,
+fadewhite, hblur, whip, zoomblur, glitch, luma, flash, dip (with colour), match. A scene's `transition` is the join into
+the next scene; the overlap belongs to the incoming scene and is clamped to 80 percent of the shorter clip.
+`continues_into_next` means a match cut with no blend. Fifteen types use ffmpeg `xfade`; whip, zoomblur, glitch, luma,
+flash and dip are numpy (cost per 1080p frame: whip 120 ms, zoomblur 386 ms, glitch 80 ms, luma 66 ms, flash 260 ms,
+dip 42 ms). New scene fields: `handles_s`, `vo_lead_s`, `vo_trail_s`, `sfx_on_cut`.
+
+**Handles: which methods can render true handles cheaply.** A handle is extra picture before the first or after the last
+frame of a clip, used inside a blend. Without it the join holds the edge frame (`tools/handles.py`).
+- Cheap: Godot (`render_shot.py --from/--to` renders any frame range), any page that meets the seek contract
+  (`window.studio.seek(t)`, via `tools/capture.mjs`: Motion Canvas, anime.js, Konva, Two.js, three.js, KaTeX, d3), Manim
+  (the animation can run longer than the shot), recorded footage (the handles already exist).
+- Not cheap: Blender and the Natron flagship comp (a re-render of the whole shot per handle), and any method whose render
+  is a fixed take (Lottie loops, a screen recording). Use a `cut`, `match` or a short `fade` after them, or accept the hold.
+
+**Grade: numpy against Natron (benchmark, e01-01 plate, 26 frames at 1080p).** Full look without grain: SSIM 0.9992,
+PSNR 45.3 dB, Delta E 2000 mean 0.47 (p95 0.86). Per node: grade only 0.29, plus bloom 0.46, plus overlay 0.46, plus
+vignette 0.48. With grain on both: SSIM 0.9771, Delta E 1.65; Natron against Natron with another grain gives SSIM 0.9909
+and 1.03, so the grain cannot match more than statistically. Speed: numpy 0.66 s a frame with PNG read and write
+(0.41 s in the video path), 650 MB; Natron 1.87 s a frame in low-RAM mode (1.5 GB), 0.58 s in fast mode (3.2 GB).
+Decision: numpy takes the grade (multiply, gamma), the overlay merge, the vignette and the bloom (a fitted blur of 5
+scales); film grain is matched by size, correlation (0.49) and strength; Natron keeps Roto, Transform, the exact CImg
+bloom and LensDistortion (not benchmarked, `lens_barrel` is unverified). Friction cannot render without its window, so
+it is for work by hand only. Run the benchmark with `tools/bench_grade.py --out DIR` (Natron frames are needed first).
+
+Guides for the hand tools: `catalogue/natron-by-hand/NOTES.md` and `catalogue/friction-by-hand/NOTES.md`.

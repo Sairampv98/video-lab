@@ -1,0 +1,395 @@
+{
+ "about": "Closed list of scene transitions (scene format v1). Source: tools/transitions.py. tier hard = clips joined as they are; ffmpeg = xfade; numpy = decoded, blended, re-encoded overlap frames only. ms_per_frame_1080p is measured on the laptop (CPU, numpy 2.5.5) by --bench.",
+ "version": 1,
+ "transitions": [
+  {
+   "id": "cut",
+   "tier": "hard",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.0,
+   "look": "hard cut on the sentence boundary",
+   "params": [],
+   "inputs": [
+    "clip A",
+    "clip B"
+   ],
+   "runs_on": "none",
+   "cost": {
+    "tier": "hard",
+    "recompressed_frames": 0,
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "match",
+   "tier": "hard",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.0,
+   "look": "match cut: the camera or object carries over, no blend",
+   "params": [],
+   "inputs": [
+    "clip A",
+    "clip B"
+   ],
+   "runs_on": "none",
+   "cost": {
+    "tier": "hard",
+    "recompressed_frames": 0,
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "fade",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "fade",
+   "default_length_s": 0.5,
+   "look": "plain linear cross-fade",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "dissolve",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "dissolve",
+   "default_length_s": 0.6,
+   "look": "grainy pixel dissolve (film-style), time jumps",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "slide-left",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "slideleft",
+   "default_length_s": 0.5,
+   "look": "B pushes A out to the left",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "slide-right",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "slideright",
+   "default_length_s": 0.5,
+   "look": "B pushes A out to the right",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "slide-up",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "slideup",
+   "default_length_s": 0.5,
+   "look": "B pushes A out upwards",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "slide-down",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "slidedown",
+   "default_length_s": 0.5,
+   "look": "B pushes A out downwards",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "wipe-left",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "wipeleft",
+   "default_length_s": 0.5,
+   "look": "hard-edged wipe, edge travels leftwards",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "wipe-right",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "wiperight",
+   "default_length_s": 0.5,
+   "look": "hard-edged wipe, edge travels rightwards",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "wipe-up",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "wipeup",
+   "default_length_s": 0.5,
+   "look": "hard-edged wipe, edge travels upwards",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "wipe-down",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "wipedown",
+   "default_length_s": 0.5,
+   "look": "hard-edged wipe, edge travels downwards",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "fadeblack",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "fadeblack",
+   "default_length_s": 0.8,
+   "look": "A dips to black, B rises from black",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "fadewhite",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "fadewhite",
+   "default_length_s": 0.8,
+   "look": "A dips to white, B rises from white",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "hblur",
+   "tier": "ffmpeg",
+   "ffmpeg_xfade": "hblur",
+   "default_length_s": 0.5,
+   "look": "horizontal motion blur cross-fade",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (ffmpeg subprocess)",
+   "cost": {
+    "tier": "ffmpeg",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": null
+   }
+  },
+  {
+   "id": "whip",
+   "tier": "numpy",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.4,
+   "look": "both clips slide sideways with a directional smear (whip pan)",
+   "params": [
+    "direction"
+   ],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (numpy)",
+   "cost": {
+    "tier": "numpy",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": 120.8
+   }
+  },
+  {
+   "id": "zoomblur",
+   "tier": "numpy",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.5,
+   "look": "radial zoom smear on both clips while they cross-fade",
+   "params": [
+    "amount"
+   ],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (numpy)",
+   "cost": {
+    "tier": "numpy",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": 386.3
+   }
+  },
+  {
+   "id": "glitch",
+   "tier": "numpy",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.4,
+   "look": "slice shifts, RGB split and noise on a cross-fade",
+   "params": [
+    "seed"
+   ],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (numpy)",
+   "cost": {
+    "tier": "numpy",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": 79.5
+   }
+  },
+  {
+   "id": "luma",
+   "tier": "numpy",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.6,
+   "look": "B is revealed by its own brightness, darks first",
+   "params": [],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (numpy)",
+   "cost": {
+    "tier": "numpy",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": 66.2
+   }
+  },
+  {
+   "id": "flash",
+   "tier": "numpy",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.5,
+   "look": "push-in smear and a colour flash (white by default)",
+   "params": [
+    "color",
+    "push"
+   ],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (numpy)",
+   "cost": {
+    "tier": "numpy",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": 259.8
+   }
+  },
+  {
+   "id": "dip",
+   "tier": "numpy",
+   "ffmpeg_xfade": null,
+   "default_length_s": 0.5,
+   "look": "A dips into a solid colour, B rises out of it",
+   "params": [
+    "color"
+   ],
+   "inputs": [
+    "clip A (outgoing, last frames)",
+    "clip B (incoming, first frames)"
+   ],
+   "runs_on": "laptop cpu (numpy)",
+   "cost": {
+    "tier": "numpy",
+    "recompressed_frames": "only the overlap frames",
+    "ms_per_frame_1080p": 41.9
+   }
+  }
+ ]
+}

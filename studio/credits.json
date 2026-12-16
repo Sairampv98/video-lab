@@ -1,0 +1,8 @@
+{
+  "about": "Credit lines for the video description, by tool. required = the licence demands it (captions.py puts it in description.txt). Read by tools/captions.py; ASSETS.md is the human record.",
+  "stable-audio": {"line": "Music and sound effects: Powered by Stability AI (Stable Audio 3 Small, Stability AI Community License).", "required": true},
+  "kokoro": {"line": "Voice: Kokoro-82M (Apache-2.0).", "required": false},
+  "godot": {"line": "3D engine: Godot (MIT).", "required": false},
+  "natron": {"line": "Compositing: Natron (GPL-2.0, used as a tool).", "required": false},
+  "procedural-sfx": {"line": "Transition sounds: synthesised in numpy (no credit needed).", "required": false}
+}

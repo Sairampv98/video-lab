@@ -103,20 +103,24 @@ Nothing smaller than 28 px. Numbers in tables use tabular figures so they do not
 
 ## 9. Transitions
 
-| Type | When | Length |
-|---|---|---|
-| Cut | default, on a sentence boundary | 0 |
-| Match cut 3D to 2D | same object in both | 0 to 0.4 s blend |
-| Whip pan | between attempts | 0.4 s |
-| Dissolve | time jumps (history) | 0.5 to 0.8 s |
-| Dip through paper | after titles | 0.5 s |
-| Push in to white | before a reveal | 0.5 s |
-| Fade to black | end card only | 1.0 s |
+In scene format v1 (`schemas/scenes.v1.json`) a scene's `transition` is `{type, length_s}` with `type` from the closed list in `transitions.json`
+(cut, match, fade, dissolve, slide-left/right/up/down, wipe-left/right/up/down, fadeblack, fadewhite, hblur, whip, zoomblur, glitch, luma, flash, dip).
+It is the join INTO THE NEXT scene; on the last scene it is the outro. `continues_into_next` means a match cut: a hard join, the camera move carries over.
+
+| Type | v1 type | When | Length |
+|---|---|---|---|
+| Cut | `cut` | default, on a sentence boundary | 0 |
+| Match cut 3D to 2D | `match` | same object in both | 0 (a hard join; the old 0 to 0.4 s blend is dropped) |
+| Whip pan | `whip` + `direction` | between attempts | 0.4 s |
+| Dissolve | `dissolve` (grainy) or `fade` (smooth) | time jumps (history) | 0.5 to 0.8 s |
+| Dip through paper | `dip` + `color` | after titles | 0.5 s |
+| Push in to white | `flash` + `color` #FFFFFF | before a reveal | 0.5 s |
+| Fade to black | `fadeblack` | end card only | 1.0 s |
 
 ## 10. Sound
 
 - Loudness: final mix -14 LUFS integrated, true peak at most -1 dBTP (`tools/mix.py`).
-- Music 18 to 20 LU under the voice, sidechain ducked by the voice (attack 30 ms, release 400 ms).
+- Music 18 to 20 LU under the voice, sidechain ducked by the voice (attack 30 ms, release 400 ms). The numbers live in one place, `DUCK` in `tools/mix.py`; this line follows it. (Settled 2026-12-16: the code said 40/600 and this file 30/400. On the e01-01 voice and music bed, `D:/video-studio-out/join/tmp/duck_test.py`, the four combinations differed little: 30/400 gave the smallest climb of the music inside short pauses (4.2 dB, against 5.4 dB for 40/600) and the smallest onset lag (4.15 dB, against 4.65 dB), so the code changed to 30/400.)
 - Each episode has 5 to 7 music cues (`MUSIC` in the source); cues change on chapter boundaries, crossfade 1.5 s.
 - SFX at -26 to -20 LUFS short-term, never over a VO word that carries a number.
 - Credit "Music: Powered by Stability AI" on the end card and in the description.

@@ -190,3 +190,203 @@ start.
   quality notes, and a recommended pick per area.
 - A guide for each winning model and for the audio.cpp Colab build, in the house guide style. Use real notebook
   screenshots, not the ComfyUI page.
+
+## 8. Results
+
+### S1 (2026-12-16, Tesla T4 15360 MiB, driver 580.82.07, CUDA 13.0, 12 GB RAM, 2 vCPUs, 113 GB disk)
+
+Changes from the plan, and why:
+- **Engine.** The CUDA source build (`--model-set custom` with the round-4 families) was stopped at 22% after 24.4 min. On 2 vCPUs it would have taken over 2 h, and the GPU sat idle meanwhile. Instead the tests used upstream's Colab prebuilt `audio-v0.9.8-mr3-acemusic-bin-ubuntu-x64-cuda12.8-colab.tar.gz` (SHA-256 checked against the release digest). It ships `audiocpp_server` only, so it was driven over HTTP on `127.0.0.1:8090` with `--no-ui`. The upstream Colab notebook starts a cloudflared tunnel and a web UI; that part was not used. The image ships CUDA 13, so the CUDA 12 runtime libraries came from NVIDIA pip wheels (`nvidia-cublas-cu12`, `-cuda-runtime-cu12`, `-cufft-cu12`, `-curand-cu12`, `-cuda-nvrtc-cu12`) into `/content/cuda12-libs`. Kokoro also needs `apt-get install espeak-ng libespeak-ng1`.
+- **Saved for later sessions:** `MyDrive/video-lab/round4/engine/` holds the prebuilt tarball (227 MB) and `cuda12-libs.tar.gz` (938 MB).
+- **Clone reference.** Chatterbox (0.5B) and Qwen3-TTS Base clone only. The owner chose a 7.15 s Kokoro `am_michael` clip as the reference (synthetic voice, no real person). Text: "Some words are easy to find. Others hide in the middle of a thick book, and you have to know where to look."
+- **Qwen3-TTS 0.6B:** only the Base (clone) GGUF is in `audio-cpp/audio.cpp-gguf`; CustomVoice and VoiceDesign were tested at 1.7B.
+
+Line 1 is the 28.9 s e01-01 narration. RTF is wall time divided by audio length, with the model already loaded (a warm-up request ran first). Peak VRAM and RAM are maxima over all lines. All weights are q8_0.
+
+| Model | Works on T4 | Line 1 audio | Line 1 wall | RTF | Peak VRAM | Peak RAM | Emotion control used (line 5) |
+|---|---|---|---|---|---|---|---|
+| Kokoro am_michael (baseline) | yes | 24.9 s | 3.2 s | 0.13 | 2.3 GB | 2.8 GB | none |
+| Chatterbox Turbo | yes | 21.2 s | 14.0 s | 0.66 | 2.2 GB | 4.8 GB | `[gasp]` `[sigh]` `[chuckle]` `[laugh]` |
+| Chatterbox 0.5B (clone) | yes | 24.2 s | 17.0 s | 0.70 | 2.7 GB | 3.0 GB | `exaggeration` 0.3 / 0.7 / 0.8, `guidance_scale` 0.3 |
+| Qwen3-TTS 0.6B Base (clone) | yes | 20.8 s | 9.5 s | 0.46 | 3.7 GB | 3.7 GB | none (Base has no instruct) |
+| Qwen3-TTS 1.7B Base (clone) | yes | 21.6 s | 9.5 s | 0.44 | 4.5 GB | 3.7 GB | none (Base has no instruct) |
+| Qwen3-TTS 1.7B CustomVoice (ryan) | yes | 25.7 s | 11.6 s | 0.45 | 4.5 GB | 3.1 GB | `instruct` text |
+| Qwen3-TTS 1.7B VoiceDesign | yes | 24.4 s | 9.4 s | 0.39 | 4.5 GB | 3.2 GB | `instruct` voice + emotion description |
+| Maya1 | yes, slow | 25.4 s | 72.5 s | 2.85 | 5.5 GB | 3.0 GB | `<gasp>` `<whisper>` `<sigh>` `<laugh>` |
+
+Quality is not scored yet: the owner listens first. Audio, per-line `metrics.json` and `s1_summary.json` are in `MyDrive/video-lab/round4/speech/`, and all of it is zipped in `MyDrive/video-lab/round4/round4_s1_speech.zip` (13 MB). The local mirror `D:\video-studio-out\colab\round4\speech\` is still to do: this PC has no Drive sync.
+
+### S2 (2026-12-16, same runtime and engine as S1)
+
+All 7 runs passed on every line. The clone reference and measuring method are the same as in S1. All weights are q8_0, except MOSS-VoiceGenerator, whose only package is bf16 with an f16 codec (5.6 GB).
+
+| Model | Works on T4 | Line 1 audio | Line 1 wall | RTF | Peak VRAM | Peak RAM | Emotion control used (line 5) |
+|---|---|---|---|---|---|---|---|
+| CosyVoice3 (clone, `zero_shot`) | yes | 23.7 s | 6.2 s | 0.26 | 2.6 GB | 3.3 GB | `template_name=instruct` + `instruct` text |
+| FireRedTTS3 Instruct (clone, `instruct_tts`) | yes | 21.1 s | 16.7 s | 0.79 | 4.8 GB | 2.7 GB | none in this template |
+| FireRedTTS3 Instruct (`--task vdes`, `voice_design`) | yes | 21.4 s | 17.7 s | 0.83 | 4.6 GB | 2.9 GB | voice + emotion in `instruct` |
+| VoxCPM2 (ultimate clone) | yes | 19.4 s | 8.2 s | 0.42 | 4.8 GB | 2.4 GB | `(style)` prefix in text; also voice design with no reference (29.9 s in 12.4 s) |
+| MOSS-VoiceGenerator | yes | 20.6 s | 8.4 s | 0.41 | 7.8 GB | 2.5 GB | voice + emotion in `instruct` |
+| IndexTTS2 (clone) | yes | 21.5 s | 22.8 s | 1.06 | 6.1 GB | 2.8 GB | `use_emotion_text`, `emotion_text`, `emotion_alpha=0.6` |
+| IndexTTS2.5 (clone) | yes | 21.5 s | 15.6 s | 0.72 | 5.5 GB | 2.8 GB | same as IndexTTS2 |
+
+Notes:
+- FireRedTTS3 defaults to `language=Chinese`; English needs `language=English` in every request.
+- Voice design and clone voices pace the same text differently: VoxCPM2 produced 19.4 s cloned and 29.9 s designed.
+
+S1 and S2 audio is zipped in `MyDrive/video-lab/round4/round4_s1_s2_speech.zip` (26 MB), which replaces the S1-only zip.
+
+### S3 (2026-12-16, same runtime and engine)
+
+| Model | Works on T4 | Line 1 audio | Line 1 wall | RTF | Peak VRAM | Peak RAM | Emotion control used (line 5) |
+|---|---|---|---|---|---|---|---|
+| Fish Drama 3 Q3_K_S (clone) | yes, very slow | 30.2 s | 409 s | 13.5 (short lines 14–18) | 12.9 GB | 3.2 GB | `[laughs]` `[sighs]` event tags |
+| DramaBox q8_0 | **no** | – | – | – | 14.8 GB, then out of memory | – | – |
+
+- **Drama 3.** The plan's flags worked unchanged: `moe_cpu_expert_layers=24`, `moe_cpu_expert_mmap=true` and `fish_drama3.context_length=2048`. VRAM landed at the predicted 11.5–12 GB. Loading took about 7 min; the first attempt hit my 120 s server start-up limit, which is now 15 min. Generation is CPU-bound: the GPU sat at 0–3%, the 2 vCPUs at 110% with about 20% iowait. The CPU expert layers are larger than the free page cache, so they are re-read from disk. Q2_K was not tried, because RAM was never the limit. A runtime with more CPU (Colab Pro) would be the way to speed it up.
+- **DramaBox.** Its Gemma text decoder alone takes 12.8 GB of VRAM. The prompt connector and audio VAE then fail to allocate, even with `dramabox.mem_saver=true`. There is no per-component CPU placement option, and only the q8_0 package (17.64 GiB) is published. The server logs are saved beside the audio on Drive.
+
+S1–S3 audio and logs are zipped in `MyDrive/video-lab/round4/round4_s1_s3_speech.zip` (30 MB), which replaces the earlier zips.
+
+### S4 (2026-12-16, same runtime and engine): music and sound effects
+
+All 8 planned models ran, plus YingMusic. Requests went to `POST /v1/tasks/run`. Wall time is per request, with the model warmed up, except YingMusic and the ACE-Step extract step (first request, so model load is included). The lyrics are our own; they are in the request records on Drive.
+
+| Model | Works on T4 | 60 s calm bed | 30 s song with lyrics | 5 SFX (3 s each) | Peak VRAM | Peak RAM |
+|---|---|---|---|---|---|---|
+| Stable Audio 3 Small Music (q8_0) | yes | 3.3 s | n/a (instrumental only) | – | 1.4 GB | 2.9 GB |
+| Stable Audio 3 Small SFX (q8_0) | yes | – | – | about 1.1 s each | 1.3 GB | 3.5 GB |
+| ACE-Step 1.5 turbo (q8_0) | yes | 19.2 s | 10.7 s | – | 9.0 GB | 3.5 GB |
+| HeartMuLa (q8_0) | yes | 66.4 s | 36.3 s | – | 8.2 GB | 2.5 GB |
+| ACE Music v1 Flash (q8_0) | yes | 96.3 s | 41.4 s | – | 9.1 GB | 2.7 GB |
+| MiniMax Music 3 (q4_0) | yes, slow | 250.7 s, but only **34.2 s** of audio | 219.7 s | – | 6.8 GB | 3.5 GB |
+| MiDashengLM-Gen (q8_0) | yes | – | – | about 2.1 s each | 3.7 GB | 2.3 GB |
+| MOSS SoundEffect v2 (q8_0) | yes, very slow | – | – | about 150 s each | 5.5 GB | 2.6 GB |
+| YingMusic Singer Plus (q8_0) | yes | – | 21.8 s (lyric edit) | – | 3.1 GB | 2.4 GB |
+
+Notes:
+- **Option names.** Every family takes `duration_sec`. ACE-Step: `route=text2music`, `lyrics`, `bpm`; instrumental is `lyrics="[Instrumental]"`. HeartMuLa: `tags` + `lyrics`. MiniMax Music 3: `lyrics` (required) and `num_inference_steps=30`. MiDashengLM: `<|caption|> … <|sfx|> …` text with `guidance_scale=2.0`, `stop_threshold=0.5`, `min_stop_step=5`.
+- **MiniMax Music 3:** `duration_sec` is a frame budget, not a fixed length; the 60 s instrumental request returned 34.2 s.
+- **MOSS SoundEffect v2:** its default is `num_steps=100`, at about 1.5 s per step with the GPU at 100%. Fewer steps was not tested.
+- **YingMusic** needs isolated vocals for the melody and a reference voice with its transcript. To keep every voice synthetic, ACE-Step's `extract` route (`track_name=vocals`) took the vocals from our own ACE-Step song (30 s in 39.3 s, 13.3 GB VRAM). Those vocals served as both melody and reference, and the model sang new lyrics written by us.
+- **Licences:** MiniMax Music 3 output cannot ship in the EU, UK, South Korea or USA, and Stable Audio needs "Powered by Stability AI" (section 6).
+
+Audio, per-request `metrics.json` and `s4_summary.json` are in `MyDrive/video-lab/round4/music/`, zipped in `MyDrive/video-lab/round4/round4_s4_music.zip` (77 MB).
+
+### S5 (2026-12-16, same runtime): images through ComfyUI
+
+ComfyUI was installed headless from a cell (192 s) and driven only through its HTTP API on `127.0.0.1:8188` (`/prompt`, `/history`, `/view`) with API-format graphs. Its browser UI was never opened. Graphs follow the official ComfyUI templates (`comfyui_workflow_templates_json`), with bf16 weights from the Comfy-Org Hugging Face repos. The API (paid) nodes in the node list were not used.
+
+Tests: text to image at 1024x1024 with the section 4 prompt and seed 123; image to image on frame 299 of the high-poly e01-01 plate, scaled to 1344x768, at denoise 0.45 and 0.65; and an edit run where the model has an edit mode. All 17 runs worked. Wall time is per request; "cold" includes loading the model from disk.
+
+| Model | Settings | T2I cold | T2I warm | I2I 0.45 | I2I 0.65 | Edit | Peak VRAM | Peak RAM |
+|---|---|---|---|---|---|---|---|---|
+| Z-Image-Turbo (bf16) | 8 steps, res_multistep, cfg 1, shift 3 | 307 s | 44.8 s | 118 s (reload) | 44.7 s | – | 14.9 GB | 10.7 GB |
+| FLUX.2 klein 4B distilled (bf16) | 4 steps, euler + Flux2Scheduler, cfg 1 | 214 s | 17.5 s | 47 s | 10.4 s | 57 s | 14.8 GB | 10.7 GB |
+| FLUX.2 klein 4B Base (bf16) | 20 steps, cfg 5 (template) | 208 s | – | 84 s | 69 s | 288 s | 14.7 GB | 10.6 GB |
+| Mage-Flow Turbo (bf16) | 4 steps, euler simple, cfg 1 | 90 s | – | 37 s | 21.7 s | – | 14.6 GB | 10.6 GB |
+| Mage-Flow Edit Turbo (bf16) | 4 steps, euler simple, cfg 1 | – | – | – | – | 127 s (cold) | 14.3 GB | 10.6 GB |
+
+Notes:
+- **Memory.** Every model filled the T4: ComfyUI's dynamic VRAM loading staged the weights and offloaded the rest to system RAM, so peak VRAM sits near 14.5 GB for all of them. This measures how full the card was, not the minimum each model needs. fp8 or int8 weights would load faster and leave headroom.
+- **Steps.** FLUX.2 klein Base used the official template's 20 steps at CFG 5, not 50, to fit the runtime.
+- **Image to image.** Z-Image and Mage-Flow Turbo used KSampler `denoise`. FLUX.2 klein used `SplitSigmasDenoise` on the `Flux2Scheduler` sigmas. Edit runs feed the frame as a reference: `ReferenceLatent` for FLUX.2 klein, and `images.image_1` of `TextEncodeMageFlowEdit` for Mage-Flow Edit Turbo.
+- **Prompts.** I2I: "Polished cinematic film still of the same scene: a red hardback dictionary lying open on a wooden desk, a blue desk lamp, a stack of books and a mug, a wooden artist's mannequin on the right. Realistic materials, warm soft lighting, gentle shadows, shallow depth of field. Keep the layout and camera angle." Edit: "Turn this 3D render into a polished, photorealistic cinematic film still with realistic materials, warm soft lighting and gentle shadows. Keep the layout, the camera angle and every object in place."
+- **Quality** (prompt adherence, text and detail, layout kept) is not yet judged: review `contact_sheet.jpg`.
+
+Images, per-run `metrics.json`, `contact_sheet.jpg` and `s5_summary.json` are in `MyDrive/video-lab/round4/images/`, zipped with the S6 images and the input frame in `MyDrive/video-lab/round4/round4_s5_s6_images.zip` (22 MB). Runtime files (input frame, all logs, the reference clip and `comfyui_code.tar.gz`, ComfyUI without models) are in `MyDrive/video-lab/round4/runtime-files/`.
+
+### S6 (2026-12-16, same runtime): images, Krea 2 Turbo and Ming-Image 0.2 Design
+
+Same ComfyUI, prompts, seed and input frame as S5. Graphs follow the official templates (`image_krea2_turbo_t2i`, `image_ming_image_01_design_image_edit`). All 5 runs worked.
+
+| Model | Files | Settings | T2I cold | I2I 0.45 | I2I 0.65 | Edit | Peak VRAM | Peak RAM |
+|---|---|---|---|---|---|---|---|---|
+| Krea 2 Turbo (12B) | Comfy-Org/Krea-2: `krea2_turbo_fp8_scaled` (13.1 GB, upcast on the T4), `qwen3vl_4b_fp8_scaled`, `qwen_image_vae` | 8 steps, euler simple, cfg 1 with a zeroed negative | 179 s | 84 s | 62 s | – | 14.6 GB | 10.6 GB |
+| Ming-Image 0.2 Design | Comfy-Org/Ming-Image: `ming_image_0.2_design_int8_convrot` (6.2 GB), `ming_image_0.2_ling_mini_2.0_int8_convrot` (19.5 GB), `ming_image_vae_bf16` | 12 steps, `SamplerLCM` (1.02, 1, 0), `ModelSamplingFlux` 1.15 / 0.5, `BasicGuider` | 152 s | – | – | 170 s | 14.1 GB | 10.6 GB |
+
+Notes:
+- **Krea 2 Turbo** needed no GGUF: the fp8_scaled file loaded through ComfyUI's dynamic VRAM loading. The template's CFG is 1 with `ConditioningZeroOut`, not CFG 0. The licence needs a content filter and Krea attribution before any output ships (section 6).
+- **Ming-Image** loaded although its int8 text encoder (19.5 GB) is larger than the 12.7 GB of RAM; ComfyUI streamed it. The int8_convrot files ran on Turing. The template's optional `ModelAttentionBackend` node was left out. Image to image used the Edit path (`TextEncodeMingImageEdit` with `images.image_1`), as the model has no separate img2img mode.
+- **Quality** is not yet judged: review `contact_sheet.jpg`, which now holds all 7 image models.
+
+Images and `s6_summary.json` are in `MyDrive/video-lab/round4/images/` and `MyDrive/video-lab/round4/`, zipped in `round4_s5_s6_images.zip` (22 MB).
+
+### S7 (2026-12-17, new route): video, plus 3D added by the owner
+
+**Route.** This session used Google's Colab API MCP server (`colab-api`, see `guides/colab-api-mcp.md`) instead of colab-mcp: a free-tier T4 runtime created through the API (us-central1, 12 GB RAM, 2 vCPUs), code run in kernel sessions, and files moved over the runtime's HTTP file API. There is no Drive mount on this route: results were downloaded straight to `D:\video-studio-out\colab\round4\` (`video\`, `3d\`). Free-tier eligibility through the API: T4 standard, CPU standard and TPU v5e-1 only.
+
+Video tests use the official templates (`ltxv_text_to_video`, `ltxv_image_to_video`, `video_wan2_2_5B_ti2v`), 768x512, 121 frames (5 s at 24 fps), seed 123. T2V prompt: "Slow cinematic push-in on a worn red hardback dictionary lying open on an oak desk, warm desk-lamp light from the left, a page gently lifts and settles, dust motes drift in the lamp light, shallow depth of field, steady camera." I2V used frame 299 of the e01-01 plate with a matching push-in prompt.
+
+| Model | Files | Settings | T2V | I2V | Peak VRAM | Peak RAM |
+|---|---|---|---|---|---|---|
+| LTX-Video 2B 0.9.8 distilled | `ltxv-2b-0.9.8-distilled` (6.3 GB), `t5xxl_fp8_e4m3fn_scaled` | 8 steps, cfg 1, `LTXVScheduler` | 97 s (49-frame cold probe 72 s) | 118 s | 14.9 GB | 11.0 GB |
+| Wan 2.2 TI2V-5B | `wan2.2_ti2v_5B_fp16` (10 GB), `umt5_xxl_fp8_e4m3fn_scaled`, `wan2.2_vae` | 20 steps, uni_pc, cfg 5, shift 8 | 732 s (cold) | 682 s | 14.8 GB | 11.5 GB |
+
+Notes:
+- Wan 2.2 5B runs about 26 to 27 s per step on the T4, so a 5 s clip at 768x512 takes about 11 to 12 minutes. LTX 2B distilled is about 6 times faster.
+- Quality is not yet judged: the clips are in `D:\video-studio-out\colab\round4\video\`.
+- **Lesson:** a kernel interrupt (from a dropped API stream) also stopped ComfyUI, because it ran in the kernel's process group. Start ComfyUI with `start_new_session=True`, run each job in a background thread inside the kernel, and poll it with short calls.
+- **Lesson:** the free runtime was reclaimed after roughly 1.5 to 2 hours with no warning, and everything on it was lost. Download each result as soon as it exists.
+
+**3D: DUST (Sandflow), added by the owner as a test-only exception.** The node code (`Sandflow-ai/comfyui-dust`, Apache-2.0) is fine, but the weights are **CC BY-NC 4.0 (non-commercial)**: no DUST output may ship. Model `dust-research-v1-4b_int8_convrot` (4.6 GB, `Sandflow/dust-research-v1-comfyui`), loaded with Load CLIP; it writes a `sand3d` program that a Blender-based executor turns into a GLB. Settings from the shipped API workflows: temperature 0, `form=parts`, `max_tokens` 32768, Sand3D Execute defaults.
+
+| Test | Wall | Output tokens | Faces | Result (Blender preview) |
+|---|---|---|---|---|
+| Image: sample teapot (cold, includes executor setup) | 130 s | 1154 | 35,428 | clean teapot |
+| Image: lamp cropped from the e01-01 plate | 60 s | 1021 | 8,720 | close match: blue shade, curved arm, round base |
+| Image: mug crop | 44 s | 755 | 6,228 | good mug, but also modelled the pen holder and a piece of desk |
+| Text: "A worn red hardback dictionary lying open …" | 74 s | 1253 | 40,770 | red book on a board, closed or flat, not open |
+| Text: "A wooden writing desk with one drawer …" | 34 s | 559 | 88 | correct desk with a working drawer, very low poly |
+
+Peak VRAM 9.5 GB, peak RAM 7.9 to 9.7 GB, well inside the T4 even though the README asks for 32 GB of RAM. GLBs and previews (`tools/glb_preview.py`) are in `D:\video-studio-out\colab\round4\3d\dust-research-v1-4b-int8\`.
+
+**Not run (runtime reclaimed first):**
+- DUST on the owner's presenter and classroom pictures (`presenter-classroom.zip`, `ref/`), plus a desk crop of the classroom.
+- Ideogram 4.6 (test-only exception as well: licence "ideogram-4-6-non-commercial"; gated repo `ideogram-ai/Ideogram-4.6-dev-Comfy`, access granted to the owner's Hugging Face account on 2026-12-17). Planned graph: template `image_ideogram_4_6_text_to_image` / `_image_edit`, `ideogram_4.6_int8_convrot` + `qwen3vl_8b_int8_convrot` (type `ideogram4`) + `flux2-vae`, 12 steps, `Ideogram4Scheduler` (mu 1.25, std 2.25, alpha 0.25), edit through `ReferenceMultiLatent`, no magic-prompt LoRA.
+
+## 9. Conclusion (2026-12-17): round 4 closed by the owner
+
+Round 4 ran S1 to S7 on free Colab T4s: S1 to S6 through colab-mcp, S7 through the Colab API server. S8 (LTX-2.x GGUF and MiniMax H3) was not run. After S7 the free runtime was reclaimed and no new T4 could be had, either from free Colab ("Precondition check failed") or from Compute Engine (no T4 capacity in any zone tried, across Mumbai, us-central1, us-east1, asia-northeast1 and asia-southeast1). The owner then closed the round. No GCP machine or disk is left running.
+
+**Not run:**
+- S7 leftovers: DUST on the owner's presenter and classroom pictures, and Ideogram 4.6 (test-only, non-commercial; Hugging Face access is already granted).
+- S8 in full.
+
+### Provisional picks per area
+
+These picks rest on "works on a free T4" plus speed. The owner has not yet judged quality: listen to the audio, and view the contact sheet and the clips. Check each pick's licence conditions in section 6 before anything ships.
+
+| Area | Pick | Why | Runner-up |
+|---|---|---|---|
+| Narration (built-in voice) | Kokoro | RTF 0.13, 2.3 GB VRAM, built-in voices | Qwen3-TTS 1.7B CustomVoice (RTF 0.45) |
+| Voice from a reference clip | CosyVoice3 | RTF 0.26 | VoxCPM2 (0.42), MOSS-VoiceGenerator (0.41) |
+| Expressive or drama speech | none yet | Drama 3 runs but is CPU-bound (RTF 13.5); DramaBox does not fit the T4 | IndexTTS2.5 (RTF 0.72) |
+| Music bed | ACE-Step 1.5 turbo | 60 s bed in 19 s, songs with lyrics in 11 s | Stable Audio 3 Small Music (3.3 s, instrumental only, "Powered by Stability AI") |
+| Sound effects | Stable Audio 3 Small SFX | about 1.1 s each | MiDashengLM-Gen (about 2.1 s) |
+| Images (text and render polish) | FLUX.2 klein 4B distilled | 17.5 s warm T2I, 10 to 57 s for I2I and edit, Apache-2.0 | Z-Image-Turbo (44.8 s warm), Mage-Flow Turbo |
+| Video | LTX-Video 2B 0.9.8 distilled | 5 s clip in 97 to 118 s | Wan 2.2 TI2V-5B (Apache-2.0, about 11 to 12 min per clip) |
+| 3D props from a picture or text | DUST 4B int8, **test only** | good props in 34 to 130 s; weights CC BY-NC 4.0, so nothing can ship | none tested |
+
+Not recommended for shipping:
+- MiniMax Music 3 (territory exclusions, and it returned 34 s for a 60 s request);
+- Krea 2 Turbo (USD 1M cap, content filter and attribution required);
+- DUST and Ideogram 4.6 (non-commercial).
+
+### Where everything is
+
+- Drive, `MyDrive/video-lab/round4/`:
+  - `round4_s1_s3_speech.zip`, `round4_s4_music.zip`, `round4_s5_s6_images.zip` (with `images/contact_sheet.jpg`);
+  - `runtime-files/`.
+- Local:
+  - `D:\video-studio-out\colab\round4\video\` (LTX and Wan clips);
+  - `D:\video-studio-out\colab\round4\3d\` (DUST GLBs and previews).
+- Timings: `catalogue/timings.jsonl`, labels `colab-r4-*`.
+- Setup guide for the Colab API route: `guides/colab-api-mcp.md`.
+
+### Open items for the owner
+
+1. Download the Drive zips into `D:\video-studio-out\colab\round4\`.
+2. Judge quality: speech and music by ear, images from the contact sheet, clips and GLBs by eye. Then confirm or change the picks above.
+3. Still to build from section 8 of the plan: the `index.html` comparison page, and guides for the chosen models and the audio.cpp Colab setup.
+4. If wanted later: rerun the S7 leftovers and S8 on a fresh free T4 or a GCP T4, whichever has capacity.

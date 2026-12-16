@@ -1,7 +1,7 @@
 # COLAB-PLAN: where each stage runs, and the free T4 tests
 
 > Round 4 (2026-12-16) extends the tests below with image, video, speech and music models. The runbook is
-> `ROUND4-PLAN.md`. It has not started: it waits for the owner's "start".
+> `ROUND4-PLAN.md`. It ran S1 to S7 and was closed on 2026-12-17; results and provisional picks are in its sections 8 and 9.
 
 Three places can run work:
 
@@ -9,7 +9,7 @@ Three places can run work:
 |---|---|---|
 | Laptop | Radeon iGPU (Vulkan, OpenGL, D3D11), Chrome, Blender 5.3, Godot 4.8, about 5 GB free RAM | long heavy jobs in parallel; C: has about 16 GB free |
 | Claude cloud session | 4 CPU cores, no GPU, no laptop access | anything that needs the laptop's files unless they are in the repo or sent along |
-| Free Colab T4 (through colab-mcp) | NVIDIA T4 16 GB, about 12 GB RAM, temporary disk | SSH, tunnels, web UIs (forbidden on the free tier); long sessions; anything after the runtime is deleted |
+| Free Colab T4 (through colab-mcp, or the Colab API server `colab-api`: see `guides/colab-api-mcp.md`) | NVIDIA T4 16 GB, about 12 GB RAM, temporary disk | SSH, tunnels, web UIs (forbidden on the free tier); long sessions; anything after the runtime is deleted |
 
 Rules for Colab (owner's standing rule): notebook cells only. Run `nvidia-smi` first and stop if the runtime is on CPU
 (ask the owner: Runtime > Change runtime type > T4 GPU > Save). No SSH, remote desktop, cloudflared, ngrok or browser UIs;

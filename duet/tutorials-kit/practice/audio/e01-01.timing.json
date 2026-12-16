@@ -1,0 +1,386 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 25.828,
+ "sentences": [
+  {
+   "text": "Find the word quokka in a dictionary.",
+   "start": 0.25,
+   "end": 2.597,
+   "words": [
+    {
+     "w": "Find",
+     "start": 0.31,
+     "end": 0.583
+    },
+    {
+     "w": "the",
+     "start": 0.583,
+     "end": 0.801
+    },
+    {
+     "w": "word",
+     "start": 0.801,
+     "end": 1.074
+    },
+    {
+     "w": "quokka",
+     "start": 1.074,
+     "end": 1.456
+    },
+    {
+     "w": "in",
+     "start": 1.456,
+     "end": 1.62
+    },
+    {
+     "w": "a",
+     "start": 1.62,
+     "end": 1.729
+    },
+    {
+     "w": "dictionary.",
+     "start": 1.729,
+     "end": 2.33
+    }
+   ]
+  },
+  {
+   "text": "Picture your hands doing it.",
+   "start": 2.877,
+   "end": 4.605,
+   "words": [
+    {
+     "w": "Picture",
+     "start": 2.917,
+     "end": 3.32
+    },
+    {
+     "w": "your",
+     "start": 3.32,
+     "end": 3.571
+    },
+    {
+     "w": "hands",
+     "start": 3.571,
+     "end": 3.873
+    },
+    {
+     "w": "doing",
+     "start": 3.873,
+     "end": 4.176
+    },
+    {
+     "w": "it.",
+     "start": 4.176,
+     "end": 4.327
+    }
+   ]
+  },
+  {
+   "text": "You did not start at page one.",
+   "start": 4.885,
+   "end": 7.061,
+   "words": [
+    {
+     "w": "You",
+     "start": 4.985,
+     "end": 5.221
+    },
+    {
+     "w": "did",
+     "start": 5.221,
+     "end": 5.457
+    },
+    {
+     "w": "not",
+     "start": 5.457,
+     "end": 5.693
+    },
+    {
+     "w": "start",
+     "start": 5.693,
+     "end": 6.047
+    },
+    {
+     "w": "at",
+     "start": 6.047,
+     "end": 6.224
+    },
+    {
+     "w": "page",
+     "start": 6.224,
+     "end": 6.519
+    },
+    {
+     "w": "one.",
+     "start": 6.519,
+     "end": 6.755
+    }
+   ]
+  },
+  {
+   "text": "Nobody does.",
+   "start": 7.341,
+   "end": 8.557,
+   "words": [
+    {
+     "w": "Nobody",
+     "start": 7.391,
+     "end": 7.98
+    },
+    {
+     "w": "does.",
+     "start": 7.98,
+     "end": 8.401
+    }
+   ]
+  },
+  {
+   "text": "You opened it near the middle, glanced, and jumped.",
+   "start": 8.837,
+   "end": 11.503,
+   "words": [
+    {
+     "w": "You",
+     "start": 8.907,
+     "end": 9.059
+    },
+    {
+     "w": "opened",
+     "start": 9.059,
+     "end": 9.325
+    },
+    {
+     "w": "it",
+     "start": 9.325,
+     "end": 9.439
+    },
+    {
+     "w": "near",
+     "start": 9.439,
+     "end": 9.629
+    },
+    {
+     "w": "the",
+     "start": 9.629,
+     "end": 9.781
+    },
+    {
+     "w": "middle,",
+     "start": 9.781,
+     "end": 10.047
+    },
+    {
+     "w": "glanced,",
+     "start": 10.297,
+     "end": 11.267
+    },
+    {
+     "w": "and",
+     "start": 11.347,
+     "end": 11.383
+    },
+    {
+     "w": "jumped.",
+     "start": 11.383,
+     "end": 11.447
+    }
+   ]
+  },
+  {
+   "text": "Today we work out exactly what your hands just did, from nothing.",
+   "start": 11.783,
+   "end": 15.858,
+   "words": [
+    {
+     "w": "Today",
+     "start": 11.823,
+     "end": 12.188
+    },
+    {
+     "w": "we",
+     "start": 12.188,
+     "end": 12.37
+    },
+    {
+     "w": "work",
+     "start": 12.37,
+     "end": 12.674
+    },
+    {
+     "w": "out",
+     "start": 12.674,
+     "end": 12.917
+    },
+    {
+     "w": "exactly",
+     "start": 12.917,
+     "end": 13.404
+    },
+    {
+     "w": "what",
+     "start": 13.404,
+     "end": 13.708
+    },
+    {
+     "w": "your",
+     "start": 13.708,
+     "end": 14.012
+    },
+    {
+     "w": "hands",
+     "start": 14.012,
+     "end": 14.376
+    },
+    {
+     "w": "just",
+     "start": 14.376,
+     "end": 14.68
+    },
+    {
+     "w": "did,",
+     "start": 14.68,
+     "end": 14.923
+    },
+    {
+     "w": "from",
+     "start": 15.123,
+     "end": 15.362
+    },
+    {
+     "w": "nothing.",
+     "start": 15.362,
+     "end": 15.743
+    }
+   ]
+  },
+  {
+   "text": "By the end you will have rebuilt an algorithm that, by one famous count, nine out of ten professional programmers could not write correctly.",
+   "start": 16.138,
+   "end": 25.098,
+   "words": [
+    {
+     "w": "By",
+     "start": 16.168,
+     "end": 16.314
+    },
+    {
+     "w": "the",
+     "start": 16.314,
+     "end": 16.508
+    },
+    {
+     "w": "end",
+     "start": 16.508,
+     "end": 16.703
+    },
+    {
+     "w": "you",
+     "start": 16.703,
+     "end": 16.897
+    },
+    {
+     "w": "will",
+     "start": 16.897,
+     "end": 17.141
+    },
+    {
+     "w": "have",
+     "start": 17.141,
+     "end": 17.384
+    },
+    {
+     "w": "rebuilt",
+     "start": 17.384,
+     "end": 17.773
+    },
+    {
+     "w": "an",
+     "start": 17.773,
+     "end": 17.919
+    },
+    {
+     "w": "algorithm",
+     "start": 17.919,
+     "end": 18.405
+    },
+    {
+     "w": "that,",
+     "start": 18.405,
+     "end": 18.648
+    },
+    {
+     "w": "by",
+     "start": 19.168,
+     "end": 19.402
+    },
+    {
+     "w": "one",
+     "start": 19.402,
+     "end": 19.714
+    },
+    {
+     "w": "famous",
+     "start": 19.714,
+     "end": 20.26
+    },
+    {
+     "w": "count,",
+     "start": 20.26,
+     "end": 20.728
+    },
+    {
+     "w": "nine",
+     "start": 21.198,
+     "end": 21.482
+    },
+    {
+     "w": "out",
+     "start": 21.482,
+     "end": 21.708
+    },
+    {
+     "w": "of",
+     "start": 21.708,
+     "end": 21.879
+    },
+    {
+     "w": "ten",
+     "start": 21.879,
+     "end": 22.105
+    },
+    {
+     "w": "professional",
+     "start": 22.105,
+     "end": 22.843
+    },
+    {
+     "w": "programmers",
+     "start": 22.843,
+     "end": 23.523
+    },
+    {
+     "w": "could",
+     "start": 23.523,
+     "end": 23.864
+    },
+    {
+     "w": "not",
+     "start": 23.864,
+     "end": 24.091
+    },
+    {
+     "w": "write",
+     "start": 24.091,
+     "end": 24.431
+    },
+    {
+     "w": "correctly.",
+     "start": 24.431,
+     "end": 24.998
+    }
+   ]
+  }
+ ]
+}

@@ -33,7 +33,7 @@ footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-
  video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
 </style></head><body>
 <section class="hero"><div><h1>Natron by hand: build a transition, open our comp graph, render from the window</h1><p>A beginner&#x27;s tour of Natron, the node-based compositor the studio uses for its finish. You meet the window, make two pictures into a dissolve with a Merge node and a keyed Mix, set up a Write node and render from the window, then open the studio&#x27;s own nine-node comp graph and change one number in it.</p>
-<p class="meta"><b>Tool:</b> Natron RB-2.6 (not 2.5.0, which crashes on this laptop) &nbsp; <b>Licence:</b> Natron is GPL-2.0, run only as a program; the sample pictures and the comp graph are ours<br><b>Verdict:</b> Good for a beginner who wants to see how our finish is built and to try a change by hand. The hand-built dissolve rendered 250 frames from the window. Transform and Roto are described but were not captured on screen for this guide, so those two parts are text only.</p>
+<p class="meta"><b>Tool:</b> Natron RB-2.6 (not 2.5.0, which crashes on this laptop) &nbsp; <b>Licence:</b> Natron is GPL-2.0, run only as a program; the sample pictures and the comp graph are ours<br><b>Verdict:</b> Good for a beginner who wants to see how our finish is built and to try a change by hand. Every step has a real screenshot of Natron RB-2.6: the dissolve (rendered from the window), Transform with keys and the Curve Editor, and Roto as a feathered, keyed mask on a Merge. The Roto-on-Grade case is described but not shown.</p>
 <div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#part-1-the-window">Part 1: the window</a><a href="#part-2-a-dissolve-by-hand">Part 2: a dissolve by hand</a><a href="#part-3-transform-and-roto">Part 3: Transform and Roto</a><a href="#part-4-our-comp-graph">Part 4: our comp graph</a><a href="#common-problems">Common problems</a><a href="#measured-here">Measured here</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/n03_annotated.png" alt=""></div></section>
 <main><h2 id="what-it-is" data-k="Idea">What it is</h2>
 <p>Natron works with <strong>nodes</strong>. Each node does one job on a picture: read a file, change the colour, put one picture over
@@ -149,17 +149,66 @@ video, run ffmpeg on them:</p>
 </code></pre></div>
 <figure><img src="img/n07_annotated.png" alt=""><figcaption>Rendering from the window</figcaption></figure>
 <h2 id="part-3-transform-and-roto" data-k="Notes">Part 3: Transform and Roto</h2>
-<p>These two were not captured on screen for this guide, so this part is written from the node's documentation and is not
-shown. Say so to yourself when you try it.</p>
-<ul>
-<li><strong>Transform</strong> (<code>T</code>): put it between a Read and a Merge. <strong>Translate</strong> moves, <strong>Rotate</strong> turns, <strong>Scale</strong> changes the
-  size, and each of them can be keyed like the Mix. A slide transition is a Transform on picture B with the
-  translate x keyed from 1920 to 0.</li>
-<li><strong>Roto</strong> (<code>O</code>): click points in the viewer to draw a shape. Join it to the <strong>Mask</strong> input of another node (a Grade, for
-  example) and that node works only inside the shape. A feather softens the edge.</li>
-</ul>
+<p>Both parts use the same graph as Part 2: <code>Read1</code> (tA.png) and <code>Read2</code> (tB.png) into <code>Merge1</code>, then <code>Write1</code>, with the
+time bar set to 1 to 24 (Project Settings, Frame Range). To start from that state without clicking, run
+<code>NatronRenderer.exe --no-settings -t catalogue/natron-by-hand/guide/make_dissolve.py</code>; it saves
+<code>D:/video-studio-out/join/natron-guide2/hand.ntp</code>, which you open with <code>Ctrl+O</code>.</p>
+<h3><span class="n">8</span>Transform: add the node</h3>
+<p>Click <code>Read2</code> and press <code>T</code>. Natron puts a <strong>Transform1</strong> node between <code>Read2</code> and whatever it was joined to, and
+shows its settings: <strong>Translate</strong> x and y, <strong>Rotate</strong>, <strong>Scale</strong>, skew, and the <strong>Center</strong> that the rotation and the
+scale turn about (960, 540 is the middle of the picture). In the viewer a round handle appears on the picture; you can drag it
+to move, turn or scale the picture. It does the same as typing the numbers.</p>
+<figure><img src="img/tr01_annotated.png" alt=""><figcaption>Transform1 added after Read2, and its handle in the viewer</figcaption></figure>
+<h3><span class="n">9</span>Transform: key translate, rotate and scale</h3>
+<p>A number only moves over time once it has a key. Go to frame 1. Right-click the <strong>Translate</strong> field and choose <strong>Set
+Key (all dimensions)</strong>; do the same for <strong>Rotate</strong> and <strong>Scale</strong> (their menu says <strong>Set Key</strong>). The fields turn blue.</p>
+<figure><img src="img/tr02_annotated.png" alt=""><figcaption>Right-click a field to set a key</figcaption></figure>
+<p>Type the values for frame 1: translate x 900, rotate 20, scale 0.5. The picture sits to the right, turned and small, and
+the viewer shows its handles around it.</p>
+<figure><img src="img/tr03_annotated.png" alt=""><figcaption>Frame 1: the picture moved, turned and scaled</figcaption></figure>
+<p>Go to frame 24 (type 24 in the current-frame box under the viewer). Type translate x 0, rotate 0, scale 1. Because
+the fields are already animated, Natron makes a key at frame 24 by itself. The time bar now shows marks at 1 and 24.</p>
+<figure><img src="img/tr04_annotated.png" alt=""><figcaption>Frame 24: back in place</figcaption></figure>
+<p>At frame 12 the numbers are between the two keys (translate x 469, rotate 10.4, scale 0.74): the picture is half way
+in, still turned a little.</p>
+<figure><img src="img/tr06_annotated.png" alt=""><figcaption>Frame 12: half way</figcaption></figure>
+<h3><span class="n">10</span>Transform: read the keys in the Curve Editor</h3>
+<p>Click the <strong>Curve Editor</strong> tab. Each animated value has a line: Translate x falls from 900 to 0 over frames 1 to 24;
+the others lie close to zero on this scale because their values are small. Click a value in the list on the left to
+see it alone. Drag a key up or down to change it, or drag it left or right to move it in time.</p>
+<figure><img src="img/tr05_annotated.png" alt=""><figcaption>The Curve Editor shows the keys of Transform1</figcaption></figure>
+<h3><span class="n">11</span>Roto: add the node and join it as a mask</h3>
+<p>Click on an empty place in the Node Graph (so nothing is selected) and press <code>O</code>. <strong>Roto1</strong> appears, its settings open,
+and a small set of tools appears at the left of the viewer: select, points, Bezier, B-spline and others. A shape
+list (Layer1) is at the bottom of the settings.</p>
+<figure><img src="img/ro01_annotated.png" alt=""><figcaption>Roto1 added: tools in the viewer and the shape list</figcaption></figure>
+<p>A mask is the picture of how much of an effect to apply, from 0 to 1. Join it by dragging the <strong>Mask</strong> arrow of
+<code>Merge1</code> onto <code>Roto1</code>; a dashed line shows the join. Select <code>Merge1</code> and press <code>1</code> so the viewer shows the result.
+Until a shape exists the mask is empty, so the Merge shows only the B picture.</p>
+<figure><img src="img/ro02_annotated.png" alt=""><figcaption>Roto1 joined to the Mask input of Merge1</figcaption></figure>
+<h3><span class="n">12</span>Roto: draw a Bezier shape</h3>
+<p>Select <code>Roto1</code>. With the Bezier tool active (the third tool), click four points on the viewer. Click the first point
+again to close the shape. The tool switches back to select. <strong>Bezier1</strong> appears in the list, and inside the shape the
+Merge now shows picture A over B; outside it only B. The red lines and dots are the shape and its points; drag a point
+to move it.</p>
+<figure><img src="img/ro03_annotated.png" alt=""><figcaption>A four-point Bezier shape used as the mask</figcaption></figure>
+<h3><span class="n">13</span>Roto: feather the edge</h3>
+<p>Open the <strong>Shape</strong> tab and type 60 in <strong>Feather</strong>. The edge of the mask becomes soft over about 60 pixels, so the
+two pictures blend at the border instead of cutting.</p>
+<figure><img src="img/ro04_annotated.png" alt=""><figcaption>Feather 60</figcaption></figure>
+<h3><span class="n">14</span>Roto: key the shape at two frames</h3>
+<p>Go to frame 1 and click the <strong>set keyframe</strong> button next to <strong>Spline keyframe</strong> (the diamond). Go to frame 24 and drag
+one point of the shape to a new place. Natron keeps both shapes and moves the points between them. The counter reads
+<code>of 2</code> (our first try made a third key at frame 12 because we drew the shape at frame 12; we removed it with the
+<strong>remove keyframe</strong> button, the second diamond).</p>
+<figure><img src="img/ro05_annotated.png" alt=""><figcaption>Frame 1: the first shape</figcaption></figure>
+<figure><img src="img/ro05_annotated_24.png" alt=""><figcaption>Frame 24: one point moved</figcaption></figure>
+<p>At frame 12 the shape is half way between the two.</p>
+<figure><img src="img/ro06_annotated.png" alt=""><figcaption>Frame 12: the shape between the two keys</figcaption></figure>
+<p>Use a Roto as a mask on a Grade in the same way: join its output to the Grade's <strong>Mask</strong> input, and the Grade
+works only inside the shape. The studio's vignette does exactly this with a <code>Radial</code> shape.</p>
 <h2 id="part-4-our-comp-graph" data-k="Notes">Part 4: our comp graph</h2>
-<h3><span class="n">8</span>Build the studio graph</h3>
+<h3><span class="n">15</span>Build the studio graph</h3>
 <p>The finish of a shot is a graph of nine nodes. Build it without the window:</p>
 <div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I catalogue/flagship/comp.py --plate D:/video-studio-out/round3/e01-01-hi/plate/frame########.png --overlay D:/video-studio-out/round3/e01-01/overlay/frame#####.png --first 300 --last 323 --out D:/video-studio-out/join/natron-guide --look catalogue/flagship/looks/warm.json
 </code></pre></div>
@@ -168,7 +217,7 @@ wrote and run the script inside Natron's own Python:</p>
 <div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>COMP_JSON=D:/video-studio-out/join/natron-guide/comp.json D:/video-studio-out/tools/natron-rb2.6/bin/NatronRenderer.exe -t catalogue/flagship/natron_graph.py
 </code></pre></div>
 <p><code>natron_graph.py</code> places the nodes in one column so you can read them from the top.</p>
-<h3><span class="n">9</span>Open it and read it</h3>
+<h3><span class="n">16</span>Open it and read it</h3>
 <p>Start Natron and press <code>Ctrl+O</code>, then choose <code>comp.ntp</code>. Open the Node Graph. From the top:</p>
 <ol>
 <li><code>Read1</code>: the picture from Godot;</li>
@@ -182,7 +231,7 @@ wrote and run the script inside Natron's own Python:</p>
 <li><code>Write1</code>: the PNG frames.</li>
 </ol>
 <figure><img src="img/n09_annotated.png" alt=""><figcaption>The studio&#x27;s comp graph, opened in Natron</figcaption></figure>
-<h3><span class="n">10</span>Change one number</h3>
+<h3><span class="n">17</span>Change one number</h3>
 <p>Double-click the first <code>Grade1</code>. In <strong>Multiply</strong>, the red is 1.035, the green 1.0 and the blue 0.955: the warm look of the round-3 e01-01 finish used in the screenshot. (<code>looks/warm.json</code> gives 1.03, 1.0, 0.96, so a graph built from it shows those numbers.)
 Change the blue to 0.9, look at the viewer, and put it back. The look file passed with <code>--look</code> (the <code>grade_multiply</code> key) holds the same numbers;
 the studio changes the look there, not by hand, so that the numpy grade can read it too.</p>

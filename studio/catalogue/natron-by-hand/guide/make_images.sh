@@ -31,3 +31,30 @@ $A $R/n09_comp_graph.png $C/img/n09_annotated.png \
 $A $R/n10_props.png $C/img/n10_annotated.png \
   "121,220,270,268=Double-click a node to open it" "1290,386,1880,416=Multiply r 1.035, b 0.955: the warm look" \
   "1272,128,1565,162=Grade1 settings"
+# Transform and Roto (real grabs of Natron RB-2.6 on the same dissolve graph: Read1 = tA.png, Read2 = tB.png, Merge1, Write1)
+$A $R/tr01_add.png $C/img/tr01_annotated.png \
+  "373,698,517,744=Transform1: made with T while Read2 was selected" "1270,215,1700,250=Translate, Rotate, Scale" "610,300,705,335=On-viewer handle"
+$A $R/tr02_setkey.png $C/img/tr02_annotated.png \
+  "1535,230,1800,262=Right-click Translate: Set Key (all dimensions)"
+$A $R/tr03_handles.png $C/img/tr03_annotated.png \
+  "1420,212,1700,246=Frame 1: translate 900, rotate 20, scale 0.5" "730,260,960,375=Moved, turned and scaled" "225,436,245,474=Frame 1"
+$A $R/tr04_frame24.png $C/img/tr04_annotated.png \
+  "1420,212,1700,246=Frame 24: translate 0, rotate 0, scale 1" "455,300,860,398=Picture back in place" "225,436,1100,474=Keys at frames 1 and 24"
+$A $R/tr05_curves.png $C/img/tr05_annotated.png \
+  "50,620,303,835=Every keyed value" "305,577,1262,720=Curve Editor: keys at frames 1 and 24"
+$A $R/tr06_frame12.png $C/img/tr06_annotated.png \
+  "1420,212,1620,246=Values between the keys" "455,300,915,398=Frame 12: half way" "635,436,655,470=Frame 12"
+$A $R/ro01_add.png $C/img/ro01_annotated.png \
+  "897,848,1038,893=Roto1: made with O" "50,195,95,385=Roto tools in the viewer" "1270,170,1860,200=Roto tabs: General, Shape, Stroke" "1285,670,1887,700=Layer1: shapes go here"
+$A $R/ro02_mask.png $C/img/ro02_annotated.png \
+  "368,770,600,893=Roto1 joined to the Mask input of Merge1 (dashed line)" "835,105,1260,135=The viewer now shows Merge1"
+$A $R/ro03_draw.png $C/img/ro03_annotated.png \
+  "590,235,845,375=The Bezier shape, drawn with four clicks" "1285,698,1887,732=Bezier1 in the shape list"
+$A $R/ro04_feather.png $C/img/ro04_annotated.png \
+  "1360,212,1520,244=Feather 60: a soft edge" "590,300,845,375=Soft edge of the mask"
+$A $R/ro05_key1.png $C/img/ro05_annotated.png \
+  "1295,350,1820,382=Spline keyframe: the shape's keys" "590,200,845,290=Frame 1: the first shape" "225,436,245,474=Frame 1"
+$A $R/ro05_key24.png $C/img/ro05_annotated_24.png \
+  "1295,350,1820,382=Spline keyframe 2 of 2" "500,200,860,290=Frame 24: one point moved" "1065,436,1090,474=Frame 24"
+$A $R/ro06_mid.png $C/img/ro06_annotated.png \
+  "1295,350,1820,382=Frame 12 lies between the two keys" "590,200,845,290=The shape is in between"

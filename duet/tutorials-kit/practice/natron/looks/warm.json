@@ -1,0 +1,3 @@
+{"about": "Flagship comp look: slight warm grade, soft glow, 18 percent vignette, tiny barrel distortion, light film grain.",
+ "grade_multiply": [1.03, 1.0, 0.96, 1.0], "grade_gamma": [1.02, 1.02, 1.02, 1.0],
+ "bloom_size": 18, "bloom_mix": 0.22, "vignette": 0.18, "lens_k1": 0.006, "grain": 0.35}

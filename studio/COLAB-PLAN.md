@@ -1,5 +1,8 @@
 # COLAB-PLAN: where each stage runs, and the free T4 tests
 
+> Round 4 (2026-12-16) extends the tests below with image, video, speech and music models. The runbook is
+> `ROUND4-PLAN.md`. It has not started: it waits for the owner's "start".
+
 Three places can run work:
 
 | Place | What it has | What it cannot do |

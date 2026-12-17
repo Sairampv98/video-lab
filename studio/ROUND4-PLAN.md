@@ -375,18 +375,27 @@ Not recommended for shipping:
 
 ### Where everything is
 
-- Drive, `MyDrive/video-lab/round4/`:
-  - `round4_s1_s3_speech.zip`, `round4_s4_music.zip`, `round4_s5_s6_images.zip` (with `images/contact_sheet.jpg`);
-  - `runtime-files/`.
-- Local:
-  - `D:\video-studio-out\colab\round4\video\` (LTX and Wan clips);
-  - `D:\video-studio-out\colab\round4\3d\` (DUST GLBs and previews).
-- Timings: `catalogue/timings.jsonl`, labels `colab-r4-*`.
-- Setup guide for the Colab API route: `guides/colab-api-mcp.md`.
+Everything is in one place: `D:\video-studio-out\colab\round4\`. It holds the Drive copy, downloaded and merged on 2026-12-17, plus the S7 downloads.
+
+| Folder or file | Contents |
+|---|---|
+| `speech\`, `music\`, `images\` | S1 to S6 outputs and per-run `metrics.json` |
+| `images\contact_sheet.jpg` | All 7 image models side by side |
+| `video\` | S7 LTX and Wan clips |
+| `3d\` | S7 DUST GLBs and previews |
+| `input\` | The e01-01 frame |
+| `engine\` | The audio.cpp server and the CUDA 12 libraries for Colab |
+| `runtime-files\` | Logs, the reference clip and `comfyui_code.tar.gz` |
+| `round4_*.zip`, `s5_summary.json`, `s6_summary.json`, `timings.jsonl` | The session zips, summaries and the Drive timings log |
+
+Also:
+- The same S1 to S6 files stay on Drive in `MyDrive/video-lab/round4/`.
+- Timings are in `catalogue/timings.jsonl` (labels `colab-r4-*`).
+- The guide for the Colab API route is `guides/colab-api-mcp.md`.
 
 ### Open items for the owner
 
-1. Download the Drive zips into `D:\video-studio-out\colab\round4\`.
+1. ~~Download the Drive zips.~~ Done on 2026-12-17 and merged into `D:\video-studio-out\colab\round4\`.
 2. Judge quality: speech and music by ear, images from the contact sheet, clips and GLBs by eye. Then confirm or change the picks above.
 3. Still to build from section 8 of the plan: the `index.html` comparison page, and guides for the chosen models and the audio.cpp Colab setup.
 4. If wanted later: rerun the S7 leftovers and S8 on a fresh free T4 or a GCP T4, whichever has capacity.

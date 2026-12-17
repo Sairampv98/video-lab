@@ -448,4 +448,12 @@ Not chosen:
 **Next steps that follow from the verdict:**
 1. Try MOSS SoundEffect v2 with fewer `num_steps` (for example 25 or 50) to see whether it stays clear while getting faster.
 2. AI video is off the table on a T4 for now. S8 (LTX-2.x Q4, MiniMax H3) is the only video work left, and only if a bigger GPU becomes available.
-3. Write guides for the picks: Qwen3-TTS through audio.cpp, ACE-Step 1.5, MOSS SoundEffect v2 and Ming-Image 0.2 in ComfyUI.
+3. Write guides for the picks: Qwen3-TTS through audio.cpp, ACE-Step 1.5, MOSS SoundEffect v2 and Ming-Image 0.2 in ComfyUI. Done: `guides/round4-picks-colab.md`.
+
+### Follow-up (2026-12-18)
+
+- **MOSS at fewer steps: not run.** Free Colab refused a T4 runtime ("Precondition check failed", tier `SUBSCRIPTION_TIER_FREE`), so the 25 and 50 step test waits for the next free T4.
+- **Bigger GPUs for video.**
+  - Free Colab offers only T4 standard, CPU standard and TPU v5e-1. L4, A100, H100 and G4 are not eligible on the free tier.
+  - On Compute Engine (`ignou-final-year`), the global `GPUS_ALL_REGIONS` quota is 1. The regional quota is 1 each for L4, T4, V100 and P100 in asia-south1, asia-southeast1, us-central1, us-east1, us-west1 and europe-west4, and 0 for A100 and A100 80GB.
+  - So the biggest option is one L4 (24 GB). Quota does not guarantee capacity: on 2026-12-17 no T4 zone tried had capacity.

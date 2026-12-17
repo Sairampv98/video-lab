@@ -399,3 +399,53 @@ Also:
 2. Judge quality: speech and music by ear, images from the contact sheet, clips and GLBs by eye. Then confirm or change the picks above.
 3. Still to build from section 8 of the plan: the `index.html` comparison page, and guides for the chosen models and the audio.cpp Colab setup.
 4. If wanted later: rerun the S7 leftovers and S8 on a fresh free T4 or a GCP T4, whichever has capacity.
+
+## 10. Owner's verdict (2026-12-17) and final picks
+
+The owner listened to every speech and music output and reviewed the images and clips. That review replaces the provisional picks in section 9.
+
+**What the owner heard, by model.** Speech models are listed with the emotions that came through; models not listed did not stand out.
+- Full emotion range (excited, laugh, sad, sigh, whisper):
+  - Fish Drama 3 Q3_K_S;
+  - Maya1;
+  - Qwen3-TTS 1.7B CustomVoice (ryan);
+  - Qwen3-TTS 1.7B VoiceDesign.
+- Partial range:
+  - FireRedTTS3 VoiceDesign: excited, sad;
+  - IndexTTS2: excited, sad;
+  - IndexTTS2.5: excited, sad;
+  - VoxCPM2: whisper, laugh;
+  - Qwen3-TTS 1.7B Base: somber.
+- MOSS-VoiceGenerator: sounds like an old microphone, with artifacts, and several emotions mixed in one line. It may not have followed the instructions.
+- Music: ACE Music v1 Flash and ACE-Step 1.5 turbo both made usable background music and songs. Stable Audio 3 Small Music made usable background music.
+- Sound effects, best first:
+  1. MOSS SoundEffect v2: clear;
+  2. Stable Audio 3 Small SFX: OK, about 80 to 90 % as good, not perfectly clear;
+  3. MiDashengLM-Gen: muddy.
+- Images:
+  - Ming-Image 0.2 Design: the most creative, no artifacts;
+  - FLUX.2 klein Base: creative, few artifacts;
+  - Krea 2 Turbo: less creative, sticks closest to the source.
+- Video: LTX-Video 2B distilled and Wan 2.2 TI2V-5B both failed.
+
+**Final picks.** Quality comes from the owner's review; speed, memory and licence come from sections 2 and 8.
+
+| Job | Pick | Why | Speed on a T4 | Licence | Backup |
+|---|---|---|---|---|---|
+| Narration with emotion | **Qwen3-TTS 1.7B CustomVoice** (built-in voice `ryan`) | full emotion range, fast | RTF 0.45, 4.5 GB | Apache-2.0 | Maya1: full range, but RTF 2.85 |
+| A designed voice | **Qwen3-TTS 1.7B VoiceDesign** | full emotion range, voice described in text | RTF 0.39, 4.5 GB | Apache-2.0 | FireRedTTS3 VoiceDesign |
+| Background music and songs | **ACE-Step 1.5 turbo** | owner: good for both; fastest | 60 s bed in 19 s, 30 s song in 11 s | MIT | Stable Audio 3 Small Music for quick beds (USD 1M cap, "Powered by Stability AI") |
+| Sound effects | **MOSS SoundEffect v2** | owner: the only clear one | slow: about 150 s per effect at the default 100 steps | Apache-2.0 | Stable Audio 3 Small SFX (about 1 s each) for drafts |
+| Images and render polish | **Ming-Image 0.2 Design** | owner: best, no artifacts | 152 s text to image, 170 s edit (int8) | MIT | FLUX.2 klein 4B Base (Apache-2.0) |
+| Video | **none** | both models failed the owner's review | – | – | keep the Godot and Blender pipeline |
+
+Not chosen:
+- **Fish Drama 3:** full range, but CPU-bound (RTF 13.5) and capped at USD 500k revenue.
+- **ACE Music v1 Flash:** as good as ACE-Step, but slower (96 s per bed) and needs visible attribution.
+- **Krea 2 Turbo:** might suit faithful render polish, but has a USD 1M cap, a content filter and an attribution requirement.
+- **Kokoro:** fast, but has no emotion control, so it gives way to Qwen3-TTS.
+
+**Next steps that follow from the verdict:**
+1. Try MOSS SoundEffect v2 with fewer `num_steps` (for example 25 or 50) to see whether it stays clear while getting faster.
+2. AI video is off the table on a T4 for now. S8 (LTX-2.x Q4, MiniMax H3) is the only video work left, and only if a bigger GPU becomes available.
+3. Write guides for the picks: Qwen3-TTS through audio.cpp, ACE-Step 1.5, MOSS SoundEffect v2 and Ming-Image 0.2 in ComfyUI.

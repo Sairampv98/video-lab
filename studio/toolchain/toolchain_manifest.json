@@ -1,0 +1,183 @@
+{
+ "format": "video_lab_toolchain_bundle.v1",
+ "built": "2026-12-19",
+ "lock_updated": "2026-12-19",
+ "release": "toolchain-2026-12-19",
+ "note": "Offline copy of the pinned toolchain (VERSIONS.lock.json). Restore with studio/tools/install_toolchain.ps1; prove with studio/tools/check_pins.py. Media renders, third-party clones and owner test inputs are not part of it.",
+ "roots": {
+  "studio_out": {
+   "default": "D:/video-studio-out",
+   "what": "STUDIO_OUT in studio/studio.env (tools/, venvs/, models/)"
+  },
+  "repo": {
+   "default": "C:/Users/user/work/video-lab",
+   "what": "the git checkout (holds .venv and studio/node_modules)"
+  },
+  "blender_parent": {
+   "default": "C:/Program Files/Blender Foundation",
+   "what": "parent folder of \"Blender 5.3\""
+  },
+  "ffmpeg_tools": {
+   "default": "C:/ProgramData/chocolatey/lib/ffmpeg/tools",
+   "what": "chocolatey ffmpeg package: <this>/ffmpeg/bin/ffmpeg.exe"
+  },
+  "nvm_root": {
+   "default": "C:/nvm4w",
+   "what": "holds nodejs/ (nvm4w makes it a symlink to AppData/Local/nvm/v24.22.1)"
+  },
+  "mingw": {
+   "default": "C:/mingw64",
+   "what": "MinGW toolchain root (bin/g++.exe, clang.EXE, cmake.EXE, ninja.EXE)"
+  },
+  "python_base": {
+   "default": "D:/Classroom/ExcalidrawClassroom/tools/python",
+   "what": "CPython 3.12.10 base install the venvs link to"
+  }
+ },
+ "assets": [
+  {
+   "id": "portable-tools",
+   "file": "vl-portable-tools.zip",
+   "root": "studio_out",
+   "dest": "tools",
+   "what": "Portable tools as extracted from their official release archives: Godot 4.8, Natron RB-2.6 (20261212-75d0ad9), Shotcut 26.11.15 + melt 7.43, Friction 1.0.0, FilmCraft 0.21.1, VectorCraft 0.26.0, AniCraft 0.3.0, Effectcraft 0.26.0",
+   "bytes": 1262500995,
+   "sha256": "da8c67b0a01f0d9f2656456058033a24f41db9c4ebc88fa491e7da2676da70b4",
+   "entries": 10456,
+   "uncompressed_bytes": 2833965411,
+   "seconds": 206.4
+  },
+  {
+   "id": "release-archives",
+   "file": "vl-release-archives.zip",
+   "root": "studio_out",
+   "dest": "tools",
+   "what": "The original downloaded release archives with their SHA256/512 sums (dl-* and src-friction)",
+   "bytes": 903846708,
+   "sha256": "fff4ae2e7a13eb64f49d4fb80d2008ee011f76d04ebb4ec87c932c9a332b519e",
+   "entries": 14,
+   "uncompressed_bytes": 911854050,
+   "seconds": 47.5
+  },
+  {
+   "id": "ffmpeg",
+   "file": "vl-ffmpeg-9.0.2.zip",
+   "root": "ffmpeg_tools",
+   "dest": "ffmpeg",
+   "what": "ffmpeg + ffprobe 9.0.2 essentials (gyan.dev) with presets and docs",
+   "bytes": 130417900,
+   "sha256": "01d52b1b414ae0797b86a59a5390d2df348dd4f637fe498e82ff2298effa7a04",
+   "entries": 45,
+   "uncompressed_bytes": 329221735,
+   "seconds": 6.3
+  },
+  {
+   "id": "node",
+   "file": "vl-node-24.22.1.zip",
+   "root": "nvm_root",
+   "dest": "nodejs",
+   "what": "Node.js 24.22.1 + npm 11.19.1 (the real folder behind the nvm4w link C:/nvm4w/nodejs)",
+   "bytes": 210579736,
+   "sha256": "52ddd1c6a357d39cdd1e624be0b4d4f42b4281bc4f24e468293925ea13881896",
+   "entries": 27078,
+   "uncompressed_bytes": 609048969,
+   "seconds": 231.6
+  },
+  {
+   "id": "blender",
+   "file": "vl-blender-5.3.1.zip",
+   "root": "blender_parent",
+   "dest": "Blender 5.3",
+   "what": "Blender 5.3.1 (EEVEE / Cycles / Workbench; headless -b)",
+   "bytes": 462915457,
+   "sha256": "3d46bc661f8e12b1344a885808091ee403dcb343296898a48456392365608821",
+   "entries": 6628,
+   "uncompressed_bytes": 992976938,
+   "seconds": 75.3
+  },
+  {
+   "id": "mingw64",
+   "file": "vl-mingw64.zip",
+   "root": "mingw",
+   "dest": "",
+   "what": "MinGW64: g++ 16.1.0, clang 19.1.7, cmake 4.3.3, ninja 1.13.2 (only needed to rebuild cpp-motion-guide)",
+   "bytes": 717146519,
+   "sha256": "2a4607cfa2ecc78b43de872a22bf8e9c2570247fa98558c47be653e52f170f13",
+   "entries": 23642,
+   "uncompressed_bytes": 2197213719,
+   "seconds": 227.8
+  },
+  {
+   "id": "python312-base",
+   "file": "vl-python312-base.zip",
+   "root": "python_base",
+   "dest": "",
+   "what": "CPython 3.12.10 base install the three venvs link to (stdlib, DLLs, tcl; Lib/site-packages excluded: the venvs are created with include-system-site-packages=false)",
+   "bytes": 23844356,
+   "sha256": "d56da095cc355adc19b1ce139c139a64e35502c055dd3205b8ad37d504bca12a",
+   "entries": 2624,
+   "uncompressed_bytes": 56726399,
+   "seconds": 24.0
+  },
+  {
+   "id": "venv-main",
+   "file": "vl-venv-main.zip",
+   "root": "repo",
+   "dest": ".venv",
+   "what": "main studio venv: kokoro-onnx, onnxruntime, numpy, scipy, soundfile, pillow, psutil (pins/requirements-venv-main.lock.txt)",
+   "bytes": 224786285,
+   "sha256": "9cbc4b28a8b3876ada0aeb123a3fb6533ee49e6fb3d10c5d9ef8887c22449d52",
+   "entries": 12207,
+   "uncompressed_bytes": 507753084,
+   "seconds": 76.7
+  },
+  {
+   "id": "venv-manim",
+   "file": "vl-venv-manim.zip",
+   "root": "studio_out",
+   "dest": "venvs/manim",
+   "what": "Manim CE venv (pins/requirements-venv-manim.lock.txt)",
+   "bytes": 149461894,
+   "sha256": "155594bedbffd11944530a6ef28eff3a8cc000d891e8eaf2d3bdb1b63ffc6e88",
+   "entries": 9026,
+   "uncompressed_bytes": 381161963,
+   "seconds": 74.0
+  },
+  {
+   "id": "venv-moviepy",
+   "file": "vl-venv-moviepy.zip",
+   "root": "studio_out",
+   "dest": "venvs/moviepy",
+   "what": "MoviePy venv (pins/requirements-venv-moviepy.lock.txt)",
+   "bytes": 76948581,
+   "sha256": "31421bc8bc32caa46a96c334ba5208f2fc04095e8726bcae5a3db16fd4a8a282",
+   "entries": 2883,
+   "uncompressed_bytes": 192019611,
+   "seconds": 34.1
+  },
+  {
+   "id": "models-kokoro",
+   "file": "vl-models-kokoro.zip",
+   "root": "studio_out",
+   "dest": "models",
+   "what": "Kokoro-82M voice model: kokoro-v1.0.onnx (325,532,387 B) + voices-v1.0.bin (28,214,398 B); sha256 in VERSIONS.lock.json (stored uncompressed: ONNX barely compresses)",
+   "bytes": 353747049,
+   "sha256": "a0e54e8823726b6f920e03cfb650355981923a65e8a0940fbfbd7eecdf8f784e",
+   "entries": 2,
+   "uncompressed_bytes": 353746785,
+   "seconds": 6.5
+  },
+  {
+   "id": "node-modules",
+   "file": "vl-node-modules.zip",
+   "root": "repo",
+   "dest": "studio",
+   "what": "studio/node_modules for package.json + package-lock.json (the npm ci result, offline)",
+   "bytes": 87245463,
+   "sha256": "eb981b9b7e67dabf931abe49955da594c6f480a15d9e212e25de079e6c55c667",
+   "entries": 20944,
+   "uncompressed_bytes": 265973266,
+   "seconds": 204.7
+  }
+ ]
+}

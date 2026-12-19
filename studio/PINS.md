@@ -67,6 +67,17 @@ Installed versions from official releases were verified against published SHA256
 Add it to the venv with an exact pin (`pip install "pkg==1.2.3"`), run `check_pins.py --update`, commit the changed
 `pins/requirements-venv-main.lock.txt` and lock. The check will fail if the venv drifts later.
 
+## Offline copy: the toolchain bundle
+
+Upstream release pages can change or vanish, so the whole pinned stack (portable tools + original release archives,
+ffmpeg, Node, Blender, MinGW, the CPython base and the three venvs, Kokoro models, `studio/node_modules`) is zipped
+into the GitHub release **`toolchain-2026-12-19`** of this repository: 12 archives, 4.6 GB, sha256 in
+`toolchain/SHA256SUMS.txt`, manifest in `toolchain/toolchain_manifest.json`. `tools/install_toolchain.ps1` restores
+a Windows machine from those zips alone and then runs `check_pins.py` (expect `PIN OK`); `tools/build_toolchain_bundle.py`
+rebuilds the zips. Details and what is not bundled (Chrome, Stable Audio models): `TOOLCHAIN-BUNDLE.md`.
+After every deliberate upgrade (step 5 above) rebuild the bundle and upload it to a new `toolchain-<date>` release so
+the bundle and `VERSIONS.lock.json` stay in step.
+
 ## Notes
 
 - `check_pins.py --update` re-hashes model files: it is the slow step (~2 s for 325 MB here).

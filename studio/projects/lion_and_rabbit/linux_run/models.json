@@ -28,14 +28,39 @@
    "top"
   ],
   "key": "12f3130cb731765e",
-  "seconds": 28.5,
+  "seconds": 28.8,
   "char_kind": "biped",
   "attached": [
    {
     "prop": "lion_crown",
     "bone": "head"
    }
-  ]
+  ],
+  "clips": {
+   "cycle_s": 1.104,
+   "stride_m": 1.4558,
+   "walk_speeds_mps": {
+    "walk_slow": 0.942,
+    "walk": 1.319,
+    "walk_fast": 1.758
+   },
+   "leg_m": 0.9942,
+   "height_m": 2.2093,
+   "four_legs": false,
+   "legs": 2,
+   "arms": 2,
+   "arms_lowered_deg": [
+    27.6,
+    27.6
+   ],
+   "clips": {
+    "idle": 3.0,
+    "walk_slow": 1.546,
+    "walk": 1.104,
+    "walk_fast": 0.828,
+    "talk": 2.0
+   }
+  }
  },
  "shashaka": {
   "kind": "character",
@@ -46,7 +71,32 @@
   "key": "0a8ce9c4199dbe02",
   "seconds": 0.0,
   "char_kind": "biped",
-  "attached": []
+  "attached": [],
+  "clips": {
+   "cycle_s": 0.68,
+   "stride_m": 0.5535,
+   "walk_speeds_mps": {
+    "walk_slow": 0.581,
+    "walk": 0.814,
+    "walk_fast": 1.085
+   },
+   "leg_m": 0.378,
+   "height_m": 0.84,
+   "four_legs": false,
+   "legs": 2,
+   "arms": 2,
+   "arms_lowered_deg": [
+    0.0,
+    0.0
+   ],
+   "clips": {
+    "idle": 3.0,
+    "walk_slow": 0.952,
+    "walk": 0.68,
+    "walk_fast": 0.51,
+    "talk": 2.0
+   }
+  }
  },
  "forest_deer": {
   "kind": "character",
@@ -57,6 +107,28 @@
   "key": "8bd94260b965a66c",
   "seconds": 0.0,
   "char_kind": "quadruped",
-  "attached": []
+  "attached": [],
+  "clips": {
+   "cycle_s": 0.891,
+   "stride_m": 0.7979,
+   "walk_speeds_mps": {
+    "walk_slow": 0.64,
+    "walk": 0.895,
+    "walk_fast": 1.194
+   },
+   "leg_m": 0.648,
+   "height_m": 1.44,
+   "four_legs": true,
+   "legs": 4,
+   "arms": 0,
+   "arms_lowered_deg": [],
+   "clips": {
+    "idle": 3.0,
+    "walk_slow": 1.247,
+    "walk": 0.891,
+    "walk_fast": 0.668,
+    "talk": 2.0
+   }
+  }
  }
 }

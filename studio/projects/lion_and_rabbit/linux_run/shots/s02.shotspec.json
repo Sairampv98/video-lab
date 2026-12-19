@@ -39,12 +39,12 @@
     "position": [
      -1.582,
      -4.149,
-     1.567
+     1.55
     ],
     "target": [
      -2.959,
      0.992,
-     1.452
+     1.434
     ],
     "lens": 45,
     "easing": "linear"
@@ -69,12 +69,12 @@
     "position": [
      -0.162,
      -4.31,
-     1.566
+     1.549
     ],
     "target": [
      -1.505,
      0.701,
-     1.451
+     1.434
     ],
     "lens": 45,
     "easing": "linear"
@@ -84,12 +84,12 @@
     "position": [
      1.082,
      -4.498,
-     1.583
+     1.548
     ],
     "target": [
      -0.243,
      0.448,
-     1.468
+     1.433
     ],
     "lens": 45,
     "easing": "linear"
@@ -99,12 +99,12 @@
     "position": [
      2.277,
      -4.675,
-     1.601
+     1.549
     ],
     "target": [
      0.969,
      0.206,
-     1.485
+     1.433
     ],
     "lens": 45,
     "easing": "linear"
@@ -114,12 +114,12 @@
     "position": [
      3.05,
      -4.768,
-     1.583
+     1.549
     ],
     "target": [
      1.76,
      0.048,
-     1.468
+     1.433
     ],
     "lens": 45,
     "easing": "linear"
@@ -194,7 +194,22 @@
    ],
    "model": {
     "glb": "assets/models/bhasuraka.glb"
-   }
+   },
+   "clips": {
+    "idle": "idle",
+    "talk": "talk",
+    "walk_slow": "walk_slow",
+    "walk": "walk",
+    "walk_fast": "walk_fast"
+   },
+   "loop_clips": [
+    "idle",
+    "talk",
+    "walk_slow",
+    "walk",
+    "walk_fast"
+   ],
+   "xfade": 0.25
   },
   {
    "name": "Land",
@@ -2171,6 +2186,24 @@
  "tracks": [
   {
    "object": "bhasuraka",
+   "prop": "clip",
+   "keys": [
+    [
+     0.0,
+     "idle"
+    ],
+    [
+     1.457,
+     "walk_slow"
+    ],
+    [
+     7.135,
+     "idle"
+    ]
+   ]
+  },
+  {
+   "object": "bhasuraka",
    "prop": "pos",
    "keys": [
     [
@@ -2196,7 +2229,7 @@
      [
       -2.878,
       0.976,
-      0.054
+      0.002
      ],
      "in_out_sine"
     ],
@@ -2214,7 +2247,7 @@
      [
       -1.969,
       0.794,
-      0.054
+      0.002
      ],
      "in_out_sine"
     ],
@@ -2232,7 +2265,7 @@
      [
       -0.5,
       0.5,
-      0.053
+      0.001
      ],
      "in_out_sine"
     ],
@@ -2250,7 +2283,7 @@
      [
       0.969,
       0.206,
-      0.053
+      0.001
      ],
      "in_out_sine"
     ],
@@ -2268,7 +2301,7 @@
      [
       1.878,
       0.024,
-      0.053
+      0.001
      ],
      "in_out_sine"
     ],

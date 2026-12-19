@@ -194,7 +194,22 @@
    ],
    "model": {
     "glb": "assets/models/bhasuraka.glb"
-   }
+   },
+   "clips": {
+    "idle": "idle",
+    "talk": "talk",
+    "walk_slow": "walk_slow",
+    "walk": "walk",
+    "walk_fast": "walk_fast"
+   },
+   "loop_clips": [
+    "idle",
+    "talk",
+    "walk_slow",
+    "walk",
+    "walk_fast"
+   ],
+   "xfade": 0.25
   },
   {
    "name": "forest_deer",
@@ -233,7 +248,22 @@
    ],
    "model": {
     "glb": "assets/models/forest_deer.glb"
-   }
+   },
+   "clips": {
+    "idle": "idle",
+    "talk": "talk",
+    "walk_slow": "walk_slow",
+    "walk": "walk",
+    "walk_fast": "walk_fast"
+   },
+   "loop_clips": [
+    "idle",
+    "talk",
+    "walk_slow",
+    "walk",
+    "walk_fast"
+   ],
+   "xfade": 0.25
   },
   {
    "name": "Land",
@@ -2207,7 +2237,36 @@
    }
   }
  ],
- "tracks": [],
+ "tracks": [
+  {
+   "object": "bhasuraka",
+   "prop": "clip",
+   "keys": [
+    [
+     0.0,
+     "idle"
+    ]
+   ]
+  },
+  {
+   "object": "forest_deer",
+   "prop": "clip",
+   "keys": [
+    [
+     0.0,
+     "idle"
+    ],
+    [
+     3.809,
+     "talk"
+    ],
+    [
+     9.311,
+     "idle"
+    ]
+   ]
+  }
+ ],
  "labels": [],
  "events": [],
  "palette": {

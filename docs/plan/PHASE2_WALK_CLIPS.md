@@ -17,6 +17,12 @@ Pictures: `img/clips_lion_front_idle_walk_talk.jpg` (idle, walk, talk from the f
 `img/clips_lion_side_idle_walk_talk.jpg` (side view over six seconds), `img/clips_in_shots.jpg` (six shots of the
 story with the clips playing).
 
+## Test result
+
+The whole lion and rabbit job ran again with the clips: all 18 stages passed (61.8 s, 1920x1080, -14.0 LUFS,
+-1.0 dBTP). Rendering the eight shots took 23 minutes (0.63 to 0.94 s a frame), about the same as without clips.
+The new video is `studio/projects/lion_and_rabbit/linux_run/lion_and_rabbit_720p.mp4`.
+
 ## Limits
 
 * The clips are made by rules, not captured, so the walk is plain and the same for every character of a kind.

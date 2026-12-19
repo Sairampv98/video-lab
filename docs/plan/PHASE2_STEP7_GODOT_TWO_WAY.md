@@ -1,6 +1,6 @@
 # Phase 2, step 7: Godot two-way editing
 
-Done on 20 Dec 2026 (India time), branch `linux-validation`. How to use it: `studio/tools/previz2godot/EDITING.md`.
+Done on 20 Dec 2026 India time (19 Dec UTC), branch `linux-validation`. How to use it: `studio/tools/previz2godot/EDITING.md`.
 
 ## The problem
 

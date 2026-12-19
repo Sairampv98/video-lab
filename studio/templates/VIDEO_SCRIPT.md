@@ -27,12 +27,12 @@ steps whose inputs changed run again.
 | words, scene order, who stands where, camera shot | `script.json` | `pipeline.py run job.json --from vo` |
 | a character's look | its pictures | `--from models` |
 | a place | the environment in `script.json` (biome, terrain, seed, set pieces) | `--from env` |
-| one camera or move by hand | `OUT/shots/<scene>.shotspec.json` (plain JSON keys) | `--from godot` (a new `shots` run overwrites it) |
-| a shot in the Godot editor | open `OUT/godot/project.godot`, scene `shots/<scene>.tscn` | `--from render` |
+| a camera, a move or where something stands, by hand | open `OUT/godot/project.godot`, scene `shots/<scene>.tscn`, move the markers or objects, then Project > Tools > Save shot edits (see `tools/previz2godot/EDITING.md`) | `--from render` |
 | the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json` | `--from plan` |
 
 The Godot project, the shot specs and the scene list are ordinary files, so the video can be rebuilt from them without
-any AI. Two-way editing (a change in the Godot editor written back into the shot spec) is the next step of phase 2.
+any AI. Edits made in Godot are written back into the shot spec and kept in `projects/<id>/edits/<scene>.json`, so they
+survive when the script changes and the shots are regenerated.
 
 ## Writing the script: fields
 

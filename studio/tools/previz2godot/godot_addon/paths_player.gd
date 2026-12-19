@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 		time = minf(t, seconds)
 
 
-static func ease(name: String, u: float) -> float:
+static func ease_named(name: String, u: float) -> float:
 	u = clampf(u, 0.0, 1.0)
 	match name:
 		"linear": return u
@@ -64,7 +64,7 @@ func sample(t: float) -> Array:
 		var a: Array = keys[i]
 		var b: Array = keys[i + 1]
 		if t < float(b[0]):
-			var k := ease(String(a[4]) if a.size() > 4 else "in_out_sine", (t - float(a[0])) / maxf(1e-6, float(b[0]) - float(a[0])))
+			var k := ease_named(String(a[4]) if a.size() > 4 else "in_out_sine", (t - float(a[0])) / maxf(1e-6, float(b[0]) - float(a[0])))
 			var p := Vector3(a[1][0], a[1][1], a[1][2]).lerp(Vector3(b[1][0], b[1][1], b[1][2]), k)
 			var g := Vector3(a[2][0], a[2][1], a[2][2]).lerp(Vector3(b[2][0], b[2][1], b[2][2]), k)
 			return [p, g, lerpf(float(a[3]), float(b[3]), k)]

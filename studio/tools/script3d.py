@@ -839,6 +839,42 @@ def seg_dist(p, a_, b_):
     return math.hypot(p[0] - a_[0] - u * ax, p[1] - a_[1] - u * ay), u
 
 
+def apply_edits(spec, path):
+    """Put the edits a person made in Godot (godot2spec.py wrote them to projects/<id>/edits/<scene>.json) back on top of a
+    shot regenerated from the script. Key times scale with the shot if the narration changed its length."""
+    if not path.exists():
+        return 0
+    e = jload(path)
+    total = float(spec['duration_s'])
+    k = total / float(e.get('duration_s', total) or total)
+
+    def scaled(t):
+        return round(min(total, max(0.0, float(t) * k)), 4)
+    n = 0
+    if e.get('camera', {}).get('keys'):
+        keys = [dict(x, t=scaled(x['t'])) for x in e['camera']['keys']]
+        spec['camera']['keys'] = keys
+        n += 1
+    by = {o['name']: o for o in spec['objects']}
+    for name, rec in e.get('objects', {}).items():
+        if name in by:
+            by[name].update(rec)
+            n += 1
+    tracks = {(t['object'], t['prop']): t for t in spec['tracks']}
+    for key, keys in e.get('tracks', {}).items():
+        name, prop = key.rsplit('.', 1)
+        if name not in by:
+            continue
+        ks = [[scaled(x[0])] + x[1:] for x in keys]
+        if (name, prop) in tracks:
+            tracks[(name, prop)]['keys'] = ks
+        else:
+            spec['tracks'].append({'object': name, 'prop': prop, 'keys': ks})
+        n += 1
+    spec['source']['edits'] = path.name
+    return n
+
+
 def cmd_shots(s, a):
     out = Path(a.out)
     models = jload(out / 'models.json')
@@ -908,6 +944,7 @@ def cmd_shots(s, a):
                            'trees_left_out': dropped},
                 'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
                 'palette': {'name': 'outdoor', 'outdoor': env['outdoor']}}
+        kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')
         jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
         scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': sc['vo'],
                        'vo_lead_s': lead, 'vo_trail_s': 0.3, 'on_screen_text': sc.get('on_screen_text', ''),
@@ -915,7 +952,7 @@ def cmd_shots(s, a):
         clips[sc['id']] = {'path': (out / 'clips' / f'{sc["id"]}.mp4').as_posix(), 'in_s': head, 'dur_s': dur, 'media_dur_s': total}
         total_s += dur
         print(f'SHOT {sc["id"]}: {dur:.2f} s (+{head}/{tail} handles), {len(sc.get("cast", []))} cast, {len(objs)} objects, '
-              f'camera {sc["camera"]["shot"]}, {dropped} trees left out of view')
+              f'camera {sc["camera"]["shot"]}, {dropped} trees left out of view' + (f', {kept} edits from Godot kept' if kept else ''))
     doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': fps, 'scenes': scenes}
     jsave(out / f'{s.d["id"]}.scenes.v1.json', doc)
     jsave(out / 'clips.json', clips)
@@ -949,6 +986,10 @@ lights_and_shadows/directional_shadow/size=4096
 [autoload]
 
 ShotLook="*res://addons/previz2godot/shot_look.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/previz2godot/plugin.cfg")
 """
 
 
@@ -982,7 +1023,8 @@ def cmd_godot(s, a):
     for sc in s.scenes:
         if a.only and sc['id'] not in a.only.split(','):
             continue
-        rc, log, dt = run([sys.executable, '-I', p2g, out / 'shots' / f'{sc["id"]}.shotspec.json', '--project', proj, '--models'])
+        rc, log, dt = run([sys.executable, '-I', p2g, out / 'shots' / f'{sc["id"]}.shotspec.json', '--project', proj, '--models',
+                           '--edits', s.path.parent / 'edits' / f'{sc["id"]}.json'])
         ok = rc == 0
         print(f'BUILD {sc["id"]}: {"ok" if ok else "FAILED"} in {dt:.1f} s')
         if not ok:

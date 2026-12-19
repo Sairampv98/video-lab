@@ -152,6 +152,9 @@ func _build(d: Dictionary, out: String) -> void:
 	shot_root.add_child(tgt)
 	own(tgt)
 
+	if d.has("edit"):
+		_edit_layer(d["edit"])
+
 	var anim := _animation(d)
 	var lib := AnimationLibrary.new()
 	lib.add_animation(String(d["id"]), anim)
@@ -517,3 +520,65 @@ func _animation(d: Dictionary) -> Animation:
 		stats.tracks += 1
 		stats.keys += anim.track_get_key_count(i)
 	return anim
+
+
+## The editable layer: Marker3D nodes a person moves in the editor. Nothing here is drawn in a render (markers only show
+## in the editor). export_edits.gd reads them back; godot2spec.py turns that into spec and project edits.
+func _marker(parent: Node, name: String, pos: Vector3, key: Dictionary) -> Marker3D:
+	var m := Marker3D.new()
+	m.name = name
+	m.position = pos
+	m.set_meta("key", key)
+	parent.add_child(m)
+	own(m)
+	return m
+
+
+func _edit_layer(e: Dictionary) -> void:
+	shot_root.set_meta("edit_spec_path", e["spec_path"])
+	shot_root.set_meta("edit_edits_path", e["edits_path"])
+	shot_root.set_meta("edit_models", bool(e.get("models", false)))
+	var layer := Node3D.new()
+	layer.name = "EditKeys"
+	layer.set_meta("help", "Move these markers, then use 'Save shot edits' (Project > Tools) or godot2spec.py. Each marker's 'key' meta holds t (seconds), easing and, for the camera, lens and roll.")
+	shot_root.add_child(layer)
+	own(layer)
+	var cam := Node3D.new()
+	cam.name = "Camera"
+	layer.add_child(cam)
+	own(cam)
+	var tgt := Node3D.new()
+	tgt.name = "CameraTargets"
+	layer.add_child(tgt)
+	own(tgt)
+	var i := 0
+	for k in e["camera"]:
+		var key := {"t": float(k["t"]), "easing": String(k["easing"]), "lens": float(k["lens"]), "roll": float(k["roll"])}
+		_marker(cam, "K%02d" % i, v3(k["pos"]), key)
+		_marker(tgt, "K%02d" % i, v3(k["target"]), {"t": float(k["t"])})
+		i += 1
+	var listing := []
+	for o in e["objects"]:
+		var name := String(o["name"])
+		listing.append({"name": name, "path": String(path_of(name)), "animated": o["animated"]})
+		var tracks: Dictionary = o["tracks"]
+		if tracks.is_empty():
+			continue
+		# keys live beside the object, in its parent's space, so a key's position is the object's own position value
+		var parent: Node = layer if o["parent"] == null else nodes[o["parent"]]
+		var grp := Node3D.new()
+		grp.name = ("Keys_" + name).validate_node_name()
+		grp.set_meta("edit_object", name)
+		parent.add_child(grp)
+		own(grp)
+		for prop in tracks:
+			var pg := Node3D.new()
+			pg.name = String(prop)
+			grp.add_child(pg)
+			own(pg)
+			var j := 0
+			for k in tracks[prop]:
+				var m := _marker(pg, "K%02d" % j, v3(k["pos"]), {"t": float(k["t"]), "easing": String(k["easing"])})
+				m.quaternion = q4(k["quat"])
+				j += 1
+	shot_root.set_meta("edit_objects", listing)

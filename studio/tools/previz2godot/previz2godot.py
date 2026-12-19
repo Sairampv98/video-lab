@@ -13,6 +13,8 @@ What it writes (all general; nothing here knows what the shot is about):
       - ShotAnimation (AnimationPlayer) with one animation named after the shot: a position_3d / rotation_3d /
         scale_3d track for every animated object and for the camera, a fov value track, visible tracks, and
         transition_request value tracks for character clips (AnimationTree per character, built from 'clips')
+  * EditKeys/  the editable layer: a Marker3D per camera key (and its look-at point) and per object key; move them in
+      the editor, then save back with the editor button or tools/previz2godot/godot2spec.py (see EDITING.md)
   * paths.json  {"<id>": {"seconds", "fps", "keys": [[t, position, target, lens, easing], ...]}} in Godot Y-up units
 Tracks are baked at every frame (dense), from the same evaluator the previz uses (shotspec.py), so frame f in Godot
 shows exactly frame f of the previz. shot_driver.gd seeks the animation to frame / fps on every drawn frame, so Movie
@@ -115,6 +117,35 @@ def build_json(spec, models, project):
     return out
 
 
+def edit_layer(spec, spec_path, edits_path):
+    """What the editable layer of a built shot holds (Godot axes): one marker per camera key and per object key, plus every
+    object's rest transform, so export_edits.gd can write a person's changes in the editor back to the spec (godot2spec.py)."""
+    cam = []
+    for k in spec.cam_keys:
+        cam.append({'t': k['t'], 'pos': r6(ss.p_zy(k['position'])), 'target': r6(ss.p_zy(k['target'])), 'lens': k.get('lens', 50),
+                    'roll': k.get('roll', 0), 'easing': k.get('easing', 'in_out_sine')})
+    objs = []
+    for o in spec.order:
+        name = o['name']
+        tracks = {}
+        for prop in ('pos', 'rot'):
+            keys = spec.tracks.get((name, prop))
+            if not keys:
+                continue
+            out = []
+            for k in keys:
+                t = k[0]
+                pos = k[1] if prop == 'pos' else spec.prop(name, 'pos', t)
+                rot = k[1] if prop == 'rot' else spec.prop(name, 'rot', t)
+                p, q, _ = node_xform(*ss.trs(pos, rot, [1, 1, 1]))
+                out.append({'t': t, 'pos': p, 'quat': q, 'easing': k[2] if len(k) > 2 else 'linear'})
+            tracks[prop] = out
+        objs.append({'name': name, 'parent': o.get('parent'), 'animated': sorted(p for p in ('pos', 'rot', 'scale', 'visible') if spec.animated(name, p)),
+                     'tracks': tracks})
+    return {'spec_path': str(Path(spec_path).resolve()), 'edits_path': str(Path(edits_path).resolve()) if edits_path else '',
+            'camera': cam, 'objects': objs}
+
+
 def paths_json(spec):
     keys = []
     for k in spec.cam_keys:
@@ -132,6 +163,7 @@ if __name__ == '__main__':
     ap.add_argument('spec'); ap.add_argument('--project', required=True)
     ap.add_argument('--out', default=None); ap.add_argument('--models', action='store_true')
     ap.add_argument('--paths', default=None); ap.add_argument('--keep-json', action='store_true')
+    ap.add_argument('--edits', default=None, help='the project file that keeps edits made in Godot (godot2spec.py writes it)')
     a = ap.parse_args()
     spec = ss.Spec(a.spec)
     proj = Path(a.project).resolve()
@@ -144,6 +176,10 @@ if __name__ == '__main__':
         if f.is_file():
             (dst / f.name).write_bytes(f.read_bytes())
     data = build_json(spec, a.models, proj)
+    data['edit'] = edit_layer(spec, a.spec, a.edits)
+    data['edit']['models'] = bool(a.models)
+    # the editor button (editor_plugin.gd) runs godot2spec.py with this Python
+    (dst / 'tools.json').write_text(json.dumps({'python': sys.executable, 'godot2spec': str(HERE / 'godot2spec.py')}, indent=1), encoding='utf-8')
     jpath = proj / 'shots' / f'{sid}.godot.json'
     jpath.parent.mkdir(parents=True, exist_ok=True)
     jpath.write_text(json.dumps(data), encoding='utf-8')

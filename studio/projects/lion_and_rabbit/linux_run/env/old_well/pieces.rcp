@@ -1,0 +1,6 @@
+units("m")
+target("godot4")
+tree_banana_1 = tree("banana", age=0.85, height=4.5, season="summer", stratum="mid", seed=111) | leaves(mode="spray_card", season="summer")
+tree_banana_2 = tree("banana", age=0.85, height=5.5, season="summer", stratum="mid", seed=112) | leaves(mode="spray_card", season="summer")
+tree_european_beech_1 = tree("european_beech", age=0.85, height=13.5, season="summer", stratum="tall", seed=111) | leaves(mode="spray_card", season="summer")
+tree_european_beech_2 = tree("european_beech", age=0.85, height=14.5, season="summer", stratum="tall", seed=112) | leaves(mode="spray_card", season="summer")

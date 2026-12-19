@@ -185,7 +185,7 @@ class Script:
         return self.d['scenes']
 
     def pictures_dir(self, a):
-        return Path(a.pictures).resolve() if getattr(a, 'pictures', None) else self.path.parent / 'pictures'
+        return Path(a.pictures).absolute() if getattr(a, 'pictures', None) else self.path.parent / 'pictures'
 
 
 def find_views(pdir, aid):

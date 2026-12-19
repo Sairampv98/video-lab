@@ -1,0 +1,50 @@
+{
+ "s01": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s01.mp4",
+  "in_s": 0.0,
+  "dur_s": 7.02,
+  "media_dur_s": 7.72
+ },
+ "s02": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s02.mp4",
+  "in_s": 0.7,
+  "dur_s": 7.57,
+  "media_dur_s": 8.87
+ },
+ "s03": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s03.mp4",
+  "in_s": 0.6,
+  "dur_s": 9.17,
+  "media_dur_s": 10.37
+ },
+ "s04": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s04.mp4",
+  "in_s": 0.6,
+  "dur_s": 8.01,
+  "media_dur_s": 9.21
+ },
+ "s05": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s05.mp4",
+  "in_s": 0.6,
+  "dur_s": 8.89,
+  "media_dur_s": 9.99
+ },
+ "s06": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06.mp4",
+  "in_s": 0.5,
+  "dur_s": 6.46,
+  "media_dur_s": 7.56
+ },
+ "s07": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s07.mp4",
+  "in_s": 0.6,
+  "dur_s": 7.69,
+  "media_dur_s": 8.69
+ },
+ "s08": {
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4",
+  "in_s": 0.4,
+  "dur_s": 7.02,
+  "media_dur_s": 8.52
+ }
+}

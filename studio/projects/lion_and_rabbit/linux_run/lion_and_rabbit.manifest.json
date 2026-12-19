@@ -1,0 +1,241 @@
+{
+ "name": "lion_and_rabbit",
+ "title": "The Lion and the Clever Rabbit",
+ "date_utc": "2026-12-19T18:26:47.160659+00:00",
+ "sources": [
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s01.mp4",
+   "role": "clip",
+   "sha256": "d6fe290fa9b9b4867e09f8c22372f35360f0fb3c0a9e1d28659ffe9593483a63",
+   "bytes": 14619006
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s02.mp4",
+   "role": "clip",
+   "sha256": "195c22fc0c7f1a4a43e4017a96396b3cc40acd17d87160d3c213b9f62f173f68",
+   "bytes": 12992357
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s03.mp4",
+   "role": "clip",
+   "sha256": "df1767a6236a928059827317d0444e86be8a6261f333a1853b05709f2de06be0",
+   "bytes": 10905502
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s04.mp4",
+   "role": "clip",
+   "sha256": "5e72f260be1cd7d3c855473fa6a8974a360f8855c82697dd72e0fb74a09441fe",
+   "bytes": 12724711
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s05.mp4",
+   "role": "clip",
+   "sha256": "6546ea9e27dc757855d31c86631c953f2632d522b4ec7e536e32193ba1380cbe",
+   "bytes": 7638058
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06.mp4",
+   "role": "clip",
+   "sha256": "c379d565ca3d4c3d93206989a476c312269d75dcebd1e0006afb54b80363c2e9",
+   "bytes": 20445758
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s07.mp4",
+   "role": "clip",
+   "sha256": "d33c5896dc51fdeaa974bb240cdaa4a751a66c87b66af0484e9e7f71b3a3f3b5",
+   "bytes": 5582028
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4",
+   "role": "clip",
+   "sha256": "a1a6e994bd3f424c63880818626a7e39e60c579d13ee2079712a2a193185f44c",
+   "bytes": 16706478
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/graded.mkv",
+   "role": "picture master",
+   "sha256": "4ad4a4216ec1c525ff79510944b58e00ebbaa3cac44c664073f2d829cc1b0148",
+   "bytes": 1501989400
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/mix.wav",
+   "role": "audio mix",
+   "sha256": "4420ec25b0ea8fe9fd105d6d5ebcc02d9022dd7c8b43c7f35200bf828cb18e2f",
+   "bytes": 11862478
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/captions.ass",
+   "role": "captions (ass)",
+   "sha256": "19ccff604f3bf0bbe7cd023fbcc3b865d6ca8c76ae98eac9270bbaf35e7cde68",
+   "bytes": 2350
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.scenes.v1.json",
+   "role": "scene list",
+   "sha256": "1c7ad2dbf136b79e67571ecf950355e980c5097a9cff18f494fd62ea36f69894",
+   "bytes": 3154
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/timeline.json",
+   "role": "timeline",
+   "sha256": "ea94604f10610d5f7b3af3d3654902c33fee058d0124b6dac1fac6fe6db3a1c3",
+   "bytes": 8462
+  },
+  {
+   "path": "/home/user/vl/studio/fonts/Inter-SemiBold.otf",
+   "role": "font (ui_semibold, OFL)",
+   "sha256": "bd68706b7bf8b3c580ae57685a2116bb1704b3a9998309ccfec7cd486f8a593e",
+   "bytes": 624244
+  },
+  {
+   "path": "/home/user/vl/studio/fonts/Inter-Black.otf",
+   "role": "font (display, OFL)",
+   "sha256": "1dc81aa64047bfb4246ece435105ec85944f575744d6d850ab7a287fe6b640e7",
+   "bytes": 619772
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4",
+   "sha256": "153aa2e38627416983c09ccaed4a9cac11a33dc7a89ad47c8e40e99292ab72e9",
+   "bytes": 205940216,
+   "probe": {
+    "video": {
+     "codec_name": "h264",
+     "width": 1920,
+     "height": 1080,
+     "r_frame_rate": "24/1",
+     "nb_frames": "1483",
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec_name": "aac",
+     "sample_rate": "48000",
+     "channels": 2
+    },
+    "duration_s": 61.792,
+    "bytes": 205940216,
+    "bitrate": "26662522"
+   }
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_720p.mp4",
+   "sha256": "0f2b86dadda247e4beba8da329c9e6ab433672ee5cdabf578ec547c5510adce4",
+   "bytes": 42872149,
+   "probe": {
+    "video": {
+     "codec_name": "h264",
+     "width": 1280,
+     "height": 720,
+     "r_frame_rate": "24/1",
+     "nb_frames": "1483",
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec_name": "aac",
+     "sample_rate": "48000",
+     "channels": 2
+    },
+    "duration_s": 61.792,
+    "bytes": 42872149,
+    "bitrate": "5550541"
+   }
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_sheet.jpg",
+   "sha256": "a237f5017f3653f4414678dc99a03ce8a44c36fe13774287fab0d40c9c5881c3",
+   "bytes": 203606
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.edl",
+   "sha256": "014f9255745f26a9586024fd3b9edd730f8bbe4ab6439c5bbe9e341d029d5c38",
+   "bytes": 1902
+  },
+  {
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.timeline.json",
+   "sha256": "ea94604f10610d5f7b3af3d3654902c33fee058d0124b6dac1fac6fe6db3a1c3",
+   "bytes": 8462
+  }
+ ],
+ "encoder": {
+  "video": "libx264 crf 16 (720p: crf 18) preset medium yuv420p bt709 tv",
+  "audio": "aac 192k",
+  "container": "mp4 +faststart",
+  "captions": "burned in with libass (ass filter), OFL fonts from studio/fonts"
+ },
+ "planned_duration_s": 61.791667,
+ "fps": 24,
+ "scenes": 8,
+ "timeline": [
+  {
+   "id": "s01",
+   "start_s": 0.0,
+   "end_s": 7.0,
+   "transition_in": null
+  },
+  {
+   "id": "s02",
+   "start_s": 7.0,
+   "end_s": 14.583333,
+   "transition_in": "fadeblack"
+  },
+  {
+   "id": "s03",
+   "start_s": 14.583333,
+   "end_s": 23.75,
+   "transition_in": "dissolve"
+  },
+  {
+   "id": "s04",
+   "start_s": 23.75,
+   "end_s": 31.75,
+   "transition_in": "dissolve"
+  },
+  {
+   "id": "s05",
+   "start_s": 31.75,
+   "end_s": 40.625,
+   "transition_in": "dissolve"
+  },
+  {
+   "id": "s06",
+   "start_s": 40.625,
+   "end_s": 47.083333,
+   "transition_in": "whip"
+  },
+  {
+   "id": "s07",
+   "start_s": 47.083333,
+   "end_s": 54.791667,
+   "transition_in": "dissolve"
+  },
+  {
+   "id": "s08",
+   "start_s": 54.791667,
+   "end_s": 61.791667,
+   "transition_in": "flash"
+  }
+ ],
+ "runs": [
+  {
+   "output": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4",
+   "scale": null,
+   "wall_s": 162.0,
+   "cmd": "ffmpeg -hide_banner -v error -y -i /home/user/studio-out/projects/lion_and_rabbit/graded.mkv -i /home/user/studio-out/projects/lion_and_rabbit/mix.wav -map 0:v -map 1:a -vf ass=captions.ass:fontsdir='/home/user/vl/studio/fonts',format=yuv420p -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 192k -t 61.791667 -metadata title=The Lion and the Clever Rabbit -movflags +faststart /home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4"
+  },
+  {
+   "output": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_720p.mp4",
+   "scale": "1280:720",
+   "wall_s": 75.6,
+   "cmd": "ffmpeg -hide_banner -v error -y -i /home/user/studio-out/projects/lion_and_rabbit/graded.mkv -i /home/user/studio-out/projects/lion_and_rabbit/mix.wav -map 0:v -map 1:a -vf ass=captions.ass:fontsdir='/home/user/vl/studio/fonts',scale=1280:720:flags=lanczos,format=yuv420p -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 192k -t 61.791667 -metadata title=The Lion and the Clever Rabbit -movflags +faststart /home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_720p.mp4"
+  }
+ ],
+ "tools": {
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+  "python": "3.12.13",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "numpy": "2.5.5"
+ },
+ "wall_s": 249.5,
+ "assembler": "studio/tools: plan_timeline, join, sfx_cuts, mix, grade, captions, deliver"
+}

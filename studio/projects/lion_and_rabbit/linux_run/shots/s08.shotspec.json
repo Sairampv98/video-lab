@@ -1,0 +1,1621 @@
+{
+ "format": "shotspec/1",
+ "id": "s08",
+ "title": "The forest is free",
+ "fps": 24,
+ "duration_s": 8.52,
+ "up": "z",
+ "units": "m",
+ "source": {
+  "script": "script.json",
+  "scene": "s08",
+  "environment": "old_well",
+  "head_s": 0.4,
+  "tail_s": 1.1,
+  "use_s": 7.02,
+  "trees_left_out": 0
+ },
+ "floor": false,
+ "camera": {
+  "sensor_mm": 36,
+  "keys": [
+   {
+    "t": 0.0,
+    "position": [
+     -4.975,
+     -5.498,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 1.277,
+    "position": [
+     -3.932,
+     -6.006,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 2.155,
+    "position": [
+     -2.836,
+     -6.343,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 3.032,
+    "position": [
+     -1.717,
+     -6.506,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 3.91,
+    "position": [
+     -0.6,
+     -6.497,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 4.787,
+    "position": [
+     0.488,
+     -6.318,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 5.665,
+    "position": [
+     1.522,
+     -5.979,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 6.543,
+    "position": [
+     2.479,
+     -5.493,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   },
+   {
+    "t": 8.52,
+    "position": [
+     3.338,
+     -4.874,
+     2.526
+    ],
+    "target": [
+     -0.6,
+     0.75,
+     1.1
+    ],
+    "lens": 32,
+    "easing": "linear"
+   }
+  ]
+ },
+ "objects": [
+  {
+   "name": "shashaka",
+   "parent": null,
+   "pos": [
+    -1.2,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    -110.0
+   ],
+   "group": "lead",
+   "shapes": [
+    {
+     "prim": "cyl",
+     "size": [
+      0.27999999999999997,
+      0.27999999999999997,
+      0.7
+     ],
+     "at": [
+      0,
+      0,
+      0.35
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#C9A66B"
+    }
+   ],
+   "model": {
+    "glb": "assets/models/shashaka.glb"
+   }
+  },
+  {
+   "name": "Land",
+   "parent": null,
+   "pos": [
+    -170.0,
+    -140.0,
+    -15.989
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "ground",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/land.glb"
+   },
+   "meta": {
+    "surface": "land"
+   }
+  },
+  {
+   "name": "Tree_000",
+   "parent": null,
+   "pos": [
+    1.8,
+    13.915,
+    0.036
+   ],
+   "rot": [
+    0,
+    0,
+    10.61
+   ],
+   "scale": [
+    0.5410136580467224,
+    0.5410136580467224,
+    0.5410136580467224
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_001",
+   "parent": null,
+   "pos": [
+    -1.213,
+    15.54,
+    0.125
+   ],
+   "rot": [
+    0,
+    0,
+    243.57
+   ],
+   "scale": [
+    0.778816819190979,
+    0.778816819190979,
+    0.778816819190979
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_002",
+   "parent": null,
+   "pos": [
+    11.901,
+    -10.604,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    63.88
+   ],
+   "scale": [
+    0.6196761131286621,
+    0.6196761131286621,
+    0.6196761131286621
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_003",
+   "parent": null,
+   "pos": [
+    12.403,
+    10.093,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    26.09
+   ],
+   "scale": [
+    0.8051520586013794,
+    0.8051520586013794,
+    0.8051520586013794
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_004",
+   "parent": null,
+   "pos": [
+    9.882,
+    13.435,
+    0.026
+   ],
+   "rot": [
+    0,
+    0,
+    125.37
+   ],
+   "scale": [
+    0.7492302060127258,
+    0.7492302060127258,
+    0.7492302060127258
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_005",
+   "parent": null,
+   "pos": [
+    -12.988,
+    11.693,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    47.37
+   ],
+   "scale": [
+    0.9075875878334045,
+    0.9075875878334045,
+    0.9075875878334045
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_006",
+   "parent": null,
+   "pos": [
+    19.581,
+    5.354,
+    0.046
+   ],
+   "rot": [
+    0,
+    0,
+    50.21
+   ],
+   "scale": [
+    0.9032332897186279,
+    0.9032332897186279,
+    0.9032332897186279
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_007",
+   "parent": null,
+   "pos": [
+    -20.511,
+    -1.336,
+    0.236
+   ],
+   "rot": [
+    0,
+    0,
+    162.1
+   ],
+   "scale": [
+    0.6067341566085815,
+    0.6067341566085815,
+    0.6067341566085815
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_008",
+   "parent": null,
+   "pos": [
+    10.678,
+    -19.431,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    206.78
+   ],
+   "scale": [
+    0.7065131068229675,
+    0.7065131068229675,
+    0.7065131068229675
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_009",
+   "parent": null,
+   "pos": [
+    7.61,
+    21.914,
+    0.393
+   ],
+   "rot": [
+    0,
+    0,
+    318.01
+   ],
+   "scale": [
+    0.6580855250358582,
+    0.6580855250358582,
+    0.6580855250358582
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_010",
+   "parent": null,
+   "pos": [
+    18.021,
+    -16.463,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    144.11
+   ],
+   "scale": [
+    0.8819562196731567,
+    0.8819562196731567,
+    0.8819562196731567
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_011",
+   "parent": null,
+   "pos": [
+    -18.35,
+    16.423,
+    1.171
+   ],
+   "rot": [
+    0,
+    0,
+    305.44
+   ],
+   "scale": [
+    0.8742848634719849,
+    0.8742848634719849,
+    0.8742848634719849
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_012",
+   "parent": null,
+   "pos": [
+    -24.503,
+    4.382,
+    0.903
+   ],
+   "rot": [
+    0,
+    0,
+    214.42
+   ],
+   "scale": [
+    0.8356738090515137,
+    0.8356738090515137,
+    0.8356738090515137
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_013",
+   "parent": null,
+   "pos": [
+    -14.649,
+    21.684,
+    1.484
+   ],
+   "rot": [
+    0,
+    0,
+    351.39
+   ],
+   "scale": [
+    0.6547268033027649,
+    0.6547268033027649,
+    0.6547268033027649
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_014",
+   "parent": null,
+   "pos": [
+    25.613,
+    -5.831,
+    0.021
+   ],
+   "rot": [
+    0,
+    0,
+    359.93
+   ],
+   "scale": [
+    0.8907638788223267,
+    0.8907638788223267,
+    0.8907638788223267
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_015",
+   "parent": null,
+   "pos": [
+    -6.642,
+    26.328,
+    1.53
+   ],
+   "rot": [
+    0,
+    0,
+    174.78
+   ],
+   "scale": [
+    0.8647606372833252,
+    0.8647606372833252,
+    0.8647606372833252
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_016",
+   "parent": null,
+   "pos": [
+    11.884,
+    -25.304,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    60.05
+   ],
+   "scale": [
+    0.7197829484939575,
+    0.7197829484939575,
+    0.7197829484939575
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_017",
+   "parent": null,
+   "pos": [
+    16.163,
+    -25.032,
+    -0.003
+   ],
+   "rot": [
+    0,
+    0,
+    65.33
+   ],
+   "scale": [
+    0.727720320224762,
+    0.727720320224762,
+    0.727720320224762
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_018",
+   "parent": null,
+   "pos": [
+    28.039,
+    11.249,
+    0.769
+   ],
+   "rot": [
+    0,
+    0,
+    106.1
+   ],
+   "scale": [
+    0.6603423357009888,
+    0.6603423357009888,
+    0.6603423357009888
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_019",
+   "parent": null,
+   "pos": [
+    18.189,
+    27.789,
+    1.149
+   ],
+   "rot": [
+    0,
+    0,
+    208.16
+   ],
+   "scale": [
+    0.5177792310714722,
+    0.5177792310714722,
+    0.5177792310714722
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_020",
+   "parent": null,
+   "pos": [
+    30.467,
+    -14.206,
+    0.012
+   ],
+   "rot": [
+    0,
+    0,
+    290.48
+   ],
+   "scale": [
+    0.7747102975845337,
+    0.7747102975845337,
+    0.7747102975845337
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_021",
+   "parent": null,
+   "pos": [
+    22.683,
+    25.297,
+    1.168
+   ],
+   "rot": [
+    0,
+    0,
+    208.87
+   ],
+   "scale": [
+    0.6123046278953552,
+    0.6123046278953552,
+    0.6123046278953552
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_022",
+   "parent": null,
+   "pos": [
+    -7.886,
+    34.365,
+    2.497
+   ],
+   "rot": [
+    0,
+    0,
+    173.03
+   ],
+   "scale": [
+    0.47610557079315186,
+    0.47610557079315186,
+    0.47610557079315186
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_023",
+   "parent": null,
+   "pos": [
+    -28.406,
+    -21.739,
+    0.141
+   ],
+   "rot": [
+    0,
+    0,
+    78.02
+   ],
+   "scale": [
+    0.8004950284957886,
+    0.8004950284957886,
+    0.8004950284957886
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_024",
+   "parent": null,
+   "pos": [
+    33.637,
+    12.749,
+    1.354
+   ],
+   "rot": [
+    0,
+    0,
+    243.2
+   ],
+   "scale": [
+    0.9008915424346924,
+    0.9008915424346924,
+    0.9008915424346924
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_025",
+   "parent": null,
+   "pos": [
+    20.91,
+    31.685,
+    1.654
+   ],
+   "rot": [
+    0,
+    0,
+    350.82
+   ],
+   "scale": [
+    0.8851292133331299,
+    0.8851292133331299,
+    0.8851292133331299
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_026",
+   "parent": null,
+   "pos": [
+    -9.075,
+    -37.031,
+    -0.001
+   ],
+   "rot": [
+    0,
+    0,
+    334.0
+   ],
+   "scale": [
+    0.8321152925491333,
+    0.8321152925491333,
+    0.8321152925491333
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_027",
+   "parent": null,
+   "pos": [
+    -13.309,
+    36.653,
+    2.759
+   ],
+   "rot": [
+    0,
+    0,
+    281.47
+   ],
+   "scale": [
+    0.5923210382461548,
+    0.5923210382461548,
+    0.5923210382461548
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_028",
+   "parent": null,
+   "pos": [
+    -23.45,
+    31.823,
+    2.604
+   ],
+   "rot": [
+    0,
+    0,
+    328.37
+   ],
+   "scale": [
+    0.8776810169219971,
+    0.8776810169219971,
+    0.8776810169219971
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_029",
+   "parent": null,
+   "pos": [
+    -34.041,
+    20.206,
+    2.299
+   ],
+   "rot": [
+    0,
+    0,
+    273.53
+   ],
+   "scale": [
+    0.9104346036911011,
+    0.9104346036911011,
+    0.9104346036911011
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_030",
+   "parent": null,
+   "pos": [
+    4.386,
+    -39.457,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    328.95
+   ],
+   "scale": [
+    0.49492040276527405,
+    0.49492040276527405,
+    0.49492040276527405
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_031",
+   "parent": null,
+   "pos": [
+    40.717,
+    0.085,
+    1.446
+   ],
+   "rot": [
+    0,
+    0,
+    154.0
+   ],
+   "scale": [
+    0.5982413291931152,
+    0.5982413291931152,
+    0.5982413291931152
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_032",
+   "parent": null,
+   "pos": [
+    0.131,
+    -41.085,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    74.22
+   ],
+   "scale": [
+    0.5887804627418518,
+    0.5887804627418518,
+    0.5887804627418518
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_033",
+   "parent": null,
+   "pos": [
+    -22.874,
+    -34.586,
+    0.08
+   ],
+   "rot": [
+    0,
+    0,
+    130.04
+   ],
+   "scale": [
+    0.7488751411437988,
+    0.7488751411437988,
+    0.7488751411437988
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_034",
+   "parent": null,
+   "pos": [
+    10.574,
+    41.427,
+    3.333
+   ],
+   "rot": [
+    0,
+    0,
+    253.55
+   ],
+   "scale": [
+    0.595180869102478,
+    0.595180869102478,
+    0.595180869102478
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_035",
+   "parent": null,
+   "pos": [
+    -11.156,
+    41.598,
+    3.042
+   ],
+   "rot": [
+    0,
+    0,
+    46.31
+   ],
+   "scale": [
+    0.6935379505157471,
+    0.6935379505157471,
+    0.6935379505157471
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_036",
+   "parent": null,
+   "pos": [
+    40.221,
+    16.041,
+    1.806
+   ],
+   "rot": [
+    0,
+    0,
+    46.86
+   ],
+   "scale": [
+    0.7441561222076416,
+    0.7441561222076416,
+    0.7441561222076416
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_037",
+   "parent": null,
+   "pos": [
+    18.777,
+    -39.106,
+    -0.003
+   ],
+   "rot": [
+    0,
+    0,
+    196.76
+   ],
+   "scale": [
+    0.7033276557922363,
+    0.7033276557922363,
+    0.7033276557922363
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_038",
+   "parent": null,
+   "pos": [
+    42.884,
+    -7.772,
+    0.893
+   ],
+   "rot": [
+    0,
+    0,
+    161.79
+   ],
+   "scale": [
+    0.6299253702163696,
+    0.6299253702163696,
+    0.6299253702163696
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_039",
+   "parent": null,
+   "pos": [
+    -32.188,
+    31.42,
+    2.65
+   ],
+   "rot": [
+    0,
+    0,
+    204.15
+   ],
+   "scale": [
+    0.9172127842903137,
+    0.9172127842903137,
+    0.9172127842903137
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_040",
+   "parent": null,
+   "pos": [
+    -1.928,
+    -48.041,
+    -0.002
+   ],
+   "rot": [
+    0,
+    0,
+    324.37
+   ],
+   "scale": [
+    0.8099073171615601,
+    0.8099073171615601,
+    0.8099073171615601
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_041",
+   "parent": null,
+   "pos": [
+    -1.567,
+    48.595,
+    3.906
+   ],
+   "rot": [
+    0,
+    0,
+    157.86
+   ],
+   "scale": [
+    0.8363630771636963,
+    0.8363630771636963,
+    0.8363630771636963
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_042",
+   "parent": null,
+   "pos": [
+    27.251,
+    -42.135,
+    -0.004
+   ],
+   "rot": [
+    0,
+    0,
+    148.65
+   ],
+   "scale": [
+    0.700196385383606,
+    0.700196385383606,
+    0.700196385383606
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_banana_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_043",
+   "parent": null,
+   "pos": [
+    33.545,
+    37.638,
+    2.102
+   ],
+   "rot": [
+    0,
+    0,
+    145.01
+   ],
+   "scale": [
+    0.7431548237800598,
+    0.7431548237800598,
+    0.7431548237800598
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_044",
+   "parent": null,
+   "pos": [
+    50.798,
+    6.709,
+    1.921
+   ],
+   "rot": [
+    0,
+    0,
+    161.14
+   ],
+   "scale": [
+    0.8804739713668823,
+    0.8804739713668823,
+    0.8804739713668823
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_045",
+   "parent": null,
+   "pos": [
+    -48.422,
+    -18.158,
+    1.117
+   ],
+   "rot": [
+    0,
+    0,
+    169.84
+   ],
+   "scale": [
+    0.6231344938278198,
+    0.6231344938278198,
+    0.6231344938278198
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_046",
+   "parent": null,
+   "pos": [
+    -38.312,
+    34.871,
+    2.654
+   ],
+   "rot": [
+    0,
+    0,
+    341.01
+   ],
+   "scale": [
+    0.7990034818649292,
+    0.7990034818649292,
+    0.7990034818649292
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_047",
+   "parent": null,
+   "pos": [
+    50.91,
+    12.639,
+    1.592
+   ],
+   "rot": [
+    0,
+    0,
+    142.22
+   ],
+   "scale": [
+    0.599838376045227,
+    0.599838376045227,
+    0.599838376045227
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_2.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Tree_048",
+   "parent": null,
+   "pos": [
+    -50.217,
+    15.474,
+    1.821
+   ],
+   "rot": [
+    0,
+    0,
+    190.3
+   ],
+   "scale": [
+    0.7072271108627319,
+    0.7072271108627319,
+    0.7072271108627319
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/tree_european_beech_1.glb"
+   },
+   "meta": {
+    "surface": "tree"
+   }
+  },
+  {
+   "name": "Set_well",
+   "parent": null,
+   "pos": [
+    0.0,
+    1.5,
+    0.0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "group": "set",
+   "shapes": [],
+   "model": {
+    "glb": "assets/env/old_well/well.glb"
+   },
+   "meta": {
+    "surface": "set_piece"
+   }
+  }
+ ],
+ "tracks": [],
+ "labels": [],
+ "events": [],
+ "palette": {
+  "name": "outdoor",
+  "outdoor": {
+   "sun_dir": [
+    0.33682403,
+    -0.17364821,
+    -0.9254167
+   ],
+   "sun_color": [
+    1.0,
+    0.78,
+    0.52
+   ],
+   "sun_energy": 1.5,
+   "sky_top": [
+    0.3818427,
+    0.49102506,
+    0.65185034
+   ],
+   "sky_horizon": [
+    0.95,
+    0.78,
+    0.6
+   ],
+   "ground": [
+    0.34,
+    0.44,
+    0.2
+   ],
+   "ambient_energy": 0.55,
+   "fog_density": 0.0025,
+   "exposure": 0.95,
+   "saturation": 1.25,
+   "shadow_distance": 70.0,
+   "fog_color": [
+    0.95,
+    0.78,
+    0.6
+   ]
+  }
+ }
+}

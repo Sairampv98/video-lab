@@ -1,0 +1,145 @@
+{
+ "format": "scenes.v1",
+ "episode": "The Lion and the Clever Rabbit",
+ "fps": 24,
+ "scenes": [
+  {
+   "id": "s01",
+   "beat": "The king of the forest",
+   "duration_s": 7.02,
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 0.6
+   },
+   "vo": "Long ago, in a green forest, lived a lion king named Bhasuraka.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.0,
+    "tail_s": 0.7
+   }
+  },
+  {
+   "id": "s02",
+   "beat": "A cruel king",
+   "duration_s": 7.57,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "He was proud and cruel. Every day he hunted, and every animal lived in fear.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.7,
+    "tail_s": 0.6
+   }
+  },
+  {
+   "id": "s03",
+   "beat": "The animals' offer",
+   "duration_s": 9.17,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "So the animals made him an offer. One of us will come to you each day, said the deer, and you need not hunt.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 0.6
+   }
+  },
+  {
+   "id": "s04",
+   "beat": "The rabbit comes late",
+   "duration_s": 8.01,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "One day it was the turn of Shashaka, the little rabbit. He took his time, and came very late.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 0.6
+   }
+  },
+  {
+   "id": "s05",
+   "beat": "Another king",
+   "duration_s": 8.89,
+   "transition": {
+    "type": "whip",
+    "length_s": 0.4,
+    "direction": "left"
+   },
+   "vo": "Forgive me, my king. Another lion stopped me on the way. He says he is the real king of this forest.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 0.5
+   }
+  },
+  {
+   "id": "s06",
+   "beat": "To the well",
+   "duration_s": 6.46,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "Show me, roared Bhasuraka. So the rabbit led him to an old well.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.5,
+    "tail_s": 0.6
+   }
+  },
+  {
+   "id": "s07",
+   "beat": "The other lion",
+   "duration_s": 7.69,
+   "transition": {
+    "type": "flash",
+    "length_s": 0.3,
+    "color": "#FFFFFF"
+   },
+   "vo": "The lion looked down and saw another lion in the water. He roared, and leapt in to fight it.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 0.4
+   }
+  },
+  {
+   "id": "s08",
+   "beat": "The forest is free",
+   "duration_s": 7.02,
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 1.0
+   },
+   "vo": "And so the little rabbit, with nothing but his wits, saved the whole forest.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "Wits beat strength.",
+   "handles_s": {
+    "head_s": 0.4,
+    "tail_s": 1.1
+   }
+  }
+ ]
+}

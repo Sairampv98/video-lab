@@ -1,0 +1,6 @@
+units("m")
+seed(7)
+target("godot4")
+land = world_tile(tx=0, ty=0, size=65, cell_m=5.0, peak_m=40.0, azimuth=28.0, erode_stages=8, seed=7) | stamp_pad(x=0.0, y=0.0, width_m=30.0, length_m=24.0, yaw_deg=0.0, cut_slope=20.0, age_years=120.0)
+forest = ecosystem(terrain="land", biome="tropical", years=60, density=1.0)
+sky = neural_clouds(coverage=0.35, sun_elev=58.0, sun_az=130.0)

@@ -1,0 +1,43 @@
+TITLE: The Lion and the Clever Rabbit
+FCM: NON-DROP FRAME
+
+001  S01      V     C        00:00:00:00 00:00:07:00 00:00:00:00 00:00:07:00
+* FROM CLIP NAME: s01.mp4
+* COMMENT: The king of the forest
+
+002  S02      V     C        00:00:00:17 00:00:08:07 00:00:07:00 00:00:14:14
+* FROM CLIP NAME: s02.mp4
+* COMMENT: A cruel king
+* TRANSITION: fadeblack 0.58s into this scene (blend frames 154-168, anchor before); this EDL is cuts only
+
+003  S03      V     C        00:00:00:14 00:00:09:18 00:00:14:14 00:00:23:18
+* FROM CLIP NAME: s03.mp4
+* COMMENT: The animals' offer
+* TRANSITION: dissolve 0.50s into this scene (blend frames 338-350, anchor before); this EDL is cuts only
+
+004  S04      V     C        00:00:00:14 00:00:08:14 00:00:23:18 00:00:31:18
+* FROM CLIP NAME: s04.mp4
+* COMMENT: The rabbit comes late
+* TRANSITION: dissolve 0.50s into this scene (blend frames 558-570, anchor before); this EDL is cuts only
+
+005  S05      V     C        00:00:00:14 00:00:09:11 00:00:31:18 00:00:40:15
+* FROM CLIP NAME: s05.mp4
+* COMMENT: Another king
+* TRANSITION: dissolve 0.50s into this scene (blend frames 750-762, anchor before); this EDL is cuts only
+
+006  S06      V     C        00:00:00:12 00:00:06:23 00:00:40:15 00:00:47:02
+* FROM CLIP NAME: s06.mp4
+* COMMENT: To the well
+* TRANSITION: whip 0.42s into this scene (blend frames 965-975, anchor before); this EDL is cuts only
+
+007  S07      V     C        00:00:00:14 00:00:08:07 00:00:47:02 00:00:54:19
+* FROM CLIP NAME: s07.mp4
+* COMMENT: The other lion
+* TRANSITION: dissolve 0.50s into this scene (blend frames 1118-1130, anchor before); this EDL is cuts only
+
+008  S08      V     C        00:00:00:10 00:00:07:10 00:00:54:19 00:01:01:19
+* FROM CLIP NAME: s08.mp4
+* COMMENT: The forest is free
+* TRANSITION: flash 0.29s into this scene (blend frames 1308-1315, anchor before); this EDL is cuts only
+
+* OUTRO: fadeblack 1.00s ending at 00:01:01:19

@@ -1,0 +1,26 @@
+; Episode 4 (queues): the railway reservation hall. Compatibility renderer, so it runs on a laptop with no graphics card.
+config_version=5
+
+[application]
+
+config/name="DSA Ep4 queue hall"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+
+[editor]
+
+movie_writer/movie_file="../renders/editor_preview.png"
+movie_writer/fps=24
+run/main_run_args="-- --shot ring_wrap"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=2048

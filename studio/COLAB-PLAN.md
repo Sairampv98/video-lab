@@ -1,7 +1,8 @@
 # COLAB-PLAN: where each stage runs, and the free T4 tests
 
 > Round 4 (2026-12-16) extends the tests below with image, video, speech and music models. The runbook is
-> `ROUND4-PLAN.md`. It ran S1 to S7 and was closed on 2026-12-17; results and provisional picks are in its sections 8 and 9.
+> `ROUND4-PLAN.md`. It ran S1 to S7 and was closed on 2026-12-17; results and provisional picks are in its sections 8 and 9. The consolidated report for all rounds, with
+> recommendations for no GPU, a free T4 and a paid GPU, is `REPORT.md`.
 
 Three places can run work:
 

@@ -1,0 +1,69 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.543,
+ "sentences": [
+  {
+   "text": "Titles are drawn in the browser, one frame at a time.",
+   "start": 0.25,
+   "end": 3.813,
+   "words": [
+    {
+     "w": "Titles",
+     "start": 0.27,
+     "end": 0.629
+    },
+    {
+     "w": "are",
+     "start": 0.629,
+     "end": 0.834
+    },
+    {
+     "w": "drawn",
+     "start": 0.834,
+     "end": 1.141
+    },
+    {
+     "w": "in",
+     "start": 1.141,
+     "end": 1.295
+    },
+    {
+     "w": "the",
+     "start": 1.295,
+     "end": 1.5
+    },
+    {
+     "w": "browser,",
+     "start": 1.5,
+     "end": 1.91
+    },
+    {
+     "w": "one",
+     "start": 2.29,
+     "end": 2.57
+    },
+    {
+     "w": "frame",
+     "start": 2.57,
+     "end": 2.99
+    },
+    {
+     "w": "at",
+     "start": 2.99,
+     "end": 3.2
+    },
+    {
+     "w": "a",
+     "start": 3.2,
+     "end": 3.34
+    },
+    {
+     "w": "time.",
+     "start": 3.34,
+     "end": 3.69
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.823,
+ "sentences": [
+  {
+   "text": "One plan, one finish.",
+   "start": 0.25,
+   "end": 1.807,
+   "words": [
+    {
+     "w": "One",
+     "start": 0.31,
+     "end": 0.592
+    },
+    {
+     "w": "plan,",
+     "start": 0.592,
+     "end": 0.944
+    },
+    {
+     "w": "one",
+     "start": 0.944,
+     "end": 1.226
+    },
+    {
+     "w": "finish.",
+     "start": 1.226,
+     "end": 1.72
+    }
+   ]
+  },
+  {
+   "text": "The whole lab in a single pass.",
+   "start": 2.087,
+   "end": 4.093,
+   "words": [
+    {
+     "w": "The",
+     "start": 2.127,
+     "end": 2.371
+    },
+    {
+     "w": "whole",
+     "start": 2.371,
+     "end": 2.737
+    },
+    {
+     "w": "lab",
+     "start": 2.737,
+     "end": 2.981
+    },
+    {
+     "w": "in",
+     "start": 2.981,
+     "end": 3.164
+    },
+    {
+     "w": "a",
+     "start": 3.164,
+     "end": 3.286
+    },
+    {
+     "w": "single",
+     "start": 3.286,
+     "end": 3.712
+    },
+    {
+     "w": "pass.",
+     "start": 3.712,
+     "end": 4.017
+    }
+   ]
+  }
+ ]
+}

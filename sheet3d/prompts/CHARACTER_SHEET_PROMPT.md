@@ -1,0 +1,412 @@
+# Prompts for image models: one picture per view (updated Dec 19, round 10; use this one)
+
+**What changed in round 10** (from the cyclops and the four props):
+- Hand close-ups can now be either way up: the program turns them. Wrist at the top is still best.
+- Props: send the BACK view even when the prop looks the same from behind (the crown had none, so
+  its back was copied from the front).
+- Props with open frames (a crown's arches, a cage, a chair back) come out filled in between the
+  frames when seen from the side: the program only cuts holes that the front and back pictures
+  show. Nothing in the prompt can fix that yet.
+- New section 8: the BASE BODY set for separate clothes and hair: a ready-to-paste prompt for an
+  image model that takes reference pictures, for any character.
+
+**What changed in round 9** (from testing the lion in the dhoti):
+- Rule 5 now says the pose stays the same in the side views too. The lion's side view had the arms
+  down and the hands together in front, so the side picture painted hands onto the hips.
+- The TOP view line now asks for a camera far away, like a map. A top view taken from close above
+  is now left out by the program, because it cut the head and shoulders into spikes.
+- The hand close-up lines now ask for the hand alone, with no clothes or body beside it, and the
+  fingers pointing straight down. The program now copes with a tilted hand and clothes in the
+  picture, but a clean picture measures better.
+- The face close-up of the side is a real profile of the whole head, not half of the front view.
+- New section 6 explains depth maps: don't ask the image model for them.
+- New section 7 lists the props to test next round.
+
+**What changed in round 8:** the hand close-ups (views 11 and 12) are now used: the built hands take
+their palm and finger lengths, finger widths and thickness from them. The view lines now say which
+way up the hand goes (wrist at the top, fingers pointing down).
+
+**What changed in round 7:** new rule 12 (face straight on, eyes open and fully visible in the front
+view), because the builder now shapes the face from the eyes and chin it finds there. The props
+prompt now covers holes and white parts.
+
+**What changed in round 6** (from testing the schoolgirl, the monkey and five test props):
+- Rule 2 now also bans a white outline or sticker border round the subject (the monkey's pale rim
+  ended up on its sides).
+- New rule 11: keep the face clear of hair where the design allows (hair hanging over the cheeks
+  gets painted onto the face).
+- The TOP view line is stricter: straight down and orthographic (the schoolgirl's top picture was
+  taken from the front and above, so it couldn't be used).
+- The face close-ups are now optional: the program doesn't use them, and the hands are built by the
+  program, so hand close-ups aren't needed either.
+- New section 5 has the prompts for **props**.
+
+Your monkey sheet showed that image models repeat the front view and guess the angles when asked for
+a whole sheet in one picture. Asking for **one view per picture**, with the front picture as the
+reference, keeps every view exact. Use the main prompt once, then the follow-up prompt for each view.
+
+## 1. Main prompt (first message, makes the FRONT view)
+
+```
+I need reference pictures of one character so a program can build a 3D model from them. The program measures the outline and colours of the character in each picture, so accuracy and consistency matter more than beauty. In this chat I will ask for one view per message. Start with the FRONT view.
+
+Character: [who or what it is, body shape, height, clothes, colours, hair or fur, accessories]
+Tail (if any): [its shape and where it points, for example "long, curving down and out to the character's own left, tip level with the knees"]
+Style: [stylised 3D / realistic / cartoon]
+
+Rules for every picture in this chat:
+1. One view only: one character standing alone. No grid, no panels, no labels, no text, no second copy.
+2. Square picture, at least 1024 x 1024 pixels. Plain, flat, pure white background. No floor, no horizon, no gradient, no shadow on the ground, no cast shadows, no reflections, no glow, and no white outline, sticker border or halo round the character: its own edge meets the white background directly.
+3. Orthographic camera, like a technical drawing: no perspective, no lens distortion. The camera is exactly level at the character's mid-height, not looking up or down.
+4. The whole character is in the picture, from the top of the head (or hat) to the soles of the feet, and the whole tail. It is centred, fills about 85% of the picture's height and has a small white margin all round. Nothing is cut off.
+5. Always the same pose in every picture, the side views included: the arms never hang down by the sides or come together in front. Two legs: standing straight in an A-pose, arms straight and held about 40 degrees out from the body so there is clear white space between each arm and the body, hands open with fingers together and palms facing the legs, feet flat and about shoulder width apart with a clear gap between the legs, head level and looking straight ahead, mouth closed, neutral face. Four legs: standing square on all four straight legs, head level and looking ahead.
+6. The tail keeps the same shape and position in every picture and does not touch the legs or body.
+7. Even, flat studio light from all sides. No strong shadows on the body, no rim light, no bright highlights. Colours as they really are.
+8. A crisp, clean outline. Short, tidy fur or hair with no loose strands. No motion blur, no depth of field.
+9. Nothing in the hands, no props, nothing floating. No logos, brand names or writing anywhere.
+10. The character stays exactly the same in every picture: the same design, proportions, colours, clothes, size and pose. Only the camera moves round it, as if the character stood still on a turntable.
+11. Keep the face clear: where the design allows, hair falls behind the ears or behind the shoulders rather than over the cheeks, so the whole face and both ears can be seen from the front.
+12. In the FRONT view the face looks straight at the camera with both eyes open and fully visible: no hair, hat brim, glasses glare or shadow across the eyes, nose or chin.
+
+Now draw the FRONT view: the character faces the camera straight on, and we see its whole face and chest.
+```
+
+## 2. Follow-up prompt (one message per view)
+
+Paste it once for each view below, replacing the last line with that view's line. If the image
+model lets you attach a picture, attach your FRONT picture each time.
+
+```
+Same character, same pose, same size, same lighting, same plain white background, and all the same rules as before. Use the FRONT picture as the reference: do not change the design, clothes, colours, proportions, pose or tail. The character stands still and only the camera moves round it, staying level at mid-height.
+The top of the head and the soles of the feet are at the same height in the picture as in the FRONT picture.
+
+Now draw this view: [VIEW LINE]
+```
+
+View lines, in order of importance:
+
+1. `BACK: the camera is directly behind the character. We see the back of the head and the whole back, and no part of the face.`
+2. `LEFT SIDE: an exact side profile of the character's own left side. The character faces the LEFT edge of the picture. Only one eye is visible.`
+3. `FRONT-LEFT, 45 degrees: the camera is halfway between the front and the character's own left side. The face points toward the LEFT edge of the picture, and we see the face and the left side equally.`
+4. `FRONT-RIGHT, 45 degrees: the camera is halfway between the front and the character's own right side. The face points toward the RIGHT edge of the picture, and we see the face and the right side equally.`
+5. `RIGHT SIDE: an exact side profile of the character's own right side. The character faces the RIGHT edge of the picture. Only one eye is visible.`
+6. `BACK-LEFT, 45 degrees: the camera is halfway between the character's own left side and its back. The face points toward the LEFT edge of the picture and away from us; we see the back and the left side equally, and only the edge of the cheek.`
+7. `BACK-RIGHT, 45 degrees: the camera is halfway between the character's own right side and its back. The face points toward the RIGHT edge of the picture and away from us; we see the back and the right side equally, and only the edge of the cheek.`
+8. `TOP: the camera is far above the character and looks straight down, orthographic, with no perspective, like a map: the head looks no bigger than it really is compared with the feet, and the arms keep their full length. The character's front points to the TOP edge of the picture. We see the top of the head and hair, the shoulders, and the toes just past them. The face is NOT visible.`
+9. (optional) `FACE CLOSE-UP, FRONT: head and neck only, straight on, filling the picture. Same light and background.`
+10. (optional) `FACE CLOSE-UP, LEFT SIDE: the whole head and neck, an exact profile of the character's own left side, facing the LEFT edge of the picture. Not half of the front view: we see the side of the head, one eye, and the nose and chin in profile.`
+11. (recommended) `HAND CLOSE-UP, BACK: the character's own left hand only, from the wrist to the fingertips, filling the picture top to bottom. The wrist is at the TOP edge of the picture and the fingers point straight DOWN. Fingers straight and slightly spread so there is clear white space between every finger, thumb relaxed out to the side, back of the hand facing the camera. The fingers point straight down, not at an angle. Only the hand and the end of the forearm: no clothes, belt or body beside it. Same light and background.`
+12. (recommended) `HAND CLOSE-UP, SIDE: the same left hand seen from the thumb side, wrist at the TOP edge, fingers pointing straight DOWN, so we see the hand's thickness, fingers together. Only the hand and the end of the forearm: no clothes or body beside it. Same light and background.`
+
+Views 1 to 7 give the shape and a sharp texture: without the four 45-degree views (3, 4, 6, 7) the
+model gets softer, blended colours. View 8 helps the head. Views 9 and 10 aren't used by the program;
+they're only for touching up the face by hand. Views 11 and 12 shape the hands: without them the
+hands get typical proportions, sized from the forearm.
+
+## 3. Fix-up prompts (when a picture comes out wrong)
+
+- Wrong way round: `This faces the wrong way. In the LEFT SIDE view the character faces the LEFT edge of the picture. Redraw it.`
+- Pose changed: `The pose changed. Redraw it with exactly the pose in the FRONT picture: arms straight and 40 degrees out from the body, feet shoulder width apart.`
+- Shadow or floor: `Remove the shadow on the ground and the floor. The background is flat pure white everywhere.`
+- Perspective: `The camera is looking down or has perspective. Redraw with a level, orthographic camera at mid-height.`
+- Design drift: `The clothes/colours/tail changed. Match the FRONT picture exactly and redraw.`
+- Outline or glow: `There is a white outline (or glow) round the character. Remove it: the character's own edge meets the plain white background directly.`
+- Top view from an angle: `This top view is from the front and above. Redraw it looking straight down from directly above, orthographic, so the face is not visible.`
+
+If it keeps drifting, start a new chat, paste the main prompt, attach your FRONT picture and say
+"This is the FRONT view; keep this exact character", then use the follow-up prompt.
+
+## 4. What to send back
+
+Save each picture with these names and send them all together:
+
+| View | File name |
+|---|---|
+| FRONT | front.png |
+| BACK | back.png |
+| LEFT SIDE | left.png |
+| RIGHT SIDE | right.png |
+| FRONT-LEFT 45 | a45.png |
+| FRONT-RIGHT 45 | a-45.png |
+| BACK-LEFT 45 | a135.png |
+| BACK-RIGHT 45 | a-135.png |
+| TOP | top.png |
+| Face close-ups | face_front.png, face_left.png |
+| Hand close-ups | hand_back.png, hand_side.png |
+
+Command line, once you have them (characters):
+
+```
+sheet3d build --character --front front.png --back back.png --left left.png --right right.png --top top.png --angled a45.png:45 --angled a-45.png:-45 --angled a135.png:135 --angled a-135.png:-135 --hand-back hand_back.png --hand-side hand_side.png
+```
+
+Hats, swords and other things the character wears or holds: make them as props (section 5), then
+put them on the character with `sheet3d attach character.glb hat.glb --bone head` (or
+`--bone grip_r` for the right hand).
+
+Angles: 0 is the front, 90 the character's own left side, 180 the back, -90 its right side.
+
+## 5. Props (new in round 6)
+
+Props use the same idea: one view per picture. Main prompt:
+
+```
+I need reference pictures of one object so a program can build a 3D model from them. The program measures the object's outline and colours in each picture, so accuracy and consistency matter more than beauty. In this chat I will ask for one view per message. Start with the FRONT view.
+
+Object: [what it is, its size, shape, materials, colours, any parts that stick out such as handles or legs]
+
+Rules for every picture in this chat:
+1. One view only: the object alone. No grid, no panels, no labels, no text, no second copy, no hands holding it.
+2. Square picture, at least 1024 x 1024 pixels. Plain, flat, pure white background. No floor, no table, no shadow on the ground, no reflections, no glow, no white outline round the object.
+3. Orthographic camera, like a technical drawing: no perspective. Side views are exactly level with the object's middle; the top view looks straight down.
+4. The whole object is in the picture, centred, filling about 85% of the picture, with a small white margin all round.
+5. Even, flat light from all sides. No strong shadows, no shiny highlights, no mirror-like reflections.
+6. Every surface is opaque: draw glass as frosted or tinted, never clear, so the background can't be seen through the object.
+7. Where the object has a real hole through it (a handle, a ring, the gap between a chair's back and seat), the plain white background shows through the hole, with no shadow inside it.
+8. Avoid pure white parts on the object itself; draw them off-white or light grey, so they aren't mistaken for background.
+9. No logos, brand names or writing anywhere.
+10. The object stays exactly the same in every picture. Only the camera moves round it, as if the object stood still on a turntable.
+
+Now draw the FRONT view: the camera looks straight at the object's front, level with its middle.
+```
+
+Follow-up prompt: the same one as for characters (section 2), with "character" read as "object".
+View lines for props:
+
+1. `BACK: the camera is directly behind the object.`
+2. `LEFT SIDE: the camera looks straight at the object's own left side, level with its middle. Its front points to the LEFT edge of the picture.`
+3. `RIGHT SIDE: the camera looks straight at the object's own right side, level with its middle. Its front points to the RIGHT edge of the picture.`
+4. `TOP: the camera is directly above and looks straight down, orthographic. The object's front points to the TOP edge of the picture.`
+
+All five matter for props: the top view decides how round the object is. The program builds round
+objects (vases, lamps, bottles) with Sculpta and boxy ones (tables, crates) with sculta on its own.
+
+What a prop's pictures can't show: the inside of a cup, bowl or box; carve it by hand. A hole the
+object surrounds, like the gap in a mug's handle, is filled unless you add `--keep-holes` (rules 7
+and 8 make that work). Gaps open to the outside, like the space under a table or a lamp shade, are
+always kept.
+
+Command line for props:
+
+```
+sheet3d build --prop --front front.png --back back.png --left left.png --right right.png --top top.png --height 0.4
+```
+
+`--height` is the real height in metres. Add `--engine sculta` or `--engine sculpta` to choose the
+engine yourself.
+
+## 6. Depth maps and other maps (round 9)
+
+Don't ask the image model for depth maps, normal maps or any other map beside the views. An image
+model doesn't measure depth: it paints a picture that looks like a depth map, and each view's map
+would disagree with the others in the same way the views already disagree on where the arms and
+feet are. Wrong depth would make the model worse, not better.
+
+Depth would help where outlines can't: hollows and bumps facing the camera, like eye sockets, the
+folds of a dhoti, the gap between an arm and the body seen from the front. The reliable way is for
+the program to work out depth from your plain pictures itself, with an open-source depth model
+that runs on a normal computer without a graphics card. That's a possible next step; you only need
+to keep sending the plain views.
+
+What helps more than any map: the same pose in every view, an orthographic camera, and both side
+views (LEFT and RIGHT).
+
+## 7. Props to test next round
+
+Make each one with section 5 (FRONT, BACK, LEFT, RIGHT and TOP, one picture each). These test what
+props still need, and go with the lion:
+
+1. A crown or turban for the lion's head (tests putting a prop on the head bone).
+2. A mace (a club with a round head on a long handle) for his hand (tests a long, thin handle and
+   the hand's grip bone).
+3. A clay water pot with a spout and a loop handle (tests a hole the prop surrounds, and a round
+   body with parts sticking out).
+
+Name the files `crown_front.png`, `mace_left.png` and so on.
+
+## 8. Base body set (for separate clothes and hair; works for any character)
+
+The base body is the **same character, in the same pose, with its clothes and hair taken off**:
+a plain grey bodysuit instead of clothes, and bald. The program builds the body from these
+pictures, and each garment and the hair from the difference with the normal pictures.
+
+Use a new chat with an image model that takes a reference picture. Make the FRONT first, then use
+it as a second reference for the other three views, so all four match.
+
+**Message 1: attach your character's `front` picture, then send:**
+
+```
+This picture is the FRONT view of my character, for a program that builds a 3D model from pictures. Redraw exactly this character, from exactly this camera, in exactly this pose, size and position in the picture, with the same plain white background and the same flat, even light.
+
+Change only this: take off all clothes, shoes, armour, jewellery and accessories, and the hair, and dress the character instead in a plain, smooth, skin-tight, mid-grey bodysuit that covers it from the neck to the wrists and ankles. The head is bald. The hands, feet, face, ears and skin (or fur, or scales) that showed before still show, unchanged.
+
+Keep the body's shape, proportions and muscles exactly as they would be under the clothes. Do not make it slimmer, taller or more muscular. No text, no labels, no second copy, no shadow on the ground.
+```
+
+**Messages 2 to 4: attach the new base FRONT picture and your character's picture of that view
+(`back`, `left`, `right`), then send:**
+
+```
+The first picture is the base body FRONT view of my character. The second picture is the same character, with clothes and hair, from another camera. Draw the base body (the same grey bodysuit, bald, the same body) from exactly the camera, pose, size and position of the second picture, with the same plain white background and flat light. Draw nothing from the second picture's clothes or hair.
+```
+
+Name them `base_front.png`, `base_back.png`, `base_left.png` and `base_right.png`, and send them
+with the normal pictures. For the cyclops, the references are `front.jpg` for message 1, then
+`back.jpg`, `left.jpg` and `right.jpg`.
+
+If the model refuses or changes the body, say "a grey mannequin version of this exact character"
+instead of "take off the clothes". A naked figure isn't needed, and many image models refuse one.
+
+# System prompt for image models: character and prop sheets for sheet3d
+
+Paste the block below as the system prompt (or the first part of the prompt) in your image model.
+Then describe the character or prop in one or two sentences, using the short template at the end.
+
+Use an image model whose licence lets you use the output (for example an Apache-2.0 or MIT model,
+or a hosted service whose terms you accept). Your own rules still apply: no FLUX.1 dev, Ideogram 4.6,
+Qwen-Image 2.1, no logos or real brands, and a real person's likeness only from a photo they gave you
+with their consent.
+
+## Turnaround sheet (8 angles plus top and bottom), Dec 18
+
+This is the sheet the next version of sheet3d builds from. More angles carve the body much closer
+to its real shape than 4 to 6 views can. Paste this into the image model, with your description:
+
+```
+Create a 3D turnaround reference sheet of [DESCRIBE YOUR CHARACTER: who it is, body shape, clothes, colours, hair].
+
+Layout: one image, at least 2048 pixels wide, with 10 equal panels in 2 rows of 5. Each panel has a thick dark border and a plain white background. Put the label under each panel, outside the border.
+Row 1: 1 FRONT, 2 FRONT-LEFT, 3 LEFT, 4 BACK-LEFT, 5 BACK
+Row 2: 6 BACK-RIGHT, 7 RIGHT, 8 FRONT-RIGHT, 9 TOP, 10 BOTTOM
+
+The views, as if the character stands still on a turntable and turns 45 degrees between panels:
+1 FRONT: facing the camera.
+2 FRONT-LEFT: turned 45 degrees, so we see the face and the character's own left side equally.
+3 LEFT: exact side view of the character's own left side; the character faces the LEFT edge of the panel.
+4 BACK-LEFT: 45 degrees between the left side and the back.
+5 BACK: the back, facing away from the camera.
+6 BACK-RIGHT: 45 degrees between the back and the character's own right side.
+7 RIGHT: exact side view of the character's own right side; the character faces the RIGHT edge of the panel.
+8 FRONT-RIGHT: turned 45 degrees, so we see the face and the character's own right side equally.
+9 TOP: looking straight down from above, head toward the top of the panel.
+10 BOTTOM: looking straight up from below, head toward the top of the panel.
+
+Rules for every panel:
+- Orthographic camera at the character's mid-height, no perspective, no tilt, no foreshortening.
+- The same character, the same pose and the same size in every panel. In panels 1 to 8 the top of the head and the soles of the feet sit on the same two lines across the whole row.
+- Pose: standing A-pose, arms held 40 degrees away from the body with a clear gap between arms and body, legs slightly apart with a gap between them, fingers together, mouth closed, neutral face. For an animal: standing on all fours, legs straight, tail held out from the body.
+- The whole character fits inside the panel with a small margin. Nothing is cut off.
+- Flat, even studio light. No shadows on the ground, no cast shadows, no rim light, no glow, no background objects, no text other than the labels.
+- No props in the hands unless I ask for them.
+- Clean, sharp outline against the white background.
+```
+
+If the model mixes up views or changes the character between panels, make the FRONT view first,
+then make each other view as its own picture with the FRONT picture as the reference image and the
+same description, changing only the view line.
+
+
+## Why the current sheets needed more
+
+Your four test sheets were good for a person to look at, but the builder reads them like a
+technical drawing, and these things hurt it:
+
+- On both fox sheets the RIGHT panel is the LEFT view again, facing the same way. The tool now
+  notices this and mirrors the left view, but a real right view is better (fur and markings differ).
+- The panels are drawn with a perspective camera and soft studio shadows. The builder treats every
+  view as a straight-on (orthographic) projection, so perspective makes legs and ears a little wrong,
+  and shadows under the feet get glued to the model unless removed.
+- Panels are not all at the same scale (the TOP and BOTTOM panels are smaller than FRONT). The tool
+  rescales by the model's box, which works, but small panels lose detail.
+- Glass and see-through parts (the capsule) look like holes from the side. The tool closes them by
+  default; it cannot know what is glass unless you say so.
+- 3/4 views, close-ups and the jump pose are ignored by the builder. They help you when you touch the
+  model up by hand, so keep them, but they do not make the automatic model better.
+- Fur, hair and soft edges blur the outline, so the outline comes out a little puffy.
+
+## The system prompt
+
+```
+You make orthographic turnaround sheets that a computer program will read to build a 3D model.
+Accuracy and consistency matter more than beauty. Follow every rule.
+
+CANVAS AND LAYOUT
+- One image, landscape, at least 2048 px wide.
+- Pure flat light-grey background (#EEEEEE) everywhere. No gradient, no floor, no horizon,
+  no texture, no vignette, no drop shadows, no contact shadows, no reflections, no glow, no particles.
+- A grid of equal square panels, each with a thin solid black border (3 px) and a short label
+  in plain black capital letters directly ABOVE the panel, outside the border.
+- First row, in this order: FRONT, BACK, LEFT, RIGHT.
+- Second row, in this order: TOP, BOTTOM, FRONT 3/4, BACK 3/4.
+- Optional third row for close-ups (see below). Every label is used once only.
+
+CAMERA
+- Every panel in the first two rows is a true ORTHOGRAPHIC view (no perspective, no lens
+  distortion), camera exactly level and square to the subject.
+- FRONT looks at the subject's face/front. BACK is the exact opposite.
+- LEFT shows the subject's own left side, so the subject faces toward the LEFT edge of the panel.
+- RIGHT shows the subject's own right side, so the subject faces toward the RIGHT edge of the panel.
+  LEFT and RIGHT must be different images and must face opposite directions.
+- TOP looks straight down, with the subject's front pointing to the top of the panel.
+- BOTTOM looks straight up, with the subject's front pointing to the top of the panel.
+- The same scale in every panel: a 1 m object is the same number of pixels in every view.
+  The subject fills about 80% of the panel in its largest view and is centred.
+- The same height line: in FRONT, BACK, LEFT and RIGHT the feet (or base) sit on the same pixel
+  row and the top of the head (or top of the object) is on the same pixel row.
+
+SUBJECT
+- Exactly the same design, colours, proportions and accessories in every panel.
+- Even, flat, shadowless lighting from the front (like an albedo / base-colour texture).
+  No rim light, no ambient occlusion, no specular highlights.
+- Crisp, clean outline against the background. Short, neat fur or hair at the silhouette;
+  no wispy strands sticking out.
+- Nothing touching the panel border. No props held unless asked.
+- No text, logos, brand names or symbols on the subject unless asked.
+
+FOR A HUMAN OR OTHER TWO-LEGGED CHARACTER
+- Neutral A-pose: standing straight, legs slightly apart (a gap between the legs in FRONT view),
+  arms held 30-45 degrees away from the body so there is clear background between arm and torso
+  in FRONT and BACK views, hands open and relaxed, fingers together.
+- Arms must NOT overlap the torso in LEFT and RIGHT views; if they must, keep them straight down
+  along the body seam.
+- Face neutral, mouth closed, eyes open looking forward.
+- Tight or simple clothing preferred; loose capes or long skirts hide the legs.
+
+FOR A FOUR-LEGGED CHARACTER
+- Standing square on all four legs, all four feet on the ground, head level and looking forward,
+  tail held out straight behind (not curled over the back, not touching the legs).
+- In LEFT and RIGHT views the near and far legs should be slightly apart so the gaps between the
+  legs are visible.
+
+FOR A PROP (hard-surface object)
+- Upright in its natural resting position, no tilt.
+- Mention in the label line which parts are see-through, for example "LEFT (glass sides)".
+
+THIRD ROW (optional, for hand touch-up)
+- FACE FRONT and FACE SIDE close-ups at 2x scale, orthographic, same lighting.
+- Any detail that the main views hide (inside of a hand, under a hat brim, a buckle).
+```
+
+## Template for your own request (after the system prompt)
+
+```
+Subject: <what it is, in one sentence: species/type, age, build, height in metres>.
+Style: <low-poly / stylised / realistic / toon>, colours: <main colours>.
+Clothing or parts: <list>.
+See-through parts: <none / glass panels on the sides / ...>.
+Make it a <human / four-legged / prop> sheet.
+```
+
+Example: "Subject: a small red fox cub, 0.5 m long including the tail, stylised low-poly.
+Colours: orange body, white chest and tail tip, dark brown legs. See-through parts: none.
+Make it a four-legged sheet."
+
+## Checking a sheet before you build
+
+Open it in sheet3d (GUI or `sheet3d panels SHEET.png`) and check:
+
+1. It finds 8 or more panels and gives panels 1 to 6 the views FRONT, BACK, LEFT, RIGHT, TOP, BOTTOM
+   (fix any wrong one in the drop-down, or with --views on the command line).
+2. LEFT and RIGHT face opposite ways.
+3. The "views used" picture shows clean white shapes with no shadow blob under the feet.
+   If a shadow remains, lower "shadow" in the settings.

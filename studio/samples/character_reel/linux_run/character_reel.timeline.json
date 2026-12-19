@@ -1,0 +1,587 @@
+{
+ "format": "timeline.v1",
+ "fps": 30,
+ "anchor": "before",
+ "max_overlap_fraction": 0.8,
+ "bar_lock": null,
+ "total_f": 1800,
+ "total_s": 60.0,
+ "scenes": [
+  {
+   "id": "c01_girl_front",
+   "index": 0,
+   "beat": "Opening",
+   "clip": {
+    "path": "/home/user/studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4",
+    "in_s": 0.0,
+    "dur_s": 6.0,
+    "media_dur_s": 6.0,
+    "in_f": 0,
+    "dur_f": 180,
+    "media_f": 180
+   },
+   "start_f": 0,
+   "dur_f": 180,
+   "start_s": 0.0,
+   "end_s": 6.0,
+   "solo_f": [
+    0,
+    165
+   ],
+   "overlap_in_f": 0,
+   "present_f": [
+    0,
+    180
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 0,
+   "voice": {
+    "start_s": 0.0,
+    "lead_s": 0.0,
+    "trail_s": 0.3,
+    "limit_end_s": 6.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c02_kinetic",
+   "index": 1,
+   "beat": "Titles",
+   "clip": {
+    "path": "/home/user/studio-out/samples/s12_m12_kinetic.mp4",
+    "in_s": 4.0,
+    "dur_s": 6.0,
+    "media_dur_s": 35.033,
+    "in_f": 120,
+    "dur_f": 180,
+    "media_f": 1051
+   },
+   "start_f": 180,
+   "dur_f": 180,
+   "start_s": 6.0,
+   "end_s": 12.0,
+   "solo_f": [
+    180,
+    342
+   ],
+   "overlap_in_f": 15,
+   "present_f": [
+    165,
+    360
+   ],
+   "head_avail_f": 120,
+   "tail_avail_f": 751,
+   "voice": {
+    "start_s": 5.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 12.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c03_girl_orbit",
+   "index": 2,
+   "beat": "Model",
+   "clip": {
+    "path": "/home/user/studio-out/round5/char_reel/clips/girl_orbit_pretty_forward_plus_beauty.mp4",
+    "in_s": 0.0,
+    "dur_s": 6.0,
+    "media_dur_s": 6.0,
+    "in_f": 0,
+    "dur_f": 180,
+    "media_f": 180
+   },
+   "start_f": 360,
+   "dur_f": 180,
+   "start_s": 12.0,
+   "end_s": 18.0,
+   "solo_f": [
+    360,
+    525
+   ],
+   "overlap_in_f": 18,
+   "present_f": [
+    342,
+    540
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 0,
+   "voice": {
+    "start_s": 11.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 18.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c04_manim",
+   "index": 3,
+   "beat": "Maths",
+   "clip": {
+    "path": "/home/user/studio-out/samples/s06_m06_manim.mp4",
+    "in_s": 6.0,
+    "dur_s": 6.0,
+    "media_dur_s": 37.033,
+    "in_f": 180,
+    "dur_f": 180,
+    "media_f": 1111
+   },
+   "start_f": 540,
+   "dur_f": 180,
+   "start_s": 18.0,
+   "end_s": 24.0,
+   "solo_f": [
+    540,
+    705
+   ],
+   "overlap_in_f": 15,
+   "present_f": [
+    525,
+    720
+   ],
+   "head_avail_f": 180,
+   "tail_avail_f": 751,
+   "voice": {
+    "start_s": 17.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 24.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c05_monkey_orbit",
+   "index": 4,
+   "beat": "Character",
+   "clip": {
+    "path": "/home/user/studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4",
+    "in_s": 0.0,
+    "dur_s": 6.0,
+    "media_dur_s": 6.0,
+    "in_f": 0,
+    "dur_f": 180,
+    "media_f": 180
+   },
+   "start_f": 720,
+   "dur_f": 180,
+   "start_s": 24.0,
+   "end_s": 30.0,
+   "solo_f": [
+    720,
+    885
+   ],
+   "overlap_in_f": 15,
+   "present_f": [
+    705,
+    900
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 0,
+   "voice": {
+    "start_s": 23.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 30.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c06_lottie",
+   "index": 5,
+   "beat": "Vectors",
+   "clip": {
+    "path": "/home/user/studio-out/samples/s11_m11_lottie.mp4",
+    "in_s": 3.0,
+    "dur_s": 6.0,
+    "media_dur_s": 20.767,
+    "in_f": 90,
+    "dur_f": 180,
+    "media_f": 623
+   },
+   "start_f": 900,
+   "dur_f": 180,
+   "start_s": 30.0,
+   "end_s": 36.0,
+   "solo_f": [
+    900,
+    1068
+   ],
+   "overlap_in_f": 15,
+   "present_f": [
+    885,
+    1080
+   ],
+   "head_avail_f": 90,
+   "tail_avail_f": 353,
+   "voice": {
+    "start_s": 29.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 36.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c07_girl_close",
+   "index": 6,
+   "beat": "Close-up",
+   "clip": {
+    "path": "/home/user/studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.mp4",
+    "in_s": 0.0,
+    "dur_s": 6.0,
+    "media_dur_s": 6.0,
+    "in_f": 0,
+    "dur_f": 180,
+    "media_f": 180
+   },
+   "start_f": 1080,
+   "dur_f": 180,
+   "start_s": 36.0,
+   "end_s": 42.0,
+   "solo_f": [
+    1080,
+    1248
+   ],
+   "overlap_in_f": 12,
+   "present_f": [
+    1068,
+    1260
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 0,
+   "voice": {
+    "start_s": 35.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 42.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c08_animejs",
+   "index": 7,
+   "beat": "Pages",
+   "clip": {
+    "path": "/home/user/studio-out/samples/s07_m07_animejs.mp4",
+    "in_s": 4.0,
+    "dur_s": 6.0,
+    "media_dur_s": 25.433,
+    "in_f": 120,
+    "dur_f": 180,
+    "media_f": 763
+   },
+   "start_f": 1260,
+   "dur_f": 180,
+   "start_s": 42.0,
+   "end_s": 48.0,
+   "solo_f": [
+    1260,
+    1425
+   ],
+   "overlap_in_f": 12,
+   "present_f": [
+    1248,
+    1440
+   ],
+   "head_avail_f": 120,
+   "tail_avail_f": 463,
+   "voice": {
+    "start_s": 41.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 48.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c09_monkey_front",
+   "index": 8,
+   "beat": "Sound",
+   "clip": {
+    "path": "/home/user/studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.mp4",
+    "in_s": 0.0,
+    "dur_s": 6.0,
+    "media_dur_s": 6.0,
+    "in_f": 0,
+    "dur_f": 180,
+    "media_f": 180
+   },
+   "start_f": 1440,
+   "dur_f": 180,
+   "start_s": 48.0,
+   "end_s": 54.0,
+   "solo_f": [
+    1440,
+    1605
+   ],
+   "overlap_in_f": 15,
+   "present_f": [
+    1425,
+    1620
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 0,
+   "voice": {
+    "start_s": 47.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 54.3
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "c10_girl_low",
+   "index": 9,
+   "beat": "Final pass",
+   "clip": {
+    "path": "/home/user/studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.mp4",
+    "in_s": 0.0,
+    "dur_s": 6.0,
+    "media_dur_s": 6.0,
+    "in_f": 0,
+    "dur_f": 180,
+    "media_f": 180
+   },
+   "start_f": 1620,
+   "dur_f": 180,
+   "start_s": 54.0,
+   "end_s": 60.0,
+   "solo_f": [
+    1620,
+    1800
+   ],
+   "overlap_in_f": 15,
+   "present_f": [
+    1605,
+    1800
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 0,
+   "voice": {
+    "start_s": 53.65,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 60.3
+   },
+   "sfx_on_cut": "auto"
+  }
+ ],
+ "boundaries": [
+  {
+   "index": 0,
+   "from": "c01_girl_front",
+   "to": "c02_kinetic",
+   "type": "fade",
+   "requested_type": "fade",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 15,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 165,
+   "win_end_f": 180,
+   "cut_f": 180,
+   "cut_s": 6.0,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 1,
+   "from": "c02_kinetic",
+   "to": "c03_girl_orbit",
+   "type": "dissolve",
+   "requested_type": "dissolve",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.6,
+   "overlap_f": 18,
+   "overlap_s": 0.6,
+   "clamped": false,
+   "win_start_f": 342,
+   "win_end_f": 360,
+   "cut_f": 360,
+   "cut_s": 12.0,
+   "params": {},
+   "hold_head_f": 18,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 2,
+   "from": "c03_girl_orbit",
+   "to": "c04_manim",
+   "type": "slide-left",
+   "requested_type": "slide-left",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 15,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 525,
+   "win_end_f": 540,
+   "cut_f": 540,
+   "cut_s": 18.0,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 3,
+   "from": "c04_manim",
+   "to": "c05_monkey_orbit",
+   "type": "wipe-up",
+   "requested_type": "wipe-up",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 15,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 705,
+   "win_end_f": 720,
+   "cut_f": 720,
+   "cut_s": 24.0,
+   "params": {},
+   "hold_head_f": 15,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 4,
+   "from": "c05_monkey_orbit",
+   "to": "c06_lottie",
+   "type": "luma",
+   "requested_type": "luma",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 15,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 885,
+   "win_end_f": 900,
+   "cut_f": 900,
+   "cut_s": 30.0,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 5,
+   "from": "c06_lottie",
+   "to": "c07_girl_close",
+   "type": "flash",
+   "requested_type": "flash",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.4,
+   "overlap_f": 12,
+   "overlap_s": 0.4,
+   "clamped": false,
+   "win_start_f": 1068,
+   "win_end_f": 1080,
+   "cut_f": 1080,
+   "cut_s": 36.0,
+   "params": {
+    "color": "#FFFFFF"
+   },
+   "hold_head_f": 12,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 6,
+   "from": "c07_girl_close",
+   "to": "c08_animejs",
+   "type": "whip",
+   "requested_type": "whip",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.4,
+   "overlap_f": 12,
+   "overlap_s": 0.4,
+   "clamped": false,
+   "win_start_f": 1248,
+   "win_end_f": 1260,
+   "cut_f": 1260,
+   "cut_s": 42.0,
+   "params": {
+    "direction": "right"
+   },
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 7,
+   "from": "c08_animejs",
+   "to": "c09_monkey_front",
+   "type": "zoomblur",
+   "requested_type": "zoomblur",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 15,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 1425,
+   "win_end_f": 1440,
+   "cut_f": 1440,
+   "cut_s": 48.0,
+   "params": {},
+   "hold_head_f": 15,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 8,
+   "from": "c09_monkey_front",
+   "to": "c10_girl_low",
+   "type": "dip",
+   "requested_type": "dip",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 15,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 1605,
+   "win_end_f": 1620,
+   "cut_f": 1620,
+   "cut_s": 54.0,
+   "params": {
+    "color": "#F59E0B"
+   },
+   "hold_head_f": 15,
+   "hold_tail_f": 0
+  }
+ ],
+ "cut_times_s": [
+  6.0,
+  12.0,
+  18.0,
+  24.0,
+  30.0,
+  36.0,
+  42.0,
+  48.0,
+  54.0
+ ],
+ "outro": {
+  "type": "fadeblack",
+  "color": null,
+  "length_f": 30,
+  "start_f": 1770,
+  "length_s": 1.0
+ },
+ "warnings": []
+}

@@ -21,13 +21,14 @@ Job format (pipeline_job.v1):
     "outputs": ["{out}/clips/*.mp4"]}, ...]
 }
 Tokens in cmd/inputs/outputs: {py} this interpreter, {studio} the studio folder, {out} the job's out
-folder, {here} the folder holding JOB.json. Inputs and outputs may be globs (*).
+folder, {here} the folder holding JOB.json, {env:NAME} a path from studio.env (or the environment). Inputs and outputs may be globs (*).
 
 Resume: a stage whose outputs exist and whose record is newer than its newest input is skipped
 (--force re-runs). A missing input fails the stage as a handoff error before anything runs. After a
 stage its promised outputs are checked; a missing output marks the stage failed.
 """
 import argparse
+import re
 import html
 import json
 import subprocess
@@ -37,6 +38,7 @@ from datetime import datetime
 from pathlib import Path
 
 STUDIO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # tools/: paths.P for {env:NAME}
 STATUS_JSON = 'pipeline_status.json'
 STATUS_HTML = 'status.html'
 
@@ -45,12 +47,20 @@ def now():
     return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
 
+ENV_TOKEN = re.compile(r'\{env:([A-Z0-9_]+)\}')
+
+
 def expand(v, ctx):
+    """Fill {py} {studio} {out} {here} and {env:NAME}. {env:NAME} comes from tools/paths.P: the environment first,
+    then studio.env (or $STUDIO_ENV), so one job file runs on Windows, Linux and Colab without editing."""
     if isinstance(v, list):
         return [expand(x, ctx) for x in v]
     if isinstance(v, str):
         for k, val in ctx.items():
             v = v.replace('{' + k + '}', val)
+        if '{env:' in v:
+            from paths import P
+            v = ENV_TOKEN.sub(lambda m: P(m.group(1)).replace('\\', '/'), v)
     return v
 
 

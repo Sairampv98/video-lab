@@ -1,0 +1,113 @@
+{
+ "out": "/home/user/studio-out/round5/char_reel/mix.wav",
+ "integrated_lufs": -14.0,
+ "true_peak_dbtp": -1.0,
+ "target": {
+  "I": -14.0,
+  "TP": -1.0,
+  "LRA": 11.0
+ },
+ "ok": true,
+ "passes": 2,
+ "measured_pass1": {
+  "input_i": "-23.63",
+  "input_tp": "-6.86",
+  "input_lra": "6.10",
+  "input_thresh": "-34.21",
+  "output_i": "-14.16",
+  "output_tp": "-1.00",
+  "output_lra": "5.20",
+  "output_thresh": "-24.72",
+  "normalization_type": "dynamic",
+  "target_offset": "0.16"
+ },
+ "duck": {
+  "threshold": 0.03,
+  "ratio": 6,
+  "attack": 30,
+  "release": 400
+ },
+ "voices": [
+  {
+   "id": "c01_girl_front",
+   "start_s": 0.0,
+   "end_s": 4.948,
+   "lead_s": 0.0,
+   "trail_s": 0.3,
+   "limit_end_s": 6.3
+  },
+  {
+   "id": "c02_kinetic",
+   "start_s": 5.65,
+   "end_s": 10.192667,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 12.3
+  },
+  {
+   "id": "c03_girl_orbit",
+   "start_s": 11.65,
+   "end_s": 16.278,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 18.3
+  },
+  {
+   "id": "c04_manim",
+   "start_s": 17.65,
+   "end_s": 22.171332999999997,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 24.3
+  },
+  {
+   "id": "c05_monkey_orbit",
+   "start_s": 23.65,
+   "end_s": 29.003332999999998,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 30.3
+  },
+  {
+   "id": "c06_lottie",
+   "start_s": 29.65,
+   "end_s": 34.662,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 36.3
+  },
+  {
+   "id": "c07_girl_close",
+   "start_s": 35.65,
+   "end_s": 40.555333,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 42.3
+  },
+  {
+   "id": "c08_animejs",
+   "start_s": 41.65,
+   "end_s": 46.046,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 48.3
+  },
+  {
+   "id": "c09_monkey_front",
+   "start_s": 47.65,
+   "end_s": 52.022,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 54.3
+  },
+  {
+   "id": "c10_girl_low",
+   "start_s": 53.65,
+   "end_s": 58.472667,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 60.3
+  }
+ ],
+ "warnings": []
+}

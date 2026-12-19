@@ -185,13 +185,15 @@ def stage_audio(s):
         o = int(sc['offset'] * SR); a = a[:max(0, n - o)]
         voice[o:o + len(a)] += a
     sf.write(w / 'voice.wav', voice, SR)
-    if not all((AUDIO / 'music' / f"{m['cue']}.wav").exists() for m in tj['music']):
-        print(f"timeline {tl.duration:.2f}s {tl.frames} frames (music not made yet: mix skipped); events {tj['events']}")
+    no_music = os.environ.get('VL_NO_MUSIC') == '1'       # a machine without the Stable Audio models: narration (+ any SFX found) only
+    if not no_music and not all((AUDIO / 'music' / f"{m['cue']}.wav").exists() for m in tj['music']):
+        print(f"timeline {tl.duration:.2f}s {tl.frames} frames (music not made yet: mix skipped; VL_NO_MUSIC=1 mixes narration only); "
+              f"events {tj['events']}")
         return
     # music bed: cues looped to their segment, 1.5 s crossfade between cues, fade in and out
     bed = np.zeros((n, 2), np.float32)
     xf = int(1.5 * SR)
-    for i, m in enumerate(tj['music']):
+    for i, m in enumerate([] if no_music else tj['music']):
         a = read_wav(AUDIO / 'music' / f"{m['cue']}.wav")
         a = a[int(0.6 * SR):]                          # skip the generator's own 0.5 s fade-in
         s0 = max(0, int(m['from'] * SR) - (xf // 2 if i else 0)); s1 = min(n, int(m['to'] * SR) + (xf // 2 if i < len(tj['music']) - 1 else 0))
@@ -204,7 +206,8 @@ def stage_audio(s):
         bed[s0:s1] += seg
     sf.write(w / 'music.wav', bed, SR)
     sfx_arg = ','.join(f"{x['t']:.3f}:{(AUDIO / 'sfx' / (x['name'] + '.wav')).as_posix()}" + (f"@{x['db']}" if x.get('db') else '')
-                       for x in tj['sfx'] if x['t'] < tl.duration - 0.2)
+                       for x in tj['sfx'] if x['t'] < tl.duration - 0.2
+                       and (not no_music or (AUDIO / 'sfx' / (x['name'] + '.wav')).exists()))
     cmd = [PY, '-I', str(STUDIO / 'tools/mix.py'), '--voice', w / 'voice.wav', '--music', w / 'music.wav', '--out', w / 'mix.wav',
            '--music_db', str(s.get('music_db', -17)), '--sfx_db', str(s.get('sfx_db', -10))]
     if sfx_arg:
@@ -213,7 +216,8 @@ def stage_audio(s):
     if code:
         sys.exit('mix failed')
     m = re.search(r'integrated (\S+) LUFS, true peak (\S+)', log)
-    stat(s, 'audio', rec, {'lufs': m.group(1) if m else '', 'true_peak': m.group(2) if m else '', 'duration': tl.duration})
+    stat(s, 'audio', rec, {'lufs': m.group(1) if m else '', 'true_peak': m.group(2) if m else '', 'duration': tl.duration,
+                           **({'music': 'none (VL_NO_MUSIC=1)'} if no_music else {})})
     print(f"timeline {tl.duration:.2f}s {tl.frames} frames; events {tj['events']}")
 
 
@@ -223,7 +227,9 @@ def fill(x, s, tj):
     return (str(x).replace('{PY}', PY).replace('{WORK}', w.as_posix()).replace('{HOME}', home(s).as_posix())
             .replace('{STUDIO}', STUDIO.as_posix()).replace('{DUR}', f"{tj['duration']:.4f}").replace('{FRAMES}', str(tj['frames']))
             .replace('{SID}', s['id']).replace('{SLUG}', s['slug']).replace('{OUT}', OUT.as_posix()).replace('{GODOT}', P('GODOT'))
-            .replace('{NODE}', 'node'))
+            .replace('{NODE}', 'node').replace('{NPX}', 'npx.cmd' if os.name == 'nt' else 'npx')
+            .replace('{MANIM_PY}', P('MANIM_PY', 'D:/video-studio-out/venvs/manim/Scripts/python.exe'))
+            .replace('{BLENDER}', P('BLENDER')))
 
 
 def stage_render(s):

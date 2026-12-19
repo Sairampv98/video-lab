@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sheet3d: character sheet to 3D model</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f4f2; --card:#fff; --ink:#1d1d1f; --mute:#6b6b70; --line:#dcdcd8; --acc:#2f5fd0; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:var(--mute); }
+  main { display:grid; grid-template-columns: minmax(340px, 480px) 1fr; gap:18px; padding:18px 24px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .choice { display:flex; gap:10px; }
+  .choice label { flex:1; border:1px solid var(--line); border-radius:8px; padding:10px; cursor:pointer; }
+  .choice input { margin-right:6px; }
+  .choice label.on { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  .small { color:var(--mute); font-size:13px; }
+  #drop { border:2px dashed var(--line); border-radius:10px; padding:22px; text-align:center; cursor:pointer; }
+  #drop.hover { border-color:var(--acc); }
+  #panels { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:10px; }
+  .pan { border:1px solid var(--line); border-radius:8px; padding:6px; text-align:center; }
+  .pan img { max-width:100%; height:96px; object-fit:contain; display:block; margin:0 auto 4px; background:#eee; }
+  .pan.used { border-color:var(--acc); }
+  select, input[type=number] { font:inherit; padding:3px 4px; width:100%; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:8px; }
+  .row label { display:block; font-size:13px; color:var(--mute); }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--acc); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { margin-left:10px; color:var(--mute); }
+  #status.bad { color:var(--bad); }
+  #view { width:100%; height:460px; border-radius:8px; background:#e9eaee; display:block; touch-action:none; }
+  .imgs { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .imgs figure { margin:0; }
+  .imgs img { width:100%; border:1px solid var(--line); border-radius:6px; background:#eee; }
+  figcaption { font-size:12px; color:var(--mute); }
+  ul#notes { margin:0; padding-left:18px; }
+  textarea { width:100%; height:300px; font:12px/1.4 Consolas, monospace; }
+  pre { white-space:pre-wrap; font-size:12px; max-height:220px; overflow:auto; background:#f6f6f4; padding:8px; border-radius:6px; }
+  .hide { display:none !important; }
+  a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>sheet3d: character sheet to 3D model</h1>
+  <p>Runs on this computer only. Props are built with sculta, characters with Sculpta.</p>
+</header>
+<main>
+<div>
+  <section>
+    <h2>1. What are you making?</h2>
+    <div class="choice" id="typeChoice">
+      <label class="on"><input type="radio" name="type" value="character" checked>Character<br><span class="small">People and animals, soft and rigged (Sculpta)</span></label>
+      <label><input type="radio" name="type" value="prop">Prop<br><span class="small">Hard-surface objects, textured (sculta)</span></label>
+    </div>
+    <div class="row" style="margin-top:10px" id="kindRow">
+      <div><label>Body</label>
+        <select id="kind"><option value="auto">Work it out</option><option value="biped">Two legs (person)</option><option value="quadruped">Four legs (animal)</option></select></div>
+      <div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Upload the character sheet</h2>
+    <div id="drop">Drop a sheet here, or several pictures (one view each), or click to pick<br><span class="small">PNG, JPEG or WebP on a plain background. Name separate pictures front, back, left, right, top, a45 (front-left), a-45 (front-right), a135 (back-left), a-135 (back-right), hand_back and hand_side (hand close-ups), and their views are filled in for you.</span></div>
+    <input type="file" id="file" accept="image/*" multiple class="hide">
+  </section>
+
+  <section id="panelSec" class="hide">
+    <h2>3. Say which box is which view</h2>
+    <p class="small" style="margin-top:0">Each view can be used once. Leave copies and 3/4 views as "not used".</p>
+    <div id="panels"></div>
+  </section>
+
+  <section id="optSec" class="hide">
+    <h2>4. Size and settings</h2>
+    <div class="row">
+      <div><label>Height in metres</label><input type="number" id="height" value="1.75" step="0.01" min="0.01"></div>
+      <div><label>Mesh detail (empty = automatic, 1 = normal, 2 = finer and slower)</label><input type="number" id="detail" value="" placeholder="auto" step="0.25" min="0.3" max="4"></div>
+    </div>
+    <div class="row">
+      <div><label>Background shadow tolerance</label><input type="number" id="shadow" value="38" step="2" min="0" max="120"></div>
+      <div><label>Background grey tolerance</label><input type="number" id="grey" value="24" step="2" min="0" max="120"></div>
+    </div>
+    <label class="small" id="gapsRow"><input type="checkbox" id="gaps"> Close see-through parts open on one side (glass); leave off if the prop has real gaps, like a table's legs</label>
+    <div style="margin-top:12px"><button id="buildBtn">Build the model</button><span id="status"></span></div>
+  </section>
+</div>
+
+<div>
+  <section>
+    <h2>Model</h2>
+    <canvas id="view"></canvas>
+    <p class="small">Drag to turn, scroll to zoom, right-drag to move. <span id="links"></span></p>
+  </section>
+  <section id="resSec" class="hide">
+    <h2>What the build did</h2>
+    <ul id="notes"></ul>
+    <p class="small">Files are in <code id="folder"></code></p>
+    <div class="imgs">
+      <figure><img id="imgColour"><figcaption>Colour preview</figcaption></figure>
+      <figure><img id="imgViews"><figcaption>Views as the tool read them</figcaption></figure>
+      <figure><img id="imgEngine"><figcaption>Engine render</figcaption></figure>
+      <figure id="figPoses"><img id="imgPoses"><figcaption>Test poses</figcaption></figure>
+    </div>
+  </section>
+  <section id="editSec" class="hide">
+    <h2>Touch up the script</h2>
+    <p class="small" style="margin-top:0">Edit the model script (add strokes, move bones, change colours) and rebuild. The pictures stay in the build folder.</p>
+    <textarea id="script" spellcheck="false"></textarea>
+    <div style="margin-top:8px"><button id="runBtn" class="ghost">Rebuild with my edits</button><span id="runStatus" class="small" style="margin-left:8px"></span></div>
+    <details><summary class="small">Engine output</summary><pre id="log"></pre></details>
+  </section>
+</div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const VIEWS = ["front", "back", "left", "right", "top", "bottom", "a45", "a-45", "a135", "a-135", "hand_back", "hand_side"];
+const VIEW_NAMES = { a45: "front-left 45°", "a-45": "front-right 45°", a135: "back-left 45°", "a-135": "back-right 45°", hand_back: "hand close-up, back", hand_side: "hand close-up, side" };
+let panels = [];
+
+function typeVal() { return document.querySelector('input[name=type]:checked').value; }
+document.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', () => {
+  document.querySelectorAll('#typeChoice label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  const ch = typeVal() === 'character';
+  $('kindRow').classList.toggle('hide', !ch);
+  $('gapsRow').classList.toggle('hide', ch);
+  if (!ch && $('height').value === '1.75') $('height').value = '0.4';
+  if (ch && $('height').value === '0.4') $('height').value = '1.75';
+}));
+$('gapsRow').classList.add('hide');
+
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('hover'); };
+drop.ondragleave = () => drop.classList.remove('hover');
+function pick(files) { if (files.length > 1) uploadPics([...files]); else if (files[0]) upload(files[0]); }
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('hover'); pick(e.dataTransfer.files); };
+$('file').onchange = e => pick(e.target.files);
+
+function status(t, bad) { $('status').textContent = t; $('status').className = bad ? 'bad' : ''; }
+
+async function toPng(file) {
+  // Any picture the browser can show is redrawn as a PNG, so the tool reads one format.
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot read that picture')); i.src = url; });
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d'); g.fillStyle = '#eeeeee'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+    return await new Promise(ok => c.toBlob(ok, 'image/png'));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function upload(file) {
+  drop.textContent = 'Reading ' + file.name + ' ...';
+  try {
+    const png = await toPng(file);
+    const r = await fetch('/api/sheet', { method: 'POST', body: png });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    panels = j.panels;
+    drop.textContent = file.name + ' (' + j.w + ' x ' + j.h + '), ' + panels.length + ' box(es) found. Click to pick another.';
+    showPanels();
+  } catch (e) { drop.textContent = 'Could not use that picture: ' + e.message; }
+}
+
+async function uploadPics(files) {
+  files.sort((a, b) => a.name.localeCompare(b.name));
+  drop.textContent = 'Reading ' + files.length + ' pictures ...';
+  try {
+    const got = [];
+    for (let i = 0; i < files.length; i++) {
+      const png = await toPng(files[i]);
+      const r = await fetch('/api/picture?first=' + (i === 0 ? 1 : 0) + '&name=' + encodeURIComponent(files[i].name), { method: 'POST', body: png });
+      const j = await r.json();
+      if (j.error) throw new Error(files[i].name + ': ' + j.error);
+      got.push(j);
+    }
+    const seen = new Set();
+    for (const p of got) { if (seen.has(p.view)) p.view = ''; else if (p.view) seen.add(p.view); }
+    panels = got;
+    drop.textContent = files.length + ' pictures. Check the view under each one. Click to pick others.';
+    showPanels();
+  } catch (e) { drop.textContent = 'Could not use those pictures: ' + e.message; }
+}
+
+function showPanels() {
+  const box = $('panels'); box.innerHTML = '';
+  const t = Date.now();
+  for (const p of panels) {
+    const d = document.createElement('div'); d.className = 'pan';
+    const opts = ['<option value="">not used</option>'].concat(VIEWS.map(v => `<option value="${v}"${p.view === v ? ' selected' : ''}>${VIEW_NAMES[v] || v}</option>`)).join('');
+    d.innerHTML = `<img src="/panel/${p.n}.png?t=${t}"><div class="small">box ${p.n}</div><select data-n="${p.n}">${opts}</select>`;
+    box.appendChild(d);
+  }
+  box.querySelectorAll('select').forEach(s => s.onchange = () => {
+    if (s.value) box.querySelectorAll('select').forEach(o => { if (o !== s && o.value === s.value) o.value = ''; });
+    mark();
+  });
+  mark();
+  $('panelSec').classList.remove('hide'); $('optSec').classList.remove('hide');
+}
+function mark() { document.querySelectorAll('#panels select').forEach(s => s.parentNode.classList.toggle('used', !!s.value)); }
+
+$('buildBtn').onclick = async () => {
+  const map = {};
+  document.querySelectorAll('#panels select').forEach(s => { if (s.value) map[s.value] = +s.dataset.n; });
+  if (!map.front && !map.back) return status('Pick a front (or back) view.', true);
+  if (!map.left && !map.right) return status('Pick a side view (left or right).', true);
+  const body = { type: typeVal(), kind: $('kind').value, map, height: +$('height').value, detail: +$('detail').value || 0,
+                 shadow: +$('shadow').value, grey: +$('grey').value, close_gaps: $('gaps').checked ? 1 : 0 };
+  $('buildBtn').disabled = true; status('Building, this takes a few seconds ...');
+  try {
+    const r = await fetch('/api/build', { method: 'POST', body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    status('Done.');
+    showResult(j);
+  } catch (e) { status(e.message, true); }
+  $('buildBtn').disabled = false;
+};
+
+function showResult(j) {
+  $('notes').innerHTML = j.notes.map(n => '<li>' + n.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>').join('');
+  $('folder').textContent = j.folder;
+  const t = '?t=' + Date.now();
+  $('imgColour').src = '/out/preview_colour.png' + t;
+  $('imgViews').src = '/out/views_used.png' + t;
+  $('imgEngine').src = (j.character ? '/out/preview.png' : '/out/shape.png') + t;
+  $('imgPoses').src = '/out/poses.png' + t;
+  $('figPoses').classList.toggle('hide', !j.character);
+  $('script').value = j.script;
+  $('log').textContent = j.log;
+  $('links').innerHTML = `<a href="/out/model.glb" download="model.glb">Download model.glb</a> · <a href="/out/${j.script_name}" download="${j.script_name}">Download script</a>`;
+  $('resSec').classList.remove('hide'); $('editSec').classList.remove('hide');
+  loadModel('/out/model.glb' + t);
+}
+
+$('runBtn').onclick = async () => {
+  $('runBtn').disabled = true; $('runStatus').textContent = 'Rebuilding ...';
+  try {
+    const r = await fetch('/api/run', { method: 'POST', body: $('script').value });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    $('runStatus').textContent = j.notes.join('; ');
+    $('log').textContent = j.log;
+    const t = '?t=' + Date.now();
+    $('imgColour').src = '/out/preview_colour.png' + t;
+    loadModel('/out/model.glb' + t);
+  } catch (e) { $('runStatus').textContent = e.message; }
+  $('runBtn').disabled = false;
+};
+
+/* ---------------- a small glTF viewer (WebGL2, no libraries) ---------------- */
+const cv = $('view');
+const gl = cv.getContext('webgl2', { antialias: true });
+let meshes = [], center = [0, 0, 0], radius = 1, yaw = 0.7, pitch = 0.35, dist = 3, pan = [0, 0];
+if (!gl) { cv.replaceWith(Object.assign(document.createElement('p'), { textContent: 'This browser has no WebGL2, so the 3D view is off. The pictures below still work.' })); }
+
+const VS = `#version 300 es
+in vec3 p; in vec3 n; in vec4 c; in vec2 t;
+uniform mat4 mvp; out vec3 vn; out vec4 vc; out vec2 vt;
+void main(){ vn=n; vc=c; vt=t; gl_Position=mvp*vec4(p,1.0); }`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 vn; in vec4 vc; in vec2 vt; uniform vec4 base; uniform sampler2D tex; uniform int useTex; uniform vec3 eye;
+out vec4 o;
+void main(){
+  vec3 col = base.rgb * vc.rgb;
+  if (useTex==1) col *= pow(texture(tex, vt).rgb, vec3(2.2));
+  vec3 n = normalize(vn); if (!gl_FrontFacing) n = -n;
+  float l = 0.35 + 0.45*max(dot(n, normalize(eye)), 0.0) + 0.25*max(dot(n, normalize(vec3(0.3,1.0,0.5))), 0.0);
+  o = vec4(pow(col*l, vec3(1.0/2.2)), 1.0);
+}`;
+let prog;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; }
+if (gl) { prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); }
+
+function mat(m) { return m; }
+function mul(a, b) { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j*4+i] += a[k*4+i]*b[j*4+k]; return o; }
+function trs(node) {
+  if (node.matrix) return node.matrix.slice();
+  const [tx, ty, tz] = node.translation || [0, 0, 0], [x, y, z, w] = node.rotation || [0, 0, 0, 1], [sx, sy, sz] = node.scale || [1, 1, 1];
+  return [(1-2*(y*y+z*z))*sx, 2*(x*y+z*w)*sx, 2*(x*z-y*w)*sx, 0,
+          2*(x*y-z*w)*sy, (1-2*(x*x+z*z))*sy, 2*(y*z+x*w)*sy, 0,
+          2*(x*z+y*w)*sz, 2*(y*z-x*w)*sz, (1-2*(x*x+y*y))*sz, 0, tx, ty, tz, 1];
+}
+const I4 = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+
+async function loadModel(url) {
+  if (!gl) return;
+  const buf = await (await fetch(url)).arrayBuffer();
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x46546C67) return;
+  const jl = dv.getUint32(12, true);
+  const js = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  const binOff = 20 + jl + 8;
+  const view = i => { const bv = js.bufferViews[i]; return new Uint8Array(buf, binOff + (bv.byteOffset || 0), bv.byteLength); };
+  function acc(i) {
+    const a = js.accessors[i], bv = js.bufferViews[a.bufferView];
+    const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+    const T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array }[a.componentType];
+    const stride = bv.byteStride || n * T.BYTES_PER_ELEMENT;
+    const base = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
+    const out = new Float32Array(a.count * n);
+    const src = new DataView(buf);
+    const get = { 5126: (o) => src.getFloat32(o, true), 5125: (o) => src.getUint32(o, true), 5123: (o) => src.getUint16(o, true), 5121: (o) => src.getUint8(o) }[a.componentType];
+    const norm = a.normalized ? { 5123: 65535, 5121: 255 }[a.componentType] || 1 : 1;
+    for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) out[k*n+c] = get(base + k*stride + c*T.BYTES_PER_ELEMENT) / norm;
+    return { data: out, n, count: a.count };
+  }
+  const textures = {};
+  async function texFor(ti) {
+    if (ti in textures) return textures[ti];
+    const im = js.images[js.textures[ti].source];
+    const blob = new Blob([view(im.bufferView)], { type: im.mimeType || 'image/png' });
+    const bmp = await createImageBitmap(blob);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return textures[ti] = t;
+  }
+  for (const m of meshes) for (const b of m.bufs) gl.deleteBuffer(b);
+  meshes = [];
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  const scene = js.scenes ? js.scenes[js.scene || 0].nodes : js.nodes.map((_, i) => i);
+  const stack = scene.map(i => [i, I4]);
+  while (stack.length) {
+    const [ni, parent] = stack.pop(); const node = js.nodes[ni]; const M = mul(parent, trs(node));
+    (node.children || []).forEach(c => stack.push([c, M]));
+    if (node.mesh === undefined) continue;
+    for (const pr of js.meshes[node.mesh].primitives) {
+      const P = acc(pr.attributes.POSITION);
+      const cnt = P.count, pos = new Float32Array(cnt*3);
+      for (let k = 0; k < cnt; k++) { const x = P.data[k*3], y = P.data[k*3+1], z = P.data[k*3+2];
+        for (let r = 0; r < 3; r++) { const v = M[r]*x + M[4+r]*y + M[8+r]*z + M[12+r]; pos[k*3+r] = v; lo[r] = Math.min(lo[r], v); hi[r] = Math.max(hi[r], v); } }
+      const idx = pr.indices !== undefined ? Uint32Array.from(acc(pr.indices).data) : Uint32Array.from({ length: cnt }, (_, i) => i);
+      let nor;
+      if (pr.attributes.NORMAL !== undefined) { const N = acc(pr.attributes.NORMAL).data; nor = new Float32Array(cnt*3);
+        for (let k = 0; k < cnt; k++) for (let r = 0; r < 3; r++) nor[k*3+r] = M[r]*N[k*3] + M[4+r]*N[k*3+1] + M[8+r]*N[k*3+2]; }
+      else { nor = new Float32Array(cnt*3);
+        for (let f = 0; f < idx.length; f += 3) { const [a, b, c] = [idx[f], idx[f+1], idx[f+2]];
+          const u = [0,1,2].map(r => pos[b*3+r]-pos[a*3+r]), w = [0,1,2].map(r => pos[c*3+r]-pos[a*3+r]);
+          const n = [u[1]*w[2]-u[2]*w[1], u[2]*w[0]-u[0]*w[2], u[0]*w[1]-u[1]*w[0]];
+          for (const v of [a, b, c]) for (let r = 0; r < 3; r++) nor[v*3+r] += n[r]; } }
+      let col = new Float32Array(cnt*4).fill(1);
+      if (pr.attributes.COLOR_0 !== undefined) { const C = acc(pr.attributes.COLOR_0); for (let k = 0; k < cnt; k++) for (let r = 0; r < C.n; r++) col[k*4+r] = C.data[k*C.n+r]; }
+      const uv = pr.attributes.TEXCOORD_0 !== undefined ? acc(pr.attributes.TEXCOORD_0).data : new Float32Array(cnt*2);
+      const mt = pr.material !== undefined ? js.materials[pr.material] : {};
+      const pbr = mt.pbrMetallicRoughness || {};
+      const base = pbr.baseColorFactor || [1, 1, 1, 1];
+      const tex = pbr.baseColorTexture ? await texFor(pbr.baseColorTexture.index) : null;
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const bufs = [];
+      for (const [name, data, n] of [['p', pos, 3], ['n', nor, 3], ['c', col, 4], ['t', uv, 2]]) {
+        const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, name); if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); }
+      }
+      const ib = gl.createBuffer(); bufs.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+      meshes.push({ vao, count: idx.length, base, tex, bufs });
+    }
+  }
+  center = [0, 1, 2].map(r => (lo[r] + hi[r]) / 2);
+  radius = Math.max(1e-6, Math.hypot(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / 2);
+  dist = radius * 2.6; pan = [0, 0];
+  draw();
+}
+
+function persp(f, a, n, fa) { const t = 1 / Math.tan(f/2); return [t/a,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]; }
+function look(e, c, u) {
+  const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1];
+}
+const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+
+function draw() {
+  if (!gl) return;
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) { cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.clearColor(0.914, 0.918, 0.933, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!meshes.length) return;
+  gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
+  // glTF is Y-up; the camera orbits around Y.
+  const dir = [Math.cos(pitch)*Math.sin(yaw), Math.sin(pitch), Math.cos(pitch)*Math.cos(yaw)];
+  const right = norm(cross([0, 1, 0], dir)), up = cross(dir, right);
+  const c = [0, 1, 2].map(r => center[r] + right[r]*pan[0] + up[r]*pan[1]);
+  const eye = c.map((v, r) => v + dir[r]*dist);
+  const mvp = mul(persp(0.7, w / h, dist / 100, dist * 10), look(eye, c, [0, 1, 0]));
+  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'mvp'), false, mvp);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'eye'), dir);
+  for (const m of meshes) {
+    gl.uniform4fv(gl.getUniformLocation(prog, 'base'), m.base);
+    gl.uniform1i(gl.getUniformLocation(prog, 'useTex'), m.tex ? 1 : 0);
+    if (m.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(gl.getUniformLocation(prog, 'tex'), 0); }
+    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
+  }
+}
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, b: e.button }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup', () => drag = null);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.b === 2 || e.shiftKey) { const s = dist / cv.clientHeight; pan[0] -= dx*s; pan[1] += dy*s; }
+  else { yaw -= dx * 0.01; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.01)); }
+  draw();
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); dist *= Math.exp(e.deltaY * 0.001); draw(); }, { passive: false });
+window.addEventListener('resize', draw);
+draw();
+</script>
+</body>
+</html>

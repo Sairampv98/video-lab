@@ -72,10 +72,13 @@ for i in range(len(lines) - 1, -1, -1):
                                f'GPU {gpu.group(1)} ms/f' if gpu else '', f'encode {enc.group(1)} ms/f' if enc else ''] if x)
         lines[i] = json.dumps(rec); break
 (STUDIO / 'catalogue/timings.jsonl').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-if a.mp4:
+if a.mp4 and frames:
     mp4 = out / f'{name}.mp4'
     src = ['-framerate', str(fps), '-i', str(seq / 'frame%08d.png')] if a.format == 'png' else ['-i', str(movie)]
     sp.run(['ffmpeg', '-v', 'error', '-y', *src, '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p',
             '-threads', '4', '-movflags', '+faststart', str(mp4)], check=True)
     print('RESULT', json.dumps({'mp4': str(mp4), 'frames': frames}))
 print('RESULT', json.dumps({'out': str(movie if a.format == 'avi' else seq), 'frames': frames, 'label': label}))
+if frames == 0:     # Godot can exit 0 without rendering (no display server, script error): never report that as success
+    sys.exit('render_shot: Godot recorded 0 frames. Check the ERROR lines above'
+             + (' (on Linux with no screen, point GODOT at tools/linux/godot-xvfb.sh)' if sys.platform.startswith('linux') else ''))

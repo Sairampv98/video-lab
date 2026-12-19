@@ -1,0 +1,798 @@
+{
+ "job": {
+  "format": "pipeline_job.v1",
+  "name": "character_reel",
+  "title": "Character reel: one minute through the studio (sheet3d models, Godot + samples + Kokoro + ffmpeg)",
+  "out": "{env:STUDIO_OUT}/round5/char_reel",
+  "stages": [
+   {
+    "id": "models",
+    "tool": "owner pack",
+    "title": "Copy the sheet3d GLB models (girl 1.6 m, monkey 1.0 m)",
+    "handoff": "{env:CHARACTER_TEST_DIR} model.glb/monkey.glb (or .bin) -> models/*.glb",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/samples/character_reel/build.py",
+     "models",
+     "{out}"
+    ],
+    "inputs": [
+     "{env:CHARACTER_TEST_DIR}/model.glb",
+     "{env:CHARACTER_TEST_DIR}/monkey.glb"
+    ],
+    "outputs": [
+     "{out}/models/*.glb"
+    ]
+   },
+   {
+    "id": "clips",
+    "tool": "Godot 4.8",
+    "title": "Render 6 shots (girl x4, monkey x2, pretty look, 30 fps)",
+    "handoff": "Godot Forward+ Movie Maker -> clips/*.mp4 (6 x 6 s)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/samples/character_reel/build.py",
+     "clips",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/models/*.glb",
+     "{studio}/catalogue/godot/render_shot.py"
+    ],
+    "outputs": [
+     "{out}/clips/*.mp4"
+    ]
+   },
+   {
+    "id": "scenes",
+    "tool": "python",
+    "title": "Write the scene list and clips.json (6 Godot + 4 sample clips)",
+    "handoff": "clips/*.mp4 + samples/*.mp4 -> character_reel.scenes.v1.json + clips.json",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/samples/character_reel/build.py",
+     "scenes",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/clips/*.mp4",
+     "{env:STUDIO_OUT}/samples/s12_m12_kinetic.mp4",
+     "{env:STUDIO_OUT}/samples/s06_m06_manim.mp4",
+     "{env:STUDIO_OUT}/samples/s11_m11_lottie.mp4",
+     "{env:STUDIO_OUT}/samples/s07_m07_animejs.mp4"
+    ],
+    "outputs": [
+     "{out}/character_reel.scenes.v1.json",
+     "{out}/clips.json"
+    ]
+   },
+   {
+    "id": "validate",
+    "tool": "validate_scenes",
+    "title": "Validate the scene list against the schema and rules",
+    "handoff": "scenes.v1.json -> ok (closed transition list, handles, voice rules)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/validate_scenes.py",
+     "{out}/character_reel.scenes.v1.json"
+    ],
+    "inputs": [
+     "{out}/character_reel.scenes.v1.json"
+    ],
+    "outputs": []
+   },
+   {
+    "id": "plan",
+    "tool": "plan_timeline",
+    "title": "Plan the timeline (starts, blend windows, voice lead)",
+    "handoff": "scenes + clips -> timeline.json (10 scenes, 10 blends, 60.0 s @ 30 fps)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/plan_timeline.py",
+     "{out}/character_reel.scenes.v1.json",
+     "--clips",
+     "{out}/clips.json",
+     "--out",
+     "{out}/timeline.json",
+     "--fps",
+     "30"
+    ],
+    "inputs": [
+     "{out}/character_reel.scenes.v1.json",
+     "{out}/clips.json"
+    ],
+    "outputs": [
+     "{out}/timeline.json"
+    ]
+   },
+   {
+    "id": "join",
+    "tool": "ffmpeg / numpy",
+    "title": "Join the picture: solo pieces copied, 10 blend windows re-encoded",
+    "handoff": "timeline + clips -> joined.mkv (FFV1 lossless master)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/join.py",
+     "{out}/timeline.json",
+     "--out",
+     "{out}/joined.mkv",
+     "--size",
+     "1920x1080",
+     "--workdir",
+     "{out}/work"
+    ],
+    "inputs": [
+     "{out}/timeline.json"
+    ],
+    "outputs": [
+     "{out}/joined.mkv"
+    ]
+   },
+   {
+    "id": "sfx",
+    "tool": "numpy",
+    "title": "Synthesise the cut sounds (whoosh, riser, boom, impact stems)",
+    "handoff": "timeline (transition types) -> sfx/sfx_*.wav + sfx_events.json (48 kHz)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/sfx_cuts.py",
+     "{out}/timeline.json",
+     "--out",
+     "{out}/sfx"
+    ],
+    "inputs": [
+     "{out}/timeline.json"
+    ],
+    "outputs": [
+     "{out}/sfx/sfx_*.wav",
+     "{out}/sfx/sfx_events.json"
+    ]
+   },
+   {
+    "id": "voice",
+    "tool": "Kokoro 82M",
+    "title": "Speak the 10 narration lines (am_michael, 24 kHz)",
+    "handoff": "scenes (vo text) -> voice/<scene>.wav + .timing.json",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/voice.py",
+     "scenes",
+     "{out}/character_reel.scenes.v1.json",
+     "{out}/voice",
+     "--voice",
+     "am_michael"
+    ],
+    "inputs": [
+     "{out}/character_reel.scenes.v1.json"
+    ],
+    "outputs": [
+     "{out}/voice/*.wav"
+    ]
+   },
+   {
+    "id": "mix",
+    "tool": "ffmpeg loudnorm",
+    "title": "Mix voice + cut sounds, duck, normalise to -14 LUFS / -1 dBTP",
+    "handoff": "voice/*.wav + sfx/*.wav + timeline -> mix.wav + mix.report.json",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/samples/character_reel/build.py",
+     "mix",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/timeline.json",
+     "{out}/voice/*.wav",
+     "{out}/sfx/sfx_*.wav"
+    ],
+    "outputs": [
+     "{out}/mix.wav",
+     "{out}/mix.report.json"
+    ]
+   },
+   {
+    "id": "grade",
+    "tool": "numpy grade",
+    "title": "Grade the picture (warm multiply, bloom, vignette, grain) lossless",
+    "handoff": "joined.mkv + look.json -> graded.mkv (FFV1)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/grade.py",
+     "{out}/joined.mkv",
+     "{studio}/samples/character_reel/look.json",
+     "{out}/graded.mkv",
+     "--lossless"
+    ],
+    "inputs": [
+     "{out}/joined.mkv",
+     "{studio}/samples/character_reel/look.json"
+    ],
+    "outputs": [
+     "{out}/graded.mkv"
+    ]
+   },
+   {
+    "id": "captions",
+    "tool": "captions",
+    "title": "Write SRT, VTT, ASS, chapters and the description",
+    "handoff": "timeline + Kokoro timing -> captions.* + chapters.txt + description.txt",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/captions.py",
+     "--timeline",
+     "{out}/timeline.json",
+     "--timing-dir",
+     "{out}/voice",
+     "--out",
+     "{out}",
+     "--scenes",
+     "{out}/character_reel.scenes.v1.json",
+     "--title",
+     "Character reel"
+    ],
+    "inputs": [
+     "{out}/timeline.json",
+     "{out}/voice/*.timing.json"
+    ],
+    "outputs": [
+     "{out}/captions.ass",
+     "{out}/captions.srt",
+     "{out}/captions.vtt",
+     "{out}/chapters.txt",
+     "{out}/description.txt"
+    ]
+   },
+   {
+    "id": "deliver",
+    "tool": "deliver / ffmpeg",
+    "title": "Final encode (1080p + 720p), contact sheet, manifest, EDL",
+    "handoff": "graded.mkv + mix.wav + captions.ass -> character_reel_1080p.mp4 + manifest + EDL",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/deliver.py",
+     "--video",
+     "{out}/graded.mkv",
+     "--audio",
+     "{out}/mix.wav",
+     "--timeline",
+     "{out}/timeline.json",
+     "--out-dir",
+     "{out}",
+     "--name",
+     "character_reel",
+     "--ass",
+     "{out}/captions.ass",
+     "--scenes",
+     "{out}/character_reel.scenes.v1.json",
+     "--title",
+     "Character reel"
+    ],
+    "inputs": [
+     "{out}/graded.mkv",
+     "{out}/mix.wav",
+     "{out}/captions.ass",
+     "{out}/timeline.json"
+    ],
+    "outputs": [
+     "{out}/character_reel_1080p.mp4",
+     "{out}/character_reel_720p.mp4",
+     "{out}/character_reel.manifest.json",
+     "{out}/character_reel.edl",
+     "{out}/character_reel_sheet.jpg"
+    ]
+   },
+   {
+    "id": "verify",
+    "tool": "check",
+    "title": "Verify the delivered video against the timeline and the mix",
+    "handoff": "final mp4 + timeline + mix.report -> verify.json (duration, 1080p, audio, loudness, files)",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/samples/character_reel/build.py",
+     "verify",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/character_reel_1080p.mp4",
+     "{out}/timeline.json",
+     "{out}/mix.report.json"
+    ],
+    "outputs": [
+     "{out}/verify.json"
+    ]
+   }
+  ]
+ },
+ "stages": {
+  "models": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.0,
+   "started": "2026-12-19 16:08:12",
+   "started_ts": 1797696492.8782077,
+   "ended": "2026-12-19 16:08:12",
+   "tail": [
+    "MODEL model.glb -> girl.glb  17.9 MB  (glTF binary, sha256 ok by copy)",
+    "MODEL monkey.glb -> monkey.glb  9.4 MB  (glTF binary, sha256 ok by copy)"
+   ]
+  },
+  "clips": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 776.8,
+   "started": "2026-12-19 16:08:12",
+   "started_ts": 1797696492.9177718,
+   "ended": "2026-12-19 16:21:09",
+   "tail": [
+    "CLIP girl_close: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\": \"",
+    "CLIP girl_low: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\": \"ch",
+    "CLIP monkey_orbit: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\":",
+    "CLIP monkey_front: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\":"
+   ]
+  },
+  "scenes": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.3,
+   "started": "2026-12-19 16:21:09",
+   "started_ts": 1797697269.6829333,
+   "ended": "2026-12-19 16:21:09",
+   "tail": [
+    "SCENES 10 scenes, 60 s, clips: 6 Godot + 4 samples"
+   ]
+  },
+  "validate": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.0,
+   "started": "2026-12-19 16:21:09",
+   "started_ts": 1797697269.982663,
+   "ended": "2026-12-19 16:21:10",
+   "tail": [
+    "  warn  scenes[5] (c06_lottie): no head handle on the next scene (0s < 0.4s): its first frame will be held during the blend",
+    "  warn  scenes[6] (c07_girl_close): no head handle on the next scene (0s < 0.4s): its first frame will be held during the blend",
+    "  warn  scenes[7] (c08_animejs): no head handle on the next scene (0s < 0.5s): its first frame will be held during the blend",
+    "  warn  scenes[8] (c09_monkey_front): no head handle on the next scene (0s < 0.5s): its first frame will be held during the blend"
+   ]
+  },
+  "plan": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 16:21:10",
+   "started_ts": 1797697270.0187201,
+   "ended": "2026-12-19 16:21:10",
+   "tail": [
+    "/home/user/studio-out/round5/char_reel/timeline.json: 10 scenes, 9 blends, 60.00 s @ 30 fps"
+   ]
+  },
+  "join": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 35.9,
+   "started": "2026-12-19 16:21:10",
+   "started_ts": 1797697270.161208,
+   "ended": "2026-12-19 16:21:46",
+   "tail": [
+    "  solo 8: c09_monkey_front 165 f  1.87 s",
+    "  window 9: dip 15 f  2.51 s",
+    "  solo 9: c10_girl_low 180 f  1.64 s",
+    "joined 1800 frames in 35.77 s: 1668 solo (lossless), 132 blended -> /home/user/studio-out/round5/char_reel/joined.mkv"
+   ]
+  },
+  "sfx": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.2,
+   "started": "2026-12-19 16:21:46",
+   "started_ts": 1797697306.0662546,
+   "ended": "2026-12-19 16:21:46",
+   "tail": [
+    "10 sound(s) on 9 cut(s) -> sfx_whoosh.wav, sfx_riser.wav, sfx_boom.wav, sfx_impact.wav in /home/user/studio-out/round5/char_reel/sfx"
+   ]
+  },
+  "voice": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 13.0,
+   "started": "2026-12-19 16:21:46",
+   "started_ts": 1797697306.2979436,
+   "ended": "2026-12-19 16:21:59",
+   "tail": [
+    "c08_animejs.wav: 4.4s audio",
+    "c09_monkey_front.wav: 4.4s audio",
+    "c10_girl_low.wav: 4.8s audio",
+    "RESULT 47.5s of speech in 12.0s = 3.95x real time"
+   ]
+  },
+  "mix": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 9.4,
+   "started": "2026-12-19 16:21:59",
+   "started_ts": 1797697319.312127,
+   "ended": "2026-12-19 16:22:08",
+   "tail": [
+    "RESULT /home/user/studio-out/round5/char_reel/mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP) OK (2 loudnorm passes)"
+   ]
+  },
+  "grade": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 752.2,
+   "started": "2026-12-19 16:22:08",
+   "started_ts": 1797697328.6933625,
+   "ended": "2026-12-19 16:34:40",
+   "tail": [
+    "  1560 frames read, 1560 graded, 0.418 s/frame",
+    "  1680 frames read, 1680 graded, 0.417 s/frame",
+    "  1800 frames read, 1800 graded, 0.418 s/frame",
+    "graded 1800 frames in 751.65 s (0.4176 s/frame) -> /home/user/studio-out/round5/char_reel/graded.mkv"
+   ]
+  },
+  "captions": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 16:34:40",
+   "started_ts": 1797698080.8520215,
+   "ended": "2026-12-19 16:34:40",
+   "tail": [
+    "16 cues, 5 chapters, credits for ['kokoro']; required: none -> /home/user/studio-out/round5/char_reel"
+   ]
+  },
+  "deliver": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 127.0,
+   "started": "2026-12-19 16:34:40",
+   "started_ts": 1797698080.919606,
+   "ended": "2026-12-19 16:36:47",
+   "tail": [
+    "delivered character_reel_1080p.mp4 (60.0 s, 67.9 MB) in 126.9 s; manifest character_reel.manifest.json, EDL character_reel.edl"
+   ]
+  },
+  "verify": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 16:36:47",
+   "started_ts": 1797698207.88945,
+   "ended": "2026-12-19 16:36:47",
+   "tail": [
+    "VERIFY OK {\"duration_matches_timeline\": true, \"video_1920x1080\": true, \"audio_stream\": true, \"mix_loudness_ok\": true, \"captions_files\": true, \"deliver_files\": true}"
+   ]
+  }
+ },
+ "status": {
+  "format": "pipeline_status.v1",
+  "name": "character_reel",
+  "title": "Character reel: one minute through the studio (sheet3d models, Godot + samples + Kokoro + ffmpeg)",
+  "out": "/home/user/studio-out/round5/char_reel",
+  "updated": "2026-12-19 16:36:47",
+  "progress": {
+   "done": 13,
+   "total": 13
+  },
+  "headline": "complete",
+  "current": null,
+  "stages": [
+   {
+    "id": "models",
+    "tool": "owner pack",
+    "title": "Copy the sheet3d GLB models (girl 1.6 m, monkey 1.0 m)",
+    "handoff": "{env:CHARACTER_TEST_DIR} model.glb/monkey.glb (or .bin) -> models/*.glb",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.0,
+    "exit": 0,
+    "started": "2026-12-19 16:08:12",
+    "ended": "2026-12-19 16:08:12",
+    "tail": [
+     "MODEL model.glb -> girl.glb  17.9 MB  (glTF binary, sha256 ok by copy)",
+     "MODEL monkey.glb -> monkey.glb  9.4 MB  (glTF binary, sha256 ok by copy)"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/models/girl.glb",
+     "/home/user/studio-out/round5/char_reel/models/monkey.glb"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "clips",
+    "tool": "Godot 4.8",
+    "title": "Render 6 shots (girl x4, monkey x2, pretty look, 30 fps)",
+    "handoff": "Godot Forward+ Movie Maker -> clips/*.mp4 (6 x 6 s)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 776.8,
+    "exit": 0,
+    "started": "2026-12-19 16:08:12",
+    "ended": "2026-12-19 16:21:09",
+    "tail": [
+     "CLIP girl_close: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\": \"",
+     "CLIP girl_low: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\": \"ch",
+     "CLIP monkey_orbit: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\":",
+     "CLIP monkey_front: rc=0 RESULT {\"out\": \"/home/user/studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.avi\", \"frames\": 180, \"label\":"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.mp4",
+     "/home/user/studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4",
+     "/home/user/studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.mp4",
+     "/home/user/studio-out/round5/char_reel/clips/girl_orbit_pretty_forward_plus_beauty.mp4",
+     "/home/user/studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.mp4",
+     "/home/user/studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "scenes",
+    "tool": "python",
+    "title": "Write the scene list and clips.json (6 Godot + 4 sample clips)",
+    "handoff": "clips/*.mp4 + samples/*.mp4 -> character_reel.scenes.v1.json + clips.json",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.3,
+    "exit": 0,
+    "started": "2026-12-19 16:21:09",
+    "ended": "2026-12-19 16:21:09",
+    "tail": [
+     "SCENES 10 scenes, 60 s, clips: 6 Godot + 4 samples"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/character_reel.scenes.v1.json",
+     "/home/user/studio-out/round5/char_reel/clips.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "validate",
+    "tool": "validate_scenes",
+    "title": "Validate the scene list against the schema and rules",
+    "handoff": "scenes.v1.json -> ok (closed transition list, handles, voice rules)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.0,
+    "exit": 0,
+    "started": "2026-12-19 16:21:09",
+    "ended": "2026-12-19 16:21:10",
+    "tail": [
+     "  warn  scenes[5] (c06_lottie): no head handle on the next scene (0s < 0.4s): its first frame will be held during the blend",
+     "  warn  scenes[6] (c07_girl_close): no head handle on the next scene (0s < 0.4s): its first frame will be held during the blend",
+     "  warn  scenes[7] (c08_animejs): no head handle on the next scene (0s < 0.5s): its first frame will be held during the blend",
+     "  warn  scenes[8] (c09_monkey_front): no head handle on the next scene (0s < 0.5s): its first frame will be held during the blend"
+    ],
+    "outputs": [],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "plan",
+    "tool": "plan_timeline",
+    "title": "Plan the timeline (starts, blend windows, voice lead)",
+    "handoff": "scenes + clips -> timeline.json (10 scenes, 10 blends, 60.0 s @ 30 fps)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 16:21:10",
+    "ended": "2026-12-19 16:21:10",
+    "tail": [
+     "/home/user/studio-out/round5/char_reel/timeline.json: 10 scenes, 9 blends, 60.00 s @ 30 fps"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/timeline.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "join",
+    "tool": "ffmpeg / numpy",
+    "title": "Join the picture: solo pieces copied, 10 blend windows re-encoded",
+    "handoff": "timeline + clips -> joined.mkv (FFV1 lossless master)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 35.9,
+    "exit": 0,
+    "started": "2026-12-19 16:21:10",
+    "ended": "2026-12-19 16:21:46",
+    "tail": [
+     "  solo 8: c09_monkey_front 165 f  1.87 s",
+     "  window 9: dip 15 f  2.51 s",
+     "  solo 9: c10_girl_low 180 f  1.64 s",
+     "joined 1800 frames in 35.77 s: 1668 solo (lossless), 132 blended -> /home/user/studio-out/round5/char_reel/joined.mkv"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/joined.mkv"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "sfx",
+    "tool": "numpy",
+    "title": "Synthesise the cut sounds (whoosh, riser, boom, impact stems)",
+    "handoff": "timeline (transition types) -> sfx/sfx_*.wav + sfx_events.json (48 kHz)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.2,
+    "exit": 0,
+    "started": "2026-12-19 16:21:46",
+    "ended": "2026-12-19 16:21:46",
+    "tail": [
+     "10 sound(s) on 9 cut(s) -> sfx_whoosh.wav, sfx_riser.wav, sfx_boom.wav, sfx_impact.wav in /home/user/studio-out/round5/char_reel/sfx"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/sfx/sfx_boom.wav",
+     "/home/user/studio-out/round5/char_reel/sfx/sfx_impact.wav",
+     "/home/user/studio-out/round5/char_reel/sfx/sfx_riser.wav",
+     "/home/user/studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+     "/home/user/studio-out/round5/char_reel/sfx/sfx_events.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "voice",
+    "tool": "Kokoro 82M",
+    "title": "Speak the 10 narration lines (am_michael, 24 kHz)",
+    "handoff": "scenes (vo text) -> voice/<scene>.wav + .timing.json",
+    "state": "done",
+    "detail": "",
+    "wall_s": 13.0,
+    "exit": 0,
+    "started": "2026-12-19 16:21:46",
+    "ended": "2026-12-19 16:21:59",
+    "tail": [
+     "c08_animejs.wav: 4.4s audio",
+     "c09_monkey_front.wav: 4.4s audio",
+     "c10_girl_low.wav: 4.8s audio",
+     "RESULT 47.5s of speech in 12.0s = 3.95x real time"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/voice/c01_girl_front.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c02_kinetic.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c03_girl_orbit.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c04_manim.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c05_monkey_orbit.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c06_lottie.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c07_girl_close.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c08_animejs.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c09_monkey_front.wav",
+     "/home/user/studio-out/round5/char_reel/voice/c10_girl_low.wav"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "mix",
+    "tool": "ffmpeg loudnorm",
+    "title": "Mix voice + cut sounds, duck, normalise to -14 LUFS / -1 dBTP",
+    "handoff": "voice/*.wav + sfx/*.wav + timeline -> mix.wav + mix.report.json",
+    "state": "done",
+    "detail": "",
+    "wall_s": 9.4,
+    "exit": 0,
+    "started": "2026-12-19 16:21:59",
+    "ended": "2026-12-19 16:22:08",
+    "tail": [
+     "RESULT /home/user/studio-out/round5/char_reel/mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP) OK (2 loudnorm passes)"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/mix.wav",
+     "/home/user/studio-out/round5/char_reel/mix.report.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "grade",
+    "tool": "numpy grade",
+    "title": "Grade the picture (warm multiply, bloom, vignette, grain) lossless",
+    "handoff": "joined.mkv + look.json -> graded.mkv (FFV1)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 752.2,
+    "exit": 0,
+    "started": "2026-12-19 16:22:08",
+    "ended": "2026-12-19 16:34:40",
+    "tail": [
+     "  1560 frames read, 1560 graded, 0.418 s/frame",
+     "  1680 frames read, 1680 graded, 0.417 s/frame",
+     "  1800 frames read, 1800 graded, 0.418 s/frame",
+     "graded 1800 frames in 751.65 s (0.4176 s/frame) -> /home/user/studio-out/round5/char_reel/graded.mkv"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/graded.mkv"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "captions",
+    "tool": "captions",
+    "title": "Write SRT, VTT, ASS, chapters and the description",
+    "handoff": "timeline + Kokoro timing -> captions.* + chapters.txt + description.txt",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 16:34:40",
+    "ended": "2026-12-19 16:34:40",
+    "tail": [
+     "16 cues, 5 chapters, credits for ['kokoro']; required: none -> /home/user/studio-out/round5/char_reel"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/captions.ass",
+     "/home/user/studio-out/round5/char_reel/captions.srt",
+     "/home/user/studio-out/round5/char_reel/captions.vtt",
+     "/home/user/studio-out/round5/char_reel/chapters.txt",
+     "/home/user/studio-out/round5/char_reel/description.txt"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "deliver",
+    "tool": "deliver / ffmpeg",
+    "title": "Final encode (1080p + 720p), contact sheet, manifest, EDL",
+    "handoff": "graded.mkv + mix.wav + captions.ass -> character_reel_1080p.mp4 + manifest + EDL",
+    "state": "done",
+    "detail": "",
+    "wall_s": 127.0,
+    "exit": 0,
+    "started": "2026-12-19 16:34:40",
+    "ended": "2026-12-19 16:36:47",
+    "tail": [
+     "delivered character_reel_1080p.mp4 (60.0 s, 67.9 MB) in 126.9 s; manifest character_reel.manifest.json, EDL character_reel.edl"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/character_reel_1080p.mp4",
+     "/home/user/studio-out/round5/char_reel/character_reel_720p.mp4",
+     "/home/user/studio-out/round5/char_reel/character_reel.manifest.json",
+     "/home/user/studio-out/round5/char_reel/character_reel.edl",
+     "/home/user/studio-out/round5/char_reel/character_reel_sheet.jpg"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "verify",
+    "tool": "check",
+    "title": "Verify the delivered video against the timeline and the mix",
+    "handoff": "final mp4 + timeline + mix.report -> verify.json (duration, 1080p, audio, loudness, files)",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 16:36:47",
+    "ended": "2026-12-19 16:36:47",
+    "tail": [
+     "VERIFY OK {\"duration_matches_timeline\": true, \"video_1920x1080\": true, \"audio_stream\": true, \"mix_loudness_ok\": true, \"captions_files\": true, \"deliver_files\": true}"
+    ],
+    "outputs": [
+     "/home/user/studio-out/round5/char_reel/verify.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   }
+  ]
+ }
+}

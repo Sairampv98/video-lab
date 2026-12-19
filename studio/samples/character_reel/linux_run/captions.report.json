@@ -1,0 +1,13 @@
+{
+ "cues": 16,
+ "chapters": 5,
+ "chapter_note": "",
+ "uses": [
+  "kokoro"
+ ],
+ "required_credit_lines": [],
+ "fonts": {
+  "ui_semibold": "Inter-SemiBold.otf",
+  "display": "Inter-Black.otf"
+ }
+}

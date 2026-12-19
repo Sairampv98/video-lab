@@ -1,0 +1,64 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.905,
+ "sentences": [
+  {
+   "text": "Godot renders every shot with one look, frame by frame.",
+   "start": 0.25,
+   "end": 4.175,
+   "words": [
+    {
+     "w": "Godot",
+     "start": 0.29,
+     "end": 0.644
+    },
+    {
+     "w": "renders",
+     "start": 0.644,
+     "end": 1.116
+    },
+    {
+     "w": "every",
+     "start": 1.116,
+     "end": 1.469
+    },
+    {
+     "w": "shot",
+     "start": 1.469,
+     "end": 1.764
+    },
+    {
+     "w": "with",
+     "start": 1.764,
+     "end": 2.059
+    },
+    {
+     "w": "one",
+     "start": 2.059,
+     "end": 2.295
+    },
+    {
+     "w": "look,",
+     "start": 2.295,
+     "end": 2.59
+    },
+    {
+     "w": "frame",
+     "start": 2.89,
+     "end": 3.35
+    },
+    {
+     "w": "by",
+     "start": 3.35,
+     "end": 3.58
+    },
+    {
+     "w": "frame.",
+     "start": 3.58,
+     "end": 4.04
+    }
+   ]
+  }
+ ]
+}

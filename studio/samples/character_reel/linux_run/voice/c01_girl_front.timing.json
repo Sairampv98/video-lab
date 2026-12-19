@@ -1,0 +1,74 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.948,
+ "sentences": [
+  {
+   "text": "One studio, one minute, and every tool handing off to the next.",
+   "start": 0.25,
+   "end": 4.218,
+   "words": [
+    {
+     "w": "One",
+     "start": 0.3,
+     "end": 0.776
+    },
+    {
+     "w": "studio,",
+     "start": 0.776,
+     "end": 1.61
+    },
+    {
+     "w": "one",
+     "start": 2.0,
+     "end": 2.695
+    },
+    {
+     "w": "minute,",
+     "start": 2.695,
+     "end": 3.91
+    },
+    {
+     "w": "and",
+     "start": 3.98,
+     "end": 3.997
+    },
+    {
+     "w": "every",
+     "start": 3.997,
+     "end": 4.024
+    },
+    {
+     "w": "tool",
+     "start": 4.024,
+     "end": 4.045
+    },
+    {
+     "w": "handing",
+     "start": 4.045,
+     "end": 4.08
+    },
+    {
+     "w": "off",
+     "start": 4.08,
+     "end": 4.098
+    },
+    {
+     "w": "to",
+     "start": 4.098,
+     "end": 4.111
+    },
+    {
+     "w": "the",
+     "start": 4.111,
+     "end": 4.128
+    },
+    {
+     "w": "next.",
+     "start": 4.128,
+     "end": 4.15
+    }
+   ]
+  }
+ ]
+}

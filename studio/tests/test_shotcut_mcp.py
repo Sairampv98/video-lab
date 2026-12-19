@@ -82,6 +82,7 @@ class Protocol(unittest.TestCase):
         finally:
             c.close()
 
+    @unittest.skipUnless(sys.platform == 'win32', 'lists real windows: Windows only')
     def test_call_shapes_and_unknown_tool(self):
         c = McpClient()
         try:
@@ -108,9 +109,10 @@ class Protocol(unittest.TestCase):
         self.assertIsNone(un['project'])
         self.assertEqual(M._vk_for('ctrl'), [0x11])
         self.assertEqual(M._vk_for('space'), [0x20])
-        self.assertEqual(M._vk_for('s'), [0x53])
         self.assertEqual(M._vk_for('f11'), [0x7A])
         self.assertEqual(M._vk_for('enter'), [0x0D])
+        if sys.platform == 'win32':      # a single letter goes through VkKeyScanW, a Windows call
+            self.assertEqual(M._vk_for('s'), [0x53])
 
 
 @unittest.skipUnless(os.environ.get('SHOTCUT_MCP_GUI'), 'set SHOTCUT_MCP_GUI=1 on a machine with Shotcut to run GUI tests')

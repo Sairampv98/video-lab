@@ -1,0 +1,601 @@
+//! Automatic skeleton from the side and front silhouettes.
+//! Bones are thin chains placed inside the body; Sculpta skins the body to them.
+
+use crate::img::Mask;
+use crate::prep::{Kind, Views};
+
+pub struct Chain {
+    pub name: String,
+    pub parent: Option<String>,
+    /// (x, y, z, radius)
+    pub joints: Vec<[f64; 4]>,
+}
+
+/// Side mask (left-view convention) sampled in model coordinates.
+struct Side<'a> {
+    m: &'a Mask,
+    l: f64,
+    h: f64,
+}
+
+impl<'a> Side<'a> {
+    fn at(&self, x: f64, z: f64) -> bool {
+        let u = (0.5 - x / self.l) * self.m.w as f64;
+        let v = (1.0 - z / self.h) * self.m.h as f64;
+        self.m.at(u.floor() as i64, v.floor() as i64)
+    }
+    fn xs(&self) -> Vec<f64> {
+        (0..self.m.w).map(|i| self.l * (0.5 - (i as f64 + 0.5) / self.m.w as f64)).collect()
+    }
+    fn zs(&self) -> Vec<f64> {
+        (0..self.m.h).map(|j| self.h * (1.0 - (j as f64 + 0.5) / self.m.h as f64)).collect()
+    }
+    /// Lowest and highest filled z in the column at x.
+    fn span(&self, x: f64) -> Option<(f64, f64)> {
+        let zs: Vec<f64> = self.zs().into_iter().filter(|&z| self.at(x, z)).collect();
+        if zs.is_empty() {
+            None
+        } else {
+            Some((zs.iter().cloned().fold(f64::MAX, f64::min), zs.iter().cloned().fold(f64::MIN, f64::max)))
+        }
+    }
+    /// Middle of the filled run containing (or nearest to) z in the column at x.
+    fn mid_near(&self, x: f64, z: f64) -> f64 {
+        let zs = self.zs();
+        let filled: Vec<f64> = zs.iter().cloned().filter(|&q| self.at(x, q)).collect();
+        if filled.is_empty() {
+            return z;
+        }
+        let start = filled.iter().cloned().min_by(|a, b| (a - z).abs().partial_cmp(&(b - z).abs()).unwrap()).unwrap();
+        let step = self.h / self.m.h as f64 * 1.5;
+        let (mut lo, mut hi) = (start, start);
+        while self.at(x, lo - step) {
+            lo -= step;
+        }
+        while self.at(x, hi + step) {
+            hi += step;
+        }
+        0.5 * (lo + hi)
+    }
+}
+
+/// Filled intervals of a row of samples: (start, end) pairs of coordinates.
+fn runs(coords: &[f64], filled: &[bool]) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    let mut start: Option<usize> = None;
+    for i in 0..=filled.len() {
+        let f = i < filled.len() && filled[i];
+        match (f, start) {
+            (true, None) => start = Some(i),
+            (false, Some(s)) => {
+                out.push((coords[s], coords[i - 1]));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Feet or legs in a band near the ground of the front view: returns |y| of the outer pair.
+fn front_leg_y(front: Option<&Mask>, w: f64, h: f64, z: f64) -> Option<(f64, f64)> {
+    let m = front?;
+    let v = ((1.0 - z / h) * m.h as f64) as i64;
+    let ys: Vec<f64> = (0..m.w).map(|i| w * ((i as f64 + 0.5) / m.w as f64 - 0.5)).collect();
+    let mut filled = vec![false; m.w];
+    for dv in -2..=2 {
+        for i in 0..m.w {
+            if m.at(i as i64, v + dv) {
+                filled[i] = true;
+            }
+        }
+    }
+    let rs = runs(&ys, &filled);
+    let mut r: Vec<(f64, f64)> = rs.into_iter().filter(|(a, b)| b - a > w * 0.02).collect();
+    if r.len() < 2 {
+        return None;
+    }
+    r.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let (a, b) = (r[0], r[r.len() - 1]);
+    let ya = 0.5 * (a.0 + a.1);
+    let yb = 0.5 * (b.0 + b.1);
+    Some((0.5 * (yb - ya), 0.5 * ((a.1 - a.0) + (b.1 - b.0)) * 0.5))
+}
+
+fn lerp(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+
+fn j(p: [f64; 3], r: f64) -> [f64; 4] {
+    [p[0], p[1], p[2], r]
+}
+
+pub fn build(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
+    let mut c = match v.kind {
+        Kind::Quadruped => quadruped(v, notes),
+        Kind::Biped => biped(v, notes),
+        Kind::Prop => Vec::new(),
+    };
+    fit_inside(v, &mut c, notes);
+    c
+}
+
+/// Distance in pixels from (u, v) to the nearest empty pixel, searched up to `max` pixels
+/// (0 when (u, v) itself is empty).
+fn inside_px(m: &Mask, u: f64, v: f64, max: i64) -> f64 {
+    let (cu, cv) = (u.floor() as i64, v.floor() as i64);
+    if !m.at(cu, cv) {
+        return 0.0;
+    }
+    let mut best = max as f64;
+    for dv in -max..=max {
+        for du in -max..=max {
+            let d = ((du * du + dv * dv) as f64).sqrt();
+            if d < best && !m.at(cu + du, cv + dv) {
+                best = d;
+            }
+        }
+    }
+    best
+}
+
+/// Bones are blended into the body so the skin has something to follow, so a bone that pokes
+/// out of the silhouettes adds a rod to the model. Shrink each joint's radius to fit inside the
+/// front and side outlines (a joint outside an outline keeps only a hairline radius).
+fn fit_inside(v: &Views, chains: &mut [Chain], notes: &mut Vec<String>) {
+    let [l, w, h] = v.size;
+    let side = &v.left.mask;
+    let front = v.front.as_ref().or(v.back.as_ref()).map(|c| &c.mask);
+    let mut shrunk = 0;
+    for c in chains.iter_mut() {
+        for q in c.joints.iter_mut() {
+            let r = q[3];
+            let mut room = f64::MAX;
+            let px = h / side.h as f64;
+            let max = (r / px).ceil() as i64 + 2;
+            let us = (0.5 - q[0] / l) * side.w as f64;
+            let vs = (1.0 - q[2] / h) * side.h as f64;
+            room = room.min(inside_px(side, us, vs, max) * px);
+            if let Some(f) = front {
+                let px = h / f.h as f64;
+                let max = (r / px).ceil() as i64 + 2;
+                let uf = (q[1] / w + 0.5) * f.w as f64;
+                let vf = (1.0 - q[2] / h) * f.h as f64;
+                room = room.min(inside_px(f, uf, vf, max) * px);
+            }
+            let nr = r.min(0.8 * room).max(0.001 * h);
+            if nr < r * 0.99 {
+                shrunk += 1;
+            }
+            q[3] = nr;
+        }
+    }
+    if shrunk > 0 {
+        notes.push(format!("{shrunk} bone joints were thinned to stay inside the outlines"));
+    }
+}
+
+fn mirror(chains: &mut Vec<Chain>) {
+    let extra: Vec<Chain> = chains
+        .iter()
+        .filter(|c| c.name.ends_with("_l"))
+        .map(|c| Chain {
+            name: format!("{}_r", &c.name[..c.name.len() - 2]),
+            parent: c.parent.clone().map(|p| if p.ends_with("_l") { format!("{}_r", &p[..p.len() - 2]) } else { p }),
+            joints: c.joints.iter().map(|q| [q[0], -q[1], q[2], q[3]]).collect(),
+        })
+        .collect();
+    chains.extend(extra);
+}
+
+fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
+    let [l, w, h] = v.size;
+    let s = Side { m: &v.left.mask, l, h };
+    let xs = s.xs();
+    // Legs: filled runs in a band just above the ground.
+    let mut filled = vec![false; xs.len()];
+    for z in [0.04 * h, 0.07 * h, 0.1 * h] {
+        for (i, &x) in xs.iter().enumerate() {
+            if s.at(x, z) {
+                filled[i] = true;
+            }
+        }
+    }
+    // xs runs from +X (front) to -X; runs() wants ascending order.
+    let mut asc: Vec<(f64, bool)> = xs.iter().cloned().zip(filled.iter().cloned()).collect();
+    asc.reverse();
+    let (cx, cf): (Vec<f64>, Vec<bool>) = asc.into_iter().unzip();
+    let mut legs: Vec<(f64, f64)> = runs(&cx, &cf).into_iter().filter(|(a, b)| b - a > 0.01 * l).collect();
+    // Merge runs closer than 4% of the length (near and far legs side by side).
+    legs.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let mut merged: Vec<(f64, f64)> = Vec::new();
+    for r in legs {
+        if let Some(last) = merged.last_mut() {
+            if r.0 - last.1 < 0.04 * l {
+                last.1 = r.1;
+                continue;
+            }
+        }
+        merged.push(r);
+    }
+    let (xh, xf, legw) = if merged.len() >= 2 {
+        let hind = merged[0];
+        let fore = merged[merged.len() - 1];
+        let lw = 0.5 * ((hind.1 - hind.0) + (fore.1 - fore.0)) * 0.5;
+        (0.5 * (hind.0 + hind.1), 0.5 * (fore.0 + fore.1), lw)
+    } else {
+        notes.push("could not find separate front and back legs in the side view; legs were placed at 30% from each end".into());
+        (-0.2 * l, 0.2 * l, 0.03 * l)
+    };
+    // Body between the legs.
+    let mut bel = Vec::new();
+    let mut top = Vec::new();
+    for k in 1..8 {
+        let x = xh + (xf - xh) * k as f64 / 8.0;
+        if let Some((lo, hi)) = s.span(x) {
+            bel.push(lo);
+            top.push(hi);
+        }
+    }
+    bel.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    top.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let belly = bel.get(bel.len() / 2).cloned().unwrap_or(0.4 * h);
+    let back = top.get(top.len() / 2).cloned().unwrap_or(0.7 * h);
+    let thick = (back - belly).max(0.05 * h);
+    let spine_z = belly + 0.55 * thick;
+    let r_body = 0.12 * thick;
+    let r_leg = (0.35 * legw).min(0.25 * thick).max(0.004 * h);
+    let (yf, yh) = {
+        let f = front_leg_y(v.front.as_ref().map(|c| &c.mask), w, h, 0.06 * h);
+        let b = front_leg_y(v.back.as_ref().map(|c| &c.mask), w, h, 0.06 * h);
+        let f = f.map(|p| p.0);
+        let b = b.map(|p| p.0);
+        match (f, b) {
+            (Some(a), Some(b)) => (a, b),
+            (Some(a), None) => (a, a),
+            (None, Some(b)) => (b, b),
+            _ => {
+                notes.push("left and right legs not separated in the front view; leg spacing guessed".into());
+                (0.25 * w, 0.25 * w)
+            }
+        }
+    };
+    let yf = yf.min(0.45 * w);
+    let yh = yh.min(0.45 * w);
+    // Head: the front-most filled point above the belly.
+    let mut tip = [xf, 0.0, back];
+    'scan: for &x in xs.iter() {
+        for z in s.zs() {
+            if z > belly && s.at(x, z) {
+                tip = [x, 0.0, s.mid_near(x, z)];
+                break 'scan;
+            }
+        }
+    }
+    // Head centre: middle of the mass above the back line in front of the shoulder.
+    let (mut sx, mut sz, mut n) = (0.0, 0.0, 0.0);
+    for &x in xs.iter().filter(|&&x| x > xf - 0.05 * l) {
+        for z in s.zs() {
+            if z > spine_z + 0.3 * thick && s.at(x, z) {
+                sx += x;
+                sz += z;
+                n += 1.0;
+            }
+        }
+    }
+    let head_c = if n > 0.0 { [sx / n, 0.0, sz / n] } else { [tip[0] - 0.1 * l, 0.0, back] };
+    let head_c = [head_c[0], 0.0, s.mid_near(head_c[0], head_c[2])];
+    // Tail: the rear-most filled point above half the belly height.
+    let mut tail = [xh - 0.1 * l, 0.0, spine_z];
+    'tail: for &x in xs.iter().rev() {
+        for z in s.zs() {
+            if z > 0.5 * belly && s.at(x, z) {
+                tail = [x, 0.0, s.mid_near(x, z)];
+                break 'tail;
+            }
+        }
+    }
+    let hip = [xh, 0.0, s.mid_near(xh, spine_z)];
+    let shoulder = [xf, 0.0, s.mid_near(xf, spine_z)];
+    let mid = lerp(hip, shoulder, 0.5);
+    let mid = [mid[0], 0.0, s.mid_near(mid[0], mid[2])];
+    let neck_base = lerp(shoulder, head_c, 0.15);
+    let neck_mid = lerp(shoulder, head_c, 0.55);
+    let mut c = vec![
+        Chain { name: "spine".into(), parent: None, joints: vec![j(hip, r_body), j(mid, r_body), j(shoulder, r_body)] },
+        Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neck_base, r_body * 0.8), j(neck_mid, r_body * 0.7), j(head_c, r_body * 0.6)] },
+        Chain { name: "head".into(), parent: Some("neck_2".into()), joints: vec![j(head_c, r_body * 0.6), j(lerp(head_c, tip, 0.8), r_body * 0.4)] },
+    ];
+    if (hip[0] - tail[0]) > 0.05 * l {
+        let t1 = lerp(hip, tail, 0.33);
+        let t2 = lerp(hip, tail, 0.66);
+        let t1 = [t1[0], 0.0, s.mid_near(t1[0], t1[2])];
+        let t2 = [t2[0], 0.0, s.mid_near(t2[0], t2[2])];
+        let tt = lerp(t2, tail, 0.85);
+        c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_body * 0.7), j(t1, r_body * 0.5), j(t2, r_body * 0.4), j(tt, r_body * 0.3)] });
+    }
+    for (name, x, y, par) in [("fleg_l", xf, yf, "spine_2"), ("hleg_l", xh, yh, "spine_1")] {
+        let top = [x, y * 0.6, spine_z];
+        let knee = [x, y, belly];
+        let ankle = [x, y, 0.45 * belly];
+        let foot = [x, y, 0.03 * h];
+        c.push(Chain { name: name.into(), parent: Some(par.into()), joints: vec![j(top, r_leg * 1.2), j(knee, r_leg), j(ankle, r_leg * 0.9), j(foot, r_leg * 0.8)] });
+    }
+    mirror(&mut c);
+    notes.push(format!(
+        "skeleton (quadruped): front legs at x={xf:.3}, back legs at x={xh:.3}, belly z={belly:.3}, back z={back:.3}, leg spacing y=±{yf:.3}/±{yh:.3}"
+    ));
+    c
+}
+
+fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
+    let [l, w, h] = v.size;
+    let s = Side { m: &v.left.mask, l, h };
+    let Some(front) = v.front.as_ref().or(v.back.as_ref()) else {
+        notes.push("no front view, so no skeleton was made".into());
+        return Vec::new();
+    };
+    let f = &front.mask;
+    let fy = |i: usize| w * ((i as f64 + 0.5) / f.w as f64 - 0.5);
+    let fz = |j: usize| h * (1.0 - (j as f64 + 0.5) / f.h as f64);
+    let fat = |y: f64, z: f64| {
+        let u = (y / w + 0.5) * f.w as f64;
+        let v = (1.0 - z / h) * f.h as f64;
+        f.at(u.floor() as i64, v.floor() as i64)
+    };
+    // Centre run width at a height.
+    let center_run = |z: f64| -> (f64, f64) {
+        let row = ((1.0 - z / h) * f.h as f64).floor().clamp(0.0, f.h as f64 - 1.0) as usize;
+        let c = f.w / 2;
+        if !f.m[row * f.w + c] {
+            return (0.0, 0.0);
+        }
+        let (mut a, mut b) = (c, c);
+        while a > 0 && f.m[row * f.w + a - 1] {
+            a -= 1;
+        }
+        while b + 1 < f.w && f.m[row * f.w + b + 1] {
+            b += 1;
+        }
+        (fy(a), fy(b))
+    };
+    let feet = front_leg_y(Some(f), w, h, 0.05 * h);
+    let (yfoot, r_leg) = match feet {
+        Some((y, hw)) => (y, (0.45 * hw).max(0.006 * h)),
+        None => {
+            notes.push("feet not separated in the front view; leg spacing guessed".into());
+            (0.12 * w, 0.02 * h)
+        }
+    };
+    // Crotch: lowest filled point on the centre line above the feet. A thin run there that
+    // stands apart from both legs (a tail, a hanging sash or strap) is not the crotch.
+    let mut crotch = 0.47 * h;
+    let mut skipped_thin = false;
+    for jj in (0..f.h).rev() {
+        let z = fz(jj);
+        if z > 0.15 * h && fat(0.0, z) {
+            let c = f.w / 2;
+            let (mut a, mut b) = (c, c);
+            while a > 0 && f.m[jj * f.w + a - 1] {
+                a -= 1;
+            }
+            while b + 1 < f.w && f.m[jj * f.w + b + 1] {
+                b += 1;
+            }
+            let wd = fy(b) - fy(a);
+            if z < 0.42 * h && wd < 0.05 * h && a > 0 && b + 1 < f.w {
+                skipped_thin = true;
+                continue;
+            }
+            crotch = z;
+            break;
+        }
+    }
+    if skipped_thin {
+        notes.push(format!("a thin part hanging between the legs (a tail or sash) was left out when finding the crotch (z={crotch:.3})"));
+    }
+    if crotch < 0.3 * h {
+        notes.push(format!("the legs only part near the feet in the front view (long clothes?), so the hips were put at 47% of the height instead of z={crotch:.3}"));
+        crotch = 0.47 * h;
+    }
+    let top_z = (0..f.h).find(|&jj| (0..f.w).any(|i| f.m[jj * f.w + i])).map(fz).unwrap_or(h);
+    // Neck: going down from the top, the narrowest centre run after the head and before the
+    // shoulders, which widen it sharply. A hat's crown or brim above the head doesn't count, as
+    // only a run clearly narrower than the widest one above it can be the neck.
+    let mut neck = (0.85 * h, f64::MAX, false);
+    let mut maxw: f64 = 0.0;
+    let mut z = top_z - 0.02 * h;
+    while z > (top_z - 0.4 * h).max(0.45 * h) {
+        let (a, b) = center_run(z);
+        let wd = b - a;
+        if wd > 0.0 {
+            if neck.2 && wd > 1.4 * neck.1 {
+                break;
+            }
+            if wd < neck.1 && wd < 0.9 * maxw {
+                neck = (z, wd, true);
+            }
+            maxw = maxw.max(wd);
+        }
+        z -= h / f.h as f64;
+    }
+    let mut neck_z = neck.0;
+    // Shoulders from the arm: in an A or T pose, follow the arm in from the hand until it meets
+    // the body (its run grows several times thicker). The arm's middle there is the shoulder
+    // height. This works where the neck can't be seen (a mane, a high collar, long hair).
+    if let Some((tz, ty)) = trace_shoulder(f, w, h) {
+        let from_neck = neck_z - 0.07 * h;
+        // only when the neck can't be right: shoulders outside 70-88% of the height
+        let implausible = from_neck < 0.70 * h || from_neck > 0.88 * h;
+        if implausible && tz > 0.55 * h && tz < 0.92 * h && (tz - from_neck).abs() > 0.04 * h {
+            notes.push(format!("shoulders placed where the arm meets the body (z={tz:.3}, y=±{ty:.3}) instead of below the narrowest point under the head (z={from_neck:.3})"));
+            neck_z = (tz + 0.07 * h).min(top_z - 0.08 * h);
+        }
+    }
+    // Torso half-width at the waist.
+    let (wa, wb) = center_run(crotch + 0.35 * (neck_z - crotch));
+    let waist = 0.5 * (wb - wa).max(0.05 * w);
+    let mut sh_z = neck_z - 0.07 * h;
+    // Better, when the arms stand clear of the body: the armpit is the first row below the neck
+    // where an arm parts from the body (three or more runs); the shoulder joint sits a little
+    // under half way from the armpit up to the neck.
+    {
+        let mut armpit = None;
+        let mut z = neck_z - 0.02 * h;
+        while z > neck_z - 0.35 * h && z > 0.3 * h {
+            let row = ((1.0 - z / h) * f.h as f64).floor().clamp(0.0, f.h as f64 - 1.0) as usize;
+            let mut n = 0;
+            let mut inside = false;
+            for i in 0..f.w {
+                let v = f.m[row * f.w + i];
+                if v && !inside {
+                    n += 1;
+                }
+                inside = v;
+            }
+            if n >= 3 {
+                armpit = Some(z);
+                break;
+            }
+            z -= h / f.h as f64;
+        }
+        if let Some(az) = armpit {
+            if neck_z - az > 0.08 * h && neck_z - az < 0.3 * h {
+                sh_z = az + 0.45 * (neck_z - az);
+            }
+        }
+    }
+    // Shoulder joint: inside the torso just below the neck (arms hanging at the sides widen
+    // the waist run, so it alone can put the shoulders outside the body).
+    let (sa, sb) = center_run(sh_z);
+    let sh_y = (waist * 1.25).min(0.4 * w).min((0.5 * (sb - sa) * 0.8).max(0.05 * w));
+    // Hands: the outermost filled point on the left (+Y) side.
+    let mut hand = [0.0, sh_y + 0.2 * w, sh_z - 0.3 * h];
+    'hand: for i in (0..f.w).rev() {
+        for jj in 0..f.h {
+            if f.m[jj * f.w + i] && fz(jj) > 0.25 * h {
+                // centre of that column's filled run near this height
+                let mut k = jj;
+                while k + 1 < f.h && f.m[(k + 1) * f.w + i] {
+                    k += 1;
+                }
+                hand = [0.0, fy(i) - 0.02 * w, 0.5 * (fz(jj) + fz(k))];
+                break 'hand;
+            }
+        }
+    }
+    if hand[1] < sh_y + 0.05 * w {
+        notes.push("arms are not clear of the body in the front view (use a T or A pose); arm bones may sit inside the torso".into());
+    }
+    // Depth (x) from the side view at each height.
+    let xc = |z: f64| -> f64 {
+        let xs = s.xs();
+        let f: Vec<f64> = xs.iter().cloned().filter(|&x| s.at(x, z)).collect();
+        if f.is_empty() {
+            0.0
+        } else {
+            0.5 * (f.iter().cloned().fold(f64::MAX, f64::min) + f.iter().cloned().fold(f64::MIN, f64::max))
+        }
+    };
+    let toe_x = {
+        let xs = s.xs();
+        xs.iter().cloned().find(|&x| s.at(x, 0.02 * h)).unwrap_or(0.05 * l)
+    };
+    let pelvis = [xc(crotch + 0.04 * h), 0.0, crotch + 0.04 * h];
+    let chest = [xc(0.5 * (crotch + neck_z) + 0.05 * h), 0.0, 0.5 * (crotch + neck_z) + 0.05 * h];
+    let neckb = [xc(neck_z - 0.02 * h), 0.0, neck_z - 0.02 * h];
+    let head_c = [xc(0.5 * (neck_z + top_z)), 0.0, 0.5 * (neck_z + top_z)];
+    let head_t = [head_c[0], 0.0, top_z - 0.02 * h];
+    let r_body = 0.25 * waist;
+    let mut c = vec![
+        Chain { name: "spine".into(), parent: None, joints: vec![j(pelvis, r_body), j(chest, r_body), j(neckb, r_body * 0.6)] },
+        Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neckb, r_body * 0.5), j(head_c, r_body * 0.5)] },
+        Chain { name: "head".into(), parent: Some("neck".into()), joints: vec![j(head_c, r_body * 0.5), j(head_t, r_body * 0.4)] },
+    ];
+    let sh = [xc(sh_z), sh_y, sh_z];
+    let hand_p = [xc(hand[2]).min(sh[0] + 0.1 * l), hand[1], hand[2]];
+    let elbow = lerp(sh, hand_p, 0.5);
+    let r_arm = (0.3 * r_body).max(0.004 * h);
+    c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
+    c.push(Chain { name: "arm_l".into(), parent: Some("clavicle_l".into()), joints: vec![j(sh, r_arm), j(elbow, r_arm), j(hand_p, r_arm * 0.8)] });
+    let hip = [pelvis[0], yfoot.min(waist * 0.8), crotch];
+    let ankle = [xc(0.06 * h), yfoot, 0.06 * h];
+    let knee = [xc(0.5 * (crotch + 0.06 * h)), 0.5 * (hip[1] + yfoot), 0.5 * (crotch + 0.06 * h)];
+    // Keep the toe's whole ball inside the shoe: its tip poking through the outline leaves a
+    // tiny separate piece in front of the foot.
+    let toe = [toe_x - 0.02 * l - r_leg * 0.6, yfoot, (0.03 * h).max(r_leg * 0.6)];
+    c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_leg), j(knee, r_leg), j(ankle, r_leg * 0.8), j(toe, r_leg * 0.6)] });
+    mirror(&mut c);
+    notes.push(format!(
+        "skeleton (biped): crotch z={crotch:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
+        hand_p[1], hand_p[2]
+    ));
+    c
+}
+
+/// Follows the left arm (+Y, the picture's right) in from its outermost point and returns
+/// (height, y) of the arm's middle where it meets the body, or None if no arm stands apart.
+fn trace_shoulder(f: &Mask, w: f64, h: f64) -> Option<(f64, f64)> {
+    let fy = |i: usize| w * ((i as f64 + 0.5) / f.w as f64 - 0.5);
+    let fz = |j: usize| h * (1.0 - (j as f64 + 0.5) / f.h as f64);
+    let at = |i: usize, j: usize| f.m[j * f.w + i];
+    // outermost filled column, above the bottom quarter
+    let jmax = ((0.75 * f.h as f64) as usize).min(f.h);
+    let mut start = None;
+    for i in (f.w / 2..f.w).rev() {
+        if let Some(j) = (0..jmax).find(|&j| at(i, j)) {
+            start = Some((i, j));
+            break;
+        }
+    }
+    let (i0, j0) = start?;
+    let run = |i: usize, j: usize| -> (usize, usize) {
+        let (mut a, mut b) = (j, j);
+        while a > 0 && at(i, a - 1) {
+            a -= 1;
+        }
+        while b + 1 < f.h && at(i, b + 1) {
+            b += 1;
+        }
+        (a, b)
+    };
+    let mut c = j0;
+    let mut thick: Vec<usize> = Vec::new();
+    let mut i = i0;
+    let stop = f.w / 2 + f.w / 50;
+    while i > stop {
+        // the filled pixel nearest the arm's middle in this column
+        let reach = thick.last().copied().unwrap_or(8).max(4);
+        let mut best = None;
+        for d in 0..=reach {
+            if c >= d && at(i, c - d) {
+                best = Some(c - d);
+                break;
+            }
+            if c + d < f.h && at(i, c + d) {
+                best = Some(c + d);
+                break;
+            }
+        }
+        let Some(jj) = best else { return None };
+        let (a, b) = run(i, jj);
+        let t = b - a + 1;
+        let n = thick.len();
+        if n >= 12 {
+            let mut v: Vec<usize> = thick[n.saturating_sub(40)..].to_vec();
+            v.sort();
+            let med = v[v.len() / 2];
+            if t > 3 * med && t > f.h / 25 {
+                // the shoulder: the arm's middle a few columns before the body
+                let back = (i + 3).min(i0);
+                let (a2, b2) = run(back, c.min(f.h - 1)).clone();
+                let mid = if at(back, c) { (a2 + b2) / 2 } else { c };
+                return Some((fz(mid), fy(i)));
+            }
+        }
+        thick.push(t);
+        c = (a + b) / 2;
+        i -= 1;
+    }
+    None
+}

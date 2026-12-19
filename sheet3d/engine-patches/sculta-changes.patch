@@ -1,0 +1,713 @@
+diff --git a/crates/sculta-core/src/lib.rs b/crates/sculta-core/src/lib.rs
+index e5836e1..2463a0a 100644
+--- a/crates/sculta-core/src/lib.rs
++++ b/crates/sculta-core/src/lib.rs
+@@ -35,6 +35,7 @@ pub mod selector;
+ pub(crate) mod simd;
+ pub mod spatial;
+ pub mod step_brep;
++pub mod ttf;
+ pub mod units;
+ pub mod uv;
+ pub mod uv_policy;
+diff --git a/crates/sculta-core/src/ops.rs b/crates/sculta-core/src/ops.rs
+index 3c9eb01..879299c 100644
+--- a/crates/sculta-core/src/ops.rs
++++ b/crates/sculta-core/src/ops.rs
+@@ -3849,3 +3849,84 @@ pub fn op_vcolor(mesh: &PolyMesh, params: &VColorParams) -> Result<PolyMesh, Str
+ 
+     Ok(out)
+ }
++
++/// Parameters for `project_views`: box-project six orthographic view pictures onto a mesh.
++#[derive(Debug, Clone)]
++pub struct ProjectViewsParams {
++    /// Model box the pictures span: min corner and max corner.
++    pub lo: Vec3,
++    pub hi: Vec3,
++    /// Atlas PNG (or JPEG) bytes: a 3 x 2 grid of tiles in this order:
++    /// front, back, left / right, top, bottom.
++    pub atlas: std::sync::Arc<[u8]>,
++    pub mime: &'static str,
++}
++
++/// Box projection of view pictures (added for sheet-to-model, sheet3d).
++/// Every face takes UVs from the view it faces most; all materials get the atlas as `baseColorTexture`.
++/// View frames (what lies right / up in each picture), with +X the model's front and +Y its left:
++/// front (+Y, +Z), back (-Y, +Z), left (-X, +Z), right (+X, +Z), top (+X, +Y), bottom (+X, -Y).
++pub fn op_project_views(mesh: &PolyMesh, p: &ProjectViewsParams) -> Result<PolyMesh, String> {
++    // (toward camera, right axis, up axis) as signed axis indices: (axis, sign).
++    const VIEWS: [((usize, f64), (usize, f64), (usize, f64)); 6] = [
++        ((0, 1.0), (1, 1.0), (2, 1.0)),
++        ((0, -1.0), (1, -1.0), (2, 1.0)),
++        ((1, 1.0), (0, -1.0), (2, 1.0)),
++        ((1, -1.0), (0, 1.0), (2, 1.0)),
++        ((2, 1.0), (0, 1.0), (1, 1.0)),
++        ((2, -1.0), (0, 1.0), (1, -1.0)),
++    ];
++    let lo = [p.lo.x, p.lo.y, p.lo.z];
++    let hi = [p.hi.x, p.hi.y, p.hi.z];
++    for a in 0..3 {
++        if !(hi[a] - lo[a] > 1e-9) {
++            return Err("project_views: size must be positive on every axis".into());
++        }
++    }
++    let frac = |v: [f64; 3], (axis, sign): (usize, f64)| -> f64 {
++        let t = ((v[axis] - lo[axis]) / (hi[axis] - lo[axis])).clamp(0.0, 1.0);
++        if sign > 0.0 { t } else { 1.0 - t }
++    };
++    let mut out = mesh.clone();
++    for fi in 0..out.faces.len() {
++        let n = out.face_normal(fi);
++        let nv = [n.x, n.y, n.z];
++        let mut best = (f64::MIN, 0usize);
++        for (k, v) in VIEWS.iter().enumerate() {
++            let d = nv[v.0 .0] * v.0 .1;
++            if d > best.0 {
++                best = (d, k);
++            }
++        }
++        let k = best.1;
++        let (col, row) = ((k % 3) as f64, (k / 3) as f64);
++        let (_, r, u) = VIEWS[k];
++        let uvs: Vec<[f32; 2]> = out.faces[fi]
++            .verts
++            .iter()
++            .map(|&vi| {
++                let q = out.verts[vi];
++                let q = [q.x, q.y, q.z];
++                let s = frac(q, r).clamp(0.003, 0.997);
++                let t = frac(q, u).clamp(0.003, 0.997);
++                // Sculta keeps UVs V-up; the glTF export flips V.
++                [((col + s) / 3.0) as f32, ((1.0 - row + t) / 2.0) as f32]
++            })
++            .collect();
++        out.faces[fi].uvs = uvs;
++    }
++    let tex = crate::mesh::Texture {
++        name: "views_atlas".into(),
++        mime: p.mime,
++        data: p.atlas.clone(),
++        sampler: [9729, 9987, 33071, 33071],
++    };
++    if out.materials.is_empty() {
++        out.materials.push(crate::mesh::Material::default());
++    }
++    for m in &mut out.materials {
++        m.base_color_tex = Some(tex.clone());
++        m.color = [1.0, 1.0, 1.0, m.color[3]];
++    }
++    Ok(out)
++}
+diff --git a/crates/sculta-core/src/scene.rs b/crates/sculta-core/src/scene.rs
+index 77cac44..911182b 100644
+--- a/crates/sculta-core/src/scene.rs
++++ b/crates/sculta-core/src/scene.rs
+@@ -384,6 +384,15 @@ impl Scene {
+         self.assets.insert(key, bytes);
+     }
+ 
++    /// Read the raw bytes of an attached asset or (if `allow_fs_import`) a file, e.g. a texture picture.
++    pub fn read_asset_bytes(&self, path_or_key: &str) -> Result<Vec<u8>, String> {
++        if let Some(bytes) = self.assets.get(path_or_key) {
++            return Ok(bytes.clone());
++        }
++        let p = self.resolve_import_path(path_or_key)?;
++        std::fs::read(&p).map_err(|e| format!("cannot read '{path_or_key}': {e}"))
++    }
++
+     /// Load a mesh from attached in-memory assets or (if `allow_fs_import`) from disk,
+     /// with an optional explicit `yup` override for `.glb` imports.
+     pub fn load_asset_mesh_with_opts(
+diff --git a/crates/sculta-core/src/ttf.rs b/crates/sculta-core/src/ttf.rs
+new file mode 100644
+index 0000000..e31120d
+--- /dev/null
++++ b/crates/sculta-core/src/ttf.rs
+@@ -0,0 +1,463 @@
++//! A small TrueType (glyf) font reader for `text3d(..., font="file.ttf")`.
++//!
++//! Reads cmap (formats 4 and 12), loca, glyf (simple and composite glyphs), hmtx, head, hhea,
++//! maxp and OS/2, flattens the quadratic outlines into polygons and extrudes them. Fonts with
++//! CFF outlines (most `.otf` files) are refused with a message; use a `.ttf` instead.
++//! Licence note: only the font file the user names is read; nothing is bundled.
++
++use crate::math::Vec3;
++use crate::mesh::PolyMesh;
++
++struct Font<'a> {
++    d: &'a [u8],
++    glyf: usize,
++    loca: usize,
++    long_loca: bool,
++    num_glyphs: usize,
++    hmtx: usize,
++    num_hmetrics: usize,
++    cmap: usize,
++    upem: f64,
++    cap: Option<f64>,
++}
++
++fn u16_at(d: &[u8], o: usize) -> Result<u16, String> {
++    d.get(o..o + 2).map(|b| u16::from_be_bytes([b[0], b[1]])).ok_or_else(|| "font file is truncated".to_string())
++}
++fn i16_at(d: &[u8], o: usize) -> Result<i16, String> {
++    u16_at(d, o).map(|v| v as i16)
++}
++fn u32_at(d: &[u8], o: usize) -> Result<u32, String> {
++    d.get(o..o + 4).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]])).ok_or_else(|| "font file is truncated".to_string())
++}
++
++impl<'a> Font<'a> {
++    fn parse(d: &'a [u8]) -> Result<Font<'a>, String> {
++        let mut base = 0usize;
++        let tag = d.get(0..4).ok_or("font file is too short")?;
++        if tag == b"ttcf" {
++            // font collection: use the first font
++            base = u32_at(d, 12)? as usize;
++        }
++        let ver = d.get(base..base + 4).ok_or("font file is too short")?;
++        if ver == b"OTTO" {
++            return Err("this font has CFF (PostScript) outlines, which text3d does not read; use a .ttf font such as DejaVu Sans or Liberation Sans".into());
++        }
++        if ver != [0, 1, 0, 0] && ver != b"true" {
++            return Err("not a TrueType font file".into());
++        }
++        let n = u16_at(d, base + 4)? as usize;
++        let mut t = std::collections::HashMap::new();
++        for i in 0..n {
++            let r = base + 12 + i * 16;
++            let tag = d.get(r..r + 4).ok_or("font table directory is truncated")?;
++            t.insert(tag.to_vec(), u32_at(d, r + 8)? as usize);
++        }
++        let get = |k: &[u8]| t.get(k).copied().ok_or_else(|| format!("font has no '{}' table", String::from_utf8_lossy(k)));
++        let head = get(b"head")?;
++        let glyf = get(b"glyf").map_err(|_| "font has no TrueType outlines (glyf table); use a .ttf font".to_string())?;
++        let loca = get(b"loca")?;
++        let maxp = get(b"maxp")?;
++        let hhea = get(b"hhea")?;
++        let hmtx = get(b"hmtx")?;
++        let cmap = get(b"cmap")?;
++        let upem = u16_at(d, head + 18)? as f64;
++        if upem <= 0.0 {
++            return Err("font has unitsPerEm = 0".into());
++        }
++        let cap = match t.get(b"OS/2".as_slice()) {
++            Some(&os2) if u16_at(d, os2)? >= 2 => Some(i16_at(d, os2 + 88)? as f64).filter(|&c| c > 0.0),
++            _ => None,
++        };
++        Ok(Font {
++            d,
++            glyf,
++            loca,
++            long_loca: i16_at(d, head + 50)? != 0,
++            num_glyphs: u16_at(d, maxp + 4)? as usize,
++            hmtx,
++            num_hmetrics: (u16_at(d, hhea + 34)? as usize).max(1),
++            cmap: Self::pick_cmap(d, cmap)?,
++            upem,
++            cap,
++        })
++    }
++
++    fn pick_cmap(d: &[u8], cmap: usize) -> Result<usize, String> {
++        let n = u16_at(d, cmap + 2)? as usize;
++        let mut best: Option<(u8, usize)> = None;
++        for i in 0..n {
++            let r = cmap + 4 + i * 8;
++            let (pid, eid) = (u16_at(d, r)?, u16_at(d, r + 2)?);
++            let off = cmap + u32_at(d, r + 4)? as usize;
++            let fmt = u16_at(d, off)?;
++            let rank = match (pid, eid, fmt) {
++                (3, 10, 12) | (0, 4, 12) | (0, 6, 12) => 3,
++                (3, 1, 4) | (0, 3, 4) | (0, 1, 4) | (0, 0, 4) => 2,
++                (_, _, 12) | (_, _, 4) => 1,
++                _ => 0,
++            };
++            if rank > 0 && best.map_or(true, |b| rank > b.0) {
++                best = Some((rank, off));
++            }
++        }
++        best.map(|b| b.1).ok_or_else(|| "font has no Unicode character map".into())
++    }
++
++    fn glyph_id(&self, ch: char) -> Result<u16, String> {
++        let d = self.d;
++        let o = self.cmap;
++        let c = ch as u32;
++        match u16_at(d, o)? {
++            4 => {
++                if c > 0xFFFF {
++                    return Ok(0);
++                }
++                let segx2 = u16_at(d, o + 6)? as usize;
++                let ends = o + 14;
++                let starts = ends + segx2 + 2;
++                let deltas = starts + segx2;
++                let ranges = deltas + segx2;
++                for s in 0..segx2 / 2 {
++                    let end = u16_at(d, ends + 2 * s)? as u32;
++                    if c > end {
++                        continue;
++                    }
++                    let start = u16_at(d, starts + 2 * s)? as u32;
++                    if c < start {
++                        return Ok(0);
++                    }
++                    let delta = u16_at(d, deltas + 2 * s)?;
++                    let ro = u16_at(d, ranges + 2 * s)? as usize;
++                    if ro == 0 {
++                        return Ok((c as u16).wrapping_add(delta));
++                    }
++                    let gi = u16_at(d, ranges + 2 * s + ro + 2 * (c - start) as usize)?;
++                    return Ok(if gi == 0 { 0 } else { gi.wrapping_add(delta) });
++                }
++                Ok(0)
++            }
++            12 => {
++                let n = u32_at(d, o + 12)? as usize;
++                for g in 0..n {
++                    let r = o + 16 + g * 12;
++                    let (a, b, id) = (u32_at(d, r)?, u32_at(d, r + 4)?, u32_at(d, r + 8)?);
++                    if c >= a && c <= b {
++                        return Ok((id + (c - a)) as u16);
++                    }
++                }
++                Ok(0)
++            }
++            _ => Ok(0),
++        }
++    }
++
++    fn advance(&self, g: u16) -> Result<f64, String> {
++        let i = (g as usize).min(self.num_hmetrics - 1);
++        Ok(u16_at(self.d, self.hmtx + 4 * i)? as f64)
++    }
++
++    fn glyph_range(&self, g: u16) -> Result<(usize, usize), String> {
++        let g = g as usize;
++        if g >= self.num_glyphs {
++            return Ok((0, 0));
++        }
++        let (a, b) = if self.long_loca {
++            (u32_at(self.d, self.loca + 4 * g)? as usize, u32_at(self.d, self.loca + 4 * g + 4)? as usize)
++        } else {
++            (2 * u16_at(self.d, self.loca + 2 * g)? as usize, 2 * u16_at(self.d, self.loca + 2 * g + 2)? as usize)
++        };
++        Ok((self.glyf + a, self.glyf + b))
++    }
++
++    /// Contours of a glyph as lists of (x, y, on_curve), in font units, with `m` applied.
++    fn contours(&self, g: u16, m: [f64; 6], depth: usize, out: &mut Vec<Vec<(f64, f64, bool)>>) -> Result<(), String> {
++        if depth > 8 {
++            return Err("font glyph nests components too deeply".into());
++        }
++        let (a, b) = self.glyph_range(g)?;
++        if b <= a {
++            return Ok(()); // empty glyph (space)
++        }
++        let d = self.d;
++        let nc = i16_at(d, a)?;
++        let xf = |x: f64, y: f64| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
++        if nc >= 0 {
++            let nc = nc as usize;
++            let mut ends = Vec::with_capacity(nc);
++            for i in 0..nc {
++                ends.push(u16_at(d, a + 10 + 2 * i)? as usize);
++            }
++            let np = ends.last().map_or(0, |e| e + 1);
++            let ilen = u16_at(d, a + 10 + 2 * nc)? as usize;
++            let mut p = a + 12 + 2 * nc + ilen;
++            let mut flags = Vec::with_capacity(np);
++            while flags.len() < np {
++                let f = *d.get(p).ok_or("font glyph is truncated")?;
++                p += 1;
++                flags.push(f);
++                if f & 8 != 0 {
++                    let r = *d.get(p).ok_or("font glyph is truncated")?;
++                    p += 1;
++                    for _ in 0..r {
++                        flags.push(f);
++                    }
++                }
++            }
++            flags.truncate(np);
++            let mut read = |short: u8, same: u8| -> Result<Vec<f64>, String> {
++                let mut v = Vec::with_capacity(np);
++                let mut acc = 0i32;
++                for &f in &flags {
++                    if f & short != 0 {
++                        let dv = *d.get(p).ok_or("font glyph is truncated")? as i32;
++                        p += 1;
++                        acc += if f & same != 0 { dv } else { -dv };
++                    } else if f & same == 0 {
++                        acc += i16_at(d, p)? as i32;
++                        p += 2;
++                    }
++                    v.push(acc as f64);
++                }
++                Ok(v)
++            };
++            let xs = read(2, 16)?;
++            let ys = read(4, 32)?;
++            let mut s = 0;
++            for &e in &ends {
++                if e < s || e >= np {
++                    break;
++                }
++                out.push((s..=e).map(|i| {
++                    let (x, y) = xf(xs[i], ys[i]);
++                    (x, y, flags[i] & 1 != 0)
++                }).collect());
++                s = e + 1;
++            }
++        } else {
++            let mut p = a + 10;
++            loop {
++                let fl = u16_at(d, p)?;
++                let gi = u16_at(d, p + 2)?;
++                p += 4;
++                let (dx, dy) = if fl & 1 != 0 {
++                    let r = (i16_at(d, p)? as f64, i16_at(d, p + 2)? as f64);
++                    p += 4;
++                    r
++                } else {
++                    let r = (d[p] as i8 as f64, d[p + 1] as i8 as f64);
++                    p += 2;
++                    r
++                };
++                let f2 = |o: usize| -> Result<f64, String> { Ok(i16_at(d, o)? as f64 / 16384.0) };
++                let mut c = [1.0, 0.0, 0.0, 1.0];
++                if fl & 8 != 0 {
++                    let s = f2(p)?;
++                    c = [s, 0.0, 0.0, s];
++                    p += 2;
++                } else if fl & 0x40 != 0 {
++                    c = [f2(p)?, 0.0, 0.0, f2(p + 2)?];
++                    p += 4;
++                } else if fl & 0x80 != 0 {
++                    c = [f2(p)?, f2(p + 2)?, f2(p + 4)?, f2(p + 6)?];
++                    p += 8;
++                }
++                // Only the common case of x/y offsets is supported (point matching is rare).
++                let (ox, oy) = if fl & 2 != 0 { (dx, dy) } else { (0.0, 0.0) };
++                let cm = [c[0], c[1], c[2], c[3], ox, oy];
++                // compose: m * cm
++                let mm = [
++                    m[0] * cm[0] + m[2] * cm[1],
++                    m[1] * cm[0] + m[3] * cm[1],
++                    m[0] * cm[2] + m[2] * cm[3],
++                    m[1] * cm[2] + m[3] * cm[3],
++                    m[0] * cm[4] + m[2] * cm[5] + m[4],
++                    m[1] * cm[4] + m[3] * cm[5] + m[5],
++                ];
++                self.contours(gi, mm, depth + 1, out)?;
++                if fl & 0x20 == 0 {
++                    break;
++                }
++            }
++        }
++        Ok(())
++    }
++}
++
++/// Turn a TrueType contour (quadratic B-spline with implied on-curve midpoints) into a polygon.
++fn flatten(c: &[(f64, f64, bool)], steps: usize) -> Vec<(f64, f64)> {
++    let n = c.len();
++    if n < 2 {
++        return Vec::new();
++    }
++    // start at an on-curve point (or the midpoint of the first two off-curve points)
++    let start = match c.iter().position(|p| p.2) {
++        Some(i) => (c[i].0, c[i].1, i),
++        None => (0.5 * (c[0].0 + c[1].0), 0.5 * (c[0].1 + c[1].1), 0),
++    };
++    let mut out = vec![(start.0, start.1)];
++    let mut cur = (start.0, start.1);
++    let mut ctrl: Option<(f64, f64)> = None;
++    let first = if c[start.2].2 { start.2 + 1 } else { start.2 + 1 };
++    for k in 0..n {
++        let p = c[(first + k) % n];
++        let pt = (p.0, p.1);
++        if p.2 {
++            match ctrl.take() {
++                Some(q) => {
++                    for s in 1..=steps {
++                        let t = s as f64 / steps as f64;
++                        let u = 1.0 - t;
++                        out.push((u * u * cur.0 + 2.0 * u * t * q.0 + t * t * pt.0, u * u * cur.1 + 2.0 * u * t * q.1 + t * t * pt.1));
++                    }
++                }
++                None => out.push(pt),
++            }
++            cur = pt;
++        } else {
++            if let Some(q) = ctrl {
++                let mid = (0.5 * (q.0 + pt.0), 0.5 * (q.1 + pt.1));
++                for s in 1..=steps {
++                    let t = s as f64 / steps as f64;
++                    let u = 1.0 - t;
++                    out.push((u * u * cur.0 + 2.0 * u * t * q.0 + t * t * mid.0, u * u * cur.1 + 2.0 * u * t * q.1 + t * t * mid.1));
++                }
++                cur = mid;
++            }
++            ctrl = Some(pt);
++        }
++    }
++    if let Some(q) = ctrl {
++        let pt = (start.0, start.1);
++        for s in 1..=steps {
++            let t = s as f64 / steps as f64;
++            let u = 1.0 - t;
++            out.push((u * u * cur.0 + 2.0 * u * t * q.0 + t * t * pt.0, u * u * cur.1 + 2.0 * u * t * q.1 + t * t * pt.1));
++        }
++    }
++    // drop repeated points, including the closing copy of the start
++    let mut clean: Vec<(f64, f64)> = Vec::with_capacity(out.len());
++    for p in out {
++        if clean.last().map_or(true, |l: &(f64, f64)| (l.0 - p.0).abs() + (l.1 - p.1).abs() > 1e-9) {
++            clean.push(p);
++        }
++    }
++    while clean.len() > 1 && {
++        let (a, b) = (clean[0], clean[clean.len() - 1]);
++        (a.0 - b.0).abs() + (a.1 - b.1).abs() <= 1e-9
++    } {
++        clean.pop();
++    }
++    clean
++}
++
++fn area(p: &[(f64, f64)]) -> f64 {
++    let n = p.len();
++    (0..n).map(|i| p[i].0 * p[(i + 1) % n].1 - p[(i + 1) % n].0 * p[i].1).sum::<f64>() * 0.5
++}
++
++fn inside(pt: (f64, f64), poly: &[(f64, f64)]) -> bool {
++    let mut c = false;
++    let n = poly.len();
++    let mut j = n - 1;
++    for i in 0..n {
++        let (a, b) = (poly[i], poly[j]);
++        if (a.1 > pt.1) != (b.1 > pt.1) && pt.0 < (b.0 - a.0) * (pt.1 - a.1) / (b.1 - a.1) + a.0 {
++            c = !c;
++        }
++        j = i;
++    }
++    c
++}
++
++/// Extruded text in a TrueType font. `height` is the capital-letter height; the text is centred
++/// in XY and rests on z in [0, depth], like the built-in `text3d`.
++pub fn make_text_3d_font(font: &[u8], text: &str, height: f64, depth: f64, op_id: u32) -> Result<PolyMesh, String> {
++    if text.trim().is_empty() {
++        return Err("text3d requires non-empty text".into());
++    }
++    if text.chars().count() > 200 {
++        return Err("text3d exceeds maximum of 200 characters".into());
++    }
++    if !height.is_finite() || !depth.is_finite() || height <= 1e-5 || depth <= 1e-5 {
++        return Err("text3d height and depth must be positive".into());
++    }
++    let f = Font::parse(font)?;
++    let cap = match f.cap {
++        Some(c) => c,
++        None => {
++            // measure the capital H
++            let mut cs = Vec::new();
++            f.contours(f.glyph_id('H')?, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], 0, &mut cs)?;
++            let top = cs.iter().flatten().map(|p| p.1).fold(f64::MIN, f64::max);
++            if top > 0.0 { top } else { 0.7 * f.upem }
++        }
++    };
++    let s = height / cap;
++    let mut missing = Vec::new();
++    let mut polys: Vec<Vec<(f64, f64)>> = Vec::new();
++    let mut pen = 0.0;
++    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
++    for ch in text.chars() {
++        let g = f.glyph_id(ch)?;
++        if g == 0 && ch != ' ' && !missing.contains(&ch) {
++            missing.push(ch);
++        }
++        let mut cs = Vec::new();
++        f.contours(g, [s, 0.0, 0.0, s, pen, 0.0], 0, &mut cs)?;
++        for c in &cs {
++            let p = flatten(c, 6);
++            if p.len() >= 3 && area(&p).abs() > 1e-12 {
++                for q in &p {
++                    lo = lo.min(q.0);
++                    hi = hi.max(q.0);
++                }
++                polys.push(p);
++            }
++        }
++        pen += f.advance(g)? * s;
++    }
++    if !missing.is_empty() {
++        let l: Vec<String> = missing.iter().map(|c| format!("'{c}'")).collect();
++        return Err(format!("text3d: the font has no glyph for {}", l.join(" ")));
++    }
++    if polys.is_empty() {
++        return Err("text3d produced no visible glyphs".into());
++    }
++    // Outer contours and holes by nesting depth (even = solid, odd = hole).
++    let n = polys.len();
++    let mut parent: Vec<Option<usize>> = vec![None; n];
++    let mut depth_of = vec![0usize; n];
++    for i in 0..n {
++        let probe = polys[i][0];
++        let mut best: Option<(usize, f64)> = None;
++        for j in 0..n {
++            if i == j {
++                continue;
++            }
++            let aj = area(&polys[j]).abs();
++            if aj > area(&polys[i]).abs() && inside(probe, &polys[j]) {
++                depth_of[i] += 1;
++                if best.map_or(true, |b| aj < b.1) {
++                    best = Some((j, aj));
++                }
++            }
++        }
++        parent[i] = best.map(|b| b.0);
++    }
++    let cx = 0.5 * (lo + hi);
++    let cy = 0.5 * height;
++    let shift = |p: &Vec<(f64, f64)>| p.iter().map(|q| (q.0 - cx, q.1 - cy)).collect::<Vec<_>>();
++    let mut out = PolyMesh::new();
++    for i in 0..n {
++        if depth_of[i] % 2 == 1 {
++            continue;
++        }
++        let holes: Vec<Vec<(f64, f64)>> = (0..n).filter(|&k| depth_of[k] % 2 == 1 && parent[k] == Some(i)).map(|k| shift(&polys[k])).collect();
++        let m = crate::curves::make_extrude_2d_with_holes(&shift(&polys[i]), &holes, 0.0, depth, op_id)?;
++        out.append_mesh(&m);
++    }
++    let _ = Vec3::new(0.0, 0.0, 0.0);
++    out.tag_all_faces("text");
++    Ok(out)
++}
+diff --git a/crates/sculta-lang/src/lib.rs b/crates/sculta-lang/src/lib.rs
+index 34f06d6..6554270 100644
+--- a/crates/sculta-lang/src/lib.rs
++++ b/crates/sculta-lang/src/lib.rs
+@@ -175,7 +175,7 @@ name = expr | op (multi-line |; _tmp local; del("name"); def f(a=1)=expr; [e for
+ Prims (at=(x,y,z)|[...], z0=Z, rot=(rx,ry,rz)):
+ box(sx,sy,sz) cyl(r,h,segs=32,axis=z) [6:k*60deg] cone(r0,r1,h,segs=32) sphere(r,segs=32,rings=) icosphere(r,subdiv=1) torus(R,r,segs=32,rings=) pipe(ro,ri,h)
+ revolve([(r,z),...],segs=32) extrude2d([(x,y),...],z0,z1,holes=) loft([(z,[(x,y),...]),...],t=0) sheet([[(x,y,z),...],...],t=0.02,closed=false) gear(z,m=,h=,bore=)
+-arc_tube(center=,rx=,rz=,start=-90,end=90,r=) tube([(x,y,z),...],r=) thread(r0,r1,pitch,turns) text3d("T",height=,depth=)
++arc_tube(center=,rx=,rz=,start=-90,end=90,r=) tube([(x,y,z),...],r=) thread(r0,r1,pitch,turns) text3d("T",height=,depth=,font="file.ttf")
+ Ops (| or op(m,...); add/cut take at=):
+ add(b,at=) cut(b,at=) intersect(b) mirror(x|y|z) array(n,step) radial(n,r=,axis=z) shell(t,open_top=true) subsurf(levels=1,crease=false)
+ bevel(edges,w,segs=1) [vertical|top_rim|bottom_rim|outer_rim|sharp|seam|between(a,b)|all] extrude(faces,d) inset(faces,amt,depth=0) [top|bottom|sides|all]
+@@ -194,6 +194,7 @@ pub fn op_usage_hint(name: &str) -> Option<&'static str> {
+         "unwrap" | "uv" => Some("unwrap(angle=45, margin=0.01)"),
+         "tangents" => Some("tangents(mode=\"mikk\"|\"radial\", origin=(x,y,z), axis=z)"),
+         "decal_anchor" | "anchor" => Some("decal_anchor(name, size=(w,h[,d]), at=(x,y,z), normal=(0,0,1), up=(0,1,0), mode=)"),
++        "project_views" => Some("project_views(atlas=\"views.png\", size=(L,W,H), at=(x,y), z0=0)"),
+         "vcolor" | "bake_color" => Some("vcolor(color=(r,g,b), low=, high=, axis=z, sun=(x,y,z), shadow=, ambient=0.35, steps=0, ao=0, faces=, multiply=false)"),
+         "decimate" | "lod" => Some("decimate(ratio=0.5, faces=)"),
+         "remesh" => Some("remesh(voxel_size=0.0)"),
+diff --git a/crates/sculta-lang/src/pipeline.rs b/crates/sculta-lang/src/pipeline.rs
+index 5f3fc36..8f50cbd 100644
+--- a/crates/sculta-lang/src/pipeline.rs
++++ b/crates/sculta-lang/src/pipeline.rs
+@@ -680,6 +680,7 @@ fn max_pipe_positional(op_name: &str) -> Option<usize> {
+         "tangents" => 3,
+         "decal_anchor" | "anchor" => 6,
+         "vcolor" | "bake_color" => 1,
++        "project_views" => 1,
+         "solidify" | "deform" | "bisect" => 3,
+         _ => return None,
+     })
+@@ -843,6 +844,7 @@ const PIPE_OP_NAMES: &[&str] = &[
+     "decal_anchor",
+     "anchor",
+     "vcolor",
++    "project_views",
+     "bake_color",
+     "remesh",
+     "bisect",
+@@ -965,7 +967,7 @@ fn allowed_call_kwargs(name: &str) -> Option<&'static [&'static str]> {
+         "sheet" => &["rows", "grid", "points", "pts", "thickness", "t", "wall", "wrap_u", "closed", "rot", "rotate", "at", "center", "z0"],
+         "thread" | "helix" => &["r_minor", "r_min", "r_in", "r0", "r", "r_major", "r_maj", "r_out", "r1", "pitch", "p", "turns", "n", "segs", "segments", "rot", "rotate", "at", "center", "z0"],
+         "sweep" => &["profile", "path", "closed", "scale_end", "taper", "twist", "twist_deg", "rot", "rotate", "at", "center", "z0"],
+-        "text3d" | "text" => &["text", "size", "h", "height", "depth", "d", "t", "rot", "rotate", "at", "center", "z0"],
++        "text3d" | "text" => &["text", "size", "h", "height", "depth", "d", "t", "font", "rot", "rotate", "at", "center", "z0"],
+         "gear" => &["teeth", "z", "n", "module", "m", "h", "height", "pressure_angle", "pa", "bore", "bore_r", "rot", "rotate", "at", "center", "z0"],
+         "load_scene" => &["path", "yup", "frames"],
+         "load_solid" => &["path", "yup"],
+@@ -1025,6 +1027,7 @@ fn allowed_pipe_kwargs(op_name: &str) -> Option<&'static [&'static str]> {
+         "unwrap" | "uv" => &["angle", "margin"],
+         "tangents" => &["mode", "origin", "at", "axis"],
+         "decal_anchor" | "anchor" => &["name", "size", "at", "origin", "normal", "up", "mode"],
++        "project_views" => &["atlas", "size", "at", "z0"],
+         "vcolor" | "bake_color" => &[
+             "color", "low", "high", "axis", "sun", "shadow", "ambient", "steps", "ao", "faces",
+             "multiply",
+@@ -2761,7 +2764,7 @@ impl<'a> Parser<'a> {
+             | "pattern_linear" | "pattern_radial" | "array" | "radial" | "mat" | "material"
+             | "color" | "decimate" | "lod" | "smooth" | "flat" | "solidify" | "deform"
+             | "unwrap" | "uv" | "tangents" | "decal_anchor" | "anchor" | "vcolor"
+-            | "bake_color" | "remesh" | "bisect" | "pivot" => {
++            | "bake_color" | "project_views" | "remesh" | "bisect" | "pivot" => {
+                 if pos.is_empty() {
+                     return Err(format!("{ctx}: requires target mesh as first argument (or use `mesh | {name}(...)`)"));
+                 }
+@@ -3114,8 +3117,17 @@ impl<'a> Parser<'a> {
+                     .as_str(&ctx)?;
+                 let h = get_num_any(1, &["size", "h", "height"], Some(0.5))?;
+                 let d = get_num_any(2, &["depth", "d", "t"], Some(0.1))?;
+-                sculta_core::primitives::make_text_3d(txt, h, d, op_id)
+-                    .map_err(|e| format!("{ctx}: {e}"))?
++                match kw.get("font") {
++                    // font="DejaVuSans.ttf": any TrueType font file (relative to the script's folder)
++                    Some(fv) => {
++                        let fp = fv.as_str(&ctx)?;
++                        let bytes = self.scene.read_asset_bytes(fp).map_err(|e| format!("{ctx}: font {fp}: {e}"))?;
++                        sculta_core::ttf::make_text_3d_font(&bytes, txt, h, d, op_id)
++                            .map_err(|e| format!("{ctx}: {e}"))?
++                    }
++                    None => sculta_core::primitives::make_text_3d(txt, h, d, op_id)
++                        .map_err(|e| format!("{ctx}: {e}"))?,
++                }
+             }
+             "gear" => {
+                 let teeth = whole_count_named(
+@@ -4211,6 +4223,35 @@ impl<'a> Parser<'a> {
+                 mesh.add_decal_anchor(anchor);
+                 Ok(mesh)
+             }
++            "project_views" => {
++                // Box-project six view pictures (atlas 3 x 2: front, back, left / right, top, bottom).
++                let atlas = kw
++                    .get("atlas")
++                    .or_else(|| pos.first())
++                    .ok_or(format!("{ctx}: missing atlas=\"views.png\""))?
++                    .as_str(&ctx)?;
++                let size = kw
++                    .get("size")
++                    .ok_or(format!("{ctx}: missing size=(length, width, height)"))?
++                    .as_vec3(&ctx)?;
++                let at = kw.get("at").map(|v| v.as_vec3(&ctx)).transpose()?.unwrap_or(Vec3::new(0.0, 0.0, 0.0));
++                let z0 = kw.get("z0").map(|v| v.as_num(&ctx)).transpose()?.unwrap_or(0.0);
++                let bytes = self.scene.read_asset_bytes(atlas).map_err(|e| format!("{ctx}: {e}"))?;
++                let mime = if bytes.starts_with(b"\x89PNG") {
++                    "image/png"
++                } else if bytes.starts_with(&[0xFF, 0xD8]) {
++                    "image/jpeg"
++                } else {
++                    return Err(format!("{ctx}: atlas must be a PNG or JPEG picture"));
++                };
++                let params = sculta_core::ops::ProjectViewsParams {
++                    lo: Vec3::new(at.x - size.x / 2.0, at.y - size.y / 2.0, z0),
++                    hi: Vec3::new(at.x + size.x / 2.0, at.y + size.y / 2.0, z0 + size.z),
++                    atlas: bytes.into(),
++                    mime,
++                };
++                sculta_core::ops::op_project_views(&mesh, &params).map_err(|e| format!("{ctx}: {e}"))
++            }
+             "vcolor" | "bake_color" => {
+                 let mut params = sculta_core::ops::VColorParams::default();
+                 if let Some(cv) = kw.get("color").or_else(|| pos.first()) {

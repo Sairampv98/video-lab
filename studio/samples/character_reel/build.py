@@ -20,7 +20,7 @@ TOOLS = STUDIO / 'tools'
 sys.path.insert(0, str(TOOLS))
 from paths import P  # noqa: E402
 
-CHAR = Path('D:/tins-lms/video-sample/character-test')
+CHAR = Path(P('CHARACTER_TEST_DIR', 'D:/tins-lms/video-sample/character-test'))   # the owner's sheet3d GLBs
 SAMPLES = Path(P('STUDIO_OUT')) / 'samples'
 FPS = 30
 FRAMES = 180            # 6 s per scene

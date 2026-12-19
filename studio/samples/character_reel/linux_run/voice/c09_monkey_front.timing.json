@@ -1,0 +1,64 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.372,
+ "sentences": [
+  {
+   "text": "Voice, cut sounds and captions all come from the script.",
+   "start": 0.25,
+   "end": 3.642,
+   "words": [
+    {
+     "w": "Voice,",
+     "start": 0.29,
+     "end": 0.77
+    },
+    {
+     "w": "cut",
+     "start": 0.93,
+     "end": 1.145
+    },
+    {
+     "w": "sounds",
+     "start": 1.145,
+     "end": 1.52
+    },
+    {
+     "w": "and",
+     "start": 1.52,
+     "end": 1.735
+    },
+    {
+     "w": "captions",
+     "start": 1.735,
+     "end": 2.218
+    },
+    {
+     "w": "all",
+     "start": 2.218,
+     "end": 2.433
+    },
+    {
+     "w": "come",
+     "start": 2.433,
+     "end": 2.701
+    },
+    {
+     "w": "from",
+     "start": 2.701,
+     "end": 2.97
+    },
+    {
+     "w": "the",
+     "start": 2.97,
+     "end": 3.184
+    },
+    {
+     "w": "script.",
+     "start": 3.184,
+     "end": 3.56
+    }
+   ]
+  }
+ ]
+}

@@ -146,10 +146,13 @@ def melt_exe():
         from paths import P
         sc = P('SHOTCUT', '')
         if sc:
-            cands.append(str(Path(sc).with_name('melt.exe')))
+            for name in ('melt.exe', 'melt'):          # Windows portable folder, Linux AppImage usr/bin
+                cands.append(str(Path(sc).with_name(name)))
     except Exception:
         pass
     cands += ['C:/Program Files/Shotcut/melt.exe', 'D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/melt.exe']
+    import shutil
+    cands.append(shutil.which('melt') or '')
     for c in cands:
         if c and Path(c).exists():
             return c

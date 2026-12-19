@@ -1,0 +1,56 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.396,
+ "sentences": [
+  {
+   "text": "Pages become clips.",
+   "start": 0.25,
+   "end": 1.829,
+   "words": [
+    {
+     "w": "Pages",
+     "start": 0.28,
+     "end": 0.728
+    },
+    {
+     "w": "become",
+     "start": 0.728,
+     "end": 1.252
+    },
+    {
+     "w": "clips.",
+     "start": 1.252,
+     "end": 1.7
+    }
+   ]
+  },
+  {
+   "text": "Clips become a timeline.",
+   "start": 2.109,
+   "end": 3.666,
+   "words": [
+    {
+     "w": "Clips",
+     "start": 2.149,
+     "end": 2.494
+    },
+    {
+     "w": "become",
+     "start": 2.494,
+     "end": 2.896
+    },
+    {
+     "w": "a",
+     "start": 2.896,
+     "end": 3.011
+    },
+    {
+     "w": "timeline.",
+     "start": 3.011,
+     "end": 3.529
+    }
+   ]
+  }
+ ]
+}

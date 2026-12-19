@@ -1,0 +1,53 @@
+TITLE: Character reel
+FCM: NON-DROP FRAME
+
+001  C01_GIRL V     C        00:00:00:00 00:00:06:00 00:00:00:00 00:00:06:00
+* FROM CLIP NAME: girl_front_pretty_forward_plus_beauty.mp4
+* COMMENT: Opening
+
+002  C02_KINE V     C        00:00:04:00 00:00:10:00 00:00:06:00 00:00:12:00
+* FROM CLIP NAME: s12_m12_kinetic.mp4
+* COMMENT: Titles
+* TRANSITION: fade 0.50s into this scene (blend frames 165-180, anchor before); this EDL is cuts only
+
+003  C03_GIRL V     C        00:00:00:00 00:00:06:00 00:00:12:00 00:00:18:00
+* FROM CLIP NAME: girl_orbit_pretty_forward_plus_beauty.mp4
+* COMMENT: Model
+* TRANSITION: dissolve 0.60s into this scene (blend frames 342-360, anchor before); this EDL is cuts only
+
+004  C04_MANI V     C        00:00:06:00 00:00:12:00 00:00:18:00 00:00:24:00
+* FROM CLIP NAME: s06_m06_manim.mp4
+* COMMENT: Maths
+* TRANSITION: slide-left 0.50s into this scene (blend frames 525-540, anchor before); this EDL is cuts only
+
+005  C05_MONK V     C        00:00:00:00 00:00:06:00 00:00:24:00 00:00:30:00
+* FROM CLIP NAME: monkey_orbit_pretty_forward_plus_beauty.mp4
+* COMMENT: Character
+* TRANSITION: wipe-up 0.50s into this scene (blend frames 705-720, anchor before); this EDL is cuts only
+
+006  C06_LOTT V     C        00:00:03:00 00:00:09:00 00:00:30:00 00:00:36:00
+* FROM CLIP NAME: s11_m11_lottie.mp4
+* COMMENT: Vectors
+* TRANSITION: luma 0.50s into this scene (blend frames 885-900, anchor before); this EDL is cuts only
+
+007  C07_GIRL V     C        00:00:00:00 00:00:06:00 00:00:36:00 00:00:42:00
+* FROM CLIP NAME: girl_close_pretty_forward_plus_beauty.mp4
+* COMMENT: Close-up
+* TRANSITION: flash 0.40s into this scene (blend frames 1068-1080, anchor before); this EDL is cuts only
+
+008  C08_ANIM V     C        00:00:04:00 00:00:10:00 00:00:42:00 00:00:48:00
+* FROM CLIP NAME: s07_m07_animejs.mp4
+* COMMENT: Pages
+* TRANSITION: whip 0.40s into this scene (blend frames 1248-1260, anchor before); this EDL is cuts only
+
+009  C09_MONK V     C        00:00:00:00 00:00:06:00 00:00:48:00 00:00:54:00
+* FROM CLIP NAME: monkey_front_pretty_forward_plus_beauty.mp4
+* COMMENT: Sound
+* TRANSITION: zoomblur 0.50s into this scene (blend frames 1425-1440, anchor before); this EDL is cuts only
+
+010  C10_GIRL V     C        00:00:00:00 00:00:06:00 00:00:54:00 00:01:00:00
+* FROM CLIP NAME: girl_low_pretty_forward_plus_beauty.mp4
+* COMMENT: Final pass
+* TRANSITION: dip 0.50s into this scene (blend frames 1605-1620, anchor before); this EDL is cuts only
+
+* OUTRO: fadeblack 1.00s ending at 00:01:00:00

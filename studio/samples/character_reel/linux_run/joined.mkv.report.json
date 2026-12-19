@@ -1,0 +1,176 @@
+{
+ "out": "/home/user/studio-out/round5/char_reel/joined.mkv",
+ "size": [
+  1920,
+  1080
+ ],
+ "fps": 30,
+ "frames_expected": 1800,
+ "frames_in_file": 1800,
+ "wall_s": 35.77,
+ "segments": [
+  {
+   "kind": "solo",
+   "scene": "c01_girl_front",
+   "frames": 165,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_000_c01_girl_front.mkv",
+   "wall_s": 1.44,
+   "at_f": 0
+  },
+  {
+   "kind": "window",
+   "type": "fade",
+   "frames": 15,
+   "tier": "ffmpeg",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_001_fade.mkv",
+   "wall_s": 0.76,
+   "at_f": 165
+  },
+  {
+   "kind": "solo",
+   "scene": "c02_kinetic",
+   "frames": 162,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_001_c02_kinetic.mkv",
+   "wall_s": 1.52,
+   "at_f": 180
+  },
+  {
+   "kind": "window",
+   "type": "dissolve",
+   "frames": 18,
+   "tier": "ffmpeg",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_002_dissolve.mkv",
+   "wall_s": 0.87,
+   "at_f": 342
+  },
+  {
+   "kind": "solo",
+   "scene": "c03_girl_orbit",
+   "frames": 165,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_002_c03_girl_orbit.mkv",
+   "wall_s": 1.77,
+   "at_f": 360
+  },
+  {
+   "kind": "window",
+   "type": "slide-left",
+   "frames": 15,
+   "tier": "ffmpeg",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_003_slide-left.mkv",
+   "wall_s": 0.77,
+   "at_f": 525
+  },
+  {
+   "kind": "solo",
+   "scene": "c04_manim",
+   "frames": 165,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_003_c04_manim.mkv",
+   "wall_s": 1.72,
+   "at_f": 540
+  },
+  {
+   "kind": "window",
+   "type": "wipe-up",
+   "frames": 15,
+   "tier": "ffmpeg",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_004_wipe-up.mkv",
+   "wall_s": 0.45,
+   "at_f": 705
+  },
+  {
+   "kind": "solo",
+   "scene": "c05_monkey_orbit",
+   "frames": 165,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_004_c05_monkey_orbit.mkv",
+   "wall_s": 1.77,
+   "at_f": 720
+  },
+  {
+   "kind": "window",
+   "type": "luma",
+   "frames": 15,
+   "tier": "numpy",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_005_luma.mkv",
+   "wall_s": 1.7,
+   "at_f": 885
+  },
+  {
+   "kind": "solo",
+   "scene": "c06_lottie",
+   "frames": 168,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_005_c06_lottie.mkv",
+   "wall_s": 1.59,
+   "at_f": 900
+  },
+  {
+   "kind": "window",
+   "type": "flash",
+   "frames": 12,
+   "tier": "numpy",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_006_flash.mkv",
+   "wall_s": 3.69,
+   "at_f": 1068
+  },
+  {
+   "kind": "solo",
+   "scene": "c07_girl_close",
+   "frames": 168,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_006_c07_girl_close.mkv",
+   "wall_s": 1.77,
+   "at_f": 1080
+  },
+  {
+   "kind": "window",
+   "type": "whip",
+   "frames": 12,
+   "tier": "numpy",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_007_whip.mkv",
+   "wall_s": 2.4,
+   "at_f": 1248
+  },
+  {
+   "kind": "solo",
+   "scene": "c08_animejs",
+   "frames": 165,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_007_c08_animejs.mkv",
+   "wall_s": 1.98,
+   "at_f": 1260
+  },
+  {
+   "kind": "window",
+   "type": "zoomblur",
+   "frames": 15,
+   "tier": "numpy",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_008_zoomblur.mkv",
+   "wall_s": 5.34,
+   "at_f": 1425
+  },
+  {
+   "kind": "solo",
+   "scene": "c09_monkey_front",
+   "frames": 165,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_008_c09_monkey_front.mkv",
+   "wall_s": 1.87,
+   "at_f": 1440
+  },
+  {
+   "kind": "window",
+   "type": "dip",
+   "frames": 15,
+   "tier": "numpy",
+   "file": "/home/user/studio-out/round5/char_reel/work/win_009_dip.mkv",
+   "wall_s": 2.51,
+   "at_f": 1605
+  },
+  {
+   "kind": "solo",
+   "scene": "c10_girl_low",
+   "frames": 180,
+   "file": "/home/user/studio-out/round5/char_reel/work/solo_009_c10_girl_low.mkv",
+   "wall_s": 1.64,
+   "at_f": 1620
+  }
+ ],
+ "recoded_blend_frames": 132,
+ "solo_frames": 1668
+}

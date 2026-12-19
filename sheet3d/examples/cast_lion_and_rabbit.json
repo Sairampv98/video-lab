@@ -1,0 +1,64 @@
+{
+  "scenario": "The lion and the clever rabbit",
+  "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film",
+  "characters": [
+    {
+      "id": "bhasuraka",
+      "name": "Bhasuraka the lion king",
+      "kind": "biped",
+      "height_m": 2.1,
+      "look": "A big, proud lion who walks upright, broad chest and strong arms, golden-tan short fur, a heavy dark-brown mane kept short and close around the head and neck, amber eyes, a stern face.",
+      "clothes": "a deep red sleeveless waistcoat with a gold border, a dark brown cloth belt, and short cream dhoti trousers ending above the knees",
+      "hair_or_fur": "short, tidy golden-tan fur all over; the mane is dark brown and does not cover the face",
+      "tail": "long, lion-coloured with a dark-brown tuft, curving down and out to his own left, tip level with his knees",
+      "wears": ["lion_crown"],
+      "holds": [],
+      "notes": "The cruel king of the forest who eats one animal a day."
+    },
+    {
+      "id": "shashaka",
+      "name": "Shashaka the rabbit",
+      "kind": "biped",
+      "height_m": 0.7,
+      "look": "A small, clever rabbit who walks upright, slim body, large upright ears, big bright black eyes, a small pink nose and a confident smile.",
+      "clothes": "a short leaf-green vest and a mustard-yellow cloth sash tied at the waist",
+      "hair_or_fur": "soft, short light-grey fur with a white belly and white inner ears",
+      "tail": "a small round white puff tail at the back",
+      "wears": [],
+      "holds": [],
+      "notes": "The rabbit who tricks the lion into jumping into the well."
+    },
+    {
+      "id": "forest_deer",
+      "name": "Forest deer",
+      "kind": "quadruped",
+      "height_m": 1.2,
+      "look": "A gentle spotted deer on four legs, slender body, short antlers, reddish-brown coat with white spots, large dark eyes.",
+      "clothes": "",
+      "hair_or_fur": "short, smooth reddish-brown fur with white spots and a white chest",
+      "tail": "short and white, pointing down",
+      "wears": [],
+      "holds": [],
+      "notes": "One of the forest animals who come to the lion with their offer; the same model stands in for the crowd."
+    }
+  ],
+  "props": [
+    {
+      "id": "lion_crown",
+      "name": "Lion king's crown",
+      "height_m": 0.2,
+      "look": "A solid gold crown: a wide closed band with five short, solid triangular points on top and three large red stones set in the front of the band; no open arches or gaps.",
+      "holes": false,
+      "goes_on": "bhasuraka, head"
+    }
+  ],
+  "set_pieces": [
+    { "name": "old stone well", "notes": "round, waist-high, the lion sees his reflection in the water inside" },
+    { "name": "forest clearing with trees", "notes": "where the animals meet the lion" },
+    { "name": "lion's den", "notes": "a rocky cave mouth" }
+  ],
+  "warnings": [
+    "The lion's mane is kept short and close to the head, because long, loose manes build poorly.",
+    "The crown is a solid band with points, not open arches, so it builds cleanly."
+  ]
+}

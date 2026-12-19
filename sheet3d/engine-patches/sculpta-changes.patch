@@ -1,0 +1,2054 @@
+diff --git a/crates/sculpta-cli/src/main.rs b/crates/sculpta-cli/src/main.rs
+index 6149595..ef5e50a 100644
+--- a/crates/sculpta-cli/src/main.rs
++++ b/crates/sculpta-cli/src/main.rs
+@@ -96,6 +96,7 @@ fn eval(args: &[String]) -> i32 {
+         },
+     };
+     let base_dir = file.as_deref().and_then(|f| std::path::Path::new(f).parent().map(|p| p.to_path_buf())).unwrap_or_default();
++    sculpta::views::set_asset_dir(&base_dir);
+     let t0 = Instant::now();
+     let opts = sculpta::BuildOpts { strict, voxel_scale: coarse, ..Default::default() };
+     let scene = match sculpta::eval(&src, &opts) {
+diff --git a/crates/sculpta/src/export.rs b/crates/sculpta/src/export.rs
+index 47b0474..922c531 100644
+--- a/crates/sculpta/src/export.rs
++++ b/crates/sculpta/src/export.rs
+@@ -66,6 +66,7 @@ pub fn glb(scene: &Scene) -> Vec<u8> {
+     let mut b = Buf { bin: Vec::new(), views: Vec::new(), accessors: Vec::new() };
+     let mut meshes = Vec::new();
+     let mut materials = Vec::new();
++    let mut images: Vec<String> = Vec::new();
+     let mut nodes: Vec<String> = Vec::new();
+     let skinned = !scene.bones.is_empty();
+ 
+@@ -105,7 +106,38 @@ pub fn glb(scene: &Scene) -> Vec<u8> {
+     }
+ 
+     for (pi, part) in scene.parts.iter().enumerate() {
+-        let m = &part.mesh;
++        // with a texture, each vertex is split by the picture its triangles take colour from
++        let src = &part.mesh;
++        let unwelded;
++        let mut uvs: Vec<[f32; 2]> = Vec::new();
++        let (m, vmap): (&crate::mesh::Mesh, Vec<usize>) = match &part.tex {
++            Some(t) => {
++                let mut key: std::collections::HashMap<(u32, i32, [u32; 2]), u32> = std::collections::HashMap::new();
++                let mut mm = crate::mesh::Mesh::default();
++                let mut vmap = Vec::new();
++                for (ti, tri) in src.tri.iter().enumerate() {
++                    let v = t.tri_view[ti];
++                    let mut out = [0u32; 3];
++                    for c in 0..3 {
++                        let uv = t.tri_uv[ti][c];
++                        let k = (tri[c], v, [uv[0].to_bits(), uv[1].to_bits()]);
++                        let id = *key.entry(k).or_insert_with(|| {
++                            mm.pos.push(src.pos[tri[c] as usize]);
++                            // textured faces keep white vertex colours (glTF multiplies the two)
++                            mm.col.push(if v >= 0 { V3::splat(1.0) } else { src.col[tri[c] as usize] });
++                            uvs.push(uv);
++                            vmap.push(tri[c] as usize);
++                            (mm.pos.len() - 1) as u32
++                        });
++                        out[c] = id;
++                    }
++                    mm.tri.push(out);
++                }
++                unwelded = mm;
++                (&unwelded, vmap)
++            }
++            None => (src, (0..src.pos.len()).collect()),
++        };
+         let pos: Vec<[f32; 3]> = m.pos.iter().map(|p| to_gltf(*p, s)).collect();
+         let mut lo = [f32::INFINITY; 3];
+         let mut hi = [f32::NEG_INFINITY; 3];
+@@ -118,7 +150,7 @@ pub fn glb(scene: &Scene) -> Vec<u8> {
+         let flat: Vec<f32> = pos.iter().flatten().cloned().collect();
+         let vp = b.add(&f32s(&flat), Some(34962));
+         let ap = b.acc(vp, 5126, pos.len(), "VEC3", Some((lo, hi)), false);
+-        let nf: Vec<f32> = part.nrm.iter().flat_map(|n| to_gltf(*n, 1.0)).collect();
++        let nf: Vec<f32> = vmap.iter().flat_map(|&i| to_gltf(part.nrm[i], 1.0)).collect();
+         let vn = b.add(&f32s(&nf), Some(34962));
+         let an = b.acc(vn, 5126, pos.len(), "VEC3", None, false);
+         // script colours are sRGB; glTF vertex colours are linear
+@@ -129,18 +161,32 @@ pub fn glb(scene: &Scene) -> Vec<u8> {
+         let vi = b.add(&idx, Some(34963));
+         let ai = b.acc(vi, 5125, m.tri.len() * 3, "SCALAR", None, false);
+         let mut attrs = format!("\"POSITION\":{ap},\"NORMAL\":{an},\"COLOR_0\":{ac}");
++        if !uvs.is_empty() {
++            let uf: Vec<f32> = uvs.iter().flatten().cloned().collect();
++            let vu = b.add(&f32s(&uf), Some(34962));
++            let au = b.acc(vu, 5126, uvs.len(), "VEC2", None, false);
++            attrs += &format!(",\"TEXCOORD_0\":{au}");
++        }
+         if let (true, Some(w)) = (skinned, &part.weights) {
+-            let j: Vec<u8> = w.iter().flat_map(|ws| ws.iter().flat_map(|(b, x)| if *x > 0.0 { *b } else { 0u16 }.to_le_bytes())).collect();
++            let wv: Vec<&_> = vmap.iter().map(|&i| &w[i]).collect();
++            let j: Vec<u8> = wv.iter().flat_map(|ws| ws.iter().flat_map(|(b, x)| if *x > 0.0 { *b } else { 0u16 }.to_le_bytes())).collect();
+             let vj = b.add(&j, Some(34962));
+             let aj = b.acc(vj, 5123, pos.len(), "VEC4", None, false);
+-            let wf: Vec<f32> = w.iter().flat_map(|ws| ws.iter().map(|(_, x)| *x)).collect();
++            let wf: Vec<f32> = wv.iter().flat_map(|ws| ws.iter().map(|(_, x)| *x)).collect();
+             let vw = b.add(&f32s(&wf), Some(34962));
+             let aw = b.acc(vw, 5126, pos.len(), "VEC4", None, false);
+             attrs += &format!(",\"JOINTS_0\":{aj},\"WEIGHTS_0\":{aw}");
+         }
+         let mat = &part.material;
++        let mut texref = String::new();
++        if let Some(t) = &part.tex {
++            let png = crate::png::encode_rgb(t.atlas.w as u32, t.atlas.h as u32, &t.atlas.rgb);
++            let v = b.add(&png, None);
++            images.push(format!("{{\"bufferView\":{v},\"mimeType\":\"image/png\"}}"));
++            texref = format!(",\"baseColorTexture\":{{\"index\":{}}}", images.len() - 1);
++        }
+         materials.push(format!(
+-            "{{\"name\":{},\"pbrMetallicRoughness\":{{\"baseColorFactor\":[1,1,1,1],\"metallicFactor\":{},\"roughnessFactor\":{}}}}}",
++            "{{\"name\":{},\"pbrMetallicRoughness\":{{\"baseColorFactor\":[1,1,1,1]{texref},\"metallicFactor\":{},\"roughnessFactor\":{}}}}}",
+             json_str(&mat.name),
+             mat.metallic,
+             mat.roughness
+@@ -161,8 +207,18 @@ pub fn glb(scene: &Scene) -> Vec<u8> {
+     }
+     let root = scene_nodes.join(",");
+     b.align();
++    let tex_json = if images.is_empty() {
++        String::new()
++    } else {
++        let textures: Vec<String> = (0..images.len()).map(|i| format!("{{\"source\":{i},\"sampler\":0}}")).collect();
++        format!(
++            "\"images\":[{}],\"textures\":[{}],\"samplers\":[{{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":33071,\"wrapT\":33071}}],",
++            images.join(","),
++            textures.join(",")
++        )
++    };
+     let json = format!(
+-        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"sculpta {}\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[{root}]}}],\"nodes\":[{}],\"meshes\":[{}],\"materials\":[{}],{skin_json}\"accessors\":[{}],\"bufferViews\":[{}],\"buffers\":[{{\"byteLength\":{}}}]}}",
++        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"sculpta {}\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[{root}]}}],\"nodes\":[{}],\"meshes\":[{}],\"materials\":[{}],{skin_json}{tex_json}\"accessors\":[{}],\"bufferViews\":[{}],\"buffers\":[{{\"byteLength\":{}}}]}}",
+         env!("CARGO_PKG_VERSION"),
+         nodes.join(","),
+         meshes.join(","),
+diff --git a/crates/sculpta/src/field.rs b/crates/sculpta/src/field.rs
+index 4fa1381..0e2bab6 100644
+--- a/crates/sculpta/src/field.rs
++++ b/crates/sculpta/src/field.rs
+@@ -167,6 +167,13 @@ pub enum Kind {
+     },
+     /// Superellipse cross-sections swept along a polyline (see [`Loft`]).
+     Loft(Box<Loft>),
++    /// Visual hull of silhouettes seen from several sides (see [`crate::views`]).
++    Hull(Box<crate::views::Hull>),
++    /// Colours projected from pictures seen from several sides; the shape is the kid's.
++    Project {
++        proj: Box<crate::views::Projection>,
++        kid: NodeRef,
++    },
+ }
+ 
+ #[inline]
+@@ -313,6 +320,8 @@ impl Node {
+                 node.eval_in(p, lim)
+             }
+             Kind::Loft(l) => l.eval(p, lim),
++            Kind::Hull(h) => h.eval(p),
++            Kind::Project { kid, .. } => kid.eval(p, lim),
+         }
+     }
+ 
+@@ -334,6 +343,7 @@ impl Node {
+     fn uniform_color(&self, base: V3) -> Option<V3> {
+         match &self.kind {
+             Kind::Paint { color, kid } => kid.uniform_color(*color),
++            Kind::Project { .. } => None,
+             Kind::Blend { kids, .. } => {
+                 let mut c = None;
+                 for k in kids {
+@@ -356,13 +366,110 @@ impl Node {
+             | Kind::RoundCone { .. }
+             | Kind::RBox { .. }
+             | Kind::Torus { .. }
+-            | Kind::Loft(_) => Some(base),
++            | Kind::Loft(_)
++            | Kind::Hull(_) => Some(base),
++        }
++    }
++
++    /// The smoothed normal at `p` and a test of whether `p` is seen from a direction, for
++    /// colouring from pictures (`self` is the Project node over `kid`).
++    fn project_ctx<'a>(&'a self, kid: &'a NodeRef, p: V3) -> (V3, impl Fn(V3) -> bool + 'a) {
++        // a wide step gives a smoothed normal, so small ridges in the surface do not flip which
++        // view a point takes its colour from (that shows as streaks)
++        let h = (self.bounds.hi - self.bounds.lo).max_elem() * 1.5e-2;
++        let n = kid.grad(p, h, 1e9).norm();
++        // a view only paints points it can see: march toward its camera and stop at
++        // any other part of the body in the way (a far leg behind a near one, the chest
++        // under the chin)
++        let ext = (self.bounds.hi - self.bounds.lo).max_elem();
++        let (lo, hi) = (self.bounds.lo, self.bounds.hi);
++        let seen = move |toward: V3| -> bool {
++            // Only a part the ray goes well into blocks the view: grazing over the small ridges
++            // the outlines leave would otherwise hide every other strip from a picture.
++            let mut t = 2.0 * h;
++            for _ in 0..160 {
++                let q = p + toward * t;
++                if q.x < lo.x || q.y < lo.y || q.z < lo.z || q.x > hi.x || q.y > hi.y || q.z > hi.z {
++                    return true;
++                }
++                let d = kid.eval(q, ext);
++                if d < -6e-3 * ext {
++                    return false;
++                }
++                t += d.abs().max(3e-3 * ext);
++            }
++            true
++        };
++        (n, seen)
++    }
++
++    /// The first visual hull in the tree (through blends and paint), if any.
++    pub fn find_hull(&self) -> Option<&crate::views::Hull> {
++        match &self.kind {
++            Kind::Hull(h) => Some(h),
++            // sculpt strokes after the hull (a face relief) keep it findable, so the arms' texture
++            // rules still apply
++            Kind::Paint { kid, .. } | Kind::Project { kid, .. } | Kind::Stroke { kid, .. } => kid.find_hull(),
++            Kind::Carve { a, .. } => a.find_hull(),
++            Kind::Blend { kids, .. } => kids.iter().find_map(|k| k.find_hull()),
++            _ => None,
++        }
++    }
++
++    /// The picture projection at the top of this tree (under paint only) that asks for a texture.
++    pub fn texture_projection(&self) -> Option<&crate::views::Projection> {
++        match &self.kind {
++            Kind::Project { proj, .. } if proj.texture => Some(proj),
++            Kind::Project { kid, .. } | Kind::Paint { kid, .. } => kid.texture_projection(),
++            // a piece cut off after painting (a hand rebuilt as its own part) keeps the texture
++            Kind::Carve { a, .. } => a.texture_projection(),
++            _ => None,
++        }
++    }
++
++    /// Texture scores of each picture view at `p` (see `Projection::view_scores`).
++    pub fn texture_scores(&self, p: V3) -> Option<Vec<f64>> {
++        match &self.kind {
++            Kind::Project { proj, kid } if proj.texture => {
++                let (n, seen) = self.project_ctx(kid, p);
++                let hull = kid.find_hull();
++                let zone = hull.map_or(0, |h| h.limb_zone(p));
++                // On a standing body, lean the facing direction toward the way the spot faces out
++                // from the body's middle: the outlines leave small ridges that tilt neighbouring
++                // spots back and forth, and would stripe the texture between two pictures.
++                let n = match hull {
++                    Some(h) if h.section > 0.0 && zone != 1 => {
++                        let c = (h.lo + h.hi) * 0.5;
++                        let d = crate::math::v3(p.x - c.x, p.y - c.y, 0.0);
++                        let horiz = crate::math::v3(n.x, n.y, 0.0);
++                        let hl = horiz.len();
++                        if d.len() > 1e-6 && hl > 1e-6 {
++                            let dir = (horiz * (0.4 / hl) + d * (0.6 / d.len())).norm();
++                            crate::math::v3(dir.x * hl, dir.y * hl, n.z)
++                        } else {
++                            n
++                        }
++                    }
++                    _ => n,
++                };
++                Some(proj.view_scores(p, n, &seen, zone, hull.map(|h| (0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z))))
++            }
++            Kind::Project { kid, .. } | Kind::Paint { kid, .. } => kid.texture_scores(p),
++            Kind::Carve { a, .. } => a.texture_scores(p),
++            _ => None,
+         }
+     }
+ 
+     fn color_inner(&self, p: V3, base: V3) -> V3 {
+         match &self.kind {
+             Kind::Paint { color, kid } => kid.color_inner(p, *color),
++            Kind::Project { proj, kid } => {
++                let base = kid.color_inner(p, base);
++                let (n, seen) = self.project_ctx(kid, p);
++                let hull = kid.find_hull();
++                let zone = hull.map_or(0, |h| h.limb_zone(p));
++                proj.color_seen(p, n, base, &seen, zone, hull.map(|h| (0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z)))
++            }
+             Kind::Blend { k, kids } => {
+                 // a kid farther than k above the closest one gets weight 0: evaluate with that
+                 // limit (any value past it means "too far", exactly as an exact value would)
+@@ -515,6 +622,8 @@ fn bounds_of(kind: &Kind) -> Aabb {
+         Kind::Offset { d, kid } => kid.bounds.grow(d.max(0.0)),
+         Kind::Paint { kid, .. } => kid.bounds,
+         Kind::Loft(l) => l.bounds,
++        Kind::Hull(h) => Aabb::new(h.lo, h.hi),
++        Kind::Project { kid, .. } => kid.bounds,
+         Kind::Stroke { s, kid, .. } => {
+             let b = kid.bounds;
+             match s.as_ref() {
+diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
+index bb92f82..08a5d57 100644
+--- a/crates/sculpta/src/lang/builtins.rs
++++ b/crates/sculpta/src/lang/builtins.rs
+@@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
+         ("units", f_units),
+         ("resolution", f_resolution),
+         ("reference", f_reference),
++        // multi-view pictures (sheet3d)
++        ("hull", f_hull),
++        ("paint_views", f_paint_views),
+         ("print", f_print),
+         // rigging settings and skeleton templates
+         ("rig", f_rig),
+@@ -896,3 +899,175 @@ pub fn show(v: &Val) -> String {
+         Val::Builtin(n, _) => format!("<builtin {n}>"),
+     }
+ }
++
++/// Box of a multi-view build: `size=(length x, width y, height z)`, centred on `at=(x, y)`, bottom at `z0`.
++fn view_box(a: &mut A) -> Result<(V3, V3), String> {
++    let size = a.v3("size", 99)?;
++    if size.x <= 0.0 || size.y <= 0.0 || size.z <= 0.0 {
++        return Err("'size' must be positive (length, width, height)".into());
++    }
++    let z0 = a.num_or("z0", 99, 0.0)?;
++    let at = match a.named("at") {
++        Some(v) => {
++            let l = v.list()?;
++            (l.first().ok_or("'at' needs (x, y)")?.num()?, l.get(1).ok_or("'at' needs (x, y)")?.num()?)
++        }
++        None => (0.0, 0.0),
++    };
++    let lo = v3(at.0 - size.x / 2.0, at.1 - size.y / 2.0, z0);
++    Ok((lo, lo + size))
++}
++
++// hull(size=(L, W, H), front="f.png", right="side.png", top="t.png", z0=0, at=(0, 0), round=0, oval=0, soften=1)
++b!(f_hull, |_i, a| {
++    let (lo, hi) = view_box(&mut a)?;
++    let soften = a.num_or("soften", 99, 1.0)?;
++    if !(0.0..=20.0).contains(&soften) {
++        return Err("'soften' is a blur in mask pixels, 0 to 20; 1 keeps edges crisp, 3 to 5 removes steps".into());
++    }
++    let mut views = Vec::new();
++    for name in crate::views::ViewDir::ALL {
++        if let Some(v) = a.named(name) {
++            let file = v.str()?.to_string();
++            let dir = crate::views::ViewDir::parse(name).unwrap();
++            let img = crate::views::load_png(&file)?;
++            let frame = crate::views::Frame::new(dir, lo, hi);
++            views.push(crate::views::Silhouette::from_mask(&img, frame, soften).map_err(|e| format!("{name}: {e}"))?);
++        }
++    }
++    if views.is_empty() {
++        return Err("hull needs at least one view picture (front=, back=, left=, right=, top=, bottom=)".into());
++    }
++    let round = a.num_or("round", 99, 0.0)?;
++    let oval = a.num_or("oval", 99, 0.0)?;
++    if !(0.0..=1.5).contains(&oval) {
++        return Err("'oval' is 0 (off) to 1.5; about 0.6 makes round sections".into());
++    }
++    let section = a.num_or("section", 99, 0.0)?;
++    if section != 0.0 && !(1.0..=12.0).contains(&section) {
++        return Err("'section' is 0 (off) or 1 to 12; 2 makes elliptical cross-sections, larger is boxier".into());
++    }
++    // Pictures taken at an angle around the vertical: angled=[("fl_mask.png", 45), ...]
++    if let Some(v) = a.named("angled") {
++        let n_axis = views.len();
++        let mut extra = Vec::new();
++        for item in v.list()?.iter() {
++            let l = item.list()?;
++            let file = l.first().ok_or("angled: each entry is (\"mask.png\", angle)")?.str()?.to_string();
++            let yaw = l.get(1).ok_or("angled: each entry is (\"mask.png\", angle)")?.num()?;
++            let img = crate::views::load_png(&file)?;
++            let (frame, _) = crate::views::place_angled(&views[..n_axis], yaw, img.w, img.h, lo, hi);
++            extra.push(crate::views::Silhouette::from_mask(&img, frame, soften).map_err(|e| format!("{file}: {e}"))?);
++        }
++        views.extend(extra);
++    }
++    // Arms as bone points, shoulder to fingertip: limbs=[[(x, y, z), ...], ...]
++    let mut limbs = Vec::new();
++    if let Some(v) = a.named("limbs") {
++        for item in v.list()?.iter() {
++            let mut pts = Vec::new();
++            for q in item.list()?.iter() {
++                let l = q.list()?;
++                if l.len() < 3 {
++                    return Err("limbs: each point is (x, y, z)".into());
++                }
++                pts.push(v3(l[0].num()?, l[1].num()?, l[2].num()?));
++            }
++            if pts.len() < 2 {
++                return Err("limbs: each limb needs at least two points".into());
++            }
++            limbs.push(pts);
++        }
++    }
++    // angled_above=F: pictures taken at an angle shape only the part above F of the height (generated
++    // angled views rarely agree on where the feet stand, and would cut thin strips off the legs)
++    let angled_above = a.num_or("angled_above", 99, 0.0)?;
++    if !(0.0..1.0).contains(&angled_above) {
++        return Err("'angled_above' is a share of the height, 0 to 1".into());
++    }
++    // depth_front="f.png", depth_back="b.png", depth_range=(x_lo, x_hi): depth limits from a depth model
++    let mut depth = Vec::new();
++    if a.named("depth_front").is_some() || a.named("depth_back").is_some() {
++        let r = a.named("depth_range").ok_or("depth_front/depth_back need depth_range=(x_lo, x_hi)")?.list()?;
++        if r.len() != 2 {
++            return Err("depth_range is (x_lo, x_hi)".into());
++        }
++        let (dlo, dhi) = (r[0].num()?, r[1].num()?);
++        for (key, front) in [("depth_front", true), ("depth_back", false)] {
++            if let Some(v) = a.named(key) {
++                let file = v.str()?.to_string();
++                let img = crate::views::load_png(&file)?;
++                depth.push(crate::views::DepthLimit::from_png(&img, front, dlo, dhi));
++            }
++        }
++    }
++    let hull = crate::views::Hull { views, round, oval, section, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
++    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
++});
++
++// shape | paint_views(size=(L, W, H), front="f.png", front_mask="fm.png", ..., power=4, edge=0)
++b!(f_paint_views, |_i, a| {
++    let s = a.shape(0)?;
++    let (lo, hi) = view_box(&mut a)?;
++    let power = a.num_or("power", 99, 4.0)?;
++    let mut views = Vec::new();
++    for name in crate::views::ViewDir::ALL {
++        if let Some(v) = a.named(name) {
++            let file = v.str()?.to_string();
++            let mask = match a.named(&format!("{name}_mask")) {
++                Some(m) => Some(crate::views::load_png(&m.str()?)?),
++                None => None,
++            };
++            let dir = crate::views::ViewDir::parse(name).unwrap();
++            let img = crate::views::load_png(&file)?;
++            let frame = crate::views::Frame::new(dir, lo, hi);
++            views.push(crate::views::ColorView::new(&img, frame, mask.as_ref()).map_err(|e| format!("{name}: {e}"))?);
++        }
++    }
++    if views.is_empty() {
++        return Err("paint_views needs at least one view picture".into());
++    }
++    // Angled pictures: angled=[("fl.png", "fl_mask.png", 45), ...]. They are placed against the
++    // hull of the straight views' masks, exactly as hull() places them.
++    if let Some(v) = a.named("angled") {
++        let soften = a.num_or("soften", 99, 1.0)?;
++        let mut axis = Vec::new();
++        for name in crate::views::ViewDir::ALL {
++            if let Some(m) = a.named(&format!("{name}_mask")) {
++                let img = crate::views::load_png(&m.str()?)?;
++                let frame = crate::views::Frame::new(crate::views::ViewDir::parse(name).unwrap(), lo, hi);
++                axis.push(crate::views::Silhouette::from_mask(&img, frame, soften)?);
++            }
++        }
++        if axis.is_empty() {
++            return Err("paint_views: angled pictures need the straight views' masks (front_mask=, ...)".into());
++        }
++        for item in v.list()?.iter() {
++            let l = item.list()?;
++            let bad = "angled: each entry is (\"picture.png\", \"mask.png\", angle)";
++            let file = l.first().ok_or(bad)?.str()?.to_string();
++            let mfile = l.get(1).ok_or(bad)?.str()?.to_string();
++            let yaw = l.get(2).ok_or(bad)?.num()?;
++            let img = crate::views::load_png(&file)?;
++            let mask = crate::views::load_png(&mfile)?;
++            let (frame, _) = crate::views::place_angled(&axis, yaw, mask.w, mask.h, lo, hi);
++            views.push(crate::views::ColorView::new(&img, frame, Some(&mask)).map_err(|e| format!("{file}: {e}"))?);
++        }
++    }
++    let edge = a.num_or("edge", 99, 0.0)?;
++    if edge < 0.0 {
++        return Err("'edge' must be 0 or more".into());
++    }
++    let hidden = a.num_or("hidden", 99, 0.0)?;
++    if !(0.0..=1.0).contains(&hidden) {
++        return Err("'hidden' is 0 to 1: the share of its weight a view keeps where the body is in its way".into());
++    }
++    let texture = a.num_or("texture", 99, 0.0)? != 0.0;
++    // face=z: a standing figure's face starts at this height (see Projection::face)
++    let face = match a.num_or("face", 99, f64::NAN)? {
++        z if z.is_nan() => None,
++        z => Some(z),
++    };
++    let proj = crate::views::Projection { views, power, edge, hidden, texture, face };
++    Ok(Val::Shape(Rc::new(s.with_node(Node::new(Kind::Project { proj: Box::new(proj), kid: s.node.clone() })))))
++});
+diff --git a/crates/sculpta/src/lib.rs b/crates/sculpta/src/lib.rs
+index 62e0f29..e706c2f 100644
+--- a/crates/sculpta/src/lib.rs
++++ b/crates/sculpta/src/lib.rs
+@@ -21,6 +21,7 @@ pub mod png;
+ pub mod render;
+ pub mod rig;
+ pub mod scene;
++pub mod views;
+ 
+ pub use scene::{BuildOpts, Scene};
+ 
+diff --git a/crates/sculpta/src/mesh.rs b/crates/sculpta/src/mesh.rs
+index 5f2ceec..96bbb39 100644
+--- a/crates/sculpta/src/mesh.rs
++++ b/crates/sculpta/src/mesh.rs
+@@ -58,6 +58,13 @@ type EdgeMap = HashMap<u64, u32, std::hash::BuildHasherDefault<EdgeHasher>>;
+ 
+ /// Turn a field into a triangle mesh with spacing `voxel`.
+ pub fn polygonize(root: &Node, voxel: f64) -> Mesh {
++    polygonize_with(root, voxel, 1.0)
++}
++
++/// Like [`polygonize`], with the margins for skipping empty blocks multiplied by `slack`. A field
++/// that changes faster than true distance (a visual hull from outlines) can make the normal margins
++/// skip a block the surface passes through, leaving a hole; a larger slack evaluates more.
++pub fn polygonize_with(root: &Node, voxel: f64, slack: f64) -> Mesh {
+     let h = voxel;
+     let b = root.bounds.grow(2.0 * h);
+     if b.is_empty() || !b.size().is_finite() {
+@@ -74,11 +81,11 @@ pub fn polygonize(root: &Node, voxel: f64) -> Mesh {
+     let mut edge_vert = EdgeMap::default();
+     let bs = BLOCK;
+     let half_diag = (3.0f64).sqrt() * (bs as f64) * h * 0.5;
+-    let safety = 1.25 * half_diag + 2.0 * h;
++    let safety = slack * (1.25 * half_diag + 2.0 * h);
+     // strokes (flatten, grab, ...) and lofts can change faster than true distance, so the
+     // small-block skips use a wider margin than the 1.25 a pure distance field would need
+-    let sub_safety = 2.5 * (3.0f64).sqrt() * (SUB as f64) * h * 0.5 + 2.0 * h;
+-    let quad_safety = 2.5 * (3.0f64).sqrt() * (2 * SUB) as f64 * h * 0.5 + 2.0 * h;
++    let sub_safety = slack * (2.5 * (3.0f64).sqrt() * (SUB as f64) * h * 0.5 + 2.0 * h);
++    let quad_safety = slack * (2.5 * (3.0f64).sqrt() * (2 * SUB) as f64 * h * 0.5 + 2.0 * h);
+     let lim = 2.0 * h;
+     let side = bs + 1;
+     let vi = |a: usize, b: usize, c: usize| a + b * side + c * side * side;
+diff --git a/crates/sculpta/src/scene.rs b/crates/sculpta/src/scene.rs
+index 9168920..b41b5da 100644
+--- a/crates/sculpta/src/scene.rs
++++ b/crates/sculpta/src/scene.rs
+@@ -17,6 +17,139 @@ pub struct Part {
+     pub voxel: f64,
+     pub material: Material,
+     pub ms: f64,
++    /// A texture made from the view pictures (paint_views(texture=1)), if asked for.
++    pub tex: Option<Tex>,
++}
++
++/// Texture for a part: the packed pictures, and per triangle the picture it is taken from
++/// (-1 = keeps its vertex colour) with each corner's texture coordinates.
++pub struct Tex {
++    pub atlas: crate::views::Atlas,
++    pub tri_view: Vec<i32>,
++    pub tri_uv: Vec<[[f32; 2]; 3]>,
++}
++
++/// Chooses for each triangle the picture that shows it best, then evens the choice out over
++/// neighbours so a patch of surface takes one picture (fewer seams) unless another is much better.
++pub fn bake_texture(node: &NodeRef, proj: &crate::views::Projection, m: &Mesh) -> Tex {
++    let atlas = proj.atlas();
++    let nt = m.tri.len();
++    let scores: Vec<Vec<f64>> = m
++        .tri
++        .iter()
++        .map(|t| {
++            let c = (m.pos[t[0] as usize] + m.pos[t[1] as usize] + m.pos[t[2] as usize]) / 3.0;
++            node.texture_scores(c).unwrap_or_default()
++        })
++        .collect();
++    // neighbours through shared edges
++    let mut edges: std::collections::HashMap<(u32, u32), Vec<usize>> = std::collections::HashMap::new();
++    for (i, t) in m.tri.iter().enumerate() {
++        for e in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
++            let k = if e.0 < e.1 { e } else { (e.1, e.0) };
++            edges.entry(k).or_default().push(i);
++        }
++    }
++    let mut nb: Vec<Vec<usize>> = vec![Vec::new(); nt];
++    for v in edges.values() {
++        for &a in v {
++            for &b in v {
++                if a != b {
++                    nb[a].push(b);
++                }
++            }
++        }
++    }
++    // Smooth the scores over the surface first: ridges left by the outlines tilt neighbouring
++    // triangles back and forth, which would stripe the texture between two pictures.
++    let mut scores = scores;
++    for _ in 0..6 {
++        let prev = scores.clone();
++        for i in 0..nt {
++            if prev[i].is_empty() || nb[i].is_empty() {
++                continue;
++            }
++            let mut acc: Vec<f64> = prev[i].clone();
++            let mut k = 1.0;
++            for &j in &nb[i] {
++                if prev[j].len() == acc.len() {
++                    for (a, b) in acc.iter_mut().zip(&prev[j]) {
++                        *a += b;
++                    }
++                    k += 1.0;
++                }
++            }
++            // a view that can't show this triangle at all stays out of it
++            scores[i] = acc.iter().zip(&prev[i]).map(|(a, &own)| if own > 0.0 { a / k } else { 0.0 }).collect();
++        }
++    }
++    let best = |s: &Vec<f64>| -> i32 {
++        let mut k = -1;
++        let mut b = 0.0;
++        for (i, &v) in s.iter().enumerate() {
++            if v > b {
++                b = v;
++                k = i as i32;
++            }
++        }
++        k
++    };
++    let mut view: Vec<i32> = scores.iter().map(best).collect();
++    for _ in 0..4 {
++        let prev = view.clone();
++        for i in 0..nt {
++            let own = prev[i];
++            let mut counts: Vec<(i32, usize)> = Vec::new();
++            for &j in &nb[i] {
++                let v = prev[j];
++                match counts.iter_mut().find(|c| c.0 == v) {
++                    Some(c) => c.1 += 1,
++                    None => counts.push((v, 1)),
++                }
++            }
++            if let Some(&(v, c)) = counts.iter().max_by_key(|c| c.1) {
++                if v != own && v >= 0 && c >= 2 {
++                    let sv = scores[i].get(v as usize).copied().unwrap_or(0.0);
++                    let so = if own >= 0 { scores[i][own as usize] } else { 0.0 };
++                    if sv > 0.0 && sv >= 0.55 * so {
++                        view[i] = v;
++                    }
++                }
++            }
++        }
++    }
++    let hull = node.find_hull();
++    let tri_uv = m
++        .tri
++        .iter()
++        .zip(&view)
++        .map(|(t, &v)| {
++            if v < 0 {
++                [atlas.white; 3]
++            } else {
++                [0, 1, 2].map(|c| {
++                    let p = m.pos[t[c] as usize];
++                    // a limb takes its colour from inside its outline in the picture: at the
++                    // grazing sides the outline's ink and the gap beyond it would be stretched
++                    // over the whole side of the arm
++                    let p = match hull.and_then(|h| h.limb_center(p)) {
++                        Some(c) => c + (p - c) * 0.75,
++                        // the body's side beside an arm, painted from the front or back picture at
++                        // a grazing angle: sample a little inside the outline, not the gap beyond
++                        // it, which holds the arm's colour
++                        None => match hull {
++                            Some(h) if proj.is_front_back(v as usize) && h.limb_zone(p) == 2 => {
++                                proj.side_point(v as usize, p, 0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z)
++                            }
++                            _ => p,
++                        },
++                    };
++                    proj.atlas_uv(&atlas, v as usize, p)
++                })
++            }
++        })
++        .collect();
++    Tex { atlas, tri_view: view, tri_uv }
+ }
+ 
+ pub struct Scene {
+@@ -78,6 +211,15 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
+     };
+     let mut m = mesh::polygonize(node, voxel);
+     m.compact();
++    // a hole means a block was skipped that the surface passes through (the field changed faster
++    // than its distance bound there): mesh again with wider margins
++    for slack in [3.0, 1e6] {
++        if m.invariants().boundary_edges == 0 {
++            break;
++        }
++        m = mesh::polygonize_with(node, voxel, slack);
++        m.compact();
++    }
+     lap("polygonize");
+     // marching tetrahedra oversamples; decimate first (by default to a third), then even out and re-project
+     let target = shape.tris.unwrap_or(m.tri.len() / 3);
+@@ -144,8 +286,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
+             warnings.push(format!("part '{name}' has {} separate pieces; blend them or give each its own name", inv.components));
+         }
+         let nrm = m.vertex_normals();
++        let tex = shape.node.texture_projection().map(|proj| bake_texture(&shape.node, proj, &m));
+         let material = shape.mat.clone().unwrap_or(Material { name: name.clone(), color: V3::splat(0.7), metallic: 0.0, roughness: 0.5 });
+-        parts.push(Part { name: name.clone(), shape: shape.clone(), mesh: m, nrm, weights: None, inv, voxel, material, ms: now_ms() - t0 });
++        parts.push(Part { name: name.clone(), shape: shape.clone(), mesh: m, nrm, weights: None, inv, voxel, material, ms: now_ms() - t0, tex });
+     }
+ 
+     // skeleton: explicit bones, then bones carried by parts
+diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
+new file mode 100644
+index 0000000..c8bfe8e
+--- /dev/null
++++ b/crates/sculpta/src/views.rs
+@@ -0,0 +1,1357 @@
++//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
++//! hull), and paint a model with the colours of pictures seen from several sides.
++//!
++//! Added for sheet3d (character sheet to model). Each view is a picture taken along one axis.
++//! Picture conventions follow the renderer's views (Z up, +X = the model's front):
++//!
++//! | view   | camera at | picture right | picture up |
++//! |--------|-----------|---------------|------------|
++//! | front  | +X        | +Y            | +Z         |
++//! | back   | -X        | -Y            | +Z         |
++//! | right  | -Y        | +X            | +Z         |  (same as the renderer's `side`)
++//! | left   | +Y        | -X            | +Z         |
++//! | top    | +Z        | +X            | +Y         |
++//! | bottom | -Z        | +X            | -Y         |
++//!
++//! A picture is stretched over the model's box (`size`, centred on x and y, bottom at `z0`), so
++//! crop each picture tight to the subject before use. Masks are white (inside) on black.
++
++use crate::math::*;
++use crate::png;
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum ViewDir {
++    Front,
++    Back,
++    Right,
++    Left,
++    Top,
++    Bottom,
++    /// A view from the side at any angle around the vertical: the camera is at
++    /// (cos a, sin a, 0) with a in degrees, so 0 = front, 90 = left, -90 = right, 180 = back,
++    /// 45 = front-left three-quarter. Picture up is +Z.
++    Yaw(f64),
++}
++
++impl ViewDir {
++    pub fn parse(s: &str) -> Option<ViewDir> {
++        Some(match s {
++            "front" => ViewDir::Front,
++            "back" => ViewDir::Back,
++            "right" | "side" => ViewDir::Right,
++            "left" => ViewDir::Left,
++            "top" => ViewDir::Top,
++            "bottom" => ViewDir::Bottom,
++            _ => return None,
++        })
++    }
++    pub const ALL: [&'static str; 6] = ["front", "back", "right", "left", "top", "bottom"];
++    /// (picture right, picture up, toward the camera)
++    pub fn basis(self) -> (V3, V3, V3) {
++        match self {
++            ViewDir::Front => (v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0), v3(1.0, 0.0, 0.0)),
++            ViewDir::Back => (v3(0.0, -1.0, 0.0), v3(0.0, 0.0, 1.0), v3(-1.0, 0.0, 0.0)),
++            ViewDir::Right => (v3(1.0, 0.0, 0.0), v3(0.0, 0.0, 1.0), v3(0.0, -1.0, 0.0)),
++            ViewDir::Left => (v3(-1.0, 0.0, 0.0), v3(0.0, 0.0, 1.0), v3(0.0, 1.0, 0.0)),
++            ViewDir::Top => (v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)),
++            ViewDir::Bottom => (v3(1.0, 0.0, 0.0), v3(0.0, -1.0, 0.0), v3(0.0, 0.0, -1.0)),
++            ViewDir::Yaw(a) => {
++                let (s, c) = a.to_radians().sin_cos();
++                (v3(-s, c, 0.0), v3(0.0, 0.0, 1.0), v3(c, s, 0.0))
++            }
++        }
++    }
++}
++
++thread_local! {
++    static ASSET_DIR: std::cell::RefCell<std::path::PathBuf> = std::cell::RefCell::new(std::path::PathBuf::new());
++}
++
++/// Folder that picture paths in a script are relative to (the CLI sets it to the script's folder).
++pub fn set_asset_dir(p: &std::path::Path) {
++    ASSET_DIR.with(|d| *d.borrow_mut() = p.to_path_buf());
++}
++
++pub fn load_png(file: &str) -> Result<png::Image, String> {
++    #[cfg(target_arch = "wasm32")]
++    {
++        let _ = file;
++        Err("pictures cannot be loaded in the WebAssembly build".into())
++    }
++    #[cfg(not(target_arch = "wasm32"))]
++    {
++        let path = ASSET_DIR.with(|d| d.borrow().join(file));
++        let bytes = std::fs::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
++        png::decode(&bytes).map_err(|e| format!("{}: {e}", path.display()))
++    }
++}
++
++/// Where a picture lies on the model's box, for one view.
++#[derive(Clone, Debug)]
++pub struct Frame {
++    pub dir: ViewDir,
++    right: V3,
++    up: V3,
++    pub(crate) s0: f64,
++    pub(crate) s1: f64,
++    pub(crate) t0: f64,
++    pub(crate) t1: f64,
++}
++
++impl Frame {
++    pub fn new(dir: ViewDir, lo: V3, hi: V3) -> Frame {
++        let (right, up, _) = dir.basis();
++        let range = |a: V3| {
++            let (x, y) = (lo.dot(a), hi.dot(a));
++            (x.min(y), x.max(y))
++        };
++        let (s0, s1) = range(right);
++        let (t0, t1) = range(up);
++        Frame { dir, right, up, s0, s1, t0, t1 }
++    }
++    /// A frame with the picture's placement given directly (model units along picture right and up).
++    pub fn placed(dir: ViewDir, s0: f64, s1: f64, t0: f64, t1: f64) -> Frame {
++        let (right, up, _) = dir.basis();
++        Frame { dir, right, up, s0, s1, t0, t1 }
++    }
++    /// Picture coordinates (0..1 left to right, 0..1 top to bottom) of a point.
++    #[inline]
++    pub fn uv(&self, p: V3) -> (f64, f64) {
++        let s = p.dot(self.right);
++        let t = p.dot(self.up);
++        ((s - self.s0) / (self.s1 - self.s0), (self.t1 - t) / (self.t1 - self.t0))
++    }
++    pub fn extent(&self) -> (f64, f64) {
++        (self.s1 - self.s0, self.t1 - self.t0)
++    }
++}
++
++/// One silhouette as a signed 2D distance grid (model units, negative inside), padded on all sides.
++#[derive(Debug)]
++pub struct Silhouette {
++    pub frame: Frame,
++    w: usize,
++    h: usize,
++    pad: usize,
++    gw: usize,
++    gh: usize,
++    sx: f64,
++    sy: f64,
++    sdf: Vec<f32>,
++    /// For every grid cell inside the silhouette: where the inside run through it starts and ends,
++    /// along the row (row_a..row_b) and the column (col_a..col_b), in grid cells with sub-cell
++    /// precision from the distance field. NaN outside.
++    row_a: Vec<f32>,
++    row_b: Vec<f32>,
++    col_a: Vec<f32>,
++    col_b: Vec<f32>,
++    /// middle and half width of the row run through each cell (grid cells), blurred so they
++    /// change smoothly where runs split or merge (an arm leaving the body); used by `section`
++    row_c: Vec<f32>,
++    row_h: Vec<f32>,
++    /// local thickness (the shorter of the row and column runs through a cell, model units),
++    /// limited to change by at most half a unit per unit of distance
++    thick: Vec<f32>,
++}
++
++/// 1D squared distance transform (Felzenszwalb-Huttenlocher) with sample spacing `sp`.
++/// "No seed" samples carry a large finite value (1e20), as in the paper.
++fn edt_1d(f: &[f64], sp: f64, out: &mut [f64], v: &mut [usize], z: &mut [f64]) {
++    let n = f.len();
++    let pos = |i: usize| i as f64 * sp;
++    let mut k = 0usize;
++    v[0] = 0;
++    z[0] = f64::NEG_INFINITY;
++    z[1] = f64::INFINITY;
++    for q in 1..n {
++        loop {
++            let p = v[k];
++            let s = ((f[q] + pos(q) * pos(q)) - (f[p] + pos(p) * pos(p))) / (2.0 * (pos(q) - pos(p)));
++            if s <= z[k] && k > 0 {
++                k -= 1;
++                continue;
++            }
++            if s <= z[k] {
++                v[k] = q;
++                z[k + 1] = f64::INFINITY;
++            } else {
++                k += 1;
++                v[k] = q;
++                z[k] = s;
++                z[k + 1] = f64::INFINITY;
++            }
++            break;
++        }
++    }
++    k = 0;
++    for (q, o) in out.iter_mut().enumerate() {
++        while z[k + 1] < pos(q) {
++            k += 1;
++        }
++        let d = pos(q) - pos(v[k]);
++        *o = (d * d + f[v[k]]).min(1e20);
++    }
++}
++
++/// Squared Euclidean distance from every cell to the nearest cell where `seed` is true.
++/// Separable Gaussian blur in place (sigma in pixels), edges clamped.
++fn gauss_2d(v: &mut [f32], w: usize, h: usize, sigma: f64) {
++    let r = (3.0 * sigma).ceil() as isize;
++    let k: Vec<f32> = (-r..=r).map(|i| (-(i * i) as f64 / (2.0 * sigma * sigma)).exp() as f32).collect();
++    let ks: f32 = k.iter().sum();
++    let k: Vec<f32> = k.iter().map(|x| x / ks).collect();
++    let mut tmp = vec![0f32; v.len()];
++    for y in 0..h {
++        for x in 0..w {
++            let mut a = 0f32;
++            for (t, kk) in k.iter().enumerate() {
++                let xx = (x as isize + t as isize - r).clamp(0, w as isize - 1) as usize;
++                a += kk * v[y * w + xx];
++            }
++            tmp[y * w + x] = a;
++        }
++    }
++    for y in 0..h {
++        for x in 0..w {
++            let mut a = 0f32;
++            for (t, kk) in k.iter().enumerate() {
++                let yy = (y as isize + t as isize - r).clamp(0, h as isize - 1) as usize;
++                a += kk * tmp[yy * w + x];
++            }
++            v[y * w + x] = a;
++        }
++    }
++}
++
++fn gauss_cols(v: &mut [f32], w: usize, h: usize, sigma: f64) {
++    let r = (3.0 * sigma).ceil() as isize;
++    let k: Vec<f32> = (-r..=r).map(|i| (-(i * i) as f64 / (2.0 * sigma * sigma)).exp() as f32).collect();
++    let ks: f32 = k.iter().sum();
++    let mut col = vec![0f32; h];
++    for x in 0..w {
++        for y in 0..h {
++            col[y] = v[y * w + x];
++        }
++        for y in 0..h {
++            let mut a = 0f32;
++            for (t, kk) in k.iter().enumerate() {
++                let yy = (y as isize + t as isize - r).clamp(0, h as isize - 1) as usize;
++                a += kk * col[yy];
++            }
++            v[y * w + x] = a / ks;
++        }
++    }
++}
++
++fn edt_2d(seed: &[bool], w: usize, h: usize, sx: f64, sy: f64) -> Vec<f64> {
++    let mut g = vec![0.0f64; w * h];
++    let n = w.max(h);
++    let mut f = vec![0.0; n];
++    let mut o = vec![0.0; n];
++    let mut v = vec![0usize; n];
++    let mut z = vec![0.0; n + 1];
++    // columns
++    for x in 0..w {
++        for y in 0..h {
++            f[y] = if seed[y * w + x] { 0.0 } else { 1e20 };
++        }
++        edt_1d(&f[..h], sy, &mut o[..h], &mut v, &mut z);
++        for y in 0..h {
++            g[y * w + x] = o[y];
++        }
++    }
++    // rows
++    for y in 0..h {
++        f[..w].copy_from_slice(&g[y * w..(y + 1) * w]);
++        edt_1d(&f[..w], sx, &mut o[..w], &mut v, &mut z);
++        g[y * w..(y + 1) * w].copy_from_slice(&o[..w]);
++    }
++    g
++}
++
++/// Inside runs along lines of a grid. `n` cells per line, `lines` lines; cell k of line l is at
++/// index l * line_stride + k * step. Run ends sit where the distance field crosses zero.
++fn runs(sdf: &[f32], n: usize, lines: usize, step: usize, line_stride: usize) -> (Vec<f32>, Vec<f32>) {
++    let mut a = vec![f32::NAN; sdf.len()];
++    let mut b = vec![f32::NAN; sdf.len()];
++    for l in 0..lines {
++        let at = |k: usize| sdf[l * line_stride + k * step];
++        let mut k = 0;
++        while k < n {
++            if at(k) >= 0.0 {
++                k += 1;
++                continue;
++            }
++            let start = k;
++            while k < n && at(k) < 0.0 {
++                k += 1;
++            }
++            let end = k - 1;
++            let ra = if start > 0 {
++                let (o, i) = (at(start - 1), at(start));
++                (start - 1) as f32 + o / (o - i)
++            } else {
++                start as f32 - 0.5
++            };
++            let rb = if end + 1 < n {
++                let (i, o) = (at(end), at(end + 1));
++                end as f32 + i / (i - o)
++            } else {
++                end as f32 + 0.5
++            };
++            for j in start..=end {
++                a[l * line_stride + j * step] = ra;
++                b[l * line_stride + j * step] = rb;
++            }
++        }
++        // cells outside take the nearest run on their line, so the table (and the field built
++        // from it) has no holes where it is interpolated
++        let idx = |k: usize| l * line_stride + k * step;
++        let mut last: Option<(f32, f32)> = None;
++        let mut from_left: Vec<Option<(f32, f32, usize)>> = vec![None; n];
++        for k in 0..n {
++            if !a[idx(k)].is_nan() {
++                last = Some((a[idx(k)], b[idx(k)]));
++            } else if let Some((x, y)) = last {
++                from_left[k] = Some((x, y, k - y.max(0.0) as usize));
++            }
++        }
++        let mut next: Option<(f32, f32)> = None;
++        for k in (0..n).rev() {
++            if !a[idx(k)].is_nan() {
++                next = Some((a[idx(k)], b[idx(k)]));
++                continue;
++            }
++            let right = next.map(|(x, y)| (x, y, (x.max(0.0) as usize).saturating_sub(k)));
++            let pick = match (from_left[k], right) {
++                (Some(l0), Some(r0)) => Some(if l0.2 <= r0.2 { l0 } else { r0 }),
++                (l0, None) => l0,
++                (None, r0) => r0,
++            };
++            if let Some((x, y, _)) = pick {
++                a[idx(k)] = x;
++                b[idx(k)] = y;
++            }
++        }
++    }
++    (a, b)
++}
++
++impl Silhouette {
++    /// Local thickness of the silhouette around the point's projection (model units).
++    pub fn thickness(&self, p: V3) -> f64 {
++        let (u, v) = self.frame.uv(p);
++        let gx = (u * self.w as f64 + self.pad as f64 - 0.5).clamp(0.0, (self.gw - 2) as f64);
++        let gy = (v * self.h as f64 + self.pad as f64 - 0.5).clamp(0.0, (self.gh - 2) as f64);
++        let (x0, y0) = (gx.floor() as usize, gy.floor() as usize);
++        let (fx, fy) = (gx - x0 as f64, gy - y0 as f64);
++        let t = |x: usize, y: usize| self.thick[y * self.gw + x] as f64;
++        (1.0 - fy) * ((1.0 - fx) * t(x0, y0) + fx * t(x0 + 1, y0)) + fy * ((1.0 - fx) * t(x0, y0 + 1) + fx * t(x0 + 1, y0 + 1))
++    }
++
++    /// How far the point is across the (smoothed) row run through it, as a fraction of the run's
++    /// half width (0 in the middle, 1 at the ends), and that half width in model units.
++    pub fn across(&self, p: V3) -> Option<(f64, f64)> {
++        let (u, v) = self.frame.uv(p);
++        let gx = u * self.w as f64 + self.pad as f64 - 0.5;
++        let gy = v * self.h as f64 + self.pad as f64 - 0.5;
++        let cx = gx.clamp(0.0, (self.gw - 2) as f64);
++        let cy = gy.clamp(0.0, (self.gh - 2) as f64);
++        let (x0, y0) = (cx.floor() as usize, cy.floor() as usize);
++        let (fx, fy) = (cx - x0 as f64, cy - y0 as f64);
++        let bl = |t: &[f32]| {
++            let a = |x: usize, y: usize| t[y * self.gw + x] as f64;
++            (1.0 - fy) * ((1.0 - fx) * a(x0, y0) + fx * a(x0 + 1, y0)) + fy * ((1.0 - fx) * a(x0, y0 + 1) + fx * a(x0 + 1, y0 + 1))
++        };
++        let (c, hh) = (bl(&self.row_c), bl(&self.row_h));
++        if !(hh > 0.0) {
++            return None;
++        }
++        Some(((gx - c).abs() / hh, hh * self.sx))
++    }
++
++    /// The inside run through the point along the picture's horizontal (`horizontal`) or vertical
++    /// axis, as (world axis index, low, high) in world coordinates. None outside the silhouette.
++    pub fn run(&self, p: V3, horizontal: bool) -> Option<(usize, f64, f64)> {
++        let (u, v) = self.frame.uv(p);
++        let gx = u * self.w as f64 + self.pad as f64 - 0.5;
++        let gy = v * self.h as f64 + self.pad as f64 - 0.5;
++        if gx < 0.0 || gy < 0.0 || gx >= (self.gw - 1) as f64 || gy >= (self.gh - 1) as f64 {
++            return None;
++        }
++        let (x0, y0) = (gx.floor() as usize, gy.floor() as usize);
++        let (fx, fy) = (gx - x0 as f64, gy - y0 as f64);
++        let (ta, tb) = if horizontal { (&self.row_a, &self.row_b) } else { (&self.col_a, &self.col_b) };
++        let mut sa = 0.0;
++        let mut sb = 0.0;
++        let mut ws = 0.0;
++        let mut cells = [(0.0f64, 0.0f64, 0.0f64); 4];
++        for (c, (dx, dy, w)) in [(0, 0, (1.0 - fx) * (1.0 - fy)), (1, 0, fx * (1.0 - fy)), (0, 1, (1.0 - fx) * fy), (1, 1, fx * fy)].into_iter().enumerate() {
++            let i = (y0 + dy) * self.gw + x0 + dx;
++            let (a, b) = (ta[i], tb[i]);
++            if a.is_nan() {
++                return None;
++            }
++            cells[c] = (a as f64, b as f64, w);
++            sa += w * a as f64;
++            sb += w * b as f64;
++            ws += w;
++        }
++        if ws < 1e-9 {
++            return None;
++        }
++        let (mut ga, mut gb) = (sa / ws, sb / ws);
++        // Neighbouring cells on two different runs (the edge of a body beside an arm): an
++        // average would invent a run that is neither, so take the nearest cell's run.
++        let spread = |f: fn(&(f64, f64, f64)) -> f64| {
++            let (lo, hi) = cells.iter().map(f).fold((f64::INFINITY, f64::NEG_INFINITY), |m, v| (m.0.min(v), m.1.max(v)));
++            hi - lo
++        };
++        if spread(|c| c.0) > 3.0 || spread(|c| c.1) > 3.0 {
++            let best = cells.iter().fold(cells[0], |m, c| if c.2 > m.2 { *c } else { m });
++            (ga, gb) = (best.0, best.1);
++        }
++        let (s0, s1, t0, t1) = (self.frame.s0, self.frame.s1, self.frame.t0, self.frame.t1);
++        let (lo, hi, axis) = if horizontal {
++            let f = |g: f64| s0 + (g - self.pad as f64 + 0.5) / self.w as f64 * (s1 - s0);
++            (f(ga), f(gb), self.frame.right)
++        } else {
++            let f = |g: f64| t1 - (g - self.pad as f64 + 0.5) / self.h as f64 * (t1 - t0);
++            (f(gb), f(ga), self.frame.up)
++        };
++        // picture axis to world axis (each picture axis is a signed world axis)
++        let k = if axis.x.abs() > 0.5 { 0 } else if axis.y.abs() > 0.5 { 1 } else { 2 };
++        let sign = axis[k];
++        if sign > 0.0 {
++            Some((k, lo, hi))
++        } else {
++            Some((k, -hi, -lo))
++        }
++    }
++
++    pub fn from_mask(img: &png::Image, frame: Frame, soften: f64) -> Result<Silhouette, String> {
++        let (w, h) = (img.w as usize, img.h as usize);
++        if w < 2 || h < 2 {
++            return Err("mask picture is too small".into());
++        }
++        let inside: Vec<bool> = img
++            .rgba
++            .chunks(4)
++            .map(|p| (p[0] as u32 * 3 + p[1] as u32 * 6 + p[2] as u32) / 10 > 127 && p[3] > 127)
++            .collect();
++        if !inside.iter().any(|&b| b) {
++            return Err("mask picture has no white (inside) pixels".into());
++        }
++        let (ew, eh) = frame.extent();
++        let sx = ew / w as f64;
++        let sy = eh / h as f64;
++        let pad = (w.max(h) / 8).max(4);
++        let (gw, gh) = (w + 2 * pad, h + 2 * pad);
++        let mut ins = vec![false; gw * gh];
++        for y in 0..h {
++            for x in 0..w {
++                ins[(y + pad) * gw + x + pad] = inside[y * w + x];
++            }
++        }
++        let outs: Vec<bool> = ins.iter().map(|b| !b).collect();
++        let d_to_in = edt_2d(&ins, gw, gh, sx, sy);
++        let d_to_out = edt_2d(&outs, gw, gh, sx, sy);
++        let half = 0.5 * sx.min(sy);
++        let mut sdf: Vec<f32> = (0..gw * gh)
++            .map(|i| if ins[i] { -(d_to_out[i].sqrt() - half) as f32 } else { (d_to_in[i].sqrt() - half) as f32 })
++            .collect();
++        // Soften the pixel staircase with a Gaussian (sigma = `soften` pixels; 1 ~ the old two
++        // [1 2 1] passes). A smoothed distance is still 1-Lipschitz. Upscaled, anti-aliased masks
++        // leave steps a few pixels tall, which a larger sigma removes.
++        gauss_2d(&mut sdf, gw, gh, soften.max(0.5));
++        let (row_a, row_b) = runs(&sdf, gw, gh, 1, gw);
++        let (col_a, col_b) = runs(&sdf, gh, gw, gw, 1);
++        let mut thick: Vec<f32> = (0..gw * gh)
++            .map(|i| {
++                let r = (row_b[i] - row_a[i]) * sx as f32;
++                let c = (col_b[i] - col_a[i]) * sy as f32;
++                let t = r.min(c);
++                if t.is_finite() { t.max(0.0) } else { 1e9 }
++            })
++            .collect();
++        // slope limit (two-pass chamfer min-convolution): thin parts keep their small rounding,
++        // and it cannot jump where a leg meets the body, which would bend the field too fast
++        let slope = 0.5f32;
++        let (cx, cy) = (slope * sx as f32, slope * sy as f32);
++        let cd = (cx * cx + cy * cy).sqrt();
++        for y in 0..gh {
++            for x in 0..gw {
++                let i = y * gw + x;
++                let mut t = thick[i];
++                if x > 0 { t = t.min(thick[i - 1] + cx); }
++                if y > 0 {
++                    t = t.min(thick[i - gw] + cy);
++                    if x > 0 { t = t.min(thick[i - gw - 1] + cd); }
++                    if x + 1 < gw { t = t.min(thick[i - gw + 1] + cd); }
++                }
++                thick[i] = t;
++            }
++        }
++        for y in (0..gh).rev() {
++            for x in (0..gw).rev() {
++                let i = y * gw + x;
++                let mut t = thick[i];
++                if x + 1 < gw { t = t.min(thick[i + 1] + cx); }
++                if y + 1 < gh {
++                    t = t.min(thick[i + gw] + cy);
++                    if x + 1 < gw { t = t.min(thick[i + gw + 1] + cd); }
++                    if x > 0 { t = t.min(thick[i + gw - 1] + cd); }
++                }
++                thick[i] = t;
++            }
++        }
++        // row middles and half widths; rows with no run take the nearest row's in their column
++        let mut row_c = vec![f32::NAN; gw * gh];
++        let mut row_h = vec![f32::NAN; gw * gh];
++        for i in 0..gw * gh {
++            if row_a[i].is_finite() && row_b[i].is_finite() {
++                row_c[i] = 0.5 * (row_a[i] + row_b[i]);
++                row_h[i] = (0.5 * (row_b[i] - row_a[i])).max(0.5);
++            }
++        }
++        for x in 0..gw {
++            let mut last: Option<(f32, f32)> = None;
++            let mut fill: Vec<Option<(f32, f32, usize)>> = vec![None; gh];
++            for y in 0..gh {
++                let i = y * gw + x;
++                if row_c[i].is_finite() { last = Some((row_c[i], row_h[i])); fill[y] = None; }
++                else if let Some((c, hh)) = last { fill[y] = Some((c, hh, 0)); }
++            }
++            let mut next: Option<(f32, f32, usize)> = None;
++            for y in (0..gh).rev() {
++                let i = y * gw + x;
++                if row_c[i].is_finite() { next = Some((row_c[i], row_h[i], y)); continue; }
++                let up = fill[y];
++                let pick = match (up, next) {
++                    (Some((c, hh, _)), None) => Some((c, hh)),
++                    (None, Some((c, hh, _))) => Some((c, hh)),
++                    (Some((c, hh, _)), Some((c2, h2, _))) => Some(if y < gh / 2 { (c2, h2) } else { (c, hh) }),
++                    (None, None) => None,
++                };
++                if let Some((c, hh)) = pick { row_c[i] = c; row_h[i] = hh; }
++            }
++            for y in 0..gh {
++                let i = y * gw + x;
++                if !row_c[i].is_finite() { row_c[i] = x as f32; row_h[i] = (gw / 2) as f32; }
++            }
++        }
++        let sig = (0.015 * h.max(w) as f64).max(2.0);
++        // blurred up and down only: across the row the values are constant within a run and
++        // jump between runs (two legs), and mixing those would shrink both
++        gauss_cols(&mut row_c, gw, gh, sig);
++        gauss_cols(&mut row_h, gw, gh, sig);
++        Ok(Silhouette { frame, w, h, pad, gw, gh, sx, sy, sdf, row_a, row_b, col_a, col_b, row_c, row_h, thick })
++    }
++
++    /// Signed distance of the infinite extrusion of this silhouette along the view axis.
++    #[inline]
++    pub fn eval(&self, p: V3) -> f64 {
++        let (u, v) = self.frame.uv(p);
++        // grid coordinates of the cell centre lattice
++        let gx = u * self.w as f64 + self.pad as f64 - 0.5;
++        let gy = v * self.h as f64 + self.pad as f64 - 0.5;
++        let maxx = (self.gw - 1) as f64;
++        let maxy = (self.gh - 1) as f64;
++        let cx = gx.clamp(0.0, maxx);
++        let cy = gy.clamp(0.0, maxy);
++        // outside the padded grid: the padding is all outside, so add the distance to the grid
++        let extra = (((gx - cx) * self.sx).powi(2) + ((gy - cy) * self.sy).powi(2)).sqrt();
++        // Catmull-Rom (bicubic) sampling: a bilinear field has a stepped gradient, which shows
++        // as stripes in the shading; the cubic keeps the gradient continuous across cells.
++        let x0 = (cx.floor() as isize).min(self.gw as isize - 2);
++        let y0 = (cy.floor() as isize).min(self.gh as isize - 2);
++        let fx = cx - x0 as f64;
++        let fy = cy - y0 as f64;
++        let (gw, gh) = (self.gw as isize, self.gh as isize);
++        let at = |x: isize, y: isize| self.sdf[(y.clamp(0, gh - 1) * gw + x.clamp(0, gw - 1)) as usize] as f64;
++        let cr = |t: f64| -> [f64; 4] {
++            let t2 = t * t;
++            let t3 = t2 * t;
++            [
++                0.5 * (-t3 + 2.0 * t2 - t),
++                0.5 * (3.0 * t3 - 5.0 * t2 + 2.0),
++                0.5 * (-3.0 * t3 + 4.0 * t2 + t),
++                0.5 * (t3 - t2),
++            ]
++        };
++        let wx = cr(fx);
++        let wy = cr(fy);
++        let mut acc = 0.0;
++        for j in 0..4 {
++            let mut row = 0.0;
++            for i in 0..4 {
++                row += wx[i] * at(x0 - 1 + i as isize, y0 - 1 + j as isize);
++            }
++            acc += wy[j] * row;
++        }
++        acc + extra
++    }
++}
++
++/// Visual hull: the intersection of the extruded silhouettes.
++/// Where to put a picture taken at an angle (`ViewDir::Yaw`), cropped tight to the subject like the
++/// others. Its height is the box height, so its width in model units follows from its pixel size
++/// (all views share one scale). It is centred where the hull of the straight views (`axis`) lies
++/// along the picture's right axis: that hull holds the subject, so its middle is the best guess.
++/// Also returns how wide that hull is along the picture's right axis: the subject can only be
++/// narrower, so a much wider picture shows another pose or scale.
++pub fn place_angled(axis: &[Silhouette], yaw: f64, img_w: u32, img_h: u32, lo: V3, hi: V3) -> (Frame, f64) {
++    let dir = ViewDir::Yaw(yaw);
++    let (right, _, _) = dir.basis();
++    let width = (hi.z - lo.z) * img_w as f64 / img_h.max(1) as f64;
++    let n = 48;
++    let (mut m0, mut m1) = (f64::INFINITY, f64::NEG_INFINITY);
++    for i in 0..n {
++        for j in 0..n {
++            for k in 0..n {
++                let f = |q: usize, a: f64, b: f64| a + (b - a) * (q as f64 + 0.5) / n as f64;
++                let p = v3(f(i, lo.x, hi.x), f(j, lo.y, hi.y), f(k, lo.z, hi.z));
++                if axis.iter().all(|s| s.eval(p) <= 0.0) {
++                    let s = p.dot(right);
++                    m0 = m0.min(s);
++                    m1 = m1.max(s);
++                }
++            }
++        }
++    }
++    let c = if m0.is_finite() { 0.5 * (m0 + m1) } else { 0.5 * (lo.dot(right) + hi.dot(right)) };
++    (Frame::placed(dir, c - width / 2.0, c + width / 2.0, lo.z, hi.z), if m0.is_finite() { m1 - m0 } else { 0.0 })
++}
++
++#[derive(Debug)]
++pub struct Hull {
++    pub views: Vec<Silhouette>,
++    /// fillet where the extrusions meet (0 = sharp, like a carved block)
++    pub round: f64,
++    /// Rounder cross-sections for organic shapes: 0 = off (plain visual hull, boxy sections);
++    /// otherwise the edges are rounded by this fraction of the local thickness (0.6 = round).
++    pub oval: f64,
++    /// Elliptical cross-sections: 0 = off; otherwise the exponent of a superellipse fitted into
++    /// the box that the front/back and side outlines give at each height (2 = ellipse, larger =
++    /// boxier). The outlines themselves are kept, as the ellipse touches each side of its box.
++    pub section: f64,
++    /// Arms (or other limbs that hang beside the body), each as bone points from the shoulder to
++    /// the fingertip, the second-last point being the wrist. Where the front outline shows the
++    /// limb apart from the body, its cross-section is an ellipse as deep as the outline is wide
++    /// (deeper toward the fingertip), and pictures taken at an angle are not used there: in a
++    /// generated set they rarely agree on where the arms hang, and would cut them thin.
++    pub limbs: Vec<Vec<V3>>,
++    /// pictures taken at an angle shape only the part above this share of the height (0 = all)
++    pub angled_above: f64,
++    /// Depth limits from a depth model: how far forward (front) or back (back) the surface may
++    /// reach at each spot of the front or back picture. They only cut in, never add.
++    pub depth: Vec<DepthLimit>,
++    pub lo: V3,
++    pub hi: V3,
++}
++
++impl Hull {
++    /// Whether `p` lies in one of the limbs (see `limbs`).
++    pub fn in_limb(&self, p: V3) -> bool {
++        self.limb_sdf(p).is_some()
++    }
++
++    /// Where a point lies for painting: 1 = in a limb; 2 = on the body at a height the arms
++    /// reach (side and angled pictures often show an arm lying over it there); 0 = elsewhere.
++    pub fn limb_zone(&self, p: V3) -> u8 {
++        if self.limbs.is_empty() {
++            return 0;
++        }
++        if self.in_limb(p) {
++            return 1;
++        }
++        let (lo, hi) = self.limbs.iter().flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |a, q| (a.0.min(q.z), a.1.max(q.z)));
++        // a little below the fingertips too: a side picture often draws them over the thigh
++        let lo = lo - 0.03 * (self.hi.z - self.lo.z);
++        if p.z >= lo && p.z <= hi {
++            2
++        } else {
++            0
++        }
++    }
++
++    /// If `p` is in a limb, the limb's section value (as in `section_sdf`).
++    fn limb_sdf(&self, p: V3) -> Option<f64> {
++        self.limb_section(p).map(|l| l.0)
++    }
++
++    /// If `p` is in a limb, the middle of the limb's cross-section at `p`'s height.
++    pub fn limb_center(&self, p: V3) -> Option<V3> {
++        self.limb_section(p).map(|l| crate::math::v3(l.2, l.1, p.z))
++    }
++
++    /// (section value, centre y, centre x) of the limb holding `p`.
++    fn limb_section(&self, p: V3) -> Option<(f64, f64, f64)> {
++        if self.limbs.is_empty() {
++            return None;
++        }
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++        let (axis, lo, hi) = front.run(p, true)?;
++        if axis != 1 {
++            return None;
++        }
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        if lo <= mid && hi >= mid {
++            return None; // the run holds the middle of the body: not apart from it
++        }
++        for pts in &self.limbs {
++            let n = pts.len();
++            if n < 2 {
++                continue;
++            }
++            // the bone at this height (limbs hang down: z falls along the points)
++            for i in 0..n - 1 {
++                let (a, b) = (pts[i], pts[i + 1]);
++                let (zt, zb) = (a.z.max(b.z), a.z.min(b.z));
++                let last = i + 2 == n;
++                if p.z > zt + 1e-9 || (p.z < zb && !last) || (b.z - a.z).abs() < 1e-9 {
++                    continue;
++                }
++                let t = ((p.z - a.z) / (b.z - a.z)).clamp(0.0, 1.0);
++                let bone = a + (b - a) * t;
++                if bone.y < lo - 0.02 * (hi - lo) || bone.y > hi + 0.02 * (hi - lo) {
++                    continue;
++                }
++                let hw = 0.5 * (hi - lo);
++                if hw <= 0.0 {
++                    return None;
++                }
++                let yc = 0.5 * (lo + hi);
++                // a hand is wider front to back than across, an arm about as deep as wide. A hand
++                // seen edge-on in the front picture is only as wide as it is thick, so its depth
++                // (the palm's breadth) comes from the body's height: about 7% of it, a little less
++                // at the wrist and the fingertips.
++                let hd = if last {
++                    // wrist 0.75, palm and fingers 1.0, fingertips 0.85 (four fingers side by side)
++                    let shape = if t < 0.35 { 0.75 + 0.25 * (t / 0.35) } else if t < 0.8 { 1.0 } else { 1.0 - 0.75 * (t - 0.8) };
++                    let palm = 0.022 * (self.hi.z - self.lo.z) * shape;
++                    (hw * (1.0 + 0.8 * t)).max(palm.min(hw * 8.0))
++                } else {
++                    hw
++                };
++                let e = (((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt();
++                let c = 0.02 * (self.hi.z - self.lo.z);
++                let v = ((e - 1.0) * hw).clamp(-c, c);
++                return if v.is_finite() { Some((v, yc, bone.x)) } else { None };
++            }
++        }
++        None
++    }
++
++    #[inline]
++    pub fn eval(&self, p: V3) -> f64 {
++        let k = self.blend_radius(p);
++        let limb = self.limb_sdf(p);
++        let low = self.angled_above > 0.0 && p.z < self.lo.z + self.angled_above * (self.hi.z - self.lo.z);
++        let mut d = f64::NEG_INFINITY;
++        for s in &self.views {
++            if (limb.is_some() || low) && matches!(s.frame.dir, ViewDir::Yaw(_)) {
++                continue;
++            }
++            // a picture from above is usually taken with a perspective camera, which draws the
++            // arms shorter and thinner than they are: the arms keep the shape the front gives
++            if limb.is_some() && matches!(s.frame.dir, ViewDir::Top | ViewDir::Bottom) {
++                continue;
++            }
++            let v = s.eval(p);
++            d = if k <= 0.0 || d == f64::NEG_INFINITY {
++                d.max(v)
++            } else {
++                // smooth maximum (polynomial), as in blend()
++                let h = (k - (d - v).abs()).max(0.0) / k;
++                d.max(v) + h * h * k * 0.25
++            };
++        }
++        for dl in &self.depth {
++            if let Some(v) = dl.eval(p, self.lo, self.hi) {
++                d = d.max(v);
++            }
++        }
++        if let Some(e) = limb {
++            if d < 0.0 {
++                d = d.max(e);
++            }
++        } else if self.section > 0.0 && d < 0.0 {
++            // plain maximum: the section touches the outlines, and a smooth maximum would pull the
++            // surface in by a quarter of its radius all along them
++            if let Some(e) = self.section_sdf(p) {
++                d = d.max(e);
++            }
++        }
++        d
++    }
++
++    /// Distance-like value of a superellipse section through `p`. Each straight side view
++    /// (front/back across Y, left/right across X) gives how far `p` is from its outline as a
++    /// fraction of the half thickness there (0 at the middle, 1 on the outline); the two fractions
++    /// are combined as a superellipse. Built from the outline distance and the slope-limited
++    /// thickness, both continuous, so there are no seams where an arm meets the body.
++    fn section_sdf(&self, p: V3) -> Option<f64> {
++        let (mut ax, mut ay): (Option<(f64, f64)>, Option<(f64, f64)>) = (None, None);
++        for s in &self.views {
++            if s.frame.up.z.abs() < 0.99 {
++                continue;
++            }
++            let r = s.frame.right;
++            let slot = if r.x.abs() > 0.99 { &mut ax } else if r.y.abs() > 0.99 { &mut ay } else { continue };
++            let Some((f, half)) = s.across(p) else { continue };
++            *slot = Some(match *slot {
++                None => (f, half),
++                Some((g, hh)) => if f > g { (f, half) } else { (g, hh) },
++            });
++        }
++        let ((fx, hx), (fy, hy)) = (ax?, ay?);
++        let n = self.section.max(1.0);
++        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
++        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
++        // widths change fast along the height in places (a hand leaving the body), where this is
++        // a poor distance, and the mesher would skip blocks that hold surface.
++        let c = 0.02 * (self.hi.z - self.lo.z);
++        let v = ((e - 1.0) * hx.min(hy)).clamp(-c, c);
++        if v.is_finite() { Some(v) } else { None }
++    }
++
++    /// How far the edges where two extrusions meet are rounded off at `p`. With `oval` > 0 it
++    /// grows with the local thickness of the shape, so a leg or a body comes out round in section
++    /// (about 0.6 gives circles from squares) instead of a box with filleted edges.
++    fn blend_radius(&self, p: V3) -> f64 {
++        if self.oval <= 0.0 {
++            return self.round;
++        }
++        let w = self.views.iter().map(|s| s.thickness(p)).fold(f64::INFINITY, f64::min);
++        if !w.is_finite() || w > 1e8 {
++            return self.round;
++        }
++        self.round.max(self.oval * w)
++    }
++}
++
++/// A colour picture for one view.
++#[derive(Debug)]
++pub struct ColorView {
++    pub frame: Frame,
++    w: usize,
++    h: usize,
++    rgb: Vec<V3>,
++    /// colours are only taken where the mask (if any) is inside
++    mask: Option<Vec<bool>>,
++    /// distance from each pixel to the mask's outline (model units; empty without a mask).
++    /// A view is trusted less near its own outline, where it sees the surface edge-on.
++    inner: Vec<f32>,
++}
++
++impl ColorView {
++    /// How far inside this view's outline the point projects (model units), if there is a mask.
++    pub fn inner(&self, p: V3) -> Option<f64> {
++        if self.inner.is_empty() {
++            return None;
++        }
++        let (u, v) = self.frame.uv(p);
++        let x = ((u * self.w as f64) as isize).clamp(0, self.w as isize - 1) as usize;
++        let y = ((v * self.h as f64) as isize).clamp(0, self.h as isize - 1) as usize;
++        Some(self.inner[y * self.w + x] as f64)
++    }
++
++    pub fn new(img: &png::Image, frame: Frame, mask: Option<&png::Image>) -> Result<ColorView, String> {
++        let (w, h) = (img.w as usize, img.h as usize);
++        let rgb = img.rgba.chunks(4).map(|p| v3(p[0] as f64 / 255.0, p[1] as f64 / 255.0, p[2] as f64 / 255.0)).collect();
++        let mask = match mask {
++            Some(m) => {
++                if m.w != img.w || m.h != img.h {
++                    return Err("colour picture and its mask differ in size".into());
++                }
++                Some(m.rgba.chunks(4).map(|p| p[0] > 127).collect::<Vec<bool>>())
++            }
++            None => None,
++        };
++        let inner = match &mask {
++            Some(m) => {
++                let (ew, eh) = frame.extent();
++                let outs: Vec<bool> = m.iter().map(|b| !b).collect();
++                if outs.iter().any(|&b| b) {
++                    edt_2d(&outs, w, h, ew / w as f64, eh / h as f64).iter().map(|d| d.sqrt() as f32).collect()
++                } else {
++                    vec![1e9; w * h]
++                }
++            }
++            None => Vec::new(),
++        };
++        Ok(ColorView { frame, w, h, rgb, mask, inner })
++    }
++    /// Colour at a point, if the point falls on the picture (and inside its mask).
++    pub fn sample(&self, p: V3) -> Option<V3> {
++        let (u, v) = self.frame.uv(p);
++        if !(-0.02..=1.02).contains(&u) || !(-0.02..=1.02).contains(&v) {
++            return None;
++        }
++        let x = ((u * self.w as f64) as isize).clamp(0, self.w as isize - 1) as usize;
++        let y = ((v * self.h as f64) as isize).clamp(0, self.h as isize - 1) as usize;
++        if let Some(m) = &self.mask {
++            if !m[y * self.w + x] {
++                return None;
++            }
++        }
++        // small box filter against JPEG noise and fur detail
++        let mut acc = V3::ZERO;
++        let mut n = 0.0;
++        for dy in -1i32..=1 {
++            for dx in -1i32..=1 {
++                let xx = (x as i32 + dx).clamp(0, self.w as i32 - 1) as usize;
++                let yy = (y as i32 + dy).clamp(0, self.h as i32 - 1) as usize;
++                if let Some(m) = &self.mask {
++                    if !m[yy * self.w + xx] {
++                        continue;
++                    }
++                }
++                acc += self.rgb[yy * self.w + xx];
++                n += 1.0;
++            }
++        }
++        if n > 0.0 {
++            Some(acc / n)
++        } else {
++            None
++        }
++    }
++}
++
++/// Colours from several pictures, weighted by how squarely the surface faces each camera.
++#[derive(Debug)]
++pub struct Projection {
++    pub views: Vec<ColorView>,
++    /// sharpness of the facing weight (higher = less blending between views)
++    pub power: f64,
++    /// distance from a view's outline (model units) beyond which the view is fully trusted;
++    /// 0 = trust every pixel equally
++    pub edge: f64,
++    /// share of its weight a view keeps where another part of the body is in its way
++    /// (0 = none, the view is skipped; a little keeps a view from dropping out next to an arm,
++    /// which leaves only a grazing view and shows as streaks)
++    pub hidden: f64,
++    /// Also give the mesh a texture made from the pictures themselves (see `atlas`), so detail
++    /// finer than the mesh (eyes, stitching, print) stays sharp.
++    pub texture: bool,
++    /// A standing figure's face: above this height, spots facing forward are painted from the
++    /// front picture alone. The pictures taken part way round place the face only roughly (the
++    /// head's depth is a guess), and lay hair strands over the cheeks.
++    pub face: Option<f64>,
++}
++
++/// The view pictures packed side by side into one texture.
++pub struct Atlas {
++    pub w: usize,
++    pub h: usize,
++    pub rgb: Vec<u8>,
++    /// top-left corner of each view's tile
++    pub tiles: Vec<(usize, usize)>,
++    /// a white texel, for faces that keep their vertex colour
++    pub white: [f32; 2],
++}
++
++impl Projection {
++    /// Packs the pictures into one texture. A thin band just inside each outline is filled from
++    /// further in (generated pictures draw an ink line there, which would show as a dark seam), and
++    /// the colours are spread past the outline so faces near it do not pick up the background.
++    pub fn atlas(&self) -> Atlas {
++        let pad = 4usize;
++        let mut tiles = Vec::new();
++        let (mut x, mut hmax) = (pad, 0usize);
++        for cv in &self.views {
++            tiles.push((x, pad));
++            x += cv.w + pad;
++            hmax = hmax.max(cv.h);
++        }
++        let (w, h) = (x, hmax + 2 * pad + 4);
++        let mut rgb = vec![255u8; w * h * 3];
++        for (cv, &(ox, oy)) in self.views.iter().zip(&tiles) {
++            let (ew, _) = cv.frame.extent();
++            let px = ew / cv.w as f64;
++            let n = cv.w * cv.h;
++            let mut col: Vec<V3> = cv.rgb.clone();
++            let mut done: Vec<bool> = match &cv.mask {
++                Some(m) => (0..n).map(|i| m[i] && (cv.inner.is_empty() || cv.inner[i] as f64 >= 3.5 * px)).collect(),
++                None => vec![true; n],
++            };
++            for _ in 0..14 {
++                let mut next = done.clone();
++                let mut ncol = col.clone();
++                for y in 0..cv.h {
++                    for xx in 0..cv.w {
++                        let i = y * cv.w + xx;
++                        if done[i] {
++                            continue;
++                        }
++                        let (mut acc, mut k) = (V3::ZERO, 0.0);
++                        for (dx, dy) in [(-1i32, 0i32), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)] {
++                            let (a, b) = (xx as i32 + dx, y as i32 + dy);
++                            if a < 0 || b < 0 || a >= cv.w as i32 || b >= cv.h as i32 {
++                                continue;
++                            }
++                            let j = b as usize * cv.w + a as usize;
++                            if done[j] {
++                                acc += col[j];
++                                k += 1.0;
++                            }
++                        }
++                        if k > 0.0 {
++                            ncol[i] = acc / k;
++                            next[i] = true;
++                        }
++                    }
++                }
++                done = next;
++                col = ncol;
++            }
++            // Fill the rest of the tile with the nearest filled colour, so a triangle whose corner
++            // reaches past this picture's outline never picks up the plain background.
++            let mut queue: std::collections::VecDeque<usize> = (0..n).filter(|&i| done[i]).collect();
++            while let Some(i) = queue.pop_front() {
++                let (xx, y) = ((i % cv.w) as i32, (i / cv.w) as i32);
++                for (dx, dy) in [(-1i32, 0i32), (1, 0), (0, -1), (0, 1)] {
++                    let (a, b) = (xx + dx, y + dy);
++                    if a < 0 || b < 0 || a >= cv.w as i32 || b >= cv.h as i32 {
++                        continue;
++                    }
++                    let j = b as usize * cv.w + a as usize;
++                    if !done[j] {
++                        done[j] = true;
++                        col[j] = col[i];
++                        queue.push_back(j);
++                    }
++                }
++            }
++            for y in 0..cv.h {
++                for xx in 0..cv.w {
++                    let c = col[y * cv.w + xx];
++                    let o = ((oy + y) * w + ox + xx) * 3;
++                    rgb[o] = (c.x * 255.0).round().clamp(0.0, 255.0) as u8;
++                    rgb[o + 1] = (c.y * 255.0).round().clamp(0.0, 255.0) as u8;
++                    rgb[o + 2] = (c.z * 255.0).round().clamp(0.0, 255.0) as u8;
++                }
++            }
++        }
++        let white = [((pad as f64 + 1.0) / w as f64) as f32, ((h - 2) as f64 / h as f64) as f32];
++        Atlas { w, h, rgb, tiles, white }
++    }
++
++    /// Texture coordinates of a point in view `k`'s tile.
++    pub fn atlas_uv(&self, atlas: &Atlas, k: usize, p: V3) -> [f32; 2] {
++        let cv = &self.views[k];
++        let (u, v) = cv.frame.uv(p);
++        let (ox, oy) = atlas.tiles[k];
++        let u = (ox as f64 + u.clamp(-0.01, 1.01) * cv.w as f64) / atlas.w as f64;
++        let v = (oy as f64 + v.clamp(-0.01, 1.01) * cv.h as f64) / atlas.h as f64;
++        [u as f32, v as f32]
++    }
++
++    /// How well each view shows the point for texturing (0 = not at all): facing, seen, and not
++    /// close to that view's own outline. In a limb (`skip_angled`) only the front and back views count.
++    /// `zone` is `Hull::limb_zone`: in an arm's height band, side and angled pictures count for
++    /// little, since an arm in them often lies over the body where the model's arm doesn't.
++    /// Where the front or back picture is sampled for a spot on the body's side beside an arm:
++    /// a little inside the outline, further in where the spot lies outside the drawn outline
++    /// (the hollow left where a hand was cut away), so it takes the clothing, not the gap.
++    pub fn side_point(&self, v: usize, p: V3, mid_y: f64, height: f64) -> V3 {
++        let at = |k: f64| {
++            let inset = k * height;
++            let y = if p.y > mid_y { (p.y - inset).max(mid_y) } else { (p.y + inset).min(mid_y) };
++            crate::math::v3(p.x, y, p.z)
++        };
++        for k in [0.004, 0.008, 0.012, 0.018, 0.026, 0.036] {
++            let q = at(k);
++            if self.views[v].sample(q).is_some() {
++                return q;
++            }
++        }
++        at(0.004)
++    }
++
++    pub fn view_scores(&self, p: V3, n: V3, seen: &dyn Fn(V3) -> bool, zone: u8, mid: Option<(f64, f64)>) -> Vec<f64> {
++        let skip_angled = zone == 1;
++        let s = self.view_scores_inner(p, n, seen, skip_angled, zone);
++        if let (Some(fz), 0) = (self.face, zone) {
++            if p.z > fz {
++                if let Some(i) = self.views.iter().position(|cv| matches!(cv.frame.dir, ViewDir::Front)) {
++                    let (_, _, toward) = self.views[i].frame.dir.basis();
++                    if n.dot(toward) > 0.35 && self.views[i].sample(p).is_some() {
++                        let mut only = vec![0.0; s.len()];
++                        only[i] = s[i].max(1e-3);
++                        return only;
++                    }
++                }
++            }
++        }
++        if zone != 2 {
++            return s;
++        }
++        // The body beside an arm: the side and angled pictures often show the arm lying over it,
++        // so the front and back pictures paint it wherever they reach, its side at their outline.
++        let fb = |deep: bool| -> Vec<f64> {
++            self.views
++                .iter()
++                .zip(&s)
++                .enumerate()
++                .map(|(i, (cv, &v))| {
++                    let (_, _, toward) = cv.frame.dir.basis();
++                    let f = n.dot(toward);
++                    let q = if deep { mid.map_or(p, |(m, h)| self.side_point(i, p, m, h)) } else { p };
++                    if !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back) || cv.sample(q).is_none() {
++                        0.0
++                    } else if v > 0.0 {
++                        v
++                    } else if f > -0.2 {
++                        1e-3 * (f + 0.25)
++                    } else {
++                        0.0
++                    }
++                })
++                .collect()
++        };
++        let near = fb(false);
++        if near.iter().any(|&v| v > 0.0) {
++            return near;
++        }
++        // no straight front or back view reaches it: still keep the angled pictures out where a
++        // straight side view can paint it, since their place is only estimated and near an arm
++        // a small error paints the arm onto the body
++        let straight: Vec<f64> = self.views.iter().zip(&s).map(|(cv, &v)| if matches!(cv.frame.dir, ViewDir::Yaw(_)) { 0.0 } else { v }).collect();
++        if straight.iter().any(|&v| v > 0.0) {
++            return straight;
++        }
++        // nothing straight sees it (a hollow where a hand was cut away): the front or back
++        // picture a little further in, where it shows the clothing
++        let deep = fb(true);
++        if deep.iter().any(|&v| v > 0.0) {
++            deep
++        } else {
++            s
++        }
++    }
++
++    fn view_scores_inner(&self, p: V3, n: V3, seen: &dyn Fn(V3) -> bool, skip_angled: bool, zone: u8) -> Vec<f64> {
++        self.views
++            .iter()
++            .map(|cv| {
++                let angled = matches!(cv.frame.dir, ViewDir::Yaw(_));
++                let (_, _, toward) = cv.frame.dir.basis();
++                let f = n.dot(toward);
++                if skip_angled {
++                    // a limb: only the front and back pictures place it for sure (its depth is
++                    // a guess), so they paint all round it, the sides at a grazing angle
++                    let (u, v) = cv.frame.uv(p);
++                    if matches!(cv.frame.dir, ViewDir::Left | ViewDir::Right) {
++                        // the outer side of an arm or hand, seen face-on: the side picture shows it
++                        // drawn properly (fingers, cuffs), where the front one only grazes it
++                        // Where the side picture shows something else there (the skirt beside a
++                        // slimmer drawn arm), its colour differs from the front picture's, so it
++                        // is left out.
++                        if f > 0.6 && cv.inner(p).map_or(true, |d| d > 0.0) && seen(toward) {
++                            if let Some(c) = cv.sample(p) {
++                                // compare a blurred patch, so thin drawn lines (finger gaps) still pass
++                                let _ = c;
++                                let (r, u, _) = cv.frame.dir.basis();
++                                let h = if self.edge > 0.0 { 0.2 * self.edge } else { 0.006 };
++                                let (mut acc, mut k) = (V3::ZERO, 0.0);
++                                for i in -1..=1 {
++                                    for j in -1..=1 {
++                                        if let Some(c2) = cv.sample(p + r * (i as f64 * h) + u * (j as f64 * h)) {
++                                            acc += c2;
++                                            k += 1.0;
++                                        }
++                                    }
++                                }
++                                let agree = k == 0.0 || self.front_back_color(p, n).map_or(true, |fc| (acc / k - fc).len() < 0.25);
++                                if agree {
++                                    return 1.5 * f * f * self.edge_trust(cv, p);
++                                }
++                            }
++                        }
++                        return 0.0;
++                    }
++                    if !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back) || f <= -0.3 || !(0.0..=1.0).contains(&u) || !(0.0..=1.0).contains(&v) {
++                        return 0.0;
++                    }
++                    return (f + 0.35).powi(2);
++                }
++                if f <= 0.08 || cv.sample(p).is_none() || !seen(toward) {
++                    return 0.0;
++                }
++                // angled pictures are placed by estimate, so a straight view wins a near tie
++                let front_back = matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back);
++                f * f * self.edge_trust(cv, p) * if zone == 2 && !front_back { 0.02 } else if angled { 0.3 } else { 1.0 }
++            })
++            .collect()
++    }
++
++
++    /// Whether view `v` is the front or the back picture.
++    pub fn is_front_back(&self, v: usize) -> bool {
++        self.views.get(v).map_or(false, |cv| matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back))
++    }
++
++    /// The colour the front or back picture (whichever faces `n` more) gives `p`.
++    fn front_back_color(&self, p: V3, n: V3) -> Option<V3> {
++        self.views
++            .iter()
++            .filter(|cv| matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back))
++            .map(|cv| (n.dot(cv.frame.dir.basis().2), cv))
++            .filter(|(f, _)| *f > -0.3)
++            .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
++            .and_then(|(_, cv)| cv.sample(p))
++    }
++
++    /// 0.05..1: how far inside the view's own outline the point lies, as a share of `edge`.
++    fn edge_trust(&self, cv: &ColorView, p: V3) -> f64 {
++        match cv.inner(p) {
++            Some(d) if self.edge > 0.0 => {
++                let t = (d / self.edge).clamp(0.0, 1.0);
++                0.05 + 0.95 * t * t * (3.0 - 2.0 * t)
++            }
++            _ => 1.0,
++        }
++    }
++    /// Like `color`, but only views from which the point is seen (per `seen`) give colour; if no
++    /// view sees it, all facing views do.
++    /// `mid` is the body's middle across (y) and its height, where known: beside an arm the
++    /// front and back pictures are read a little inside their outline, past any pale rim
++    /// (a cut-out's glow or a soft edge) that would otherwise run down the body's side.
++    pub fn color_seen(&self, p: V3, n: V3, fallback: V3, seen: &dyn Fn(V3) -> bool, zone: u8, mid: Option<(f64, f64)>) -> V3 {
++        let skip_angled = zone == 1;
++        let mut acc = V3::ZERO;
++        let mut wsum = 0.0;
++        for cv in &self.views {
++            if skip_angled && !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back) {
++                continue;
++            }
++            let (_, _, toward) = cv.frame.dir.basis();
++            let f = n.dot(toward);
++            let front_back = matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back);
++            if zone == 2 && front_back && f > -0.2 && f <= 0.3 {
++                // beside an arm: the front and back outlines hold the body's side colour
++                let q = match mid {
++                    Some((m, h)) => {
++                        let inset = 0.02 * h;
++                        let y = if p.y > m { (p.y - inset).max(m) } else { (p.y + inset).min(m) };
++                        crate::math::v3(p.x, y, p.z)
++                    }
++                    None => p,
++                };
++                if let Some(c) = cv.sample(q).or_else(|| cv.sample(p)) {
++                    let w = 0.05 * (f + 0.25);
++                    acc += c * w;
++                    wsum += w;
++                }
++                continue;
++            }
++            if f <= 0.02 {
++                continue;
++            }
++            // a view with another part of the body in the way counts for `hidden` of its weight
++            let vis = if self.hidden >= 1.0 || seen(toward) { 1.0 } else { self.hidden };
++            if vis <= 0.0 {
++                continue;
++            }
++            if let Some(c) = cv.sample(p) {
++                let side = zone == 2 && !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back);
++                let w = vis * f.powf(self.power) * self.edge_trust(cv, p) * if side { 0.02 } else { 1.0 };
++                acc += c * w;
++                wsum += w;
++            }
++        }
++        if wsum > 1e-9 {
++            acc / wsum
++        } else {
++            self.color(p, n, fallback)
++        }
++    }
++
++    pub fn color(&self, p: V3, n: V3, fallback: V3) -> V3 {
++        let mut acc = V3::ZERO;
++        let mut wsum = 0.0;
++        for cv in &self.views {
++            let (_, _, toward) = cv.frame.dir.basis();
++            let f = n.dot(toward);
++            if f <= 0.02 {
++                continue;
++            }
++            if let Some(c) = cv.sample(p) {
++                let w = f.powf(self.power) * self.edge_trust(cv, p);
++                acc += c * w;
++                wsum += w;
++            }
++        }
++        if wsum > 1e-9 {
++            return acc / wsum;
++        }
++        // No picture faces this spot (the top of a head, under a chin): take what the pictures
++        // show at the spot's outline, favouring the views closest to facing it, rather than a flat
++        // average colour that shows as a bald patch.
++        for cv in &self.views {
++            let (_, _, toward) = cv.frame.dir.basis();
++            let f = n.dot(toward);
++            if let Some(c) = cv.sample(p) {
++                let w = (0.5 * (1.0 + f)).powi(4) * self.edge_trust(cv, p).max(0.2);
++                acc += c * w;
++                wsum += w;
++            }
++        }
++        if wsum > 1e-9 {
++            acc / wsum
++        } else {
++            fallback
++        }
++    }
++}
++
++/// A depth limit for one straight view (front or back): per picture spot, the furthest the
++/// surface may reach toward that camera (model X). Pixels with alpha 0 set no limit.
++#[derive(Debug)]
++pub struct DepthLimit {
++    pub front: bool,
++    pub w: usize,
++    pub h: usize,
++    pub x: Vec<f32>,
++}
++
++impl DepthLimit {
++    /// From an RGBA picture as written by sheet3d's depth step: X = lo + (R*256+G)/65535*(hi-lo),
++    /// alpha 0 = no limit. The picture covers the model box as the front (or back) view does.
++    pub fn from_png(img: &crate::png::Image, front: bool, lo: f64, hi: f64) -> Self {
++        let (w, h) = (img.w as usize, img.h as usize);
++        let mut x = vec![f32::NAN; w * h];
++        for k in 0..w * h {
++            let px = &img.rgba[4 * k..4 * k + 4];
++            if px[3] > 127 {
++                let v = (px[0] as f64 * 256.0 + px[1] as f64) / 65535.0;
++                x[k] = (lo + v * (hi - lo)) as f32;
++            }
++        }
++        DepthLimit { front, w, h, x }
++    }
++
++    pub fn eval(&self, p: V3, lo: V3, hi: V3) -> Option<f64> {
++        // front picture: right = +Y; back picture: right = -Y
++        let fy = (p.y - lo.y) / (hi.y - lo.y);
++        let u = if self.front { fy } else { 1.0 - fy } * self.w as f64;
++        let v = (hi.z - p.z) / (hi.z - lo.z) * self.h as f64;
++        if u < 0.0 || v < 0.0 {
++            return None;
++        }
++        let (i, j) = (u as usize, v as usize);
++        if i >= self.w || j >= self.h {
++            return None;
++        }
++        let lim = self.x[j * self.w + i];
++        if !lim.is_finite() {
++            return None;
++        }
++        let c = 0.02 * (hi.z - lo.z);
++        let v = if self.front { p.x - lim as f64 } else { lim as f64 - p.x };
++        Some(v.clamp(-c, c))
++    }
++}

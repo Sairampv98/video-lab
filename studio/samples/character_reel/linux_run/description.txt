@@ -1,0 +1,11 @@
+Character reel
+
+Chapters
+0:00 Opening
+0:12 Model
+0:24 Character
+0:36 Close-up
+0:48 Sound
+
+Credits
+Voice: Kokoro-82M (Apache-2.0).

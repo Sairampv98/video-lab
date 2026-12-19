@@ -1,0 +1,344 @@
+//! One build: sheet (or separate view pictures) in, engine script + model out.
+
+use crate::img::{Img, Mask};
+use crate::prep::{self, Inputs, Kind};
+use crate::sheet::{self, Cut, SegParams};
+use crate::{script, skel};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+#[derive(Clone, Debug)]
+pub struct Opts {
+    pub sheet: Option<PathBuf>,
+    /// Separate pictures per view (used instead of, or on top of, the sheet panels).
+    pub files: Vec<(String, PathBuf)>,
+    /// view name -> 1-based panel number.
+    pub map: Vec<(String, usize)>,
+    pub character: bool,
+    pub kind: Option<Kind>,
+    pub height: f64,
+    pub out: PathBuf,
+    pub run: bool,
+    pub detail: f64,
+    pub engine_dir: Option<PathBuf>,
+    pub seg: SegParams,
+    /// props: do not close see-through gaps
+    pub keep_gaps: bool,
+    /// props: which engine builds them ("sculta", "sculpta", or None = pick from the top view)
+    pub prop_engine: Option<String>,
+}
+
+pub struct Report {
+    pub notes: Vec<String>,
+    pub out: PathBuf,
+    pub script: PathBuf,
+    pub glb: Option<PathBuf>,
+    pub preview: Option<PathBuf>,
+    pub log: String,
+    pub size: [f64; 3],
+    pub kind: Kind,
+}
+
+pub fn panel_map_default(n: usize) -> Vec<(String, usize)> {
+    sheet::DEFAULT_ORDER.iter().enumerate().filter(|(i, _)| *i < n).map(|(i, v)| (v.to_string(), i + 1)).collect()
+}
+
+fn exe(name: &str) -> String {
+    if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    }
+}
+
+/// Find an engine next to this program, in --engine-dir, or on PATH.
+pub fn find_engine(name: &str, dir: Option<&Path>) -> PathBuf {
+    let file = exe(name);
+    if let Some(d) = dir {
+        let p = d.join(&file);
+        if p.exists() {
+            return p;
+        }
+    }
+    if let Ok(me) = std::env::current_exe() {
+        if let Some(d) = me.parent() {
+            let p = d.join(&file);
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    PathBuf::from(file)
+}
+
+/// Numbered picture of the panels found on a sheet, so the user can say which is which.
+pub fn panel_overview(sheet_path: &Path) -> Result<(Img, usize), String> {
+    let (img, _) = Img::load(sheet_path.to_str().unwrap())?;
+    let panels = sheet::find_panels(&img);
+    let mut out = img.clone();
+    for (i, p) in panels.iter().enumerate() {
+        crate::font::draw_number(&mut out, p.x + 4, p.y + 4, i + 1, 4);
+    }
+    Ok((out, panels.len()))
+}
+
+pub fn build(o: &Opts) -> Result<Report, String> {
+    std::fs::create_dir_all(&o.out).map_err(|e| format!("cannot make {}: {e}", o.out.display()))?;
+    let mut cuts: std::collections::HashMap<String, Cut> = Default::default();
+    let mut notes = Vec::new();
+    let mut source = String::from("separate view pictures");
+    if let Some(sp) = &o.sheet {
+        source = sp.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let (img, alpha) = Img::load(sp.to_str().unwrap())?;
+        let panels = sheet::find_panels(&img);
+        notes.push(format!("found {} panel(s) on the sheet", panels.len()));
+        let map = if o.map.is_empty() { panel_map_default(panels.len()) } else { o.map.clone() };
+        if panels.len() == 1 && o.map.is_empty() {
+            return Err("only one picture found. A single view is not enough: give a sheet with bordered panels, or separate front, side and top pictures".into());
+        }
+        for (view, n) in &map {
+            let Some(p) = panels.get(n.wrapping_sub(1)) else {
+                return Err(format!("{view}={n}: the sheet has only {} panels", panels.len()));
+            };
+            match sheet::cut_panel(&img, p, &o.seg, alpha.as_ref()) {
+                Some(c) => {
+                    cuts.insert(view.clone(), c);
+                }
+                None => notes.push(format!("panel {n} ({view}) looked empty, skipped")),
+            }
+        }
+    }
+    for (view, path) in &o.files {
+        let (img, alpha) = Img::load(path.to_str().unwrap())?;
+        let p = sheet::Panel { x: 0, y: 0, w: img.w, h: img.h };
+        match sheet::cut_panel(&img, &p, &o.seg, alpha.as_ref()) {
+            Some(c) => {
+                cuts.insert(view.clone(), c);
+            }
+            None => return Err(format!("{}: could not find the subject on a plain background", path.display())),
+        }
+    }
+    let take = |k: &str, c: &mut std::collections::HashMap<String, Cut>| c.remove(k);
+    // hand close-ups shape the built hands; they aren't views of the whole subject
+    let (hand_back, hand_side) = (take("hand_back", &mut cuts), take("hand_side", &mut cuts));
+    let hand_shape = match &hand_back {
+        Some(b) => match crate::handref::measure(b, hand_side.as_ref()) {
+            Ok(hs) => {
+                notes.push(format!(
+                    "hand close-up read: palm {:.0}% of the hand's length, fingers {:.0}/{:.0}/{:.0}/{:.0}% (index to little){}",
+                    hs.palm * 100.0,
+                    hs.fingers[0] * 100.0,
+                    hs.fingers[1] * 100.0,
+                    hs.fingers[2] * 100.0,
+                    hs.fingers[3] * 100.0,
+                    hs.thick.map_or(String::from(", no side picture so the thickness is a guess"), |t| format!(", thickness {:.0}%", t * 100.0))
+                ));
+                Some(hs)
+            }
+            Err(e) => {
+                notes.push(format!("{e}; the hands keep their usual proportions"));
+                None
+            }
+        },
+        None => None,
+    };
+    let inp = Inputs {
+        front: take("front", &mut cuts),
+        back: take("back", &mut cuts),
+        left: take("left", &mut cuts),
+        right: take("right", &mut cuts),
+        top: take("top", &mut cuts),
+        bottom: take("bottom", &mut cuts),
+        angled: {
+            let mut a: Vec<(f64, Cut)> = cuts.drain().filter_map(|(k, c)| crate::angle_of(&k).map(|d| (d, c))).collect();
+            a.sort_by(|x, y| x.0.total_cmp(&y.0));
+            a
+        },
+    };
+    let v = prep::prepare(inp, o.kind, o.character, o.height, o.keep_gaps)?;
+    notes.extend(v.notes.iter().cloned());
+    prep::contact(&v).save(o.out.join("views_used.png").to_str().unwrap())?;
+    let [l, w, h] = v.size;
+    // 0 = automatic: two-legged characters get the finer mesh, so the face relief and the fingers keep their shape
+    let detail = if o.detail > 0.0 { o.detail } else if o.character && v.kind == prep::Kind::Biped { 2.0 } else { 1.0 };
+    notes.push(format!("model box: length {l:.3} m, width {w:.3} m, height {h:.3} m ({})", v.kind.name()));
+    let (script_path, engine, args): (PathBuf, &str, Vec<String>);
+    if o.character {
+        let names = prep::write_views(&v, &o.out, 640)?;
+        let angled = prep::write_angled(&v, &o.out, 640)?;
+        if !angled.is_empty() {
+            let list: Vec<String> = angled.iter().map(|(_, d)| format!("{d}°")).collect();
+            notes.push(format!("{} picture(s) taken at an angle used for shape and colour: {}", angled.len(), list.join(", ")));
+        }
+        if v.right.is_none() {
+            notes.push("no usable RIGHT view, so the right side is painted from the LEFT view, mirrored".into());
+        }
+        let chains = skel::build(&v, &mut notes);
+        let res = l.max(w).max(h) / (200.0 * detail);
+        // The view pictures are enlarged to at least 640 px; blur the outlines by about one
+        // pixel of the original sheet, so its pixel steps don't become ridges on the body.
+        let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
+        let soften = (1.5 * up).clamp(1.5, 8.0);
+        // Standing figures get elliptical cross-sections across their upright body; a four-legged
+        // body runs along X, which horizontal sections don't fit, so it keeps the rounded hull.
+        // The sections already round the body, so the hull's own fillet stays small: a wide smooth
+        // join shrinks every outline, and more so with each extra (angled) picture.
+        let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.04 * h) };
+        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone() };
+        if angled.is_empty() {
+            // with only the four straight pictures, the body's sides are seen face-on by none of
+            // them, and a picture texture stretches the outline across them: blended colours look better
+            notes.push("no angled pictures, so the model is coloured by blending the pictures (no sharp texture); add 45° views for a sharp texture".into());
+        }
+        let text = script::sculpta(&v, &names, &angled, &chains, &opts, &source);
+        script_path = o.out.join("model.sculpta");
+        std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
+        (engine, args) = engine_args(true);
+    } else if prop_uses_sculpta(&v, o, &mut notes) {
+        // Rounded props (vases, lamps, bottles): Sculpta's hull gives smooth oval cross-sections
+        // between the front and side outlines and a sharp picture texture; sculta's straight
+        // extrusions would make them faceted.
+        let names = prep::write_views(&v, &o.out, 640)?;
+        let angled = prep::write_angled(&v, &o.out, 640)?;
+        let res = l.max(w).max(h) / (150.0 * detail);
+        let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
+        let soften = (1.5 * up).clamp(1.5, 8.0);
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None };
+        let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
+        script_path = o.out.join("model.sculpta");
+        std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
+        (engine, args) = engine_args(true);
+    } else {
+        let at = script::atlas(&v, 512);
+        at.save(o.out.join("atlas.png").to_str().unwrap())?;
+        // Masks for the record (the outlines themselves go into the script).
+        for (name, c) in [("front", v.front.as_ref()), ("left", Some(&v.left)), ("top", v.top.as_ref())] {
+            if let Some(c) = c {
+                c.mask.to_img().save(o.out.join(format!("{name}_mask.png")).to_str().unwrap())?;
+            }
+        }
+        let tol = 0.9 / detail;
+        let text = script::sculta(&v, &source, tol);
+        script_path = o.out.join("model.sculta");
+        std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
+        (engine, args) = engine_args(false);
+    }
+    let mut rep = Report {
+        notes,
+        out: o.out.clone(),
+        script: script_path,
+        glb: None,
+        preview: None,
+        log: String::new(),
+        size: v.size,
+        kind: v.kind,
+    };
+    if o.run {
+        let (log, secs, preview, pnote) = run_engine(&o.out, engine == "sculpta", o.engine_dir.as_deref())?;
+        rep.log = log;
+        rep.notes.push(format!("{engine} built the model in {secs:.1} s"));
+        rep.glb = Some(o.out.join("model.glb"));
+        rep.preview = preview;
+        // characters: also split into material regions (skin, top, bottom, ...) so each part can
+        // be recoloured or given its own material
+        if v.kind != Kind::Prop && o.out.join("model.glb").exists() {
+            match crate::regions::regions(&o.out.join("model.glb"), &o.out.join("model_regions.glb"), &crate::regions::RegionOpts::default()) {
+                Ok(msg) => {
+                    let first = msg.lines().next().unwrap_or("").to_string();
+                    let parts: Vec<String> = msg.lines().filter(|l| l.starts_with("- ")).map(|l| l[2..].split(':').next().unwrap_or("").to_string()).collect();
+                    rep.notes.push(format!("{} ({}): model_regions.glb has one material per part; in model_regions_tint.glb each part's colour is one setting", first.trim_end_matches(':'), parts.join(", ")));
+                }
+                Err(e) => rep.notes.push(format!("splitting into material regions failed: {e}")),
+            }
+        }
+        if let Some(n) = pnote {
+            rep.notes.push(n);
+        }
+    }
+    let mut txt = String::new();
+    for n in &rep.notes {
+        txt.push_str("- ");
+        txt.push_str(n);
+        txt.push('\n');
+    }
+    let _ = std::fs::write(o.out.join("report.txt"), format!("{txt}\n--- engine output ---\n{}", rep.log));
+    let _ = Mask::new(1, 1);
+    Ok(rep)
+}
+
+/// Engine name and arguments for a model folder (the script is model.sculpta or model.sculta).
+/// Whether a prop is built with Sculpta (rounded shapes) rather than sculta (straight extrusions).
+/// Without a choice given, a top view that fills little of its box (round or oval, like a vase or
+/// a lamp) picks Sculpta; a boxy one (a table, a crate) or no top view keeps sculta.
+fn prop_uses_sculpta(v: &prep::Views, o: &Opts, notes: &mut Vec<String>) -> bool {
+    match o.prop_engine.as_deref() {
+        Some("sculpta") => return true,
+        Some("sculta") => return false,
+        _ => {}
+    }
+    let Some(t) = v.top.as_ref() else { return false };
+    let m = &t.mask;
+    let (mut x0, mut y0, mut x1, mut y1, mut n) = (usize::MAX, usize::MAX, 0, 0, 0usize);
+    for y in 0..m.h {
+        for x in 0..m.w {
+            if m.m[y * m.w + x] {
+                n += 1;
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+        }
+    }
+    if n == 0 {
+        return false;
+    }
+    let fill = n as f64 / ((x1 - x0 + 1) * (y1 - y0 + 1)) as f64;
+    let round = fill < 0.86;
+    notes.push(format!(
+        "top view fills {:.0}% of its box, so the prop is built as {} (choose with --engine sculta|sculpta)",
+        fill * 100.0,
+        if round { "a rounded shape with Sculpta" } else { "straight outlines with sculta" }
+    ));
+    round
+}
+
+pub fn engine_args(character: bool) -> (&'static str, Vec<String>) {
+    let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    if character {
+        ("sculpta", v(&["eval", "--render", "preview.png", "--views", "front,side,top,iso", "--size", "512", "--poses", "poses.png", "--out", "model.glb", "model.sculpta"]))
+    } else {
+        ("sculta", v(&["eval", "--out", "model.glb", "--render", "shape.png", "--view", "quad", "model.sculta"]))
+    }
+}
+
+/// Run the engine on the script in `dir` and make the colour preview.
+/// Returns (engine output, seconds, colour preview, note).
+pub fn run_engine(dir: &Path, character: bool, engine_dir: Option<&Path>) -> Result<(String, f64, Option<PathBuf>, Option<String>), String> {
+    let (engine, args) = engine_args(character);
+    let bin = find_engine(engine, engine_dir);
+    let t0 = std::time::Instant::now();
+    let out = Command::new(&bin)
+        .args(&args)
+        .current_dir(dir)
+        .output()
+        .map_err(|e| format!("cannot run {} ({e}). Put it next to sheet3d or pass --engine-dir", bin.display()))?;
+    let log = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    if !out.status.success() {
+        return Err(format!("{engine} failed:\n{log}"));
+    }
+    let secs = t0.elapsed().as_secs_f64();
+    let glb = dir.join("model.glb");
+    let (mut preview, mut note) = (None, None);
+    if glb.exists() {
+        match crate::preview::render_glb(&glb, 900, 640) {
+            Ok(img) => {
+                let p = dir.join("preview_colour.png");
+                img.save(p.to_str().unwrap())?;
+                preview = Some(p);
+            }
+            Err(e) => note = Some(format!("colour preview failed: {e}")),
+        }
+    }
+    Ok((log, secs, preview, note))
+}

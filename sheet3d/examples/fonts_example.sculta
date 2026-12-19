@@ -1,0 +1,5 @@
+units("m")
+a = text3d("Sculta 3D & fox!", height=0.1, depth=0.02, font="DejaVuSans-Bold.ttf")
+b = text3d("Bagh @ 2026 e8", height=0.08, depth=0.02, font="DejaVuSerif.ttf") | move(0, -0.2, 0)
+c = text3d("ABC-12", height=0.08, depth=0.02) | move(0, -0.4, 0)
+z = a | union(b) | union(c)

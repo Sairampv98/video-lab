@@ -1,0 +1,64 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 5.353,
+ "sentences": [
+  {
+   "text": "A second character, a cartoon monkey, nearly a million triangles.",
+   "start": 0.25,
+   "end": 4.623,
+   "words": [
+    {
+     "w": "A",
+     "start": 0.34,
+     "end": 0.442
+    },
+    {
+     "w": "second",
+     "start": 0.442,
+     "end": 0.799
+    },
+    {
+     "w": "character,",
+     "start": 0.799,
+     "end": 1.31
+    },
+    {
+     "w": "a",
+     "start": 1.43,
+     "end": 1.551
+    },
+    {
+     "w": "cartoon",
+     "start": 1.551,
+     "end": 2.036
+    },
+    {
+     "w": "monkey,",
+     "start": 2.036,
+     "end": 2.46
+    },
+    {
+     "w": "nearly",
+     "start": 2.78,
+     "end": 3.241
+    },
+    {
+     "w": "a",
+     "start": 3.241,
+     "end": 3.373
+    },
+    {
+     "w": "million",
+     "start": 3.373,
+     "end": 3.901
+    },
+    {
+     "w": "triangles.",
+     "start": 3.901,
+     "end": 4.56
+    }
+   ]
+  }
+ ]
+}

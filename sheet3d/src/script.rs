@@ -1,0 +1,690 @@
+//! Write the engine scripts: Sculpta for characters, sculta for props.
+
+use crate::img::{bleed, Img, Mask};
+use crate::prep::{Kind, Views};
+use crate::skel::Chain;
+use crate::trace;
+use std::fmt::Write as _;
+
+fn f(x: f64) -> String {
+    let s = format!("{x:.4}");
+    let s = s.trim_end_matches('0').trim_end_matches('.').to_string();
+    if s == "-0" || s.is_empty() {
+        "0".into()
+    } else {
+        s
+    }
+}
+
+fn mean_color(v: &Views) -> [f64; 3] {
+    let c = v.front.as_ref().unwrap_or(&v.left);
+    let (mut s, mut n) = ([0.0; 3], 0.0);
+    for i in 0..c.mask.m.len() {
+        if c.mask.m[i] {
+            for k in 0..3 {
+                s[k] += c.img.px[i][k] as f64 / 255.0;
+            }
+            n += 1.0;
+        }
+    }
+    if n == 0.0 {
+        return [0.7; 3];
+    }
+    [s[0] / n, s[1] / n, s[2] / n]
+}
+
+type P3 = [f64; 3];
+fn add(a: P3, b: P3) -> P3 {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+fn sub(a: P3, b: P3) -> P3 {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn scale(a: P3, k: f64) -> P3 {
+    [a[0] * k, a[1] * k, a[2] * k]
+}
+fn dot(a: P3, b: P3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn unit(a: P3) -> P3 {
+    scale(a, 1.0 / dot(a, a).sqrt().max(1e-12))
+}
+fn p3(a: P3) -> String {
+    format!("({}, {}, {})", f(a[0]), f(a[1]), f(a[2]))
+}
+fn p4(a: P3, r: f64) -> String {
+    format!("({}, {}, {}, {})", f(a[0]), f(a[1]), f(a[2]), f(r))
+}
+
+struct Hand {
+    wrist: P3,
+    tip: P3,
+    side: &'static str,
+    parent: String,
+    /// forearm radius measured in the front picture
+    r_arm: f64,
+}
+
+/// Is a model point (y, z) inside the front outline?
+fn front_in(v: &Views, y: f64, z: f64) -> Option<bool> {
+    let c = v.front.as_ref()?;
+    let (w, h) = (v.size[1], v.size[2]);
+    let u = ((y / w + 0.5) * c.mask.w as f64).floor() as i64;
+    let r = ((1.0 - z / h) * c.mask.h as f64).floor() as i64;
+    Some(c.mask.at(u, r))
+}
+
+/// From `tip`, go on away from `el` while the front outline lasts (at most 0.08 of the height).
+fn reach_end(v: &Views, el: P3, tip: P3, h: f64) -> P3 {
+    let dir = unit([0.0, tip[1] - el[1], tip[2] - el[2]]);
+    let step = 0.002 * h;
+    let mut last = tip;
+    for k in 1..=40 {
+        let q = add(tip, scale(dir, step * k as f64));
+        if front_in(v, q[1], q[2]) != Some(true) {
+            break;
+        }
+        last = q;
+    }
+    last
+}
+
+/// The forearm's radius: half its width across, in the front picture, a third of the way from
+/// the wrist to the elbow. Where the arm touches the body on one side, the free side is used.
+fn arm_radius(v: &Views, el: P3, wr: P3, h: f64) -> f64 {
+    let q = add(wr, scale(sub(el, wr), 0.35));
+    let along = unit([0.0, el[1] - wr[1], el[2] - wr[2]]);
+    let perp = [0.0, -along[2], along[1]];
+    let reach = |sgn: f64| {
+        let mut d = 0.0;
+        while d < 0.06 * h {
+            let p = add(q, scale(perp, sgn * (d + 0.001 * h)));
+            if front_in(v, p[1], p[2]) != Some(true) {
+                break;
+            }
+            d += 0.001 * h;
+        }
+        d
+    };
+    let (a, b) = (reach(1.0), reach(-1.0));
+    let r = if a >= 0.05 * h || b >= 0.05 * h { a.min(b) } else { 0.5 * (a + b) };
+    r.clamp(0.008 * h, 0.04 * h)
+}
+
+/// A hand's frame: d from the wrist to the fingertips, b across the knuckles (front to back for a
+/// hanging arm), c toward the palm (the body's middle).
+struct HandFrame {
+    w: P3,
+    d: P3,
+    b: P3,
+    c: P3,
+    len: f64,
+}
+
+impl HandFrame {
+    fn at(&self, along: f64, across: f64, palm: f64) -> P3 {
+        add(add(add(self.w, scale(self.d, along)), scale(self.b, across)), scale(self.c, palm))
+    }
+}
+
+impl Hand {
+    fn frame(&self) -> HandFrame {
+        let v = sub(self.tip, self.wrist);
+        let len = dot(v, v).sqrt().max(1e-9);
+        let d = scale(v, 1.0 / len);
+        let x = [1.0, 0.0, 0.0];
+        let b = unit(sub(x, scale(d, dot(x, d))));
+        let inward = [0.0, -self.wrist[1].signum(), 0.0];
+        let c = unit(sub(sub(inward, scale(d, dot(inward, d))), scale(b, dot(inward, b))));
+        HandFrame { w: self.wrist, d, b, c, len }
+    }
+}
+
+/// Skin colour (sRGB) from the front picture along the forearms, just above the wrists.
+fn skin_color(v: &Views, hands: &[Hand], h: f64) -> [f64; 3] {
+    let fallback = [0.95, 0.84, 0.77];
+    let Some(c) = v.front.as_ref() else { return fallback };
+    let w = v.size[1];
+    let mut px: Vec<[u8; 3]> = Vec::new();
+    for hd in hands {
+        let fr = hd.frame();
+        for k in 0..24 {
+            let p = fr.at(-(0.005 + 0.04 * k as f64 / 23.0) * h, 0.0, 0.0);
+            let u = ((p[1] / w + 0.5) * c.mask.w as f64).floor() as i64;
+            let vv = ((1.0 - p[2] / h) * c.mask.h as f64).floor() as i64;
+            for dy in -2..=2 {
+                for dx in -2..=2 {
+                    let (x, y) = (u + dx, vv + dy);
+                    if x < 0 || y < 0 || x >= c.mask.w as i64 || y >= c.mask.h as i64 {
+                        continue;
+                    }
+                    let i = y as usize * c.mask.w + x as usize;
+                    let q = c.img.px[i];
+                    // skip outlines and shading
+                    if c.mask.m[i] && (q[0] as u32 + q[1] as u32 + q[2] as u32) > 450 {
+                        px.push([q[0], q[1], q[2]]);
+                    }
+                }
+            }
+        }
+    }
+    if px.len() < 20 {
+        return fallback;
+    }
+    let mut out = [0.0; 3];
+    for (k, o) in out.iter_mut().enumerate() {
+        let mut ch: Vec<u8> = px.iter().map(|p| p[k]).collect();
+        ch.sort_unstable();
+        *o = ch[ch.len() / 2] as f64 / 255.0;
+    }
+    out
+}
+
+/// One hand as its own part: palm, four fingers and a thumb, each finger a chain of three bones
+/// under the hand bone, which hangs from the forearm bone. Sizes follow the figure's height.
+fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::HandShape>) -> String {
+    let fr = hd.frame();
+    let l = fr.len;
+    let s = hd.side;
+    // proportions: from the hand close-ups where given (kept within sensible bounds), else typical ones
+    let hb = shape.map_or(0.021 * h, |sh| (0.5 * sh.palm_w * l).clamp(0.012 * h, 0.035 * h));
+    let ht = shape.and_then(|sh| sh.thick).map_or(0.0075 * h, |t| (0.5 * t * l).clamp(0.004 * h, 0.014 * h));
+    let knuckle = shape.map_or(0.47, |sh| (sh.palm - 0.05).clamp(0.35, 0.65));
+    let (d, b, c) = (fr.d, fr.b, fr.c);
+    let mut out: Vec<String> = Vec::new();
+    // fingers and thumb join each other only with a small fillet (a wide one webs them into a
+    // mitten); the group then joins the palm with the wide one
+    let mut digits: Vec<String> = Vec::new();
+    out.push(format!("chain([{}, {}], name=\"hand{s}\", parent=\"{}\")", p4(fr.w, ht * 0.9), p4(fr.at(0.45 * l, 0.0, 0.0), ht * 0.9), hd.parent));
+    // the wrist, tapering from the forearm into the palm
+    // full width past the point where the body's arm is cut off, so the cut's rim stays inside it
+    let rw = 1.15 * hd.r_arm;
+    out.push(format!("capsule({}, {}, {}, {})", p3(fr.at(-0.03 * h, 0.0, 0.0)), p3(fr.at(0.03 * h, 0.0, 0.0)), f(rw), f(rw)));
+    out.push(format!("capsule({}, {}, {}, {})", p3(fr.at(0.03 * h, 0.0, 0.0)), p3(fr.at(0.075 * h, 0.0, 0.0)), f(rw), f(0.0081 * h)));
+    out.push(format!(
+        "loft([{}, {}], [(0, {}, {}, 2.5), (0.5, {}, {}, 2.5), (1, {}, {}, 2.5)], up={}, cap=0.6)",
+        p3(fr.at(-0.02 * l, 0.0, 0.0)),
+        p3(fr.at(knuckle * l, 0.0, 0.0)),
+        f(0.62 * hb),
+        f(0.75 * ht),
+        f(hb),
+        f(ht),
+        f(0.95 * hb),
+        f(0.85 * ht),
+        p3(c)
+    ));
+    let fr_r = 0.25 * ht + 0.002 * h;
+    let mut digits_spec = [("index", 0.72, 0.50, 1.0), ("middle", 0.24, 0.55, 1.0), ("ring", -0.24, 0.51, 0.95), ("pinky", -0.70, 0.40, 0.85)];
+    let mut radii = [None; 4];
+    if let Some(sh) = shape {
+        for k in 0..4 {
+            // the visible part below the web, plus the part hidden in the web, plus a little for the curl
+            digits_spec[k].2 = ((sh.fingers[k] + 0.05) * 1.05).clamp(0.2, 0.75);
+            radii[k] = Some((0.5 * sh.widths[k] * l).clamp(0.0015 * h, 0.008 * h));
+        }
+    }
+    for (k, (name, off, ln, rs)) in digits_spec.into_iter().enumerate() {
+        let mut pts = vec![fr.at(knuckle * l, off * hb * 0.92, 0.0)];
+        let mut dir = unit(add(d, scale(b, off * 0.16)));
+        for (i, sg) in [0.42, 0.33, 0.25].iter().enumerate() {
+            let a = (12.0 + 6.0 * i as f64).to_radians();
+            dir = unit(add(scale(dir, a.cos()), scale(c, a.sin())));
+            let last = *pts.last().unwrap();
+            pts.push(add(last, scale(dir, sg * ln * l)));
+        }
+        let r = radii[k].unwrap_or(fr_r * rs);
+        let rad = [r, r * 0.95, r * 0.88, r * 0.78];
+        let j: Vec<String> = pts.iter().zip(rad).map(|(p, r)| p4(*p, r)).collect();
+        digits.push(format!("chain([{}], name=\"{name}{s}\", parent=\"hand{s}\")", j.join(", ")));
+    }
+    let step = |from: P3, dir: P3, len: f64| add(from, scale(unit(dir), len));
+    let t0 = fr.at(0.12 * l, 0.55 * hb, 0.25 * ht);
+    let t1 = step(t0, add(add(scale(d, 0.45), scale(b, 0.75)), scale(c, 0.25)), 0.16 * l);
+    let t2 = step(t1, add(add(scale(d, 0.85), scale(b, 0.35)), scale(c, 0.3)), 0.16 * l);
+    let t3 = step(t2, add(add(scale(d, 0.8), scale(b, 0.15)), scale(c, 0.45)), 0.12 * l);
+    let tr = fr_r * 1.2;
+    digits.push(format!("chain([{}, {}, {}, {}], name=\"thumb{s}\", parent=\"hand{s}\")", p4(t0, tr * 1.3), p4(t1, tr * 1.05), p4(t2, tr), p4(t3, tr * 0.85)));
+    out.push(format!("blend({},\n        {},\n    )", f(0.0012 * h), digits.join(",\n        ")));
+    // a bone without flesh just off the palm, where a held prop goes (sheet3d attach --bone grip_l)
+    let grip = fr.at(0.3 * l, 0.0, 1.8 * ht);
+    let grip_tail = add(grip, scale(c, 0.02 * h));
+    let grip_line = format!("bone(\"grip{s}\", {}, {}, parent=\"hand{s}\")\n", p3(grip), p3(grip_tail));
+    grip_line + &format!(
+        "\nhand{s} = blend({},\n    {},\n)\n  | mesh(voxel={})\n  | mat(\"skin{s}\", color=({}, {}, {}), roughness=0.75)\n",
+        f(0.006 * h),
+        out.join(",\n    "),
+        f(0.001 * h),
+        f(skin[0]),
+        f(skin[1]),
+        f(skin[2])
+    )
+}
+
+/// Where the face is in the front picture: the skin run down the centre line below the hair, its
+/// chin (where the skin narrows into the neck) and the eye line (the row with the most non-skin
+/// inside the face: eyes, lashes). Returns (eye z, eye y offset, chin z) in model units.
+fn find_face(v: &Views) -> Option<(f64, f64, f64)> {
+    let c = v.front.as_ref()?;
+    let (w, h) = (v.size[1], v.size[2]);
+    let (mw, mh) = (c.mask.w, c.mask.h);
+    let skin = |x: usize, y: usize| -> bool {
+        if !c.mask.m[y * mw + x] {
+            return false;
+        }
+        let [r, g, b] = c.img.get(x * c.img.w / mw, y * c.img.h / mh);
+        let (r, g, b) = (r as i32, g as i32, b as i32);
+        r > 150 && r > g + 8 && g > b && r - b < 110 && r - b > 15
+    };
+    let z_of = |j: usize| h * (1.0 - (j as f64 + 0.5) / mh as f64);
+    let y_of = |i: f64| w * ((i + 0.5) / mw as f64 - 0.5);
+    let ic = mw / 2;
+    let half = ((0.012 * h / w) * mw as f64).max(2.0) as usize;
+    let top = mh / 4;
+    // rows where the centre strip is mostly skin; the longest run is the face
+    let rows: Vec<usize> = (0..top)
+        .filter(|&j| {
+            let n = (ic.saturating_sub(half)..=(ic + half).min(mw - 1)).filter(|&i| skin(i, j)).count();
+            n as f64 > 0.6 * (2 * half + 1) as f64
+        })
+        .collect();
+    let mut best: (usize, usize) = (0, 0);
+    let mut start = *rows.first()?;
+    for k in 1..=rows.len() {
+        if k == rows.len() || rows[k] > rows[k - 1] + 2 {
+            if rows[k - 1] - start > best.1.saturating_sub(best.0) || best == (0, 0) {
+                best = (start, rows[k - 1]);
+            }
+            if k < rows.len() {
+                start = rows[k];
+            }
+        }
+    }
+    let (fa, fb) = best;
+    if fb < fa + 10 {
+        return None;
+    }
+    let span = |j: usize| -> (usize, usize) {
+        // grow outwards over skin, stepping over gaps of up to 4 pixels (lines drawn on the face)
+        let (mut a, mut b) = (ic, ic);
+        while a > 0 && (a.saturating_sub(5)..a).any(|k| skin(k, j)) {
+            a -= 1;
+        }
+        while b + 1 < mw && (b + 1..=(b + 5).min(mw - 1)).any(|k| skin(k, j)) {
+            b += 1;
+        }
+        (a, b)
+    };
+    let spans: Vec<(usize, usize)> = (fa..=fb).map(span).collect();
+    let wid: Vec<usize> = spans.iter().map(|(a, b)| b - a).collect();
+    let wmax = *wid.iter().max()?;
+    let jmax = wid.iter().position(|&x| x == wmax)?;
+    let chin = (jmax..wid.len()).find(|&k| (wid[k] as f64) < 0.5 * wmax as f64).map_or(fb, |k| fa + k);
+    if chin < fa + 8 {
+        return None;
+    }
+    let lim = fa + (0.6 * (chin - fa) as f64) as usize;
+    // the first rows below the hair are often broken by fringe strands: start a little lower
+    let mut eye = (0usize, fa);
+    for j in fa + (0.12 * (chin - fa) as f64) as usize..=lim {
+        let (a, b) = spans[j - fa];
+        let n = (a + 1..b).filter(|&i| !skin(i, j)).count();
+        if n > eye.0 {
+            eye = (n, j);
+        }
+    }
+    let je = eye.1;
+    let (a, b) = spans[je - fa];
+    let mid = (a + b) as f64 / 2.0;
+    let holes: Vec<f64> = (a..=b).filter(|&i| !skin(i, je)).map(|i| i as f64).collect();
+    let med = |v: Vec<f64>| -> Option<f64> {
+        let mut v = v;
+        if v.is_empty() {
+            return None;
+        }
+        v.sort_by(|x, y| x.total_cmp(y));
+        Some(v[v.len() / 2])
+    };
+    let l = med(holes.iter().cloned().filter(|&i| i < mid).collect())?;
+    let r = med(holes.iter().cloned().filter(|&i| i >= mid).collect())?;
+    let ye = 0.5 * (y_of(r) - y_of(l));
+    let (ze, zc) = (z_of(je), z_of(chin));
+    // sanity: eyes apart by a fifth to two thirds of the face width, above the chin
+    let fw = w * wmax as f64 / mw as f64;
+    if !(ye > 0.1 * fw && ye < 0.34 * fw && ze > zc) {
+        return None;
+    }
+    Some((ze, ye, zc))
+}
+
+/// The front of the body at (y, z): an ellipse between the front and side outlines, as the hull makes it.
+fn front_x(v: &Views, y: f64, z: f64) -> Option<f64> {
+    let [l, w, h] = v.size;
+    let row = |m: &crate::img::Mask| -> Option<(usize, usize)> {
+        let j = (((1.0 - z / h) * m.h as f64) as usize).min(m.h - 1);
+        let cols: Vec<usize> = (0..m.w).filter(|&i| m.m[j * m.w + i]).collect();
+        Some((*cols.first()?, *cols.last()?))
+    };
+    let s = &v.left.mask;
+    let (u0, u1) = row(s)?;
+    let xf = l * (0.5 - (u0 as f64 + 0.5) / s.w as f64);
+    let xb = l * (0.5 - (u1 as f64 + 0.5) / s.w as f64);
+    let fm = &v.front.as_ref()?.mask;
+    let (a0, a1) = row(fm)?;
+    let ya = w * ((a0 as f64 + 0.5) / fm.w as f64 - 0.5);
+    let yb = w * ((a1 as f64 + 0.5) / fm.w as f64 - 0.5);
+    let (x0, a, y0, b) = ((xf + xb) / 2.0, (xf - xb) / 2.0, (ya + yb) / 2.0, ((yb - ya) / 2.0).max(1e-6));
+    let t = ((y - y0) / b).abs().min(0.99);
+    Some(x0 + a * (1.0 - t * t).sqrt())
+}
+
+/// A light face relief: the outlines can't show shapes that face the camera, so the eye sockets
+/// are pressed in a little and a nose ridge runs down from between the eyes, placed from the eyes
+/// and chin found in the front picture. Strokes, so they can be edited or deleted in the script.
+fn face_strokes(v: &Views) -> Option<String> {
+    let (ze, s, zc) = find_face(v)?;
+    let zn = ze - 0.5 * (ze - zc);
+    let mut out = String::from("  # face relief, placed from the eyes and chin in the front picture (delete these lines to leave the face flat)\n");
+    for sy in [1.0, -1.0] {
+        let z = ze + 0.15 * s;
+        let x = front_x(v, sy * s, z)?;
+        let _ = writeln!(out, "  | deflate(({}, {}, {}), {}, {})", f(x), f(sy * s), f(z), f(0.8 * s), f(0.16 * s));
+    }
+    let za = ze - 0.15 * s;
+    let _ = writeln!(out, "  | ridge([({}, 0, {}), ({}, 0, {})], {}, {})", f(front_x(v, 0.0, za)?), f(za), f(front_x(v, 0.0, zn)?), f(zn), f(0.22 * s), f(0.10 * s));
+    Some(out)
+}
+
+pub struct CharOpts {
+    pub resolution: f64,
+    pub round: f64,
+    /// rounding of the body's sections, as a fraction of local thickness (0 = boxy hull)
+    pub oval: f64,
+    /// superellipse exponent for cross-sections (0 = off, 2 = ellipse)
+    pub section: f64,
+    /// weight a colour view keeps where another body part is in its way (0 = skip it)
+    pub hidden: f64,
+    /// blur of the outlines, in mask pixels
+    pub soften: f64,
+    pub power: f64,
+    /// how far inside a view's outline its colours are fully trusted (model units)
+    pub edge: f64,
+    /// standing figures: arms get round cross-sections from the front view, wrist this far up
+    /// from the fingertips (model units; 0 = off)
+    pub wrist: f64,
+    /// bake a picture texture (sharp faces and prints) instead of only vertex colours
+    pub texture: bool,
+    /// standing figures: replace the hull's hands with built hands that have fingers and finger bones
+    pub hands: bool,
+    /// proportions read from hand close-ups, if given
+    pub hand_shape: Option<crate::handref::HandShape>,
+}
+
+pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
+    let [l, w, h] = v.size;
+    let mut s = String::new();
+    let _ = writeln!(s, "# Made by sheet3d from {source}. Metres, Z up, +X is the front, +Y the model's left.");
+    let _ = writeln!(s, "# Body = visual hull of the view silhouettes, with elliptical cross-sections (section=, oval=); colours projected from the view pictures.");
+    let _ = writeln!(s, "# Kind: {}. Edit freely: add strokes (inflate, crease, ...) after the hull, or move bones.", v.kind.name());
+    let _ = writeln!(s, "units(\"m\")");
+    let _ = writeln!(s, "resolution({})", f(o.resolution));
+    let _ = writeln!(s, "L = {}\nW = {}\nH = {}", f(l), f(w), f(h));
+    let mut hull_views = Vec::new();
+    for name in ["front", "left", "top"] {
+        if name == "top" && !v.top_shape_ok {
+            continue;
+        }
+        if views.contains(&name) {
+            hull_views.push(format!("{name}=\"{name}_mask.png\""));
+        }
+    }
+    if !views.contains(&"front") && views.contains(&"back") {
+        hull_views.push("back=\"back_mask.png\"".into());
+    }
+    if !angled.is_empty() {
+        // Pictures taken part way round: angle in degrees, 0 = front, 90 = the model's left.
+        let l: Vec<String> = angled.iter().map(|(n, d)| format!("(\"{n}_mask.png\", {})", f(*d))).collect();
+        hull_views.push(format!("angled=[{}]", l.join(", ")));
+    }
+    let mut limbs = Vec::new();
+    let mut hands: Vec<Hand> = Vec::new();
+    if o.wrist > 0.0 {
+        // Arms: shoulder, elbow, wrist, fingertip. Pictures taken at an angle rarely hold the
+        // arms the same way as the front view, so the arms are shaped from the front view alone.
+        for c in chains.iter().filter(|c| c.name == "arm_l" || c.name == "arm_r") {
+            if c.joints.len() < 3 {
+                continue;
+            }
+            let p = |j: &[f64; 4]| [j[0], j[1], j[2]];
+            let (sh, el, tip0) = (p(&c.joints[0]), p(&c.joints[c.joints.len() - 2]), p(&c.joints[c.joints.len() - 1]));
+            // the skeleton keeps its joints inside the outline, so the last one can stop short of
+            // the fingertips: carry it on to where the front outline ends
+            let tip = reach_end(v, el, tip0, h);
+            let d = [el[0] - tip[0], el[1] - tip[1], el[2] - tip[2]];
+            let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-9);
+            let t = (o.wrist / len).min(0.75);
+            let wr = [tip[0] + d[0] * t, tip[1] + d[1] * t, tip[2] + d[2] * t];
+            let pt = |q: [f64; 3]| format!("({}, {}, {})", f(q[0]), f(q[1]), f(q[2]));
+            limbs.push(format!("[{}, {}, {}, {}]", pt(sh), pt(el), pt(wr), pt(tip)));
+            if o.hands {
+                let side = if c.name.ends_with("_l") { "_l" } else { "_r" };
+                let r_arm = arm_radius(v, el, wr, h);
+                // only slim, human-like arms get built hands: chunky cartoon arms (mitten hands,
+                // paws) keep the hand shape the pictures give
+                if r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h) {
+                hands.push(Hand { wrist: wr, tip, side, parent: format!("arm_{}{}", c.joints.len() - 1, side), r_arm });
+                }
+            }
+        }
+    }
+    let mut limbs = if limbs.is_empty() { String::new() } else { format!(", limbs=[{}]", limbs.join(", ")) };
+    // generated angled views rarely agree on where the feet stand: let them shape only the part
+    // above the knees, or they cut thin strips off the legs
+    if v.kind == Kind::Biped && hull_views.iter().any(|x| x.starts_with("angled=")) {
+        limbs.push_str(", angled_above=0.35");
+    }
+    let _ = writeln!(s, "\nbody = blend(0,");
+    let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}),", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
+    for c in chains {
+        let pts: Vec<String> = c.joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
+        let par = c.parent.as_ref().map(|p| format!(", parent=\"{p}\"")).unwrap_or_default();
+        let _ = writeln!(s, "    chain([{}], name=\"{}\"{}),", pts.join(", "), c.name, par);
+    }
+    let mc = mean_color(v);
+    let _ = writeln!(s, ")\n  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
+    if v.kind == Kind::Biped {
+        if let Some(face) = face_strokes(v) {
+            s.push_str(&face);
+        }
+    }
+    // Hands: the pictures are far too small to shape fingers from, so the hull's hand is cut away
+    // and a hand with real fingers (and finger bones) is built in its place. A smooth round wrist
+    // is added to the body first, so the arm ends cleanly where the new hand starts.
+    for hd in &hands {
+        let fr = hd.frame();
+        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(fr.at(-0.05 * h, 0.0, 0.0)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(hd.r_arm), f(0.68 * hd.r_arm), f(0.0075 * h));
+    }
+    let mut paint: Vec<String> = views.iter().map(|n| format!("{n}=\"{n}.png\", {n}_mask=\"{n}_mask.png\"")).collect();
+    if !angled.is_empty() {
+        let l: Vec<String> = angled.iter().map(|(n, d)| format!("(\"{n}.png\", \"{n}_mask.png\", {})", f(*d))).collect();
+        paint.push(format!("angled=[{}]", l.join(", ")));
+    }
+    // a standing figure's face (from a little above the neck's base) is painted from the front
+    // picture alone, where it faces forward
+    let face = match (v.kind, chains.iter().find(|c| c.name == "neck")) {
+        (Kind::Biped, Some(n)) if n.joints.len() >= 2 && v.front.is_some() => {
+            let (a, b) = (n.joints[0][2], n.joints[n.joints.len() - 1][2]);
+            let mut z = a + 0.2 * (b - a);
+            // the chin found in the front picture, when it hangs lower (a mane or a beard hides
+            // the neck, so the skeleton's neck sits high): paint the whole face from the front
+            // a head is rarely longer than 16% of the height: start the face no higher than that
+            // below the top (the face finder needs two eyes, so a cyclops falls back to this)
+            if let Some(top) = top_of(v) {
+                z = z.min(top - 0.16 * v.size[2]);
+            }
+            if let Some((ze, _, zc)) = find_face(v) {
+                // the chin is about as far below the eyes as the top of the head is above them;
+                // a muzzle or a beard can make the found chin too high, so go a little further
+                let top = top_of(v).unwrap_or(v.size[2]);
+                z = z.min(zc - 0.02 * v.size[2]).min(ze - 1.6 * (top - ze).max(0.0));
+            }
+            format!(", face={}", f(z))
+        }
+        _ => String::new(),
+    };
+    let _ = writeln!(s, "  | paint_views(size=(L, W, H), {}, power={}, edge={}{}{}{})", paint.join(", "), f(o.power), f(o.edge), if o.hidden > 0.0 { format!(", hidden={}", f(o.hidden)) } else { String::new() }, if o.texture { ", texture=1" } else { "" }, face);
+    for hd in &hands {
+        // after the colours are painted, so the side pictures still see the hand drawn over the body
+        let fr = hd.frame();
+        let far = add(hd.tip, scale(fr.d, 0.25 * fr.len));
+        let mid = add(fr.w, scale(sub(far, fr.w), 0.26));
+        let _ = writeln!(
+            s,
+            "  | carve(chain([{}, {}, {}]), k={})",
+            p4(fr.at(0.025 * h, 0.0, 0.0), 0.6 * hd.r_arm),
+            p4(mid, (1.6 * hd.r_arm).max(0.02375 * h)),
+            p4(far, (2.1 * hd.r_arm).max(0.02375 * h)),
+            f(0.00375 * h)
+        );
+    }
+    if !hands.is_empty() {
+        let skin = skin_color(v, &hands, h);
+        for hd in &hands {
+            s.push_str(&hand_part(hd, h, skin, o.hand_shape.as_ref()));
+        }
+    }
+    match v.kind {
+        Kind::Quadruped => {
+            let _ = writeln!(
+                s,
+                "\npose(\"walk\", fleg_1_l=(0, -25, 0), fleg_2_l=(0, 20, 0), fleg_1_r=(0, 18, 0), hleg_1_l=(0, 20, 0), hleg_1_r=(0, -22, 0), hleg_2_r=(0, -20, 0), tail_1=(0, 0, 25))"
+            );
+            let _ = writeln!(s, "pose(\"look\", neck_1=(0, -15, 20), neck_2=(0, -10, 10))");
+        }
+        Kind::Biped => {
+            let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=(-65, 0, 0), arm_1_r=(65, 0, 0))");
+            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=(-60, 0, 0), arm_1_r=(60, 0, 0))");
+        }
+        Kind::Prop => {}
+    }
+    s
+}
+
+/// Build the 3 x 2 texture atlas (front, back, left / right, top, bottom) for sculta's project_views.
+/// A missing view borrows the opposite one, mirrored.
+pub fn atlas(v: &Views, tile: usize) -> Img {
+    let get = |c: Option<&crate::sheet::Cut>| c.map(|c| bleed(&c.img, &c.mask, 16));
+    let front = get(v.front.as_ref());
+    let back = get(v.back.as_ref());
+    let left = get(Some(&v.left));
+    let right = get(v.right.as_ref());
+    let top = get(v.top.as_ref());
+    let bottom = get(v.bottom.as_ref());
+    let pick = |a: &Option<Img>, b: &Option<Img>, flip: fn(&Img) -> Img| -> Img {
+        match (a, b) {
+            (Some(x), _) => x.clone(),
+            (None, Some(y)) => flip(y),
+            _ => Img::new(4, 4, [180, 180, 180]),
+        }
+    };
+    let flipx = |i: &Img| i.flip_x();
+    let flipy = |i: &Img| i.rot90(2).flip_x();
+    let tiles = [
+        pick(&front, &back, flipx),
+        pick(&back, &front, flipx),
+        pick(&left, &right, flipx),
+        pick(&right, &left, flipx),
+        pick(&top, &bottom, flipy),
+        pick(&bottom, &top, flipy),
+    ];
+    let mut out = Img::new(tile * 3, tile * 2, [128; 3]);
+    for (k, t) in tiles.iter().enumerate() {
+        out.blit(&t.resize(tile, tile), (k % 3) * tile, (k / 3) * tile);
+    }
+    out
+}
+
+fn poly_str(p: &[(f64, f64)]) -> String {
+    let v: Vec<String> = p.iter().map(|(a, b)| format!("({}, {})", f(*a), f(*b))).collect();
+    format!("[{}]", v.join(", "))
+}
+
+/// One view's silhouette as extrusions. `map` takes picture pixels to the 2D sketch plane.
+fn extrusion(m: &Mask, map: &dyn Fn(f64, f64) -> (f64, f64), depth: f64, rot: &str, tol: f64) -> Option<String> {
+    let min_area = (m.w * m.h) as f64 * 0.002;
+    let shapes = trace::trace(m, tol, min_area, map);
+    if shapes.is_empty() {
+        return None;
+    }
+    let parts: Vec<String> = shapes
+        .iter()
+        .map(|sh| {
+            let holes = if sh.holes.is_empty() {
+                String::new()
+            } else {
+                let hs: Vec<String> = sh.holes.iter().map(|h| poly_str(h)).collect();
+                format!(", holes=[{}]", hs.join(", "))
+            };
+            format!("extrude2d({}, {}, {}{})", poly_str(&sh.outer), f(-depth), f(depth), holes)
+        })
+        .collect();
+    let body = if parts.len() == 1 { parts[0].clone() } else { format!("union([{}])", parts.join(", ")) };
+    Some(if rot.is_empty() { body } else { format!("{body} | rot({rot})") })
+}
+
+pub fn sculta(v: &Views, source: &str, tol: f64) -> String {
+    let [l, w, h] = v.size;
+    let mut s = String::new();
+    let _ = writeln!(s, "# Made by sheet3d from {source}. Metres, Z up, +X is the front, +Y the model's left.");
+    let _ = writeln!(s, "# Prop = the view outlines extruded and intersected; the view pictures are box-projected as a texture.");
+    let _ = writeln!(s, "units(\"m\")");
+    let mut cuts = Vec::new();
+    // Front: picture x -> +Y, picture y down -> -Z. Sketch plane (a, b) = (Y, Z), extruded along X.
+    if let Some(c) = v.front.as_ref().or(v.back.as_ref()) {
+        let (mw, mh) = (c.mask.w as f64, c.mask.h as f64);
+        let is_back = v.front.is_none();
+        let map = move |x: f64, y: f64| {
+            let yy = w * (x / mw - 0.5);
+            (if is_back { -yy } else { yy }, h * (1.0 - y / mh))
+        };
+        if let Some(e) = extrusion(&c.mask, &map, l, "90, 0, 90", tol) {
+            let _ = writeln!(s, "_front = {e}");
+            cuts.push("_front");
+        }
+    }
+    // Left: picture x -> -X. Sketch plane (X, Z), extruded along Y.
+    {
+        let c = &v.left;
+        let (mw, mh) = (c.mask.w as f64, c.mask.h as f64);
+        let map = move |x: f64, y: f64| (l * (0.5 - x / mw), h * (1.0 - y / mh));
+        if let Some(e) = extrusion(&c.mask, &map, w, "90, 0, 0", tol) {
+            let _ = writeln!(s, "_side = {e}");
+            cuts.push("_side");
+        }
+    }
+    // Top: picture x -> +X, picture y down -> -Y. Sketch plane (X, Y), extruded along Z (from below the ground to above the top).
+    if let Some(c) = &v.top {
+        let (mw, mh) = (c.mask.w as f64, c.mask.h as f64);
+        let map = move |x: f64, y: f64| (l * (x / mw - 0.5), w * (0.5 - y / mh));
+        if let Some(e) = extrusion(&c.mask, &map, h * 2.0, "", tol) {
+            let _ = writeln!(s, "_top = {e}");
+            cuts.push("_top");
+        }
+    }
+    let mc = mean_color(v);
+    let _ = write!(s, "\nprop = {}", cuts[0]);
+    for c in &cuts[1..] {
+        let _ = write!(s, " | intersect({c})");
+    }
+    let _ = writeln!(s);
+    let _ = writeln!(s, "  | mat(\"prop\", color=({}, {}, {}), roughness=0.6)", f(mc[0]), f(mc[1]), f(mc[2]));
+    let _ = writeln!(s, "  | project_views(atlas=\"atlas.png\", size=({}, {}, {}), at=(0, 0, 0), z0=0)", f(l), f(w), f(h));
+    s
+}
+
+/// Height of the top of the figure in the front picture (model units).
+fn top_of(v: &Views) -> Option<f64> {
+    let c = v.front.as_ref()?;
+    let m = &c.mask;
+    let j = (0..m.h).find(|&j| (0..m.w).any(|i| m.m[j * m.w + i]))?;
+    Some(v.size[2] * (1.0 - (j as f64 + 0.5) / m.h as f64))
+}

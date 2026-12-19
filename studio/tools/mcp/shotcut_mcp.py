@@ -50,8 +50,33 @@ except Exception:
     P = None
 
 VER = '1.0.0'
-user32 = ctypes.windll.user32
-gdi32 = ctypes.windll.gdi32
+WINDOWS = sys.platform == 'win32'
+
+
+class _NoWindowControl:
+    """Stand-in for user32/gdi32 off Windows. The JSON-RPC protocol, tools/list and the helper functions still work;
+    a tool that drives the Shotcut window says plainly that window control needs Windows."""
+
+    def __init__(self, name='user32'):
+        self.__dict__['_name'] = name
+
+    def __getattr__(self, attr):
+        return _NoWindowControl(f'{self._name}.{attr}')
+
+    def __setattr__(self, attr, value):      # argtypes / restype declarations are ignored
+        pass
+
+    def __call__(self, *a, **k):
+        raise RuntimeError(f'{self._name}: driving the Shotcut window needs Windows (this is {sys.platform}). '
+                           'Open the .mlt in Shotcut by hand, or use tools/editor_export.py / editor_import.py.')
+
+
+if WINDOWS:
+    user32 = ctypes.windll.user32
+    gdi32 = ctypes.windll.gdi32
+else:
+    user32 = _NoWindowControl('user32')
+    gdi32 = _NoWindowControl('gdi32')
 
 WM_CLOSE = 0x0010
 MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP = 0x0002, 0x0004
@@ -155,7 +180,7 @@ def client_origin(hwnd):
 def list_windows(only_shotcut=True):
     out = []
     fg = _fg_hwnd()
-    EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
+    EnumProc = (ctypes.WINFUNCTYPE if WINDOWS else ctypes.CFUNCTYPE)(ctypes.c_bool, wt.HWND, wt.LPARAM)
 
     def cb(h, _l):
         h = int(h)

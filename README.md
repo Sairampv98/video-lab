@@ -90,3 +90,11 @@ section 2 and `studio/REPORT.md` section 5.
 
 Media and model files stay in `D:/video-studio-out/` (renders, caches, models, third-party clones; see `.gitignore`).
 `studio.env` holds machine paths only; no secrets.
+
+## Branch linux-validation (19 Dec 2026)
+
+- `studio/LINUX.md`: the studio on Ubuntu 24.04 with no GPU, what passed, the fixes, and `studio/tools/linux/setup_linux.sh`.
+- `studio/samples/character_reel/linux_run/`: the character reel made on Linux, with the files it used and made.
+- `sheet3d/`: the character-sheet to 3D model generator (sculta for props, Sculpta for rigged characters), its prompts and binaries.
+- `docs/nebula/NEBULA_TESTS.md`: the nine wrong-nebula projects built and tested, their limits and their place in the pipeline.
+- `docs/plan/VIDEO_LAB_PLAN.md`: the plan from script and pictures to a video with editable project files.

@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Set up video-lab's studio on Ubuntu 24.04 (x86_64), CPU only, with the same pins as the Windows toolchain.
+#
+#   bash studio/tools/linux/setup_linux.sh                # everything under ~/video-lab-linux
+#   VL_ROOT=/data/vl bash studio/tools/linux/setup_linux.sh
+#   VL_BUNDLE=/path/to/release/files bash ...             # use the files from the Linux release instead of downloading
+#
+# Every download is checked against the sha256 below before it is used. A file in $VL_BUNDLE with the same name is
+# used first (the Linux release ships these exact files), so a later upstream change cannot alter the setup.
+# Needs sudo once, for the apt packages. Writes studio/studio.linux.env; then:
+#   export STUDIO_ENV=$PWD/studio/studio.linux.env PATH=$VL_ROOT/bin:$PATH
+set -euo pipefail
+
+STUDIO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="${VL_ROOT:-$HOME/video-lab-linux}"
+BUNDLE="${VL_BUNDLE:-}"
+mkdir -p "$ROOT"/{bin,dl,tools,venvs,out/models/kokoro}
+log() { printf '\n== %s\n' "$*"; }
+
+fetch() {  # fetch NAME URL SHA256 -> $ROOT/dl/NAME, checked
+  local name="$1" url="$2" sha="$3" dst="$ROOT/dl/$1"
+  if [[ -n "$BUNDLE" && -f "$BUNDLE/$name" ]]; then cp -f "$BUNDLE/$name" "$dst"
+  elif [[ ! -f "$dst" ]]; then curl -fsSL -o "$dst.part" "$url" && mv "$dst.part" "$dst"; fi
+  echo "$sha  $dst" | sha256sum -c - >/dev/null || { echo "sha256 mismatch for $name: refusing to use it" >&2; exit 1; }
+  echo "ok $name"
+}
+
+log "apt packages (software Vulkan, a virtual screen for Godot, cairo/pango for Manim)"
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mesa-vulkan-drivers libvulkan1 vulkan-tools xvfb \
+  libcairo2-dev libpango1.0-dev pkg-config curl unzip xz-utils git python3-venv
+
+log "Node 24.22.1"
+fetch node-v24.22.1-linux-x64.tar.xz https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz \
+  6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6
+tar -xf "$ROOT/dl/node-v24.22.1-linux-x64.tar.xz" -C "$ROOT/tools"
+for x in node npm npx; do ln -sf "$ROOT/tools/node-v24.22.1-linux-x64/bin/$x" "$ROOT/bin/$x"; done
+
+log "Godot 4.8 stable (official build)"
+fetch Godot_v4.8-stable_linux.x86_64.zip \
+  https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+  df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+unzip -o -q "$ROOT/dl/Godot_v4.8-stable_linux.x86_64.zip" -d "$ROOT/tools"
+ln -sf "$ROOT/tools/Godot_v4.8-stable_linux.x86_64" "$ROOT/bin/godot-bin"
+
+log "Shotcut 26.11.15 + melt 7.43 (AppImage, unpacked)"
+fetch shotcut-linux-x86_64-26.11.15.AppImage \
+  https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-linux-x86_64-26.11.15.AppImage \
+  5e2324f32eafc72de0cbd5f1882c54b058ec94efd6973e3f197b844ca4311c4a
+( cd "$ROOT/tools" && rm -rf squashfs-root shotcut-26.11.15 && chmod +x "$ROOT/dl/shotcut-linux-x86_64-26.11.15.AppImage" \
+  && "$ROOT/dl/shotcut-linux-x86_64-26.11.15.AppImage" --appimage-extract >/dev/null && mv squashfs-root shotcut-26.11.15 )
+SC="$ROOT/tools/shotcut-26.11.15/usr/bin"
+printf '#!/bin/sh\nexport LD_LIBRARY_PATH=%s/../lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\nexec %s/melt "$@"\n' "$SC" "$SC" > "$ROOT/bin/melt"
+chmod +x "$ROOT/bin/melt"
+
+log "ffmpeg 9.1 GPL static (BtbN). Shotcut's bundled ffmpeg 9.0.2 has no libass, so captions need this build"
+fetch ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz \
+  https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz \
+  a1097ff783206ef68ba7870c73831bbf8c266484d575247d44b2739a9c6bab00
+tar -xf "$ROOT/dl/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz" -C "$ROOT/tools"
+for x in ffmpeg ffprobe; do ln -sf "$ROOT/tools/ffmpeg-n9.1-latest-linux64-gpl-9.1/bin/$x" "$ROOT/bin/$x"; done
+
+log "Chrome for Testing 159.0.8154.6 (puppeteer-core drives it; no browser download from npm)"
+CFT=https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64
+fetch chrome-linux64.zip "$CFT/chrome-linux64.zip" 370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596
+unzip -o -q "$ROOT/dl/chrome-linux64.zip" -d "$ROOT/tools/chrome-159"
+ln -sf "$ROOT/tools/chrome-159/chrome-linux64/chrome" "$ROOT/bin/chrome"
+
+log "Python 3.12 and the three pinned venvs (main, manim, moviepy)"
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+uv python install 3.12
+for v in main manim moviepy; do
+  uv venv -q --allow-existing -p 3.12 "$ROOT/venvs/$v"
+  uv pip install -q -p "$ROOT/venvs/$v/bin/python" -r "$STUDIO/pins/requirements-venv-$v.lock.txt"
+done
+
+log "npm packages (scripts not run)"
+( cd "$STUDIO" && PATH="$ROOT/bin:$PATH" npm ci --ignore-scripts --no-audit --no-fund )
+
+log "Kokoro-82M ONNX model and voices"
+KR=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+fetch kokoro-v1.0.onnx "$KR/kokoro-v1.0.onnx" 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5
+fetch voices-v1.0.bin "$KR/voices-v1.0.bin" bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+cp -f "$ROOT/dl/kokoro-v1.0.onnx" "$ROOT/dl/voices-v1.0.bin" "$ROOT/out/models/kokoro/"
+
+log "studio.linux.env"
+cat > "$STUDIO/studio.linux.env" <<EOF
+# Written by tools/linux/setup_linux.sh. Use it with: export STUDIO_ENV=$STUDIO/studio.linux.env
+# No keys, passwords or tokens belong here.
+STUDIO_OUT=$ROOT/out
+CHROME_PATH=$ROOT/bin/chrome
+BASH_PATH=/bin/bash
+VENV_BIN=$ROOT/venvs/main/bin
+BLENDER=blender
+KOKORO_DIR=$ROOT/out/models/kokoro
+SA_MUSIC_DIR=$ROOT/out/models/stable-audio-3-small-music/fp16
+SA_SFX_DIR=$ROOT/out/models/stable-audio-3-small-sfx/fp16
+GODOT=$STUDIO/tools/linux/godot-xvfb.sh
+NATRON_RENDERER=NatronRenderer
+SHOTCUT=$SC/shotcut
+MELT=$ROOT/bin/melt
+CHARACTER_TEST_DIR=$ROOT/out/character-test
+MANIM_PY=$ROOT/venvs/manim/bin/python
+EOF
+
+log "done. Next:"
+cat <<EOF
+  export STUDIO_ENV=$STUDIO/studio.linux.env PATH=$ROOT/bin:\$PATH GODOT_BIN=$ROOT/bin/godot-bin
+  cd $STUDIO && for t in tests/test_*.py; do $ROOT/venvs/main/bin/python -I \$t; done
+  Stable Audio models are not downloaded here (Hugging Face). Copy them to SA_MUSIC_DIR / SA_SFX_DIR, or run the
+  samples with VL_NO_MUSIC=1 for narration-only mixes.
+EOF

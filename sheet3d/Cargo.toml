@@ -1,0 +1,13 @@
+[package]
+name = "sheet3d"
+version = "0.1.0"
+edition = "2021"
+description = "Character sheet to 3D model: wraps sculta (props) and Sculpta (characters)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+miniz_oxide = "0.8"
+jpeg-decoder = { version = "0.3", default-features = false }
+
+[profile.release]
+opt-level = 3

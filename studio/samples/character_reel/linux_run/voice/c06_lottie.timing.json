@@ -1,0 +1,64 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 5.012,
+ "sentences": [
+  {
+   "text": "Vector motion is exported as Lottie, then played and captured.",
+   "start": 0.25,
+   "end": 4.282,
+   "words": [
+    {
+     "w": "Vector",
+     "start": 0.29,
+     "end": 0.71
+    },
+    {
+     "w": "motion",
+     "start": 0.71,
+     "end": 1.13
+    },
+    {
+     "w": "is",
+     "start": 1.13,
+     "end": 1.31
+    },
+    {
+     "w": "exported",
+     "start": 1.31,
+     "end": 1.85
+    },
+    {
+     "w": "as",
+     "start": 1.85,
+     "end": 2.03
+    },
+    {
+     "w": "Lottie,",
+     "start": 2.03,
+     "end": 2.45
+    },
+    {
+     "w": "then",
+     "start": 2.81,
+     "end": 3.072
+    },
+    {
+     "w": "played",
+     "start": 3.072,
+     "end": 3.439
+    },
+    {
+     "w": "and",
+     "start": 3.439,
+     "end": 3.648
+    },
+    {
+     "w": "captured.",
+     "start": 3.648,
+     "end": 4.12
+    }
+   ]
+  }
+ ]
+}

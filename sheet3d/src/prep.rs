@@ -1,0 +1,381 @@
+//! Turn labelled cut-outs into views in one frame: +X front, +Y the model's left, Z up.
+//!
+//! View conventions (what lies to the right of / above the picture):
+//!   front: right = +Y, up = +Z          back:   right = -Y, up = +Z
+//!   left:  right = -X, up = +Z          right:  right = +X, up = +Z
+//!   top:   right = +X, up = +Y          bottom: right = +X, up = -Y
+
+use crate::img::{Img, Mask};
+use crate::sheet::Cut;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind {
+    Prop,
+    Quadruped,
+    Biped,
+}
+
+impl Kind {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Kind::Prop => "prop",
+            Kind::Quadruped => "quadruped",
+            Kind::Biped => "biped",
+        }
+    }
+}
+
+pub struct Views {
+    pub kind: Kind,
+    pub front: Option<Cut>,
+    pub back: Option<Cut>,
+    pub left: Cut,
+    pub right: Option<Cut>,
+    pub top: Option<Cut>,
+    pub bottom: Option<Cut>,
+    /// Pictures taken at an angle around the vertical (degrees: 0 front, 90 the model's left)
+    pub angled: Vec<(f64, Cut)>,
+    /// Model box: length (X), width (Y), height (Z).
+    pub size: [f64; 3],
+    pub notes: Vec<String>,
+    /// false when the top view's proportions disagree with the side and front views (a different
+    /// pose or a perspective camera); then it only gives colour, not shape
+    pub top_shape_ok: bool,
+}
+
+fn flip(c: &Cut) -> Cut {
+    Cut { img: c.img.flip_x(), mask: c.mask.flip_x() }
+}
+
+fn rot(c: &Cut, k: u32) -> Cut {
+    Cut { img: c.img.rot90(k), mask: c.mask.rot90(k) }
+}
+
+/// Share of mask pixels in a region given in fractions of the picture.
+fn mass(m: &Mask, x0: f32, x1: f32, y0: f32, y1: f32) -> f32 {
+    let (ax, bx) = ((x0 * m.w as f32) as usize, (x1 * m.w as f32) as usize);
+    let (ay, by) = ((y0 * m.h as f32) as usize, (y1 * m.h as f32) as usize);
+    let mut n = 0;
+    for y in ay..by.min(m.h) {
+        for x in ax..bx.min(m.w) {
+            if m.m[y * m.w + x] {
+                n += 1;
+            }
+        }
+    }
+    n as f32
+}
+
+fn row_centroid(m: &Mask, y0: f32, y1: f32) -> Option<f32> {
+    let (ay, by) = ((y0 * m.h as f32) as usize, ((y1 * m.h as f32) as usize).max((y0 * m.h as f32) as usize + 1));
+    let (mut s, mut n) = (0.0, 0.0);
+    for y in ay..by.min(m.h) {
+        for x in 0..m.w {
+            if m.m[y * m.w + x] {
+                s += x as f32;
+                n += 1.0;
+            }
+        }
+    }
+    if n > 0.0 {
+        Some(s / n / m.w as f32)
+    } else {
+        None
+    }
+}
+
+/// True when the model's front is at the left of this side picture.
+fn front_is_left(m: &Mask, kind: Kind) -> bool {
+    match kind {
+        Kind::Prop => true,
+        // The head (and ears) sit higher than the tail.
+        Kind::Quadruped => mass(m, 0.0, 0.5, 0.0, 0.35) >= mass(m, 0.5, 1.0, 0.0, 0.35),
+        // Toes point forward of the shins.
+        Kind::Biped => match (row_centroid(m, 0.95, 1.0), row_centroid(m, 0.72, 0.85)) {
+            (Some(toe), Some(shin)) => toe <= shin,
+            _ => true,
+        },
+    }
+}
+
+/// Column profile along X: occupancy and mean colour, `n` samples, +X at the right.
+fn profile(c: &Cut, n: usize) -> Vec<(f32, Option<[f32; 3]>)> {
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let x0 = i * c.mask.w / n;
+        let x1 = ((i + 1) * c.mask.w / n).max(x0 + 1);
+        let (mut cnt, mut s) = (0.0f32, [0.0f32; 3]);
+        for x in x0..x1.min(c.mask.w) {
+            for y in 0..c.mask.h {
+                if c.mask.m[y * c.mask.w + x] {
+                    cnt += 1.0;
+                    let p = c.img.px[y * c.img.w + x];
+                    for k in 0..3 {
+                        s[k] += p[k] as f32;
+                    }
+                }
+            }
+        }
+        let occ = cnt / ((x1 - x0) * c.mask.h) as f32;
+        let col = if cnt > 0.0 { Some([s[0] / cnt, s[1] / cnt, s[2] / cnt]) } else { None };
+        out.push((occ, col));
+    }
+    out
+}
+
+fn profile_cost(a: &[(f32, Option<[f32; 3]>)], b: &[(f32, Option<[f32; 3]>)]) -> f32 {
+    let ma = a.iter().map(|p| p.0).fold(1e-6, f32::max);
+    let mb = b.iter().map(|p| p.0).fold(1e-6, f32::max);
+    let mut cost = 0.0;
+    for (p, q) in a.iter().zip(b) {
+        match (p.1, q.1) {
+            (Some(c1), Some(c2)) => {
+                let d = ((c1[0] - c2[0]).powi(2) + (c1[1] - c2[1]).powi(2) + (c1[2] - c2[2]).powi(2)).sqrt();
+                cost += d / 120.0 + 0.5 * (p.0 / ma - q.0 / mb).abs();
+            }
+            (None, None) => {}
+            _ => cost += 1.0,
+        }
+    }
+    cost / a.len() as f32
+}
+
+/// Turn a top or bottom picture so +X points right, matching the side view (front to the right).
+fn orient_plan(c: &Cut, side_front_right: &Cut, lw: f64, kind: Kind, label: &str, notes: &mut Vec<String>) -> Cut {
+    let target = profile(side_front_right, 48);
+    let mut best = (f32::MAX, 0u32);
+    let mut costs = Vec::new();
+    for k in 0..4 {
+        let r = rot(c, k);
+        let aspect = (r.mask.w as f64 / r.mask.h as f64).max(1e-3);
+        let pen = ((aspect / lw).ln().abs() as f32) * 0.6;
+        let cost = profile_cost(&profile(&r, 48), &target) + pen;
+        costs.push(cost);
+        if cost < best.0 {
+            best = (cost, k);
+        }
+    }
+    if kind == Kind::Prop {
+        // Props are often symmetric; only turn when the long axes disagree.
+        let a0 = c.mask.w as f64 / c.mask.h as f64;
+        if (a0 >= 1.0) == (lw >= 1.0) || (lw - 1.0).abs() < 0.15 {
+            best.1 = if costs[2] + 0.02 < costs[0] { 2 } else { 0 };
+        }
+    }
+    if best.1 != 0 {
+        notes.push(format!("{label} view turned {} degrees to line up with the side view", best.1 * 90));
+    }
+    rot(c, best.1)
+}
+
+pub struct Inputs {
+    pub front: Option<Cut>,
+    pub back: Option<Cut>,
+    pub left: Option<Cut>,
+    pub right: Option<Cut>,
+    pub top: Option<Cut>,
+    pub bottom: Option<Cut>,
+    pub angled: Vec<(f64, Cut)>,
+}
+
+pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height: f64, keep_gaps: bool) -> Result<Views, String> {
+    let mut notes = Vec::new();
+    if !character && !keep_gaps {
+        // Asked for (--close-gaps): see-through parts (glass) open on one side, which the
+        // background leaks into, are closed along both axes. Holes the prop encloses are always
+        // filled when the picture is cut out. Off by default: it also fills real gaps open to the
+        // outside, such as the space under a table or inside a lamp shade.
+        for c in [&mut inp.front, &mut inp.back, &mut inp.left, &mut inp.right, &mut inp.top, &mut inp.bottom].into_iter().flatten() {
+            c.mask = c.mask.fill_spans();
+        }
+    }
+    // Side view: prefer the left one; a right one is mirrored to match.
+    let (side, mut right) = match (inp.left.take(), inp.right.take()) {
+        (Some(l), r) => (l, r),
+        (None, Some(r)) => (flip(&r), Some(r)),
+        (None, None) => return Err("no side view: label one panel left or right".into()),
+    };
+    let kind = match (character, kind_hint) {
+        (false, _) => Kind::Prop,
+        (true, Some(k)) => k,
+        (true, None) => {
+            // Four legs: ground contacts spread over much of the length in the side view.
+            let m = &side.mask;
+            // Ground contacts: a four-legged side view has separate front and back feet with a
+            // clear gap between them; a person's feet overlap or sit close together.
+            let (y0, y1) = (m.h * 92 / 100, (m.h * 97 / 100).max(m.h * 92 / 100 + 1));
+            let col: Vec<bool> = (0..m.w).map(|x| (y0..y1).any(|y| m.m[y * m.w + x])).collect();
+            let (first, last) = (col.iter().position(|&b| b), col.iter().rposition(|&b| b));
+            let mut gap = 0usize;
+            if let (Some(f), Some(l)) = (first, last) {
+                let mut run = 0usize;
+                for &c in &col[f..=l] {
+                    if c { run = 0 } else { run += 1; gap = gap.max(run) }
+                }
+            }
+            let spread = gap as f32 / m.w as f32;
+            let a = m.w as f32 / m.h as f32;
+            if a < 0.6 {
+                Kind::Biped
+            } else if spread > 0.15 || a > 1.6 {
+                Kind::Quadruped
+            } else {
+                Kind::Biped
+            }
+        }
+    };
+    let side = if front_is_left(&side.mask, kind) {
+        side
+    } else {
+        notes.push("side view showed the front on the right, so it was mirrored".into());
+        flip(&side)
+    };
+    if let Some(r) = right.take() {
+        // A true right view is the left view mirrored.
+        let mirrored = side.mask.iou(&r.mask.flip_x());
+        let same = side.mask.iou(&r.mask);
+        if same > mirrored + 0.03 {
+            notes.push(format!(
+                "the RIGHT panel faces the same way as LEFT (match {same:.2} vs {mirrored:.2} mirrored), so it is a copy and was left out"
+            ));
+        } else {
+            right = Some(r);
+        }
+    }
+    let h = height;
+    let l = h * side.mask.w as f64 / side.mask.h as f64;
+    let w = match (&inp.front, &inp.back, &inp.top) {
+        (Some(f), _, _) => h * f.mask.w as f64 / f.mask.h as f64,
+        (None, Some(b), _) => h * b.mask.w as f64 / b.mask.h as f64,
+        (None, None, Some(t)) => l * t.mask.w.min(t.mask.h) as f64 / t.mask.w.max(t.mask.h) as f64,
+        _ => {
+            notes.push("no front, back or top view: width guessed as 40% of height".into());
+            0.4 * h
+        }
+    };
+    let side_fr = flip(&side);
+    let mut top = inp.top.as_ref().map(|t| orient_plan(t, &side_fr, l / w, kind, "top", &mut notes));
+    let bottom = inp.bottom.as_ref().map(|t| orient_plan(t, &side_fr, l / w, kind, "bottom", &mut notes));
+    let top_shape_ok = true;
+    if let Some(t) = &top {
+        let lw = t.mask.w as f64 / t.mask.h as f64;
+        let want = l / w;
+        if (lw / want).ln().abs() > 0.2 {
+            // Kept for the shape anyway: a stretched top view still beats a box-shaped plan.
+            notes.push(format!(
+                "top view proportions (length/width {lw:.2}) differ from side and front ({want:.2}); it was stretched to fit (a different pose or a perspective camera on the sheet)"
+            ));
+        }
+        // A character's top view that far off (more than 1.6 times) is a perspective shot from
+        // close above: stretched to fit, it would cut the head and shoulders into spikes. The
+        // front, side and angled pictures shape the body better without it.
+        if character && (lw / want).ln().abs() > 1.6f64.ln() && (inp.front.is_some() || inp.back.is_some()) {
+            notes.push("so the top view was left out of the shape: it looks taken from close above with a perspective camera (ask for a straight-down view from far away, arms in the same pose)".into());
+            top = None;
+        }
+    }
+    if inp.front.is_none() && inp.back.is_some() {
+        notes.push("no front view: the back view was used for the width".into());
+    }
+    let angled = if character {
+        std::mem::take(&mut inp.angled)
+    } else {
+        if !inp.angled.is_empty() {
+            notes.push("pictures taken at an angle are only used for characters; left out".into());
+        }
+        Vec::new()
+    };
+    Ok(Views { kind, front: inp.front, back: inp.back, left: side, right, top, bottom, angled, size: [l, w, h], notes, top_shape_ok })
+}
+
+/// Write the view pictures a build needs: `<name>.png` (colour, bled past the edge) and `<name>_mask.png`.
+struct Pair<'a> {
+    img: &'a Img,
+    mask: &'a Mask,
+}
+
+pub fn write_views(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Vec<&'static str>, String> {
+    let mut names = Vec::new();
+    let list: [(&'static str, Option<&Cut>); 6] = [
+        ("front", v.front.as_ref()),
+        ("back", v.back.as_ref()),
+        ("left", Some(&v.left)),
+        ("right", v.right.as_ref()),
+        ("top", v.top.as_ref()),
+        ("bottom", v.bottom.as_ref()),
+    ];
+    // No right view: the model is taken as symmetric, so the right side is painted from the
+    // left picture, mirrored. Without it the right side would get smeared colours.
+    let mirrored = if v.right.is_none() { Some((v.left.img.flip_x(), v.left.mask.flip_x())) } else { None };
+    for (name, cut) in list {
+        let (img, mask) = match (cut, name, &mirrored) {
+            (Some(c), _, _) => (&c.img, &c.mask),
+            (None, "right", Some((i, m))) => (i, m),
+            _ => continue,
+        };
+        let c = Pair { img, mask };
+        let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
+        let (w, h) = (c.mask.w * s, c.mask.h * s);
+        let col = crate::img::bleed(&c.img, &c.mask, 12).resize(w, h);
+        let m = crate::img::soft_mask(&c.mask, w, h);
+        col.save(dir.join(format!("{name}.png")).to_str().unwrap())?;
+        m.save(dir.join(format!("{name}_mask.png")).to_str().unwrap())?;
+        names.push(name);
+    }
+    Ok(names)
+}
+
+/// Write the pictures taken at an angle as `angle<i>.png` and `angle<i>_mask.png`; returns the
+/// names (without .png) and angles.
+pub fn write_angled(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Vec<(String, f64)>, String> {
+    let mut out = Vec::new();
+    for (i, (deg, c)) in v.angled.iter().enumerate() {
+        let name = format!("angle{}", i + 1);
+        let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
+        let (w, h) = (c.mask.w * s, c.mask.h * s);
+        crate::img::bleed(&c.img, &c.mask, 12).resize(w, h).save(dir.join(format!("{name}.png")).to_str().unwrap())?;
+        crate::img::soft_mask(&c.mask, w, h).save(dir.join(format!("{name}_mask.png")).to_str().unwrap())?;
+        out.push((name, *deg));
+    }
+    Ok(out)
+}
+
+/// A picture of every view the build used, side by side, for checking.
+pub fn contact(v: &Views) -> Img {
+    let cuts: Vec<(&str, &Cut)> = [
+        ("front", v.front.as_ref()),
+        ("back", v.back.as_ref()),
+        ("left", Some(&v.left)),
+        ("right", v.right.as_ref()),
+        ("top", v.top.as_ref()),
+        ("bottom", v.bottom.as_ref()),
+    ]
+    .into_iter()
+    .filter_map(|(n, c)| c.map(|c| (n, c)))
+    .chain(v.angled.iter().map(|(_, c)| ("angle", c)))
+    .collect();
+    let th = 160;
+    let tiles: Vec<Img> = cuts
+        .iter()
+        .map(|(_, c)| {
+            let w = (c.img.w * th / c.img.h).max(1);
+            let mut t = c.img.resize(w, th);
+            let m = Mask::from_img(&c.mask.to_img().resize(w, th));
+            for i in 0..t.px.len() {
+                if !m.m[i] {
+                    let p = t.px[i];
+                    t.px[i] = [p[0] / 3 + 150, p[1] / 3 + 150, p[2] / 3 + 170];
+                }
+            }
+            t
+        })
+        .collect();
+    let total: usize = tiles.iter().map(|t| t.w + 8).sum();
+    let mut out = Img::new(total.max(1), th, [255; 3]);
+    let mut x = 0;
+    for t in &tiles {
+        out.blit(t, x, 0);
+        x += t.w + 8;
+    }
+    out
+}

@@ -1,0 +1,104 @@
+{
+ "sample_rate": 48000,
+ "stems": [
+  "sfx_whoosh.wav",
+  "sfx_riser.wav",
+  "sfx_boom.wav",
+  "sfx_impact.wav"
+ ],
+ "events": [
+  {
+   "kind": "whoosh",
+   "t_start_s": 17.4,
+   "t_cut_s": 17.75,
+   "dur_s": 0.7,
+   "gain_db": -9.0,
+   "why": "slide-left into c04_manim",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "whoosh",
+   "t_start_s": 23.4,
+   "t_cut_s": 23.75,
+   "dur_s": 0.7,
+   "gain_db": -9.0,
+   "why": "wipe-up into c05_monkey_orbit",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "whoosh",
+   "t_start_s": 29.4,
+   "t_cut_s": 29.75,
+   "dur_s": 0.7,
+   "gain_db": -9.0,
+   "why": "luma into c06_lottie",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "riser",
+   "t_start_s": 35.3,
+   "t_cut_s": 35.8,
+   "dur_s": 0.5,
+   "gain_db": -12.0,
+   "why": "flash into c07_girl_close",
+   "stem": "sfx_riser.wav"
+  },
+  {
+   "kind": "boom",
+   "t_start_s": 35.8,
+   "t_cut_s": 35.8,
+   "dur_s": 1.2,
+   "gain_db": -10.0,
+   "why": "flash into c07_girl_close",
+   "stem": "sfx_boom.wav"
+  },
+  {
+   "kind": "whoosh",
+   "t_start_s": 41.5,
+   "t_cut_s": 41.8,
+   "dur_s": 0.6,
+   "gain_db": -9.0,
+   "why": "whip into c08_animejs",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "whoosh",
+   "t_start_s": 47.425,
+   "t_cut_s": 47.75,
+   "dur_s": 0.65,
+   "gain_db": -9.0,
+   "why": "zoomblur into c09_monkey_front",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "impact",
+   "t_start_s": 47.75,
+   "t_cut_s": 47.75,
+   "dur_s": 0.6,
+   "gain_db": -16.0,
+   "why": "zoomblur into c09_monkey_front",
+   "stem": "sfx_impact.wav"
+  },
+  {
+   "kind": "whoosh",
+   "t_start_s": 53.45,
+   "t_cut_s": 53.75,
+   "dur_s": 0.6,
+   "gain_db": -14.0,
+   "why": "dip into c10_girl_low",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "boom",
+   "t_start_s": 59.0,
+   "t_cut_s": 59.0,
+   "dur_s": 1.6,
+   "gain_db": -14.0,
+   "why": "outro",
+   "stem": "sfx_boom.wav"
+  }
+ ],
+ "seed": 8,
+ "credit_required": false,
+ "about": "procedural (numpy), no model, no credit line"
+}

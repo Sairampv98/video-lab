@@ -1,0 +1,54 @@
+{
+ "voice": "am_michael",
+ "speed": 1.0,
+ "duration": 4.521,
+ "sentences": [
+  {
+   "text": "Maths and diagrams come from another engine entirely.",
+   "start": 0.25,
+   "end": 3.791,
+   "words": [
+    {
+     "w": "Maths",
+     "start": 0.31,
+     "end": 0.692
+    },
+    {
+     "w": "and",
+     "start": 0.692,
+     "end": 0.946
+    },
+    {
+     "w": "diagrams",
+     "start": 0.946,
+     "end": 1.518
+    },
+    {
+     "w": "come",
+     "start": 1.518,
+     "end": 1.836
+    },
+    {
+     "w": "from",
+     "start": 1.836,
+     "end": 2.154
+    },
+    {
+     "w": "another",
+     "start": 2.154,
+     "end": 2.663
+    },
+    {
+     "w": "engine",
+     "start": 2.663,
+     "end": 3.108
+    },
+    {
+     "w": "entirely.",
+     "start": 3.108,
+     "end": 3.68
+    }
+   ]
+  }
+ ]
+}

@@ -602,7 +602,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s04_m04_threejs/page.src.js",
       "--bundle",
@@ -726,7 +726,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s05_m05_motioncanvas/page.src.tsx",
       "--bundle",
@@ -840,7 +840,7 @@
     {
      "name": "manim",
      "cmd": [
-      "D:/video-studio-out/venvs/manim/Scripts/python.exe",
+      "{MANIM_PY}",
       "-I",
       "-m",
       "manim",
@@ -986,7 +986,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s07_m07_animejs/page.src.js",
       "--bundle",
@@ -1112,7 +1112,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s08_m08_konva/page.src.js",
       "--bundle",
@@ -1230,7 +1230,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s09_m09_twojs/page.src.js",
       "--bundle",
@@ -1365,7 +1365,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s10_m10_lume/page.src.js",
       "--bundle",
@@ -1603,7 +1603,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s12_m12_kinetic/page.src.js",
       "--bundle",
@@ -1706,7 +1706,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s13_m13_codetrace/page.src.js",
       "--bundle",
@@ -1848,7 +1848,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s14_m15_roughjs/page.src.js",
       "--bundle",
@@ -1942,7 +1942,7 @@
     {
      "name": "bundle",
      "cmd": [
-      "npx.cmd",
+      "{NPX}",
       "esbuild",
       "samples/s15_m17_map/page.src.js",
       "--bundle",
@@ -2015,7 +2015,7 @@
     {
      "name": "thumb",
      "cmd": [
-      "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe",
+      "{BLENDER}",
       "-b",
       "--factory-startup",
       "--python-exit-code",
@@ -2034,7 +2034,7 @@
     {
      "name": "end",
      "cmd": [
-      "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe",
+      "{BLENDER}",
       "-b",
       "--factory-startup",
       "--python-exit-code",

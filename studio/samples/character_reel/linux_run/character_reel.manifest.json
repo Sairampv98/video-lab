@@ -1,0 +1,265 @@
+{
+ "name": "character_reel",
+ "title": "Character reel",
+ "date_utc": "2026-12-19T16:36:46.838794+00:00",
+ "sources": [
+  {
+   "path": "/home/user/studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4",
+   "role": "clip",
+   "sha256": "5886b35dc8c277d986404e07acdb54e01cdc27a8b6233f1476daee2fffc1e4ad",
+   "bytes": 1300000
+  },
+  {
+   "path": "/home/user/studio-out/samples/s12_m12_kinetic.mp4",
+   "role": "clip",
+   "sha256": "eb9457516526aaf3e76ee8d5f3bdf91dca6b00017b774a4d8b7a0802e47bdaba",
+   "bytes": 2515693
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/clips/girl_orbit_pretty_forward_plus_beauty.mp4",
+   "role": "clip",
+   "sha256": "18e033d119dafb673d579f1f9e653ede1232a81885aa2943cb6892eeae5bd9b4",
+   "bytes": 1703179
+  },
+  {
+   "path": "/home/user/studio-out/samples/s06_m06_manim.mp4",
+   "role": "clip",
+   "sha256": "7e4da71c701ef5b030c50e61be2867aaad74ccd6488ae163a5e445b287d2e3ad",
+   "bytes": 2603388
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4",
+   "role": "clip",
+   "sha256": "7b3d0a91df8669d0fc77892cf8db30a185a0549704e25f9558e44d907194748b",
+   "bytes": 2962564
+  },
+  {
+   "path": "/home/user/studio-out/samples/s11_m11_lottie.mp4",
+   "role": "clip",
+   "sha256": "6f7b6bf5bb718c418beb6429f65520716bd61f6f1d08a102d31ddb576ed147e2",
+   "bytes": 1089248
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.mp4",
+   "role": "clip",
+   "sha256": "778203e0ae3ef587f6009efc4d776e4ccdbc197b29484cdc9b9268ec061fdd6a",
+   "bytes": 2341665
+  },
+  {
+   "path": "/home/user/studio-out/samples/s07_m07_animejs.mp4",
+   "role": "clip",
+   "sha256": "028955d376013983a1d811a658f87158bbe128701d87097cb605cd71499bfc3a",
+   "bytes": 2758195
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.mp4",
+   "role": "clip",
+   "sha256": "13debc0f7988e7f06131f8f49c50ea70fa150ea4812e608b576de08162af87f6",
+   "bytes": 2860441
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.mp4",
+   "role": "clip",
+   "sha256": "c40e00182706e2ca3e70277a2bd6c127ad52a8c2ef587692ffc260971f2c30ee",
+   "bytes": 1012051
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/graded.mkv",
+   "role": "picture master",
+   "sha256": "43137a930a44a0b127973ff91451bf289a76d6e33b5f8d8becc2ab73b8b72500",
+   "bytes": 1116694937
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/mix.wav",
+   "role": "audio mix",
+   "sha256": "05a010535a482699df2f7723e01e8515b8abeb8f678c450dd440636accdfb502",
+   "bytes": 11520078
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/captions.ass",
+   "role": "captions (ass)",
+   "sha256": "d2514c0226c6c5ebdbd079dd1336a2f2562eab96d77e04205423ccf9b22ac7eb",
+   "bytes": 2143
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/character_reel.scenes.v1.json",
+   "role": "scene list",
+   "sha256": "c63c29d57e322f30f6384991c234f78297302b9107bb329d47564d2e4ae4875b",
+   "bytes": 2767
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/timeline.json",
+   "role": "timeline",
+   "sha256": "d0f7174ad5bdd3232c2d877eb8cb7edd6024cd44400cce316deab6aff765ec24",
+   "bytes": 10719
+  },
+  {
+   "path": "/home/user/vl/studio/fonts/Inter-SemiBold.otf",
+   "role": "font (ui_semibold, OFL)",
+   "sha256": "bd68706b7bf8b3c580ae57685a2116bb1704b3a9998309ccfec7cd486f8a593e",
+   "bytes": 624244
+  },
+  {
+   "path": "/home/user/vl/studio/fonts/Inter-Black.otf",
+   "role": "font (display, OFL)",
+   "sha256": "1dc81aa64047bfb4246ece435105ec85944f575744d6d850ab7a287fe6b640e7",
+   "bytes": 619772
+  }
+ ],
+ "outputs": [
+  {
+   "path": "/home/user/studio-out/round5/char_reel/character_reel_1080p.mp4",
+   "sha256": "83bbc2a9b0d8737b279286a319d5f6bb6175e84c0503bd8b1121e0be2a3fec4b",
+   "bytes": 67923739,
+   "probe": {
+    "video": {
+     "codec_name": "h264",
+     "width": 1920,
+     "height": 1080,
+     "r_frame_rate": "30/1",
+     "nb_frames": "1800",
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec_name": "aac",
+     "sample_rate": "48000",
+     "channels": 2
+    },
+    "duration_s": 60.0,
+    "bytes": 67923739,
+    "bitrate": "9056498"
+   }
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/character_reel_720p.mp4",
+   "sha256": "cf75144acb5998f81dd169ee5a78e6419744cb712629c7db6b6b3d3f4aa167c5",
+   "bytes": 15460174,
+   "probe": {
+    "video": {
+     "codec_name": "h264",
+     "width": 1280,
+     "height": 720,
+     "r_frame_rate": "30/1",
+     "nb_frames": "1800",
+     "pix_fmt": "yuv420p"
+    },
+    "audio": {
+     "codec_name": "aac",
+     "sample_rate": "48000",
+     "channels": 2
+    },
+    "duration_s": 60.0,
+    "bytes": 15460174,
+    "bitrate": "2061356"
+   }
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/character_reel_sheet.jpg",
+   "sha256": "28fa7459c8312e15d9d9353983de70ac3d4a6f4639b4adf5d5422db515c498c9",
+   "bytes": 113525
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/character_reel.edl",
+   "sha256": "7783ecda4f365d9896a9b1fbe9a46c19e0ca11cacb54ad5693c897a036ff5513",
+   "bytes": 2511
+  },
+  {
+   "path": "/home/user/studio-out/round5/char_reel/character_reel.timeline.json",
+   "sha256": "d0f7174ad5bdd3232c2d877eb8cb7edd6024cd44400cce316deab6aff765ec24",
+   "bytes": 10719
+  }
+ ],
+ "encoder": {
+  "video": "libx264 crf 16 (720p: crf 18) preset medium yuv420p bt709 tv",
+  "audio": "aac 192k",
+  "container": "mp4 +faststart",
+  "captions": "burned in with libass (ass filter), OFL fonts from studio/fonts"
+ },
+ "planned_duration_s": 60.0,
+ "fps": 30,
+ "scenes": 10,
+ "timeline": [
+  {
+   "id": "c01_girl_front",
+   "start_s": 0.0,
+   "end_s": 6.0,
+   "transition_in": null
+  },
+  {
+   "id": "c02_kinetic",
+   "start_s": 6.0,
+   "end_s": 12.0,
+   "transition_in": "fade"
+  },
+  {
+   "id": "c03_girl_orbit",
+   "start_s": 12.0,
+   "end_s": 18.0,
+   "transition_in": "dissolve"
+  },
+  {
+   "id": "c04_manim",
+   "start_s": 18.0,
+   "end_s": 24.0,
+   "transition_in": "slide-left"
+  },
+  {
+   "id": "c05_monkey_orbit",
+   "start_s": 24.0,
+   "end_s": 30.0,
+   "transition_in": "wipe-up"
+  },
+  {
+   "id": "c06_lottie",
+   "start_s": 30.0,
+   "end_s": 36.0,
+   "transition_in": "luma"
+  },
+  {
+   "id": "c07_girl_close",
+   "start_s": 36.0,
+   "end_s": 42.0,
+   "transition_in": "flash"
+  },
+  {
+   "id": "c08_animejs",
+   "start_s": 42.0,
+   "end_s": 48.0,
+   "transition_in": "whip"
+  },
+  {
+   "id": "c09_monkey_front",
+   "start_s": 48.0,
+   "end_s": 54.0,
+   "transition_in": "zoomblur"
+  },
+  {
+   "id": "c10_girl_low",
+   "start_s": 54.0,
+   "end_s": 60.0,
+   "transition_in": "dip"
+  }
+ ],
+ "runs": [
+  {
+   "output": "/home/user/studio-out/round5/char_reel/character_reel_1080p.mp4",
+   "scale": null,
+   "wall_s": 83.7,
+   "cmd": "ffmpeg -hide_banner -v error -y -i /home/user/studio-out/round5/char_reel/graded.mkv -i /home/user/studio-out/round5/char_reel/mix.wav -map 0:v -map 1:a -vf ass=captions.ass:fontsdir='/home/user/vl/studio/fonts',format=yuv420p -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 192k -t 60.0 -metadata title=Character reel -movflags +faststart /home/user/studio-out/round5/char_reel/character_reel_1080p.mp4"
+  },
+  {
+   "output": "/home/user/studio-out/round5/char_reel/character_reel_720p.mp4",
+   "scale": "1280:720",
+   "wall_s": 38.7,
+   "cmd": "ffmpeg -hide_banner -v error -y -i /home/user/studio-out/round5/char_reel/graded.mkv -i /home/user/studio-out/round5/char_reel/mix.wav -map 0:v -map 1:a -vf ass=captions.ass:fontsdir='/home/user/vl/studio/fonts',scale=1280:720:flags=lanczos,format=yuv420p -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 192k -t 60.0 -metadata title=Character reel -movflags +faststart /home/user/studio-out/round5/char_reel/character_reel_720p.mp4"
+  }
+ ],
+ "tools": {
+  "ffmpeg": "ffmpeg version n9.1-55-g7b14643730-20261219 Copyright (c) 2000-2026 the FFmpeg developers",
+  "python": "3.12.13",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "numpy": "2.5.5"
+ },
+ "wall_s": 126.9,
+ "assembler": "studio/tools: plan_timeline, join, sfx_cuts, mix, grade, captions, deliver"
+}

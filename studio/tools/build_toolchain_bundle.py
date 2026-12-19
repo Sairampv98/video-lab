@@ -39,6 +39,7 @@ ROOTS = {
     'nvm_root': ('C:/nvm4w', 'holds nodejs/ (nvm4w makes it a symlink to AppData/Local/nvm/v24.22.1)'),
     'mingw': ('C:/mingw64', 'MinGW toolchain root (bin/g++.exe, clang.EXE, cmake.EXE, ninja.EXE)'),
     'python_base': ('D:/Classroom/ExcalidrawClassroom/tools/python', 'CPython 3.12.10 base install the venvs link to'),
+    'tins_video_sample': ('D:/tins-lms/video-sample', 'owner inputs folder: the two stable-audio model folders (SA_MUSIC_DIR / SA_SFX_DIR in studio.env)'),
 }
 
 PORTABLE = ('godot-4.8', 'natron-rb2.6', 'shotcut-26.11.15', 'friction-1.0.0', 'filmcraft-0.21.1',
@@ -85,6 +86,19 @@ ASSETS = [
          what='Kokoro-82M voice model: kokoro-v1.0.onnx (325,532,387 B) + voices-v1.0.bin (28,214,398 B); '
               'sha256 in VERSIONS.lock.json (stored uncompressed: ONNX barely compresses)',
          sources=[{'path': '{studio_out}/models/kokoro', 'prefix': 'kokoro'}]),
+    dict(id='models-stable-audio-music', file='vl-models-stable-audio-music.zip', root='tins_video_sample', dest='',
+         what='Stable Audio 3 Small Music, ONNX fp16 (moonbox pack): fp16/{dit,decoder,text_encoder}.onnx, '
+              'tokenizer.json, pipeline.py, config.json + LICENSE/NOTICE/README; studio.env SA_MUSIC_DIR points at its fp16/',
+         exclude=['.git/'],
+         sources=[{'path': '{tins_video_sample}/stable-audio-3-small-music-ONNX-moonbox',
+                    'prefix': 'stable-audio-3-small-music-ONNX-moonbox'}]),
+    dict(id='models-stable-audio-sfx', file='vl-models-stable-audio-sfx.zip', root='tins_video_sample', dest='',
+         what='Stable Audio 3 Small SFX, ONNX fp16: fp16/{dit,decoder,text_encoder}.onnx, tokenizer.json, '
+              'pipeline.py, config.json + LICENSE/NOTICE/README; studio.env SA_SFX_DIR points at its fp16/ '
+              '(.git/ excluded: the Hugging Face clone history is not needed)',
+         exclude=['.git/'],
+         sources=[{'path': '{tins_video_sample}/stable-audio-3-small-sfx-ONNX',
+                    'prefix': 'stable-audio-3-small-sfx-ONNX'}]),
     dict(id='node-modules', file='vl-node-modules.zip', root='repo', dest='studio',
          what='studio/node_modules for package.json + package-lock.json (the npm ci result, offline)',
          sources=[{'path': '{repo}/studio/node_modules', 'prefix': 'node_modules'}]),

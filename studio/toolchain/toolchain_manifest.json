@@ -32,6 +32,10 @@
   "python_base": {
    "default": "D:/Classroom/ExcalidrawClassroom/tools/python",
    "what": "CPython 3.12.10 base install the venvs link to"
+  },
+  "tins_video_sample": {
+   "default": "D:/tins-lms/video-sample",
+   "what": "owner inputs folder: the two stable-audio model folders (SA_MUSIC_DIR / SA_SFX_DIR in studio.env)"
   }
  },
  "assets": [
@@ -166,6 +170,30 @@
    "entries": 2,
    "uncompressed_bytes": 353746785,
    "seconds": 6.5
+  },
+  {
+   "id": "models-stable-audio-music",
+   "file": "vl-models-stable-audio-music.zip",
+   "root": "tins_video_sample",
+   "dest": "",
+   "what": "Stable Audio 3 Small Music, ONNX fp16 (moonbox pack): fp16/{dit,decoder,text_encoder}.onnx, tokenizer.json, pipeline.py, config.json + LICENSE/NOTICE/README; studio.env SA_MUSIC_DIR points at its fp16/",
+   "bytes": 1402320166,
+   "sha256": "99a42521b56c7018329d267ac267f39270006f78ce6d14ec3c6365b4fa738805",
+   "entries": 11,
+   "uncompressed_bytes": 1628895479,
+   "seconds": 209.9
+  },
+  {
+   "id": "models-stable-audio-sfx",
+   "file": "vl-models-stable-audio-sfx.zip",
+   "root": "tins_video_sample",
+   "dest": "",
+   "what": "Stable Audio 3 Small SFX, ONNX fp16: fp16/{dit,decoder,text_encoder}.onnx, tokenizer.json, pipeline.py, config.json + LICENSE/NOTICE/README; studio.env SA_SFX_DIR points at its fp16/ (.git/ excluded: the Hugging Face clone history is not needed)",
+   "bytes": 1401593610,
+   "sha256": "657c4707862cfc2ff8df942253767690f55312e3c7db65fd2aeaf1c2f2c0efe1",
+   "entries": 12,
+   "uncompressed_bytes": 1628897486,
+   "seconds": 78.4
   },
   {
    "id": "node-modules",

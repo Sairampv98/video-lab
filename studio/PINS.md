@@ -70,11 +70,12 @@ Add it to the venv with an exact pin (`pip install "pkg==1.2.3"`), run `check_pi
 ## Offline copy: the toolchain bundle
 
 Upstream release pages can change or vanish, so the whole pinned stack (portable tools + original release archives,
-ffmpeg, Node, Blender, MinGW, the CPython base and the three venvs, Kokoro models, `studio/node_modules`) is zipped
-into the GitHub release **`toolchain-2026-12-19`** of this repository: 12 archives, 4.6 GB, sha256 in
+ffmpeg, Node, Blender, MinGW, the CPython base and the three venvs, Kokoro models, Stable Audio ONNX models,
+`studio/node_modules`) is zipped
+into the GitHub release **`toolchain-2026-12-19`** of this repository: 14 archives, 7.4 GB, sha256 in
 `toolchain/SHA256SUMS.txt`, manifest in `toolchain/toolchain_manifest.json`. `tools/install_toolchain.ps1` restores
 a Windows machine from those zips alone and then runs `check_pins.py` (expect `PIN OK`); `tools/build_toolchain_bundle.py`
-rebuilds the zips. Details and what is not bundled (Chrome, Stable Audio models): `TOOLCHAIN-BUNDLE.md`.
+rebuilds the zips. Details and what is not bundled (Chrome, owner test inputs): `TOOLCHAIN-BUNDLE.md`.
 After every deliberate upgrade (step 5 above) rebuild the bundle and upload it to a new `toolchain-<date>` release so
 the bundle and `VERSIONS.lock.json` stay in step.
 

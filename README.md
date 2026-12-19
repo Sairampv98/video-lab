@@ -27,7 +27,7 @@ Machine paths live in `studio/studio.env` (`STUDIO_OUT=D:/video-studio-out` and 
 variable of the same name wins. Outputs (renders, caches, models) stay on D:, never in git.
 
 Restoring a machine without internet for the tools: see [`studio/TOOLCHAIN-BUNDLE.md`](studio/TOOLCHAIN-BUNDLE.md) -
-the pinned stack is attached to the GitHub release `toolchain-2026-12-19` (12 zips, 4.6 GB, sha256 manifest) and
+the pinned stack is attached to the GitHub release `toolchain-2026-12-19` (14 zips, 7.4 GB, sha256 manifest) and
 `studio/tools/install_toolchain.ps1` extracts it to the pinned paths, then runs `check_pins.py`.
 
 ```powershell
@@ -60,7 +60,7 @@ Get-ChildItem studio/tests/test_*.py | ForEach-Object { & $py -I $_.FullName }
 | `studio/COLAB-PLAN.md` | where each stage runs, free-T4 rules |
 | `studio/PIPELINE.md` | the meta-wrapper: job file, handoff checks, status board |
 | `studio/PINS.md` | version pinning policy and the deliberate-upgrade procedure |
-| `studio/TOOLCHAIN-BUNDLE.md` | the offline toolchain bundle: 12 zips in release `toolchain-2026-12-19`, `tools/install_toolchain.ps1` restores a Windows machine with no downloads |
+| `studio/TOOLCHAIN-BUNDLE.md` | the offline toolchain bundle: 14 zips in release `toolchain-2026-12-19`, `tools/install_toolchain.ps1` restores a Windows machine with no downloads |
 | `studio/ROUND5-FX-BENCH.md` | Godot 4.8 vs Blender 5.3 for look effects (measured) |
 | `studio/VECTOR-SYNC.md` | VectorCraft/AniCraft masters synced to browser vector assets |
 | `studio/EDITOR-TIMELINE-HANDOFF.md` | Shotcut editor bridge: `editor_timeline.v1`, export/import, MCP server |

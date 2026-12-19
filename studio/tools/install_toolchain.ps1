@@ -32,6 +32,7 @@ param(
     [string]$NvmRoot = "",
     [string]$MingwRoot = "",
     [string]$PythonBase = "",
+    [string]$TinsVideoSample = "",
     [switch]$Force,
     [switch]$SkipVerify,
     [switch]$SkipCheckPins,
@@ -60,6 +61,7 @@ if ($FfmpegTools) { $roots['ffmpeg_tools'] = $FfmpegTools }
 if ($NvmRoot) { $roots['nvm_root'] = $NvmRoot }
 if ($MingwRoot) { $roots['mingw'] = $MingwRoot }
 if ($PythonBase) { $roots['python_base'] = $PythonBase }
+if ($TinsVideoSample) { $roots['tins_video_sample'] = $TinsVideoSample }
 if (-not ('System.IO.Compression.ZipFile' -as [type])) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
 }

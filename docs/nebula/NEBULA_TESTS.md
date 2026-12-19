@@ -99,8 +99,8 @@ Tested: `npm test` 49/49 (16 s); the CLI budget curve (5 s); a production build;
 studio and pressing Export GLB (17 s, 13 MB GLB, 281k triangles).
 
 Limits found:
-- **The CLI cannot export a GLB.** Export lives in the browser UI; my headless click script (Playwright) does it, and
-  that script goes with the pipeline.
+- **The CLI cannot export a GLB.** Export lives in the browser UI; my headless click script
+  (`scripts/loverocks_export_glb.mjs`, Playwright) does it.
 - The default export is the full-detail source with vertex colours; choose an LOD for a baked, lighter GLB.
 - Needs a Chromium build matching Playwright 1.65 (Chrome for Testing 159).
 

@@ -8,7 +8,8 @@
     python -I tools/script3d.py shots    SCRIPT.json --out OUT                   one shot spec per scene, scenes.v1, clips.json
     python -I tools/script3d.py godot    SCRIPT.json --out OUT [--only S01]      Godot project, import, previz2godot per shot
     python -I tools/script3d.py render   SCRIPT.json --out OUT [--only S01] [--look outdoor] [--frames N]
-    python -I tools/script3d.py vfx      SCRIPT.json --out OUT [--only S08]      effects + on-screen text over the clips (tools/vfx.py)
+    python -I tools/script3d.py pages    SCRIPT.json --out OUT [--only S02]      page scenes (maps, words, sketches) and cards (tools/pages.py)
+    python -I tools/script3d.py vfx      SCRIPT.json --out OUT [--only S08]      effects, cards, layouts, on-screen text (tools/vfx.py)
     python -I tools/script3d.py mix      SCRIPT.json --out OUT                   voice + cut sounds -> OUT/mix.wav (tools/mix.py)
     python -I tools/script3d.py verify   SCRIPT.json --out OUT                   checks the delivered video -> OUT/verify.json
 
@@ -63,6 +64,21 @@ COLOURS = {  # colour words in the script -> sRGB 0..1, longest match first
 
 
 # ---------------------------------------------------------------- small helpers
+
+KINDS = ('3d', 'page', 'layout')
+PAGE_TYPES = ('map', 'words', 'strip', 'end_card', 'html')
+LAYOUTS = ('split', 'columns', 'triptych')
+
+
+def kind_of(sc):
+    """3d (Godot), page (a drawn page: tools/pages.py) or layout (other scenes' clips side by side: tools/vfx.py)"""
+    return sc.get('kind', '3d')
+
+
+def vo_text(sc):
+    """the narration as one string, whether vo is a string or a list of lines for several voices"""
+    v = sc.get('vo') or ''
+    return ' '.join(x.get('text', '') for x in v) if isinstance(v, list) else v
 
 def prog(name, default):
     return P(name, str(default))
@@ -119,9 +135,13 @@ class Script:
         d, e = self.d, self.errors
         if d.get('format') != 'video_script.v1':
             e.append('format must be "video_script.v1"')
-        for k in ('id', 'title', 'style', 'characters', 'environments', 'scenes'):
+        for k in ('id', 'title', 'scenes'):
             if k not in d:
                 e.append(f'missing "{k}"')
+        if any(kind_of(x) == '3d' for x in d.get('scenes', [])):
+            for k in ('style', 'characters', 'environments'):
+                if k not in d:
+                    e.append(f'missing "{k}" (needed by 3d scenes)')
         ids = {}
         for kind in ('characters', 'props', 'environments'):
             for x in d.get(kind, []):
@@ -152,6 +172,31 @@ class Script:
             if sid in seen:
                 e.append(f'scene id "{sid}" is used twice')
             seen.add(sid)
+            kind = kind_of(s)
+            if kind not in KINDS:
+                e.append(f'scene {sid}: kind must be one of {", ".join(KINDS)}')
+                continue
+            if not vo_text(s).strip():
+                e.append(f'scene {sid}: vo (narration) is empty')
+            for ln in (s['vo'] if isinstance(s.get('vo'), list) else []):
+                if not isinstance(ln, dict) or not ln.get('text'):
+                    e.append(f'scene {sid}: each vo line needs text')
+                elif ln.get('who') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
+                    e.append(f'scene {sid}: no voice for "{ln["who"]}" (add it to "voices")')
+            if kind == 'page':
+                pg = s.get('page') or {}
+                if pg.get('type') not in PAGE_TYPES:
+                    e.append(f'scene {sid}: page.type must be one of {", ".join(PAGE_TYPES)}')
+                continue
+            if kind == 'layout':
+                lay = s.get('layout') or {}
+                if lay.get('type') not in LAYOUTS:
+                    e.append(f'scene {sid}: layout.type must be one of {", ".join(LAYOUTS)}')
+                ids = [x.get('id') for x in d.get('scenes', [])]
+                for pnl in lay.get('panels', []):
+                    if pnl not in ids or pnl == sid:
+                        e.append(f'scene {sid}: layout panel "{pnl}" is not another scene')
+                continue
             if s.get('environment') not in envs:
                 e.append(f'scene {sid}: environment "{s.get("environment")}" is not in environments')
             pieces = {p['id'] for p in envs.get(s.get('environment'), {}).get('set_pieces', [])}
@@ -164,8 +209,6 @@ class Script:
             for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
                 if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
                     e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
-            if not (s.get('vo') or '').strip():
-                e.append(f'scene {sid}: vo (narration) is empty')
 
     def ok(self):
         return not self.errors
@@ -185,6 +228,10 @@ class Script:
     @property
     def scenes(self):
         return self.d['scenes']
+
+    @property
+    def scenes3d(self):
+        return [x for x in self.d['scenes'] if kind_of(x) == '3d']
 
     def pictures_dir(self, a):
         return Path(a.pictures).absolute() if getattr(a, 'pictures', None) else self.path.parent / 'pictures'
@@ -686,11 +733,20 @@ def cmd_env(s, a):
 
 # ---------------------------------------------------------------- narration list
 
+def vo_lines(s, sc):
+    """vo for tools/voice.py: a string, or lines with each speaker's voice filled in from the script's voices"""
+    v = sc['vo']
+    if not isinstance(v, list):
+        return v
+    voices = s.d.get('voices', {})
+    return [dict(x, voice=x.get('voice') or voices.get(x.get('who', ''), s.d.get('voice', 'am_michael'))) for x in v]
+
+
 def cmd_vo(s, a):
     out = Path(a.out)
     doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': s.d.get('fps', 24),
            'scenes': [{'id': sc['id'], 'duration_s': 1.0, 'transition': sc.get('transition', {'type': 'dissolve', 'length_s': 0.5}),
-                       'vo': sc['vo']} for sc in s.scenes]}
+                       'vo': vo_lines(s, sc)} for sc in s.scenes]}
     jsave(out / f'{s.d["id"]}.vo.json', doc)
     print(f'VO {len(doc["scenes"])} scenes -> {out / (s.d["id"] + ".vo.json")}')
     return 0
@@ -929,7 +985,7 @@ def apply_edits(spec, path):
 
 def cmd_shots(s, a):
     out = Path(a.out)
-    models = jload(out / 'models.json')
+    models = jload(out / 'models.json') if (out / 'models.json').exists() else {}
     fps = int(s.d.get('fps', 24))
     shots_dir = out / 'shots'
     shots_dir.mkdir(parents=True, exist_ok=True)
@@ -937,10 +993,8 @@ def cmd_shots(s, a):
     sc_list = s.scenes
     total_s = 0.0
     for i, sc in enumerate(sc_list):
-        env = jload(out / 'env' / sc['environment'] / 'env.json')
-        g = Ground.from_json(env['ground'])
         wav = out / 'voice' / f'{sc["id"]}.wav'
-        vo_s = wav_seconds(wav) if wav.exists() else len(sc['vo'].split()) / (s.d.get('wpm', 150) / 60)
+        vo_s = wav_seconds(wav) if wav.exists() else len(vo_text(sc).split()) / (s.d.get('wpm', 150) / 60)
         lead = 0.0 if i == 0 else 0.35
         trans = sc.get('transition', {'type': 'dissolve', 'length_s': 0.5})
         prev_t = sc_list[i - 1].get('transition', {'type': 'dissolve', 'length_s': 0.5}) if i else {'length_s': 0}
@@ -948,6 +1002,16 @@ def cmd_shots(s, a):
         head = round(float(prev_t.get('length_s', 0)) + 0.1, 2) if i else 0.0
         tail = round(float(trans.get('length_s', 0)) + 0.1, 2)
         total = round(head + dur + tail, 3)
+        if kind_of(sc) != '3d':        # a page or a layout: no shot spec; tools/pages.py and tools/vfx.py make its clip
+            scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': vo_text(sc),
+                           'vo_lead_s': lead, 'vo_trail_s': 0.3, 'on_screen_text': sc.get('on_screen_text', ''),
+                           'handles_s': {'head_s': head, 'tail_s': tail}, 'kind': kind_of(sc)})
+            clips[sc['id']] = {'path': (out / 'clips' / f'{sc["id"]}.mp4').as_posix(), 'in_s': head, 'dur_s': dur, 'media_dur_s': total}
+            total_s += dur
+            print(f'SHOT {sc["id"]}: {dur:.2f} s (+{head}/{tail} handles), {kind_of(sc)} ({(sc.get("page") or sc.get("layout") or {}).get("type")})')
+            continue
+        env = jload(out / 'env' / sc['environment'] / 'env.json')
+        g = Ground.from_json(env['ground'])
         objs, tracks = [], []
         subjects = []
         for c in sc.get('cast', []):
@@ -1005,7 +1069,7 @@ def cmd_shots(s, a):
                 'palette': {'name': 'outdoor', 'outdoor': env['outdoor']}}
         kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')
         jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
-        scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': sc['vo'],
+        scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': vo_text(sc),
                        'vo_lead_s': lead, 'vo_trail_s': 0.3, 'on_screen_text': sc.get('on_screen_text', ''),
                        'handles_s': {'head_s': head, 'tail_s': tail}})
         clips[sc['id']] = {'path': (out / 'clips' / f'{sc["id"]}.mp4').as_posix(), 'in_s': head, 'dur_s': dur, 'media_dur_s': total}
@@ -1079,7 +1143,7 @@ def cmd_godot(s, a):
     if rc != 0:
         print(log[-1500:]); return rc
     p2g = STUDIO / 'tools' / 'previz2godot' / 'previz2godot.py'
-    for sc in s.scenes:
+    for sc in s.scenes3d:
         if a.only and sc['id'] not in a.only.split(','):
             continue
         rc, log, dt = run([sys.executable, '-I', p2g, out / 'shots' / f'{sc["id"]}.shotspec.json', '--project', proj, '--models',
@@ -1102,7 +1166,7 @@ def cmd_render(s, a):
     ff = P('FFMPEG', 'ffmpeg')
     r2 = STUDIO / 'tools' / 'previz2godot' / 'render.py'
     times = []
-    for sc in s.scenes:
+    for sc in s.scenes3d:
         if a.only and sc['id'] not in a.only.split(','):
             continue
         args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'avi', '--res', a.res,
@@ -1154,7 +1218,7 @@ def cmd_verify(s, a):
     au = next((x for x in probe.get('streams', []) if x.get('codec_type') == 'audio'), None)
     dur = float(probe['format']['duration'])
     mixr = jload(out / 'mix.report.json')
-    models = jload(out / 'models.json')
+    models = jload(out / 'models.json') if (out / 'models.json').exists() else {}
     checks = {
         'duration_matches_timeline': abs(dur - tl['total_s']) <= 0.25,
         'video_1920x1080': bool(v) and v.get('width') == 1920 and v.get('height') == 1080,
@@ -1178,7 +1242,10 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'vfx':      # its own options: tools/vfx.py
         import vfx
         return vfx.main(sys.argv[2:])
-    ap.add_argument('cmd', choices=['check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'vfx', 'mix', 'verify'])
+    if len(sys.argv) > 1 and sys.argv[1] == 'pages':    # its own options: tools/pages.py
+        import pages
+        return pages.main(sys.argv[2:])
+    ap.add_argument('cmd', choices=['check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'pages', 'vfx', 'mix', 'verify'])
     ap.add_argument('script')
     ap.add_argument('--out'); ap.add_argument('--pictures'); ap.add_argument('--only'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')
@@ -1189,7 +1256,8 @@ def main():
         return 2
     if a.cmd == 'check':
         print(f'SCRIPT ok: {len(s.characters)} characters, {len(s.props)} props, {len(s.envs)} places, {len(s.scenes)} scenes, '
-              f'{sum(len(x["vo"].split()) for x in s.scenes)} words of narration')
+              f'{sum(len(vo_text(x).split()) for x in s.scenes)} words of narration'
+              + (f', {len(s.scenes) - len(s.scenes3d)} page or layout scenes' if len(s.scenes3d) < len(s.scenes) else ''))
         return 0
     if not a.out:
         print('--out is needed'); return 2

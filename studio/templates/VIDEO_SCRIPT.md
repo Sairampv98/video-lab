@@ -1,7 +1,8 @@
 # The video script template (video_script.v1)
 
-One JSON file holds everything a 3D story video needs: the narration, the cast, the props, the places and how each scene
-is shot. You can write it by hand, or ask an AI chat to write it with the prompt below and then edit it. The format is
+One JSON file holds everything a story video needs: the narration, the cast, the props, the places and how each scene
+is shot. A scene can be a 3D shot, a hand-drawn page (a map, word cards, a sketch strip, an end card) or a layout of other
+scenes side by side, so the story channel's explainers and the 3D stories go through the same pipeline. You can write it by hand, or ask an AI chat to write it with the prompt below and then edit it. The format is
 `schemas/video_script.v1.json`; a full example is `projects/lion_and_rabbit/script.json`.
 
 ## The flow
@@ -29,7 +30,8 @@ steps whose inputs changed run again.
 | a character's look | its pictures | `--from models` |
 | a place | the environment in `script.json` (biome, terrain, seed, set pieces) | `--from env` |
 | a camera, a move or where something stands, by hand | open `OUT/godot/project.godot`, scene `shots/<scene>.tscn`, move the markers or objects, then Project > Tools > Save shot edits (see `tools/previz2godot/EDITING.md`) | `--from render` |
-| an effect or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
+| a page (map, words, strip, end card) | its `page` in `script.json` | `--from pages` |
+| an effect, a card, a split screen or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
 | the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json` | `--from plan` |
 
 The Godot project, the shot specs and the scene list are ordinary files, so the video can be rebuilt from them without
@@ -73,6 +75,39 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     `wipe-left` and the rest) with `length_s`.
 * Scene length comes from the narration: the voice is made first, and each scene lasts its narration plus `hold_s`.
 
+## Pages, layouts, cards and several voices
+
+These came from the story channel's own stages (`story-channel/long1`), made generic. Example:
+`projects/how_it_travelled/script.json`.
+
+* **Times.** Anything that appears takes `on_word` (a word of the scene's narration, as written, or `{"word": "to",
+  "nth": 2}`), `t` (a fraction of the scene) or `at_s` (seconds into it). `until_word` or `until_t` takes it away.
+* **Several voices.** `vo` can be a list of lines, `[{"who": "Hare", "text": "..."}]`, with `voices` at the top
+  (`{"Narrator": "am_michael", "Hare": "af_nicole"}`). Each line is levelled to the same loudness.
+* **`"kind": "page"`** needs no environment or camera, only `page`:
+  * `map`: hand-drawn Natural Earth land on parchment. `places` (top level) names places by `[longitude, latitude]`.
+    `view` moves the camera: `[{on_word, center: [lon, lat], span_deg}]`, where `span_deg` is how many degrees of
+    longitude fit across the frame. `pins` `{place, label, side, icon, on_word}`, `routes` `{from, to, on_word, draw_s}`
+    (`to` can be a list, with one word each), `labels` (paper tags) `{text, at, on_word, until_word, dx, dy}`, `rivers`,
+    `note`, and `ending` (`{on_word, glow_word}`: the routes glow and the land sinks into night). Scenes with the same
+    `map_id` share one map: what earlier scenes drew is still there, and the camera starts where it stopped.
+  * `words`: up to six short lines on cards, each drawn on its word: `lines: [{text, on_word, style}]`, `title`.
+  * `strip`: two to four sketches in a row with captions and stamps: `panels: [{doodle, caption, on_word, stamp:
+    {text, on_word}}]`.
+  * `end_card`: a line and empty frames where the platform's end-screen items go: `text`, `slots`. Give it `hold_s`
+    of 5 to 20 seconds.
+  * `html`: your own page (`src`, next to the script) that follows `tools/capture.mjs`'s contract; it is sent the
+    words' times.
+  * `background`: `parchment`, `cream`, `night` or `palm`.
+* **`"kind": "layout"`** shows other scenes' clips over this scene's paper: `layout: {type: split | columns | triptych,
+  panels: [scene ids], reveal_on_word: [one word per panel]}`. Each panel shows that scene's own part, effects and
+  cards included, and holds its last frame if it is shorter.
+* **`cards`** on any scene: hand-drawn cards that draw themselves on, then wobble: `{text, style, doodle, on_word,
+  until_word, at, width}`. `style`: `cream`, `amber`, `green`, `palm`, `night`, or a sticky note (`note_yellow`,
+  `note_blue`, `note_pink`). `doodle`: `halfway`, `question`, `pothi`, `jackals`, `crows`, `lion_hare_well`,
+  `tortoise_monkey`, `croc`, `firefly`, `car`. `at`: `center`, `top`, `bottom`, `left`, `right`, the four corners, or
+  `[x, y]` as fractions. Cards land in the scene's EffectCraft project as `auto_card_<n>`, so you can move them there.
+
 ## Prompt: turn a story idea into a script
 
 Paste this into an AI chat with your idea at the end. Check the result with `script3d.py check`.
@@ -95,6 +130,9 @@ Rules:
   face_deg} plus either "rock": granite | sandstone | limestone | basalt | slate with size_m, or "sculta": a short model
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
+- A scene may instead be "kind": "page" with page {type: map | words | strip | end_card, ...} (no environment, cast or
+  camera), or "kind": "layout" with layout {type: split, panels: [two scene ids]}; any scene may have cards [{text,
+  style, on_word, at}]. Use pages for history, places and lists, 3D for the story itself.
 - Scenes: id ("s01"...), beat, environment, vo, on_screen_text, hold_s, vfx [{type: splash | ripples | dust | sparkle |
   glow | flash | rain | snow, at: id or [x, y], up_m, t: fraction or [start, end], size_m}] (only where the story has
   one), cast [{id, at: [x, y], face_deg, move_to,
@@ -119,5 +157,8 @@ My idea:
 * Effects are drawn over the picture, so nothing in the shot can pass in front of them. A splash hides its drops below
   the near edge of the water to make up for this; dust behind a character still shows over them. They follow points,
   not shapes: no fire on a body, no water that fills a container.
+* Map pages draw land only, no modern borders. They film at about 0.14 s a frame while the camera holds still and
+  0.5 to 0.7 s while it moves (Chrome on the CPU); a 10-scene, 80-second story took about 13 minutes of filming.
+* Pages are drawn by rule: the doodles are the ten in `tools/story/cardlib.js`. A new doodle is code, added there.
 * rootcause has no Indian tree species; the tropical forest uses beech and banana trees.
 * One stage per environment: every scene in a place shares the same flat spot, about 30 m across.

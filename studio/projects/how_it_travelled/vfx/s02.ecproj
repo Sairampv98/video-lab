@@ -1,0 +1,3739 @@
+{
+  "savedBy": "0.26.0",
+  "activeComp": 1,
+  "openComps": [
+    1
+  ],
+  "compTimes": {
+    "1": 571536000000
+  },
+  "schema": 2,
+  "settings": {
+    "bit_depth": "Bpc8",
+    "linearize": false,
+    "working_space": null,
+    "blend_linear": false,
+    "time_display": "Timecode",
+    "frame_start": 0,
+    "audio_sample_rate": 48000,
+    "gpu_acceleration": true,
+    "color_engine": "Adobe",
+    "hdr": "Clip",
+    "output_space": null,
+    "working_gamma": 2.2
+  },
+  "items": {
+    "1": {
+      "id": 1,
+      "name": "s02_vfx",
+      "label": "Sandstone",
+      "comment": "",
+      "parent": null,
+      "kind": {
+        "type": "Comp",
+        "width": 1920,
+        "height": 1080,
+        "pixel_aspect": 1.0,
+        "frame_rate": {
+          "num": 24,
+          "den": 1
+        },
+        "duration": 3206952000000,
+        "display_start": 0,
+        "background": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "work_area": [
+          0,
+          3206952000000
+        ],
+        "layers": [
+          {
+            "id": 132,
+            "name": "auto_splash_1",
+            "source": {
+              "type": "Solid",
+              "item": 131
+            },
+            "label": "Red",
+            "comment": "",
+            "start_time": 0,
+            "in_point": 0,
+            "out_point": 3206952000000,
+            "stretch": 100.0,
+            "switches": {
+              "video": true,
+              "audio": true,
+              "solo": false,
+              "locked": false,
+              "shy": false,
+              "collapse": false,
+              "quality": "Best",
+              "sampling": "Bilinear",
+              "effects": true,
+              "frame_blend": "Off",
+              "motion_blur": false,
+              "adjustment": false,
+              "three_d": false,
+              "guide": false
+            },
+            "blend_mode": "Normal",
+            "preserve_transparency": false,
+            "track_matte": null,
+            "parent": null,
+            "markers": [],
+            "auto_orient": "Off",
+            "props": {
+              "uid": 133,
+              "match": "layer",
+              "name": "auto_splash_1",
+              "kind": {
+                "kind": "Plain"
+              },
+              "enabled": true,
+              "children": [
+                {
+                  "node": "Group",
+                  "uid": 134,
+                  "match": "masks",
+                  "name": "Masks",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 135,
+                  "match": "effects",
+                  "name": "Effects",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Group",
+                      "uid": 155,
+                      "match": "ec.sim.ccparticlesystems2",
+                      "name": "Particle Emitter 2D",
+                      "kind": {
+                        "kind": "Effect",
+                        "effect": "ec.sim.ccparticlesystems2"
+                      },
+                      "enabled": true,
+                      "children": [
+                        {
+                          "node": "Prop",
+                          "uid": 156,
+                          "match": "birthRate",
+                          "name": "Birth Rate",
+                          "value": {
+                            "t": "Scalar",
+                            "v": 2.0
+                          },
+                          "keys": [
+                            {
+                              "time": 2878848000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2889432000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 60.0
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2931768000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 60.0
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2942352000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            }
+                          ],
+                          "ui": {
+                            "kind": "Slider",
+                            "min": 0.0,
+                            "max": 100.0,
+                            "slider_min": 0.0,
+                            "slider_max": 20.0,
+                            "decimals": 2
+                          },
+                          "spatial": false,
+                          "hold_only": false,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        },
+                        {
+                          "node": "Prop",
+                          "uid": 157,
+                          "match": "longevity",
+                          "name": "Longevity (sec)",
+                          "value": {
+                            "t": "Scalar",
+                            "v": 0.571
+                          },
+                          "ui": {
+                            "kind": "Slider",
+                            "min": 0.0,
+                            "max": 100.0,
+                            "slider_min": 0.0,
+                            "slider_max": 10.0,
+                            "decimals": 2
+                          },
+                          "spatial": false,
+                          "hold_only": false,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        },
+                        {
+                          "node": "Group",
+                          "uid": 159,
+                          "match": "producer",
+                          "name": "Producer",
+                          "kind": {
+                            "kind": "Plain"
+                          },
+                          "enabled": true,
+                          "children": [
+                            {
+                              "node": "Prop",
+                              "uid": 158,
+                              "match": "position",
+                              "name": "Position",
+                              "value": {
+                                "t": "Vec2",
+                                "v": [
+                                  960.0,
+                                  540.0
+                                ]
+                              },
+                              "keys": [
+                                {
+                                  "time": 2857680000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.8
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2868264000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.8
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2878848000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.8
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2889432000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.9
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2900016000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.9
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2910600000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.9
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2921184000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      699.9
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2931768000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.0
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2942352000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.0
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2952936000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.0
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2963520000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.0
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2974104000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.1
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2984688000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.1
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 2995272000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.1
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3005856000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.1
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3016440000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.2
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3027024000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.2
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3037608000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.2
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3048192000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.2
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3058776000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.3
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3069360000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.3
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3079944000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.3
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3090528000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.2,
+                                      700.3
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3101112000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.4
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3111696000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.4
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3122280000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.4
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3132864000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.4
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3143448000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.5
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3154032000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.5
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3164616000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.5
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 3175200000000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      945.1,
+                                      700.5
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": true,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                }
+                              ],
+                              "ui": {
+                                "kind": "Point"
+                              },
+                              "spatial": true,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 160,
+                              "match": "radiusX",
+                              "name": "Radius X",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 74.1
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 2000.0,
+                                "slider_min": 0.0,
+                                "slider_max": 200.0,
+                                "decimals": 1
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 161,
+                              "match": "radiusY",
+                              "name": "Radius Y",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 17.8
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 2000.0,
+                                "slider_min": 0.0,
+                                "slider_max": 200.0,
+                                "decimals": 1
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            }
+                          ]
+                        },
+                        {
+                          "node": "Group",
+                          "uid": 163,
+                          "match": "physics",
+                          "name": "Physics",
+                          "kind": {
+                            "kind": "Plain"
+                          },
+                          "enabled": true,
+                          "children": [
+                            {
+                              "node": "Prop",
+                              "uid": 162,
+                              "match": "animation",
+                              "name": "Animation",
+                              "value": {
+                                "t": "Enum",
+                                "v": 1
+                              },
+                              "ui": {
+                                "kind": "Popup",
+                                "options": [
+                                  "Explosive",
+                                  "Direction Axis",
+                                  "Cone Axis",
+                                  "Viscouse",
+                                  "Twirly",
+                                  "Vortex",
+                                  "Fire",
+                                  "Jet Sideways",
+                                  "Fractal Omni",
+                                  "Fractal Uni"
+                                ]
+                              },
+                              "spatial": false,
+                              "hold_only": true,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 164,
+                              "match": "velocity",
+                              "name": "Velocity",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 4.841
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": -20.0,
+                                "max": 20.0,
+                                "slider_min": 0.0,
+                                "slider_max": 10.0,
+                                "decimals": 2
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 165,
+                              "match": "inheritVelocity",
+                              "name": "Inherit Velocity %",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": -100.0,
+                                "max": 100.0,
+                                "slider_min": -100.0,
+                                "slider_max": 100.0,
+                                "decimals": 1
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 166,
+                              "match": "gravity",
+                              "name": "Gravity",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 6.183
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": -20.0,
+                                "max": 20.0,
+                                "slider_min": -5.0,
+                                "slider_max": 5.0,
+                                "decimals": 2
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 167,
+                              "match": "resistance",
+                              "name": "Resistance",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 20.0,
+                                "slider_min": 0.0,
+                                "slider_max": 5.0,
+                                "decimals": 2
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 168,
+                              "match": "direction",
+                              "name": "Direction",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "ui": {
+                                "kind": "Angle"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 169,
+                              "match": "extra",
+                              "name": "Extra",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.35
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 10.0,
+                                "slider_min": 0.0,
+                                "slider_max": 2.0,
+                                "decimals": 2
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            }
+                          ]
+                        },
+                        {
+                          "node": "Group",
+                          "uid": 171,
+                          "match": "particle",
+                          "name": "Particle",
+                          "kind": {
+                            "kind": "Plain"
+                          },
+                          "enabled": true,
+                          "children": [
+                            {
+                              "node": "Prop",
+                              "uid": 170,
+                              "match": "particleType",
+                              "name": "Particle Type",
+                              "value": {
+                                "t": "Enum",
+                                "v": 2
+                              },
+                              "ui": {
+                                "kind": "Popup",
+                                "options": [
+                                  "Line",
+                                  "Shaded Sphere",
+                                  "Faded Sphere",
+                                  "Bubble",
+                                  "Star",
+                                  "Motion Polygon",
+                                  "Tri-Polygon",
+                                  "Cube",
+                                  "Textured Square"
+                                ]
+                              },
+                              "spatial": false,
+                              "hold_only": true,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 172,
+                              "match": "birthSize",
+                              "name": "Birth Size",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.463
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 20.0,
+                                "slider_min": 0.0,
+                                "slider_max": 5.0,
+                                "decimals": 2
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 173,
+                              "match": "deathSize",
+                              "name": "Death Size",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.278
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 20.0,
+                                "slider_min": 0.0,
+                                "slider_max": 5.0,
+                                "decimals": 2
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 174,
+                              "match": "sizeVariation",
+                              "name": "Size Variation",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 40.0
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 100.0,
+                                "slider_min": 0.0,
+                                "slider_max": 100.0,
+                                "decimals": 1
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 175,
+                              "match": "maxOpacity",
+                              "name": "Max Opacity",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 95.0
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 100.0,
+                                "slider_min": 0.0,
+                                "slider_max": 100.0,
+                                "decimals": 1
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 176,
+                              "match": "birthColor",
+                              "name": "Birth Color",
+                              "value": {
+                                "t": "Color",
+                                "v": [
+                                  0.8667,
+                                  0.9333,
+                                  1.0,
+                                  1.0
+                                ]
+                              },
+                              "ui": {
+                                "kind": "Color"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 177,
+                              "match": "deathColor",
+                              "name": "Death Color",
+                              "value": {
+                                "t": "Color",
+                                "v": [
+                                  0.8667,
+                                  0.9333,
+                                  1.0,
+                                  0.0
+                                ]
+                              },
+                              "ui": {
+                                "kind": "Color"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 178,
+                              "match": "transferMode",
+                              "name": "Transfer Mode",
+                              "value": {
+                                "t": "Enum",
+                                "v": 0
+                              },
+                              "ui": {
+                                "kind": "Popup",
+                                "options": [
+                                  "Composite",
+                                  "Screen",
+                                  "Add",
+                                  "Black Matte"
+                                ]
+                              },
+                              "spatial": false,
+                              "hold_only": true,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            }
+                          ]
+                        },
+                        {
+                          "node": "Prop",
+                          "uid": 179,
+                          "match": "randomSeed",
+                          "name": "Random Seed",
+                          "value": {
+                            "t": "Scalar",
+                            "v": 1125.0
+                          },
+                          "ui": {
+                            "kind": "Slider",
+                            "min": 0.0,
+                            "max": 10000.0,
+                            "slider_min": 0.0,
+                            "slider_max": 1000.0,
+                            "decimals": 0
+                          },
+                          "spatial": false,
+                          "hold_only": false,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        }
+                      ]
+                    },
+                    {
+                      "node": "Group",
+                      "uid": 180,
+                      "match": "ec.transition.linearwipe",
+                      "name": "Linear Wipe",
+                      "kind": {
+                        "kind": "Effect",
+                        "effect": "ec.transition.linearwipe"
+                      },
+                      "enabled": true,
+                      "children": [
+                        {
+                          "node": "Prop",
+                          "uid": 181,
+                          "match": "completion",
+                          "name": "Transition Completion",
+                          "value": {
+                            "t": "Scalar",
+                            "v": 0.0
+                          },
+                          "keys": [
+                            {
+                              "time": 2857680000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.32
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2878848000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.32
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2900016000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.31
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2921184000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.31
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2942352000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.3
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2963520000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.3
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 2984688000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.29
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3005856000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.29
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3027024000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.28
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3048192000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.28
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3069360000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.27
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3090528000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.27
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3111696000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.26
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3132864000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.25
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3154032000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.24
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            },
+                            {
+                              "time": 3175200000000,
+                              "value": {
+                                "t": "Scalar",
+                                "v": 34.24
+                              },
+                              "in_interp": "Linear",
+                              "out_interp": "Linear",
+                              "in_ease": [],
+                              "out_ease": [],
+                              "continuous": false,
+                              "auto_bezier": false,
+                              "spatial_in": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_out": [
+                                0.0,
+                                0.0,
+                                0.0
+                              ],
+                              "spatial_auto": true,
+                              "spatial_continuous": false,
+                              "roving": false
+                            }
+                          ],
+                          "ui": {
+                            "kind": "Slider",
+                            "min": 0.0,
+                            "max": 100.0,
+                            "slider_min": 0.0,
+                            "slider_max": 100.0,
+                            "decimals": 0
+                          },
+                          "spatial": false,
+                          "hold_only": false,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        },
+                        {
+                          "node": "Prop",
+                          "uid": 182,
+                          "match": "angle",
+                          "name": "Wipe Angle",
+                          "value": {
+                            "t": "Scalar",
+                            "v": 0.0
+                          },
+                          "ui": {
+                            "kind": "Angle"
+                          },
+                          "spatial": false,
+                          "hold_only": false,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        },
+                        {
+                          "node": "Prop",
+                          "uid": 183,
+                          "match": "feather",
+                          "name": "Feather",
+                          "value": {
+                            "t": "Scalar",
+                            "v": 6.0
+                          },
+                          "ui": {
+                            "kind": "Slider",
+                            "min": 0.0,
+                            "max": 32000.0,
+                            "slider_min": 0.0,
+                            "slider_max": 500.0,
+                            "decimals": 1
+                          },
+                          "spatial": false,
+                          "hold_only": false,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        },
+                        {
+                          "node": "Prop",
+                          "uid": 184,
+                          "match": "legacyFeather",
+                          "name": "Legacy Feather",
+                          "value": {
+                            "t": "Bool",
+                            "v": false
+                          },
+                          "ui": {
+                            "kind": "Hidden"
+                          },
+                          "spatial": false,
+                          "hold_only": true,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 144,
+                  "match": "transform",
+                  "name": "Transform",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 136,
+                      "match": "anchor",
+                      "name": "Anchor Point",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          960.0,
+                          540.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 137,
+                      "match": "position",
+                      "name": "Position",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          960.0,
+                          540.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 138,
+                      "match": "scale",
+                      "name": "Scale",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          100.0,
+                          100.0,
+                          100.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 139,
+                      "match": "orientation",
+                      "name": "Orientation",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          0.0,
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 140,
+                      "match": "rotationX",
+                      "name": "X Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 141,
+                      "match": "rotationY",
+                      "name": "Y Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 142,
+                      "match": "rotation",
+                      "name": "Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 143,
+                      "match": "opacity",
+                      "name": "Opacity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Slider",
+                        "min": 0.0,
+                        "max": 100.0,
+                        "slider_min": 0.0,
+                        "slider_max": 100.0,
+                        "decimals": 0
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 145,
+                  "match": "materialOptions",
+                  "name": "Material Options",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 146,
+                      "match": "castsShadows",
+                      "name": "Casts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 0
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 147,
+                      "match": "lightTransmission",
+                      "name": "Light Transmission",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 148,
+                      "match": "acceptsShadows",
+                      "name": "Accepts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 1
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 149,
+                      "match": "acceptsLights",
+                      "name": "Accepts Lights",
+                      "value": {
+                        "t": "Bool",
+                        "v": true
+                      },
+                      "ui": {
+                        "kind": "Checkbox"
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 150,
+                      "match": "ambient",
+                      "name": "Ambient",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 151,
+                      "match": "diffuse",
+                      "name": "Diffuse",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 152,
+                      "match": "specularIntensity",
+                      "name": "Specular Intensity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 153,
+                      "match": "specularShininess",
+                      "name": "Specular Shininess",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 5.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 154,
+                      "match": "metal",
+                      "name": "Metal",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": 108,
+            "name": "auto_card_1",
+            "source": {
+              "type": "Footage",
+              "item": 107
+            },
+            "label": "Lavender",
+            "comment": "",
+            "start_time": 571536000000,
+            "in_point": 571536000000,
+            "out_point": 1174824000000,
+            "stretch": 100.0,
+            "switches": {
+              "video": true,
+              "audio": true,
+              "solo": false,
+              "locked": false,
+              "shy": false,
+              "collapse": false,
+              "quality": "Best",
+              "sampling": "Bilinear",
+              "effects": true,
+              "frame_blend": "Off",
+              "motion_blur": false,
+              "adjustment": false,
+              "three_d": false,
+              "guide": false
+            },
+            "blend_mode": "Normal",
+            "preserve_transparency": false,
+            "track_matte": null,
+            "parent": null,
+            "markers": [],
+            "auto_orient": "Off",
+            "props": {
+              "uid": 109,
+              "match": "layer",
+              "name": "frame[00000-00056].png",
+              "kind": {
+                "kind": "Plain"
+              },
+              "enabled": true,
+              "children": [
+                {
+                  "node": "Group",
+                  "uid": 110,
+                  "match": "masks",
+                  "name": "Masks",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 111,
+                  "match": "effects",
+                  "name": "Effects",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 120,
+                  "match": "transform",
+                  "name": "Transform",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 112,
+                      "match": "anchor",
+                      "name": "Anchor Point",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          450.0,
+                          450.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 113,
+                      "match": "position",
+                      "name": "Position",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          518.4,
+                          280.8,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 114,
+                      "match": "scale",
+                      "name": "Scale",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          64.0,
+                          64.0,
+                          100.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 115,
+                      "match": "orientation",
+                      "name": "Orientation",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          0.0,
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 116,
+                      "match": "rotationX",
+                      "name": "X Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 117,
+                      "match": "rotationY",
+                      "name": "Y Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 118,
+                      "match": "rotation",
+                      "name": "Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 119,
+                      "match": "opacity",
+                      "name": "Opacity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Slider",
+                        "min": 0.0,
+                        "max": 100.0,
+                        "slider_min": 0.0,
+                        "slider_max": 100.0,
+                        "decimals": 0
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 121,
+                  "match": "materialOptions",
+                  "name": "Material Options",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 122,
+                      "match": "castsShadows",
+                      "name": "Casts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 0
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 123,
+                      "match": "lightTransmission",
+                      "name": "Light Transmission",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 124,
+                      "match": "acceptsShadows",
+                      "name": "Accepts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 1
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 125,
+                      "match": "acceptsLights",
+                      "name": "Accepts Lights",
+                      "value": {
+                        "t": "Bool",
+                        "v": true
+                      },
+                      "ui": {
+                        "kind": "Checkbox"
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 126,
+                      "match": "ambient",
+                      "name": "Ambient",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 127,
+                      "match": "diffuse",
+                      "name": "Diffuse",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 128,
+                      "match": "specularIntensity",
+                      "name": "Specular Intensity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 129,
+                      "match": "specularShininess",
+                      "name": "Specular Shininess",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 5.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 130,
+                      "match": "metal",
+                      "name": "Metal",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": 3,
+            "name": "s02.mp4",
+            "source": {
+              "type": "Footage",
+              "item": 2
+            },
+            "label": "Aqua",
+            "comment": "",
+            "start_time": 0,
+            "in_point": 0,
+            "out_point": 3206952000000,
+            "stretch": 100.0,
+            "switches": {
+              "video": true,
+              "audio": true,
+              "solo": false,
+              "locked": false,
+              "shy": false,
+              "collapse": false,
+              "quality": "Best",
+              "sampling": "Bilinear",
+              "effects": true,
+              "frame_blend": "Off",
+              "motion_blur": false,
+              "adjustment": false,
+              "three_d": false,
+              "guide": false
+            },
+            "blend_mode": "Normal",
+            "preserve_transparency": false,
+            "track_matte": null,
+            "parent": null,
+            "markers": [],
+            "auto_orient": "Off",
+            "props": {
+              "uid": 4,
+              "match": "layer",
+              "name": "s02.mp4",
+              "kind": {
+                "kind": "Plain"
+              },
+              "enabled": true,
+              "children": [
+                {
+                  "node": "Group",
+                  "uid": 5,
+                  "match": "masks",
+                  "name": "Masks",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 6,
+                  "match": "effects",
+                  "name": "Effects",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 15,
+                  "match": "transform",
+                  "name": "Transform",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 7,
+                      "match": "anchor",
+                      "name": "Anchor Point",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          960.0,
+                          540.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 8,
+                      "match": "position",
+                      "name": "Position",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          960.0,
+                          540.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 9,
+                      "match": "scale",
+                      "name": "Scale",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          100.0,
+                          100.0,
+                          100.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 10,
+                      "match": "orientation",
+                      "name": "Orientation",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          0.0,
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 11,
+                      "match": "rotationX",
+                      "name": "X Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 12,
+                      "match": "rotationY",
+                      "name": "Y Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 13,
+                      "match": "rotation",
+                      "name": "Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 14,
+                      "match": "opacity",
+                      "name": "Opacity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Slider",
+                        "min": 0.0,
+                        "max": 100.0,
+                        "slider_min": 0.0,
+                        "slider_max": 100.0,
+                        "decimals": 0
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 16,
+                  "match": "materialOptions",
+                  "name": "Material Options",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 17,
+                      "match": "castsShadows",
+                      "name": "Casts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 0
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 18,
+                      "match": "lightTransmission",
+                      "name": "Light Transmission",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 19,
+                      "match": "acceptsShadows",
+                      "name": "Accepts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 1
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 20,
+                      "match": "acceptsLights",
+                      "name": "Accepts Lights",
+                      "value": {
+                        "t": "Bool",
+                        "v": true
+                      },
+                      "ui": {
+                        "kind": "Checkbox"
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 21,
+                      "match": "ambient",
+                      "name": "Ambient",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 22,
+                      "match": "diffuse",
+                      "name": "Diffuse",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 23,
+                      "match": "specularIntensity",
+                      "name": "Specular Intensity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 24,
+                      "match": "specularShininess",
+                      "name": "Specular Shininess",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 5.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 25,
+                      "match": "metal",
+                      "name": "Metal",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 26,
+                  "match": "audio",
+                  "name": "Audio",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 27,
+                      "match": "levels",
+                      "name": "Audio Levels",
+                      "value": {
+                        "t": "Vec2",
+                        "v": [
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Number"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "markers": [],
+        "shutter_angle": 180.0,
+        "shutter_phase": -90.0,
+        "motion_blur_samples": 16,
+        "motion_blur_adaptive_limit": 128,
+        "renderer": "Classic3D",
+        "hide_shy": false,
+        "enable_motion_blur": true,
+        "enable_frame_blending": true,
+        "draft_3d": false,
+        "preserve_frame_rate": false,
+        "preserve_resolution": false,
+        "poster_time": 0,
+        "global_light": {
+          "angle": {
+            "uid": 0,
+            "match": "globalLightAngle",
+            "name": "Global Light Angle",
+            "value": {
+              "t": "Scalar",
+              "v": 120.0
+            },
+            "ui": {
+              "kind": "Angle"
+            },
+            "spatial": false,
+            "hold_only": false,
+            "three_d_only": false,
+            "two_d_only": false,
+            "shown_dims": 0,
+            "static_only": false
+          },
+          "altitude": {
+            "uid": 0,
+            "match": "globalLightAltitude",
+            "name": "Global Light Altitude",
+            "value": {
+              "t": "Scalar",
+              "v": 30.0
+            },
+            "ui": {
+              "kind": "Angle"
+            },
+            "spatial": false,
+            "hold_only": false,
+            "three_d_only": false,
+            "two_d_only": false,
+            "shown_dims": 0,
+            "static_only": false
+          }
+        }
+      }
+    },
+    "2": {
+      "id": 2,
+      "name": "s02.mp4",
+      "label": "Aqua",
+      "comment": "",
+      "parent": null,
+      "kind": {
+        "type": "Footage",
+        "path": "/home/user/studio-out/projects/how_it_travelled/clips/s02.mp4",
+        "kind": "Video",
+        "width": 1920,
+        "height": 1080,
+        "pixel_aspect": 1.0,
+        "frame_rate": {
+          "num": 24,
+          "den": 1
+        },
+        "native_rate": null,
+        "duration": 3206952000000,
+        "has_video": true,
+        "has_audio": true,
+        "alpha": "Ignore",
+        "premul_color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "loop_count": 1,
+        "codec": "H.264",
+        "missing": false,
+        "color_profile": "Rec709"
+      }
+    },
+    "52": {
+      "id": 52,
+      "name": "Solids",
+      "label": "Yellow",
+      "comment": "",
+      "parent": null,
+      "kind": {
+        "type": "Folder"
+      }
+    },
+    "53": {
+      "id": 53,
+      "name": "auto_splash_1",
+      "label": "Red",
+      "comment": "",
+      "parent": 52,
+      "kind": {
+        "type": "Solid",
+        "color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "width": 1920,
+        "height": 1080,
+        "pixel_aspect": 1.0
+      }
+    },
+    "107": {
+      "id": 107,
+      "name": "frame[00000-00056].png",
+      "label": "Lavender",
+      "comment": "",
+      "parent": null,
+      "kind": {
+        "type": "Footage",
+        "path": "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00000.png",
+        "kind": "Sequence",
+        "width": 900,
+        "height": 900,
+        "pixel_aspect": 1.0,
+        "frame_rate": {
+          "num": 24,
+          "den": 1
+        },
+        "native_rate": null,
+        "duration": 603288000000,
+        "has_video": true,
+        "has_audio": false,
+        "alpha": "Straight",
+        "premul_color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "loop_count": 1,
+        "codec": "PNG",
+        "missing": false,
+        "sequence": [
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00000.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00001.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00002.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00003.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00004.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00005.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00006.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00007.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00008.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00009.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00010.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00011.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00012.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00013.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00014.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00015.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00016.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00017.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00018.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00019.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00020.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00021.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00022.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00023.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00024.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00025.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00026.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00027.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00028.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00029.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00030.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00031.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00032.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00033.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00034.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00035.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00036.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00037.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00038.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00039.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00040.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00041.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00042.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00043.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00044.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00045.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00046.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00047.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00048.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00049.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00050.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00051.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00052.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00053.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00054.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00055.png",
+          "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1/frame00056.png"
+        ]
+      }
+    },
+    "131": {
+      "id": 131,
+      "name": "auto_splash_1",
+      "label": "Red",
+      "comment": "",
+      "parent": 52,
+      "kind": {
+        "type": "Solid",
+        "color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "width": 1920,
+        "height": 1080,
+        "pixel_aspect": 1.0
+      }
+    }
+  },
+  "next_id": 185
+}

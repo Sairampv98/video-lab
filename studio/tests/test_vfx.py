@@ -4,7 +4,7 @@ Covers: the screen position of a 3D point agrees with the Godot camera basis (sh
 and a metre is the right number of pixels; a splash cue keys its emitter every frame and stops emitting; the layer hash
 ignores ids; with EffectCraft present: its particle units still match the constants vfx.py uses, and a scene built, then
 edited (one auto_ layer changed, one deleted, one layer added), then built again keeps all three edits, and --reset
-brings the script's layers back. Needs ffmpeg for the test clip and EFFECTCRAFT_CLI for the EffectCraft tests.
+brings the script's layers back; a card lands at its time and place, and a split screen shows two clips, each revealed on its word. Needs ffmpeg for the test clip and EFFECTCRAFT_CLI for the EffectCraft tests.
 """
 import json
 import math
@@ -176,6 +176,36 @@ class WithEffectCraft(unittest.TestCase):
         V.build_scene(self.ec, shot, sc, vd, clip, reset=['all'], log=logs.append)
         self.assertEqual(sorted(names()), ['auto_flash_1', 'auto_splash_1', 'auto_text', 'my_title', 't01.mp4'])
         self.assertEqual(json.loads((vd / 't01.auto.json').read_text())['layers']['auto_splash_1'], first['auto_splash_1'])
+
+    def test_cards_and_a_split_screen(self):
+        from PIL import Image
+        clips = {}
+        for sid, src in (('a', 'testsrc2='), ('b', 'smptebars='), ('c', 'color=c=black:')):
+            p = self.td / f'{sid}.mp4'
+            sp.run([FF, '-v', 'error', '-y', '-f', 'lavfi', '-i', f'{src}size=1920x1080:rate=24:duration=3', '-pix_fmt', 'yuv420p', p], check=True)
+            clips[sid] = {'path': str(p), 'in_s': 0.5, 'dur_s': 2.0, 'media_dur_s': 3.0}
+        cdir = self.td / 'card'; cdir.mkdir()
+        for i in range(24):
+            Image.new('RGBA', (800, 450), (240, 230, 200, 255)).save(cdir / f'frame{i:05d}.png')
+        card = {'n': 1, 'dir': str(cdir), 'frames': 24, 't_on': 1.25, 'duration': 1.0, 'w': 800, 'h': 450, 'at': 'top', 'width': 0.25, 'text': 'Hi'}
+
+        class TM:                      # what pages.Timing gives a layout: clip times and word times
+            head, use, total = 0.5, 2.0, 3.0
+            def word(self, w): return {'one': 0.8, 'two': 1.6}[w]
+        sc = {'id': 'c', 'kind': 'layout', 'layout': {'type': 'split', 'panels': ['a', 'b'], 'reveal_on_word': ['one', 'two']}}
+        lay = V.layout_layers(sc, clips, TM(), self.td / 'layout', FF)
+        vd = self.td / 'vfx'; vd.mkdir()
+        proj, comp = V.build_scene(self.ec, V.Clock(clips['c'], 24), sc, vd, Path(clips['c']['path']), cards=[card], layout=lay, log=lambda *_: None)
+        L = {x['name']: x for x in V.comp_of(json.loads(proj.read_text()), comp)['kind']['layers']}
+        self.assertEqual(set(L), {'auto_panel_1', 'auto_panel_2', 'auto_divider', 'auto_card_1', 'c.mp4'})
+        tick = 254016000000                                    # EffectCraft's time unit: 1 s
+        self.assertAlmostEqual(L['auto_card_1']['start_time'] / tick, 1.25, places=3)
+        self.ec.render(proj, comp, self.td / 'f.png', frame_t=2.5)
+        im = Image.open(self.td / 'f.png').convert('RGB')
+        self.assertNotEqual(im.getpixel((480, 900)), im.getpixel((1440, 900)))   # two different clips side by side
+        self.assertTrue(all(abs(x - y) <= 10 for x, y in zip(im.getpixel((960, 270)), (240, 230, 200))))   # the card, top centre
+        self.ec.render(proj, comp, self.td / 'g.png', frame_t=0.3)
+        self.assertLess(max(Image.open(self.td / 'g.png').convert('RGB').getpixel((1440, 900))), 30)   # panel 2 not yet revealed
 
 
 if __name__ == '__main__':

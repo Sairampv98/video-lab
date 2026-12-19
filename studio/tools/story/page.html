@@ -1,0 +1,303 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Kalam"; font-weight: 700; src: url("vendor/kalam-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Kalam"; font-weight: 400; src: url("vendor/kalam-latin-400-normal.woff2") format("woff2"); }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  #wrap { position: relative; width: 1920px; height: 1080px; }
+  canvas, svg { position: absolute; left: 0; top: 0; display: block; }
+</style>
+<script src="/node_modules/roughjs/bundled/rough.js"></script>
+<script src="/node_modules/d3/dist/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="cardlib.js"></script>
+</head><body>
+<div id="wrap"><canvas id="cv" width="1920" height="1080"></canvas><svg id="ov" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script>
+// Story pages, driven by data: tools/pages.py writes one spec per page scene (every time already in clip seconds,
+// word cues resolved from the narration timing) and tools/capture.mjs films this page with ?spec=/out/.../<scene>.json.
+// A frame is a pure function of (spec, t). The hand-drawn wobble ("boil") changes 6 times a second, also from t.
+// Page types: map, words, strip, end_card. Ported from the story channel's long1 stage 4 (page.html), made generic.
+const Wd = 1920, Hd = 1080, BOIL_HZ = 6;
+const S = Studio, el = S.el;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d"), svg = document.getElementById("ov");
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const smooth = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+const lerp = (a, b, p) => a + (b - a) * p;
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let SPEC = null, LAND = null;
+
+// ---------- paper textures, drawn once per kind ----------
+const TEX = {};
+function texture(kind) {
+  if (TEX[kind]) return TEX[kind];
+  const c = document.createElement("canvas"); c.width = Wd; c.height = Hd;
+  const x = c.getContext("2d"), r = rng(kind.length * 977 + 13);
+  const base = { parchment: "#ecdcb4", cream: "#f3ead6", night: "#1b2131", palm: "#dcc08a" }[kind] || "#f3ead6";
+  x.fillStyle = base; x.fillRect(0, 0, Wd, Hd);
+  const dark = kind === "night";
+  for (let i = 0; i < 260; i++) {
+    const px = r() * Wd, py = r() * Hd, rad = 40 + r() * 220;
+    const g = x.createRadialGradient(px, py, 0, px, py, rad);
+    const a = (dark ? 0.05 : 0.045) * r();
+    g.addColorStop(0, dark ? `rgba(120,140,190,${a})` : `rgba(140,100,50,${a})`); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+  if (kind === "palm") {
+    for (let i = 0; i < 900; i++) {
+      const y = r() * Hd, x0 = r() * Wd, len = 80 + r() * 500;
+      x.strokeStyle = `rgba(110,75,30,${0.05 + 0.08 * r()})`; x.lineWidth = 0.6 + r() * 1.4;
+      x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 + len, y + (r() - 0.5) * 3); x.stroke();
+    }
+    for (const y of [70, 1010]) { x.fillStyle = "rgba(90,55,20,0.28)"; x.fillRect(0, y - 6, Wd, 12); }
+    for (const px of [460, 1460]) { x.fillStyle = "rgba(60,35,10,0.55)"; x.beginPath(); x.arc(px, 540, 16, 0, 7); x.fill(); }
+  }
+  const img = x.getImageData(0, 0, Wd, Hd), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * (dark ? 14 : 18); d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(img, 0, 0);
+  const v = x.createRadialGradient(Wd / 2, Hd / 2, Hd * 0.45, Wd / 2, Hd / 2, Hd * 1.05);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, dark ? "rgba(0,0,0,0.55)" : "rgba(70,40,10,0.35)");
+  x.fillStyle = v; x.fillRect(0, 0, Wd, Hd);
+  return TEX[kind] = c;
+}
+const INK = bg => bg === "night" ? "#efe6d0" : "#2b2118";
+const ACCENT = bg => bg === "night" ? "#f2b84b" : "#a5521b";
+
+// ---------- overlay helpers ----------
+function cardAt(parent, spec, x, y, scale, t0, variant) {
+  const g = el("g", { transform: `translate(${x},${y}) scale(${scale})` }, parent);
+  S.card(svg, g, Object.assign({ seed: 11, draw_s: 0.9 }, spec), variant, t0);
+  return g;
+}
+let NTXT = 0;
+function txt(parent, text, x, y, t0, o = {}) {
+  return S.writeText(svg, parent, text, x, y, Object.assign({ t0, dur: o.dur || Math.max(0.5, text.length * 0.035), prefix: "t" + (NTXT++) }, o));
+}
+function rcOpts(seed, extra) { return Object.assign({ seed, roughness: 1.3, bowing: 1.1, strokeWidth: 4 }, extra); }
+function timedNode(parent, node, a, b, kind) {
+  parent.appendChild(node);
+  const set = p => { const f = p.getAttribute("fill") && p.getAttribute("fill") !== "none"; p.dataset.kind = kind || (f ? "fill" : "stroke"); p.dataset.a = a; p.dataset.b = b; p.setAttribute("stroke-linecap", "round"); };
+  if (node.tagName === "path") set(node); else node.querySelectorAll("path").forEach(set);
+  return node;
+}
+function fadeGroup(g, fin, finDur, fout, foutDur, low = 0) {
+  g.dataset.fin = fin; g.dataset.find = finDur; g.dataset.fout = fout == null ? 1e9 : fout; g.dataset.foutd = foutDur || 0.4; g.dataset.low = low; return g;
+}
+function applyFades(t) {
+  svg.querySelectorAll("g[data-fin]").forEach(g => {
+    const a = +g.dataset.find > 0 ? smooth((t - g.dataset.fin) / g.dataset.find) : (t >= +g.dataset.fin ? 1 : 0);
+    const b = 1 - smooth((t - g.dataset.fout) / g.dataset.foutd);
+    const low = +g.dataset.low;
+    g.style.opacity = Math.min(a, low + (1 - low) * b);
+  });
+}
+function title(v) {
+  const T = SPEC.title; if (!T || !T.text) return;
+  const g = fadeGroup(el("g", {}, svg), -1, 0, T.until, 0.5);
+  txt(g, T.text, Wd / 2, T.y || 150, T.t, { size: T.size || 90, fill: T.color || INK(SPEC.background) });
+}
+
+// ---------- MAP ----------
+// view keys [{t, center:[lon,lat], span_deg}]: span_deg = degrees of longitude across the frame at the centre.
+function camAt(T) {
+  const K = SPEC.view;
+  const f = k => [k.center[0], k.center[1], k.span_deg];
+  if (T <= K[0].t) return f(K[0]);
+  for (let i = 0; i < K.length - 1; i++) if (T <= K[i + 1].t) {
+    const p = smooth((T - K[i].t) / Math.max(1e-6, K[i + 1].t - K[i].t)), a = f(K[i]), b = f(K[i + 1]);
+    return [lerp(a[0], b[0], p), lerp(a[1], b[1], p), Math.exp(lerp(Math.log(a[2]), Math.log(b[2]), p))];
+  }
+  return f(K[K.length - 1]);
+}
+function projAt(T) {
+  const [lon, lat, span] = camAt(T);
+  const scale = Wd / (span * Math.PI / 180 * 0.8707);       // Natural Earth I is about 0.87 x the equirectangular width
+  return d3.geoNaturalEarth1().rotate([-lon, 0]).center([0, lat]).scale(scale).translate([Wd / 2, Hd / 2]).precision(0.3);
+}
+const PL = name => { const p = SPEC.places[name]; if (!p) throw new Error("unknown place " + name); return p; };
+function arcPts(proj, a, b, n = 80) {
+  const ip = d3.geoInterpolate(PL(a), PL(b)); const pts = [];
+  const pa = proj(PL(a)), pb = proj(PL(b)), len = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+  for (let i = 0; i <= n; i++) {
+    const q = proj(ip(i / n));
+    pts.push([q[0], q[1] - Math.sin(Math.PI * i / n) * 0.08 * len]);   // bowed a little, so it reads as a journey
+  }
+  return pts;
+}
+function drawPartial(pts, p, wob, seed) {
+  const r = rng(seed); const n = Math.max(1, Math.floor((pts.length - 1) * p));
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) { const j = (r() - 0.5) * wob; i ? ctx.lineTo(pts[i][0] + j, pts[i][1] + j) : ctx.moveTo(pts[i][0], pts[i][1]); }
+  ctx.stroke();
+  return pts[n];
+}
+const BASE = { key: null, c: null };
+const MAP = {
+  build(v) {
+    const seed = 31 + v * 7, rc = rough.svg(svg);
+    const pinsG = el("g", {}, svg), labelsG = el("g", {}, svg), uiG = el("g", {}, svg);
+    const geo = [];
+    for (const P of SPEC.pins || []) {
+      const g = el("g", {}, pinsG); geo.push({ g, p: P.place });
+      timedNode(g, rc.circle(0, 0, 22, rcOpts(seed, { fill: "#a5521b", fillStyle: "solid", stroke: "#2b2118", strokeWidth: 3 })), P.t, P.t + 0.3);
+      const side = P.side || "below", tx = side === "left" ? -22 : side === "right" ? 22 : 0, ty = side === "left" || side === "right" ? 10 : side === "above" ? -26 : 50;
+      if (P.label) txt(g, P.label, tx, ty, P.t + 0.1, { size: 36, fill: "#2b2118", anchor: side === "left" ? "end" : side === "right" ? "start" : "middle", stroke: "rgba(236,220,180,0.9)", strokeW: 8 });
+      if (P.icon) { const gi = el("g", {}, pinsG); geo.push({ g: gi, p: P.place, dx: -70, dy: -150 }); S.doodle(svg, gi, P.icon, 0, 0, 140, { style: "cream", seed, t0: P.t - 0.2, d: 0.9 }); }
+    }
+    for (const R of SPEC.rivers || []) if (R.name) {
+      const g = el("g", {}, pinsG), mid = R.points[Math.floor(R.points.length / 2)]; geo.push({ g, ll: mid, dx: 40, dy: 60 });
+      txt(g, R.name, 0, 0, R.t + 0.8, { size: 34, weight: 400, fill: "#2f5a7a", anchor: "start" });
+    }
+    for (const L of SPEC.labels || []) {
+      const g = el("g", {}, labelsG); geo.push({ g, p: L.at });
+      fadeGroup(g, -100, 0, L.until == null ? null : L.until, 0.6);
+      const a = L.t, size = 46, w = S.measure(L.text, `700 ${size}px Kalam`) + 60, h = 78;
+      const dx = L.dx == null ? 40 : L.dx, dy = L.dy == null ? -110 : L.dy, anchor = L.anchor || (dx < 0 ? "end" : "start");
+      const bx = anchor === "end" ? dx - w : anchor === "middle" ? dx - w / 2 : dx, by = dy - h / 2;
+      timedNode(g, rc.line(0, 0, dx * 0.9, dy + (dy < 0 ? h / 2 : -h / 2), rcOpts(seed, { stroke: "#2b2118", strokeWidth: 3 })), a, a + 0.3);
+      timedNode(g, rc.rectangle(bx, by, w, h, rcOpts(seed, { fill: "#fbf3df", fillStyle: "solid", stroke: "none" })), a, a + 0.2);
+      timedNode(g, rc.rectangle(bx, by, w, h, rcOpts(seed, { stroke: "#2b2118", strokeWidth: 3.5 })), a + 0.05, a + 0.5);
+      txt(g, L.text, bx + w / 2, by + h * 0.68, a + 0.25, { size, fill: "#2b2118", dur: 0.9 });
+    }
+    { const g = el("g", { transform: "translate(150,930)" }, uiG), o = rcOpts(seed, { stroke: "#5a3f22", strokeWidth: 3 });
+      timedNode(g, rc.circle(0, 0, 120, o), -1, -0.5);
+      timedNode(g, rc.polygon([[0, -78], [14, 0], [0, 78], [-14, 0]], rcOpts(seed, { fill: "#a5521b", fillStyle: "solid", stroke: "#5a3f22", strokeWidth: 2.5 })), -1, -0.5);
+      timedNode(g, rc.polygon([[-60, 0], [0, 10], [60, 0], [0, -10]], rcOpts(seed, { fill: "#5a3f22", fillStyle: "solid", stroke: "#5a3f22", strokeWidth: 2 })), -1, -0.5);
+      const n = el("text", { x: 0, y: -90, "text-anchor": "middle", "font-family": "Kalam", "font-weight": 700, "font-size": 36, fill: "#5a3f22" }, g); n.textContent = "N"; }
+    if (SPEC.note) {
+      const g = fadeGroup(el("g", {}, uiG), SPEC.note.t, 0.5, null);
+      const e = el("text", { x: 1880, y: 1050, "text-anchor": "end", "font-family": "Kalam", "font-weight": 400, "font-size": 30, fill: "#4a3520" }, g);
+      e.textContent = SPEC.note.text;
+    }
+    title(v);
+    return { geo, pinsG, labelsG, uiG };
+  },
+  draw(t, v, B) {
+    const proj = projAt(t);
+    const E = SPEC.ending, glow = E ? smooth((t - E.glow_t) / 1.2) : 0, fadeMap = E ? smooth((t - E.t) / 1.8) : 0;
+    // the paper, graticule and land change only when the camera moves: draw them once per camera position
+    const key = camAt(t).map(x => x.toFixed(4)).join(",") + "," + fadeMap.toFixed(3);
+    if (!BASE.c) { BASE.c = document.createElement("canvas"); BASE.c.width = Wd; BASE.c.height = Hd; }
+    if (BASE.key !== key) {
+      const b = BASE.c.getContext("2d"), path = d3.geoPath(proj, b);
+      b.globalAlpha = 1; b.drawImage(texture(SPEC.background || "parchment"), 0, 0);
+      b.globalAlpha = 1 - fadeMap; b.strokeStyle = "rgba(90,63,34,0.18)"; b.lineWidth = 1.2; b.setLineDash([4, 6]);
+      b.beginPath(); path(d3.geoGraticule10()); b.stroke(); b.setLineDash([]);
+      b.save(); b.beginPath(); path(LAND); b.fillStyle = "#d8c08a"; b.fill(); b.clip();
+      b.strokeStyle = "rgba(110,80,40,0.16)"; b.lineWidth = 1.5;
+      b.beginPath(); for (let x = -Hd; x < Wd; x += 14) { b.moveTo(x, Hd); b.lineTo(x + Hd, 0); } b.stroke();
+      b.restore();
+      b.strokeStyle = "rgba(74,53,32,0.35)"; b.lineWidth = 5; b.beginPath(); path(LAND); b.stroke();
+      b.strokeStyle = "#4a3520"; b.lineWidth = 1.8; b.beginPath(); path(LAND); b.stroke();
+      b.globalAlpha = 1; BASE.key = key;
+    }
+    ctx.globalAlpha = 1; ctx.drawImage(BASE.c, 0, 0); ctx.globalAlpha = 1 - fadeMap;
+    for (const R of SPEC.rivers || []) {
+      const p = smooth((t - R.t) / 1.4); if (p <= 0) continue;
+      ctx.strokeStyle = "#3c6e91"; ctx.lineWidth = 4; ctx.lineCap = "round"; drawPartial(R.points.map(q => proj(q)), p, 0, 5);
+    }
+    ctx.globalAlpha = 1;
+    for (const R of SPEC.routes || []) {
+      const p = clamp((t - R.t) / (R.draw_s || 1.6), 0, 1); if (p <= 0) continue;
+      const pts = arcPts(proj, R.from, R.to);
+      if (glow > 0) { ctx.save(); ctx.shadowColor = "rgba(255,190,70,0.95)"; ctx.shadowBlur = 26 * glow; ctx.strokeStyle = `rgba(242,184,75,${0.85 * glow})`; ctx.lineWidth = 9; drawPartial(pts, p, 0, 1); ctx.restore(); }
+      ctx.strokeStyle = glow > 0 ? `rgb(${lerp(122, 90, glow)},${lerp(40, 50, glow)},20)` : "#7a2814"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.setLineDash(fadeMap > 0.5 ? [] : [16, 12]);
+      const tip = drawPartial(pts, p, 1.6, 100 + v);
+      ctx.setLineDash([]);
+      if (p < 1) {
+        const q = pts[Math.max(0, Math.floor((pts.length - 1) * p) - 3)], ang = Math.atan2(tip[1] - q[1], tip[0] - q[0]);
+        ctx.fillStyle = "#7a2814"; ctx.beginPath(); ctx.moveTo(tip[0] + 18 * Math.cos(ang), tip[1] + 18 * Math.sin(ang));
+        ctx.lineTo(tip[0] + 14 * Math.cos(ang + 2.4), tip[1] + 14 * Math.sin(ang + 2.4)); ctx.lineTo(tip[0] + 14 * Math.cos(ang - 2.4), tip[1] + 14 * Math.sin(ang - 2.4)); ctx.fill();
+      }
+    }
+    if (fadeMap > 0) {   // the map sinks into night and only the routes stay, glowing
+      ctx.globalAlpha = fadeMap * 0.92; ctx.fillStyle = "#11151f"; ctx.fillRect(0, 0, Wd, Hd); ctx.globalAlpha = 1;
+      for (const R of SPEC.routes || []) { const pts = arcPts(proj, R.from, R.to); ctx.save(); ctx.globalAlpha = fadeMap; ctx.shadowColor = "rgba(255,190,70,1)"; ctx.shadowBlur = 24; ctx.strokeStyle = "#f2b84b"; ctx.lineWidth = 6; drawPartial(pts, clamp((t - R.t) / (R.draw_s || 1.6), 0, 1), 0, 1); ctx.restore(); }
+    }
+    for (const a of B.geo) { const q = proj(a.ll || PL(a.p)); a.g.setAttribute("transform", `translate(${q[0] + (a.dx || 0)},${q[1] + (a.dy || 0)})`); }
+    const ui = 1 - fadeMap; B.pinsG.style.opacity = ui; B.labelsG.style.opacity = ui; B.uiG.style.opacity = ui;
+  }
+};
+
+// ---------- WORDS: short lines on hand-drawn cards, each drawn on its word ----------
+const WORDS = {
+  build(v) {
+    title(v);
+    const L = SPEC.lines || [], n = L.length, top = SPEC.title && SPEC.title.text ? 230 : 120;
+    const cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols);          // up to 3 lines in a column, more in two columns
+    const cw = cols === 1 ? 1150 : 860, ch = Math.min(320, (Hd - top - 60) / rows - 30);
+    L.forEach((l, i) => {
+      const c = i % cols, r = Math.floor(i / cols);
+      const x0 = (Wd - cols * (cw + 40) + 40) / 2 + c * (cw + 40), y0 = top + r * (ch + 30) + ((Hd - top - 80) - rows * (ch + 30)) / 2;
+      const g = fadeGroup(el("g", {}, svg), -1, 0, l.until == null ? null : l.until, 0.5);
+      const scale = cw / 1600;
+      cardAt(g, { id: "w" + i, text: l.text, w: 1600, h: Math.round(ch / scale), style: l.style || (SPEC.background === "night" ? "amber" : "cream"),
+        doodle: l.doodle || "none", size: l.size || 104, tilt: l.tilt == null ? [-2, 1.5, -1, 2][i % 4] : l.tilt, seed: 11 + i }, x0, y0, scale, l.t - 0.1, v);
+    });
+  },
+  draw() { ctx.drawImage(texture(SPEC.background || "night"), 0, 0); }
+};
+
+// ---------- STRIP: 2 to 4 sketch panels in a row, each with a caption, drawn on its word, and an optional stamp ----------
+const STRIP = {
+  build(v) {
+    title(v);
+    const P = SPEC.panels || [], n = P.length, seed = 5 + v * 9;
+    const gap = 40, pw = Math.min(560, (Wd - 160 - gap * (n - 1)) / n), scale = pw / 1000, x0 = (Wd - n * pw - (n - 1) * gap) / 2, y = 270;
+    P.forEach((p, i) => {
+      const x = x0 + i * (pw + gap);
+      cardAt(svg, { id: "p" + i, text: p.caption || "", w: 1000, h: 1000, style: p.style || "cream", doodle: p.doodle || "none", dsize: 470, size: 100,
+        tilt: [-2, 1.5, -1, 2][i % 4], seed: 21 + i }, x, y, scale, p.t - 0.15, v);
+      if (p.stamp) {
+        const g = el("g", { transform: `rotate(${[-4, 3, -3, 2][i % 4]} ${x + pw / 2} ${y + pw * 1.12})` }, svg), t1 = p.stamp.t;
+        const sw = Math.min(pw * 0.7, S.measure(p.stamp.text, "700 54px Kalam") + 60);
+        timedNode(g, rough.svg(svg).rectangle(x + pw / 2 - sw / 2, y + pw * 1.04, sw, 80, rcOpts(seed, { stroke: "#9b2d1f", strokeWidth: 4 })), t1, t1 + 0.25);
+        txt(g, p.stamp.text, x + pw / 2, y + pw * 1.04 + 58, t1 + 0.05, { size: 54, fill: "#9b2d1f", dur: 0.35 });
+      }
+    });
+  },
+  draw() { ctx.drawImage(texture(SPEC.background || "palm"), 0, 0); }
+};
+
+// ---------- END CARD: a line and empty frames where the platform's end-screen items go ----------
+const END = {
+  build(v) {
+    const rc = rough.svg(svg), bg = SPEC.background || "night";
+    txt(svg, SPEC.text || "", Wd / 2, 170, SPEC.t || 0.3, { size: 92, fill: INK(bg) });
+    const slots = SPEC.slots || [], w = 740, gap = 100, x0 = (Wd - slots.length * w - (slots.length - 1) * gap) / 2;
+    slots.forEach((cap, i) => {
+      const x = x0 + i * (w + gap), a = (SPEC.t || 0.3) + 0.6 + 0.2 * i;
+      timedNode(svg, rc.rectangle(x, 330, w, 416, rcOpts(21 + v, { stroke: ACCENT(bg), strokeWidth: 5, strokeLineDash: [18, 14] })), a, a + 0.8, "fade");
+      txt(svg, cap, x + w / 2, 820, a + 0.3, { size: 64, fill: INK(bg) });
+    });
+  },
+  draw() { ctx.drawImage(texture(SPEC.background || "night"), 0, 0); }
+};
+
+// ---------- BLANK: the paper behind a layout scene (tools/vfx.py puts the other scenes' clips on it) ----------
+const BLANK = { build(v) { title(v); }, draw() { ctx.drawImage(texture(SPEC.background || "night"), 0, 0); } };
+
+const TYPES = { map: MAP, words: WORDS, strip: STRIP, end_card: END, blank: BLANK };
+let BUILT = -1, B = null;
+window.studio = {
+  fps: 24, duration: 1,
+  seek(t) {
+    const P = TYPES[SPEC.type], v = Math.floor(Math.max(0, t) * BOIL_HZ) % 3;
+    if (BUILT !== v) { svg.innerHTML = ""; NTXT = 0; S.measure("x", "700 10px Kalam"); B = P.build(v); S.prepare(svg); BUILT = v; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, Wd, Hd);
+    P.draw(t, v, B);
+    S.seekAll(svg, t); applyFades(t);
+    return true;
+  }
+};
+const q = new URLSearchParams(location.search);
+window.studioReady = (async () => {
+  SPEC = await (await fetch(q.get("spec"))).json();
+  if (!TYPES[SPEC.type]) return "unknown page type " + SPEC.type;
+  window.studio.fps = SPEC.fps || 24; window.studio.duration = SPEC.duration;
+  if (SPEC.type === "map") { const land = await (await fetch("vendor/land-50m.json")).json(); LAND = topojson.feature(land, land.objects.land); }
+  await Promise.all([document.fonts.load("700 104px Kalam"), document.fonts.load("400 40px Kalam")]); await document.fonts.ready;
+  return true;
+})().catch(e => String(e && e.stack || e));
+</script></body></html>

@@ -13,6 +13,7 @@ Usage:
   python -I voice.py text "Find the word quokka." out.wav [--voice am_michael] [--speed 1.0]
   python -I voice.py scenes scripts/ep01.scenes.json OUT_DIR [--ids e01-01,e01-02] [--voice am_michael]
       -> OUT_DIR/<scene_id>.wav and OUT_DIR/<scene_id>.timing.json (sentences, each with its words)
+  A scene's vo may be a list of lines [{who, text, voice, speed}] for several voices; each line is levelled to the same loudness.
 Model files (not in git): $KOKORO_DIR/{kokoro-v1.0.onnx, voices-v1.0.bin}; KOKORO_DIR comes from studio.env
 """
 import argparse, json, os, re, sys, time
@@ -105,6 +106,28 @@ def speak(k, text, voice, speed):
     return np.concatenate(parts), timing
 
 
+def speak_lines(k, lines, voice, speed):
+    """A scene told by several voices: lines [{who, text, voice?, speed?}] one after another, each line levelled to the same
+    speech loudness so the voices match, 0.34 s apart. Timing sentences carry who said them."""
+    parts, timing, t = [np.zeros(int(GAP_LEAD * SR), np.float32)], [], GAP_LEAD
+    for i, ln in enumerate(lines):
+        a, tm = speak(k, ln['text'], ln.get('voice') or voice, float(ln.get('speed', speed)))
+        a = a[int(GAP_LEAD * SR):len(a) - int(GAP_TAIL * SR)]           # speak() pads both ends; keep the speech
+        loud = a[np.abs(a) > 0.02 * (np.abs(a).max() or 1)]
+        a = a * (0.1 / max(1e-6, float(np.sqrt(np.mean(loud ** 2))) if len(loud) else 1.0))
+        for sen in tm:
+            sen['start'] = round(sen['start'] - GAP_LEAD + t, 3); sen['end'] = round(sen['end'] - GAP_LEAD + t, 3)
+            sen['who'] = ln.get('who', ''); sen['voice'] = ln.get('voice') or voice
+            for w in sen['words']:
+                w['start'] = round(w['start'] - GAP_LEAD + t, 3); w['end'] = round(w['end'] - GAP_LEAD + t, 3)
+        timing += tm
+        parts.append(a.astype(np.float32)); t += len(a) / SR
+        if i < len(lines) - 1:
+            parts.append(np.zeros(int(0.34 * SR), np.float32)); t += 0.34
+    parts.append(np.zeros(int(GAP_TAIL * SR), np.float32))
+    return np.concatenate(parts), timing
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('mode', choices=['text', 'scenes'])
@@ -133,7 +156,7 @@ def main():
     for path, text in jobs:
         if a.skip_existing and os.path.exists(path) and os.path.exists(path[:-4] + '.timing.json'):
             continue
-        wav, timing = speak(k, text, a.voice, a.speed)
+        wav, timing = speak_lines(k, text, a.voice, a.speed) if isinstance(text, list) else speak(k, text, a.voice, a.speed)
         peak = float(np.abs(wav).max()) or 1.0
         sf.write(path, wav * (0.89 / peak), SR)          # leave headroom; loudness is set in the mix
         json.dump({'voice': a.voice, 'speed': a.speed, 'duration': round(len(wav) / SR, 3), 'sentences': timing},

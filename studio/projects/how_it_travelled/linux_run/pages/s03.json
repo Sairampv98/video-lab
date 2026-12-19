@@ -1,0 +1,69 @@
+{
+ "type": "map",
+ "fps": 24,
+ "duration": 6.45,
+ "background": null,
+ "title": {
+  "text": "How the story travelled",
+  "t": 2.087,
+  "until": 3.322,
+  "size": null,
+  "color": null
+ },
+ "places": {
+  "India": [
+   78.5,
+   23.0
+  ],
+  "Ctesiphon": [
+   44.58,
+   33.09
+  ],
+  "Basra": [
+   47.81,
+   30.51
+  ],
+  "Capua": [
+   14.21,
+   41.08
+  ],
+  "Toledo": [
+   -4.03,
+   39.86
+  ],
+  "Paris": [
+   2.35,
+   48.86
+  ]
+ },
+ "view": [
+  {
+   "center": [
+    58,
+    31
+   ],
+   "span_deg": 64,
+   "t": 0.7
+  },
+  {
+   "center": [
+    64,
+    28
+   ],
+   "span_deg": 56,
+   "t": 3.322
+  }
+ ],
+ "pins": [
+  {
+   "place": "India",
+   "label": "India",
+   "side": "below",
+   "icon": "pothi",
+   "t": 1.098
+  }
+ ],
+ "routes": [],
+ "labels": [],
+ "rivers": []
+}

@@ -1,0 +1,150 @@
+{
+ "type": "map",
+ "fps": 24,
+ "duration": 8.04,
+ "background": null,
+ "places": {
+  "India": [
+   78.5,
+   23.0
+  ],
+  "Ctesiphon": [
+   44.58,
+   33.09
+  ],
+  "Basra": [
+   47.81,
+   30.51
+  ],
+  "Capua": [
+   14.21,
+   41.08
+  ],
+  "Toledo": [
+   -4.03,
+   39.86
+  ],
+  "Paris": [
+   2.35,
+   48.86
+  ]
+ },
+ "view": [
+  {
+   "center": [
+    58,
+    30
+   ],
+   "span_deg": 43,
+   "t": 0.0
+  },
+  {
+   "center": [
+    50,
+    33
+   ],
+   "span_deg": 70,
+   "t": 0.4
+  },
+  {
+   "center": [
+    24,
+    40
+   ],
+   "span_deg": 76,
+   "t": 2.058
+  }
+ ],
+ "pins": [
+  {
+   "place": "India",
+   "label": "India",
+   "side": "below",
+   "icon": "pothi",
+   "t": -2.0
+  },
+  {
+   "place": "Ctesiphon",
+   "label": "Ctesiphon",
+   "side": "left",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Basra",
+   "label": "Basra",
+   "side": "below",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Capua",
+   "label": "Capua",
+   "side": "below",
+   "icon": null,
+   "t": 1.3
+  },
+  {
+   "place": "Toledo",
+   "label": "Toledo",
+   "side": "below",
+   "icon": null,
+   "t": 2.058
+  },
+  {
+   "place": "Paris",
+   "label": "Paris",
+   "side": "left",
+   "icon": null,
+   "t": 3.286
+  }
+ ],
+ "routes": [
+  {
+   "from": "India",
+   "to": "Ctesiphon",
+   "draw_s": 1.8,
+   "t": -5.0
+  },
+  {
+   "from": "Ctesiphon",
+   "to": "Basra",
+   "draw_s": 1.0,
+   "t": -5.0
+  },
+  {
+   "from": "Basra",
+   "to": "Capua",
+   "t": 0.675,
+   "draw_s": 1.6
+  },
+  {
+   "from": "Basra",
+   "to": "Toledo",
+   "t": 1.3,
+   "draw_s": 1.6
+  },
+  {
+   "from": "Basra",
+   "to": "Paris",
+   "t": 2.058,
+   "draw_s": 1.6
+  }
+ ],
+ "labels": [
+  {
+   "at": "Paris",
+   "text": "La Fontaine's fables",
+   "t": 3.453,
+   "until": null,
+   "dx": 60,
+   "dy": -90,
+   "anchor": null
+  }
+ ],
+ "rivers": [],
+ "note": {
+  "text": "Pins show roughly where each version was read",
+  "t": 0.6
+ }
+}

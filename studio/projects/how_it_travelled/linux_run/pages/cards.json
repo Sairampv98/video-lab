@@ -1,0 +1,44 @@
+{
+ "s02": [
+  {
+   "t_on": 2.232,
+   "duration": 2.362,
+   "w": 900,
+   "h": 900,
+   "at": "top_left",
+   "width": 0.3,
+   "n": 1,
+   "dir": "/home/user/studio-out/projects/how_it_travelled/work/cards/s02_1",
+   "frames": 57,
+   "text": "A lion fooled by a hare"
+  }
+ ],
+ "s05": [
+  {
+   "t_on": 6.143,
+   "duration": 2.937,
+   "w": 820,
+   "h": 820,
+   "at": "right",
+   "width": 0.3,
+   "n": 1,
+   "dir": "/home/user/studio-out/projects/how_it_travelled/work/cards/s05_1",
+   "frames": 70,
+   "text": "Kalila and Dimna"
+  }
+ ],
+ "s08": [
+  {
+   "t_on": 4.772,
+   "duration": 3.228,
+   "w": 1600,
+   "h": 900,
+   "at": "bottom",
+   "width": 0.42,
+   "n": 1,
+   "dir": "/home/user/studio-out/projects/how_it_travelled/work/cards/s08_1",
+   "frames": 77,
+   "text": "Same story. New lands."
+  }
+ ]
+}

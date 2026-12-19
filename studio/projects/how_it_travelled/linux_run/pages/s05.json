@@ -1,0 +1,99 @@
+{
+ "type": "map",
+ "fps": 24,
+ "duration": 9.13,
+ "background": null,
+ "places": {
+  "India": [
+   78.5,
+   23.0
+  ],
+  "Ctesiphon": [
+   44.58,
+   33.09
+  ],
+  "Basra": [
+   47.81,
+   30.51
+  ],
+  "Capua": [
+   14.21,
+   41.08
+  ],
+  "Toledo": [
+   -4.03,
+   39.86
+  ],
+  "Paris": [
+   2.35,
+   48.86
+  ]
+ },
+ "view": [
+  {
+   "center": [
+    62,
+    28.5
+   ],
+   "span_deg": 45,
+   "t": 0.0
+  },
+  {
+   "center": [
+    58,
+    30
+   ],
+   "span_deg": 43,
+   "t": 0.1
+  }
+ ],
+ "pins": [
+  {
+   "place": "India",
+   "label": "India",
+   "side": "below",
+   "icon": "pothi",
+   "t": -2.0
+  },
+  {
+   "place": "Ctesiphon",
+   "label": "Ctesiphon",
+   "side": "left",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Basra",
+   "label": "Basra",
+   "side": "below",
+   "icon": null,
+   "t": 2.59
+  }
+ ],
+ "routes": [
+  {
+   "from": "India",
+   "to": "Ctesiphon",
+   "draw_s": 1.8,
+   "t": -5.0
+  },
+  {
+   "from": "Ctesiphon",
+   "to": "Basra",
+   "t": 1.959,
+   "draw_s": 1.0
+  }
+ ],
+ "labels": [
+  {
+   "at": "Basra",
+   "text": "Kalila wa Dimna · about 750",
+   "t": 3.779,
+   "until": null,
+   "dx": 30,
+   "dy": 150,
+   "anchor": "end"
+  }
+ ],
+ "rivers": []
+}

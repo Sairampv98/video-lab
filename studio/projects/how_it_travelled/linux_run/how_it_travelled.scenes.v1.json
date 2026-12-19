@@ -1,0 +1,186 @@
+{
+ "format": "scenes.v1",
+ "episode": "How a Panchatantra Story Travelled",
+ "fps": 24,
+ "scenes": [
+  {
+   "id": "s01",
+   "beat": "The method",
+   "duration_s": 13.32,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "An old scholar did not lecture three dull princes. He told them animal stories. Jackals who scheme. Crows who plan a war. A lion fooled by a hare.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.0,
+    "tail_s": 0.6
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s02",
+   "beat": "The lion at the well",
+   "duration_s": 11.34,
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 0.6
+   },
+   "vo": "In one of them, a hare leads a proud lion to a well. Your rival lives down there, my king. Then I will fight him!",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 0.7
+   }
+  },
+  {
+   "id": "s03",
+   "beat": "It travelled",
+   "duration_s": 5.65,
+   "transition": {
+    "type": "cut",
+    "length_s": 0
+   },
+   "vo": "Then the book did something remarkable. It travelled.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.7,
+    "tail_s": 0.1
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s04",
+   "beat": "Persia",
+   "duration_s": 8.14,
+   "transition": {
+    "type": "cut",
+    "length_s": 0
+   },
+   "vo": "Around 570, a Persian physician took it home from India, in Middle Persian.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.1,
+    "tail_s": 0.1
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s05",
+   "beat": "Arabic",
+   "duration_s": 8.93,
+   "transition": {
+    "type": "cut",
+    "length_s": 0
+   },
+   "vo": "Around 750 it was put into Arabic, as Kalila wa Dimna, named after two jackals.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.1,
+    "tail_s": 0.1
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s06",
+   "beat": "Europe",
+   "duration_s": 7.84,
+   "transition": {
+    "type": "cut",
+    "length_s": 0
+   },
+   "vo": "Then into Latin, Spanish and French, where La Fontaine used its stories in his fables.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.1,
+    "tail_s": 0.1
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s07",
+   "beat": "Why it lasted",
+   "duration_s": 8.49,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.6
+   },
+   "vo": "Kings, monks and grandmothers kept telling it. A story only lasts this long if it is still useful.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.1,
+    "tail_s": 0.7
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s08",
+   "beat": "Same trick",
+   "duration_s": 7.25,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "A forest in India. A writer's desk in Basra. The same trick.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.7,
+    "tail_s": 0.6
+   },
+   "kind": "layout"
+  },
+  {
+   "id": "s09",
+   "beat": "Why it works",
+   "duration_s": 8.02,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   },
+   "vo": "Why does it still work? It is short. It is funny. And it is true.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 0.6
+   },
+   "kind": "page"
+  },
+  {
+   "id": "s10",
+   "beat": "End",
+   "duration_s": 7.71,
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 1.0
+   },
+   "vo": "Tell me which old story you would follow across the map next.",
+   "vo_lead_s": 0.35,
+   "vo_trail_s": 0.3,
+   "on_screen_text": "",
+   "handles_s": {
+    "head_s": 0.6,
+    "tail_s": 1.1
+   },
+   "kind": "page"
+  }
+ ]
+}

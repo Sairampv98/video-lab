@@ -1,0 +1,573 @@
+{
+ "format": "timeline.v1",
+ "fps": 24,
+ "anchor": "before",
+ "max_overlap_fraction": 0.8,
+ "bar_lock": null,
+ "total_f": 2080,
+ "total_s": 86.666667,
+ "scenes": [
+  {
+   "id": "s01",
+   "index": 0,
+   "beat": "The method",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s01.mp4",
+    "in_s": 0.0,
+    "dur_s": 13.32,
+    "media_dur_s": 13.92,
+    "in_f": 0,
+    "dur_f": 320,
+    "media_f": 334
+   },
+   "start_f": 0,
+   "dur_f": 320,
+   "start_s": 0.0,
+   "end_s": 13.333333,
+   "solo_f": [
+    0,
+    308
+   ],
+   "overlap_in_f": 0,
+   "present_f": [
+    0,
+    320
+   ],
+   "head_avail_f": 0,
+   "tail_avail_f": 14,
+   "voice": {
+    "start_s": 0.0,
+    "lead_s": 0.0,
+    "trail_s": 0.3,
+    "limit_end_s": 13.633333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s02",
+   "index": 1,
+   "beat": "The lion at the well",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s02_fx.mp4",
+    "in_s": 0.6,
+    "dur_s": 11.34,
+    "media_dur_s": 12.64,
+    "in_f": 14,
+    "dur_f": 272,
+    "media_f": 303
+   },
+   "start_f": 320,
+   "dur_f": 272,
+   "start_s": 13.333333,
+   "end_s": 24.666667,
+   "solo_f": [
+    320,
+    578
+   ],
+   "overlap_in_f": 12,
+   "present_f": [
+    308,
+    592
+   ],
+   "head_avail_f": 14,
+   "tail_avail_f": 17,
+   "voice": {
+    "start_s": 12.983333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 24.966667
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s03",
+   "index": 2,
+   "beat": "It travelled",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s03.mp4",
+    "in_s": 0.7,
+    "dur_s": 5.65,
+    "media_dur_s": 6.45,
+    "in_f": 17,
+    "dur_f": 136,
+    "media_f": 155
+   },
+   "start_f": 592,
+   "dur_f": 136,
+   "start_s": 24.666667,
+   "end_s": 30.333333,
+   "solo_f": [
+    592,
+    728
+   ],
+   "overlap_in_f": 14,
+   "present_f": [
+    578,
+    728
+   ],
+   "head_avail_f": 17,
+   "tail_avail_f": 2,
+   "voice": {
+    "start_s": 24.316667,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 30.633333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s04",
+   "index": 3,
+   "beat": "Persia",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s04.mp4",
+    "in_s": 0.1,
+    "dur_s": 8.14,
+    "media_dur_s": 8.34,
+    "in_f": 2,
+    "dur_f": 195,
+    "media_f": 200
+   },
+   "start_f": 728,
+   "dur_f": 195,
+   "start_s": 30.333333,
+   "end_s": 38.458333,
+   "solo_f": [
+    728,
+    923
+   ],
+   "overlap_in_f": 0,
+   "present_f": [
+    728,
+    923
+   ],
+   "head_avail_f": 2,
+   "tail_avail_f": 3,
+   "voice": {
+    "start_s": 29.983333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 38.758333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s05",
+   "index": 4,
+   "beat": "Arabic",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s05_fx.mp4",
+    "in_s": 0.1,
+    "dur_s": 8.93,
+    "media_dur_s": 9.13,
+    "in_f": 2,
+    "dur_f": 214,
+    "media_f": 219
+   },
+   "start_f": 923,
+   "dur_f": 214,
+   "start_s": 38.458333,
+   "end_s": 47.375,
+   "solo_f": [
+    923,
+    1137
+   ],
+   "overlap_in_f": 0,
+   "present_f": [
+    923,
+    1137
+   ],
+   "head_avail_f": 2,
+   "tail_avail_f": 3,
+   "voice": {
+    "start_s": 38.108333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 47.675
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s06",
+   "index": 5,
+   "beat": "Europe",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s06.mp4",
+    "in_s": 0.1,
+    "dur_s": 7.84,
+    "media_dur_s": 8.04,
+    "in_f": 2,
+    "dur_f": 188,
+    "media_f": 193
+   },
+   "start_f": 1137,
+   "dur_f": 188,
+   "start_s": 47.375,
+   "end_s": 55.208333,
+   "solo_f": [
+    1137,
+    1325
+   ],
+   "overlap_in_f": 0,
+   "present_f": [
+    1137,
+    1325
+   ],
+   "head_avail_f": 2,
+   "tail_avail_f": 3,
+   "voice": {
+    "start_s": 47.025,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 55.508333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s07",
+   "index": 6,
+   "beat": "Why it lasted",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s07.mp4",
+    "in_s": 0.1,
+    "dur_s": 8.49,
+    "media_dur_s": 9.29,
+    "in_f": 2,
+    "dur_f": 204,
+    "media_f": 223
+   },
+   "start_f": 1325,
+   "dur_f": 204,
+   "start_s": 55.208333,
+   "end_s": 63.708333,
+   "solo_f": [
+    1325,
+    1515
+   ],
+   "overlap_in_f": 0,
+   "present_f": [
+    1325,
+    1529
+   ],
+   "head_avail_f": 2,
+   "tail_avail_f": 17,
+   "voice": {
+    "start_s": 54.858333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 64.008333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s08",
+   "index": 7,
+   "beat": "Same trick",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s08_fx.mp4",
+    "in_s": 0.7,
+    "dur_s": 7.25,
+    "media_dur_s": 8.55,
+    "in_f": 17,
+    "dur_f": 174,
+    "media_f": 205
+   },
+   "start_f": 1529,
+   "dur_f": 174,
+   "start_s": 63.708333,
+   "end_s": 70.958333,
+   "solo_f": [
+    1529,
+    1691
+   ],
+   "overlap_in_f": 14,
+   "present_f": [
+    1515,
+    1703
+   ],
+   "head_avail_f": 17,
+   "tail_avail_f": 14,
+   "voice": {
+    "start_s": 63.358333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 71.258333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s09",
+   "index": 8,
+   "beat": "Why it works",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s09.mp4",
+    "in_s": 0.6,
+    "dur_s": 8.02,
+    "media_dur_s": 9.22,
+    "in_f": 14,
+    "dur_f": 192,
+    "media_f": 221
+   },
+   "start_f": 1703,
+   "dur_f": 192,
+   "start_s": 70.958333,
+   "end_s": 78.958333,
+   "solo_f": [
+    1703,
+    1883
+   ],
+   "overlap_in_f": 12,
+   "present_f": [
+    1691,
+    1895
+   ],
+   "head_avail_f": 14,
+   "tail_avail_f": 15,
+   "voice": {
+    "start_s": 70.608333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 79.258333
+   },
+   "sfx_on_cut": "auto"
+  },
+  {
+   "id": "s10",
+   "index": 9,
+   "beat": "End",
+   "clip": {
+    "path": "/home/user/studio-out/projects/how_it_travelled/clips/s10.mp4",
+    "in_s": 0.6,
+    "dur_s": 7.71,
+    "media_dur_s": 9.41,
+    "in_f": 14,
+    "dur_f": 185,
+    "media_f": 226
+   },
+   "start_f": 1895,
+   "dur_f": 185,
+   "start_s": 78.958333,
+   "end_s": 86.666667,
+   "solo_f": [
+    1895,
+    2080
+   ],
+   "overlap_in_f": 12,
+   "present_f": [
+    1883,
+    2080
+   ],
+   "head_avail_f": 14,
+   "tail_avail_f": 27,
+   "voice": {
+    "start_s": 78.608333,
+    "lead_s": 0.35,
+    "trail_s": 0.3,
+    "limit_end_s": 86.966667
+   },
+   "sfx_on_cut": "auto"
+  }
+ ],
+ "boundaries": [
+  {
+   "index": 0,
+   "from": "s01",
+   "to": "s02",
+   "type": "dissolve",
+   "requested_type": "dissolve",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 12,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 308,
+   "win_end_f": 320,
+   "cut_f": 320,
+   "cut_s": 13.333333,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 1,
+   "from": "s02",
+   "to": "s03",
+   "type": "fadeblack",
+   "requested_type": "fadeblack",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.6,
+   "overlap_f": 14,
+   "overlap_s": 0.583333,
+   "clamped": false,
+   "win_start_f": 578,
+   "win_end_f": 592,
+   "cut_f": 592,
+   "cut_s": 24.666667,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 2,
+   "from": "s03",
+   "to": "s04",
+   "type": "cut",
+   "requested_type": "cut",
+   "forced_by": null,
+   "hard": true,
+   "anchor": null,
+   "length_s_requested": 0.0,
+   "overlap_f": 0,
+   "overlap_s": 0.0,
+   "clamped": false,
+   "win_start_f": 728,
+   "win_end_f": 728,
+   "cut_f": 728,
+   "cut_s": 30.333333,
+   "params": {}
+  },
+  {
+   "index": 3,
+   "from": "s04",
+   "to": "s05",
+   "type": "cut",
+   "requested_type": "cut",
+   "forced_by": null,
+   "hard": true,
+   "anchor": null,
+   "length_s_requested": 0.0,
+   "overlap_f": 0,
+   "overlap_s": 0.0,
+   "clamped": false,
+   "win_start_f": 923,
+   "win_end_f": 923,
+   "cut_f": 923,
+   "cut_s": 38.458333,
+   "params": {}
+  },
+  {
+   "index": 4,
+   "from": "s05",
+   "to": "s06",
+   "type": "cut",
+   "requested_type": "cut",
+   "forced_by": null,
+   "hard": true,
+   "anchor": null,
+   "length_s_requested": 0.0,
+   "overlap_f": 0,
+   "overlap_s": 0.0,
+   "clamped": false,
+   "win_start_f": 1137,
+   "win_end_f": 1137,
+   "cut_f": 1137,
+   "cut_s": 47.375,
+   "params": {}
+  },
+  {
+   "index": 5,
+   "from": "s06",
+   "to": "s07",
+   "type": "cut",
+   "requested_type": "cut",
+   "forced_by": null,
+   "hard": true,
+   "anchor": null,
+   "length_s_requested": 0.0,
+   "overlap_f": 0,
+   "overlap_s": 0.0,
+   "clamped": false,
+   "win_start_f": 1325,
+   "win_end_f": 1325,
+   "cut_f": 1325,
+   "cut_s": 55.208333,
+   "params": {}
+  },
+  {
+   "index": 6,
+   "from": "s07",
+   "to": "s08",
+   "type": "dissolve",
+   "requested_type": "dissolve",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.6,
+   "overlap_f": 14,
+   "overlap_s": 0.583333,
+   "clamped": false,
+   "win_start_f": 1515,
+   "win_end_f": 1529,
+   "cut_f": 1529,
+   "cut_s": 63.708333,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 7,
+   "from": "s08",
+   "to": "s09",
+   "type": "dissolve",
+   "requested_type": "dissolve",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 12,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 1691,
+   "win_end_f": 1703,
+   "cut_f": 1703,
+   "cut_s": 70.958333,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  },
+  {
+   "index": 8,
+   "from": "s09",
+   "to": "s10",
+   "type": "dissolve",
+   "requested_type": "dissolve",
+   "forced_by": null,
+   "hard": false,
+   "anchor": "before",
+   "length_s_requested": 0.5,
+   "overlap_f": 12,
+   "overlap_s": 0.5,
+   "clamped": false,
+   "win_start_f": 1883,
+   "win_end_f": 1895,
+   "cut_f": 1895,
+   "cut_s": 78.958333,
+   "params": {},
+   "hold_head_f": 0,
+   "hold_tail_f": 0
+  }
+ ],
+ "cut_times_s": [
+  13.333333,
+  24.666667,
+  30.333333,
+  38.458333,
+  47.375,
+  55.208333,
+  63.708333,
+  70.958333,
+  78.958333
+ ],
+ "outro": {
+  "type": "fadeblack",
+  "color": null,
+  "length_f": 24,
+  "start_f": 2056,
+  "length_s": 1.0
+ },
+ "warnings": []
+}

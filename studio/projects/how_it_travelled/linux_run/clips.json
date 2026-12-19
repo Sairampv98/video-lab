@@ -1,0 +1,65 @@
+{
+ "s01": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s01.mp4",
+  "in_s": 0.0,
+  "dur_s": 13.32,
+  "media_dur_s": 13.92
+ },
+ "s02": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s02_fx.mp4",
+  "in_s": 0.6,
+  "dur_s": 11.34,
+  "media_dur_s": 12.64,
+  "vfx_project": "/home/user/vl/studio/projects/how_it_travelled/vfx/s02.ecproj"
+ },
+ "s03": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s03.mp4",
+  "in_s": 0.7,
+  "dur_s": 5.65,
+  "media_dur_s": 6.45
+ },
+ "s04": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s04.mp4",
+  "in_s": 0.1,
+  "dur_s": 8.14,
+  "media_dur_s": 8.34
+ },
+ "s05": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s05_fx.mp4",
+  "in_s": 0.1,
+  "dur_s": 8.93,
+  "media_dur_s": 9.13,
+  "vfx_project": "/home/user/vl/studio/projects/how_it_travelled/vfx/s05.ecproj"
+ },
+ "s06": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s06.mp4",
+  "in_s": 0.1,
+  "dur_s": 7.84,
+  "media_dur_s": 8.04
+ },
+ "s07": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s07.mp4",
+  "in_s": 0.1,
+  "dur_s": 8.49,
+  "media_dur_s": 9.29
+ },
+ "s08": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s08_fx.mp4",
+  "in_s": 0.7,
+  "dur_s": 7.25,
+  "media_dur_s": 8.55,
+  "vfx_project": "/home/user/vl/studio/projects/how_it_travelled/vfx/s08.ecproj"
+ },
+ "s09": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s09.mp4",
+  "in_s": 0.6,
+  "dur_s": 8.02,
+  "media_dur_s": 9.22
+ },
+ "s10": {
+  "path": "/home/user/studio-out/projects/how_it_travelled/clips/s10.mp4",
+  "in_s": 0.6,
+  "dur_s": 7.71,
+  "media_dur_s": 9.41
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "type": "strip",
+ "fps": 24,
+ "duration": 13.92,
+ "background": "palm",
+ "title": {
+  "text": "Animal stories",
+  "t": 4.543,
+  "until": null,
+  "size": null,
+  "color": "#3b2a14"
+ },
+ "panels": [
+  {
+   "doodle": "jackals",
+   "caption": "Jackals",
+   "style": null,
+   "t": 5.949,
+   "stamp": {
+    "text": "power",
+    "t": 6.669
+   }
+  },
+  {
+   "doodle": "crows",
+   "caption": "Crows",
+   "style": null,
+   "t": 7.541,
+   "stamp": {
+    "text": "friendship",
+    "t": 8.65
+   }
+  },
+  {
+   "doodle": "lion_hare_well",
+   "caption": "A lion and a hare",
+   "style": null,
+   "t": 9.574,
+   "stamp": {
+    "text": "trust",
+    "t": 10.651
+   }
+  }
+ ]
+}

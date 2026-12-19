@@ -1,0 +1,1 @@
+{"about": "The same light warm grade as the lion and rabbit video: a little bloom, soft vignette and fine grain (Natron-compatible keys, run by tools/grade.py).", "grade_multiply": [1.03, 1.0, 0.965, 1.0], "grade_gamma": [1.0, 1.0, 1.0, 1.0], "bloom_size": 14, "bloom_mix": 0.08, "vignette": 0.08, "grain": 0.08}

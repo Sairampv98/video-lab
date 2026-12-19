@@ -1,0 +1,86 @@
+{
+ "type": "map",
+ "fps": 24,
+ "duration": 8.34,
+ "background": null,
+ "places": {
+  "India": [
+   78.5,
+   23.0
+  ],
+  "Ctesiphon": [
+   44.58,
+   33.09
+  ],
+  "Basra": [
+   47.81,
+   30.51
+  ],
+  "Capua": [
+   14.21,
+   41.08
+  ],
+  "Toledo": [
+   -4.03,
+   39.86
+  ],
+  "Paris": [
+   2.35,
+   48.86
+  ]
+ },
+ "view": [
+  {
+   "center": [
+    64,
+    28
+   ],
+   "span_deg": 56,
+   "t": 0.0
+  },
+  {
+   "center": [
+    62,
+    28.5
+   ],
+   "span_deg": 45,
+   "t": 2.27
+  }
+ ],
+ "pins": [
+  {
+   "place": "India",
+   "label": "India",
+   "side": "below",
+   "icon": "pothi",
+   "t": -2.0
+  },
+  {
+   "place": "Ctesiphon",
+   "label": "Ctesiphon",
+   "side": "left",
+   "icon": null,
+   "t": 3.694
+  }
+ ],
+ "routes": [
+  {
+   "from": "India",
+   "to": "Ctesiphon",
+   "t": 3.255,
+   "draw_s": 1.8
+  }
+ ],
+ "labels": [
+  {
+   "at": "Ctesiphon",
+   "text": "Middle Persian · about 570",
+   "t": 5.093,
+   "until": null,
+   "dx": -40,
+   "dy": -110,
+   "anchor": null
+  }
+ ],
+ "rivers": []
+}

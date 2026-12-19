@@ -69,7 +69,8 @@ const gl = { swiftshader: ['--use-angle=swiftshader', '--enable-unsafe-swiftshad
   nogpu: ['--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   gpu: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }[mode];
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
-  args: [...gl, '--no-sandbox', '--hide-scrollbars', '--mute-audio', '--font-render-hinting=none', `--window-size=${W},${H}`] });
+  args: [...gl, '--no-sandbox', '--hide-scrollbars', '--mute-audio', '--font-render-hinting=none', `--window-size=${W},${H}`,
+    '--disable-background-networking', '--disable-component-update', '--no-first-run', '--disable-sync'] });   // no calls home while filming
 const page = await browser.newPage();
 let jsErrors = 0;
 page.on('console', (m) => { if (m.type() === 'error') { jsErrors++; console.log('console.error:', m.text().slice(0, 300)); } });

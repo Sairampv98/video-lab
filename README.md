@@ -101,3 +101,4 @@ Media and model files stay in `D:/video-studio-out/` (renders, caches, models, t
 
 * Phase 2, steps 4 to 6: a video script (`studio/templates/VIDEO_SCRIPT.md`) now drives pictures, sheet3d models, rootcause places and Godot shots through `studio/tools/script3d.py`; first test in `studio/projects/lion_and_rabbit/` (see `docs/plan/PHASE2_STEPS_4-6.md`).
 * Phase 2, step 8: effects and on-screen text in EffectCraft. A scene's `vfx` cues become layers in `studio/projects/<id>/vfx/<scene>.ecproj`, placed on the 3D shot; edits made in EffectCraft are kept on the next run (see `docs/plan/PHASE2_STEP8_VFX.md`).
+* Phase 2, step 9: the story channel's stages in one pipeline. A scene can be a 3D shot, a hand-drawn page (map, words, sketch strip, end card) or a split screen; cards go on any scene, and a scene can have several voices (see `docs/plan/PHASE2_STEP9_STORY_STAGES.md`, example `studio/projects/how_it_travelled/`).

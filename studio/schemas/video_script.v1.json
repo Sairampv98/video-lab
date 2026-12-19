@@ -4,7 +4,7 @@
   "title": "Video script, format v1: the script plus every character, prop and environment it needs",
   "description": "One file drives a whole 3D video: tools/script_assets.py lists the pictures to make, stage_models.py builds the cast with sheet3d, stage_env.py builds the places with rootcause and sculta, script_shots.py writes one Godot shot per scene and the scenes.v1 list for the join-and-finish stages. Units: metres, Z up. On a stage, +X points at the default camera's right, +Y away from the camera. Read templates/VIDEO_SCRIPT.md for how to write one.",
   "type": "object",
-  "required": ["format", "id", "title", "style", "characters", "environments", "scenes"],
+  "required": ["format", "id", "title", "scenes"],
   "properties": {
     "format": {"const": "video_script.v1"},
     "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
@@ -13,9 +13,12 @@
     "fps": {"type": "integer", "default": 24},
     "voice": {"type": "string", "default": "am_michael", "description": "Kokoro voice of the narrator"},
     "wpm": {"type": "number", "default": 150},
+    "voices": {"type": "object", "additionalProperties": {"type": "string"}, "description": "speaker name -> Kokoro voice, for scenes whose vo is a list of lines"},
+    "places": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+               "description": "place name -> [longitude, latitude], for map pages"},
     "characters": {"type": "array", "items": {"$ref": "#/$defs/character"}},
     "props": {"type": "array", "items": {"$ref": "#/$defs/prop"}, "default": []},
-    "environments": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/environment"}},
+    "environments": {"type": "array", "items": {"$ref": "#/$defs/environment"}, "description": "needed when any scene is 3d"},
     "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}}
   },
   "$defs": {
@@ -88,12 +91,58 @@
     },
     "scene": {
       "type": "object",
-      "required": ["id", "environment", "vo", "camera"],
+      "required": ["id", "vo"],
+      "description": "kind 3d (the default) needs environment and camera; kind page needs page; kind layout needs layout",
       "properties": {
         "id": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
         "beat": {"type": "string"},
         "environment": {"$ref": "#/$defs/id"},
-        "vo": {"type": "string", "description": "narration (Kokoro). Short sentences."},
+        "kind": {"enum": ["3d", "page", "layout"], "default": "3d", "description": "3d: a Godot shot; page: a drawn page (tools/pages.py); layout: other scenes side by side (tools/vfx.py)"},
+        "vo": {"description": "narration (Kokoro), short sentences: a string, or lines [{who, text, voice, speed}] for several voices",
+               "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "object", "required": ["text"],
+                 "properties": {"who": {"type": "string"}, "text": {"type": "string"}, "voice": {"type": "string"}, "speed": {"type": "number"}}}}]},
+        "page": {"type": "object", "description": "kind page. Times on any part: on_word (a word of this scene's vo, or {word, nth}), t (fraction of the scene) or at_s; until_word or until_t to take a part away",
+          "required": ["type"],
+          "properties": {
+            "type": {"enum": ["map", "words", "strip", "end_card", "html"]},
+            "background": {"enum": ["parchment", "cream", "night", "palm"]},
+            "title": {"description": "a string, or {text, on_word, until_word, color, size}"},
+            "map_id": {"type": "string", "description": "map: scenes with the same id share one map; what earlier scenes drew is already there"},
+            "places": {"type": "object", "description": "map: more places for this page"},
+            "view": {"type": "array", "description": "map: camera keys [{on_word|t|at_s, center: [lon, lat], span_deg} or {.., fit: [place names]}]"},
+            "pins": {"type": "array", "description": "map: [{place, label, side: below|left|right|above, icon: a doodle name, on_word}]"},
+            "routes": {"type": "array", "description": "map: [{from, to: a place or a list, on_word (or one per place), draw_s, chain}]"},
+            "labels": {"type": "array", "description": "map: paper tags [{text, at: place, on_word, until_word, dx, dy, anchor}]"},
+            "rivers": {"type": "array", "description": "map: [{name, points: [[lon, lat], ...], on_word}]"},
+            "ending": {"type": "object", "description": "map: the land sinks into night and the routes glow: {on_word, glow_word}"},
+            "note": {"description": "map: a small line bottom right"},
+            "lines": {"type": "array", "description": "words: up to six short lines on cards [{text, on_word, until_word, style, doodle, size}]"},
+            "panels": {"type": "array", "description": "strip: two to four sketches [{doodle, caption, on_word, stamp: {text, on_word}}]"},
+            "text": {"type": "string", "description": "end_card: the line on top"},
+            "slots": {"type": "array", "items": {"type": "string"}, "description": "end_card: captions under empty frames for the platform's end-screen items"},
+            "src": {"type": "string", "description": "html: your own page, relative to the script, following tools/capture.mjs's contract; it gets ?spec= with the words' times"}
+          }},
+        "layout": {"type": "object", "description": "kind layout: other scenes' clips over this scene's paper",
+          "required": ["type", "panels"],
+          "properties": {
+            "type": {"enum": ["split", "columns", "triptych"]},
+            "panels": {"type": "array", "items": {"type": "string"}, "description": "scene ids"},
+            "reveal_on_word": {"type": "array", "description": "a word per panel (or null): the panel appears on it"},
+            "divider": {"type": "boolean", "default": true},
+            "background": {"enum": ["parchment", "cream", "night", "palm"]},
+            "title": {"description": "a string, or {text, on_word}"}
+          }},
+        "cards": {"type": "array", "description": "hand-drawn cards over any scene, placed in its EffectCraft project as auto_card_<n>", "items": {
+          "type": "object", "required": ["text"],
+          "properties": {
+            "text": {"type": "string"},
+            "style": {"enum": ["cream", "note_yellow", "note_blue", "note_pink", "amber", "green", "palm", "night"]},
+            "doodle": {"type": "string", "description": "none, halfway, question, pothi, jackals, crows, lion_hare_well, tortoise_monkey, croc, firefly, car"},
+            "on_word": {}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_word": {}, "for_s": {"type": "number"},
+            "at": {"description": "center, top, bottom, left, right, top_left, top_right, bottom_left, bottom_right, or [x, y] fractions"},
+            "width": {"type": "number", "default": 0.5, "description": "fraction of the frame's width"},
+            "tilt": {"type": "number"}, "size": {"type": "number"}, "w": {"type": "integer"}, "h": {"type": "integer"}
+          }}},
         "on_screen_text": {"type": "string", "default": "", "description": "drawn over the shot by the vfx step (layer auto_text)"},
         "vfx": {"type": "array", "default": [], "description": "effects drawn over the rendered shot by tools/vfx.py, one EffectCraft layer each", "items": {
           "type": "object",

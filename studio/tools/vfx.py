@@ -83,11 +83,24 @@ def project(cam, p):
     return (W / 2 * (1 + x), H / 2 - y * W / 2, z, (W / 2) / (z * th), abs(d[2]) / dn)
 
 
+class Clock:
+    """the times of a scene without a 3D shot (a page or a layout): its clip length, head handle and used part"""
+    def __init__(self, clip, fps):
+        self.head, self.use, self.duration, self.fps = float(clip['in_s']), float(clip['dur_s']), float(clip['media_dur_s']), int(fps)
+
+    def t_of(self, frac):
+        return self.head + max(0.0, min(1.0, float(frac))) * self.use
+
+    def track(self, *a, **k):
+        raise SystemExit('this cue needs a 3D point ("at"), but the scene is a page or a layout; use flash, rain, snow or cards')
+
+
 class Shot:
     def __init__(self, spec_path, env=None):
         self.spec = ss.Spec(spec_path)
         src = self.spec.d.get('source', {})
         self.head, self.use = float(src.get('head_s', 0)), float(src.get('use_s', self.spec.duration))
+        self.duration, self.fps = self.spec.duration, self.spec.fps
         self.env = env
 
     def t_of(self, frac):
@@ -305,9 +318,69 @@ class EC:
         return (r.stdout + r.stderr).strip().splitlines()[-2:]
 
 
-def wanted_layers(shot, sc):
+AT = {'center': (0.5, 0.5), 'top': (0.5, 0.24), 'bottom': (0.5, 0.74), 'left': (0.27, 0.5), 'right': (0.73, 0.5),
+      'top_left': (0.27, 0.26), 'top_right': (0.73, 0.26), 'bottom_left': (0.27, 0.72), 'bottom_right': (0.73, 0.72)}
+
+
+def card_commands(c, name):
+    """a hand-drawn card (PNG frames from tools/pages.py) placed at its time: c = an entry of OUT/work/cards/cards.json"""
+    ax, ay = AT[c['at']] if isinstance(c['at'], str) else c['at']
+    sc = 100.0 * float(c['width']) * W / c['w']
+    first = Path(c['dir']) / 'frame00000.png'
+    return [cmd('file.import', paths=[str(first)], sequence=True, frameRate=24, addToComp=True),
+            cmd('layer.rename', name=name),
+            cmd('time.set', time=round(c['t_on'], 4)), cmd('layer.timing', layers=[name], op='moveInToTime'),
+            setp(name, 'transform/position', [round(ax * W, 1), round(ay * H, 1), 0.0]),
+            setp(name, 'transform/scale', [round(sc, 3), round(sc, 3), 100.0])]
+
+
+def layout_layers(sc, clips, tm, work, ff):
+    """{layer name: commands}: the other scenes' clips laid side by side over this scene's paper (its page clip):
+    split (two halves), columns (three thirds) or triptych (three framed pictures). Each panel shows its scene's own part,
+    holding the last frame if that scene is shorter; reveal_on_word makes a panel appear on a word."""
+    lay = sc['layout']
+    typ, panels = lay['type'], lay.get('panels', [])
+    reveal = lay.get('reveal_on_word') or [None] * len(panels)
+    want, n = {}, len(panels)
+    for i, pid in enumerate(panels):
+        src = clips[pid]
+        name = f'auto_panel_{i + 1}'
+        prep = work / f'{sc["id"]}_{pid}.mp4'
+        pre = max(0.0, tm.head - src['in_s']); start = max(0.0, src['in_s'] - tm.head)
+        vf = (f'tpad=start_mode=clone:start_duration={pre:.3f}:stop_mode=clone:stop_duration={tm.total:.3f},'
+              f'trim=duration={tm.total:.3f},setpts=PTS-STARTPTS')
+        if not prep.exists() or prep.stat().st_mtime < Path(src['path']).stat().st_mtime:
+            prep.parent.mkdir(parents=True, exist_ok=True)
+            r = sp.run([ff, '-v', 'error', '-y', '-ss', f'{start:.3f}', '-i', src['path'], '-vf', vf, '-an', '-c:v', 'libx264', '-crf', '14',
+                        '-preset', 'fast', '-pix_fmt', 'yuv420p', str(prep)], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise SystemExit(f'layout {sc["id"]}: could not cut {pid}: {r.stderr[-400:]}')
+        st = [cmd('file.import', paths=[str(prep)], addToComp=True), cmd('layer.rename', name=name)]
+        if typ in ('split', 'columns'):
+            cw = W / n
+            st += [setp(name, 'transform/position', [round(cw * (i + 0.5), 1), H / 2, 0.0]),
+                   cmd('layer.addMask', layer=name, shape='rect', rect=[round(W / 2 - cw / 2, 1), 0, round(cw, 1), H])]
+        else:                                  # triptych: three framed pictures in a row
+            k = 0.3
+            st += [setp(name, 'transform/position', [round(W / 2 + (i - (n - 1) / 2) * (W * k + 40), 1), round(H * 0.52, 1), 0.0]),
+                   setp(name, 'transform/scale', [k * 100, k * 100, 100.0]), cmd('layer.style.add', style='stroke', layers=[name])]
+        w = reveal[i] if i < len(reveal) else None
+        if w:
+            t = tm.word(w) - 0.1
+            st += [key(name, 'transform/opacity', max(0.0, t - 0.01), 0.0), key(name, 'transform/opacity', t + 0.35, 100.0)]
+        want[name] = st
+    if typ == 'split' and lay.get('divider', True):
+        want['auto_divider'] = [cmd('layer.newSolid', name='auto_divider', color='#EFE6D0', width=8, height=H)]
+    return want
+
+
+def wanted_layers(shot, sc, cards=(), layout=None):
     """{layer name: [commands]} for this scene, in order, plus notes"""
-    want, notes = {}, {}
+    want, notes = dict(layout or {}), {k: 'layout panel' for k in (layout or {})}
+    for c in cards:
+        name = f'auto_card_{c["n"]}'
+        want[name] = card_commands(c, name)
+        notes[name] = f'card "{c["text"]}" at {c["t_on"]:.2f} s'
     count = {}
     for i, cue in enumerate(sc.get('vfx', [])):
         count[cue['type']] = count.get(cue['type'], 0) + 1
@@ -324,20 +397,20 @@ def wanted_layers(shot, sc):
 
 def layer_names(steps):
     """the layers a cue's commands make (ripples make three)"""
-    return [s['params']['name'] for s in steps if s['command'].startswith('layer.new')]
+    return [s['params']['name'] for s in steps if s['command'].startswith('layer.new') or s['command'] == 'layer.rename']
 
 
-def build_scene(ec, shot, sc, vfx_dir, clip, reset=(), log=print):
+def build_scene(ec, shot, sc, vfx_dir, clip, reset=(), log=print, cards=(), layout=None):
     sid = sc['id']
     comp = f'{sid}_vfx'
     proj = vfx_dir / f'{sid}.ecproj'
     side = vfx_dir / f'{sid}.auto.json'
-    want, notes = wanted_layers(shot, sc)
+    want, notes = wanted_layers(shot, sc, cards, layout)
     state = jload(side) if side.exists() and proj.exists() else {'layers': {}}
     steps, kept = [], []
     gone = [n for n in state.get('deleted', []) if 'all' not in reset and n not in reset and not any(n.startswith(r + '_') for r in reset)]
     if not proj.exists():
-        steps += [cmd('comp.new', name=comp, width=W, height=H, frameRate=shot.spec.fps, duration=round(shot.spec.duration, 4), open=True, background=[0, 0, 0]),
+        steps += [cmd('comp.new', name=comp, width=W, height=H, frameRate=shot.fps, duration=round(shot.duration, 4), open=True, background=[0, 0, 0]),
                   cmd('file.import', paths=[str(clip)], addToComp=True)]
         have = {}
     else:
@@ -348,7 +421,7 @@ def build_scene(ec, shot, sc, vfx_dir, clip, reset=(), log=print):
         have = {L['name']: L for L in c['kind']['layers']}
         foot = [doc['items'][str(L['source']['item'])] for L in c['kind']['layers'] if L.get('source', {}).get('type') == 'Footage']
         steps.append(cmd('comp.open', comp=comp))
-        steps.append(cmd('comp.settings', comp=comp, duration=round(shot.spec.duration, 4)))
+        steps.append(cmd('comp.settings', comp=comp, duration=round(shot.duration, 4)))
         for it in foot:                                # the clip may have been rendered again (new length, new path)
             if Path(it['kind']['path']).name.startswith(sid) and it['kind']['path'] != str(clip):
                 steps.append(cmd('file.replaceFootage', path=str(clip), item=it['id']))
@@ -366,6 +439,9 @@ def build_scene(ec, shot, sc, vfx_dir, clip, reset=(), log=print):
                 kept.append(name)                      # you changed it: keep yours
         if drop:
             steps.append(cmd('edit.clear', layers=drop))
+            items = [have[n]['source']['item'] for n in drop if have[n].get('source', {}).get('type') == 'Footage']
+            if items:                              # the footage of a card or panel made again goes too
+                steps.append(cmd('project.delete', items=items))
     made = []
     for name, cs in want.items():
         names = layer_names(cs)
@@ -415,24 +491,38 @@ def main(argv=None):
     except Exception:
         script3d = None
     done = 0
-    for sc in s['scenes']:
+    cards_all = jload(out / 'work' / 'cards' / 'cards.json') if (out / 'work' / 'cards' / 'cards.json').exists() else {}
+    fps = int(s.get('fps', 24))
+    order = [x for x in s['scenes'] if x.get('kind', '3d') != 'layout'] + [x for x in s['scenes'] if x.get('kind', '3d') == 'layout']
+    for sc in order:                          # layouts last: they show the other scenes' finished clips
         sid = sc['id']
+        kind = sc.get('kind', '3d')
         if a.only and sid not in a.only.split(','):
             continue
-        if not (sc.get('vfx') or (sc.get('on_screen_text') or '').strip() or (vfx_dir / f'{sid}.ecproj').exists()):
+        cards = cards_all.get(sid, [])
+        if not (sc.get('vfx') or cards or kind == 'layout' or (sc.get('on_screen_text') or '').strip() or (vfx_dir / f'{sid}.ecproj').exists()):
             continue
         vfx_dir.mkdir(exist_ok=True)
-        env = None
-        if script3d:
-            ej = out / 'env' / sc['environment'] / 'env.json'
-            if ej.exists():
-                env = script3d.Ground.from_json(jload(ej)['ground'])
-        shot = Shot(out / 'shots' / f'{sid}.shotspec.json', env)
+        if kind == '3d':
+            env = None
+            if script3d:
+                ej = out / 'env' / sc['environment'] / 'env.json'
+                if ej.exists():
+                    env = script3d.Ground.from_json(jload(ej)['ground'])
+            shot = Shot(out / 'shots' / f'{sid}.shotspec.json', env)
+        else:
+            shot = Clock(clips[sid], fps)
         clip = (out / 'clips' / f'{sid}.mp4').resolve()
         if not clip.exists():
-            print(f'VFX {sid}: {clip} is not rendered yet'); return 1
+            print(f'VFX {sid}: {clip} is not made yet (render or pages)'); return 1
+        layout = None
+        if kind == 'layout':
+            import pages
+            scenes_v1 = {x['id']: x for x in jload(out / f'{s["id"]}.scenes.v1.json')['scenes']}
+            tm = pages.Timing(out, sid, clips[sid], scenes_v1[sid].get('vo_lead_s', 0.0))
+            layout = layout_layers(sc, clips, tm, out / 'work' / 'layout', P('FFMPEG', 'ffmpeg'))
         print(f'VFX {sid}:')
-        proj, comp = build_scene(ec, shot, sc, vfx_dir, clip, reset=[x for x in a.reset.split(',') if x])
+        proj, comp = build_scene(ec, shot, sc, vfx_dir, clip, reset=[x for x in a.reset.split(',') if x], cards=cards, layout=layout)
         if a.frame is not None:
             png = out / 'work' / 'vfx' / f'{sid}_{a.frame:.2f}.png'
             png.parent.mkdir(parents=True, exist_ok=True)

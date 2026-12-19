@@ -1,0 +1,1146 @@
+{
+ "job": {
+  "format": "pipeline_job.v1",
+  "name": "how_it_travelled",
+  "title": "How a Panchatantra story travelled: one script with 3D, map pages, word pages, cards and a split screen -> one pipeline",
+  "out": "{env:STUDIO_OUT}/projects/how_it_travelled",
+  "stages": [
+   {
+    "id": "check",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "check",
+     "{here}/script.json"
+    ],
+    "inputs": [
+     "{here}/script.json"
+    ],
+    "outputs": []
+   },
+   {
+    "id": "pictures",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "pictures",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json"
+    ],
+    "outputs": [
+     "{out}/PICTURES.md",
+     "{out}/pictures/*.md"
+    ]
+   },
+   {
+    "id": "models",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "models",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json"
+    ],
+    "outputs": [
+     "{out}/models.json",
+     "{out}/models/*.glb"
+    ]
+   },
+   {
+    "id": "env",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "env",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json"
+    ],
+    "outputs": [
+     "{out}/env/old_well/env.json"
+    ]
+   },
+   {
+    "id": "vo",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "vo",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json"
+    ],
+    "outputs": [
+     "{out}/how_it_travelled.vo.json"
+    ]
+   },
+   {
+    "id": "voice",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/voice.py",
+     "scenes",
+     "{out}/how_it_travelled.vo.json",
+     "{out}/voice",
+     "--voice",
+     "am_michael"
+    ],
+    "inputs": [
+     "{out}/how_it_travelled.vo.json"
+    ],
+    "outputs": [
+     "{out}/voice/*.wav",
+     "{out}/voice/*.timing.json"
+    ]
+   },
+   {
+    "id": "shots",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "shots",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/models.json",
+     "{out}/env/old_well/env.json",
+     "{out}/voice/*.wav"
+    ],
+    "outputs": [
+     "{out}/shots/*.shotspec.json",
+     "{out}/how_it_travelled.scenes.v1.json",
+     "{out}/clips.json"
+    ]
+   },
+   {
+    "id": "godot",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "godot",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/shots/*.shotspec.json"
+    ],
+    "outputs": [
+     "{out}/godot/shots/*.tscn"
+    ]
+   },
+   {
+    "id": "render",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "render",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/godot/shots/*.tscn"
+    ],
+    "outputs": [
+     "{out}/clips/*.mp4"
+    ]
+   },
+   {
+    "id": "pages",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "pages",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json",
+     "{out}/clips.json",
+     "{out}/voice/*.timing.json"
+    ],
+    "outputs": [
+     "{out}/clips/s01.mp4",
+     "{out}/clips/s10.mp4",
+     "{out}/work/cards/cards.json"
+    ]
+   },
+   {
+    "id": "vfx",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "vfx",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json",
+     "{out}/clips/s02.mp4",
+     "{out}/work/cards/cards.json"
+    ],
+    "outputs": [
+     "{out}/clips/s02_fx.mp4",
+     "{out}/clips/s08_fx.mp4",
+     "{out}/clips.json"
+    ]
+   },
+   {
+    "id": "validate",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/validate_scenes.py",
+     "{out}/how_it_travelled.scenes.v1.json"
+    ],
+    "inputs": [
+     "{out}/how_it_travelled.scenes.v1.json"
+    ],
+    "outputs": []
+   },
+   {
+    "id": "plan",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/plan_timeline.py",
+     "{out}/how_it_travelled.scenes.v1.json",
+     "--clips",
+     "{out}/clips.json",
+     "--out",
+     "{out}/timeline.json",
+     "--fps",
+     "24"
+    ],
+    "inputs": [
+     "{out}/how_it_travelled.scenes.v1.json",
+     "{out}/clips.json",
+     "{out}/clips/*.mp4"
+    ],
+    "outputs": [
+     "{out}/timeline.json"
+    ]
+   },
+   {
+    "id": "join",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/join.py",
+     "{out}/timeline.json",
+     "--out",
+     "{out}/joined.mkv",
+     "--size",
+     "1920x1080",
+     "--workdir",
+     "{out}/work/join"
+    ],
+    "inputs": [
+     "{out}/timeline.json"
+    ],
+    "outputs": [
+     "{out}/joined.mkv"
+    ]
+   },
+   {
+    "id": "sfx",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/sfx_cuts.py",
+     "{out}/timeline.json",
+     "--out",
+     "{out}/sfx"
+    ],
+    "inputs": [
+     "{out}/timeline.json"
+    ],
+    "outputs": [
+     "{out}/sfx/sfx_events.json"
+    ]
+   },
+   {
+    "id": "mix",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "mix",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/timeline.json",
+     "{out}/voice/*.wav"
+    ],
+    "outputs": [
+     "{out}/mix.wav",
+     "{out}/mix.report.json"
+    ]
+   },
+   {
+    "id": "grade",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/grade.py",
+     "{out}/joined.mkv",
+     "{here}/look.json",
+     "{out}/graded.mkv",
+     "--lossless"
+    ],
+    "inputs": [
+     "{out}/joined.mkv",
+     "{here}/look.json"
+    ],
+    "outputs": [
+     "{out}/graded.mkv"
+    ]
+   },
+   {
+    "id": "captions",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/captions.py",
+     "--timeline",
+     "{out}/timeline.json",
+     "--timing-dir",
+     "{out}/voice",
+     "--out",
+     "{out}",
+     "--scenes",
+     "{out}/how_it_travelled.scenes.v1.json",
+     "--title",
+     "How a Panchatantra Story Travelled"
+    ],
+    "inputs": [
+     "{out}/timeline.json",
+     "{out}/voice/*.timing.json"
+    ],
+    "outputs": [
+     "{out}/captions.ass",
+     "{out}/captions.srt",
+     "{out}/captions.vtt"
+    ]
+   },
+   {
+    "id": "deliver",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/deliver.py",
+     "--video",
+     "{out}/graded.mkv",
+     "--audio",
+     "{out}/mix.wav",
+     "--timeline",
+     "{out}/timeline.json",
+     "--out-dir",
+     "{out}",
+     "--name",
+     "how_it_travelled",
+     "--ass",
+     "{out}/captions.ass",
+     "--scenes",
+     "{out}/how_it_travelled.scenes.v1.json",
+     "--title",
+     "How a Panchatantra Story Travelled"
+    ],
+    "inputs": [
+     "{out}/graded.mkv",
+     "{out}/mix.wav",
+     "{out}/captions.ass",
+     "{out}/timeline.json"
+    ],
+    "outputs": [
+     "{out}/how_it_travelled_1080p.mp4",
+     "{out}/how_it_travelled_720p.mp4",
+     "{out}/how_it_travelled.manifest.json",
+     "{out}/how_it_travelled.edl"
+    ]
+   },
+   {
+    "id": "verify",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "verify",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{out}/how_it_travelled_1080p.mp4",
+     "{out}/timeline.json",
+     "{out}/mix.report.json"
+    ],
+    "outputs": [
+     "{out}/verify.json"
+    ]
+   }
+  ]
+ },
+ "stages": {
+  "check": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 20:19:42",
+   "started_ts": 1797711582.553654,
+   "ended": "2026-12-19 20:19:42",
+   "tail": [
+    "SCRIPT ok: 2 characters, 1 props, 1 places, 10 scenes, 161 words of narration, 9 page or layout scenes"
+   ]
+  },
+  "pictures": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 20:19:42",
+   "started_ts": 1797711582.6371214,
+   "ended": "2026-12-19 20:19:42",
+   "tail": [
+    "PICTURES 1 of 3 assets have their pictures -> /home/user/studio-out/projects/how_it_travelled/PICTURES.md"
+   ]
+  },
+  "models": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 30.4,
+   "started": "2026-12-19 20:19:42",
+   "started_ts": 1797711582.7229412,
+   "ended": "2026-12-19 20:20:13",
+   "tail": [
+    "ATTACH lion_crown -> bhasuraka (head)",
+    "CLIPS bhasuraka__clips.glb: idle, walk_slow, walk, walk_fast, talk; 2 legs, 2 arms, walk cycle 1.104 s for 1.4558 m, arms lowered [27.6, 27.6] degrees",
+    "CLIPS shashaka__clips.glb: idle, walk_slow, walk, walk_fast, talk; 2 legs, 2 arms, walk cycle 0.68 s for 0.5535 m, arms lowered [0.0, 0.0] degrees",
+    "MODELS 1 built from pictures, 2 stand-ins -> /home/user/studio-out/projects/how_it_travelled/models.json"
+   ]
+  },
+  "env": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 1.4,
+   "started": "2026-12-19 20:20:13",
+   "started_ts": 1797711613.1272287,
+   "ended": "2026-12-19 20:20:14",
+   "tail": [
+    "ENV old_well: stage at (170.0, 16.0, -140.0) flatness 0.016 m\u00b2, 49 trees (banana, european_beech), 1 set pieces, 1.33 s"
+   ]
+  },
+  "vo": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 20:20:14",
+   "started_ts": 1797711614.575945,
+   "ended": "2026-12-19 20:20:14",
+   "tail": [
+    "VO 10 scenes -> /home/user/studio-out/projects/how_it_travelled/how_it_travelled.vo.json"
+   ]
+  },
+  "voice": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 32.2,
+   "started": "2026-12-19 20:20:14",
+   "started_ts": 1797711614.6488202,
+   "ended": "2026-12-19 20:20:46",
+   "tail": [
+    "s08.wav: 6.1s audio",
+    "s09.wav: 6.9s audio",
+    "s10.wav: 4.6s audio",
+    "RESULT 73.1s of speech in 22.4s = 3.27x real time"
+   ]
+  },
+  "shots": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 21:02:10",
+   "started_ts": 1797714130.3720727,
+   "ended": "2026-12-19 21:02:10",
+   "tail": [
+    "SHOT s08: 7.25 s (+0.7/0.6 handles), layout (split)",
+    "SHOT s09: 8.02 s (+0.6/0.6 handles), page (words)",
+    "SHOT s10: 7.71 s (+0.6/1.1 handles), page (end_card)",
+    "SHOTS 10 scenes, 86.7 s -> /home/user/studio-out/projects/how_it_travelled/how_it_travelled.scenes.v1.json"
+   ]
+  },
+  "godot": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 5.8,
+   "started": "2026-12-19 21:02:10",
+   "started_ts": 1797714130.4603996,
+   "ended": "2026-12-19 21:02:16",
+   "tail": [
+    "IMPORT 0 new or changed GLBs in 5.1 s (rc 0)",
+    "BUILD s02: ok in 0.6 s",
+    "GODOT project /home/user/studio-out/projects/how_it_travelled/godot (6 s)"
+   ]
+  },
+  "render": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 271.0,
+   "started": "2026-12-19 21:02:16",
+   "started_ts": 1797714136.270532,
+   "ended": "2026-12-19 21:06:47",
+   "tail": [
+    "RENDER s02: 303 frames in 260 s (0.86 s a frame) -> /home/user/studio-out/projects/how_it_travelled/clips/s02.mp4"
+   ]
+  },
+  "pages": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 341.2,
+   "started": "2026-12-19 21:06:47",
+   "started_ts": 1797714407.2371912,
+   "ended": "2026-12-19 21:12:28",
+   "tail": [
+    "PAGE s08: blank, 205 frames in 18.9 s -> /home/user/studio-out/projects/how_it_travelled/clips/s08.mp4",
+    "PAGE s09: words, 221 frames in 21.5 s -> /home/user/studio-out/projects/how_it_travelled/clips/s09.mp4",
+    "PAGE s10: end_card, 226 frames in 21.8 s -> /home/user/studio-out/projects/how_it_travelled/clips/s10.mp4",
+    "PAGES 9 filmed, CARDS 0 drawn"
+   ]
+  },
+  "vfx": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 88.6,
+   "started": "2026-12-19 21:12:28",
+   "started_ts": 1797714748.4798987,
+   "ended": "2026-12-19 21:13:57",
+   "tail": [
+    "  auto_divider: layout panel",
+    "  auto_card_1: card \"Same story. New lands.\" at 4.77 s",
+    "  done: s08_vfx \u2192 /home/user/studio-out/projects/how_it_travelled/clips/s08_fx.mp4 in 24.06s",
+    "VFX 3 scenes"
+   ]
+  },
+  "validate": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.0,
+   "started": "2026-12-19 21:13:57",
+   "started_ts": 1797714837.0499926,
+   "ended": "2026-12-19 21:13:57",
+   "tail": [
+    "/home/user/studio-out/projects/how_it_travelled/how_it_travelled.scenes.v1.json: 0 error(s), 0 warning(s)"
+   ]
+  },
+  "plan": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.2,
+   "started": "2026-12-19 21:13:57",
+   "started_ts": 1797714837.1079543,
+   "ended": "2026-12-19 21:13:57",
+   "tail": [
+    "/home/user/studio-out/projects/how_it_travelled/timeline.json: 10 scenes, 5 blends, 86.67 s @ 24 fps"
+   ]
+  },
+  "join": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 73.1,
+   "started": "2026-12-19 21:13:57",
+   "started_ts": 1797714837.305859,
+   "ended": "2026-12-19 21:15:10",
+   "tail": [
+    "  solo 8: s09 180 f  5.63 s",
+    "  window 9: dissolve 12 f  1.25 s",
+    "  solo 9: s10 185 f  6.2 s",
+    "joined 2080 frames in 72.4 s: 2016 solo (lossless), 64 blended -> /home/user/studio-out/projects/how_it_travelled/joined.mkv"
+   ]
+  },
+  "sfx": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.4,
+   "started": "2026-12-19 21:15:10",
+   "started_ts": 1797714910.4134493,
+   "ended": "2026-12-19 21:15:10",
+   "tail": [
+    "2 sound(s) on 9 cut(s) -> sfx_whoosh.wav, sfx_boom.wav in /home/user/studio-out/projects/how_it_travelled/sfx"
+   ]
+  },
+  "mix": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 13.2,
+   "started": "2026-12-19 21:15:10",
+   "started_ts": 1797714910.7934108,
+   "ended": "2026-12-19 21:15:24",
+   "tail": [
+    "RESULT /home/user/studio-out/projects/how_it_travelled/mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP) OK (2 loudnorm passes)"
+   ]
+  },
+  "grade": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 970.2,
+   "started": "2026-12-19 21:15:24",
+   "started_ts": 1797714924.0460308,
+   "ended": "2026-12-19 21:31:34",
+   "tail": [
+    "  1800 frames read, 1800 graded, 0.472 s/frame",
+    "  1920 frames read, 1920 graded, 0.469 s/frame",
+    "  2040 frames read, 2040 graded, 0.467 s/frame",
+    "graded 2080 frames in 969.67 s (0.4662 s/frame) -> /home/user/studio-out/projects/how_it_travelled/graded.mkv"
+   ]
+  },
+  "captions": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.1,
+   "started": "2026-12-19 21:31:34",
+   "started_ts": 1797715894.284637,
+   "ended": "2026-12-19 21:31:34",
+   "tail": [
+    "26 cues, 6 chapters, credits for ['kokoro']; required: none -> /home/user/studio-out/projects/how_it_travelled"
+   ]
+  },
+  "deliver": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 278.9,
+   "started": "2026-12-19 21:31:34",
+   "started_ts": 1797715894.404914,
+   "ended": "2026-12-19 21:36:13",
+   "tail": [
+    "delivered how_it_travelled_1080p.mp4 (86.667 s, 440.0 MB) in 278.8 s; manifest how_it_travelled.manifest.json, EDL how_it_travelled.edl"
+   ]
+  },
+  "verify": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 0.2,
+   "started": "2026-12-19 21:36:13",
+   "started_ts": 1797716173.2745214,
+   "ended": "2026-12-19 21:36:13",
+   "tail": [
+    "VERIFY OK {\"duration_matches_timeline\": true, \"video_1920x1080\": true, \"audio_stream\": true, \"mix_loudness_ok\": true, \"every_scene_rendered\": true, \"captions_files\": true, \"deliver_files\": true}"
+   ]
+  }
+ },
+ "status": {
+  "format": "pipeline_status.v1",
+  "name": "how_it_travelled",
+  "title": "How a Panchatantra story travelled: one script with 3D, map pages, word pages, cards and a split screen -> one pipeline",
+  "out": "/home/user/studio-out/projects/how_it_travelled",
+  "updated": "2026-12-19 21:36:13",
+  "progress": {
+   "done": 20,
+   "total": 20
+  },
+  "headline": "complete",
+  "current": null,
+  "stages": [
+   {
+    "id": "check",
+    "tool": "tool",
+    "title": "check",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 20:19:42",
+    "ended": "2026-12-19 20:19:42",
+    "tail": [
+     "SCRIPT ok: 2 characters, 1 props, 1 places, 10 scenes, 161 words of narration, 9 page or layout scenes"
+    ],
+    "outputs": [],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "pictures",
+    "tool": "tool",
+    "title": "pictures",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 20:19:42",
+    "ended": "2026-12-19 20:19:42",
+    "tail": [
+     "PICTURES 1 of 3 assets have their pictures -> /home/user/studio-out/projects/how_it_travelled/PICTURES.md"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/PICTURES.md",
+     "/home/user/studio-out/projects/how_it_travelled/pictures/INDEX.md",
+     "/home/user/studio-out/projects/how_it_travelled/pictures/bhasuraka.md",
+     "/home/user/studio-out/projects/how_it_travelled/pictures/lion_crown.md",
+     "/home/user/studio-out/projects/how_it_travelled/pictures/old_well.md",
+     "/home/user/studio-out/projects/how_it_travelled/pictures/shashaka.md"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "models",
+    "tool": "tool",
+    "title": "models",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 30.4,
+    "exit": 0,
+    "started": "2026-12-19 20:19:42",
+    "ended": "2026-12-19 20:20:13",
+    "tail": [
+     "ATTACH lion_crown -> bhasuraka (head)",
+     "CLIPS bhasuraka__clips.glb: idle, walk_slow, walk, walk_fast, talk; 2 legs, 2 arms, walk cycle 1.104 s for 1.4558 m, arms lowered [27.6, 27.6] degrees",
+     "CLIPS shashaka__clips.glb: idle, walk_slow, walk, walk_fast, talk; 2 legs, 2 arms, walk cycle 0.68 s for 0.5535 m, arms lowered [0.0, 0.0] degrees",
+     "MODELS 1 built from pictures, 2 stand-ins -> /home/user/studio-out/projects/how_it_travelled/models.json"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/models.json",
+     "/home/user/studio-out/projects/how_it_travelled/models/bhasuraka.glb",
+     "/home/user/studio-out/projects/how_it_travelled/models/lion_crown.glb",
+     "/home/user/studio-out/projects/how_it_travelled/models/shashaka.glb"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "env",
+    "tool": "tool",
+    "title": "env",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 1.4,
+    "exit": 0,
+    "started": "2026-12-19 20:20:13",
+    "ended": "2026-12-19 20:20:14",
+    "tail": [
+     "ENV old_well: stage at (170.0, 16.0, -140.0) flatness 0.016 m\u00b2, 49 trees (banana, european_beech), 1 set pieces, 1.33 s"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/env/old_well/env.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "vo",
+    "tool": "tool",
+    "title": "vo",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 20:20:14",
+    "ended": "2026-12-19 20:20:14",
+    "tail": [
+     "VO 10 scenes -> /home/user/studio-out/projects/how_it_travelled/how_it_travelled.vo.json"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled.vo.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "voice",
+    "tool": "tool",
+    "title": "voice",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 32.2,
+    "exit": 0,
+    "started": "2026-12-19 20:20:14",
+    "ended": "2026-12-19 20:20:46",
+    "tail": [
+     "s08.wav: 6.1s audio",
+     "s09.wav: 6.9s audio",
+     "s10.wav: 4.6s audio",
+     "RESULT 73.1s of speech in 22.4s = 3.27x real time"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/voice/s01.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s02.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s03.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s04.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s05.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s06.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s07.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s08.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s09.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s10.wav",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s01.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s02.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s03.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s04.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s05.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s06.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s07.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s08.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s09.timing.json",
+     "/home/user/studio-out/projects/how_it_travelled/voice/s10.timing.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "shots",
+    "tool": "tool",
+    "title": "shots",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 21:02:10",
+    "ended": "2026-12-19 21:02:10",
+    "tail": [
+     "SHOT s08: 7.25 s (+0.7/0.6 handles), layout (split)",
+     "SHOT s09: 8.02 s (+0.6/0.6 handles), page (words)",
+     "SHOT s10: 7.71 s (+0.6/1.1 handles), page (end_card)",
+     "SHOTS 10 scenes, 86.7 s -> /home/user/studio-out/projects/how_it_travelled/how_it_travelled.scenes.v1.json"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/shots/s02.shotspec.json",
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled.scenes.v1.json",
+     "/home/user/studio-out/projects/how_it_travelled/clips.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "godot",
+    "tool": "tool",
+    "title": "godot",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 5.8,
+    "exit": 0,
+    "started": "2026-12-19 21:02:10",
+    "ended": "2026-12-19 21:02:16",
+    "tail": [
+     "IMPORT 0 new or changed GLBs in 5.1 s (rc 0)",
+     "BUILD s02: ok in 0.6 s",
+     "GODOT project /home/user/studio-out/projects/how_it_travelled/godot (6 s)"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/godot/shots/s02.tscn"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "render",
+    "tool": "tool",
+    "title": "render",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 271.0,
+    "exit": 0,
+    "started": "2026-12-19 21:02:16",
+    "ended": "2026-12-19 21:06:47",
+    "tail": [
+     "RENDER s02: 303 frames in 260 s (0.86 s a frame) -> /home/user/studio-out/projects/how_it_travelled/clips/s02.mp4"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/clips/s01.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s02.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s02_fx.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s03.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s04.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s05.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s05_fx.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s06.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s07.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s08.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s08_fx.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s09.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s10.mp4"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "pages",
+    "tool": "tool",
+    "title": "pages",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 341.2,
+    "exit": 0,
+    "started": "2026-12-19 21:06:47",
+    "ended": "2026-12-19 21:12:28",
+    "tail": [
+     "PAGE s08: blank, 205 frames in 18.9 s -> /home/user/studio-out/projects/how_it_travelled/clips/s08.mp4",
+     "PAGE s09: words, 221 frames in 21.5 s -> /home/user/studio-out/projects/how_it_travelled/clips/s09.mp4",
+     "PAGE s10: end_card, 226 frames in 21.8 s -> /home/user/studio-out/projects/how_it_travelled/clips/s10.mp4",
+     "PAGES 9 filmed, CARDS 0 drawn"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/clips/s01.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s10.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/work/cards/cards.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "vfx",
+    "tool": "tool",
+    "title": "vfx",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 88.6,
+    "exit": 0,
+    "started": "2026-12-19 21:12:28",
+    "ended": "2026-12-19 21:13:57",
+    "tail": [
+     "  auto_divider: layout panel",
+     "  auto_card_1: card \"Same story. New lands.\" at 4.77 s",
+     "  done: s08_vfx \u2192 /home/user/studio-out/projects/how_it_travelled/clips/s08_fx.mp4 in 24.06s",
+     "VFX 3 scenes"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/clips/s02_fx.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips/s08_fx.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/clips.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "validate",
+    "tool": "tool",
+    "title": "validate",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.0,
+    "exit": 0,
+    "started": "2026-12-19 21:13:57",
+    "ended": "2026-12-19 21:13:57",
+    "tail": [
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled.scenes.v1.json: 0 error(s), 0 warning(s)"
+    ],
+    "outputs": [],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "plan",
+    "tool": "tool",
+    "title": "plan",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.2,
+    "exit": 0,
+    "started": "2026-12-19 21:13:57",
+    "ended": "2026-12-19 21:13:57",
+    "tail": [
+     "/home/user/studio-out/projects/how_it_travelled/timeline.json: 10 scenes, 5 blends, 86.67 s @ 24 fps"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/timeline.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "join",
+    "tool": "tool",
+    "title": "join",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 73.1,
+    "exit": 0,
+    "started": "2026-12-19 21:13:57",
+    "ended": "2026-12-19 21:15:10",
+    "tail": [
+     "  solo 8: s09 180 f  5.63 s",
+     "  window 9: dissolve 12 f  1.25 s",
+     "  solo 9: s10 185 f  6.2 s",
+     "joined 2080 frames in 72.4 s: 2016 solo (lossless), 64 blended -> /home/user/studio-out/projects/how_it_travelled/joined.mkv"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/joined.mkv"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "sfx",
+    "tool": "tool",
+    "title": "sfx",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.4,
+    "exit": 0,
+    "started": "2026-12-19 21:15:10",
+    "ended": "2026-12-19 21:15:10",
+    "tail": [
+     "2 sound(s) on 9 cut(s) -> sfx_whoosh.wav, sfx_boom.wav in /home/user/studio-out/projects/how_it_travelled/sfx"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/sfx/sfx_events.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "mix",
+    "tool": "tool",
+    "title": "mix",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 13.2,
+    "exit": 0,
+    "started": "2026-12-19 21:15:10",
+    "ended": "2026-12-19 21:15:24",
+    "tail": [
+     "RESULT /home/user/studio-out/projects/how_it_travelled/mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP) OK (2 loudnorm passes)"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/mix.wav",
+     "/home/user/studio-out/projects/how_it_travelled/mix.report.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "grade",
+    "tool": "tool",
+    "title": "grade",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 970.2,
+    "exit": 0,
+    "started": "2026-12-19 21:15:24",
+    "ended": "2026-12-19 21:31:34",
+    "tail": [
+     "  1800 frames read, 1800 graded, 0.472 s/frame",
+     "  1920 frames read, 1920 graded, 0.469 s/frame",
+     "  2040 frames read, 2040 graded, 0.467 s/frame",
+     "graded 2080 frames in 969.67 s (0.4662 s/frame) -> /home/user/studio-out/projects/how_it_travelled/graded.mkv"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/graded.mkv"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "captions",
+    "tool": "tool",
+    "title": "captions",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.1,
+    "exit": 0,
+    "started": "2026-12-19 21:31:34",
+    "ended": "2026-12-19 21:31:34",
+    "tail": [
+     "26 cues, 6 chapters, credits for ['kokoro']; required: none -> /home/user/studio-out/projects/how_it_travelled"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/captions.ass",
+     "/home/user/studio-out/projects/how_it_travelled/captions.srt",
+     "/home/user/studio-out/projects/how_it_travelled/captions.vtt"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "deliver",
+    "tool": "tool",
+    "title": "deliver",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 278.9,
+    "exit": 0,
+    "started": "2026-12-19 21:31:34",
+    "ended": "2026-12-19 21:36:13",
+    "tail": [
+     "delivered how_it_travelled_1080p.mp4 (86.667 s, 440.0 MB) in 278.8 s; manifest how_it_travelled.manifest.json, EDL how_it_travelled.edl"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled_1080p.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled_720p.mp4",
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled.manifest.json",
+     "/home/user/studio-out/projects/how_it_travelled/how_it_travelled.edl"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "verify",
+    "tool": "tool",
+    "title": "verify",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 0.2,
+    "exit": 0,
+    "started": "2026-12-19 21:36:13",
+    "ended": "2026-12-19 21:36:13",
+    "tail": [
+     "VERIFY OK {\"duration_matches_timeline\": true, \"video_1920x1080\": true, \"audio_stream\": true, \"mix_loudness_ok\": true, \"every_scene_rendered\": true, \"captions_files\": true, \"deliver_files\": true}"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/how_it_travelled/verify.json"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   }
+  ]
+ }
+}

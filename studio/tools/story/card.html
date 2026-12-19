@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Kalam"; font-weight: 700; src: url("vendor/kalam-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Kalam"; font-weight: 400; src: url("vendor/kalam-latin-400-normal.woff2") format("woff2"); }
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; } svg { display: block; }
+</style>
+<script src="/node_modules/roughjs/bundled/rough.js"></script><script src="cardlib.js"></script>
+</head><body>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+// One overlay card, filmed by tools/capture.mjs --png-dir (transparent PNG frames) for tools/vfx.py to place in
+// EffectCraft. ?spec=<json>: {id, text, w, h, style, doodle, tilt, size, seed, draw_s, duration, fps}.
+// The card draws itself on over draw_s seconds from t = 0, then "boils" (re-seeded wobble) 6 times a second.
+let CARD = null, BUILT = -1;
+window.studio = {
+  fps: 24, duration: 1,
+  seek(t) {
+    const svg = document.getElementById("stage"), v = Math.floor(Math.max(0, t - CARD.draw_s) * 6) % 3;
+    const variant = t < CARD.draw_s ? 0 : v;
+    if (BUILT !== variant) {
+      svg.innerHTML = ""; svg.setAttribute("width", CARD.w); svg.setAttribute("height", CARD.h);
+      svg.setAttribute("viewBox", `0 0 ${CARD.w} ${CARD.h}`);
+      Studio.card(svg, svg, CARD, variant, 0); Studio.prepare(svg); BUILT = variant;
+    }
+    Studio.seekAll(svg, t); return true;
+  }
+};
+window.studioReady = (async () => {
+  CARD = await (await fetch(new URLSearchParams(location.search).get("spec"))).json();
+  CARD.draw_s = CARD.draw_s || 1.0;
+  window.studio.fps = CARD.fps || 24; window.studio.duration = CARD.duration;
+  await document.fonts.load("700 104px Kalam"); await document.fonts.ready;
+  return true;
+})().catch(e => String(e && e.stack || e));
+</script></body></html>

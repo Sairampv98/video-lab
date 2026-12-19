@@ -1,0 +1,28 @@
+{
+ "format": "pipeline_job.v1",
+ "name": "how_it_travelled",
+ "title": "How a Panchatantra story travelled: one script with 3D, map pages, word pages, cards and a split screen -> one pipeline",
+ "out": "{env:STUDIO_OUT}/projects/how_it_travelled",
+ "stages": [
+  {"id": "check", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "check", "{here}/script.json"], "inputs": ["{here}/script.json"], "outputs": []},
+  {"id": "pictures", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "pictures", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/PICTURES.md", "{out}/pictures/*.md"]},
+  {"id": "models", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "models", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/models.json", "{out}/models/*.glb"]},
+  {"id": "env", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "env", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/env/old_well/env.json"]},
+  {"id": "vo", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "vo", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/how_it_travelled.vo.json"]},
+  {"id": "voice", "cmd": ["{py}", "-I", "{studio}/tools/voice.py", "scenes", "{out}/how_it_travelled.vo.json", "{out}/voice", "--voice", "am_michael"], "inputs": ["{out}/how_it_travelled.vo.json"], "outputs": ["{out}/voice/*.wav", "{out}/voice/*.timing.json"]},
+  {"id": "shots", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "shots", "{here}/script.json", "--out", "{out}"], "inputs": ["{out}/models.json", "{out}/env/old_well/env.json", "{out}/voice/*.wav"], "outputs": ["{out}/shots/*.shotspec.json", "{out}/how_it_travelled.scenes.v1.json", "{out}/clips.json"]},
+  {"id": "godot", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "godot", "{here}/script.json", "--out", "{out}"], "inputs": ["{out}/shots/*.shotspec.json"], "outputs": ["{out}/godot/shots/*.tscn"]},
+  {"id": "render", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "render", "{here}/script.json", "--out", "{out}"], "inputs": ["{out}/godot/shots/*.tscn"], "outputs": ["{out}/clips/*.mp4"]},
+  {"id": "pages", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "pages", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json", "{out}/clips.json", "{out}/voice/*.timing.json"], "outputs": ["{out}/clips/s01.mp4", "{out}/clips/s10.mp4", "{out}/work/cards/cards.json"]},
+  {"id": "vfx", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "vfx", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json", "{out}/clips/s02.mp4", "{out}/work/cards/cards.json"], "outputs": ["{out}/clips/s02_fx.mp4", "{out}/clips/s08_fx.mp4", "{out}/clips.json"]},
+  {"id": "validate", "cmd": ["{py}", "-I", "{studio}/tools/validate_scenes.py", "{out}/how_it_travelled.scenes.v1.json"], "inputs": ["{out}/how_it_travelled.scenes.v1.json"], "outputs": []},
+  {"id": "plan", "cmd": ["{py}", "-I", "{studio}/tools/plan_timeline.py", "{out}/how_it_travelled.scenes.v1.json", "--clips", "{out}/clips.json", "--out", "{out}/timeline.json", "--fps", "24"], "inputs": ["{out}/how_it_travelled.scenes.v1.json", "{out}/clips.json", "{out}/clips/*.mp4"], "outputs": ["{out}/timeline.json"]},
+  {"id": "join", "cmd": ["{py}", "-I", "{studio}/tools/join.py", "{out}/timeline.json", "--out", "{out}/joined.mkv", "--size", "1920x1080", "--workdir", "{out}/work/join"], "inputs": ["{out}/timeline.json"], "outputs": ["{out}/joined.mkv"]},
+  {"id": "sfx", "cmd": ["{py}", "-I", "{studio}/tools/sfx_cuts.py", "{out}/timeline.json", "--out", "{out}/sfx"], "inputs": ["{out}/timeline.json"], "outputs": ["{out}/sfx/sfx_events.json"]},
+  {"id": "mix", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "mix", "{here}/script.json", "--out", "{out}"], "inputs": ["{out}/timeline.json", "{out}/voice/*.wav"], "outputs": ["{out}/mix.wav", "{out}/mix.report.json"]},
+  {"id": "grade", "cmd": ["{py}", "-I", "{studio}/tools/grade.py", "{out}/joined.mkv", "{here}/look.json", "{out}/graded.mkv", "--lossless"], "inputs": ["{out}/joined.mkv", "{here}/look.json"], "outputs": ["{out}/graded.mkv"]},
+  {"id": "captions", "cmd": ["{py}", "-I", "{studio}/tools/captions.py", "--timeline", "{out}/timeline.json", "--timing-dir", "{out}/voice", "--out", "{out}", "--scenes", "{out}/how_it_travelled.scenes.v1.json", "--title", "How a Panchatantra Story Travelled"], "inputs": ["{out}/timeline.json", "{out}/voice/*.timing.json"], "outputs": ["{out}/captions.ass", "{out}/captions.srt", "{out}/captions.vtt"]},
+  {"id": "deliver", "cmd": ["{py}", "-I", "{studio}/tools/deliver.py", "--video", "{out}/graded.mkv", "--audio", "{out}/mix.wav", "--timeline", "{out}/timeline.json", "--out-dir", "{out}", "--name", "how_it_travelled", "--ass", "{out}/captions.ass", "--scenes", "{out}/how_it_travelled.scenes.v1.json", "--title", "How a Panchatantra Story Travelled"], "inputs": ["{out}/graded.mkv", "{out}/mix.wav", "{out}/captions.ass", "{out}/timeline.json"], "outputs": ["{out}/how_it_travelled_1080p.mp4", "{out}/how_it_travelled_720p.mp4", "{out}/how_it_travelled.manifest.json", "{out}/how_it_travelled.edl"]},
+  {"id": "verify", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "verify", "{here}/script.json", "--out", "{out}"], "inputs": ["{out}/how_it_travelled_1080p.mp4", "{out}/timeline.json", "{out}/mix.report.json"], "outputs": ["{out}/verify.json"]}
+ ]
+}

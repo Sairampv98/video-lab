@@ -1,0 +1,42 @@
+{
+ "type": "words",
+ "fps": 24,
+ "duration": 9.22,
+ "background": "night",
+ "title": {
+  "text": "Why it still works",
+  "t": 0.6,
+  "until": null,
+  "size": null,
+  "color": null
+ },
+ "lines": [
+  {
+   "text": "It is short",
+   "t": 2.933,
+   "until": null,
+   "style": "amber",
+   "size": null,
+   "doodle": null,
+   "tilt": null
+  },
+  {
+   "text": "It is funny",
+   "t": 4.282,
+   "until": null,
+   "style": "amber",
+   "size": null,
+   "doodle": null,
+   "tilt": null
+  },
+  {
+   "text": "It is true",
+   "t": 5.892,
+   "until": null,
+   "style": "green",
+   "size": null,
+   "doodle": null,
+   "tilt": null
+  }
+ ]
+}

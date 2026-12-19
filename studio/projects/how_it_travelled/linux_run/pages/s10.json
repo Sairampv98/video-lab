@@ -1,0 +1,12 @@
+{
+ "type": "end_card",
+ "fps": 24,
+ "duration": 9.41,
+ "background": "night",
+ "text": "Which story next?",
+ "t": 0.57,
+ "slots": [
+  "The lion and the hare",
+  "The monkey and the crocodile"
+ ]
+}

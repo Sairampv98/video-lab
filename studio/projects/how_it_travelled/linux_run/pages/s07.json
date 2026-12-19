@@ -1,0 +1,140 @@
+{
+ "type": "map",
+ "fps": 24,
+ "duration": 9.29,
+ "background": null,
+ "places": {
+  "India": [
+   78.5,
+   23.0
+  ],
+  "Ctesiphon": [
+   44.58,
+   33.09
+  ],
+  "Basra": [
+   47.81,
+   30.51
+  ],
+  "Capua": [
+   14.21,
+   41.08
+  ],
+  "Toledo": [
+   -4.03,
+   39.86
+  ],
+  "Paris": [
+   2.35,
+   48.86
+  ]
+ },
+ "view": [
+  {
+   "center": [
+    24,
+    40
+   ],
+   "span_deg": 76,
+   "t": 0.0
+  },
+  {
+   "center": [
+    60,
+    32
+   ],
+   "span_deg": 60,
+   "t": 0.3
+  },
+  {
+   "center": [
+    40,
+    36
+   ],
+   "span_deg": 110,
+   "t": 2.06
+  }
+ ],
+ "pins": [
+  {
+   "place": "India",
+   "label": "India",
+   "side": "below",
+   "icon": "pothi",
+   "t": -2.0
+  },
+  {
+   "place": "Ctesiphon",
+   "label": "Ctesiphon",
+   "side": "left",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Basra",
+   "label": "Basra",
+   "side": "below",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Capua",
+   "label": "Capua",
+   "side": "below",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Toledo",
+   "label": "Toledo",
+   "side": "below",
+   "icon": null,
+   "t": -2.0
+  },
+  {
+   "place": "Paris",
+   "label": "Paris",
+   "side": "left",
+   "icon": null,
+   "t": -2.0
+  }
+ ],
+ "routes": [
+  {
+   "from": "India",
+   "to": "Ctesiphon",
+   "draw_s": 1.8,
+   "t": -5.0
+  },
+  {
+   "from": "Ctesiphon",
+   "to": "Basra",
+   "draw_s": 1.0,
+   "t": -5.0
+  },
+  {
+   "from": "Basra",
+   "to": "Capua",
+   "draw_s": 1.6,
+   "t": -5.0
+  },
+  {
+   "from": "Basra",
+   "to": "Toledo",
+   "draw_s": 1.6,
+   "t": -5.0
+  },
+  {
+   "from": "Basra",
+   "to": "Paris",
+   "draw_s": 1.6,
+   "t": -5.0
+  }
+ ],
+ "labels": [],
+ "rivers": [],
+ "ending": {
+  "t": 3.155,
+  "glow_t": 0.02
+ }
+}

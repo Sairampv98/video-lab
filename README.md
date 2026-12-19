@@ -98,3 +98,5 @@ Media and model files stay in `D:/video-studio-out/` (renders, caches, models, t
 - `sheet3d/`: the character-sheet to 3D model generator (sculta for props, Sculpta for rigged characters), its prompts and binaries.
 - `docs/nebula/NEBULA_TESTS.md`: the nine wrong-nebula projects built and tested, their limits and their place in the pipeline.
 - `docs/plan/VIDEO_LAB_PLAN.md`: the plan from script and pictures to a video with editable project files.
+
+* Phase 2, steps 4 to 6: a video script (`studio/templates/VIDEO_SCRIPT.md`) now drives pictures, sheet3d models, rootcause places and Godot shots through `studio/tools/script3d.py`; first test in `studio/projects/lion_and_rabbit/` (see `docs/plan/PHASE2_STEPS_4-6.md`).

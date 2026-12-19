@@ -56,7 +56,12 @@ transitions, so the existing join-and-finish stages run unchanged.
 | voice (8 scenes, Kokoro) | 16 s |
 | shots + Godot import and scene build | 13 s |
 | render, 8 shots, 1722 frames at 1920x1080 | 22 min (0.62 to 0.85 s a frame) |
-| join, sound, grade, captions, deliver | see `verify.json` in the run folder |
+| join, cut sounds, mix, captions | under 2 min |
+| colour grade | 12 min |
+| deliver (1080p, 720p, manifest, EDL) | 4 min |
+| **total, script to verified video** | **about 42 min**; all 18 stages passed, 61.8 s, -14.0 LUFS, -1.0 dBTP |
+
+The run's files are in `studio/projects/lion_and_rabbit/linux_run/` (720p video, shot specs, places, timings).
 
 ## Limits found
 

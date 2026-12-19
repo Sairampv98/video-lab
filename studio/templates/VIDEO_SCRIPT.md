@@ -49,7 +49,8 @@ survive when the script changes and the shots are regenerated.
   `basalt`, `slate`) with `size_m`, or `prop` (a prop id, built from its pictures).
 * **scenes**: `id`, `beat`, `environment`, `vo` (the narration; short sentences), `on_screen_text`, `hold_s` (seconds
   after the narration), `cast`, `camera`, `transition`, and optionally `time_of_day`.
-  * `cast`: `{id, at: [x, y], face_deg, move_to: [x, y], move: [start, end], turn_to_deg}`. The stage is metres with
+  * `cast`: `{id, at: [x, y], face_deg, move_to: [x, y], move: [start, end], turn_to_deg, talks}`. `talks` plays the
+    talk clip (head nods, a hand gesture): `true`, or `[start, end]` as fractions of the scene. The stage is metres with
     the default camera at -Y looking toward +Y; +X is the camera's right. `face_deg` 0 faces the camera, 90 faces +X
     (right), -90 faces -X (left), 180 faces away. `move` gives the walk's start and end as fractions of the scene.
   * `camera.shot`: `establishing` (the place, wide and high), `wide` (everyone, whole bodies), `two_shot`, `medium`
@@ -85,7 +86,7 @@ Rules:
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
 - Scenes: id ("s01"...), beat, environment, vo, on_screen_text, hold_s, cast [{id, at: [x, y], face_deg, move_to,
-  move: [start, end], turn_to_deg}], camera {shot: establishing | wide | two_shot | medium | close | over_shoulder |
+  move: [start, end], turn_to_deg, talks: [start, end] while that character speaks}], camera {shot: establishing | wide | two_shot | medium | close | over_shoulder |
   orbit, on: [ids], from: id (over_shoulder only), side_deg, push}, transition {type, length_s}.
 - The stage: metres, the camera starts at -Y looking toward +Y, +X is screen right. face_deg 0 = facing the camera,
   90 = facing right, -90 = facing left, 180 = away. Keep the action within 8 m of the centre; characters who talk face
@@ -100,8 +101,9 @@ My idea:
 
 ## What v1 does not do yet
 
-* Characters move by sliding along the ground with a small step bob, and turn; they are not animated (no walk cycle,
-  no arms or mouth), because sheet3d's models have bones but no animation clips yet.
+* Every character gets idle, walk (three speeds) and talk clips made from its skeleton (`tools/rig_clips.py`); the shot
+  picks the walk nearest the move's speed. There is no mouth movement, no turning on the spot with steps, and feet can
+  slide a little when the move's speed falls between the three walks.
 * `on_screen_text` reaches the scene list but is not drawn in the shot.
 * rootcause has no Indian tree species; the tropical forest uses beech and banana trees.
 * One stage per environment: every scene in a place shares the same flat spot, about 30 m across.

@@ -84,7 +84,7 @@
       "id": "s03", "beat": "The animals' offer", "environment": "forest_clearing",
       "vo": "So the animals made him an offer. One of us will come to you each day, said the deer, and you need not hunt.",
       "cast": [{"id": "bhasuraka", "at": [-1.2, 0.5], "face_deg": 70},
-               {"id": "forest_deer", "at": [1.4, 0.2], "face_deg": -80}],
+               {"id": "forest_deer", "at": [1.4, 0.2], "face_deg": -80, "talks": [0.35, 0.95]}],
       "camera": {"shot": "two_shot", "push": 0.08},
       "transition": {"type": "dissolve", "length_s": 0.5}
     },
@@ -100,7 +100,7 @@
       "id": "s05", "beat": "Another king", "environment": "forest_clearing",
       "vo": "Forgive me, my king. Another lion stopped me on the way. He says he is the real king of this forest.",
       "cast": [{"id": "bhasuraka", "at": [-1.0, 0.6], "face_deg": 75},
-               {"id": "shashaka", "at": [0.6, 0.2], "face_deg": -100}],
+               {"id": "shashaka", "at": [0.6, 0.2], "face_deg": -100, "talks": [0.05, 0.95]}],
       "camera": {"shot": "over_shoulder", "from": "bhasuraka", "on": ["shashaka"], "push": 0.06},
       "transition": {"type": "whip", "length_s": 0.4, "direction": "left"}
     },
@@ -108,7 +108,7 @@
       "id": "s06", "beat": "To the well", "environment": "old_well",
       "vo": "Show me, roared Bhasuraka. So the rabbit led him to an old well.",
       "cast": [{"id": "shashaka", "at": [-4.5, -2.0], "face_deg": 70, "move_to": [-1.2, 0.6], "move": [0.05, 0.75]},
-               {"id": "bhasuraka", "at": [-6.0, -2.8], "face_deg": 70, "move_to": [-0.9, -0.2], "move": [0.15, 0.95]}],
+               {"id": "bhasuraka", "at": [-6.0, -2.8], "face_deg": 70, "move_to": [-0.9, -0.2], "move": [0.15, 0.95], "talks": [0.0, 0.14]}],
       "camera": {"shot": "establishing", "on": ["bhasuraka", "shashaka", "well"], "side_deg": -20, "push": 0.15},
       "transition": {"type": "dissolve", "length_s": 0.5}
     },

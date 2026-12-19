@@ -23,6 +23,7 @@ Everything runs on the CPU. A model takes about 0.3 to 3 seconds.
 | `depth/` | Optional depth maps from Depth Anything V2 Small (the model file is not included). |
 | `examples/` | A human test sheet, a reference script, a font example, a sample cast and its prompts. |
 | `docs/` | Stress-test results, feedback rounds and environment ideas. |
+| (in `studio/tools/`) `rig_clips.py` | Adds idle, walk (three speeds) and talk clips to a character this tool built, from its skeleton. |
 
 Test models and their pictures are not in git (they are large); they stay in the project files.
 

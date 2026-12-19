@@ -283,7 +283,8 @@ def cmd_pictures(s, a):
 # ---------------------------------------------------------------- models
 
 def standin_sculta(c, kind):
-    """A plain, coloured stand-in in sculta (Z up, facing +X, feet on z=0), sized like the script says."""
+    """A plain, coloured stand-in in sculta (Z up, facing +X, feet on z=0), sized like the script says. Its legs, arms
+    and head are separate parts with their pivots at the hip, shoulder and neck, so rig_clips.py can make them walk."""
     h = float(c['height_m'])
     fur = colour_of(c.get('hair_or_fur', '') + ' ' + c.get('look', ''), (0.7, 0.62, 0.5))
     cloth = colour_of(c.get('clothes', ''), fur)
@@ -291,27 +292,32 @@ def standin_sculta(c, kind):
 
     def m(name, rgb):
         return f'mat("{name}", color=({rgb[0]:.3f},{rgb[1]:.3f},{rgb[2]:.3f}), roughness=0.8)'
+
+    def piv(x, y, z):
+        return f'pivot(({x*h:.3f},{y*h:.3f},{z*h:.3f}))'
     if kind == 'quadruped':
+        neck = piv(0.40, 0, 0.74)
         L += [f'body = box({0.9*h:.3f}, {0.32*h:.3f}, {0.32*h:.3f}, z0={0.48*h:.3f}) | bevel(all, {0.06*h:.3f}) | {m("fur", fur)}',
-              f'neck = cyl({0.07*h:.3f}, {0.34*h:.3f}, rot=(0,35,0)) | move({0.47*h:.3f},0,{0.84*h:.3f}) | {m("fur", fur)}',
-              f'head = sphere({0.11*h:.3f}) | scale(1.5,1,1) | move({0.55*h:.3f},0,{0.95*h:.3f}) | {m("fur", fur)}']
-        for i, (x, y) in enumerate(((0.36, 0.11), (0.36, -0.11), (-0.36, 0.11), (-0.36, -0.11))):
-            L.append(f'leg{i} = cyl({0.035*h:.3f}, {0.52*h:.3f}, z0=0, at=({x*h:.3f},{y*h:.3f},0)) | {m("fur", fur)}')
+              f'head_neck = cyl({0.07*h:.3f}, {0.34*h:.3f}, rot=(0,35,0)) | move({0.47*h:.3f},0,{0.84*h:.3f}) | {m("fur", fur)} | {neck}',
+              f'head = sphere({0.11*h:.3f}) | scale(1.5,1,1) | move({0.55*h:.3f},0,{0.95*h:.3f}) | {m("fur", fur)} | {neck}']
+        for name, (x, y) in (('leg_fl', (0.36, 0.11)), ('leg_fr', (0.36, -0.11)), ('leg_bl', (-0.36, 0.11)), ('leg_br', (-0.36, -0.11))):
+            L.append(f'{name} = cyl({0.035*h:.3f}, {0.52*h:.3f}, z0=0, at=({x*h:.3f},{y*h:.3f},0)) | {m("fur", fur)} | {piv(x, y, 0.52)}')
         if 'antler' in c.get('look', ''):
-            L.append(f'antlers = cyl({0.012*h:.3f}, {0.18*h:.3f}, z0={1.02*h:.3f}, at=({0.52*h:.3f},0,0)) | array(2, (0,{0.1*h:.3f},0)) '
-                     f'| move(0,{-0.05*h:.3f},0) | {m("antler", (0.85, 0.8, 0.7))}')
+            L.append(f'head_antlers = cyl({0.012*h:.3f}, {0.18*h:.3f}, z0={1.02*h:.3f}, at=({0.52*h:.3f},0,0)) | array(2, (0,{0.1*h:.3f},0)) '
+                     f'| move(0,{-0.05*h:.3f},0) | {m("antler", (0.85, 0.8, 0.7))} | {neck}')
     else:
-        L += [f'leg_l = cyl({0.055*h:.3f}, {0.42*h:.3f}, z0=0, at=(0,{0.08*h:.3f},0)) | {m("legs", fur)}',
-              f'leg_r = cyl({0.055*h:.3f}, {0.42*h:.3f}, z0=0, at=(0,{-0.08*h:.3f},0)) | {m("legs", fur)}',
+        neck = piv(0, 0, 0.76)
+        L += [f'leg_l = cyl({0.055*h:.3f}, {0.42*h:.3f}, z0=0, at=(0,{0.08*h:.3f},0)) | {m("legs", fur)} | {piv(0, 0.08, 0.42)}',
+              f'leg_r = cyl({0.055*h:.3f}, {0.42*h:.3f}, z0=0, at=(0,{-0.08*h:.3f},0)) | {m("legs", fur)} | {piv(0, -0.08, 0.42)}',
               f'torso = cyl({0.17*h:.3f}, {0.36*h:.3f}, z0={0.4*h:.3f}) | scale(0.8,1,1) | {m("clothes", cloth)}',
-              f'arm_l = cyl({0.04*h:.3f}, {0.34*h:.3f}, at=(0,{0.2*h:.3f},{0.6*h:.3f}), rot=(25,0,0)) | {m("fur", fur)}',
-              f'arm_r = cyl({0.04*h:.3f}, {0.34*h:.3f}, at=(0,{-0.2*h:.3f},{0.6*h:.3f}), rot=(-25,0,0)) | {m("fur", fur)}',
-              f'head = sphere({0.12*h:.3f}, at=(0,0,{0.86*h:.3f})) | {m("fur", fur)}',
-              f'nose = sphere({0.025*h:.3f}, at=({0.12*h:.3f},0,{0.86*h:.3f})) | {m("nose", (0.1, 0.08, 0.08))}']
+              f'arm_l = cyl({0.04*h:.3f}, {0.34*h:.3f}, at=(0,{0.2*h:.3f},{0.6*h:.3f}), rot=(25,0,0)) | {m("fur", fur)} | {piv(0, 0.15, 0.75)}',
+              f'arm_r = cyl({0.04*h:.3f}, {0.34*h:.3f}, at=(0,{-0.2*h:.3f},{0.6*h:.3f}), rot=(-25,0,0)) | {m("fur", fur)} | {piv(0, -0.15, 0.75)}',
+              f'head = sphere({0.12*h:.3f}, at=(0,0,{0.86*h:.3f})) | {m("fur", fur)} | {neck}',
+              f'head_nose = sphere({0.025*h:.3f}, at=({0.12*h:.3f},0,{0.86*h:.3f})) | {m("nose", (0.1, 0.08, 0.08))} | {neck}']
         look = c.get('look', '').lower()
         if 'ears' in look and any(w in look for w in ('large', 'long', 'tall')):
-            L.append(f'ears = box({0.04*h:.3f}, {0.06*h:.3f}, {0.26*h:.3f}, z0={0.94*h:.3f}, at=(0,{0.05*h:.3f},0)) | bevel(all,{0.015*h:.3f}) '
-                     f'| mirror(y) | {m("fur", fur)}')
+            L.append(f'head_ears = box({0.04*h:.3f}, {0.06*h:.3f}, {0.26*h:.3f}, z0={0.94*h:.3f}, at=(0,{0.05*h:.3f},0)) | bevel(all,{0.015*h:.3f}) '
+                     f'| mirror(y) | {m("fur", fur)} | {neck}')
     return '\n'.join(L) + '\n'
 
 
@@ -401,6 +407,20 @@ def cmd_models(s, a):
             os.replace(tmp, mdir / f'{c["id"]}.glb')
             r['attached'].append({'prop': pid, 'bone': bone})
             print(f'ATTACH {pid} -> {c["id"]} ({bone})')
+    # idle, walk and talk clips on every character, from its skeleton (sheet3d) or its jointed parts (stand-in)
+    for c in s.characters.values():
+        glb = mdir / f'{c["id"]}.glb'
+        tmp = mdir / f'{c["id"]}__clips.glb'
+        rep = work / f'{c["id"]}_clips.json'
+        rep.parent.mkdir(parents=True, exist_ok=True)
+        rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep])
+        if rc == 0 and tmp.exists():
+            os.replace(tmp, glb)
+            res[c['id']]['clips'] = jload(rep)
+            print(log.strip().splitlines()[-1])
+        else:
+            res[c['id']].pop('clips', None)
+            print(f'CLIPS {c["id"]}: none ({(log.strip().splitlines() or ["?"])[-1]})')
     jsave(out / 'models.json', res)
     built = sum(1 for v in res.values() if v['source'] == 'pictures')
     print(f'MODELS {built} built from pictures, {len(res) - built} stand-ins -> {out / "models.json"}')
@@ -700,7 +720,8 @@ def unwrap(prev, ang):
 
 
 def char_track(c, info, g, dur, head):
-    """Keys for one placed character: stand, turn, walk with a small step bob, turn. Times include the head handle."""
+    """Keys for one placed character: stand, turn, walk, turn. Times include the head handle. Without walk clips the
+    walk gets a small step bob instead."""
     h = info['height_m']
     x0, y0 = c['at']
     f0 = float(c.get('face_deg', 0))
@@ -724,7 +745,7 @@ def char_track(c, info, g, dur, head):
             u = i / (2 * n)
             e = ease_in_out(u)
             x, y = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e
-            bob = 0.025 * h if i % 2 == 1 and i < 2 * n else 0.0
+            bob = 0.025 * h if i % 2 == 1 and i < 2 * n and not info.get('clips') else 0.0
             pos_k.append([round(t0 + (t1 - t0) * u, 3), [round(x, 3), round(y, 3), round(g.at(x, y) + bob, 3)], 'in_out_sine'])
         rot_k.append([round(t1, 3), [0, 0, walk - 90], 'in_out_sine'])
         if 'turn_to_deg' in c:
@@ -733,6 +754,35 @@ def char_track(c, info, g, dur, head):
         rot_k.append([round(head + 0.3 * dur, 3), [0, 0, f0 - 90], 'in_out_sine'])
         rot_k.append([round(head + 0.3 * dur + 0.5, 3), [0, 0, unwrap(f0, float(c['turn_to_deg'])) - 90], 'linear'])
     return pos_k, rot_k
+
+
+def clip_keys(c, info, dur, head, total):
+    """The clip track of a character with clips: idle, the walk whose speed is nearest the move's, idle; 'talk' while
+    the cast entry's `talks` [start, end] (fractions of the scene) lasts."""
+    cl = info.get('clips')
+    if not cl:
+        return None
+    ev = [(0.0, 'idle')]
+    if 'move_to' in c:
+        m0, m1 = c.get('move', [0.2, 0.8])
+        t0, t1 = head + m0 * dur, head + m1 * dur
+        dist = math.hypot(c['move_to'][0] - c['at'][0], c['move_to'][1] - c['at'][1])
+        speed = dist / max(0.1, t1 - t0) * 1.15          # the eased move runs a little faster than its average in the middle
+        speeds = cl.get('walk_speeds_mps', {'walk': 1.0})
+        walk = min(speeds, key=lambda w: abs(math.log(max(1e-3, speed) / speeds[w])))
+        ev += [(t0, walk), (t1, 'idle')]
+    if c.get('talks'):
+        a, b = c['talks'] if isinstance(c['talks'], list) else (0.1, 0.9)
+        ev += [(head + a * dur, 'talk'), (head + b * dur, 'idle')]
+    ev.sort(key=lambda e: e[0])
+    keys = []
+    for t, name in ev:
+        t = round(min(max(t, 0.0), total), 3)
+        if keys and abs(keys[-1][0] - t) < 1e-6:
+            keys[-1] = [t, name]
+        elif not keys or keys[-1][1] != name:
+            keys.append([t, name])
+    return keys
 
 
 def key_at(keys, t):
@@ -905,6 +955,13 @@ def cmd_shots(s, a):
                    'shapes': [{'prim': 'cyl', 'size': [0.4 * info['height_m'], 0.4 * info['height_m'], info['height_m']],
                                'at': [0, 0, info['height_m'] / 2], 'rot': [0, 0, 0], 'color': '#C9A66B'}],
                    'model': {'glb': f'assets/{info["glb"]}'}}
+            ck = clip_keys(c, info, dur, head, total)
+            if ck:
+                names = ['idle', 'talk'] + list(info['clips'].get('walk_speeds_mps', {'walk': 1}))
+                obj['clips'] = {n: n for n in names}
+                obj['loop_clips'] = names
+                obj['xfade'] = 0.25
+                tracks.append({'object': c['id'], 'prop': 'clip', 'keys': ck})
             objs.append(obj)
             for lz in info.get('loose', []):          # a stand-in wears its prop as a child near the top of the head
                 p = models[lz['prop']]

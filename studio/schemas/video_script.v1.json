@@ -82,7 +82,8 @@
         "at": {"$ref": "#/$defs/xy"}, "face_deg": {"type": "number", "default": 0, "description": "0 faces the camera (-Y), 90 faces +X"},
         "move_to": {"$ref": "#/$defs/xy", "description": "walks here during the scene"},
         "move": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "[start, end] of the walk as fractions of the scene, default [0.2, 0.8]"},
-        "turn_to_deg": {"type": "number"}
+        "turn_to_deg": {"type": "number"},
+        "talks": {"type": ["boolean", "array"], "items": {"type": "number"}, "description": "plays the talk clip: true for most of the scene, or [start, end] as fractions of it"}
       }
     },
     "scene": {

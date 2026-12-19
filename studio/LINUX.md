@@ -11,7 +11,11 @@ export STUDIO_ENV=$PWD/studio/studio.linux.env PATH=~/video-lab-linux/bin:$PATH 
 ```
 
 The script installs the same pins as `VERSIONS.lock.json` where a Linux build exists and checks every download's
-sha256. With `VL_BUNDLE=<folder>` it takes the files from the Linux release instead of the internet.
+sha256. With `VL_BUNDLE=<folder>` it takes the files from the Linux release (`toolchain-linux-2026-12-19`) instead of
+the internet: Node, Godot, Shotcut, ffmpeg, Kokoro, uv, Python 3.12.13, every pinned wheel and `node_modules`. Only
+Chrome for Testing still comes from Google. From the release files, a clean setup took 40 s and all 7 test files passed.
+`VL_STABLE_AUDIO=1` also fetches the Stable Audio models (2.8 GB) from the Windows toolchain release; the ONNX files
+are the same on both systems.
 
 | Tool | Windows pin | Linux, this branch | Note |
 |---|---|---|---|

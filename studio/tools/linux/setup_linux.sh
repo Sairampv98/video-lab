@@ -4,6 +4,7 @@
 #   bash studio/tools/linux/setup_linux.sh                # everything under ~/video-lab-linux
 #   VL_ROOT=/data/vl bash studio/tools/linux/setup_linux.sh
 #   VL_BUNDLE=/path/to/release/files bash ...             # use the files from the Linux release instead of downloading
+#   VL_STABLE_AUDIO=1 bash ...                             # also fetch the Stable Audio models (2.8 GB) from the toolchain release
 #
 # Every download is checked against the sha256 below before it is used. A file in $VL_BUNDLE with the same name is
 # used first (the Linux release ships these exact files), so a later upstream change cannot alter the setup.
@@ -60,23 +61,53 @@ fetch ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz \
 tar -xf "$ROOT/dl/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz" -C "$ROOT/tools"
 for x in ffmpeg ffprobe; do ln -sf "$ROOT/tools/ffmpeg-n9.1-latest-linux64-gpl-9.1/bin/$x" "$ROOT/bin/$x"; done
 
-log "Chrome for Testing 159.0.8154.6 (puppeteer-core drives it; no browser download from npm)"
+log "Chrome for Testing 159.0.8154.6 (puppeteer-core drives it; always downloaded from Google, not in the release)"
 CFT=https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64
 fetch chrome-linux64.zip "$CFT/chrome-linux64.zip" 370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596
 unzip -o -q "$ROOT/dl/chrome-linux64.zip" -d "$ROOT/tools/chrome-159"
 ln -sf "$ROOT/tools/chrome-159/chrome-linux64/chrome" "$ROOT/bin/chrome"
 
 log "Python 3.12 and the three pinned venvs (main, manim, moviepy)"
+# From the Linux release: uv, a standalone CPython 3.12.13 and every pinned wheel, so this step works offline.
+if [[ -n "$BUNDLE" && -f "$BUNDLE/vl-linux-uv-0.11.32.tar.gz" ]]; then
+  tar -xzf "$BUNDLE/vl-linux-uv-0.11.32.tar.gz" -C "$ROOT/bin"
+fi
+export PATH="$ROOT/bin:$HOME/.local/bin:$PATH"
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-uv python install 3.12
+PYBIN=3.12
+if [[ -n "$BUNDLE" && -f "$BUNDLE/vl-linux-python-3.12.13.tar.xz" ]]; then
+  tar -xJf "$BUNDLE/vl-linux-python-3.12.13.tar.xz" -C "$ROOT/tools"
+  PYBIN="$ROOT/tools/cpython-3.12.13-linux-x86_64-gnu/bin/python3.12"
+else
+  uv python install 3.12
+fi
+WHEELS=()
+if [[ -n "$BUNDLE" && -f "$BUNDLE/vl-linux-wheels-py312.tar" ]]; then
+  mkdir -p "$ROOT/wheels" && tar -xf "$BUNDLE/vl-linux-wheels-py312.tar" -C "$ROOT/wheels"
+  WHEELS=(--offline --no-index --find-links "$ROOT/wheels")
+fi
 for v in main manim moviepy; do
-  uv venv -q --allow-existing -p 3.12 "$ROOT/venvs/$v"
-  uv pip install -q -p "$ROOT/venvs/$v/bin/python" -r "$STUDIO/pins/requirements-venv-$v.lock.txt"
+  uv venv -q --allow-existing -p "$PYBIN" "$ROOT/venvs/$v"
+  uv pip install -q "${WHEELS[@]}" -p "$ROOT/venvs/$v/bin/python" -r "$STUDIO/pins/requirements-venv-$v.lock.txt"
 done
 
 log "npm packages (scripts not run)"
-( cd "$STUDIO" && PATH="$ROOT/bin:$PATH" npm ci --ignore-scripts --no-audit --no-fund )
+if [[ -n "$BUNDLE" && -f "$BUNDLE/vl-linux-node-modules.tar.gz" ]]; then
+  tar -xzf "$BUNDLE/vl-linux-node-modules.tar.gz" -C "$STUDIO"
+else
+  ( cd "$STUDIO" && PATH="$ROOT/bin:$PATH" npm ci --ignore-scripts --no-audit --no-fund )
+fi
+
+if [[ "${VL_STABLE_AUDIO:-0}" == "1" ]]; then
+  log "Stable Audio 3 Small music + SFX (ONNX, the same files as the Windows toolchain release; 2.8 GB)"
+  TR=https://github.com/Sairampv98/video-lab/releases/download/toolchain-2026-12-19
+  fetch vl-models-stable-audio-music.zip "$TR/vl-models-stable-audio-music.zip" 99a42521b56c7018329d267ac267f39270006f78ce6d14ec3c6365b4fa738805
+  fetch vl-models-stable-audio-sfx.zip "$TR/vl-models-stable-audio-sfx.zip" 657c4707862cfc2ff8df942253767690f55312e3c7db65fd2aeaf1c2f2c0efe1
+  mkdir -p "$ROOT/out/models/sa"
+  unzip -o -q "$ROOT/dl/vl-models-stable-audio-music.zip" -d "$ROOT/out/models/sa"
+  unzip -o -q "$ROOT/dl/vl-models-stable-audio-sfx.zip" -d "$ROOT/out/models/sa"
+  echo "Point SA_MUSIC_DIR and SA_SFX_DIR in studio.linux.env at the two fp16/ folders under $ROOT/out/models/sa"
+fi
 
 log "Kokoro-82M ONNX model and voices"
 KR=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
@@ -108,6 +139,6 @@ log "done. Next:"
 cat <<EOF
   export STUDIO_ENV=$STUDIO/studio.linux.env PATH=$ROOT/bin:\$PATH GODOT_BIN=$ROOT/bin/godot-bin
   cd $STUDIO && for t in tests/test_*.py; do $ROOT/venvs/main/bin/python -I \$t; done
-  Stable Audio models are not downloaded here (Hugging Face). Copy them to SA_MUSIC_DIR / SA_SFX_DIR, or run the
+  Stable Audio models: rerun with VL_STABLE_AUDIO=1 (2.8 GB from the toolchain release), or run the
   samples with VL_NO_MUSIC=1 for narration-only mixes.
 EOF

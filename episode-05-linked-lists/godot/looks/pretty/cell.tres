@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Overrides the GLB's cell materials: same colour (main.gd copies it), satin finish instead of flat.
+[resource]
+roughness = 0.45
+metallic_specular = 0.45
+rim_enabled = true
+rim = 0.15
+rim_tint = 0.6

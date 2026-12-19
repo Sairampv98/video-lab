@@ -1,0 +1,9 @@
+{
+  "about": "Pretty look: AgX, soft (PCSS) shadows, SSAO, glow, a shadow-catching floor that fades with distance, depth of field on the camera target. Forward+ only.",
+  "environment": "environment.tres",
+  "camera_attributes": "camera_attributes.tres",
+  "focus_on_target": true, "focus_far": 7.0, "focus_near": 5.0,
+  "sun": {"energy": 1.6, "color": "#fff4e6", "from": [-8, -6, 16], "angular_distance": 2.5, "shadow_blur": 1.5, "shadow_distance": 60},
+  "floor": {"material": "floor.tres", "y": -1.0},
+  "material_overrides": {"Mat_Cell_*": "cell.tres"}
+}

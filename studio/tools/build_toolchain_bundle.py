@@ -90,6 +90,7 @@ ASSETS = [
          what='Stable Audio 3 Small Music, ONNX fp16 (moonbox pack): fp16/{dit,decoder,text_encoder}.onnx, '
               'tokenizer.json, pipeline.py, config.json + LICENSE/NOTICE/README; studio.env SA_MUSIC_DIR points at its fp16/',
          exclude=['.git/'],
+         probe='stable-audio-3-small-music-ONNX-moonbox/fp16/dit.onnx',
          sources=[{'path': '{tins_video_sample}/stable-audio-3-small-music-ONNX-moonbox',
                     'prefix': 'stable-audio-3-small-music-ONNX-moonbox'}]),
     dict(id='models-stable-audio-sfx', file='vl-models-stable-audio-sfx.zip', root='tins_video_sample', dest='',
@@ -97,6 +98,7 @@ ASSETS = [
               'pipeline.py, config.json + LICENSE/NOTICE/README; studio.env SA_SFX_DIR points at its fp16/ '
               '(.git/ excluded: the Hugging Face clone history is not needed)',
          exclude=['.git/'],
+         probe='stable-audio-3-small-sfx-ONNX/fp16/dit.onnx',
          sources=[{'path': '{tins_video_sample}/stable-audio-3-small-sfx-ONNX',
                     'prefix': 'stable-audio-3-small-sfx-ONNX'}]),
     dict(id='node-modules', file='vl-node-modules.zip', root='repo', dest='studio',
@@ -171,7 +173,7 @@ def build_asset(a, out_dir, level):
             raw += os.path.getsize(disk)
             z.write(disk, arc)
     os.replace(tmp, zpath)
-    rec = dict(id=a['id'], file=a['file'], root=a['root'], dest=a['dest'], what=a['what'],
+    rec = dict(id=a['id'], file=a['file'], root=a['root'], dest=a['dest'], what=a['what'], probe=a.get('probe'),
                bytes=zpath.stat().st_size, sha256=sha256_file(zpath), entries=len(entries),
                uncompressed_bytes=raw, seconds=round(time.time() - t0, 1))
     meta = out / '.build'
@@ -183,7 +185,12 @@ def build_asset(a, out_dir, level):
 def write_manifest(out_dir, recs):
     out = Path(out_dir)
     by_id = {r['id']: r for r in recs}
-    assets = [by_id[x['id']] for x in ASSETS if x['id'] in by_id]
+    assets = []
+    for x in ASSETS:
+        if x['id'] in by_id:
+            r = dict(by_id[x['id']])
+            r['probe'] = x.get('probe')
+            assets.append(r)
     lock = json.loads((STUDIO / 'VERSIONS.lock.json').read_text(encoding='utf-8'))
     man = dict(format='video_lab_toolchain_bundle.v1', built=date.today().isoformat(),
                lock_updated=lock.get('updated'), release='toolchain-2026-12-19',
@@ -261,6 +268,20 @@ def cmd_verify(a):
     return 1 if bad else 0
 
 
+def cmd_manifest(a):
+    """Rewrite toolchain_manifest.json from the .build records and zips already in --out (no rebuild)."""
+    out = Path(a.out)
+    meta = out / '.build'
+    recs = []
+    for x in ASSETS:
+        m, z = meta / (x['id'] + '.json'), out / x['file']
+        if m.exists() and z.exists():
+            recs.append(json.loads(m.read_text(encoding='utf-8')))
+    man = write_manifest(out, recs)
+    print('manifest: %s  (%d archives)' % (out / 'toolchain_manifest.json', len(man['assets'])))
+    return 0
+
+
 def cmd_list(a):
     for x in ASSETS:
         try:
@@ -283,6 +304,8 @@ def main():
     p.add_argument('--force', action='store_true')
     p = sub.add_parser('verify')
     p.add_argument('--out', required=True)
+    p = sub.add_parser('manifest')
+    p.add_argument('--out', required=True)
     p = sub.add_parser('_one')
     p.add_argument('--id', required=True)
     p.add_argument('--out', required=True)
@@ -294,6 +317,8 @@ def main():
         return cmd_build(a)
     if a.cmd == 'verify':
         return cmd_verify(a)
+    if a.cmd == 'manifest':
+        return cmd_manifest(a)
     asset = next(x for x in ASSETS if x['id'] == a.id)
     build_asset(asset, a.out, a.level)
     return 0

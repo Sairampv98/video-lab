@@ -49,7 +49,8 @@
    "sha256": "da8c67b0a01f0d9f2656456058033a24f41db9c4ebc88fa491e7da2676da70b4",
    "entries": 10456,
    "uncompressed_bytes": 2833965411,
-   "seconds": 206.4
+   "seconds": 206.4,
+   "probe": null
   },
   {
    "id": "release-archives",
@@ -61,7 +62,8 @@
    "sha256": "fff4ae2e7a13eb64f49d4fb80d2008ee011f76d04ebb4ec87c932c9a332b519e",
    "entries": 14,
    "uncompressed_bytes": 911854050,
-   "seconds": 47.5
+   "seconds": 47.5,
+   "probe": null
   },
   {
    "id": "ffmpeg",
@@ -73,7 +75,8 @@
    "sha256": "01d52b1b414ae0797b86a59a5390d2df348dd4f637fe498e82ff2298effa7a04",
    "entries": 45,
    "uncompressed_bytes": 329221735,
-   "seconds": 6.3
+   "seconds": 6.3,
+   "probe": null
   },
   {
    "id": "node",
@@ -85,7 +88,8 @@
    "sha256": "52ddd1c6a357d39cdd1e624be0b4d4f42b4281bc4f24e468293925ea13881896",
    "entries": 27078,
    "uncompressed_bytes": 609048969,
-   "seconds": 231.6
+   "seconds": 231.6,
+   "probe": null
   },
   {
    "id": "blender",
@@ -97,7 +101,8 @@
    "sha256": "3d46bc661f8e12b1344a885808091ee403dcb343296898a48456392365608821",
    "entries": 6628,
    "uncompressed_bytes": 992976938,
-   "seconds": 75.3
+   "seconds": 75.3,
+   "probe": null
   },
   {
    "id": "mingw64",
@@ -109,7 +114,8 @@
    "sha256": "2a4607cfa2ecc78b43de872a22bf8e9c2570247fa98558c47be653e52f170f13",
    "entries": 23642,
    "uncompressed_bytes": 2197213719,
-   "seconds": 227.8
+   "seconds": 227.8,
+   "probe": null
   },
   {
    "id": "python312-base",
@@ -121,7 +127,8 @@
    "sha256": "d56da095cc355adc19b1ce139c139a64e35502c055dd3205b8ad37d504bca12a",
    "entries": 2624,
    "uncompressed_bytes": 56726399,
-   "seconds": 24.0
+   "seconds": 24.0,
+   "probe": null
   },
   {
    "id": "venv-main",
@@ -133,7 +140,8 @@
    "sha256": "9cbc4b28a8b3876ada0aeb123a3fb6533ee49e6fb3d10c5d9ef8887c22449d52",
    "entries": 12207,
    "uncompressed_bytes": 507753084,
-   "seconds": 76.7
+   "seconds": 76.7,
+   "probe": null
   },
   {
    "id": "venv-manim",
@@ -145,7 +153,8 @@
    "sha256": "155594bedbffd11944530a6ef28eff3a8cc000d891e8eaf2d3bdb1b63ffc6e88",
    "entries": 9026,
    "uncompressed_bytes": 381161963,
-   "seconds": 74.0
+   "seconds": 74.0,
+   "probe": null
   },
   {
    "id": "venv-moviepy",
@@ -157,7 +166,8 @@
    "sha256": "31421bc8bc32caa46a96c334ba5208f2fc04095e8726bcae5a3db16fd4a8a282",
    "entries": 2883,
    "uncompressed_bytes": 192019611,
-   "seconds": 34.1
+   "seconds": 34.1,
+   "probe": null
   },
   {
    "id": "models-kokoro",
@@ -169,7 +179,8 @@
    "sha256": "a0e54e8823726b6f920e03cfb650355981923a65e8a0940fbfbd7eecdf8f784e",
    "entries": 2,
    "uncompressed_bytes": 353746785,
-   "seconds": 6.5
+   "seconds": 6.5,
+   "probe": null
   },
   {
    "id": "models-stable-audio-music",
@@ -181,7 +192,8 @@
    "sha256": "99a42521b56c7018329d267ac267f39270006f78ce6d14ec3c6365b4fa738805",
    "entries": 11,
    "uncompressed_bytes": 1628895479,
-   "seconds": 209.9
+   "seconds": 209.9,
+   "probe": "stable-audio-3-small-music-ONNX-moonbox/fp16/dit.onnx"
   },
   {
    "id": "models-stable-audio-sfx",
@@ -193,7 +205,8 @@
    "sha256": "657c4707862cfc2ff8df942253767690f55312e3c7db65fd2aeaf1c2f2c0efe1",
    "entries": 12,
    "uncompressed_bytes": 1628897486,
-   "seconds": 78.4
+   "seconds": 78.4,
+   "probe": "stable-audio-3-small-sfx-ONNX/fp16/dit.onnx"
   },
   {
    "id": "node-modules",
@@ -205,7 +218,8 @@
    "sha256": "eb981b9b7e67dabf931abe49955da594c6f480a15d9e212e25de079e6c55c667",
    "entries": 20944,
    "uncompressed_bytes": 265973266,
-   "seconds": 204.7
+   "seconds": 204.7,
+   "probe": null
   }
  ]
 }

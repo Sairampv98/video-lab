@@ -101,8 +101,14 @@ foreach ($a in $m.assets) {
         continue
     }
     if ($existing -and -not $Force) {
-        $any = Get-ChildItem -LiteralPath $dest -Force -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($any) { Write-Host "  already present - skipping (use -Force to overwrite)"; continue }
+        $present = $false
+        if ($a.probe) {
+            # assets that extract next to other folders (e.g. the two stable-audio models): the probe file proves it
+            $present = Test-Path -LiteralPath (Join-Path $base ([string]$a.probe))
+        } elseif ($existing) {
+            $present = [bool](Get-ChildItem -LiteralPath $dest -Force -ErrorAction SilentlyContinue | Select-Object -First 1)
+        }
+        if ($present) { Write-Host "  already present - skipping (use -Force to overwrite)"; continue }
     }
     if ($DryRun) { Write-Host "  (dry run: would extract $($a.entries) entries)"; continue }
     $t0 = Get-Date

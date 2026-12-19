@@ -140,6 +140,8 @@ SHOTCUT=$SC/shotcut
 MELT=$ROOT/bin/melt
 CHARACTER_TEST_DIR=$ROOT/out/character-test
 MANIM_PY=$ROOT/venvs/manim/bin/python
+FFMPEG=$ROOT/bin/ffmpeg
+FFPROBE=$ROOT/bin/ffprobe
 EOF
 
 log "done. Next:"

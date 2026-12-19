@@ -4,6 +4,9 @@ extends Node
 ##   plain  : flat key + fill, cream background, no post effects (fast drafts)
 ##   pretty : the studio look from STYLE.md: AgX, exposure 1.1, warm sun with soft PCSS shadows, SSAO, glow,
 ##            a shadow-catcher floor that melts into the background, depth of field on the shot's target
+##   outdoor: daylight for scenes built from a video script (tools/script3d.py): a procedural sky, a sun and fog whose
+##            colours and direction come from the root's palette meta ("outdoor": sun_dir, sun_color, sun_energy,
+##            sky_top, sky_horizon, ground, ambient_energy, fog_color, fog_density, exposure), long shadows, no floor
 ##   ids    : every stand-in shape unshaded in its previz group colour on black, labels and floor hidden.
 ##            It matches cpp-motion-guide's ID pass, so compare.py can measure how well the two renders agree.
 ## A look reads only what every built shot has: ShotCamera, ShotTarget, the Floor group and previz_group metas.
@@ -125,6 +128,100 @@ func _look_pretty(scene: Node) -> void:
 	if args.get("pass", "beauty") == "alpha":
 		env.background_mode = Environment.BG_CLEAR_COLOR
 		get_viewport().transparent_bg = true
+
+
+func _col(v, fallback: Color) -> Color:
+	if typeof(v) == TYPE_STRING:
+		return Color(v)
+	if typeof(v) == TYPE_ARRAY and v.size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return fallback
+
+
+func _look_outdoor(scene: Node) -> void:
+	var pal: Dictionary = scene.get_meta("palette", {})
+	var o: Dictionary = pal.get("outdoor", {})
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = _col(o.get("sky_top"), Color(0.32, 0.5, 0.78))
+	sky_mat.sky_horizon_color = _col(o.get("sky_horizon"), Color(0.7, 0.78, 0.86))
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	sky_mat.ground_bottom_color = _col(o.get("ground"), Color(0.25, 0.3, 0.18))
+	sky_mat.sun_angle_max = 20.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = float(o.get("ambient_energy", 0.8))
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = float(args.get("exposure", o.get("exposure", 1.0)))
+	env.ssao_enabled = true
+	env.ssao_radius = 0.6
+	env.ssao_intensity = 1.2
+	env.fog_enabled = float(o.get("fog_density", 0.004)) > 0.0
+	env.fog_light_color = _col(o.get("fog_color"), sky_mat.sky_horizon_color)
+	env.fog_density = float(o.get("fog_density", 0.004))
+	env.fog_aerial_perspective = 0.6
+	env.fog_sky_affect = 0.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = float(o.get("saturation", 1.12))
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_add(scene, we)
+	var sun := DirectionalLight3D.new()
+	sun.name = "LookSun"
+	sun.light_energy = float(args.get("sun", o.get("sun_energy", 1.6)))
+	sun.light_color = _col(o.get("sun_color"), Color("#fff1dc"))
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.5
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = float(o.get("shadow_distance", 60.0))
+	_add(scene, sun)
+	var d := Vector3(0.37, -0.82, 0.44)        # the direction sunlight travels, Godot axes
+	var sd = o.get("sun_dir")
+	if typeof(sd) == TYPE_ARRAY and sd.size() == 3:
+		d = Vector3(float(sd[0]), float(sd[1]), float(sd[2]))
+	d = d.normalized()
+	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD
+	sun.look_at_from_position(-d * 50.0, Vector3.ZERO, up)
+	for f in get_tree().get_nodes_in_group("shotspec_floor"):
+		(f as Node3D).visible = false
+	# land marked {"surface": "land"} in the spec gets a grass colour from the palette, with world-space noise for variation
+	var ground := _col(o.get("ground"), Color(0.22, 0.28, 0.14))
+	var grass: StandardMaterial3D = null
+	for n in scene.find_children("*", "Node3D", true, false):
+		var meta = n.get_meta("shotspec", {})
+		if typeof(meta) == TYPE_DICTIONARY and meta.get("surface", "") == "land":
+			if grass == null:
+				grass = StandardMaterial3D.new()
+				var noise := FastNoiseLite.new()
+				noise.frequency = 0.08
+				noise.fractal_octaves = 4
+				var ramp := Gradient.new()
+				ramp.set_color(0, ground.darkened(0.25))
+				ramp.set_color(1, ground.lightened(0.18))
+				var tex := NoiseTexture2D.new()
+				tex.noise = noise
+				tex.seamless = true
+				tex.width = 512
+				tex.height = 512
+				tex.color_ramp = ramp
+				grass.albedo_texture = tex
+				grass.uv1_triplanar = true
+				grass.uv1_world_triplanar = true
+				grass.uv1_scale = Vector3(0.12, 0.12, 0.12)
+				grass.roughness = 0.95
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = grass
+	if args.has("dof"):
+		_attr = CameraAttributesPractical.new()
+		_attr.dof_blur_far_enabled = true
+		_attr.dof_blur_amount = float(args.get("dof", 0.04))
+		_cam.attributes = _attr
+	_cam.far = 2000.0
 
 
 func _look_ids(scene: Node) -> void:

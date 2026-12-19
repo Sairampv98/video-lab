@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "video_script.v1.json",
+  "title": "Video script, format v1: the script plus every character, prop and environment it needs",
+  "description": "One file drives a whole 3D video: tools/script_assets.py lists the pictures to make, stage_models.py builds the cast with sheet3d, stage_env.py builds the places with rootcause and sculta, script_shots.py writes one Godot shot per scene and the scenes.v1 list for the join-and-finish stages. Units: metres, Z up. On a stage, +X points at the default camera's right, +Y away from the camera. Read templates/VIDEO_SCRIPT.md for how to write one.",
+  "type": "object",
+  "required": ["format", "id", "title", "style", "characters", "environments", "scenes"],
+  "properties": {
+    "format": {"const": "video_script.v1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "title": {"type": "string"},
+    "style": {"type": "string", "description": "one line for every picture prompt, for example 'stylised 3D render, like a 3D animated film'"},
+    "fps": {"type": "integer", "default": 24},
+    "voice": {"type": "string", "default": "am_michael", "description": "Kokoro voice of the narrator"},
+    "wpm": {"type": "number", "default": 150},
+    "characters": {"type": "array", "items": {"$ref": "#/$defs/character"}},
+    "props": {"type": "array", "items": {"$ref": "#/$defs/prop"}, "default": []},
+    "environments": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/environment"}},
+    "scenes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/scene"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "xy": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "xyz": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "character": {
+      "type": "object",
+      "required": ["id", "name", "kind", "height_m", "look"],
+      "description": "The same fields as SCENARIO_TO_SHEETS.md's cast list, so sheet3d prompts can write its picture prompts.",
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
+        "kind": {"enum": ["biped", "quadruped"]},
+        "height_m": {"type": "number", "exclusiveMinimum": 0},
+        "look": {"type": "string"}, "clothes": {"type": "string"}, "hair_or_fur": {"type": "string"}, "tail": {"type": "string"},
+        "wears": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "notes": {"type": "string"}
+      }
+    },
+    "prop": {
+      "type": "object",
+      "required": ["id", "name", "height_m", "look"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "height_m": {"type": "number", "exclusiveMinimum": 0},
+        "look": {"type": "string"}, "holes": {"type": "boolean"},
+        "goes_on": {"type": "string", "description": "'<character id>, <bone>' (head, grip_r, grip_l, spine_2), or empty for a prop that stands on the ground"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["id", "name", "biome", "look"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
+        "biome": {"enum": ["temperate", "tropical", "alpine_timberline", "arid_oasis"], "description": "rootcause ecosystem; tropical gives banana and broadleaf trees"},
+        "terrain": {"enum": ["gentle", "hilly", "mountain"], "default": "gentle"},
+        "water": {"type": "boolean", "default": false, "description": "rivers and a lake from rootcause's water network"},
+        "tree_density": {"type": "number", "minimum": 0, "maximum": 2, "default": 1.0},
+        "clearing_m": {"type": "number", "default": 14, "description": "radius kept free of trees around the stage"},
+        "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "default": "noon"},
+        "sky": {"enum": ["clear", "fair", "cloudy", "overcast"], "default": "fair"},
+        "look": {"type": "string", "description": "what the place looks like, for the picture prompt and the colours"},
+        "set_pieces": {"type": "array", "items": {"$ref": "#/$defs/set_piece"}, "default": []},
+        "seed": {"type": "integer", "default": 7}
+      }
+    },
+    "set_piece": {
+      "type": "object",
+      "required": ["id", "at"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
+        "at": {"$ref": "#/$defs/xy"}, "face_deg": {"type": "number", "default": 0},
+        "sculta": {"type": "string", "description": "the piece as a sculta model (metres, Z up, centred, standing on z=0)"},
+        "prop": {"$ref": "#/$defs/id", "description": "or a prop from the props list, built from its pictures"},
+        "rock": {"enum": ["granite", "sandstone", "limestone", "basalt", "slate"], "description": "or a rootcause rock"},
+        "size_m": {"type": "number", "default": 2.0}
+      }
+    },
+    "placement": {
+      "type": "object",
+      "required": ["id", "at"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "a character or prop id"},
+        "at": {"$ref": "#/$defs/xy"}, "face_deg": {"type": "number", "default": 0, "description": "0 faces the camera (-Y), 90 faces +X"},
+        "move_to": {"$ref": "#/$defs/xy", "description": "walks here during the scene"},
+        "move": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "[start, end] of the walk as fractions of the scene, default [0.2, 0.8]"},
+        "turn_to_deg": {"type": "number"}
+      }
+    },
+    "scene": {
+      "type": "object",
+      "required": ["id", "environment", "vo", "camera"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9_-]+$"},
+        "beat": {"type": "string"},
+        "environment": {"$ref": "#/$defs/id"},
+        "vo": {"type": "string", "description": "narration (Kokoro). Short sentences."},
+        "on_screen_text": {"type": "string", "default": ""},
+        "hold_s": {"type": "number", "default": 1.0, "description": "seconds added after the narration"},
+        "cast": {"type": "array", "items": {"$ref": "#/$defs/placement"}, "default": []},
+        "camera": {
+          "type": "object",
+          "required": ["shot"],
+          "properties": {
+            "shot": {"enum": ["establishing", "wide", "two_shot", "medium", "close", "over_shoulder", "orbit", "keys"]},
+            "on": {"type": "array", "items": {"$ref": "#/$defs/id"}, "description": "who the shot frames (default: everyone in the scene)"},
+            "from": {"$ref": "#/$defs/id", "description": "over_shoulder: whose shoulder"},
+            "side_deg": {"type": "number", "default": 0, "description": "turns the camera around the subject; 0 = from -Y"},
+            "push": {"type": "number", "default": 0.1, "description": "fraction the camera moves in over the scene (negative pulls out)"},
+            "lens": {"type": "number", "description": "mm on a 36 mm sensor; each shot has a default"},
+            "keys": {"type": "array", "description": "shot 'keys': [{t, position, target, lens, easing}] in stage metres"}
+          }
+        },
+        "transition": {"type": "object", "default": {"type": "dissolve", "length_s": 0.5}},
+        "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "description": "overrides the environment's"}
+      }
+    }
+  }
+}

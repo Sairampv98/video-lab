@@ -1,0 +1,133 @@
+{
+  "format": "video_script.v1",
+  "id": "lion_and_rabbit",
+  "title": "The Lion and the Clever Rabbit",
+  "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film",
+  "fps": 24,
+  "voice": "am_michael",
+  "characters": [
+    {
+      "id": "bhasuraka", "name": "Bhasuraka the lion king", "kind": "biped", "height_m": 2.1,
+      "look": "A big, proud lion who walks upright, broad chest and strong arms, golden-tan short fur, a heavy dark-brown mane kept short and close around the head and neck, amber eyes, a stern face.",
+      "clothes": "a deep red sleeveless waistcoat with a gold border, a dark brown cloth belt, and short cream dhoti trousers ending above the knees",
+      "hair_or_fur": "short, tidy golden-tan fur all over; the mane is dark brown and does not cover the face",
+      "tail": "long, lion-coloured with a dark-brown tuft, curving down and out to his own left, tip level with his knees",
+      "wears": ["lion_crown"], "holds": [],
+      "notes": "The cruel king of the forest who eats one animal a day."
+    },
+    {
+      "id": "shashaka", "name": "Shashaka the rabbit", "kind": "biped", "height_m": 0.7,
+      "look": "A small, clever rabbit who walks upright, slim body, large upright ears, big bright black eyes, a small pink nose and a confident smile.",
+      "clothes": "a short leaf-green vest and a mustard-yellow cloth sash tied at the waist",
+      "hair_or_fur": "soft, short light-grey fur with a white belly and white inner ears",
+      "tail": "a small round white puff tail at the back",
+      "wears": [], "holds": [],
+      "notes": "The rabbit who tricks the lion into jumping into the well."
+    },
+    {
+      "id": "forest_deer", "name": "Forest deer", "kind": "quadruped", "height_m": 1.2,
+      "look": "A gentle spotted deer on four legs, slender body, short antlers, reddish-brown coat with white spots, large dark eyes.",
+      "clothes": "",
+      "hair_or_fur": "short, smooth reddish-brown fur with white spots and a white chest",
+      "tail": "short and white, pointing down",
+      "wears": [], "holds": [],
+      "notes": "Speaks for the forest animals."
+    }
+  ],
+  "props": [
+    {
+      "id": "lion_crown", "name": "Lion king's crown", "height_m": 0.2,
+      "look": "A solid gold crown: a wide closed band with five short, solid triangular points on top and three large red stones set in the front of the band; no open arches or gaps.",
+      "holes": false, "goes_on": "bhasuraka, head"
+    }
+  ],
+  "environments": [
+    {
+      "id": "forest_clearing", "name": "Forest clearing",
+      "biome": "tropical", "terrain": "gentle", "water": false, "tree_density": 1.0, "clearing_m": 14,
+      "time_of_day": "noon", "sky": "fair",
+      "look": "A sunny clearing in a green Indian forest: short grass, scattered rocks, tall broadleaf trees and banana plants around the edge, soft hills behind.",
+      "set_pieces": [
+        {"id": "rock_a", "at": [-5.5, 3.0], "rock": "granite", "size_m": 1.6},
+        {"id": "rock_b", "at": [6.0, 4.5], "rock": "granite", "size_m": 1.1}
+      ],
+      "seed": 7
+    },
+    {
+      "id": "old_well", "name": "The old well",
+      "biome": "tropical", "terrain": "gentle", "water": false, "tree_density": 0.7, "clearing_m": 12,
+      "time_of_day": "golden_hour", "sky": "fair",
+      "look": "A quiet corner of the same forest in late-afternoon light, with an old round stone well under a wooden beam, dry grass and long shadows.",
+      "set_pieces": [
+        {"id": "well", "name": "old stone well", "at": [0.0, 1.5], "face_deg": 0,
+         "sculta": "units(\"m\")\nwall = pipe(0.8, 0.58, 0.85, z0=0) | bevel(top_rim, 0.03) | mat(\"stone\", color=(0.55,0.52,0.47), roughness=0.9)\nwater = cyl(0.58, 0.05, z0=0.55) | mat(\"water\", color=(0.12,0.28,0.32), roughness=0.05)\npost_l = box(0.1, 0.1, 1.9, z0=0, at=(-0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\npost_r = box(0.1, 0.1, 1.9, z0=0, at=(0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\nbeam = cyl(0.05, 1.6, axis=x, at=(0,0,1.8)) | mat(\"wood\", color=(0.36,0.24,0.14))\n"}
+      ],
+      "seed": 11
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01", "beat": "The king of the forest", "environment": "forest_clearing",
+      "vo": "Long ago, in a green forest, lived a lion king named Bhasuraka.",
+      "cast": [{"id": "bhasuraka", "at": [0, 0], "face_deg": 0}],
+      "camera": {"shot": "establishing", "push": 0.25},
+      "transition": {"type": "fadeblack", "length_s": 0.6}
+    },
+    {
+      "id": "s02", "beat": "A cruel king", "environment": "forest_clearing",
+      "vo": "He was proud and cruel. Every day he hunted, and every animal lived in fear.",
+      "cast": [{"id": "bhasuraka", "at": [-3, 1], "face_deg": 90, "move_to": [2, 0], "move": [0.1, 0.85]}],
+      "camera": {"shot": "medium", "on": ["bhasuraka"], "side_deg": 15, "push": 0.1},
+      "transition": {"type": "dissolve", "length_s": 0.5}
+    },
+    {
+      "id": "s03", "beat": "The animals' offer", "environment": "forest_clearing",
+      "vo": "So the animals made him an offer. One of us will come to you each day, said the deer, and you need not hunt.",
+      "cast": [{"id": "bhasuraka", "at": [-1.2, 0.5], "face_deg": 70},
+               {"id": "forest_deer", "at": [1.4, 0.2], "face_deg": -80}],
+      "camera": {"shot": "two_shot", "push": 0.08},
+      "transition": {"type": "dissolve", "length_s": 0.5}
+    },
+    {
+      "id": "s04", "beat": "The rabbit comes late", "environment": "forest_clearing",
+      "vo": "One day it was the turn of Shashaka, the little rabbit. He took his time, and came very late.",
+      "cast": [{"id": "bhasuraka", "at": [-1.5, 1.0], "face_deg": 40},
+               {"id": "shashaka", "at": [5, -1], "face_deg": -90, "move_to": [0.6, 0.2], "move": [0.05, 0.8]}],
+      "camera": {"shot": "wide", "push": 0.15},
+      "transition": {"type": "dissolve", "length_s": 0.5}
+    },
+    {
+      "id": "s05", "beat": "Another king", "environment": "forest_clearing",
+      "vo": "Forgive me, my king. Another lion stopped me on the way. He says he is the real king of this forest.",
+      "cast": [{"id": "bhasuraka", "at": [-1.0, 0.6], "face_deg": 75},
+               {"id": "shashaka", "at": [0.6, 0.2], "face_deg": -100}],
+      "camera": {"shot": "over_shoulder", "from": "bhasuraka", "on": ["shashaka"], "push": 0.06},
+      "transition": {"type": "whip", "length_s": 0.4, "direction": "left"}
+    },
+    {
+      "id": "s06", "beat": "To the well", "environment": "old_well",
+      "vo": "Show me, roared Bhasuraka. So the rabbit led him to an old well.",
+      "cast": [{"id": "shashaka", "at": [-4.5, -2.0], "face_deg": 70, "move_to": [-1.2, 0.6], "move": [0.05, 0.75]},
+               {"id": "bhasuraka", "at": [-6.0, -2.8], "face_deg": 70, "move_to": [-0.9, -0.2], "move": [0.15, 0.95]}],
+      "camera": {"shot": "establishing", "on": ["bhasuraka", "shashaka", "well"], "side_deg": -20, "push": 0.15},
+      "transition": {"type": "dissolve", "length_s": 0.5}
+    },
+    {
+      "id": "s07", "beat": "The other lion", "environment": "old_well",
+      "vo": "The lion looked down and saw another lion in the water. He roared, and leapt in to fight it.",
+      "cast": [{"id": "bhasuraka", "at": [0.0, 0.3], "face_deg": 180},
+               {"id": "shashaka", "at": [-1.5, 0.0], "face_deg": 120}],
+      "camera": {"shot": "close", "on": ["bhasuraka"], "side_deg": 115, "push": 0.12},
+      "transition": {"type": "flash", "length_s": 0.3, "color": "#FFFFFF"}
+    },
+    {
+      "id": "s08", "beat": "The forest is free", "environment": "old_well",
+      "vo": "And so the little rabbit, with nothing but his wits, saved the whole forest.",
+      "on_screen_text": "Wits beat strength.",
+      "cast": [{"id": "shashaka", "at": [-1.2, 0.0], "face_deg": -20}],
+      "camera": {"shot": "orbit", "on": ["shashaka", "well"]},
+      "hold_s": 1.5,
+      "transition": {"type": "fadeblack", "length_s": 1.0}
+    }
+  ]
+}

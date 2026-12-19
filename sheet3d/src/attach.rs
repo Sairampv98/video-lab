@@ -255,7 +255,12 @@ fn hat_place(body: &[[f64; 3]], prop: &[[f64; 3]]) -> Option<[f64; 3]> {
         let (z0, z1) = (s.iter().map(|p| p[2]).fold(f64::MAX, f64::min), s.iter().map(|p| p[2]).fold(f64::MIN, f64::max));
         Some(((x0 + x1) / 2.0, (z0 + z1) / 2.0, (z1 - z0).max(x1 - x0)))
     };
-    let (_, _, crown) = band(prop, plo + 0.25 * ph, 0.03 * ph)?;
+    // the prop's width a quarter of the way up; a low-poly prop (a plain band) may have no vertex near there, so fall back
+    // to the width of its whole lower half
+    let crown = match band(prop, plo + 0.25 * ph, 0.03 * ph) {
+        Some((_, _, w)) => w,
+        None => band(prop, plo + 0.25 * ph, 0.26 * ph)?.2,
+    };
     // walk down from the top of the head in 2 mm steps, at most 20% of the height
     let mut y = top - 0.002 * h;
     while y > top - 0.2 * h {

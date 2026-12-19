@@ -1,0 +1,1098 @@
+"""From one video script (schemas/video_script.v1.json) to rendered 3D shots: pictures list, models, places, shots.
+
+    python -I tools/script3d.py check    SCRIPT.json
+    python -I tools/script3d.py pictures SCRIPT.json --out OUT [--pictures DIR]   picture prompts + what is still missing
+    python -I tools/script3d.py models   SCRIPT.json --out OUT [--pictures DIR]   sheet3d builds (stand-ins where pictures are missing)
+    python -I tools/script3d.py env      SCRIPT.json --out OUT [--only ID]       rootcause land, trees, rocks; sculta set pieces
+    python -I tools/script3d.py vo       SCRIPT.json --out OUT                   OUT/<id>.vo.json for tools/voice.py
+    python -I tools/script3d.py shots    SCRIPT.json --out OUT                   one shot spec per scene, scenes.v1, clips.json
+    python -I tools/script3d.py godot    SCRIPT.json --out OUT [--only S01]      Godot project, import, previz2godot per shot
+    python -I tools/script3d.py render   SCRIPT.json --out OUT [--only S01] [--look outdoor] [--frames N]
+    python -I tools/script3d.py mix      SCRIPT.json --out OUT                   voice + cut sounds -> OUT/mix.wav (tools/mix.py)
+    python -I tools/script3d.py verify   SCRIPT.json --out OUT                   checks the delivered video -> OUT/verify.json
+
+Everything is deterministic: the same script, pictures and seeds give the same files. Every step writes plain files a person
+can open and change (the shot specs, the Godot scenes, env.json); later steps read those files, not this script's memory.
+
+Coordinates. A stage is metres, Z up, centred on the flattest spot of the generated land: +X is the default camera's right,
++Y away from it. Characters face +X in their GLBs (sheet3d's convention), so a character turned face_deg degrees gets
+rot z = face_deg - 90 (face_deg 0 looks at the camera, -Y).
+
+Where the pictures go: PICTURES/<id>/<id>_<view>.png (or .jpg/.jpeg/.webp; plain <view>.png works too). Views: front, back,
+left, right, top, a45, a-45, a135, a-135 (also front_left, front_right, back_left, back_right), hand_back, hand_side.
+Environments take one optional picture, PICTURES/<env id>/<env id>_wide.png, whose colours set the sky, ground and fog.
+
+Programs (studio.env or the environment): SHEET3D, SCULTA (default: the repo's sheet3d/bin/<os>/), ROOTCAUSE, GODOT, FFMPEG.
+"""
+import argparse, hashlib, json, math, os, re, shutil, struct, subprocess as sp, sys, time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STUDIO = HERE.parent
+REPO = STUDIO.parent
+sys.path.insert(0, str(HERE))
+from paths import P  # noqa: E402
+
+WIN = sys.platform == 'win32'
+EXE = '.exe' if WIN else ''
+BIN = REPO / 'sheet3d' / 'bin' / ('windows' if WIN else 'linux')
+IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp')
+
+VIEWS = [  # (file names accepted, sheet3d flag, angle)
+    (('front',), '--front', None), (('back',), '--back', None), (('left',), '--left', None), (('right',), '--right', None),
+    (('top',), '--top', None), (('a45', 'front_left'), '--angled', 45), (('a-45', 'front_right'), '--angled', -45),
+    (('a135', 'back_left'), '--angled', 135), (('a-135', 'back_right'), '--angled', -135),
+    (('hand_back',), '--hand-back', None), (('hand_side',), '--hand-side', None)]
+SHOTS = ('establishing', 'wide', 'two_shot', 'medium', 'close', 'over_shoulder', 'orbit', 'keys')
+TERRAIN = {'gentle': 40.0, 'hilly': 90.0, 'mountain': 200.0}
+SUN_ELEV = {'morning': 20.0, 'noon': 58.0, 'golden_hour': 10.0, 'dusk': 4.0, 'night': 25.0}
+CLOUDS = {'clear': 0.1, 'fair': 0.35, 'cloudy': 0.65, 'overcast': 0.9}
+# rootcause has no Indian species yet; some of its species are too heavy to plant 70 times (live oak 364k triangles,
+# American elm 578k, southern magnolia 99k, against 8k for the beech), so those are swapped for the beech
+HEAVY_TREES = {'live_oak': 'european_beech', 'american_elm': 'european_beech', 'southern_magnolia': 'european_beech'}
+COLOURS = {  # colour words in the script -> sRGB 0..1, longest match first
+    'golden-tan': (0.78, 0.58, 0.32), 'golden': (0.85, 0.64, 0.25), 'gold': (0.9, 0.7, 0.2), 'tan': (0.76, 0.6, 0.42),
+    'light-grey': (0.76, 0.76, 0.78), 'light grey': (0.76, 0.76, 0.78), 'grey': (0.55, 0.55, 0.58), 'gray': (0.55, 0.55, 0.58),
+    'reddish-brown': (0.6, 0.32, 0.18), 'dark-brown': (0.3, 0.2, 0.12), 'dark brown': (0.3, 0.2, 0.12), 'brown': (0.45, 0.3, 0.18),
+    'deep red': (0.62, 0.1, 0.1), 'red': (0.78, 0.15, 0.12), 'leaf-green': (0.32, 0.62, 0.25), 'green': (0.25, 0.55, 0.25),
+    'mustard-yellow': (0.85, 0.66, 0.16), 'mustard': (0.85, 0.66, 0.16), 'yellow': (0.95, 0.82, 0.2), 'cream': (0.95, 0.9, 0.78),
+    'white': (0.95, 0.95, 0.95), 'black': (0.08, 0.08, 0.08), 'pink': (0.95, 0.6, 0.68), 'blue': (0.2, 0.4, 0.8),
+    'orange': (0.92, 0.5, 0.15), 'purple': (0.5, 0.25, 0.6)}
+
+
+# ---------------------------------------------------------------- small helpers
+
+def prog(name, default):
+    return P(name, str(default))
+
+
+def run(cmd, cwd=None, timeout=3600):
+    t = time.time()
+    r = sp.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+    return r.returncode, r.stdout + r.stderr, time.time() - t
+
+
+def jload(p):
+    return json.loads(Path(p).read_text(encoding='utf-8'))
+
+
+def jsave(p, d, indent=1):
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(d, indent=indent), encoding='utf-8')
+
+
+def sha(paths, extra=''):
+    h = hashlib.sha256(extra.encode())
+    for p in paths:
+        h.update(Path(p).name.encode())
+        h.update(Path(p).read_bytes())
+    return h.hexdigest()[:16]
+
+
+def colour_of(text, fallback):
+    t = (text or '').lower()
+    best = None
+    for k in sorted(COLOURS, key=len, reverse=True):
+        i = t.find(k)
+        if i >= 0 and (best is None or i < best[0]):
+            best = (i, COLOURS[k])
+    return best[1] if best else fallback
+
+
+def hexc(rgb):
+    return '#%02X%02X%02X' % tuple(max(0, min(255, round(c * 255))) for c in rgb)
+
+
+# ---------------------------------------------------------------- the script
+
+class Script:
+    def __init__(self, path):
+        self.path = Path(path).resolve()
+        self.d = jload(path)
+        self.errors = []
+        self._check()
+
+    def _check(self):
+        d, e = self.d, self.errors
+        if d.get('format') != 'video_script.v1':
+            e.append('format must be "video_script.v1"')
+        for k in ('id', 'title', 'style', 'characters', 'environments', 'scenes'):
+            if k not in d:
+                e.append(f'missing "{k}"')
+        ids = {}
+        for kind in ('characters', 'props', 'environments'):
+            for x in d.get(kind, []):
+                i = x.get('id', '')
+                if not re.fullmatch(r'[a-z0-9_]+', i):
+                    e.append(f'{kind}: id "{i}" must be lower-case letters, digits and _')
+                if i in ids:
+                    e.append(f'id "{i}" is used twice ({ids[i]} and {kind})')
+                ids[i] = kind
+        for c in d.get('characters', []):
+            if c.get('kind') not in ('biped', 'quadruped'):
+                e.append(f'character {c.get("id")}: kind must be biped or quadruped')
+            if not c.get('height_m', 0) > 0:
+                e.append(f'character {c.get("id")}: height_m must be above 0')
+            for p in c.get('wears', []) + c.get('holds', []):
+                if ids.get(p) != 'props':
+                    e.append(f'character {c["id"]}: "{p}" is not in props')
+        envs = {x['id']: x for x in d.get('environments', []) if 'id' in x}
+        for env in envs.values():
+            for sp_ in env.get('set_pieces', []):
+                if not any(k in sp_ for k in ('sculta', 'prop', 'rock')):
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop or rock')
+                if 'prop' in sp_ and ids.get(sp_['prop']) != 'props':
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: "{sp_["prop"]}" is not in props')
+        seen = set()
+        for s in d.get('scenes', []):
+            sid = s.get('id', '')
+            if sid in seen:
+                e.append(f'scene id "{sid}" is used twice')
+            seen.add(sid)
+            if s.get('environment') not in envs:
+                e.append(f'scene {sid}: environment "{s.get("environment")}" is not in environments')
+            pieces = {p['id'] for p in envs.get(s.get('environment'), {}).get('set_pieces', [])}
+            for c in s.get('cast', []):
+                if ids.get(c.get('id')) not in ('characters', 'props'):
+                    e.append(f'scene {sid}: cast "{c.get("id")}" is not a character or prop')
+            cam = s.get('camera', {})
+            if cam.get('shot') not in SHOTS:
+                e.append(f'scene {sid}: camera shot must be one of {", ".join(SHOTS)}')
+            for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
+                if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
+                    e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
+            if not (s.get('vo') or '').strip():
+                e.append(f'scene {sid}: vo (narration) is empty')
+
+    def ok(self):
+        return not self.errors
+
+    @property
+    def characters(self):
+        return {c['id']: c for c in self.d.get('characters', [])}
+
+    @property
+    def props(self):
+        return {c['id']: c for c in self.d.get('props', [])}
+
+    @property
+    def envs(self):
+        return {c['id']: c for c in self.d.get('environments', [])}
+
+    @property
+    def scenes(self):
+        return self.d['scenes']
+
+    def pictures_dir(self, a):
+        return Path(a.pictures).resolve() if getattr(a, 'pictures', None) else self.path.parent / 'pictures'
+
+
+def find_views(pdir, aid):
+    """{flag-key: path} for the pictures present; keys are view names (front, a45, ...)."""
+    found = {}
+    for names, flag, ang in VIEWS:
+        for folder in (pdir / aid, pdir):
+            for n in names:
+                for stem in (f'{aid}_{n}', n) if folder != pdir else (f'{aid}_{n}',):
+                    for ext in IMG_EXT:
+                        f = folder / (stem + ext)
+                        if f.exists() and names[0] not in found:
+                            found[names[0]] = f
+    return found
+
+
+def env_picture(pdir, eid):
+    for folder in (pdir / eid, pdir):
+        for stem in (f'{eid}_wide', 'wide', eid):
+            for ext in IMG_EXT:
+                f = folder / (stem + ext)
+                if f.exists():
+                    return f
+    return None
+
+
+def can_build(kind, views):
+    if kind == 'prop':
+        return 'front' in views and ('left' in views or 'right' in views)
+    return 'front' in views and ('left' in views or 'right' in views) and 'back' in views
+
+
+# ---------------------------------------------------------------- pictures
+
+ENV_PROMPT = """# {name}: the place picture (optional)
+
+One wide picture sets the colours of the sky, the ground and the haze. The land, trees and rocks themselves are built by
+rootcause, so the picture only needs the right light and colours, not the exact layout.
+
+Save it as `{eid}/{eid}_wide.png` in the pictures folder.
+
+```
+Draw a wide landscape picture, 16:9, of this place, with no people, no animals and no writing: {look}
+Time of day: {tod}. Sky: {sky}. Style: {style}.
+The camera stands at eye height and looks across the open middle of the place; the sky fills about the top third of the
+picture, the ground the bottom third. Even, natural light. No logos, brands or text anywhere.
+```
+
+Set pieces (built from the script, no picture needed): {pieces}
+"""
+
+
+def cmd_pictures(s, a):
+    out = Path(a.out)
+    pdir = s.pictures_dir(a)
+    d = s.d
+    cast = {'scenario': d['title'], 'style': d['style'], 'characters': d.get('characters', []), 'props': d.get('props', []),
+            'set_pieces': [{'name': p.get('name', p['id']), 'notes': f'built from the script ({"sculta" if "sculta" in p else "rock" if "rock" in p else "prop"})'}
+                           for e in d['environments'] for p in e.get('set_pieces', [])],
+            'warnings': d.get('warnings', [])}
+    jsave(out / 'cast.json', cast)
+    prompts = out / 'pictures'
+    rc, log, _ = run([prog('SHEET3D', BIN / f'sheet3d{EXE}'), 'prompts', out / 'cast.json', '--out', prompts])
+    if rc != 0:
+        print(log[-1500:])
+        return rc
+    for e in d['environments']:
+        pieces = ', '.join(p.get('name', p['id']) for p in e.get('set_pieces', [])) or 'none'
+        (prompts / f'{e["id"]}.md').write_text(ENV_PROMPT.format(name=e['name'], eid=e['id'], look=e['look'], tod=e.get('time_of_day', 'noon').replace('_', ' '),
+                                                                  sky=e.get('sky', 'fair'), style=d['style'], pieces=pieces), encoding='utf-8')
+    rows, status = [], {}
+    for kind, items in (('character', d.get('characters', [])), ('prop', d.get('props', []))):
+        for c in items:
+            v = find_views(pdir, c['id'])
+            ok = can_build(kind if kind == 'prop' else 'character', v)
+            status[c['id']] = {'kind': kind, 'found': sorted(v), 'buildable': ok}
+            rows.append(f'| {c["name"]} | `{c["id"]}.md` | {", ".join(sorted(v)) or "none"} | '
+                        + ('ready to build' if ok else 'stand-in until the pictures come') + ' |')
+    for e in d['environments']:
+        f = env_picture(pdir, e['id'])
+        status[e['id']] = {'kind': 'environment', 'found': [f.name] if f else [], 'buildable': True}
+        rows.append(f'| {e["name"]} | `{e["id"]}.md` | {f.name if f else "none"} | '
+                    + ('colours from the picture' if f else 'builds without it (default colours)') + ' |')
+    md = [f'# Pictures for "{d["title"]}"', '',
+          f'Save each picture in `{pdir.as_posix()}/<id>/` with the name its prompt file gives. Then run the models step again.',
+          'Anything without pictures is built as a plain stand-in, so the video can be checked before the pictures exist.', '',
+          '| What | Prompt file | Pictures found | State |', '|---|---|---|---|', *rows, '']
+    (out / 'PICTURES.md').write_text('\n'.join(md), encoding='utf-8')
+    jsave(out / 'pictures.json', status)
+    print(f'PICTURES {sum(1 for v in status.values() if v["kind"] != "environment" and v["buildable"])} of '
+          f'{sum(1 for v in status.values() if v["kind"] != "environment")} assets have their pictures -> {out / "PICTURES.md"}')
+    return 0
+
+
+# ---------------------------------------------------------------- models
+
+def standin_sculta(c, kind):
+    """A plain, coloured stand-in in sculta (Z up, facing +X, feet on z=0), sized like the script says."""
+    h = float(c['height_m'])
+    fur = colour_of(c.get('hair_or_fur', '') + ' ' + c.get('look', ''), (0.7, 0.62, 0.5))
+    cloth = colour_of(c.get('clothes', ''), fur)
+    L = ['units("m")']
+
+    def m(name, rgb):
+        return f'mat("{name}", color=({rgb[0]:.3f},{rgb[1]:.3f},{rgb[2]:.3f}), roughness=0.8)'
+    if kind == 'quadruped':
+        L += [f'body = box({0.9*h:.3f}, {0.32*h:.3f}, {0.32*h:.3f}, z0={0.48*h:.3f}) | bevel(all, {0.06*h:.3f}) | {m("fur", fur)}',
+              f'neck = cyl({0.07*h:.3f}, {0.34*h:.3f}, rot=(0,35,0)) | move({0.47*h:.3f},0,{0.84*h:.3f}) | {m("fur", fur)}',
+              f'head = sphere({0.11*h:.3f}) | scale(1.5,1,1) | move({0.55*h:.3f},0,{0.95*h:.3f}) | {m("fur", fur)}']
+        for i, (x, y) in enumerate(((0.36, 0.11), (0.36, -0.11), (-0.36, 0.11), (-0.36, -0.11))):
+            L.append(f'leg{i} = cyl({0.035*h:.3f}, {0.52*h:.3f}, z0=0, at=({x*h:.3f},{y*h:.3f},0)) | {m("fur", fur)}')
+        if 'antler' in c.get('look', ''):
+            L.append(f'antlers = cyl({0.012*h:.3f}, {0.18*h:.3f}, z0={1.02*h:.3f}, at=({0.52*h:.3f},0,0)) | array(2, (0,{0.1*h:.3f},0)) '
+                     f'| move(0,{-0.05*h:.3f},0) | {m("antler", (0.85, 0.8, 0.7))}')
+    else:
+        L += [f'leg_l = cyl({0.055*h:.3f}, {0.42*h:.3f}, z0=0, at=(0,{0.08*h:.3f},0)) | {m("legs", fur)}',
+              f'leg_r = cyl({0.055*h:.3f}, {0.42*h:.3f}, z0=0, at=(0,{-0.08*h:.3f},0)) | {m("legs", fur)}',
+              f'torso = cyl({0.17*h:.3f}, {0.36*h:.3f}, z0={0.4*h:.3f}) | scale(0.8,1,1) | {m("clothes", cloth)}',
+              f'arm_l = cyl({0.04*h:.3f}, {0.34*h:.3f}, at=(0,{0.2*h:.3f},{0.6*h:.3f}), rot=(25,0,0)) | {m("fur", fur)}',
+              f'arm_r = cyl({0.04*h:.3f}, {0.34*h:.3f}, at=(0,{-0.2*h:.3f},{0.6*h:.3f}), rot=(-25,0,0)) | {m("fur", fur)}',
+              f'head = sphere({0.12*h:.3f}, at=(0,0,{0.86*h:.3f})) | {m("fur", fur)}',
+              f'nose = sphere({0.025*h:.3f}, at=({0.12*h:.3f},0,{0.86*h:.3f})) | {m("nose", (0.1, 0.08, 0.08))}']
+        look = c.get('look', '').lower()
+        if 'ears' in look and any(w in look for w in ('large', 'long', 'tall')):
+            L.append(f'ears = box({0.04*h:.3f}, {0.06*h:.3f}, {0.26*h:.3f}, z0={0.94*h:.3f}, at=(0,{0.05*h:.3f},0)) | bevel(all,{0.015*h:.3f}) '
+                     f'| mirror(y) | {m("fur", fur)}')
+    return '\n'.join(L) + '\n'
+
+
+def standin_prop(c):
+    h = float(c['height_m'])
+    rgb = colour_of(c.get('look', ''), (0.6, 0.6, 0.6))
+    look = c.get('look', '').lower()
+    if 'crown' in look or 'band' in look or 'ring' in look:
+        return (f'units("m")\nband = pipe({0.55*h:.3f}, {0.48*h:.3f}, {0.5*h:.3f}, z0=0) | mat("metal", color=({rgb[0]:.3f},{rgb[1]:.3f},{rgb[2]:.3f}), metallic=0.8, roughness=0.3)\n'
+                f'points = cone({0.1*h:.3f}, 0, {0.5*h:.3f}, z0={0.5*h:.3f}) | radial(5, r={0.51*h:.3f}) | mat("metal", color=({rgb[0]:.3f},{rgb[1]:.3f},{rgb[2]:.3f}), metallic=0.8, roughness=0.3)\n')
+    return (f'units("m")\nbody = cyl({0.3*h:.3f}, {h:.3f}, z0=0) | bevel(top_rim, {0.05*h:.3f}) '
+            f'| mat("prop", color=({rgb[0]:.3f},{rgb[1]:.3f},{rgb[2]:.3f}), roughness=0.6)\n')
+
+
+def sculta_glb(src, out_glb, work):
+    work.mkdir(parents=True, exist_ok=True)
+    f = work / (out_glb.stem + '.sculta')
+    f.write_text(src, encoding='utf-8')
+    rc, log, _ = run([prog('SCULTA', BIN / f'sculta{EXE}'), 'eval', '--scene', '-o', out_glb, f])
+    if rc != 0 or not out_glb.exists():
+        raise SystemExit(f'sculta failed for {f}:\n{log[-1200:]}')
+
+
+def cmd_models(s, a):
+    out = Path(a.out)
+    mdir, work = out / 'models', out / 'work' / 'models'
+    mdir.mkdir(parents=True, exist_ok=True)
+    pdir = s.pictures_dir(a)
+    old = jload(out / 'models.json') if (out / 'models.json').exists() else {}
+    res = {}
+    sheet3d = prog('SHEET3D', BIN / f'sheet3d{EXE}')
+    todo = [('prop', p) for p in s.props.values()] + [('character', c) for c in s.characters.values()]
+    for kind, c in todo:
+        cid, glb = c['id'], mdir / f'{c["id"]}.glb'
+        views = find_views(pdir, cid)
+        build = can_build(kind, views)
+        key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S'))
+        if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
+            res[cid] = old[cid]
+            print(f'MODEL {cid}: unchanged ({res[cid]["source"]})')
+            continue
+        t0 = time.time()
+        if build:
+            bdir = work / cid
+            if bdir.exists():
+                shutil.rmtree(bdir)
+            cmd = [sheet3d, 'build', '--prop' if kind == 'prop' else '--character']
+            if kind == 'character':
+                cmd += ['--kind', c['kind']]
+            cmd += ['--height', f'{float(c["height_m"]):.3f}']
+            for names, flag, ang in VIEWS:
+                if names[0] in views:
+                    cmd += [flag, f'{views[names[0]]}:{ang}' if ang is not None else views[names[0]]]
+            cmd += ['--out', bdir]
+            rc, log, dt = run(cmd, timeout=3600)
+            if rc != 0 or not (bdir / 'model.glb').exists():
+                print(f'MODEL {cid}: sheet3d build failed, using a stand-in\n{log[-800:]}')
+                build = False
+            else:
+                shutil.copyfile(bdir / 'model.glb', glb)
+        if not build:
+            src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
+            sculta_glb(src, glb, work)
+        res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'pictures' if build else 'stand-in',
+                    'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
+                    'char_kind': c.get('kind'), 'attached': []}
+        print(f'MODEL {cid}: {res[cid]["source"]} in {res[cid]["seconds"]} s')
+    # props a character wears or holds: fixed to its bone when the character has a skeleton (a sheet3d build)
+    for c in s.characters.values():
+        r = res[c['id']]
+        for pid, bone in [(p, 'head') for p in c.get('wears', [])] + [(p, 'grip_r') for p in c.get('holds', [])]:
+            goes = s.props[pid].get('goes_on', '')
+            if ',' in goes:
+                bone = goes.split(',', 1)[1].strip() or bone
+            if r['source'] != 'pictures':
+                r.setdefault('loose', []).append({'prop': pid, 'bone': bone})
+                continue
+            if any(x['prop'] == pid for x in r.get('attached', [])) and r.get('key') == old.get(c['id'], {}).get('key') \
+                    and res[pid].get('key') == old.get(pid, {}).get('key'):
+                continue
+            tmp = mdir / f'{c["id"]}__with_{pid}.glb'
+            rc, log, _ = run([sheet3d, 'attach', mdir / f'{c["id"]}.glb', mdir / f'{pid}.glb', '--bone', bone, '--out', tmp])
+            if rc != 0 or not tmp.exists():
+                print(f'ATTACH {pid} -> {c["id"]}: failed, shown loose\n{log[-600:]}')
+                r.setdefault('loose', []).append({'prop': pid, 'bone': bone})
+                continue
+            os.replace(tmp, mdir / f'{c["id"]}.glb')
+            r['attached'].append({'prop': pid, 'bone': bone})
+            print(f'ATTACH {pid} -> {c["id"]} ({bone})')
+    jsave(out / 'models.json', res)
+    built = sum(1 for v in res.values() if v['source'] == 'pictures')
+    print(f'MODELS {built} built from pictures, {len(res) - built} stand-ins -> {out / "models.json"}')
+    return 0
+
+
+# ---------------------------------------------------------------- GLB reading (positions only) and a static copy of a tree
+
+def glb_parts(path):
+    b = Path(path).read_bytes()
+    off, doc, binc = 12, None, b''
+    while off < len(b):
+        clen, ctype = struct.unpack_from('<I4s', b, off)
+        if ctype == b'JSON':
+            doc = json.loads(b[off + 8:off + 8 + clen].decode('utf-8'))
+        elif ctype == b'BIN\x00':
+            binc = b[off + 8:off + 8 + clen]
+        off += 8 + clen
+    return doc, binc
+
+
+def glb_positions(path):
+    doc, binc = glb_parts(path)
+    pts = []
+    for mesh in doc['meshes']:
+        for prim in mesh['primitives']:
+            acc = doc['accessors'][prim['attributes']['POSITION']]
+            bv = doc['bufferViews'][acc['bufferView']]
+            start = bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+            stride = bv.get('byteStride', 12)
+            for i in range(acc['count']):
+                pts.append(struct.unpack_from('<3f', binc, start + i * stride))
+    return pts
+
+
+def glb_write(path, doc, binc):
+    j = json.dumps(doc, separators=(',', ':')).encode('utf-8')
+    j += b' ' * ((4 - len(j) % 4) % 4)
+    binc += b'\x00' * ((4 - len(binc) % 4) % 4)
+    total = 12 + 8 + len(j) + 8 + len(binc)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sII', b'glTF', 2, total))
+        f.write(struct.pack('<I4s', len(j), b'JSON')); f.write(j)
+        f.write(struct.pack('<I4s', len(binc), b'BIN\x00')); f.write(binc)
+
+
+def glb_static(src, dst):
+    """rootcause trees come skinned (128 joints, for wind); a still shot needs none: keep the mesh node alone, no skin."""
+    doc, binc = glb_parts(src)
+    mesh_nodes = [i for i, n in enumerate(doc['nodes']) if 'mesh' in n]
+    for i in mesh_nodes:
+        n = doc['nodes'][i]
+        n.pop('skin', None); n.pop('children', None)
+    doc.pop('skins', None)
+    for sc in doc.get('scenes', []):
+        sc['nodes'] = mesh_nodes
+    for mesh in doc['meshes']:
+        for prim in mesh['primitives']:
+            prim['attributes'].pop('JOINTS_0', None); prim['attributes'].pop('WEIGHTS_0', None)
+    glb_write(dst, doc, binc)
+
+
+# ---------------------------------------------------------------- environments
+
+class Ground:
+    """Heights of the land in stage coordinates (metres, Z up, stage centre at 0, 0, 0), bilinear between grid points."""
+
+    def __init__(self, x0, y0, cell, nx, ny, z):
+        self.x0, self.y0, self.cell, self.nx, self.ny, self.z = x0, y0, cell, nx, ny, z
+
+    @classmethod
+    def from_json(cls, d):
+        return cls(d['x0'], d['y0'], d['cell'], d['nx'], d['ny'], d['z'])
+
+    def at(self, x, y):
+        fx = min(max((x - self.x0) / self.cell, 0), self.nx - 1.001)
+        fy = min(max((y - self.y0) / self.cell, 0), self.ny - 1.001)
+        ix, iy = int(fx), int(fy)
+        u, v = fx - ix, fy - iy
+        z = self.z
+        a = z[iy][ix] * (1 - u) + z[iy][ix + 1] * u
+        b = z[iy + 1][ix] * (1 - u) + z[iy + 1][ix + 1] * u
+        return a * (1 - v) + b * v
+
+
+def land_grid(pts):
+    """Godot-axes vertices of a regular rootcause tile -> {(x, z): y}, sorted unique xs and zs."""
+    xs = sorted({round(p[0], 3) for p in pts})
+    zs = sorted({round(p[2], 3) for p in pts})
+    h = {}
+    for p in pts:
+        h[(round(p[0], 3), round(p[2], 3))] = p[1]
+    return xs, zs, h
+
+
+def flattest(xs, zs, h, half_cells, margin_cells):
+    best = None
+    nx, nz = len(xs), len(zs)
+    mid = ((nx - 1) / 2, (nz - 1) / 2)
+    for i in range(margin_cells, nx - margin_cells):
+        for k in range(margin_cells, nz - margin_cells):
+            vals = [h[(xs[a], zs[b])] for a in range(i - half_cells, i + half_cells + 1) for b in range(k - half_cells, k + half_cells + 1)]
+            m = sum(vals) / len(vals)
+            var = sum((v - m) ** 2 for v in vals) / len(vals)
+            score = var + 0.002 * ((i - mid[0]) ** 2 + (k - mid[1]) ** 2)
+            if best is None or score < best[0]:
+                best = (score, i, k, var)
+    _, i, k, var = best
+    return xs[i], h[(xs[i], zs[k])], zs[k], var
+
+
+def env_palette(e, sky, pic):
+    tod = e.get('time_of_day', 'noon')
+    sun = sky.get('sun', {})
+    pal = {'sun_dir': sun.get('light_direction_target', [0.37, -0.82, 0.44]),
+           'sun_color': sun.get('color_srgb', [1, 0.95, 0.88]),
+           'sun_energy': {'morning': 1.4, 'noon': 1.7, 'golden_hour': 1.5, 'dusk': 0.9, 'night': 0.25}.get(tod, 1.6),
+           'sky_top': sun.get('sky_zenith_srgb', [0.25, 0.42, 0.7]), 'sky_horizon': sun.get('sky_horizon_srgb', [0.68, 0.75, 0.82]),
+           'ground': [0.34, 0.44, 0.2], 'ambient_energy': 0.55, 'fog_density': 0.0025, 'exposure': 0.95, 'saturation': 1.25, 'shadow_distance': 70.0}
+    # rootcause's sky is dim at its own exposure; lift it into a sky that reads as day in an AgX render
+    def lift(c, k):
+        return [min(1.0, v * k) for v in c]
+    pal['sky_top'] = lift(pal['sky_top'], 2.0)
+    pal['sky_horizon'] = lift(pal['sky_horizon'], 1.45)
+    if tod == 'golden_hour':
+        pal['sun_color'] = [1.0, 0.78, 0.52]; pal['sky_horizon'] = [0.95, 0.78, 0.6]
+    elif tod == 'dusk':
+        pal['sun_color'] = [1.0, 0.6, 0.4]; pal['sky_horizon'] = [0.85, 0.55, 0.45]; pal['sky_top'] = [0.25, 0.28, 0.5]
+    elif tod == 'night':
+        pal['sun_color'] = [0.55, 0.65, 1.0]; pal['sky_top'] = [0.02, 0.03, 0.08]; pal['sky_horizon'] = [0.08, 0.1, 0.18]; pal['ambient_energy'] = 0.35
+    if pic:
+        try:
+            from PIL import Image
+            im = Image.open(pic).convert('RGB').resize((64, 36))
+            px = im.load()
+
+            def band(y0, y1):
+                cs = [px[x, y] for x in range(64) for y in range(int(y0 * 36), int(y1 * 36))]
+                return [round(sum(c[i] for c in cs) / len(cs) / 255, 3) for i in range(3)]
+            pal['sky_top'], pal['sky_horizon'], pal['ground'] = band(0, 0.08), band(0.28, 0.36), band(0.85, 1.0)
+            pal['from_picture'] = Path(pic).name
+        except Exception as ex:  # noqa: BLE001
+            pal['picture_error'] = str(ex)
+    pal['fog_color'] = pal['sky_horizon']
+    return pal
+
+
+RCP = """units("m")
+seed({seed})
+target("godot4")
+land = world_tile(tx=0, ty=0, size=65, cell_m=5.0, peak_m={peak}, azimuth=28.0, erode_stages=8, seed={seed}) | stamp_pad(x=0.0, y=0.0, width_m=30.0, length_m=24.0, yaw_deg=0.0, cut_slope=20.0, age_years=120.0)
+forest = ecosystem(terrain="land", biome="{biome}", years=60, density={density})
+{water}sky = neural_clouds(coverage={cover}, sun_elev={elev}, sun_az={az})
+"""
+
+
+def cmd_env(s, a):
+    out = Path(a.out)
+    rootcause = prog('ROOTCAUSE', BIN / f'rootcause{EXE}')
+    for e in s.envs.values():
+        if a.only and e['id'] != a.only:
+            continue
+        t0 = time.time()
+        edir = out / 'env' / e['id']
+        if edir.exists():
+            shutil.rmtree(edir)
+        edir.mkdir(parents=True)
+        seed = int(e.get('seed', 7))
+        tod = e.get('time_of_day', 'noon')
+        rcp = RCP.format(seed=seed, peak=TERRAIN[e.get('terrain', 'gentle')], biome=e['biome'], density=float(e.get('tree_density', 1.0)),
+                         water='water = water_network(terrain="land", river_thresh=0.035, lake_height_m=6.0, waterfall_deg=24.0)\n' if e.get('water') else '',
+                         cover=CLOUDS[e.get('sky', 'fair')], elev=SUN_ELEV[tod], az=130.0 if tod != 'golden_hour' else 250.0)
+        (edir / 'world.rcp').write_text(rcp, encoding='utf-8')
+        rc, log, _ = run([rootcause, 'eval', edir / 'world.rcp', '--out', 'glb,instances_json,sky_json,manifest', '--out-dir', edir / 'rc'])
+        if rc != 0:
+            print(log[-1500:]); return rc
+        sky = jload(edir / 'rc' / 'sky_sky.json')
+        xs, zs, h = land_grid(glb_positions(edir / 'rc' / 'land.glb'))
+        cell = xs[1] - xs[0]
+        cx, cy, cz, var = flattest(xs, zs, h, half_cells=max(2, round(14 / cell)), margin_cells=max(4, round(70 / cell)))
+
+        def to_stage(px, py, pz):
+            return [round(px - cx, 3), round(-(pz - cz), 3), round(py - cy, 3)]
+        # ground heights in stage coordinates: rows along +Y (from -Z in Godot), columns along +X
+        sx = [round(x - cx, 3) for x in xs]
+        sy = [round(-(z - cz), 3) for z in reversed(zs)]
+        zrows = [[round(h[(x, z)] - cy, 3) for x in xs] for z in reversed(zs)]
+        ground = {'x0': sx[0], 'y0': sy[0], 'cell': cell, 'nx': len(sx), 'ny': len(sy), 'z': zrows}
+        g = Ground.from_json(ground)
+        objects = [{'name': 'Land', 'glb': f'env/{e["id"]}/land.glb', 'pos': [round(-cx, 3), round(cz, 3), round(-cy, 3)], 'rot': [0, 0, 0], 'kind': 'land'}]
+        shutil.copyfile(edir / 'rc' / 'land.glb', edir / 'land.glb')
+        if e.get('water') and (edir / 'rc' / 'water.glb').exists():
+            shutil.copyfile(edir / 'rc' / 'water.glb', edir / 'water.glb')
+            objects.append({'name': 'Water', 'glb': f'env/{e["id"]}/water.glb', 'pos': objects[0]['pos'], 'rot': [0, 0, 0], 'kind': 'water'})
+        # set pieces first, so trees keep away from them
+        pieces = []
+        rocks = []
+        for p in e.get('set_pieces', []):
+            x, y = p['at']
+            entry = {'name': f'Set_{p["id"]}', 'id': p['id'], 'pos': [x, y, round(g.at(x, y), 3)], 'rot': [0, 0, p.get('face_deg', 0)], 'kind': 'set_piece'}
+            if 'sculta' in p:
+                sculta_glb(p['sculta'], edir / f'{p["id"]}.glb', edir / 'work')
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            elif 'rock' in p:
+                rocks.append(p)
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            elif 'prop' in p:
+                entry['glb'] = f'models/{p["prop"]}.glb'
+            entry['radius'] = float(p.get('size_m', 2.0)) / 2 + 0.5
+            pieces.append(entry)
+        # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped
+        inst = jload(edir / 'rc' / 'forest_instances.json')['instances']
+        clearing = float(e.get('clearing_m', 14))
+        cap = int(round(70 * min(1.5, max(0.2, float(e.get('tree_density', 1.0))))))
+        swap = HEAVY_TREES
+        trees = []
+        for it in inst:
+            p = to_stage(*it['position'])
+            d = math.hypot(p[0], p[1])
+            if d < clearing or d > 110 or any(math.hypot(p[0] - q['pos'][0], p[1] - q['pos'][1]) < q['radius'] + 3 for q in pieces):
+                continue
+            trees.append((d, p, it))
+        trees.sort(key=lambda t: t[0])
+        trees = trees[:cap]
+        species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees})
+        lines = ['units("m")', 'target("godot4")']
+        for sp_name in species:
+            tall = sp_name not in ('banana', 'fern', 'alpine_shrub', 'tussock_grass')
+            hgt = 14.0 if tall else 5.0
+            leaf = 'tropical' if sp_name == 'banana' else 'oak'
+            for v in (1, 2):
+                lines.append(f'tree_{sp_name}_{v} = tree("{sp_name}", age=0.85, height={hgt + v - 1.5:.1f}, season="summer", stratum="{"tall" if tall else "mid"}", seed={seed * 10 + v}) '
+                             f'| leaves(mode="spray_card", season="summer")')
+        for p in rocks:
+            lines.append(f'rock_{p["id"]} = rock(preset="{p["rock"]}", size_m={float(p.get("size_m", 2.0)):.2f}, joints=3, moss=0.45, burial=0.24, res=32, seed={seed + len(p["id"])})')
+        (edir / 'pieces.rcp').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        rc, log, _ = run([rootcause, 'eval', edir / 'pieces.rcp', '--out', 'glb', '--out-dir', edir / 'rc_pieces'])
+        if rc != 0:
+            print(log[-1500:]); return rc
+        for sp_name in species:
+            for v in (1, 2):
+                glb_static(edir / 'rc_pieces' / f'tree_{sp_name}_{v}.glb', edir / f'tree_{sp_name}_{v}.glb')
+        for p in rocks:
+            shutil.copyfile(edir / 'rc_pieces' / f'rock_{p["id"]}.glb', edir / f'{p["id"]}.glb')
+        for n, (d, p, it) in enumerate(trees):
+            spn = swap.get(it['species'], it['species'])
+            v = 1 + n % 2
+            sc = float(it.get('scale', 1.0))
+            objects.append({'name': f'Tree_{n:03d}', 'glb': f'env/{e["id"]}/tree_{spn}_{v}.glb', 'pos': p, 'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)],
+                            'scale': [sc, sc, sc], 'kind': 'tree', 'radius': 3.0 * sc})
+        objects += pieces
+        pic = env_picture(s.pictures_dir(a), e['id'])
+        envj = {'id': e['id'], 'centre_godot': [cx, cy, cz], 'flatness_var': round(var, 4), 'ground': ground, 'objects': objects,
+                'outdoor': env_palette(e, sky, pic), 'trees': len(trees), 'species': species, 'seconds': round(time.time() - t0, 2)}
+        jsave(edir / 'env.json', envj)
+        shutil.rmtree(edir / 'rc_pieces', ignore_errors=True)
+        print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
+              f'{len(pieces)} set pieces, {envj["seconds"]} s')
+    return 0
+
+
+# ---------------------------------------------------------------- narration list
+
+def cmd_vo(s, a):
+    out = Path(a.out)
+    doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': s.d.get('fps', 24),
+           'scenes': [{'id': sc['id'], 'duration_s': 1.0, 'transition': sc.get('transition', {'type': 'dissolve', 'length_s': 0.5}),
+                       'vo': sc['vo']} for sc in s.scenes]}
+    jsave(out / f'{s.d["id"]}.vo.json', doc)
+    print(f'VO {len(doc["scenes"])} scenes -> {out / (s.d["id"] + ".vo.json")}')
+    return 0
+
+
+# ---------------------------------------------------------------- shots
+
+def wav_seconds(p):
+    import wave
+    with wave.open(str(p), 'rb') as w:
+        return w.getnframes() / w.getframerate()
+
+
+def ease_in_out(u):
+    return 0.5 - 0.5 * math.cos(math.pi * max(0.0, min(1.0, u)))
+
+
+def heading(dx, dy):
+    """face_deg of a direction: 0 = toward the camera (-Y), 90 = +X."""
+    return math.degrees(math.atan2(dx, -dy))
+
+
+def unwrap(prev, ang):
+    while ang - prev > 180:
+        ang -= 360
+    while ang - prev < -180:
+        ang += 360
+    return ang
+
+
+def char_track(c, info, g, dur, head):
+    """Keys for one placed character: stand, turn, walk with a small step bob, turn. Times include the head handle."""
+    h = info['height_m']
+    x0, y0 = c['at']
+    f0 = float(c.get('face_deg', 0))
+    pos_k, rot_k = [], []
+    pos_k.append([0.0, [x0, y0, round(g.at(x0, y0), 3)], 'linear'])
+    rot_k.append([0.0, [0, 0, f0 - 90], 'linear'])
+    if 'move_to' in c:
+        x1, y1 = c['move_to']
+        m0, m1 = c.get('move', [0.2, 0.8])
+        t0, t1 = head + m0 * dur, head + m1 * dur
+        walk = heading(x1 - x0, y1 - y0)
+        walk = unwrap(f0, walk)
+        dist = math.hypot(x1 - x0, y1 - y0)
+        step = max(0.25, 0.42 * h)                      # one step per this many metres
+        n = max(2, int(dist / step))
+        turn = min(0.35, (t1 - t0) * 0.2)
+        pos_k.append([round(t0, 3), [x0, y0, round(g.at(x0, y0), 3)], 'linear'])
+        rot_k.append([round(t0, 3), [0, 0, f0 - 90], 'in_out_sine'])
+        rot_k.append([round(t0 + turn, 3), [0, 0, walk - 90], 'linear'])
+        for i in range(1, 2 * n + 1):                 # half steps: up, down
+            u = i / (2 * n)
+            e = ease_in_out(u)
+            x, y = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e
+            bob = 0.025 * h if i % 2 == 1 and i < 2 * n else 0.0
+            pos_k.append([round(t0 + (t1 - t0) * u, 3), [round(x, 3), round(y, 3), round(g.at(x, y) + bob, 3)], 'in_out_sine'])
+        rot_k.append([round(t1, 3), [0, 0, walk - 90], 'in_out_sine'])
+        if 'turn_to_deg' in c:
+            rot_k.append([round(min(t1 + 0.4, head + dur), 3), [0, 0, unwrap(walk, float(c['turn_to_deg'])) - 90], 'linear'])
+    elif 'turn_to_deg' in c:
+        rot_k.append([round(head + 0.3 * dur, 3), [0, 0, f0 - 90], 'in_out_sine'])
+        rot_k.append([round(head + 0.3 * dur + 0.5, 3), [0, 0, unwrap(f0, float(c['turn_to_deg'])) - 90], 'linear'])
+    return pos_k, rot_k
+
+
+def key_at(keys, t):
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for a_, b_ in zip(keys, keys[1:]):
+        if a_[0] <= t <= b_[0]:
+            u = (t - a_[0]) / max(1e-6, b_[0] - a_[0])
+            return [p + (q - p) * u for p, q in zip(a_[1], b_[1])]
+    return keys[-1][1]
+
+
+def hfov(lens):
+    return 2 * math.atan(18.0 / lens)
+
+
+def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
+    """Camera keys for a scene from its shot type and the subjects' tracks. subjects: [{id, height, pos_keys or pos}]"""
+    cam = sc['camera']
+    shot = cam['shot']
+    if shot == 'keys':
+        return [{'t': round(k['t'] + head, 3), 'position': k['position'], 'target': k['target'], 'lens': k.get('lens', 35),
+                 'easing': k.get('easing', 'in_out_sine')} for k in cam['keys']]
+    lens = cam.get('lens') or {'establishing': 22, 'wide': 28, 'two_shot': 35, 'medium': 45, 'close': 60, 'over_shoulder': 40, 'orbit': 32}[shot]
+    side = math.radians(float(cam.get('side_deg', 0)))
+    away = (math.sin(side), -math.cos(side))          # from the subject toward the camera
+    follow = shot in ('medium', 'close', 'over_shoulder', 'two_shot')
+    # who the shot frames: the 'on' list, else the cast (an establishing shot also takes in the set pieces)
+    if cam.get('on'):
+        on = [x for x in subjects if x['id'] in cam['on']]
+    else:
+        on = [x for x in subjects if shot == 'establishing' or not x.get('piece')]
+    on = on or subjects
+
+    def centre(t):
+        ps = [key_at(x['keys'], t) for x in on]
+        return [sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps), sum(p[2] for p in ps) / len(ps)]
+    times = [head + dur * i / 8 for i in range(9)]
+    allp = [key_at(x['keys'], t) for x in on for t in times]
+    hmax = max(x['height'] for x in on)
+    hmin = min(x['height'] for x in on)
+    vf = 2 * math.atan(math.tan(hfov(lens) / 2) / aspect)
+    if shot in ('medium', 'close'):
+        frame_h = {'medium': 1.05, 'close': 0.55}[shot] * hmax
+        aim_z = {'medium': 0.62, 'close': 0.86}[shot] * hmax
+        dist = (frame_h / 2) / math.tan(vf / 2)
+        cam_z = aim_z + 0.05 * hmax
+    else:
+        if follow:   # how far apart the subjects get from each other at any moment
+            spread = max([math.hypot(key_at(x['keys'], t)[0] - key_at(y['keys'], t)[0], key_at(x['keys'], t)[1] - key_at(y['keys'], t)[1])
+                          for t in times for x in on for y in on] + [0.0])
+        else:
+            cx_ = sum(p[0] for p in allp) / len(allp); cy_ = sum(p[1] for p in allp) / len(allp)
+            spread = 2 * max(math.hypot(p[0] - cx_, p[1] - cy_) for p in allp)
+        width = spread + (0.9 if follow else 1.6) * hmax + 0.6
+        width *= {'establishing': 1.5, 'wide': 1.35, 'two_shot': 1.1, 'orbit': 1.5, 'over_shoulder': 1.0}.get(shot, 1.2)
+        dist = (width / 2) / math.tan(hfov(lens) / 2)
+        dist = max(dist, (1.25 * hmax / 2) / math.tan(vf / 2), 12.0 if shot == 'establishing' else 0.0)
+        aim_z = 0.55 * hmax if shot != 'establishing' else 0.6 * hmax
+        cam_z = {'establishing': 0.14 * dist + 1.2, 'wide': 0.12 * dist + 1.2, 'two_shot': 0.85 * hmax, 'orbit': 0.2 * dist + 1.0}.get(shot, 0.9 * hmax)
+    if not follow:
+        c0 = [sum(p[0] for p in allp) / len(allp), sum(p[1] for p in allp) / len(allp), 0.0]
+    push = float(cam.get('push', 0.1))
+    keys = []
+    n = 9 if (follow or shot == 'orbit') else 2
+    for i in range(n):
+        u = i / (n - 1)
+        t = head + dur * u if n > 2 else (0.0 if i == 0 else total)
+        uu = (t - head) / dur
+        c = centre(min(max(t, head), head + dur)) if follow else c0
+        tz = (c[2] if follow else sum(key_at(x['keys'], head)[2] for x in on) / len(on)) + aim_z
+        d = dist * (1 - push * max(0.0, min(1.0, uu)))
+        ax, ay = away
+        if shot == 'orbit':
+            a_ = side + math.radians(-35 + 70 * max(0.0, min(1.0, uu)))
+            ax, ay = math.sin(a_), -math.cos(a_)
+        if shot == 'over_shoulder' and cam.get('from'):
+            fsub = next(x for x in subjects if x['id'] == cam['from'])
+            fp = key_at(fsub['keys'], t)
+            hf = fsub['height']
+            vx, vy = fp[0] - c[0], fp[1] - c[1]
+            L = math.hypot(vx, vy) or 1.0
+            vx, vy = vx / L, vy / L                    # from the subject toward the shoulder's owner
+            back = (1.6 + 0.5 * push * (1 - uu)) * hf
+            px, py = fp[0] + vx * back + vy * 0.9 * hf, fp[1] + vy * back - vx * 0.9 * hf
+            pz = fp[2] + 0.8 * hf
+            tgt = [c[0], c[1], c[2] + max(0.62 * hmin, 0.42 * hf)]
+        else:
+            px, py = c[0] + ax * d, c[1] + ay * d
+            pz = (c[2] if follow else 0.0) + cam_z
+            tgt = [c[0], c[1], tz]
+        pz = max(pz, g.at(px, py) + 0.5)
+        keys.append({'t': round(t, 3), 'position': [round(px, 3), round(py, 3), round(pz, 3)],
+                     'target': [round(v, 3) for v in tgt], 'lens': lens, 'easing': 'in_out_sine' if n == 2 else 'linear'})
+    keys[0]['t'] = 0.0
+    keys[-1]['t'] = round(total, 3)
+    return keys
+
+
+def seg_dist(p, a_, b_):
+    ax, ay = b_[0] - a_[0], b_[1] - a_[1]
+    L2 = ax * ax + ay * ay or 1e-9
+    u = max(0.0, min(1.0, ((p[0] - a_[0]) * ax + (p[1] - a_[1]) * ay) / L2))
+    return math.hypot(p[0] - a_[0] - u * ax, p[1] - a_[1] - u * ay), u
+
+
+def cmd_shots(s, a):
+    out = Path(a.out)
+    models = jload(out / 'models.json')
+    fps = int(s.d.get('fps', 24))
+    shots_dir = out / 'shots'
+    shots_dir.mkdir(parents=True, exist_ok=True)
+    scenes, clips = [], {}
+    sc_list = s.scenes
+    total_s = 0.0
+    for i, sc in enumerate(sc_list):
+        env = jload(out / 'env' / sc['environment'] / 'env.json')
+        g = Ground.from_json(env['ground'])
+        wav = out / 'voice' / f'{sc["id"]}.wav'
+        vo_s = wav_seconds(wav) if wav.exists() else len(sc['vo'].split()) / (s.d.get('wpm', 150) / 60)
+        lead = 0.0 if i == 0 else 0.35
+        trans = sc.get('transition', {'type': 'dissolve', 'length_s': 0.5})
+        prev_t = sc_list[i - 1].get('transition', {'type': 'dissolve', 'length_s': 0.5}) if i else {'length_s': 0}
+        dur = round(vo_s - lead + 0.45 + float(sc.get('hold_s', 1.0)), 2)
+        head = round(float(prev_t.get('length_s', 0)) + 0.1, 2) if i else 0.0
+        tail = round(float(trans.get('length_s', 0)) + 0.1, 2)
+        total = round(head + dur + tail, 3)
+        objs, tracks = [], []
+        subjects = []
+        for c in sc.get('cast', []):
+            info = models[c['id']]
+            pos_k, rot_k = char_track(c, info, g, dur, head)
+            obj = {'name': c['id'], 'parent': None, 'pos': pos_k[0][1], 'rot': rot_k[0][1], 'group': 'lead',
+                   'shapes': [{'prim': 'cyl', 'size': [0.4 * info['height_m'], 0.4 * info['height_m'], info['height_m']],
+                               'at': [0, 0, info['height_m'] / 2], 'rot': [0, 0, 0], 'color': '#C9A66B'}],
+                   'model': {'glb': f'assets/{info["glb"]}'}}
+            objs.append(obj)
+            for lz in info.get('loose', []):          # a stand-in wears its prop as a child near the top of the head
+                p = models[lz['prop']]
+                objs.append({'name': f'{c["id"]}__{lz["prop"]}', 'parent': c['id'], 'pos': [0, 0, round(info['height_m'] * 0.97, 3)], 'rot': [0, 0, 0],
+                             'group': 'lead', 'shapes': [], 'model': {'glb': f'assets/{p["glb"]}'}})
+            if len(pos_k) > 1:
+                tracks.append({'object': c['id'], 'prop': 'pos', 'keys': pos_k})
+            if len(rot_k) > 1:
+                tracks.append({'object': c['id'], 'prop': 'rot', 'keys': rot_k})
+            hat = 0.1 * info['height_m'] if (info.get('attached') or info.get('loose')) else 0.0
+            subjects.append({'id': c['id'], 'height': info['height_m'] + hat, 'keys': [[k[0], k[1]] for k in pos_k] if len(pos_k) > 1 else [[0.0, pos_k[0][1]]]})
+        for o in env['objects']:
+            if o['kind'] == 'set_piece':
+                subjects.append({'id': o['id'], 'height': 2.0, 'keys': [[0.0, o['pos']]], 'piece': True})
+        if not subjects:
+            subjects = [{'id': '_centre', 'height': 1.8, 'keys': [[0.0, [0, 0, g.at(0, 0)]]]}]
+        cam_keys = camera_keys(sc, subjects, g, total, head, dur)
+        # trees that would stand between the camera and what it looks at are left out of this shot
+        dropped = 0
+        for o in env['objects']:
+            if o['kind'] == 'tree':
+                blocks = False
+                for k in cam_keys:
+                    d_, u = seg_dist(o['pos'], k['position'], k['target'])
+                    if d_ < o.get('radius', 3.0) + 1.0 and u < 0.98 or math.hypot(o['pos'][0] - k['position'][0], o['pos'][1] - k['position'][1]) < o.get('radius', 3) + 2:
+                        blocks = True
+                if blocks:
+                    dropped += 1
+                    continue
+            if o['kind'] == 'set_piece' and 'glb' not in o:
+                continue
+            objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': o.get('rot', [0, 0, 0]), 'scale': o.get('scale', [1, 1, 1]),
+                         'group': 'ground' if o['kind'] == 'land' else 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}'},
+                         'meta': {'surface': o['kind']}})
+        spec = {'format': 'shotspec/1', 'id': sc['id'], 'title': sc.get('beat', sc['id']), 'fps': fps, 'duration_s': total, 'up': 'z', 'units': 'm',
+                'source': {'script': s.path.name, 'scene': sc['id'], 'environment': sc['environment'], 'head_s': head, 'tail_s': tail, 'use_s': dur,
+                           'trees_left_out': dropped},
+                'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
+                'palette': {'name': 'outdoor', 'outdoor': env['outdoor']}}
+        jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
+        scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': sc['vo'],
+                       'vo_lead_s': lead, 'vo_trail_s': 0.3, 'on_screen_text': sc.get('on_screen_text', ''),
+                       'handles_s': {'head_s': head, 'tail_s': tail}})
+        clips[sc['id']] = {'path': (out / 'clips' / f'{sc["id"]}.mp4').as_posix(), 'in_s': head, 'dur_s': dur, 'media_dur_s': total}
+        total_s += dur
+        print(f'SHOT {sc["id"]}: {dur:.2f} s (+{head}/{tail} handles), {len(sc.get("cast", []))} cast, {len(objs)} objects, '
+              f'camera {sc["camera"]["shot"]}, {dropped} trees left out of view')
+    doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': fps, 'scenes': scenes}
+    jsave(out / f'{s.d["id"]}.scenes.v1.json', doc)
+    jsave(out / 'clips.json', clips)
+    print(f'SHOTS {len(scenes)} scenes, {total_s:.1f} s -> {out / (s.d["id"] + ".scenes.v1.json")}')
+    return 0
+
+
+# ---------------------------------------------------------------- Godot project, build, render
+
+PROJECT = """; Built by tools/script3d.py for the video script "{title}". Godot 4.8, Forward+.
+config_version=5
+
+[application]
+
+config/name="{title}"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="viewport"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/size=4096
+
+[autoload]
+
+ShotLook="*res://addons/previz2godot/shot_look.gd"
+"""
+
+
+def sync_tree(src, dst, exts=('.glb',)):
+    n = 0
+    for f in src.rglob('*'):
+        if f.is_file() and f.suffix.lower() in exts and 'work' not in f.relative_to(src).parts and 'rc' not in f.relative_to(src).parts:
+            t = dst / f.relative_to(src)
+            if not t.exists() or t.stat().st_size != f.stat().st_size or t.read_bytes() != f.read_bytes():
+                t.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, t); n += 1
+    return n
+
+
+def cmd_godot(s, a):
+    out = Path(a.out)
+    proj = out / 'godot'
+    proj.mkdir(parents=True, exist_ok=True)
+    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'")), encoding='utf-8')
+    fonts = STUDIO / 'round3' / 'pilot' / 'fonts'
+    if fonts.exists() and not (proj / 'fonts').exists():
+        shutil.copytree(fonts, proj / 'fonts', ignore=shutil.ignore_patterns('*.import'))
+    n = sync_tree(out / 'models', proj / 'assets' / 'models') + sync_tree(out / 'env', proj / 'assets' / 'env')
+    godot = P('GODOT')
+    t0 = time.time()
+    rc, log, dt = run([godot, '--headless', '--path', proj, '--import'], timeout=3600)
+    print(f'IMPORT {n} new or changed GLBs in {dt:.1f} s (rc {rc})')
+    if rc != 0:
+        print(log[-1500:]); return rc
+    p2g = STUDIO / 'tools' / 'previz2godot' / 'previz2godot.py'
+    for sc in s.scenes:
+        if a.only and sc['id'] not in a.only.split(','):
+            continue
+        rc, log, dt = run([sys.executable, '-I', p2g, out / 'shots' / f'{sc["id"]}.shotspec.json', '--project', proj, '--models'])
+        ok = rc == 0
+        print(f'BUILD {sc["id"]}: {"ok" if ok else "FAILED"} in {dt:.1f} s')
+        if not ok:
+            print(log[-1500:]); return 1
+    print(f'GODOT project {proj} ({time.time() - t0:.0f} s)')
+    return 0
+
+
+def cmd_render(s, a):
+    out = Path(a.out)
+    proj = out / 'godot'
+    clips = out / 'clips'
+    clips.mkdir(parents=True, exist_ok=True)
+    tmp = out / 'work' / 'render'
+    tmp.mkdir(parents=True, exist_ok=True)
+    ff = P('FFMPEG', 'ffmpeg')
+    r2 = STUDIO / 'tools' / 'previz2godot' / 'render.py'
+    times = []
+    for sc in s.scenes:
+        if a.only and sc['id'] not in a.only.split(','):
+            continue
+        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'avi', '--res', a.res,
+                '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}']
+        if a.frames:
+            args += ['--from', '0', '--to', str(int(a.frames) - 1)]
+        rc, log, dt = run(args, timeout=4 * 3600)
+        avi = tmp / f'{sc["id"]}.avi'
+        if rc != 0 or not avi.exists():
+            print(f'RENDER {sc["id"]}: FAILED\n{log[-1500:]}'); return 1
+        mp4 = clips / f'{sc["id"]}.mp4'
+        rc2, log2, _ = run([ff, '-y', '-v', 'error', '-i', avi, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4])
+        if rc2 != 0:
+            print(log2[-800:]); return 1
+        avi.unlink()
+        frames = int(round(jload(out / 'shots' / f'{sc["id"]}.shotspec.json')['duration_s'] * int(s.d.get('fps', 24)))) if not a.frames else int(a.frames)
+        times.append({'scene': sc['id'], 'seconds': round(dt, 1), 'frames': frames, 's_per_frame': round(dt / max(1, frames), 3), 'res': a.res})
+        print(f'RENDER {sc["id"]}: {frames} frames in {dt:.0f} s ({dt / max(1, frames):.2f} s a frame) -> {mp4}')
+    with open(out / 'render_times.jsonl', 'a', encoding='utf-8') as f:
+        for t in times:
+            f.write(json.dumps(t) + '\n')
+    return 0
+
+
+def cmd_mix(s, a):
+    out = Path(a.out)
+    stems = sorted((out / 'sfx').glob('sfx_*.wav'))
+    cmd = [sys.executable, '-I', STUDIO / 'tools' / 'mix.py', '--timeline', out / 'timeline.json', '--voice-dir', out / 'voice',
+           '--out', out / 'mix.wav', '--report', out / 'mix.report.json']
+    if stems:
+        cmd += ['--stems', ','.join(p.as_posix() for p in stems)]
+    rc, log, _ = run(cmd)
+    print((log.strip().splitlines() or [''])[-1][:240])
+    if rc != 0:
+        print(log[-900:])
+    return rc
+
+
+def cmd_verify(s, a):
+    out = Path(a.out)
+    name = s.d['id']
+    tl = jload(out / 'timeline.json')
+    mp4 = out / f'{name}_1080p.mp4'
+    r = sp.run([P('FFPROBE', 'ffprobe'), '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(mp4)], capture_output=True, text=True)
+    if r.returncode != 0:
+        print('VERIFY FAILED: cannot probe', mp4, r.stderr[-300:]); return 1
+    probe = json.loads(r.stdout)
+    v = next((x for x in probe.get('streams', []) if x.get('codec_type') == 'video'), None)
+    au = next((x for x in probe.get('streams', []) if x.get('codec_type') == 'audio'), None)
+    dur = float(probe['format']['duration'])
+    mixr = jload(out / 'mix.report.json')
+    models = jload(out / 'models.json')
+    checks = {
+        'duration_matches_timeline': abs(dur - tl['total_s']) <= 0.25,
+        'video_1920x1080': bool(v) and v.get('width') == 1920 and v.get('height') == 1080,
+        'audio_stream': bool(au),
+        'mix_loudness_ok': bool(mixr.get('ok')),
+        'every_scene_rendered': all((out / 'clips' / f'{x["id"]}.mp4').exists() for x in s.scenes),
+        'captions_files': all((out / f).exists() for f in ('captions.srt', 'captions.vtt', 'captions.ass')),
+        'deliver_files': all((out / f).exists() for f in (f'{name}_1080p.mp4', f'{name}_720p.mp4', f'{name}.manifest.json', f'{name}.edl')),
+    }
+    res = {'ok': all(checks.values()), 'checks': checks, 'duration_s': dur, 'timeline_s': tl['total_s'],
+           'integrated_lufs': mixr.get('integrated_lufs'), 'true_peak_dbtp': mixr.get('true_peak_dbtp'),
+           'models_from_pictures': sorted(k for k, x in models.items() if x['source'] == 'pictures'),
+           'stand_ins': sorted(k for k, x in models.items() if x['source'] != 'pictures')}
+    jsave(out / 'verify.json', res)
+    print('VERIFY', 'OK' if res['ok'] else 'FAILED', json.dumps(checks))
+    return 0 if res['ok'] else 1
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('cmd', choices=['check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'mix', 'verify'])
+    ap.add_argument('script')
+    ap.add_argument('--out'); ap.add_argument('--pictures'); ap.add_argument('--only'); ap.add_argument('--force', action='store_true')
+    ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')
+    a = ap.parse_args()
+    s = Script(a.script)
+    if s.errors:
+        print('SCRIPT has problems:\n  ' + '\n  '.join(s.errors))
+        return 2
+    if a.cmd == 'check':
+        print(f'SCRIPT ok: {len(s.characters)} characters, {len(s.props)} props, {len(s.envs)} places, {len(s.scenes)} scenes, '
+              f'{sum(len(x["vo"].split()) for x in s.scenes)} words of narration')
+        return 0
+    if not a.out:
+        print('--out is needed'); return 2
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    return {'pictures': cmd_pictures, 'models': cmd_models, 'env': cmd_env, 'vo': cmd_vo, 'shots': cmd_shots,
+            'godot': cmd_godot, 'render': cmd_render, 'mix': cmd_mix, 'verify': cmd_verify}[a.cmd](s, a)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

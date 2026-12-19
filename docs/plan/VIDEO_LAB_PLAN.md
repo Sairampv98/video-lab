@@ -1,8 +1,9 @@
 # Plan: script and pictures in, video and editable project files out
 
-Written 2026-12-19 for SAI. Status on 19 Dec, evening: phase 1 steps 1 and 2 done on branch `linux-validation`
-(see `docs/nebula/NEBULA_TESTS.md` and `studio/LINUX.md`); step 3, the Linux release, waits for SAI to look at the
-files. Phases 2 to 4 are not started.
+Written 2026-12-19 for SAI. Status on 19 Dec, night: phase 1 done on branch `linux-validation` (see
+`docs/nebula/NEBULA_TESTS.md`, `studio/LINUX.md` and the `toolchain-linux-2026-12-19` release). Phase 2 steps 4 to 6
+done and tested on a 62-second story (see `docs/plan/PHASE2_STEPS_4-6.md`); steps 7 to 9 and phases 3 and 4 are not
+started.
 
 ## 1. The vision, as I understand it
 

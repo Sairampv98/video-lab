@@ -1,0 +1,87 @@
+# video-lab
+
+A code-first studio for making explainer videos on a laptop (Ryzen 5 5600H, Radeon iGPU, no NVIDIA GPU) with free
+tools, plus a free Colab T4 for the AI audio and image models that need one. Everything here was measured in rounds
+and kept as stage scripts, data files and notes: the picture methods (Godot 3D, browser pages, Manim, Blender,
+Natron/numpy), Kokoro narration, Stable Audio music and SFX, the join/grade/mix/captions/deliver chain, the editor
+bridges (Shotcut, VectorCraft/AniCraft, Effectcraft), the pinned toolchain and the tests.
+
+Start with [`studio/REPORT.md`](studio/REPORT.md) for the consolidated findings (phase 1 to round 4), then the round
+writeups below. `studio/PIPELINE.md` describes the wrapper that runs a whole job.
+
+## Layout
+
+| Path | What is in it |
+|---|---|
+| `studio/` | the studio: stage tools (`tools/`), catalogues and guides (`catalogue/`, `guides/`), samples (`samples/`), episode scripts (`scripts/`), tests (`tests/`), docs, machine config `studio.env` |
+| `studio/round5/` | the FX bench harness (Godot vs Blender look effects) |
+| `studio/round6/` | committed evidence for the round-6 tool tests (proofs, project files, reports; see its README) |
+| `episode-04-queues/`, `episode-05-linked-lists/` | episode bundles (script, Godot project, scenes) |
+| `youtube-dsa/` | the DSA episode kit |
+| `duet/` | the Claude Duet tutorials kit (guide format, exemplar, fonts, practice files) |
+| `GENERATE_VIDEOS-REVIEW.md`, `ROUND4-AUDIO-CHECK.md`, `ROUND4-MODEL-CHECK.md` | earlier reviews and round-4 checks |
+
+## Quick start (Windows, this laptop)
+
+Machine paths live in `studio/studio.env` (`STUDIO_OUT=D:/video-studio-out` and the tool paths); an environment
+variable of the same name wins. Outputs (renders, caches, models) stay on D:, never in git.
+
+```powershell
+$py = 'C:/Users/user/work/video-lab/.venv/Scripts/python.exe'
+
+# 1. The toolchain is pinned: this must print PIN OK before a round
+& $py -I studio/tools/check_pins.py            # add --deep to sha256 the Kokoro model files
+
+# 2. Run a job through the pipeline meta-wrapper (the character reel, ~15-20 min; stages resume)
+& $py -I studio/tools/pipeline.py run    studio/samples/character_reel/job.json
+& $py -I studio/tools/pipeline.py status studio/samples/character_reel/job.json   # table + status.html board
+& $py -I studio/tools/pipeline.py check  studio/samples/character_reel/job.json
+
+# 3. Editor round trip: composition -> Shotcut -> edit by hand -> back -> re-render
+& $py -I studio/tools/editor_export.py --scenes DIR/reel.scenes.v1.json --clips DIR/clips.json --out DIR/editor --name reel
+& $py -I studio/tools/editor_import.py --project DIR/editor/reel.mlt --out DIR/edited --plan --validate --run
+
+# 4. Tests (offline; the editor bridge needs melt.exe from the Shotcut pin)
+Get-ChildItem studio/tests/test_*.py | ForEach-Object { & $py -I $_.FullName }
+```
+
+## Docs
+
+| Doc | Topic |
+|---|---|
+| `studio/ENV.md` | machine and tool setup, measured timings |
+| `studio/METHODS.md` | the 18 picture/audio methods (M01-M18) with measured costs |
+| `studio/REPORT.md` | consolidated report, rounds 1-4: laptop, free T4 or paid L4 |
+| `studio/ROUND4-PLAN.md` | round 4 runbook, results and the owner's picks (section 10) |
+| `studio/COLAB-PLAN.md` | where each stage runs, free-T4 rules |
+| `studio/PIPELINE.md` | the meta-wrapper: job file, handoff checks, status board |
+| `studio/PINS.md` | version pinning policy and the deliberate-upgrade procedure |
+| `studio/ROUND5-FX-BENCH.md` | Godot 4.8 vs Blender 5.3 for look effects (measured) |
+| `studio/VECTOR-SYNC.md` | VectorCraft/AniCraft masters synced to browser vector assets |
+| `studio/EDITOR-TIMELINE-HANDOFF.md` | Shotcut editor bridge: `editor_timeline.v1`, export/import, MCP server |
+| `studio/ROUND6-TOOLS-TEST.md` | round 6: Shotcut, Effectcraft, AniCraft, browser plugins (automated + manual) |
+| `studio/VIDEO-LLM-INSTRUCTIONS.md` | the brief an AI assistant gets to make an episode |
+| `studio/SAMPLE-PLAN.md`, `studio/ASSETS.md`, `studio/LEARN.md` | sample plan, third-party assets and licences, lessons |
+
+## Rounds
+
+| Round | Result |
+|---|---|
+| Phase 1-2 (2026-12-15) | 18 methods measured (M01-M18), 17 samples delivered, a guide per tool |
+| Round 3 (2026-12-16) | pilot scene e01-01 end to end (low-poly and high-poly), web-game budgets, hand-animation setup, join-and-finish layer |
+| Round 4 (2026-12-16 to 17) | 36 AI models on a free Colab T4: picks for speech, music, SFX and images; AI video failed review |
+| Round 5 (2026-12-19) | FX bench (Godot vs Blender), pipeline meta-wrapper, version pins, vector bridge, character reel job |
+| Round 6 (2026-12-19) | Shotcut editor bridge (export / edit / import / re-render), Effectcraft 0.26.0, AniCraft + VectorCraft + browser plugins |
+
+## Rules that decide what ships
+
+Only models and assets whose licence allows commercial use (Apache-2.0/MIT, or within the stated caps). Never ship
+FLUX.1 dev, DUST, Ideogram 4.6, Qwen-Image 2.1 or YuE output. Voices: built-in or designed, or recorded with the
+owner's consent; never imitate a real person. Credit CC BY assets and mark AI-generated uploads. GPL tools
+(Blender, Shotcut, Natron, sculta, Friction) run as tools only. Details: `studio/VIDEO-LLM-INSTRUCTIONS.md`
+section 2 and `studio/REPORT.md` section 5.
+
+## Not in git
+
+Media and model files stay in `D:/video-studio-out/` (renders, caches, models, third-party clones; see `.gitignore`).
+`studio.env` holds machine paths only; no secrets.

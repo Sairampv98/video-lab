@@ -37,8 +37,9 @@ normal checkout `C:\Users\user\work\video-lab\studio`).
 | `ENV.md`, `METHODS.md`, `studio.env` | Tool docs; `SHOTCUT` and `MELT` point at Shotcut 26.11.15 portable. |
 
 MCP registration (Cline settings, `C:\Users\user\.cline\data\settings\cline_mcp_settings.json`, backup `.bak-shotcut-mcp`):
-server name `shotcut`, command = studio venv python, args `-I -B studio/tools/mcp/shotcut_mcp.py`. The path points at
-this worktree; update it if the repo moves. Tools appear after the MCP client reconnects.
+server name `shotcut`, command = studio venv python, args `-I -B C:/Users/user/work/video-lab/studio/tools/mcp/shotcut_mcp.py`
+(the canonical checkout, `main` since the merge on 2026-12-19); update the path if the repo moves. Tools appear after
+the MCP client reconnects.
 
 Shotcut install: portable zip v26.11.15 at `D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/` (zip sha256 matched
 the published `sha256sums.txt`); `shotcut.exe` + `melt.exe` (MLT 7.43.0).
@@ -223,7 +224,8 @@ third-party deps beyond the venv's Pillow/psutil.
 - A scene list is contiguous: gaps on V1 are removed on import (reported in `gaps_closed_s`).
 - Markers are matched to boundaries by time (nearest, tolerance max(1 s, half the shorter clip)); if clips move far,
   re-position the marker or edit its text.
-- MCP settings path points at this worktree (`C:/Users/user/.cline/worktrees/38507/video-lab/...`); adjust after merge.
+- The MCP settings point at the canonical checkout (`C:/Users/user/work/video-lab/studio/tools/mcp/shotcut_mcp.py`);
+  the bridge was developed in worktree 38507 and merged into `main` on 2026-12-19.
 - FilmCraft (`getartcraft.com/apps/filmcraft`) was evaluated as a possible editor: MIT/Apache, pure Rust, `.fcproj`
   JSON (schema v19-v22, moving fast), built-in CLI/MCP, interchange (FCP7 XML/FCPXML/OTIO/EDL/AAF/OMF). Portable 0.21.1
   is unpacked at `D:/video-studio-out/tools/filmcraft-0.21.1/` (not wired). Decision: stay on Shotcut for now (mature,

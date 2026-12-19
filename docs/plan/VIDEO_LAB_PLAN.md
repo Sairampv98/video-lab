@@ -3,7 +3,8 @@
 Written 2026-12-19 for SAI. Status on 19 Dec, night: phase 1 done on branch `linux-validation` (see
 `docs/nebula/NEBULA_TESTS.md`, `studio/LINUX.md` and the `toolchain-linux-2026-12-19` release). Phase 2 steps 4 to 6
 done and tested on a 62-second story (see `docs/plan/PHASE2_STEPS_4-6.md`); step 7, Godot two-way editing, done (see
-`docs/plan/PHASE2_STEP7_GODOT_TWO_WAY.md`). Steps 8 and 9 and phases 3 and 4 are not started.
+`docs/plan/PHASE2_STEP7_GODOT_TWO_WAY.md`), then walk and talk clips (`docs/plan/PHASE2_WALK_CLIPS.md`) and step 8,
+the VFX layer in EffectCraft (`docs/plan/PHASE2_STEP8_VFX.md`). Step 9 and phases 3 and 4 are not started.
 
 ## 1. The vision, as I understand it
 
@@ -33,7 +34,7 @@ One folder per video:
 | Environments | rootcause / loverocks scene files + GLB | Godot | not built |
 | 3D shots: animation and cameras | `shots/*.shotspec.json` | Godot | **one way** (spec to Godot only) |
 | 2D art and motion | `.vectorcraft`, `.anicraft` masters | VectorCraft, AniCraft | yes (vector bridge) |
-| VFX | not chosen yet (EffectCraft is already pinned in video-lab) | EffectCraft? | not built |
+| VFX | `projects/<id>/vfx/<scene>.ecproj` (EffectCraft 0.26), made from the script's `vfx` cues | EffectCraft | yes: your layers and changes are kept; untouched `auto_` layers follow the script |
 | Edit / assembly | `composition.json`, `.mlt` | Shotcut | yes (editor bridge) |
 | Audio | voice lines + timing JSON, music and SFX lists | Shotcut | partly |
 

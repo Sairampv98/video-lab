@@ -68,6 +68,14 @@ fetch ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz \
 tar -xf "$ROOT/dl/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz" -C "$ROOT/tools"
 for x in ffmpeg ffprobe; do ln -sf "$ROOT/tools/ffmpeg-n9.1-latest-linux64-gpl-9.1/bin/$x" "$ROOT/bin/$x"; done
 
+log "EffectCraft 0.26.0 (the vfx step: tools/vfx.py drives effectcraft-cli; MIT OR Apache-2.0)"
+fetch effectcraft-0.26.0-linux-x86_64.tar.gz \
+  https://github.com/storytold/effectcraft/releases/download/v0.26.0/effectcraft-0.26.0-linux-x86_64.tar.gz \
+  d176035efd5abb0a8b55e387504aa9cf71d00b4fbd562d20f68fadf6fec73757
+tar -xzf "$ROOT/dl/effectcraft-0.26.0-linux-x86_64.tar.gz" -C "$ROOT/tools"
+ln -sf "$ROOT/tools/effectcraft-0.26.0-linux-x86_64/bin/effectcraft-cli" "$ROOT/bin/effectcraft-cli"
+ln -sf "$ROOT/tools/effectcraft-0.26.0-linux-x86_64/bin/effectcraft" "$ROOT/bin/effectcraft"
+
 log "Chrome for Testing 159.0.8154.6 (puppeteer-core drives it; always downloaded from Google, not in the release)"
 CFT=https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64
 fetch chrome-linux64.zip "$CFT/chrome-linux64.zip" 370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596
@@ -142,6 +150,7 @@ CHARACTER_TEST_DIR=$ROOT/out/character-test
 MANIM_PY=$ROOT/venvs/manim/bin/python
 FFMPEG=$ROOT/bin/ffmpeg
 FFPROBE=$ROOT/bin/ffprobe
+EFFECTCRAFT_CLI=$ROOT/bin/effectcraft-cli
 EOF
 
 log "done. Next:"

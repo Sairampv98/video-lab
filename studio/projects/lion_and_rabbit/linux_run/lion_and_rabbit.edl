@@ -26,7 +26,7 @@ FCM: NON-DROP FRAME
 * TRANSITION: dissolve 0.50s into this scene (blend frames 750-762, anchor before); this EDL is cuts only
 
 006  S06      V     C        00:00:00:12 00:00:06:23 00:00:40:15 00:00:47:02
-* FROM CLIP NAME: s06.mp4
+* FROM CLIP NAME: s06_fx.mp4
 * COMMENT: To the well
 * TRANSITION: whip 0.42s into this scene (blend frames 965-975, anchor before); this EDL is cuts only
 
@@ -36,7 +36,7 @@ FCM: NON-DROP FRAME
 * TRANSITION: dissolve 0.50s into this scene (blend frames 1118-1130, anchor before); this EDL is cuts only
 
 008  S08      V     C        00:00:00:10 00:00:07:10 00:00:54:19 00:01:01:19
-* FROM CLIP NAME: s08.mp4
+* FROM CLIP NAME: s08_fx.mp4
 * COMMENT: The forest is free
 * TRANSITION: flash 0.29s into this scene (blend frames 1308-1315, anchor before); this EDL is cuts only
 

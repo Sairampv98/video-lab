@@ -8,6 +8,7 @@
     python -I tools/script3d.py shots    SCRIPT.json --out OUT                   one shot spec per scene, scenes.v1, clips.json
     python -I tools/script3d.py godot    SCRIPT.json --out OUT [--only S01]      Godot project, import, previz2godot per shot
     python -I tools/script3d.py render   SCRIPT.json --out OUT [--only S01] [--look outdoor] [--frames N]
+    python -I tools/script3d.py vfx      SCRIPT.json --out OUT [--only S08]      effects + on-screen text over the clips (tools/vfx.py)
     python -I tools/script3d.py mix      SCRIPT.json --out OUT                   voice + cut sounds -> OUT/mix.wav (tools/mix.py)
     python -I tools/script3d.py verify   SCRIPT.json --out OUT                   checks the delivered video -> OUT/verify.json
 
@@ -22,7 +23,8 @@ Where the pictures go: PICTURES/<id>/<id>_<view>.png (or .jpg/.jpeg/.webp; plain
 left, right, top, a45, a-45, a135, a-135 (also front_left, front_right, back_left, back_right), hand_back, hand_side.
 Environments take one optional picture, PICTURES/<env id>/<env id>_wide.png, whose colours set the sky, ground and fog.
 
-Programs (studio.env or the environment): SHEET3D, SCULTA (default: the repo's sheet3d/bin/<os>/), ROOTCAUSE, GODOT, FFMPEG.
+Programs (studio.env or the environment): SHEET3D, SCULTA (default: the repo's sheet3d/bin/<os>/), ROOTCAUSE, GODOT, FFMPEG,
+EFFECTCRAFT_CLI (the vfx step).
 """
 import argparse, hashlib, json, math, os, re, shutil, struct, subprocess as sp, sys, time
 from pathlib import Path
@@ -1173,7 +1175,10 @@ def cmd_verify(s, a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'mix', 'verify'])
+    if len(sys.argv) > 1 and sys.argv[1] == 'vfx':      # its own options: tools/vfx.py
+        import vfx
+        return vfx.main(sys.argv[2:])
+    ap.add_argument('cmd', choices=['check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'vfx', 'mix', 'verify'])
     ap.add_argument('script')
     ap.add_argument('--out'); ap.add_argument('--pictures'); ap.add_argument('--only'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')

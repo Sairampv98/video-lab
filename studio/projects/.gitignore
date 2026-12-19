@@ -1,3 +1,5 @@
 # Your own pictures stay on your machine; the scripts and jobs are shared.
 */pictures/
 */pictures
+# EffectCraft holds a lock file beside a project it has open
+.*.ecproj.lock

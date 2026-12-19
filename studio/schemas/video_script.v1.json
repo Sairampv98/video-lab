@@ -94,7 +94,20 @@
         "beat": {"type": "string"},
         "environment": {"$ref": "#/$defs/id"},
         "vo": {"type": "string", "description": "narration (Kokoro). Short sentences."},
-        "on_screen_text": {"type": "string", "default": ""},
+        "on_screen_text": {"type": "string", "default": "", "description": "drawn over the shot by the vfx step (layer auto_text)"},
+        "vfx": {"type": "array", "default": [], "description": "effects drawn over the rendered shot by tools/vfx.py, one EffectCraft layer each", "items": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {"enum": ["splash", "ripples", "dust", "sparkle", "glow", "flash", "rain", "snow"]},
+            "at": {"description": "a cast id, a set piece id, or [x, y] / [x, y, z] in stage metres (not used by flash, rain, snow)"},
+            "up_m": {"type": "number", "default": 0, "description": "metres above that point"},
+            "t": {"description": "fraction of the scene: one number for a one-off (splash, flash), [start, end] for the rest"},
+            "size_m": {"type": "number", "description": "how big, in metres"},
+            "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+            "amount": {"type": "number", "minimum": 0.2, "maximum": 3, "default": 1}
+          }
+        }},
         "hold_s": {"type": "number", "default": 1.0, "description": "seconds added after the narration"},
         "cast": {"type": "array", "items": {"$ref": "#/$defs/placement"}, "default": []},
         "camera": {

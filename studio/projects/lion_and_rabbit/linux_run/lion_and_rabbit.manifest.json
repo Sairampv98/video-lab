@@ -1,7 +1,7 @@
 {
  "name": "lion_and_rabbit",
  "title": "The Lion and the Clever Rabbit",
- "date_utc": "2026-12-19T19:28:51.654097+00:00",
+ "date_utc": "2026-12-19T20:04:41.430185+00:00",
  "sources": [
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s01.mp4",
@@ -34,10 +34,10 @@
    "bytes": 8499593
   },
   {
-   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06.mp4",
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06_fx.mp4",
    "role": "clip",
-   "sha256": "18e29753ac371f82de6950b3fffd4c9866003ae2fb4ba9324d21f4514ca353ba",
-   "bytes": 20528629
+   "sha256": "6f9238f50403ab3507f69ea683ad7aacbbc3d986ee08551b741092e652a60ad3",
+   "bytes": 18712388
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s07.mp4",
@@ -46,21 +46,21 @@
    "bytes": 6137147
   },
   {
-   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4",
+   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4",
    "role": "clip",
-   "sha256": "7530963174c9bb7be4bc2632eb336a2e6f573cdfa1ec42c69c0e63cf0b20a932",
-   "bytes": 16703027
+   "sha256": "7b08ef524e7022925e94191c840c7f6f8105d0e46eda6df398e82676e921a5e2",
+   "bytes": 21243336
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/graded.mkv",
    "role": "picture master",
-   "sha256": "3dc7a92833dd098ecd204c02c78cdbd7373a2adef2f41ebf9a10909deddf88dd",
-   "bytes": 1498521340
+   "sha256": "a1a9a49766f97d017c7d29d0958d31ebec0e57368a85ed4309311305e77044c4",
+   "bytes": 1523957766
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/mix.wav",
    "role": "audio mix",
-   "sha256": "4420ec25b0ea8fe9fd105d6d5ebcc02d9022dd7c8b43c7f35200bf828cb18e2f",
+   "sha256": "f49300d1bedc1e9f2abfb93f5d6f099be8bfc28139030f712521ed8b48103507",
    "bytes": 11862478
   },
   {
@@ -78,8 +78,8 @@
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/timeline.json",
    "role": "timeline",
-   "sha256": "ea94604f10610d5f7b3af3d3654902c33fee058d0124b6dac1fac6fe6db3a1c3",
-   "bytes": 8462
+   "sha256": "18731486e8406d009d9ca312f3b5e9d0e1c32d69374b1e266c126e041ed2b1ac",
+   "bytes": 8468
   },
   {
    "path": "/home/user/vl/studio/fonts/Inter-SemiBold.otf",
@@ -97,8 +97,8 @@
  "outputs": [
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4",
-   "sha256": "3db17520726ec75ee482e86fb84d66c4154df71114ba2621d55a3a8d0bc67a2d",
-   "bytes": 205860394,
+   "sha256": "76f8dbaf7dde5abf2c2fc24c30cf1c84879498d85f3ccde5aaf802dac643f64e",
+   "bytes": 210650066,
    "probe": {
     "video": {
      "codec_name": "h264",
@@ -114,14 +114,14 @@
      "channels": 2
     },
     "duration_s": 61.792,
-    "bytes": 205860394,
-    "bitrate": "26652188"
+    "bytes": 210650066,
+    "bitrate": "27272294"
    }
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_720p.mp4",
-   "sha256": "b79493eebf0ddcf45c885e0bbf26d37fcbe000f366db285d5d6c8423bf33641f",
-   "bytes": 43078392,
+   "sha256": "1d93830852bbd92365f20071497616ac9f9dd3403c1e69205f6a76f1759e52b4",
+   "bytes": 45574611,
    "probe": {
     "video": {
      "codec_name": "h264",
@@ -137,24 +137,24 @@
      "channels": 2
     },
     "duration_s": 61.792,
-    "bytes": 43078392,
-    "bitrate": "5577242"
+    "bytes": 45574611,
+    "bitrate": "5900421"
    }
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_sheet.jpg",
-   "sha256": "71fbaf0a04bd92af35718881bdeb1ef91431271d305a73b743e4b0a620017100",
-   "bytes": 201777
+   "sha256": "0f12c13756b0a5ead32c4e709855f26a6d29a3f63bdf626dbe67952fd69441ff",
+   "bytes": 218938
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.edl",
-   "sha256": "014f9255745f26a9586024fd3b9edd730f8bbe4ab6439c5bbe9e341d029d5c38",
-   "bytes": 1902
+   "sha256": "f3da5b8d250de7c10242df11ca117584adc37c9df02cbb67cc3b27f41e9e4e66",
+   "bytes": 1908
   },
   {
    "path": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.timeline.json",
-   "sha256": "ea94604f10610d5f7b3af3d3654902c33fee058d0124b6dac1fac6fe6db3a1c3",
-   "bytes": 8462
+   "sha256": "18731486e8406d009d9ca312f3b5e9d0e1c32d69374b1e266c126e041ed2b1ac",
+   "bytes": 8468
   }
  ],
  "encoder": {
@@ -220,22 +220,22 @@
   {
    "output": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4",
    "scale": null,
-   "wall_s": 147.3,
+   "wall_s": 130.9,
    "cmd": "ffmpeg -hide_banner -v error -y -i /home/user/studio-out/projects/lion_and_rabbit/graded.mkv -i /home/user/studio-out/projects/lion_and_rabbit/mix.wav -map 0:v -map 1:a -vf ass=captions.ass:fontsdir='/home/user/vl/studio/fonts',format=yuv420p -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 192k -t 61.791667 -metadata title=The Lion and the Clever Rabbit -movflags +faststart /home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4"
   },
   {
    "output": "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_720p.mp4",
    "scale": "1280:720",
-   "wall_s": 68.7,
+   "wall_s": 58.0,
    "cmd": "ffmpeg -hide_banner -v error -y -i /home/user/studio-out/projects/lion_and_rabbit/graded.mkv -i /home/user/studio-out/projects/lion_and_rabbit/mix.wav -map 0:v -map 1:a -vf ass=captions.ass:fontsdir='/home/user/vl/studio/fonts',scale=1280:720:flags=lanczos,format=yuv420p -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 192k -t 61.791667 -metadata title=The Lion and the Clever Rabbit -movflags +faststart /home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_720p.mp4"
   }
  ],
  "tools": {
-  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+  "ffmpeg": "ffmpeg version n9.1-55-g7b14643730-20261219 Copyright (c) 2000-2026 the FFmpeg developers",
   "python": "3.12.13",
   "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
   "numpy": "2.5.5"
  },
- "wall_s": 227.8,
+ "wall_s": 198.5,
  "assembler": "studio/tools: plan_timeline, join, sfx_cuts, mix, grade, captions, deliver"
 }

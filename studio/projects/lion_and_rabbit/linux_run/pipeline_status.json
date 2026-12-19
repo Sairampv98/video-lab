@@ -2,7 +2,7 @@
  "job": {
   "format": "pipeline_job.v1",
   "name": "lion_and_rabbit",
-  "title": "The Lion and the Clever Rabbit: video script -> pictures -> sheet3d models -> rootcause places -> Godot shots -> finish",
+  "title": "The Lion and the Clever Rabbit: video script -> pictures -> sheet3d models -> rootcause places -> Godot shots -> EffectCraft effects -> finish",
   "out": "{env:STUDIO_OUT}/projects/lion_and_rabbit",
   "stages": [
    {
@@ -171,6 +171,28 @@
     ],
     "outputs": [
      "{out}/clips/*.mp4"
+    ]
+   },
+   {
+    "id": "vfx",
+    "cmd": [
+     "{py}",
+     "-I",
+     "{studio}/tools/script3d.py",
+     "vfx",
+     "{here}/script.json",
+     "--out",
+     "{out}"
+    ],
+    "inputs": [
+     "{here}/script.json",
+     "{out}/clips/s06.mp4",
+     "{out}/clips/s08.mp4"
+    ],
+    "outputs": [
+     "{out}/clips/s06_fx.mp4",
+     "{out}/clips/s08_fx.mp4",
+     "{out}/clips.json"
     ]
    },
    {
@@ -491,9 +513,9 @@
    "state": "done",
    "exit": 0,
    "wall_s": 0.0,
-   "started": "2026-12-19 19:12:44",
-   "started_ts": 1797707564.7767608,
-   "ended": "2026-12-19 19:12:44",
+   "started": "2026-12-19 19:49:22",
+   "started_ts": 1797709762.0466955,
+   "ended": "2026-12-19 19:49:22",
    "tail": [
     "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.scenes.v1.json: 0 error(s), 0 warning(s)"
    ]
@@ -501,10 +523,10 @@
   "plan": {
    "state": "done",
    "exit": 0,
-   "wall_s": 0.2,
-   "started": "2026-12-19 19:12:44",
-   "started_ts": 1797707564.8304007,
-   "ended": "2026-12-19 19:12:45",
+   "wall_s": 0.1,
+   "started": "2026-12-19 19:49:22",
+   "started_ts": 1797709762.109283,
+   "ended": "2026-12-19 19:49:22",
    "tail": [
     "/home/user/studio-out/projects/lion_and_rabbit/timeline.json: 8 scenes, 7 blends, 61.79 s @ 24 fps"
    ]
@@ -512,24 +534,24 @@
   "join": {
    "state": "done",
    "exit": 0,
-   "wall_s": 63.6,
-   "started": "2026-12-19 19:12:45",
-   "started_ts": 1797707565.0546525,
-   "ended": "2026-12-19 19:13:48",
+   "wall_s": 51.5,
+   "started": "2026-12-19 19:49:22",
+   "started_ts": 1797709762.2643223,
+   "ended": "2026-12-19 19:50:13",
    "tail": [
-    "  solo 6: s07 178 f  5.09 s",
-    "  window 7: flash 7 f  2.66 s",
-    "  solo 7: s08 168 f  5.25 s",
-    "joined 1483 frames in 63.37 s: 1404 solo (lossless), 79 blended -> /home/user/studio-out/projects/lion_and_rabbit/joined.mkv"
+    "  solo 6: s07 178 f  4.98 s",
+    "  window 7: flash 7 f  3.24 s",
+    "  solo 7: s08 168 f  6.42 s",
+    "joined 1483 frames in 51.27 s: 1404 solo (lossless), 79 blended -> /home/user/studio-out/projects/lion_and_rabbit/joined.mkv"
    ]
   },
   "sfx": {
    "state": "done",
    "exit": 0,
-   "wall_s": 0.9,
-   "started": "2026-12-19 19:13:48",
-   "started_ts": 1797707628.67827,
-   "ended": "2026-12-19 19:13:49",
+   "wall_s": 0.2,
+   "started": "2026-12-19 19:50:13",
+   "started_ts": 1797709813.7502804,
+   "ended": "2026-12-19 19:50:13",
    "tail": [
     "5 sound(s) on 7 cut(s) -> sfx_whoosh.wav, sfx_riser.wav, sfx_boom.wav in /home/user/studio-out/projects/lion_and_rabbit/sfx"
    ]
@@ -537,10 +559,10 @@
   "mix": {
    "state": "done",
    "exit": 0,
-   "wall_s": 12.2,
-   "started": "2026-12-19 19:13:49",
-   "started_ts": 1797707629.5936723,
-   "ended": "2026-12-19 19:14:01",
+   "wall_s": 10.2,
+   "started": "2026-12-19 19:50:13",
+   "started_ts": 1797709813.9914145,
+   "ended": "2026-12-19 19:50:24",
    "tail": [
     "RESULT /home/user/studio-out/projects/lion_and_rabbit/mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP) OK (2 loudnorm passes)"
    ]
@@ -548,24 +570,24 @@
   "grade": {
    "state": "done",
    "exit": 0,
-   "wall_s": 663.6,
-   "started": "2026-12-19 19:14:01",
-   "started_ts": 1797707641.8079307,
-   "ended": "2026-12-19 19:25:05",
+   "wall_s": 660.3,
+   "started": "2026-12-19 19:50:24",
+   "started_ts": 1797709824.234917,
+   "ended": "2026-12-19 20:01:24",
    "tail": [
-    "  1200 frames read, 1200 graded, 0.448 s/frame",
-    "  1320 frames read, 1320 graded, 0.446 s/frame",
-    "  1440 frames read, 1440 graded, 0.444 s/frame",
-    "graded 1483 frames in 659.47 s (0.4447 s/frame) -> /home/user/studio-out/projects/lion_and_rabbit/graded.mkv"
+    "  1200 frames read, 1200 graded, 0.452 s/frame",
+    "  1320 frames read, 1320 graded, 0.448 s/frame",
+    "  1440 frames read, 1440 graded, 0.446 s/frame",
+    "graded 1483 frames in 659.78 s (0.4449 s/frame) -> /home/user/studio-out/projects/lion_and_rabbit/graded.mkv"
    ]
   },
   "captions": {
    "state": "done",
    "exit": 0,
-   "wall_s": 0.9,
-   "started": "2026-12-19 19:25:05",
-   "started_ts": 1797708305.3968349,
-   "ended": "2026-12-19 19:25:06",
+   "wall_s": 0.1,
+   "started": "2026-12-19 20:01:24",
+   "started_ts": 1797710484.512835,
+   "ended": "2026-12-19 20:01:24",
    "tail": [
     "18 cues, 4 chapters, credits for ['kokoro']; required: none -> /home/user/studio-out/projects/lion_and_rabbit"
    ]
@@ -573,35 +595,49 @@
   "deliver": {
    "state": "done",
    "exit": 0,
-   "wall_s": 227.8,
-   "started": "2026-12-19 19:25:06",
-   "started_ts": 1797708306.2624896,
-   "ended": "2026-12-19 19:28:54",
+   "wall_s": 198.6,
+   "started": "2026-12-19 20:01:24",
+   "started_ts": 1797710484.5830975,
+   "ended": "2026-12-19 20:04:43",
    "tail": [
-    "delivered lion_and_rabbit_1080p.mp4 (61.792 s, 205.9 MB) in 227.8 s; manifest lion_and_rabbit.manifest.json, EDL lion_and_rabbit.edl"
+    "delivered lion_and_rabbit_1080p.mp4 (61.792 s, 210.7 MB) in 198.5 s; manifest lion_and_rabbit.manifest.json, EDL lion_and_rabbit.edl"
    ]
   },
   "verify": {
    "state": "done",
    "exit": 0,
-   "wall_s": 3.8,
-   "started": "2026-12-19 19:28:54",
-   "started_ts": 1797708534.1189487,
-   "ended": "2026-12-19 19:28:57",
+   "wall_s": 0.1,
+   "started": "2026-12-19 20:04:43",
+   "started_ts": 1797710683.1622293,
+   "ended": "2026-12-19 20:04:43",
    "tail": [
     "VERIFY OK {\"duration_matches_timeline\": true, \"video_1920x1080\": true, \"audio_stream\": true, \"mix_loudness_ok\": true, \"every_scene_rendered\": true, \"captions_files\": true, \"deliver_files\": true}"
+   ]
+  },
+  "vfx": {
+   "state": "done",
+   "exit": 0,
+   "wall_s": 50.2,
+   "started": "2026-12-19 19:48:31",
+   "started_ts": 1797709711.8245223,
+   "ended": "2026-12-19 19:49:22",
+   "tail": [
+    "  auto_ripples_1: 119 frames, 205 px a metre",
+    "  auto_text: 'Wits beat strength.'",
+    "  done: s08_vfx \u2192 /home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4 in 31.54s",
+    "VFX 2 scenes"
    ]
   }
  },
  "status": {
   "format": "pipeline_status.v1",
   "name": "lion_and_rabbit",
-  "title": "The Lion and the Clever Rabbit: video script -> pictures -> sheet3d models -> rootcause places -> Godot shots -> finish",
+  "title": "The Lion and the Clever Rabbit: video script -> pictures -> sheet3d models -> rootcause places -> Godot shots -> EffectCraft effects -> finish",
   "out": "/home/user/studio-out/projects/lion_and_rabbit",
-  "updated": "2026-12-19 19:28:57",
+  "updated": "2026-12-19 20:04:43",
   "progress": {
-   "done": 18,
-   "total": 18
+   "done": 19,
+   "total": 19
   },
   "headline": "complete",
   "current": null,
@@ -846,8 +882,35 @@
      "/home/user/studio-out/projects/lion_and_rabbit/clips/s04.mp4",
      "/home/user/studio-out/projects/lion_and_rabbit/clips/s05.mp4",
      "/home/user/studio-out/projects/lion_and_rabbit/clips/s06.mp4",
+     "/home/user/studio-out/projects/lion_and_rabbit/clips/s06_fx.mp4",
      "/home/user/studio-out/projects/lion_and_rabbit/clips/s07.mp4",
-     "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4"
+     "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4",
+     "/home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4"
+    ],
+    "missing_outputs": [],
+    "input_missing": []
+   },
+   {
+    "id": "vfx",
+    "tool": "tool",
+    "title": "vfx",
+    "handoff": "",
+    "state": "done",
+    "detail": "",
+    "wall_s": 50.2,
+    "exit": 0,
+    "started": "2026-12-19 19:48:31",
+    "ended": "2026-12-19 19:49:22",
+    "tail": [
+     "  auto_ripples_1: 119 frames, 205 px a metre",
+     "  auto_text: 'Wits beat strength.'",
+     "  done: s08_vfx \u2192 /home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4 in 31.54s",
+     "VFX 2 scenes"
+    ],
+    "outputs": [
+     "/home/user/studio-out/projects/lion_and_rabbit/clips/s06_fx.mp4",
+     "/home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4",
+     "/home/user/studio-out/projects/lion_and_rabbit/clips.json"
     ],
     "missing_outputs": [],
     "input_missing": []
@@ -861,8 +924,8 @@
     "detail": "",
     "wall_s": 0.0,
     "exit": 0,
-    "started": "2026-12-19 19:12:44",
-    "ended": "2026-12-19 19:12:44",
+    "started": "2026-12-19 19:49:22",
+    "ended": "2026-12-19 19:49:22",
     "tail": [
      "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit.scenes.v1.json: 0 error(s), 0 warning(s)"
     ],
@@ -877,10 +940,10 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 0.2,
+    "wall_s": 0.1,
     "exit": 0,
-    "started": "2026-12-19 19:12:44",
-    "ended": "2026-12-19 19:12:45",
+    "started": "2026-12-19 19:49:22",
+    "ended": "2026-12-19 19:49:22",
     "tail": [
      "/home/user/studio-out/projects/lion_and_rabbit/timeline.json: 8 scenes, 7 blends, 61.79 s @ 24 fps"
     ],
@@ -897,15 +960,15 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 63.6,
+    "wall_s": 51.5,
     "exit": 0,
-    "started": "2026-12-19 19:12:45",
-    "ended": "2026-12-19 19:13:48",
+    "started": "2026-12-19 19:49:22",
+    "ended": "2026-12-19 19:50:13",
     "tail": [
-     "  solo 6: s07 178 f  5.09 s",
-     "  window 7: flash 7 f  2.66 s",
-     "  solo 7: s08 168 f  5.25 s",
-     "joined 1483 frames in 63.37 s: 1404 solo (lossless), 79 blended -> /home/user/studio-out/projects/lion_and_rabbit/joined.mkv"
+     "  solo 6: s07 178 f  4.98 s",
+     "  window 7: flash 7 f  3.24 s",
+     "  solo 7: s08 168 f  6.42 s",
+     "joined 1483 frames in 51.27 s: 1404 solo (lossless), 79 blended -> /home/user/studio-out/projects/lion_and_rabbit/joined.mkv"
     ],
     "outputs": [
      "/home/user/studio-out/projects/lion_and_rabbit/joined.mkv"
@@ -920,10 +983,10 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 0.9,
+    "wall_s": 0.2,
     "exit": 0,
-    "started": "2026-12-19 19:13:48",
-    "ended": "2026-12-19 19:13:49",
+    "started": "2026-12-19 19:50:13",
+    "ended": "2026-12-19 19:50:13",
     "tail": [
      "5 sound(s) on 7 cut(s) -> sfx_whoosh.wav, sfx_riser.wav, sfx_boom.wav in /home/user/studio-out/projects/lion_and_rabbit/sfx"
     ],
@@ -940,10 +1003,10 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 12.2,
+    "wall_s": 10.2,
     "exit": 0,
-    "started": "2026-12-19 19:13:49",
-    "ended": "2026-12-19 19:14:01",
+    "started": "2026-12-19 19:50:13",
+    "ended": "2026-12-19 19:50:24",
     "tail": [
      "RESULT /home/user/studio-out/projects/lion_and_rabbit/mix.wav integrated -14.0 LUFS, true peak -1.0 dBFS (target -14 LUFS, <= -1 dBTP) OK (2 loudnorm passes)"
     ],
@@ -961,15 +1024,15 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 663.6,
+    "wall_s": 660.3,
     "exit": 0,
-    "started": "2026-12-19 19:14:01",
-    "ended": "2026-12-19 19:25:05",
+    "started": "2026-12-19 19:50:24",
+    "ended": "2026-12-19 20:01:24",
     "tail": [
-     "  1200 frames read, 1200 graded, 0.448 s/frame",
-     "  1320 frames read, 1320 graded, 0.446 s/frame",
-     "  1440 frames read, 1440 graded, 0.444 s/frame",
-     "graded 1483 frames in 659.47 s (0.4447 s/frame) -> /home/user/studio-out/projects/lion_and_rabbit/graded.mkv"
+     "  1200 frames read, 1200 graded, 0.452 s/frame",
+     "  1320 frames read, 1320 graded, 0.448 s/frame",
+     "  1440 frames read, 1440 graded, 0.446 s/frame",
+     "graded 1483 frames in 659.78 s (0.4449 s/frame) -> /home/user/studio-out/projects/lion_and_rabbit/graded.mkv"
     ],
     "outputs": [
      "/home/user/studio-out/projects/lion_and_rabbit/graded.mkv"
@@ -984,10 +1047,10 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 0.9,
+    "wall_s": 0.1,
     "exit": 0,
-    "started": "2026-12-19 19:25:05",
-    "ended": "2026-12-19 19:25:06",
+    "started": "2026-12-19 20:01:24",
+    "ended": "2026-12-19 20:01:24",
     "tail": [
      "18 cues, 4 chapters, credits for ['kokoro']; required: none -> /home/user/studio-out/projects/lion_and_rabbit"
     ],
@@ -1006,12 +1069,12 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 227.8,
+    "wall_s": 198.6,
     "exit": 0,
-    "started": "2026-12-19 19:25:06",
-    "ended": "2026-12-19 19:28:54",
+    "started": "2026-12-19 20:01:24",
+    "ended": "2026-12-19 20:04:43",
     "tail": [
-     "delivered lion_and_rabbit_1080p.mp4 (61.792 s, 205.9 MB) in 227.8 s; manifest lion_and_rabbit.manifest.json, EDL lion_and_rabbit.edl"
+     "delivered lion_and_rabbit_1080p.mp4 (61.792 s, 210.7 MB) in 198.5 s; manifest lion_and_rabbit.manifest.json, EDL lion_and_rabbit.edl"
     ],
     "outputs": [
      "/home/user/studio-out/projects/lion_and_rabbit/lion_and_rabbit_1080p.mp4",
@@ -1029,10 +1092,10 @@
     "handoff": "",
     "state": "done",
     "detail": "",
-    "wall_s": 3.8,
+    "wall_s": 0.1,
     "exit": 0,
-    "started": "2026-12-19 19:28:54",
-    "ended": "2026-12-19 19:28:57",
+    "started": "2026-12-19 20:04:43",
+    "ended": "2026-12-19 20:04:43",
     "tail": [
      "VERIFY OK {\"duration_matches_timeline\": true, \"video_1920x1080\": true, \"audio_stream\": true, \"mix_loudness_ok\": true, \"every_scene_rendered\": true, \"captions_files\": true, \"deliver_files\": true}"
     ],

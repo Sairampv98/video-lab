@@ -14,7 +14,8 @@ is shot. You can write it by hand, or ask an AI chat to write it with the prompt
    the names the prompt files give.
 3. **Everything else.** `python -I tools/pipeline.py run projects/<id>/job.json` builds the models (sheet3d), the places
    (rootcause land, trees and rocks, sculta set pieces), the narration (Kokoro), one Godot shot per scene, renders them,
-   joins, mixes, grades, captions and delivers. `OUT/status.html` shows each step.
+   draws the effects and on-screen text over them (EffectCraft), joins, mixes, grades, captions and delivers.
+   `OUT/status.html` shows each step.
 
 You do not have to wait for every picture. Anything without pictures becomes a plain coloured stand-in of the right
 size, so you can check the story, timing and cameras first. Run the pipeline again when the pictures come; only the
@@ -28,11 +29,13 @@ steps whose inputs changed run again.
 | a character's look | its pictures | `--from models` |
 | a place | the environment in `script.json` (biome, terrain, seed, set pieces) | `--from env` |
 | a camera, a move or where something stands, by hand | open `OUT/godot/project.godot`, scene `shots/<scene>.tscn`, move the markers or objects, then Project > Tools > Save shot edits (see `tools/previz2godot/EDITING.md`) | `--from render` |
+| an effect or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
 | the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json` | `--from plan` |
 
 The Godot project, the shot specs and the scene list are ordinary files, so the video can be rebuilt from them without
 any AI. Edits made in Godot are written back into the shot spec and kept in `projects/<id>/edits/<scene>.json`, so they
-survive when the script changes and the shots are regenerated.
+survive when the script changes and the shots are regenerated. Edits made in EffectCraft stay in the scene's `.ecproj`:
+the next run makes again only the `auto_` layers you did not touch, and tells you which of yours it kept.
 
 ## Writing the script: fields
 
@@ -48,7 +51,14 @@ survive when the script changes and the shots are regenerated.
   `sculta` (a model written in sculta, Z up, standing on z = 0), `rock` (`granite`, `sandstone`, `limestone`,
   `basalt`, `slate`) with `size_m`, or `prop` (a prop id, built from its pictures).
 * **scenes**: `id`, `beat`, `environment`, `vo` (the narration; short sentences), `on_screen_text`, `hold_s` (seconds
-  after the narration), `cast`, `camera`, `transition`, and optionally `time_of_day`.
+  after the narration), `cast`, `camera`, `transition`, `vfx`, and optionally `time_of_day`. `on_screen_text` is drawn
+  centred near the top of the shot, clear of the captions.
+  * `vfx`: effects drawn over the rendered shot, each `{type, at, up_m, t, size_m, color, amount}`. `type`: `splash`,
+    `ripples`, `dust`, `sparkle`, `glow`, `flash`, `rain`, `snow`. `at` is a cast id (the effect follows them), a set
+    piece id or `[x, y]` in metres; `up_m` lifts it (the water in a well, a hand). `t` is a fraction of the scene: one
+    number for a one-off (`splash`, `flash`), `[start, end]` for the rest. The effect is placed on the 3D point frame
+    by frame and sized in metres, so it stays in place as the camera moves. Example:
+    `{"type": "splash", "at": "well", "up_m": 0.6, "t": 0.05, "size_m": 1.0}`.
   * `cast`: `{id, at: [x, y], face_deg, move_to: [x, y], move: [start, end], turn_to_deg, talks}`. `talks` plays the
     talk clip (head nods, a hand gesture): `true`, or `[start, end]` as fractions of the scene. The stage is metres with
     the default camera at -Y looking toward +Y; +X is the camera's right. `face_deg` 0 faces the camera, 90 faces +X
@@ -85,7 +95,9 @@ Rules:
   face_deg} plus either "rock": granite | sandstone | limestone | basalt | slate with size_m, or "sculta": a short model
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
-- Scenes: id ("s01"...), beat, environment, vo, on_screen_text, hold_s, cast [{id, at: [x, y], face_deg, move_to,
+- Scenes: id ("s01"...), beat, environment, vo, on_screen_text, hold_s, vfx [{type: splash | ripples | dust | sparkle |
+  glow | flash | rain | snow, at: id or [x, y], up_m, t: fraction or [start, end], size_m}] (only where the story has
+  one), cast [{id, at: [x, y], face_deg, move_to,
   move: [start, end], turn_to_deg, talks: [start, end] while that character speaks}], camera {shot: establishing | wide | two_shot | medium | close | over_shoulder |
   orbit, on: [ids], from: id (over_shoulder only), side_deg, push}, transition {type, length_s}.
 - The stage: metres, the camera starts at -Y looking toward +Y, +X is screen right. face_deg 0 = facing the camera,
@@ -104,6 +116,8 @@ My idea:
 * Every character gets idle, walk (three speeds) and talk clips made from its skeleton (`tools/rig_clips.py`); the shot
   picks the walk nearest the move's speed. There is no mouth movement, no turning on the spot with steps, and feet can
   slide a little when the move's speed falls between the three walks.
-* `on_screen_text` reaches the scene list but is not drawn in the shot.
+* Effects are drawn over the picture, so nothing in the shot can pass in front of them. A splash hides its drops below
+  the near edge of the water to make up for this; dust behind a character still shows over them. They follow points,
+  not shapes: no fire on a body, no water that fills a container.
 * rootcause has no Indian tree species; the tropical forest uses beech and banana trees.
 * One stage per environment: every scene in a place shares the same flat spot, about 30 m across.

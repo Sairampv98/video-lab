@@ -100,3 +100,4 @@ Media and model files stay in `D:/video-studio-out/` (renders, caches, models, t
 - `docs/plan/VIDEO_LAB_PLAN.md`: the plan from script and pictures to a video with editable project files.
 
 * Phase 2, steps 4 to 6: a video script (`studio/templates/VIDEO_SCRIPT.md`) now drives pictures, sheet3d models, rootcause places and Godot shots through `studio/tools/script3d.py`; first test in `studio/projects/lion_and_rabbit/` (see `docs/plan/PHASE2_STEPS_4-6.md`).
+* Phase 2, step 8: effects and on-screen text in EffectCraft. A scene's `vfx` cues become layers in `studio/projects/<id>/vfx/<scene>.ecproj`, placed on the 3D shot; edits made in EffectCraft are kept on the next run (see `docs/plan/PHASE2_STEP8_VFX.md`).

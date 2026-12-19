@@ -192,7 +192,7 @@
    "index": 5,
    "beat": "To the well",
    "clip": {
-    "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06.mp4",
+    "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06_fx.mp4",
     "in_s": 0.5,
     "dur_s": 6.46,
     "media_dur_s": 7.56,
@@ -264,7 +264,7 @@
    "index": 7,
    "beat": "The forest is free",
    "clip": {
-    "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4",
+    "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4",
     "in_s": 0.4,
     "dur_s": 7.02,
     "media_dur_s": 8.52,

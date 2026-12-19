@@ -30,10 +30,11 @@
   "media_dur_s": 9.99
  },
  "s06": {
-  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06.mp4",
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s06_fx.mp4",
   "in_s": 0.5,
   "dur_s": 6.46,
-  "media_dur_s": 7.56
+  "media_dur_s": 7.56,
+  "vfx_project": "/home/user/vl/studio/projects/lion_and_rabbit/vfx/s06.ecproj"
  },
  "s07": {
   "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s07.mp4",
@@ -42,9 +43,10 @@
   "media_dur_s": 8.69
  },
  "s08": {
-  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08.mp4",
+  "path": "/home/user/studio-out/projects/lion_and_rabbit/clips/s08_fx.mp4",
   "in_s": 0.4,
   "dur_s": 7.02,
-  "media_dur_s": 8.52
+  "media_dur_s": 8.52,
+  "vfx_project": "/home/user/vl/studio/projects/lion_and_rabbit/vfx/s08.ecproj"
  }
 }

@@ -1,7 +1,7 @@
 {
  "format": "pipeline_job.v1",
  "name": "lion_and_rabbit",
- "title": "The Lion and the Clever Rabbit: video script -> pictures -> sheet3d models -> rootcause places -> Godot shots -> finish",
+ "title": "The Lion and the Clever Rabbit: video script -> pictures -> sheet3d models -> rootcause places -> Godot shots -> EffectCraft effects -> finish",
  "out": "{env:STUDIO_OUT}/projects/lion_and_rabbit",
  "stages": [
   {"id": "check", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "check", "{here}/script.json"],
@@ -23,6 +23,8 @@
    "inputs": ["{out}/shots/*.shotspec.json"], "outputs": ["{out}/godot/shots/*.tscn"]},
   {"id": "render", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "render", "{here}/script.json", "--out", "{out}"],
    "inputs": ["{out}/godot/shots/*.tscn"], "outputs": ["{out}/clips/*.mp4"]},
+  {"id": "vfx", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "vfx", "{here}/script.json", "--out", "{out}"],
+   "inputs": ["{here}/script.json", "{out}/clips/s06.mp4", "{out}/clips/s08.mp4"], "outputs": ["{out}/clips/s06_fx.mp4", "{out}/clips/s08_fx.mp4", "{out}/clips.json"]},
   {"id": "validate", "cmd": ["{py}", "-I", "{studio}/tools/validate_scenes.py", "{out}/lion_and_rabbit.scenes.v1.json"],
    "inputs": ["{out}/lion_and_rabbit.scenes.v1.json"], "outputs": []},
   {"id": "plan", "cmd": ["{py}", "-I", "{studio}/tools/plan_timeline.py", "{out}/lion_and_rabbit.scenes.v1.json", "--clips", "{out}/clips.json", "--out", "{out}/timeline.json", "--fps", "24"],

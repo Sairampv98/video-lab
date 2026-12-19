@@ -1,0 +1,25 @@
+; Round 5 FX bench (Godot side): one base scene, effect switches, Movie Maker output.
+; Run: godot --path godot --rendering-method forward_plus --write-movie out.avi --fixed-fps 24
+;            --resolution 1920x1080 --quit-after 40 -- --fx clouds,fog --frames 12
+config_version=5
+
+[application]
+config/name="round5_fx_bench"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="viewport"
+
+[editor]
+movie_writer/fps=24
+
+[rendering]
+renderer/rendering_method="forward_plus"
+environment/volumetric_fog/volume_size=96
+environment/volumetric_fog/volume_depth=96
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3

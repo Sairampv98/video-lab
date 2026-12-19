@@ -283,3 +283,30 @@ bloom and LensDistortion (not benchmarked, `lens_barrel` is unverified). Frictio
 it is for work by hand only. Run the benchmark with `tools/bench_grade.py --out DIR` (Natron frames are needed first).
 
 Guides for the hand tools: `catalogue/natron-by-hand/NOTES.md` and `catalogue/friction-by-hand/NOTES.md`.
+
+**Editor timeline (2026-12-19).** A translation layer lets a person vet and edit a composition in an open-source
+video editor before rendering, then translate it back for the recommended pipeline. `tools/editor_export.py` writes
+the join-and-finish composition as a Shotcut project (`NAME.mlt`, MLT 7.43 XML: V1 one clip per scene, V2 overlay,
+A1 voice with J/L cuts, A2 music, A3 sfx with overlap lanes; boundaries as `shotcut:markers` whose text is e.g.
+`transition whip 0.4s direction=right`, `cut`, `outro fadeblack 1.0s`) plus a neutral `NAME.editor.json`
+(`editor_timeline.v1`), and launches Shotcut on the project so the timeline is shown and edited in the real editor
+(Playlist, V1/V2/A tracks, markers, player). The original video-lab context is embedded compressed in the tractor
+property `shotcut:videolab_project` (Shotcut keeps only `shotcut:*` tractor properties when it saves a project;
+chain-level `videolab:*` props survive as they are). After editing in Shotcut and saving, `tools/editor_import.py`
+maps the saved timeline back: V1 clips -> scenes (ids, fields and trims restored; added clips become new scenes;
+splits become `<id>_2`; gaps are closed and reported), markers -> transitions, A1 clips -> `vo_lead_s` / `vo_trail_s`
+/ voice trims (a late start becomes `voice.delays`), A2/A3 clips -> music/sfx clips. It writes `scenes.v1.json`,
+`clips.json`, `composition.json` and `import.report.json`; `tools/render_composition.py` runs the recommended
+pipeline from `composition.json` (`validate_scenes -> plan_timeline -> voice prep -> join -> sfx_cuts -> mix -> grade
+-> captions -> deliver`). `tools/mcp/shotcut_mcp.py` is a stdio MCP server (registered as `shotcut` in the Cline MCP
+settings) that drives the Shotcut window: open, list/status, capture (PNG as an MCP image), activate (ALT-key trick),
+click, drag, keys, save (Ctrl+S + file stat) and close. Measured here: the 22-scene reel (61.6 s) exports in 4.6 s
+(sample timeline 1.4 s), imports unchanged with 0 changes in 0.4 s, Shotcut's `melt.exe` (7.43.0) parses the project
+and renders 1080p frames with audio, and a project saved by Shotcut 26.11.15 itself (through the MCP: open, ctrl+s,
+close) still translates back with 22/22 scenes kept and 0 changes. Shotcut portable sits in
+`D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/` (`SHOTCUT`, `MELT` in `studio.env`; zip sha256 matched the
+published sums). Guide: `catalogue/editor-timeline/NOTES.md` (+ `guide/index.html`, `guide/guide.pdf`). Tests:
+`tests/test_editor_bridge.py` (11 tests, 17 s, including a real melt render and a CLI export -> edit -> import ->
+deliver run) and `tests/test_shotcut_mcp.py` (4 tests, 0.3 s; with `SHOTCUT_MCP_GUI=1` one live open/save/close round
+trip through Shotcut). Limits: overlays on V2 and speed changes are reported, not rendered by the scene pipeline;
+blended transition looks are applied by `join.py`, so Shotcut previews them as cuts with a marker.

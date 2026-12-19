@@ -1,0 +1,307 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editor timeline: vet and edit a video-lab composition in Shotcut, then translate it back and render</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Regular.otf);font-weight:400}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Medium.otf);font-weight:500}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-SemiBold.otf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../fonts/Inter-Bold.otf);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../fonts/JetBrainsMono-Regular.ttf)}
+:root{--green:#0F4C3A;--coral:#F26B5B;--ink:#1E2A28;--grey:#5B6765;--line:#E3E7E4;--soft:#F3F6F4}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--ink);line-height:1.6;font-size:16px;background:#fff}
+.hero{background:var(--green);color:#fff;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;padding:44px 48px;align-items:center}
+.hero h1{font-size:40px;line-height:1.1;margin:0 0 14px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:#DDEBE5}.hero img{width:100%;border-radius:10px;display:block}
+.pills a{display:inline-block;border:1px solid #6FA593;color:#fff;border-radius:6px;padding:2px 10px;margin:0 6px 6px 0;font-size:13px;text-decoration:none}
+.meta{font-size:13px;color:#BFD8CF}.meta b{color:#fff}
+main{max-width:940px;margin:0 auto;padding:10px 32px 60px}
+h2{font-size:26px;margin:56px 0 10px;letter-spacing:-.01em;padding-top:12px;border-top:1px solid var(--line)}
+h2:before{content:attr(data-k);display:block;width:max-content;background:var(--coral);color:#fff;font-size:12px;font-weight:600;padding:1px 9px;border-radius:5px;margin-bottom:10px}
+h3{font-size:20px;margin:34px 0 8px;display:flex;gap:12px;align-items:center}
+h3 .n{background:var(--coral);color:#fff;font-size:14px;min-width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+code{font-family:Mono,monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.code{position:relative;margin:14px 0}.code pre{background:#11181C;color:#E6EDF3;padding:18px 20px;border-radius:10px;overflow-x:auto;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.code pre code{background:none;padding:0;color:inherit}.code button{position:absolute;top:10px;right:10px;background:#FFE3DC;border:0;border-radius:6px;font:600 12px Inter;padding:4px 10px;cursor:pointer}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--coral);border-radius:0 8px 8px 0}
+blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--grey);font-weight:600}
+figure{margin:18px 0}figure img,figure video{width:100%;border-radius:8px;border:1px solid var(--line);display:block}figcaption{font-size:13px;color:var(--grey);margin-top:6px}
+.bars{margin:10px 0 18px}.bar{display:grid;grid-template-columns:260px 1fr 120px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar span.b{display:block;height:14px;background:var(--coral);border-radius:3px}.bar .v{text-align:right;font-weight:600}
+footer{max-width:940px;margin:0 auto;padding:0 32px 40px;color:var(--grey);font-size:12.5px}
+.printonly{display:none}
+@page{size:Letter;margin:12mm}
+@media print{.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2:before,.bar span.b,h3 .n,.code pre{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ video{display:none}.printonly{display:block}.code button{display:none}h2,h3{break-after:avoid;break-inside:avoid}figure,.code,table{break-inside:avoid}}
+</style></head><body>
+<section class="hero"><div><h1>Editor timeline: vet and edit a video-lab composition in Shotcut, then translate it back and render</h1><p>A translation layer between the join-and-finish composition (scenes.v1.json + clips.json) and the open-source Shotcut video editor (.mlt project, MLT 7.43 XML), plus a shotcut MCP server to drive the editor. Export puts the scenes on V1, voice/music/sfx on A tracks and every transition on a timeline marker, and opens Shotcut on the project; the user vets, trims, reorders, deletes, adds assets and edits markers in Shotcut, saves, and tools/editor_import.py rebuilds scenes.v1 + clips.json + composition.json for the recommended pipeline (plan_timeline, join, sfx_cuts, mix, grade, captions, deliver).</p>
+<p class="meta"><b>Tool:</b> Shotcut 26.11.15 (portable, GPL-3.0; project format .mlt, melt.exe 7.43.0 used to verify and render frames), ffmpeg 9.0.2, numpy, Python 3.12, ctypes Win32 &nbsp; <b>Licence:</b> scripts are ours; Shotcut/MLT are GPL programs run as separate tools; nothing of them is linked or copied<br><b>Verdict:</b> Ready to use. A real 22-scene reel (61.6 s) round-trips with zero changes when nothing is edited, including after Shotcut itself saved the project (done through the shotcut MCP server); Shotcut&#x27;s melt parses the project and renders frames from it, edits made in the XML (trim, lift, delete, add clip, move/delete a voice line, add music, edit a transition marker, split, reorder) all translate back into a valid scenes.v1, and the CLI end-to-end test renders the delivered MP4 through the recommended pipeline in 7 s on the 4-scene test fixture.</p>
+<div class="pills"><a href="#what-it-is">What it is</a><a href="#how-it-works-from-first-principles">How it works from first principles</a><a href="#step-by-step">Step by step</a><a href="#tests">Tests</a><a href="#what-it-does-not-do">What it does not do</a><a href="#common-problems">Common problems</a><a href="#licence">Licence</a><a href="#verdict">Verdict</a></div></div><div><img src="img/shotcut_timeline.png" alt=""></div></section>
+<main><h2 id="what-it-is" data-k="Idea">What it is</h2>
+<p>The join-and-finish layer thinks in scenes: <code>scenes.v1.json</code> (id, duration_s, transition into the next scene, plus
+voice/beat/camera fields) and <code>clips.json</code> (path, in_s, dur_s for each scene). This layer lets a person see that
+composition the way a video editor shows a timeline and change it by hand before anything is rendered:</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>In</th>
+<th>Out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/editor_export.py</code></td>
+<td>scenes.v1 + clips.json (+ timeline.json, voice dir, music, sfx dir) or a sample <code>timeline.json</code></td>
+<td><code>NAME.editor.json</code>, <code>NAME.mlt</code> (Shotcut project); launches Shotcut on the project</td>
+</tr>
+<tr>
+<td><code>tools/editor_import.py</code></td>
+<td>the edited <code>NAME.mlt</code> (or its <code>.editor.json</code> sidecar)</td>
+<td><code>NAME.scenes.v1.json</code>, <code>clips.json</code>, <code>composition.json</code>, <code>import.report.json</code>, optional <code>timeline.json</code></td>
+</tr>
+<tr>
+<td><code>tools/render_composition.py</code></td>
+<td><code>composition.json</code></td>
+<td>the recommended pipeline: plan, voice, join, sfx_cuts, mix, grade, captions, deliver</td>
+</tr>
+<tr>
+<td><code>tools/editor_bridge.py</code></td>
+<td>library: <code>editor_timeline.v1</code> model, MLT writer/reader, compose back</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tools/mcp/shotcut_mcp.py</code></td>
+<td>MCP server (stdio JSON-RPC) that controls the Shotcut window: open, capture, click/drag/keys, save, close</td>
+<td>registered as <code>shotcut</code> in the Cline MCP settings</td>
+</tr>
+</tbody>
+</table>
+<p>Shotcut is the editor (not an HTML mock): its project format is plain MLT XML (<code>.mlt</code>), open source (GPL-3.0), and
+the timeline, playlist, markers and players are the real application. The portable build lives at
+<code>D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/</code> (zip sha256 <code>d704c12a...900b0d</code> matched the published
+<code>sha256sums.txt</code>); <code>studio.env</code> points <code>SHOTCUT</code> and <code>MELT</code> at it.</p>
+<figure><img src="img/shotcut_timeline.png" alt=""><figcaption>The transition reel open in Shotcut: Playlist (45 sources), the Project player, and the Timeline with the transition markers, the V2 overlay track and the V1 scene clips</figcaption></figure>
+<h2 id="how-it-works-from-first-principles" data-k="First principles">How it works from first principles</h2>
+<p><strong>One neutral timeline in the middle.</strong> Both directions meet in <code>editor_timeline.v1</code> (JSON): tracks, clips and
+markers. Video-lab -&gt; editor (<code>build_from_join_finish</code>) and editor -&gt; video-lab (<code>compose_from_editor</code>) never read
+each other's files; the Shotcut <code>.mlt</code> is just one serialisation of that timeline.</p>
+<p><strong>Track layout.</strong> V1 = picture, one clip per scene at its nominal start (<code>plan_timeline</code> starts: scene k occupies
+<code>[c[k], c[k+1])</code>; the blend overlap is a render-time detail). V2 = overlay, empty, for assets. A1 = voice, one clip
+per scene at <code>voice.start_s</code> (so a J cut <code>vo_lead_s</code> shows as a clip that starts before its scene). A2 = music bed.
+A3 = sfx stems from <code>sfx_cuts.py</code>. Overlapping audio clips spill onto lanes <code>A3-2</code>, <code>A1-2</code>, ... because an MLT
+playlist cannot overlap.</p>
+<p><strong>Transitions are markers.</strong> A scene's <code>transition</code> is the join into the next scene, so each boundary becomes a
+Shotcut timeline marker (range = the real blend window, text = the rule):</p>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>transition fade 0.6s
+transition whip 0.4s direction=right
+transition dip 0.5s color=#E9E2D4 anchor=center
+cut
+match cut
+outro fadeblack 1.0s
+</code></pre></div>
+<p>The text is read first on import (<code>parse_marker_text</code>), the marker width is the fallback length, and a boundary
+whose nearest marker is missing becomes a <code>cut</code>. Markers live in the tractor property <code>shotcut:markers</code>, which
+Shotcut's Markers panel edits directly (M). The 21 transition types and their parameters are the closed list of
+<code>transitions.py</code>.</p>
+<p><strong>The project is self-contained.</strong> The original video-lab context (scene list, clips, voice/music/sfx paths) is
+embedded compressed (zlib + base64 JSON) in the tractor property <code>shotcut:videolab_project</code>. The <code>shotcut:</code> prefix
+matters: when Shotcut saves a project it writes back only <code>shotcut:*</code> tractor properties (measured: <code>shotcut:projectNote</code>,
+<code>shotcut:markers</code> and a test <code>shotcut:videolab_ctx</code> survived; a <code>videolab:ctx</code> did not). Each clip's chain also
+carries <code>videolab:scene_id</code>, <code>videolab:role</code> and <code>videolab:gain_db</code>, which survive Shotcut's save and let a moved or
+reordered clip keep its scene identity (vo, beat, camera, palette ...). <code>editor_import.py</code> therefore works on a
+project saved by real Shotcut, not only on the exported file.</p>
+<p><strong>How edits map back.</strong></p>
+<table>
+<thead>
+<tr>
+<th>In Shotcut</th>
+<th>Imported as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>trim a V1 clip</td>
+<td>new <code>duration_s</code> and <code>clips.json</code> <code>dur_s</code>; the in point moves <code>in_s</code></td>
+</tr>
+<tr>
+<td>move a V1 clip</td>
+<td><code>in_s</code> changes; clips are re-planned in their new order (<code>scenes.reordered</code>)</td>
+</tr>
+<tr>
+<td>delete a V1 clip</td>
+<td>scene removed (a gap left behind is closed and reported in <code>gaps_closed_s</code>)</td>
+</tr>
+<tr>
+<td>add a clip / drag from Playlist to V1</td>
+<td>new scene, id from the clip name, <code>in_s</code>/<code>dur_s</code> from the entry</td>
+</tr>
+<tr>
+<td>still image on V1</td>
+<td>converted to a short H.264 clip under <code>OUT/clips/</code> (join.py reads video files)</td>
+</tr>
+<tr>
+<td>split a clip (S)</td>
+<td>two scenes sharing the source: <code>&lt;id&gt;</code> and <code>&lt;id&gt;_2</code>, second <code>in_s</code> advanced</td>
+</tr>
+<tr>
+<td>edit a marker text</td>
+<td>that boundary's transition (<code>type</code>, <code>length_s</code>, <code>direction</code>, <code>color</code>, <code>anchor</code>, ...)</td>
+</tr>
+<tr>
+<td>delete a marker</td>
+<td>that boundary becomes <code>cut</code></td>
+</tr>
+<tr>
+<td>move an A1 voice clip earlier</td>
+<td><code>vo_lead_s</code> grows (J cut)</td>
+</tr>
+<tr>
+<td>move it past the scene end</td>
+<td><code>vo_trail_s</code> grows (L cut)</td>
+</tr>
+<tr>
+<td>trim an A1 clip</td>
+<td>voice <code>trims</code> in <code>composition.json</code> (sliced by <code>render_composition</code>)</td>
+</tr>
+<tr>
+<td>start a voice clip after its scene</td>
+<td><code>voice.delays</code> (silence prepended, since <code>vo_lead_s &gt;= 0</code> only)</td>
+</tr>
+<tr>
+<td>delete an A1 clip</td>
+<td>the line is left out of the mix (<code>voice.files</code> only has clips that exist)</td>
+</tr>
+<tr>
+<td>add/drag a clip on A2 or A3</td>
+<td>music / sfx clip (<code>start_s</code>, <code>in_s</code>, <code>dur_s</code>, <code>gain_db</code>) passed to <code>mix.py</code></td>
+</tr>
+<tr>
+<td>clip on V2 (overlay)</td>
+<td>kept in <code>composition.json</code> <code>overlays</code>, reported; the scene pipeline does not composite it</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Then the recommended pipeline runs unchanged.</strong> <code>tools/render_composition.py</code> is a thin runner over the existing
+stage scripts: <code>validate_scenes.py</code> -&gt; <code>plan_timeline.py</code> -&gt; voice prep -&gt; <code>join.py</code> -&gt; <code>sfx_cuts.py</code> -&gt; <code>mix.py</code>
+(voice + ducked music + timed sfx clips + stems, -14 LUFS / -1 dBTP) -&gt; <code>grade.py</code> (when a look file exists) -&gt;
+<code>captions.py</code> (when timing JSON exists) -&gt; <code>deliver.py</code> (MP4, 720p copy, sheet, manifest, EDL).</p>
+<h2 id="step-by-step" data-k="Notes">Step by step</h2>
+<h3><span class="n">1</span>Export the composition</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/editor_export.py --scenes D:/video-studio-out/join/reel.scenes.v1.json \
+  --clips D:/video-studio-out/join/clips.json --timeline D:/video-studio-out/join/timeline.json \
+  --voice-dir D:/video-studio-out/join/voice --sfx-dir D:/video-studio-out/join/sfx \
+  --out D:/video-studio-out/join/editor --name transition_reel
+python -I tools/editor_export.py --sample-timeline D:/video-studio-out/samples/work/s07/timeline.json \
+  --out D:/video-studio-out/samples/editor --name s07
+</code></pre></div>
+<p>22 scenes, 65 clips, 22 markers, 61.60 s @ 30 fps, tracks V1, V2, A1, A2, A3, A3-2, in 4.6 s (a sample timeline
+in 1.4 s). Shotcut opens on the project automatically; <code>--no-open</code> only writes the files.</p>
+<h3><span class="n">2</span>Vet and edit in Shotcut</h3>
+<p>Open <code>NAME.mlt</code>. The Playlist panel lists every source file, V1 holds the scenes, A1/A2/A3 the audio, and the
+Markers panel holds the transitions. Trim, reorder, delete, split, add assets, drag on the audio tracks, edit a
+marker text; save the project.</p>
+<h3><span class="n">3</span>Translate back</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/editor_import.py --project D:/video-studio-out/join/editor/transition_reel.mlt \
+  --out D:/video-studio-out/join/editor/transition_reel_vl --plan --validate --save-edited
+</code></pre></div>
+<p>Typical output: <code>22 scenes (22 kept, 0 trimmed, 0 added, 0 removed), 0 transition(s) changed, 22 voice line(s),
+21 audio clip(s), 61.60 s @ 30 fps</code> plus one line per real change. <code>import.report.json</code> has the full diff.</p>
+<h3><span class="n">4</span>Render with the recommended pipeline</h3>
+<div class="code"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)">Copy</button><pre><code>python -I tools/render_composition.py --composition D:/video-studio-out/join/editor/transition_reel_vl/composition.json \
+  --out D:/video-studio-out/join/editor/transition_reel_vl/render --name transition_reel
+</code></pre></div>
+<p>or in one command: <code>python -I tools/editor_import.py --project edited.mlt --out DIR --plan --run</code>.</p>
+<h3><span class="n">5</span>Or let the agent drive Shotcut (MCP)</h3>
+<p><code>tools/mcp/shotcut_mcp.py</code> is a dependency-free MCP server (stdio, newline-delimited JSON-RPC 2.0) that controls the
+real Shotcut window. It is registered as <code>shotcut</code> in <code>C:/Users/user/.cline/data/settings/cline_mcp_settings.json</code>
+(command: the studio venv python, args <code>-I -B studio/tools/mcp/shotcut_mcp.py</code>), so <code>shotcut_*</code> tools appear in the
+agent's tool list after the client reconnects. Tools:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shotcut_open(project)</code></td>
+<td>launch Shotcut on a <code>.mlt</code> (or focus the window if that project is already open)</td>
+</tr>
+<tr>
+<td><code>shotcut_windows()</code> / <code>shotcut_status()</code></td>
+<td>list Shotcut windows; active project path, profile, file size/mtime</td>
+</tr>
+<tr>
+<td><code>shotcut_capture(path, size, max_width)</code></td>
+<td>PNG of the Shotcut window back as an MCP image (optional temporary window size for a taller timeline)</td>
+</tr>
+<tr>
+<td><code>shotcut_activate()</code></td>
+<td>bring Shotcut to the foreground (ALT-key trick; works from a background process)</td>
+</tr>
+<tr>
+<td><code>shotcut_click(x, y)</code> / <code>shotcut_drag(...)</code></td>
+<td>real pointer input at capture-pixel coordinates</td>
+</tr>
+<tr>
+<td><code>shotcut_keys(keys)</code></td>
+<td>key chords: <code>ctrl+s</code>, <code>space</code>, <code>s</code> (split), <code>m</code> (marker), <code>ctrl+z</code></td>
+</tr>
+<tr>
+<td><code>shotcut_save()</code></td>
+<td>Ctrl+S and report whether the project file changed (mtime, bytes)</td>
+</tr>
+<tr>
+<td><code>shotcut_close(force)</code></td>
+<td>WM_CLOSE, wait for exit, optionally kill leftovers</td>
+</tr>
+</tbody>
+</table>
+<p>The process sets per-monitor DPI awareness first, so <code>GetWindowRect</code>, the captured bitmap and <code>SetCursorPos</code> share one
+pixel space. The real-reel proof used it end to end: <code>shotcut_open</code> on <code>transition_reel.mlt</code>, <code>shotcut_save</code> (Shotcut
+rewrote the project: 79 KB -&gt; 175 KB in its own format, markers and <code>shotcut:videolab_project</code> intact), <code>shotcut_close</code>,
+then <code>editor_import.py</code> on the Shotcut-saved file: 22 scenes kept, 0 trimmed, 0 transition changes, 22 voice lines,
+21 audio clips, validate 0 errors.</p>
+<h2 id="tests" data-k="Notes">Tests</h2>
+<p><code>python -I tests/test_editor_bridge.py</code> runs 11 tests in 17 s on this laptop:</p>
+<ul>
+<li>the builder (track layout, J-cut position, marker windows, sfx lane spill, marker text for all 21 types);</li>
+<li>MLT write -&gt; read -&gt; compose identity on a 4-scene fixture, the sidecar-only path, and a test that the context lives
+  in a <code>shotcut:*</code> tractor property (survives Shotcut's own save);</li>
+<li>XML surgery the way Shotcut saves edits (trim, lift with a 2 s gap, add clip, move voice, delete voice, add music,
+  edit a marker), split, and reorder;</li>
+<li><code>melt.exe</code> parses a generated project, renders 5 frames and keeps the <code>shotcut:markers</code> text through its own XML
+  round trip;</li>
+<li>a CLI end-to-end run: export -&gt; trim in the saved <code>.mlt</code> -&gt; import -&gt; plan/voice/join/sfx/mix/captions/deliver,
+  asserting the delivered MP4 is 7.5 s and the mix is at target.</li>
+</ul>
+<p><code>python -I tests/test_shotcut_mcp.py</code> runs 4 tests in 0.3 s (handshake, tools/list, call shapes, title/key helpers);
+with <code>SHOTCUT_MCP_GUI=1</code> it also opens a tiny project in Shotcut through the MCP, captures the window, saves it,
+translates the Shotcut-saved file back and closes (5 s).</p>
+<p>Measured on the real reel: export 4.6 s, round-trip import 0.4 s, <code>melt</code> renders 24 frames of the 1080p project
+(in=312..335), and an untouched Shotcut save imports with 0 changes.</p>
+<h2 id="what-it-does-not-do" data-k="Idea">What it does not do</h2>
+<ul>
+<li>Shotcut plays the cut points and the audio only: the blended transition looks (xfade and the six numpy blends)
+  are applied by <code>join.py</code> after import, so a whip or glitch is previewed in Shotcut as a hard cut with a marker.</li>
+<li>Clips on V2 (overlays) are recorded and reported, not composited by the scene pipeline; put new scenes on V1.</li>
+<li>Speed changes (<code>timewarp</code>) are reported in warnings and not translated.</li>
+<li>Captions are not put into the editor timeline; <code>captions.py</code> regenerates SRT/VTT/ASS after import.</li>
+</ul>
+<h2 id="common-problems" data-k="Notes">Common problems</h2>
+<ul>
+<li><strong>Shotcut asks to convert a clip</strong>: the exported chains set <code>shotcut:skipConvert=1</code>; if you add your own
+  variable-frame-rate file, let it convert or make a constant-rate copy.</li>
+<li><strong>A transition was lost after moving clips</strong>: markers are matched by time (within 1 s or half the shorter clip);
+  move the marker with the cut or re-add its text.</li>
+<li><strong>A gap was reported closed</strong>: a scene list is contiguous; a gap on V1 between two clips is removed on import
+  and its length is in <code>gaps_closed_s</code>.</li>
+<li><strong>A voice line is out of step</strong>: <code>vo_lead_s</code> is limited to 0..5 s; later starts become <code>voice.delays</code>.</li>
+</ul>
+<h2 id="licence" data-k="Licence">Licence</h2>
+<p>The scripts are ours. Shotcut and MLT are GPL-3.0, run as separate programs; nothing of them is linked or copied.
+ffmpeg is GPL and run as a program. The MCP server uses only the Python standard library, ctypes and Pillow.</p>
+<h2 id="verdict" data-k="Notes">Verdict</h2>
+<p>Use it to vet and edit a timeline by hand without giving up the scenes.v1 contract or the join-and-finish pipeline.
+The round trip is exact when nothing is edited, every kind of edit the editor allows lands in a valid scene list,
+and the delivery path is the unchanged recommended pipeline.</p></main><footer>Part of the DSA video studio (phase 1). Source: <code>catalogue/editor-timeline/NOTES.md</code>. Built 2026-12-19.</footer></body></html>

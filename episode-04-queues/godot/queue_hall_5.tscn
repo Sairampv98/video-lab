@@ -1,0 +1,1638 @@
+[gd_scene format=3]
+
+[ext_resource type="FontFile" path="res://fonts/Inter-Bold.otf" id="1_fvsds"]
+
+[sub_resource type="Shader" id="Shader_ntfgb"]
+code = "shader_type spatial;
+varying vec3 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 c = floor(wpos.xz / 1.2);
+	float k = mod(c.x + c.y, 2.0);
+	ALBEDO = mix(vec3(0.62, 0.57, 0.50), vec3(0.52, 0.47, 0.41), k);
+	ROUGHNESS = 0.7;
+}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2h7j3"]
+render_priority = 0
+shader = SubResource("Shader_ntfgb")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_wli8s"]
+material = SubResource("ShaderMaterial_2h7j3")
+size = Vector2(36, 26)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s6p8a"]
+albedo_color = Color(0.23529412, 0.43137255, 0.44313726, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_y1kd4"]
+material = SubResource("StandardMaterial3D_s6p8a")
+size = Vector3(36, 6, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_46ijm"]
+albedo_color = Color(0.95686275, 0.827451, 0.36862746, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_tmwbt"]
+material = SubResource("StandardMaterial3D_46ijm")
+size = Vector3(36, 0.35, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4eckj"]
+albedo_color = Color(0.20784314, 0.3764706, 0.37254903, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_330c5"]
+material = SubResource("StandardMaterial3D_4eckj")
+size = Vector3(0.3, 6, 26)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vrisj"]
+albedo_color = Color(0.9137255, 0.8862745, 0.8156863, 1)
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1u6dg"]
+material = SubResource("StandardMaterial3D_vrisj")
+top_radius = 0.35
+bottom_radius = 0.35
+height = 6.0
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_unlqn"]
+albedo_color = Color(0.9137255, 0.8862745, 0.8156863, 1)
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cdsr4"]
+material = SubResource("StandardMaterial3D_unlqn")
+top_radius = 0.35
+bottom_radius = 0.35
+height = 6.0
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t4iqm"]
+albedo_color = Color(0.9137255, 0.8862745, 0.8156863, 1)
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_njq8l"]
+material = SubResource("StandardMaterial3D_t4iqm")
+top_radius = 0.35
+bottom_radius = 0.35
+height = 6.0
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bbn4i"]
+albedo_color = Color(0.54901963, 0.3529412, 0.23529412, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_4cohe"]
+material = SubResource("StandardMaterial3D_bbn4i")
+size = Vector3(4.2, 1.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m7jdm"]
+albedo_color = Color(0.35686275, 0.22745098, 0.16078432, 1)
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_e8v3y"]
+material = SubResource("StandardMaterial3D_m7jdm")
+size = Vector3(4.4, 0.08, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5lqai"]
+transparency = 1
+albedo_color = Color(0.7, 0.9, 1, 0.25)
+roughness = 0.05
+
+[sub_resource type="BoxMesh" id="BoxMesh_yocha"]
+material = SubResource("StandardMaterial3D_5lqai")
+size = Vector3(4.2, 1.3, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nvdi3"]
+albedo_color = Color(0.16862746, 0.1764706, 0.25882354, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_m2xwl"]
+material = SubResource("StandardMaterial3D_nvdi3")
+size = Vector3(1.1, 0.5, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b8ots"]
+shading_mode = 0
+albedo_color = Color(0.47843137, 0.8980392, 0.50980395, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u06xw"]
+material = SubResource("StandardMaterial3D_b8ots")
+size = Vector3(0.9, 0.3, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p8agk"]
+albedo_color = Color(0.16862746, 0.1764706, 0.25882354, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_hulrs"]
+material = SubResource("StandardMaterial3D_p8agk")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_46ktk"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_0wgaa"]
+material = SubResource("StandardMaterial3D_46ktk")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mba86"]
+albedo_color = Color(0.0627451, 0.078431375, 0.09411765, 1)
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="BoxMesh_tfu5g"]
+material = SubResource("StandardMaterial3D_mba86")
+size = Vector3(3.4, 1.1, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yus0v"]
+albedo_color = Color(0.8392157, 0.15686275, 0.15686275, 1)
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_coyxh"]
+material = SubResource("StandardMaterial3D_yus0v")
+size = Vector3(0.6, 1.3, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o84ey"]
+shading_mode = 0
+albedo_color = Color(0.5647059, 0.8784314, 0.9372549, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dhc0b"]
+material = SubResource("StandardMaterial3D_o84ey")
+size = Vector3(0.4, 0.25, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4g0sx"]
+albedo_color = Color(0.06666667, 0.06666667, 0.06666667, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_bxy32"]
+material = SubResource("StandardMaterial3D_4g0sx")
+size = Vector3(0.3, 0.04, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_swaod"]
+albedo_color = Color(0.89411765, 0.34117648, 0.18039216, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_t8k27"]
+material = SubResource("StandardMaterial3D_swaod")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlcqs"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_iut4y"]
+material = SubResource("StandardMaterial3D_mlcqs")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wy5tl"]
+albedo_color = Color(0.09019608, 0.74509805, 0.73333335, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_hpefx"]
+material = SubResource("StandardMaterial3D_wy5tl")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l34fp"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_2mnmt"]
+material = SubResource("StandardMaterial3D_l34fp")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qr7w4"]
+albedo_color = Color(1, 0.7882353, 0.078431375, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ly1rr"]
+material = SubResource("StandardMaterial3D_qr7w4")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l513h"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_kjrf3"]
+material = SubResource("StandardMaterial3D_l513h")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0v6mk"]
+albedo_color = Color(0.4627451, 0.6901961, 0.25490198, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_50xfb"]
+material = SubResource("StandardMaterial3D_0v6mk")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j4bke"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_5qvmb"]
+material = SubResource("StandardMaterial3D_j4bke")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uojen"]
+albedo_color = Color(0.5568628, 0.42352942, 0.7490196, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_8ltax"]
+material = SubResource("StandardMaterial3D_uojen")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ivcfj"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_b16oq"]
+material = SubResource("StandardMaterial3D_ivcfj")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u4pg0"]
+albedo_color = Color(0.18039216, 0.5254902, 0.87058824, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ipej3"]
+material = SubResource("StandardMaterial3D_u4pg0")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1v23w"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_ip5sm"]
+material = SubResource("StandardMaterial3D_1v23w")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cnpng"]
+albedo_color = Color(0.9411765, 0.5411765, 0.29411766, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_i6qir"]
+material = SubResource("StandardMaterial3D_cnpng")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ehotm"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_t6mih"]
+material = SubResource("StandardMaterial3D_ehotm")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jj818"]
+albedo_color = Color(0.9098039, 0.2901961, 0.5411765, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_wtvov"]
+material = SubResource("StandardMaterial3D_jj818")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4wdsk"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_rqxwi"]
+material = SubResource("StandardMaterial3D_4wdsk")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2qxm6"]
+albedo_color = Color(0.29803923, 0.62352943, 0.4392157, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_sn1la"]
+material = SubResource("StandardMaterial3D_2qxm6")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bdyu8"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_27bbu"]
+material = SubResource("StandardMaterial3D_bdyu8")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vts13"]
+albedo_color = Color(0.7607843, 0.69803923, 0.5019608, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_hnu15"]
+material = SubResource("StandardMaterial3D_vts13")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lpd1d"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_cmh6t"]
+material = SubResource("StandardMaterial3D_lpd1d")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eah7e"]
+albedo_color = Color(0.13333334, 0.13333334, 0.13333334, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_5jeaq"]
+material = SubResource("StandardMaterial3D_eah7e")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yw0vj"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_c00en"]
+material = SubResource("StandardMaterial3D_yw0vj")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gofa1"]
+albedo_color = Color(0.14901961, 0.27450982, 0.3254902, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ufgsr"]
+material = SubResource("StandardMaterial3D_gofa1")
+top_radius = 4.0
+bottom_radius = 4.0
+height = 0.015
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x1n42"]
+albedo_color = Color(0.94509804, 0.98039216, 0.93333334, 1)
+roughness = 0.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_afv11"]
+material = SubResource("StandardMaterial3D_x1n42")
+top_radius = 0.42
+bottom_radius = 0.42
+height = 0.9
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_emiex"]
+albedo_color = Color(0.8784314, 0.47843137, 0.37254903, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_38i7e"]
+material = SubResource("StandardMaterial3D_emiex")
+size = Vector3(0.62, 0.08, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_i0nog"]
+material = SubResource("StandardMaterial3D_emiex")
+size = Vector3(0.62, 0.6, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_77isf"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_bcb2j"]
+material = SubResource("StandardMaterial3D_77isf")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lj3ik"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_317f5"]
+material = SubResource("StandardMaterial3D_lj3ik")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7b6mx"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_n7b6w"]
+material = SubResource("StandardMaterial3D_7b6mx")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qa5dk"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_ugffc"]
+material = SubResource("StandardMaterial3D_qa5dk")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_byf4y"]
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dre4u"]
+material = SubResource("StandardMaterial3D_byf4y")
+height = 0.02
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tbbft"]
+albedo_color = Color(0.8784314, 0.47843137, 0.37254903, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_shnv7"]
+material = SubResource("StandardMaterial3D_tbbft")
+size = Vector3(0.62, 0.08, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ijer6"]
+material = SubResource("StandardMaterial3D_tbbft")
+size = Vector3(0.62, 0.6, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_icpjq"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_cfb2m"]
+material = SubResource("StandardMaterial3D_icpjq")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xpl85"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_tqr8c"]
+material = SubResource("StandardMaterial3D_xpl85")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pmnxu"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_qoj76"]
+material = SubResource("StandardMaterial3D_pmnxu")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_67m7w"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_6ct8s"]
+material = SubResource("StandardMaterial3D_67m7w")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_22mub"]
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4e8gd"]
+material = SubResource("StandardMaterial3D_22mub")
+height = 0.02
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g7bi7"]
+albedo_color = Color(0.8784314, 0.47843137, 0.37254903, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_rp7uv"]
+material = SubResource("StandardMaterial3D_g7bi7")
+size = Vector3(0.62, 0.08, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ytqe2"]
+material = SubResource("StandardMaterial3D_g7bi7")
+size = Vector3(0.62, 0.6, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7wnrx"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_fwina"]
+material = SubResource("StandardMaterial3D_7wnrx")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5p477"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_a6ljr"]
+material = SubResource("StandardMaterial3D_5p477")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n6uai"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_kn00o"]
+material = SubResource("StandardMaterial3D_n6uai")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f47bs"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_1fb7r"]
+material = SubResource("StandardMaterial3D_f47bs")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hjukj"]
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ltq2b"]
+material = SubResource("StandardMaterial3D_hjukj")
+height = 0.02
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_22gxj"]
+albedo_color = Color(0.8784314, 0.47843137, 0.37254903, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_5xw03"]
+material = SubResource("StandardMaterial3D_22gxj")
+size = Vector3(0.62, 0.08, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lcwn"]
+material = SubResource("StandardMaterial3D_22gxj")
+size = Vector3(0.62, 0.6, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_58n7y"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_jndib"]
+material = SubResource("StandardMaterial3D_58n7y")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avcyr"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_r5f6t"]
+material = SubResource("StandardMaterial3D_avcyr")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lxa4b"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_jqmrt"]
+material = SubResource("StandardMaterial3D_lxa4b")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dmdft"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_x8g2l"]
+material = SubResource("StandardMaterial3D_dmdft")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7gdq0"]
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_d114k"]
+material = SubResource("StandardMaterial3D_7gdq0")
+height = 0.02
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w0r7b"]
+albedo_color = Color(0.8784314, 0.47843137, 0.37254903, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_dcy2k"]
+material = SubResource("StandardMaterial3D_w0r7b")
+size = Vector3(0.62, 0.08, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_npbtc"]
+material = SubResource("StandardMaterial3D_w0r7b")
+size = Vector3(0.62, 0.6, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4oulu"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_4deka"]
+material = SubResource("StandardMaterial3D_4oulu")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ngsyv"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_risgx"]
+material = SubResource("StandardMaterial3D_ngsyv")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f8huc"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_le3c0"]
+material = SubResource("StandardMaterial3D_f8huc")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fh51y"]
+albedo_color = Color(0.23921569, 0.2509804, 0.35686275, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_wjdxq"]
+material = SubResource("StandardMaterial3D_fh51y")
+size = Vector3(0.05, 0.45, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bar77"]
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barbt"]
+material = SubResource("StandardMaterial3D_bar77")
+height = 0.02
+radial_segments = 32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2c2hw"]
+shading_mode = 0
+albedo_color = Color(0.1764706, 0.7764706, 0.3254902, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ibypf"]
+material = SubResource("StandardMaterial3D_2c2hw")
+size = Vector3(0.16, 0.04, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_tnnos"]
+material = SubResource("StandardMaterial3D_2c2hw")
+size = Vector3(0.5, 0.42, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kff0j"]
+shading_mode = 0
+albedo_color = Color(1, 0.42745098, 0, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qlppc"]
+material = SubResource("StandardMaterial3D_kff0j")
+size = Vector3(0.16, 0.04, 0.62)
+
+[sub_resource type="PrismMesh" id="PrismMesh_xkuaf"]
+material = SubResource("StandardMaterial3D_kff0j")
+size = Vector3(0.5, 0.42, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xqif4"]
+albedo_color = Color(0.4627451, 0.6901961, 0.25490198, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_qwht3"]
+material = SubResource("StandardMaterial3D_xqif4")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qqmco"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_gkns3"]
+material = SubResource("StandardMaterial3D_qqmco")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uvcpn"]
+albedo_color = Color(0.5568628, 0.42352942, 0.7490196, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_34kgj"]
+material = SubResource("StandardMaterial3D_uvcpn")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cpd21"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_ah5jl"]
+material = SubResource("StandardMaterial3D_cpd21")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6x0r5"]
+albedo_color = Color(0.18039216, 0.5254902, 0.87058824, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_bgcib"]
+material = SubResource("StandardMaterial3D_6x0r5")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pc0np"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_xjj42"]
+material = SubResource("StandardMaterial3D_pc0np")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hhuhb"]
+albedo_color = Color(0.9411765, 0.5411765, 0.29411766, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_1bnvh"]
+material = SubResource("StandardMaterial3D_hhuhb")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2hpat"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_7i405"]
+material = SubResource("StandardMaterial3D_2hpat")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8d5d6"]
+albedo_color = Color(0.9098039, 0.2901961, 0.5411765, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_sy6w2"]
+material = SubResource("StandardMaterial3D_8d5d6")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yqq41"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_mujqg"]
+material = SubResource("StandardMaterial3D_yqq41")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ebb4i"]
+albedo_color = Color(0.29803923, 0.62352943, 0.4392157, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_5qys8"]
+material = SubResource("StandardMaterial3D_ebb4i")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kokr5"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_coxpg"]
+material = SubResource("StandardMaterial3D_kokr5")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3dp2y"]
+albedo_color = Color(0.7607843, 0.69803923, 0.5019608, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_2cx17"]
+material = SubResource("StandardMaterial3D_3dp2y")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q6e6e"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_5t22u"]
+material = SubResource("StandardMaterial3D_q6e6e")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o6m37"]
+albedo_color = Color(0.89411765, 0.34117648, 0.18039216, 1)
+roughness = 0.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_02boq"]
+material = SubResource("StandardMaterial3D_o6m37")
+radius = 0.24
+height = 1.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y0pi3"]
+albedo_color = Color(0.7764706, 0.54509807, 0.34901962, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_blvxr"]
+material = SubResource("StandardMaterial3D_y0pi3")
+radius = 0.17
+height = 0.34
+
+[sub_resource type="Environment" id="Environment_7eqvv"]
+background_mode = 1
+background_color = Color(0.105882354, 0.14901961, 0.23137255, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.86, 0.95, 1)
+ambient_light_energy = 0.4
+
+[node name="QueueHall" type="Node3D" unique_id=1759984210]
+metadata/chairs = 5
+
+[node name="Hall" type="Node3D" parent="." unique_id=845511484]
+
+[node name="Floor" type="MeshInstance3D" parent="Hall" unique_id=242617930]
+mesh = SubResource("PlaneMesh_wli8s")
+
+[node name="BackWall" type="MeshInstance3D" parent="Hall" unique_id=1080302513]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -6.5)
+mesh = SubResource("BoxMesh_y1kd4")
+
+[node name="WallStripe" type="MeshInstance3D" parent="Hall" unique_id=1448323358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -6.5)
+mesh = SubResource("BoxMesh_tmwbt")
+
+[node name="SideWall" type="MeshInstance3D" parent="Hall" unique_id=1162375769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 3, 0)
+mesh = SubResource("BoxMesh_330c5")
+
+[node name="HallPillar_0" type="MeshInstance3D" parent="Hall" unique_id=2126594479]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 3, -4.6)
+mesh = SubResource("CylinderMesh_1u6dg")
+
+[node name="HallPillar_1" type="MeshInstance3D" parent="Hall" unique_id=145725651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 3, -4.6)
+mesh = SubResource("CylinderMesh_cdsr4")
+
+[node name="HallPillar_2" type="MeshInstance3D" parent="Hall" unique_id=944498203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3, -4.6)
+mesh = SubResource("CylinderMesh_njq8l")
+
+[node name="HallSign" type="Label3D" parent="Hall" unique_id=705494955]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 4.8, -6.33)
+pixel_size = 0.004
+modulate = Color(1, 0.95686275, 0.8392157, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "RESERVATION HALL"
+font = ExtResource("1_fvsds")
+font_size = 150
+
+[node name="PlatformSign" type="Label3D" parent="Hall" unique_id=1278071887]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 3.6, -6.33)
+pixel_size = 0.004
+modulate = Color(1, 0.95686275, 0.8392157, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Platform 1 →"
+font = ExtResource("1_fvsds")
+font_size = 90
+
+[node name="Counter" type="Node3D" parent="." unique_id=1797831791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -5.2)
+
+[node name="Desk" type="MeshInstance3D" parent="Counter" unique_id=362189844]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("BoxMesh_4cohe")
+
+[node name="DeskTop" type="MeshInstance3D" parent="Counter" unique_id=1974318800]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
+mesh = SubResource("BoxMesh_e8v3y")
+
+[node name="Glass" type="MeshInstance3D" parent="Counter" unique_id=139307572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0.35)
+mesh = SubResource("BoxMesh_yocha")
+
+[node name="Window_Frame" type="MeshInstance3D" parent="Counter" unique_id=1842945631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.38)
+mesh = SubResource("BoxMesh_m2xwl")
+
+[node name="Window_Light" type="MeshInstance3D" parent="Counter" unique_id=1280596965]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.42)
+mesh = SubResource("BoxMesh_u06xw")
+
+[node name="Clerk" type="Node3D" parent="Counter" unique_id=1030772801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.7)
+
+[node name="Body" type="MeshInstance3D" parent="Counter/Clerk" unique_id=546403040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_hulrs")
+
+[node name="Head" type="MeshInstance3D" parent="Counter/Clerk" unique_id=1168214249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_0wgaa")
+
+[node name="Board" type="Node3D" parent="." unique_id=997012875]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 3.35, -5)
+
+[node name="Board_Panel" type="MeshInstance3D" parent="Board" unique_id=1635131217]
+mesh = SubResource("BoxMesh_tfu5g")
+
+[node name="Board_Title" type="Label3D" parent="Board" unique_id=1761434129]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0.08)
+pixel_size = 0.004
+modulate = Color(1, 0.81960785, 0.4, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "NOW SERVING"
+font = ExtResource("1_fvsds")
+font_size = 70
+
+[node name="Board_Text" type="Label3D" parent="Board" unique_id=2077004184]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0.08)
+pixel_size = 0.004
+modulate = Color(1, 0.3529412, 0.21176471, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "47"
+font = ExtResource("1_fvsds")
+font_size = 150
+
+[node name="TokenMachine" type="Node3D" parent="." unique_id=750741881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0, 3.6)
+
+[node name="TM_Body" type="MeshInstance3D" parent="TokenMachine" unique_id=2080872290]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+mesh = SubResource("BoxMesh_coyxh")
+
+[node name="TM_Screen" type="MeshInstance3D" parent="TokenMachine" unique_id=1745288372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.23)
+mesh = SubResource("BoxMesh_dhc0b")
+
+[node name="TM_Slot" type="MeshInstance3D" parent="TokenMachine" unique_id=683912040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0.23)
+mesh = SubResource("BoxMesh_bxy32")
+
+[node name="TM_Label" type="Label3D" parent="TokenMachine" unique_id=1688627758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "TOKEN"
+font = ExtResource("1_fvsds")
+font_size = 60
+
+[node name="Line" type="Node3D" parent="." unique_id=593030165]
+
+[node name="Passenger_0" type="Node3D" parent="Line" unique_id=1947959379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -2.6)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_0" unique_id=593491520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_t8k27")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_0" unique_id=617214828]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_iut4y")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_0" unique_id=658326190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Anil"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_1" type="Node3D" parent="Line" unique_id=1420624376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -1.7499999)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_1" unique_id=70131486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_hpefx")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_1" unique_id=1019532970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_2mnmt")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_1" unique_id=1806959496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Bhavna"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_2" type="Node3D" parent="Line" unique_id=2019385311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -0.89999986)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_2" unique_id=559516691]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_ly1rr")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_2" unique_id=921805040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_kjrf3")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_2" unique_id=1945379182]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Chetan"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_3" type="Node3D" parent="Line" unique_id=598689472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -0.049999714)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_3" unique_id=1528667690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_50xfb")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_3" unique_id=930265553]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_5qvmb")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_3" unique_id=74859079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Divya"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_4" type="Node3D" parent="Line" unique_id=139387978]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 0.8000002)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_4" unique_id=1902144972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_8ltax")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_4" unique_id=738928385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_b16oq")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_4" unique_id=1626164064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Elango"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_5" type="Node3D" parent="Line" unique_id=1741901069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 1.6500001)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_5" unique_id=1975015084]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_ipej3")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_5" unique_id=613713179]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_ip5sm")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_5" unique_id=783683465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Fatima"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_6" type="Node3D" parent="Line" unique_id=1275194909]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 2.5000005)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_6" unique_id=173300035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_i6qir")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_6" unique_id=1073381144]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_t6mih")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_6" unique_id=750758488]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Gopi"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_7" type="Node3D" parent="Line" unique_id=588721228]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 3.3500004)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_7" unique_id=519061881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_wtvov")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_7" unique_id=1878178869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_rqxwi")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_7" unique_id=1278857812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Harini"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_8" type="Node3D" parent="Line" unique_id=1949404114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 4.2000003)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_8" unique_id=1932380628]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_sn1la")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_8" unique_id=158267149]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_27bbu")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_8" unique_id=1617833253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Imran"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Passenger_9" type="Node3D" parent="Line" unique_id=1624608554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5.05)
+
+[node name="Body" type="MeshInstance3D" parent="Line/Passenger_9" unique_id=496644409]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_hnu15")
+
+[node name="Head" type="MeshInstance3D" parent="Line/Passenger_9" unique_id=1702314937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_cmh6t")
+
+[node name="Tag" type="Label3D" parent="Line/Passenger_9" unique_id=122599883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Jyoti"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Cutter" type="Node3D" parent="." unique_id=593117265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.6)
+
+[node name="Body" type="MeshInstance3D" parent="Cutter" unique_id=789706862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_5jeaq")
+
+[node name="Head" type="MeshInstance3D" parent="Cutter" unique_id=1653629981]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_c00en")
+
+[node name="Tag" type="Label3D" parent="Cutter" unique_id=1317703549]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Cutter"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="MovesCounter" type="Label3D" parent="." unique_id=443444361]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 2.6, 1.2)
+pixel_size = 0.004
+billboard = 1
+modulate = Color(1, 0.81960785, 0.4, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "moves: 0"
+font = ExtResource("1_fvsds")
+font_size = 110
+
+[node name="Ring" type="Node3D" parent="." unique_id=1440524524]
+
+[node name="Rug" type="MeshInstance3D" parent="Ring" unique_id=966483801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.008, 0.5)
+mesh = SubResource("CylinderMesh_ufgsr")
+
+[node name="Pillar" type="MeshInstance3D" parent="Ring" unique_id=182748643]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.45, 0.5)
+mesh = SubResource("CylinderMesh_afv11")
+
+[node name="Chair_0" type="Node3D" parent="Ring" unique_id=1238972872]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 3.1)
+
+[node name="Seat" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=645117130]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("BoxMesh_38i7e")
+
+[node name="Back" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=464924899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.27)
+mesh = SubResource("BoxMesh_i0nog")
+
+[node name="Leg_-0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=497535610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_bcb2j")
+
+[node name="Leg_-0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=1829957337]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_317f5")
+
+[node name="Leg_0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=1209796557]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_n7b6w")
+
+[node name="Leg_0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=221588615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_ugffc")
+
+[node name="Pad" type="MeshInstance3D" parent="Ring/Chair_0" unique_id=2055111673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.011, 0.25)
+visible = false
+mesh = SubResource("CylinderMesh_dre4u")
+
+[node name="Number_0" type="Label3D" parent="Ring" unique_id=1560796964]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 4, 0.03, 2.22)
+pixel_size = 0.004
+modulate = Color(0.94509804, 0.98039216, 0.93333334, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "0"
+font = ExtResource("1_fvsds")
+font_size = 200
+outline_size = 0
+
+[node name="Chair_1" type="Node3D" parent="Ring" unique_id=1950176778]
+transform = Transform3D(0.30901697, 0, 0.95105654, 0, 1, 0, -0.95105654, 0, 0.30901697, 6.472747, 0, 1.3034441)
+
+[node name="Seat" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=957557303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("BoxMesh_shnv7")
+
+[node name="Back" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=898011353]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.27)
+mesh = SubResource("BoxMesh_ijer6")
+
+[node name="Leg_-0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=1479466641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_cfb2m")
+
+[node name="Leg_-0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=1213751270]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_tqr8c")
+
+[node name="Leg_0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=600360378]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_qoj76")
+
+[node name="Leg_0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=1596994918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_6ct8s")
+
+[node name="Pad" type="MeshInstance3D" parent="Ring/Chair_1" unique_id=2040523689]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.011, 0.25)
+visible = false
+mesh = SubResource("CylinderMesh_4e8gd")
+
+[node name="Number_1" type="Label3D" parent="Ring" unique_id=499111007]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 5.6358175, 0.03, 1.0315093)
+pixel_size = 0.004
+modulate = Color(0.94509804, 0.98039216, 0.93333334, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "1"
+font = ExtResource("1_fvsds")
+font_size = 200
+outline_size = 0
+
+[node name="Chair_2" type="Node3D" parent="Ring" unique_id=1762192303]
+transform = Transform3D(-0.80901706, 0, 0.5877852, 0, 1, 0, -0.5877852, 0, -0.80901706, 5.5282416, 0, -1.6034441)
+
+[node name="Seat" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=2133790905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("BoxMesh_rp7uv")
+
+[node name="Back" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=1426321554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.27)
+mesh = SubResource("BoxMesh_ytqe2")
+
+[node name="Leg_-0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=986703487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_fwina")
+
+[node name="Leg_-0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=1590068954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_a6ljr")
+
+[node name="Leg_0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=931302416]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_kn00o")
+
+[node name="Leg_0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=1605191917]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_1fb7r")
+
+[node name="Pad" type="MeshInstance3D" parent="Ring/Chair_2" unique_id=1957299578]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.011, 0.25)
+visible = false
+mesh = SubResource("CylinderMesh_ltq2b")
+
+[node name="Number_2" type="Label3D" parent="Ring" unique_id=965347987]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 5.0109906, 0.03, -0.8915093)
+pixel_size = 0.004
+modulate = Color(0.94509804, 0.98039216, 0.93333334, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "2"
+font = ExtResource("1_fvsds")
+font_size = 200
+outline_size = 0
+
+[node name="Chair_3" type="Node3D" parent="Ring" unique_id=302960176]
+transform = Transform3D(-0.80901694, 0, -0.58778536, 0, 1, 0, 0.58778536, 0, -0.80901694, 2.4717584, 0, -1.6034441)
+
+[node name="Seat" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=580077772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("BoxMesh_5xw03")
+
+[node name="Back" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=1246204676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.27)
+mesh = SubResource("BoxMesh_8lcwn")
+
+[node name="Leg_-0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=1323819083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_jndib")
+
+[node name="Leg_-0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=1071453826]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_r5f6t")
+
+[node name="Leg_0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=187419213]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_jqmrt")
+
+[node name="Leg_0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=379185075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_x8g2l")
+
+[node name="Pad" type="MeshInstance3D" parent="Ring/Chair_3" unique_id=103424283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.011, 0.25)
+visible = false
+mesh = SubResource("CylinderMesh_d114k")
+
+[node name="Number_3" type="Label3D" parent="Ring" unique_id=1344286308]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 2.9890094, 0.03, -0.8915093)
+pixel_size = 0.004
+modulate = Color(0.94509804, 0.98039216, 0.93333334, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "3"
+font = ExtResource("1_fvsds")
+font_size = 200
+outline_size = 0
+
+[node name="Chair_4" type="Node3D" parent="Ring" unique_id=614787384]
+transform = Transform3D(0.30901712, 0, -0.9510565, 0, 1, 0, 0.9510565, 0, 0.30901712, 1.5272532, 0, 1.3034441)
+
+[node name="Seat" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=928798000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("BoxMesh_dcy2k")
+
+[node name="Back" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=1949340410]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.27)
+mesh = SubResource("BoxMesh_npbtc")
+
+[node name="Leg_-0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=223711007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_4deka")
+
+[node name="Leg_-0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=1843971054]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_risgx")
+
+[node name="Leg_0_26_-0_24" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=2145327716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, -0.24)
+mesh = SubResource("BoxMesh_le3c0")
+
+[node name="Leg_0_26_0_24" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=405670420]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0.225, 0.24)
+mesh = SubResource("BoxMesh_wjdxq")
+
+[node name="Pad" type="MeshInstance3D" parent="Ring/Chair_4" unique_id=660449946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.011, 0.25)
+visible = false
+mesh = SubResource("CylinderMesh_barbt")
+
+[node name="Number_4" type="Label3D" parent="Ring" unique_id=1058054148]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 2.3641827, 0.03, 1.0315093)
+pixel_size = 0.004
+modulate = Color(0.94509804, 0.98039216, 0.93333334, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "4"
+font = ExtResource("1_fvsds")
+font_size = 200
+outline_size = 0
+
+[node name="HeadArrow" type="Node3D" parent="Ring" unique_id=1128082031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.06, 0.5)
+
+[node name="Shaft" type="MeshInstance3D" parent="Ring/HeadArrow" unique_id=71861825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.76)
+mesh = SubResource("BoxMesh_ibypf")
+
+[node name="Tip" type="MeshInstance3D" parent="Ring/HeadArrow" unique_id=351722082]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 1.27)
+mesh = SubResource("PrismMesh_tnnos")
+
+[node name="Label" type="Label3D" parent="Ring/HeadArrow" unique_id=17359801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 1.32)
+pixel_size = 0.004
+billboard = 1
+modulate = Color(0.1764706, 0.7764706, 0.3254902, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "HEAD"
+font = ExtResource("1_fvsds")
+font_size = 90
+
+[node name="TailArrow" type="Node3D" parent="Ring" unique_id=1159889320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.1, 0.5)
+
+[node name="Shaft" type="MeshInstance3D" parent="Ring/TailArrow" unique_id=530435340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.76)
+mesh = SubResource("BoxMesh_qlppc")
+
+[node name="Tip" type="MeshInstance3D" parent="Ring/TailArrow" unique_id=1661682378]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 1.27)
+mesh = SubResource("PrismMesh_xkuaf")
+
+[node name="Label" type="Label3D" parent="Ring/TailArrow" unique_id=1604451303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 1.32)
+pixel_size = 0.004
+billboard = 1
+modulate = Color(1, 0.42745098, 0, 1)
+outline_modulate = Color(0, 0, 0, 0.85)
+text = "TAIL"
+font = ExtResource("1_fvsds")
+font_size = 90
+
+[node name="CountLabel" type="Label3D" parent="Ring" unique_id=1395586164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.35, 0.5)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "count 0"
+font = ExtResource("1_fvsds")
+font_size = 110
+
+[node name="People" type="Node3D" parent="Ring" unique_id=1772373079]
+
+[node name="Ring_Asha" type="Node3D" parent="Ring/People" unique_id=1204515870]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 4.8)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Asha" unique_id=711068563]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_qwht3")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Asha" unique_id=1116450266]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_gkns3")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Asha" unique_id=1015844064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Asha"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Ravi" type="Node3D" parent="Ring/People" unique_id=1578073824]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, 4.8)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Ravi" unique_id=423067047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_34kgj")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Ravi" unique_id=1386345871]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_ah5jl")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Ravi" unique_id=469739071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Ravi"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Meena" type="Node3D" parent="Ring/People" unique_id=1593381242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 0, 4.8)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Meena" unique_id=1884933123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_bgcib")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Meena" unique_id=499306220]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_xjj42")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Meena" unique_id=963500752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Meena"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Kiran" type="Node3D" parent="Ring/People" unique_id=321081071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 0, 4.8)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Kiran" unique_id=1093908374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_1bnvh")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Kiran" unique_id=1514636459]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_7i405")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Kiran" unique_id=1299801484]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Kiran"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Farah" type="Node3D" parent="Ring/People" unique_id=1351888153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 6)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Farah" unique_id=94725617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_sy6w2")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Farah" unique_id=1964859412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_mujqg")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Farah" unique_id=1071807157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Farah"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Joseph" type="Node3D" parent="Ring/People" unique_id=1957065089]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.1, 0, 6)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Joseph" unique_id=1478481873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_5qys8")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Joseph" unique_id=183209401]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_coxpg")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Joseph" unique_id=1241841259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Joseph"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Lata" type="Node3D" parent="Ring/People" unique_id=1567798264]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 0, 6)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Lata" unique_id=717529493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_2cx17")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Lata" unique_id=1736708697]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_5t22u")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Lata" unique_id=390149174]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Lata"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="Ring_Suresh" type="Node3D" parent="Ring/People" unique_id=655756098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 0, 6)
+
+[node name="Body" type="MeshInstance3D" parent="Ring/People/Ring_Suresh" unique_id=423422570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("CapsuleMesh_02boq")
+
+[node name="Head" type="MeshInstance3D" parent="Ring/People/Ring_Suresh" unique_id=216417274]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+mesh = SubResource("SphereMesh_blvxr")
+
+[node name="Tag" type="Label3D" parent="Ring/People/Ring_Suresh" unique_id=1219447991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+pixel_size = 0.004
+billboard = 1
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "Suresh"
+font = ExtResource("1_fvsds")
+font_size = 64
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1048857180]
+environment = SubResource("Environment_7eqvv")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=935940917]
+transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 0.95
+shadow_enabled = true
+directional_shadow_max_distance = 40.0
+
+[node name="CounterLamp" type="OmniLight3D" parent="." unique_id=2038627426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 3, -2.5)
+light_color = Color(1, 0.85, 0.6, 1)
+light_energy = 0.8
+omni_range = 7.0

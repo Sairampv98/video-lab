@@ -457,3 +457,42 @@ Not chosen:
   - Free Colab offers only T4 standard, CPU standard and TPU v5e-1. L4, A100, H100 and G4 are not eligible on the free tier.
   - On Compute Engine (`ignou-final-year`), the global `GPUS_ALL_REGIONS` quota is 1. The regional quota is 1 each for L4, T4, V100 and P100 in asia-south1, asia-southeast1, us-central1, us-east1, us-west1 and europe-west4, and 0 for A100 and A100 80GB.
   - So the biggest option is one L4 (24 GB). Quota does not guarantee capacity: on 2026-12-17 no T4 zone tried had capacity.
+
+### Deferred test: pi-H3 (recorded 2026-12-18, not run; the owner chose to test it later)
+
+**What it is.** pi-H3 (`huggingface.co/Lakonik/pi-H3`) is a 2-step and 4-step adapter for MiniMax H3. It makes video with synchronised sound. The recommended DWD adapters predict the frames directly, so the video skips the VAE decoder. Version 1.5 is current, and drifts less from the input image in image to video. The authors' speed figures (RTX 3090, INT8, Spark-Attn, warm runs):
+- 864x480: 14.6 s for 5 s of video, 36.4 s for 10 s, 73.2 s for 15 s.
+- 1344x768: 34.6 s for 5 s, 80.6 s for 10 s, 147.7 s for 15 s.
+
+One outside report on an RTX 5070 Ti 16 GB found 46 to 48 s per 5 s clip, against 3:16 for plain H3 with 4 steps. It also saw colour drift on some shots.
+
+**Licence: where it may run.**
+- The adapters are Model Derivatives under the MiniMax H3 Community License. That licence excludes the EU, the UK, South Korea and the USA, for *using* the model as well as for distributing it.
+- So it must not run on free Colab, whose runtimes were in `us-central1`, nor in any US region. Run it in `asia-south1` (Mumbai), which has L4s in zones a, b and c.
+- Output may not ship to audiences in the excluded territories, as with MiniMax Music 3 (section 6).
+- Not on the free T4 either: the files total about 42 GB, the Spark-H3 builds cover only SM86, SM89 and SM120 (the T4 is SM75), and the free runtime has 12.7 GB of RAM.
+
+**Files** (from `ComfyUI-piFlow/docs/piH3.md`):
+
+| File | Size | Into `ComfyUI/models/` |
+|---|---|---|
+| `Comfy-Org/MiniMax-H3` `diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors` | 21.0 GB | `diffusion_models/` |
+| `Comfy-Org/MiniMax-H3` `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | 15.7 GB | `text_encoders/` |
+| `Comfy-Org/MiniMax-H3` `vae/minimax_h3_video_vae_int8_convrot.safetensors` | 2.8 GB | `vae/` |
+| `Lakonik/pi-H3` `pi_h3_1_5_2step_dwd_adapter_int8_convrot.safetensors` (and the `4step` one) | 2.2 GB each | `loras/` |
+
+None of the repos is gated.
+
+**Software.**
+- ComfyUI 0.45.0 or newer. With ComfyUI 0.48 or newer, Spark-H3 must be 0.2.1 or newer.
+- `custom_nodes/ComfyUI-piFlow` (Apache-2.0).
+- The Spark-H3 release built for the GPU (`...-sm89-cu130.zip` for an L4), installed with `python ComfyUI-Spark-H3/install.py`. On ComfyUI 0.48 or newer, the built-in `Model Sparse Attention` node with `method=spark-attn` can replace it.
+- Workflow `workflows/pi-H3-1_5-DWD-Spark-SM89.json`. Set `steps` on the `pi-H3 Adapter (2 or 4 steps)` node. `pi-Flow Scheduler` takes `max_raw_t` 1.0 and `final_step_size_scale` 0.5.
+- Prompts in the official MiniMax H3 format (`integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`): pi-H3 1.5 does worse with short prompts.
+- Never use `--disable-dynamic-vram` on a 16 GB card: the outside report ran out of memory every time.
+
+**Planned run** (needs the owner's go-ahead, because it spends GCP credits):
+1. Machine: `g2-standard-16` (16 vCPUs, 64 GB RAM, one L4 24 GB) in `asia-south1`, from the Deep Learning VM image `common-cu129-ubuntu-2204-nvidia-580`, with a 200 GB disk and `--max-run-duration 3h`. Drive it with `gcloud compute ssh` from PowerShell and ComfyUI's HTTP API on 127.0.0.1.
+2. Runs: pi-H3 1.5 DWD at 2 and at 4 steps. Each does text to video and image to video from e01-01 frame 299, as 5 s clips. Record wall time, peak VRAM and RAM, then judge the colour drift.
+3. Wrap-up: download the clips to `D:\video-studio-out\colab\round4\video\pi-h3\`, then delete the machine and its disk.
+4. Estimate: 1.5 to 2 h at roughly US$1.5 an hour, about US$2 to 3. Check current pricing. If Mumbai has no L4 capacity, stop rather than use a US region.

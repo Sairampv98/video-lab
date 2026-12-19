@@ -3,7 +3,7 @@
 #
 #   bash studio/tools/linux/setup_linux.sh                # everything under ~/video-lab-linux
 #   VL_ROOT=/data/vl bash studio/tools/linux/setup_linux.sh
-#   VL_BUNDLE=/path/to/release/files bash ...             # use the files from the Linux release instead of downloading
+#   VL_BUNDLE=/path/to/release/files bash ...             # use the Linux release (its three zips, or the files unpacked)
 #   VL_STABLE_AUDIO=1 bash ...                             # also fetch the Stable Audio models (2.8 GB) from the toolchain release
 #
 # Every download is checked against the sha256 below before it is used. A file in $VL_BUNDLE with the same name is
@@ -16,6 +16,13 @@ STUDIO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ROOT="${VL_ROOT:-$HOME/video-lab-linux}"
 BUNDLE="${VL_BUNDLE:-}"
 mkdir -p "$ROOT"/{bin,dl,tools,venvs,out/models/kokoro}
+# The published release (toolchain-linux-2026-12-19) ships its files inside three zips: unpack them first.
+if [[ -n "$BUNDLE" ]] && compgen -G "$BUNDLE/video-lab-linux-release-part*.zip" >/dev/null; then
+  mkdir -p "$ROOT/bundle"
+  for z in "$BUNDLE"/video-lab-linux-release-part*.zip; do unzip -o -q "$z" -d "$ROOT/bundle"; done
+  ( cd "$ROOT/bundle" && sha256sum -c --quiet SHA256SUMS.txt ) || { echo "release files do not match SHA256SUMS.txt" >&2; exit 1; }
+  BUNDLE="$ROOT/bundle"
+fi
 log() { printf '\n== %s\n' "$*"; }
 
 fetch() {  # fetch NAME URL SHA256 -> $ROOT/dl/NAME, checked

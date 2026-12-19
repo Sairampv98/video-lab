@@ -1,6 +1,6 @@
 Linux (Ubuntu 24.04, x86_64, CPU only) toolchain for video-lab's studio, built and validated on branch `linux-validation`.
 
-**Install from these files:** download every asset into one folder, then from a checkout of `linux-validation`:
+**Install from these files:** download the three `video-lab-linux-release-part*.zip` files into one folder (no need to unzip), then from a checkout of `linux-validation`:
 
 ```bash
 VL_BUNDLE=/path/to/that/folder bash studio/tools/linux/setup_linux.sh

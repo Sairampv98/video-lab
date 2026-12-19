@@ -6,9 +6,9 @@
  "stages": [
   {
    "id": "models", "tool": "owner pack", "title": "Copy the sheet3d GLB models (girl 1.6 m, monkey 1.0 m)",
-   "handoff": "D:/tins-lms/video-sample/character-test model.bin/monkey.bin -> models/*.glb",
+   "handoff": "D:/tins-lms/video-sample/character-test model.glb/monkey.glb (or .bin) -> models/*.glb",
    "cmd": ["{py}", "-I", "{studio}/samples/character_reel/build.py", "models", "{out}"],
-   "inputs": ["D:/tins-lms/video-sample/character-test/model.bin", "D:/tins-lms/video-sample/character-test/monkey.bin"],
+   "inputs": ["D:/tins-lms/video-sample/character-test/model.glb", "D:/tins-lms/video-sample/character-test/monkey.glb"],
    "outputs": ["{out}/models/*.glb"]
   },
   {

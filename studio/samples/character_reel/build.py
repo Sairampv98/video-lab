@@ -81,9 +81,13 @@ def clip_name(shot_id):
 
 def cmd_models(out):
     (out / 'models').mkdir(parents=True, exist_ok=True)
-    for src, dst in (('model.bin', 'girl.glb'), ('monkey.bin', 'monkey.glb')):
+    # the owner's sheet3d export: model.glb / monkey.glb (the round-5 names were model.bin / monkey.bin; accept both)
+    for names, dst in ((('model.glb', 'model.bin'), 'girl.glb'), (('monkey.glb', 'monkey.bin'), 'monkey.glb')):
+        src = next((n for n in names if (CHAR / n).exists()), None)
+        if src is None:
+            raise SystemExit(f'no model file in {CHAR}: expected one of {names}')
         s, d = CHAR / src, out / 'models' / dst
-        shutil.copyfile(s, d)
+        shutil.copy2(s, d)   # keep the source mtime: a re-copy must not mark the downstream stages stale
         print(f'MODEL {src} -> {dst}  {d.stat().st_size / 1e6:.1f} MB  (glTF binary, sha256 ok by copy)')
     return 0
 

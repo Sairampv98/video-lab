@@ -1,0 +1,729 @@
+<?xml version="1.0" standalone="no"?>
+<mlt LC_NUMERIC="en_US.UTF-8" version="7.43.0" title="Shotcut version 26.11.15" producer="main_bin">
+  <profile description="1920x1080 30 fps" width="1920" height="1080" progressive="1" sample_aspect_num="1" sample_aspect_den="1" display_aspect_num="16" display_aspect_den="9" frame_rate_num="30" frame_rate_den="1" colorspace="709" />
+  <chain id="chain0" out="00:00:05.967">
+    <property name="length">180</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c01_girl_front · Opening</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0000</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c01_girl_front</property>
+  </chain>
+  <chain id="chain1" out="00:00:35.000">
+    <property name="length">1051</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/samples/s12_m12_kinetic.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c02_kinetic · Titles</property>
+    <property name="shotcut:detail">D:/video-studio-out/samples/s12_m12_kinetic.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0001</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c02_kinetic</property>
+  </chain>
+  <chain id="chain2" out="00:00:05.967">
+    <property name="length">180</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/clips/girl_orbit_pretty_forward_plus_beauty.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c03_girl_orbit · Model</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/clips/girl_orbit_pretty_forward_plus_beauty.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0002</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c03_girl_orbit</property>
+  </chain>
+  <chain id="chain3" out="00:00:37.033">
+    <property name="length">1112</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/samples/s06_m06_manim.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c04_manim · Maths</property>
+    <property name="shotcut:detail">D:/video-studio-out/samples/s06_m06_manim.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0003</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c04_manim</property>
+  </chain>
+  <chain id="chain4" out="00:00:05.967">
+    <property name="length">180</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c05_monkey_orbit · Character</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0004</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c05_monkey_orbit</property>
+  </chain>
+  <chain id="chain5" out="00:00:20.733">
+    <property name="length">623</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/samples/s11_m11_lottie.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c06_lottie · Vectors</property>
+    <property name="shotcut:detail">D:/video-studio-out/samples/s11_m11_lottie.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0005</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c06_lottie</property>
+  </chain>
+  <chain id="chain6" out="00:00:05.967">
+    <property name="length">180</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c07_girl_close · Close-up</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/clips/girl_close_pretty_forward_plus_beauty.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0006</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c07_girl_close</property>
+  </chain>
+  <chain id="chain7" out="00:00:25.400">
+    <property name="length">763</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/samples/s07_m07_animejs.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c08_animejs · Pages</property>
+    <property name="shotcut:detail">D:/video-studio-out/samples/s07_m07_animejs.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0007</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c08_animejs</property>
+  </chain>
+  <chain id="chain8" out="00:00:05.967">
+    <property name="length">180</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c09_monkey_front · Sound</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0008</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c09_monkey_front</property>
+  </chain>
+  <chain id="chain9" out="00:00:05.967">
+    <property name="length">180</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.mp4</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">-1</property>
+    <property name="video_index">0</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c10_girl_low · Final pass</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.mp4</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0009</property>
+    <property name="videolab:role">scene</property>
+    <property name="videolab:scene_id">c10_girl_low</property>
+  </chain>
+  <chain id="chain10" out="00:00:04.900">
+    <property name="length">148</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c01_girl_front.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c01_girl_front · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c01_girl_front.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0010</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c01_girl_front</property>
+  </chain>
+  <chain id="chain11" out="00:00:04.500">
+    <property name="length">136</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c02_kinetic.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c02_kinetic · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c02_kinetic.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0011</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c02_kinetic</property>
+  </chain>
+  <chain id="chain12" out="00:00:04.600">
+    <property name="length">139</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c03_girl_orbit.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c03_girl_orbit · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c03_girl_orbit.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0012</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c03_girl_orbit</property>
+  </chain>
+  <chain id="chain13" out="00:00:04.500">
+    <property name="length">136</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c04_manim.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c04_manim · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c04_manim.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0013</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c04_manim</property>
+  </chain>
+  <chain id="chain14" out="00:00:05.333">
+    <property name="length">161</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c05_monkey_orbit.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c05_monkey_orbit · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c05_monkey_orbit.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0014</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c05_monkey_orbit</property>
+  </chain>
+  <chain id="chain15" out="00:00:04.967">
+    <property name="length">150</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c06_lottie.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c06_lottie · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c06_lottie.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0015</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c06_lottie</property>
+  </chain>
+  <chain id="chain16" out="00:00:04.867">
+    <property name="length">147</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c07_girl_close.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c07_girl_close · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c07_girl_close.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0016</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c07_girl_close</property>
+  </chain>
+  <chain id="chain17" out="00:00:04.367">
+    <property name="length">132</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c08_animejs.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c08_animejs · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c08_animejs.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0017</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c08_animejs</property>
+  </chain>
+  <chain id="chain18" out="00:00:04.333">
+    <property name="length">131</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c09_monkey_front.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c09_monkey_front · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c09_monkey_front.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0018</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c09_monkey_front</property>
+  </chain>
+  <chain id="chain19" out="00:00:04.800">
+    <property name="length">145</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/voice/c10_girl_low.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">c10_girl_low · voice</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/voice/c10_girl_low.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0019</property>
+    <property name="videolab:role">voice</property>
+    <property name="videolab:scene_id">c10_girl_low</property>
+  </chain>
+  <chain id="chain20" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">whoosh · slide-left into c04_manim</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0020</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-9.0</property>
+  </chain>
+  <chain id="chain21" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">whoosh · wipe-up into c05_monkey_orbit</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0021</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-9.0</property>
+  </chain>
+  <chain id="chain22" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">whoosh · luma into c06_lottie</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0022</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-9.0</property>
+  </chain>
+  <chain id="chain23" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_riser.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">riser · flash into c07_girl_close</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_riser.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0023</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-12.0</property>
+  </chain>
+  <chain id="chain24" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_boom.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">boom · flash into c07_girl_close</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_boom.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0024</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-10.0</property>
+  </chain>
+  <chain id="chain25" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">whoosh · whip into c08_animejs</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0025</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-9.0</property>
+  </chain>
+  <chain id="chain26" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">whoosh · zoomblur into c09_monkey_front</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0026</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-9.0</property>
+  </chain>
+  <chain id="chain27" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_impact.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">impact · zoomblur into c09_monkey_front</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_impact.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0027</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-16.0</property>
+  </chain>
+  <chain id="chain28" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">whoosh · dip into c10_girl_low</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0028</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-14.0</property>
+  </chain>
+  <chain id="chain29" out="00:01:02.467">
+    <property name="length">1875</property>
+    <property name="eof">pause</property>
+    <property name="resource">D:/video-studio-out/round5/char_reel/sfx/sfx_boom.wav</property>
+    <property name="mlt_service">avformat-novalidate</property>
+    <property name="seekable">1</property>
+    <property name="audio_index">0</property>
+    <property name="video_index">-1</property>
+    <property name="mute_on_pause">0</property>
+    <property name="shotcut:caption">boom · outro</property>
+    <property name="shotcut:detail">D:/video-studio-out/round5/char_reel/sfx/sfx_boom.wav</property>
+    <property name="shotcut:skipConvert">1</property>
+    <property name="videolab:clip_id">c0029</property>
+    <property name="videolab:role">sfx</property>
+    <property name="videolab:gain_db">-14.0</property>
+  </chain>
+  <playlist id="main_bin">
+    <property name="xml_retain">1</property>
+    <entry producer="chain0" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain1" in="00:00:00.000" out="00:00:35.000" />
+    <entry producer="chain2" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain3" in="00:00:00.000" out="00:00:37.033" />
+    <entry producer="chain4" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain5" in="00:00:00.000" out="00:00:20.733" />
+    <entry producer="chain6" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain7" in="00:00:00.000" out="00:00:25.400" />
+    <entry producer="chain8" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain9" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain10" in="00:00:00.000" out="00:00:04.900" />
+    <entry producer="chain11" in="00:00:00.000" out="00:00:04.500" />
+    <entry producer="chain12" in="00:00:00.000" out="00:00:04.600" />
+    <entry producer="chain13" in="00:00:00.000" out="00:00:04.500" />
+    <entry producer="chain14" in="00:00:00.000" out="00:00:05.333" />
+    <entry producer="chain15" in="00:00:00.000" out="00:00:04.967" />
+    <entry producer="chain16" in="00:00:00.000" out="00:00:04.867" />
+    <entry producer="chain17" in="00:00:00.000" out="00:00:04.367" />
+    <entry producer="chain18" in="00:00:00.000" out="00:00:04.333" />
+    <entry producer="chain19" in="00:00:00.000" out="00:00:04.800" />
+    <entry producer="chain20" in="00:00:00.000" out="00:01:02.467" />
+    <entry producer="chain23" in="00:00:00.000" out="00:01:02.467" />
+    <entry producer="chain24" in="00:00:00.000" out="00:01:02.467" />
+    <entry producer="chain27" in="00:00:00.000" out="00:01:02.467" />
+  </playlist>
+  <producer id="black" in="00:00:00.000" out="00:00:59.967">
+    <property name="length">1800</property>
+    <property name="eof">pause</property>
+    <property name="resource">black</property>
+    <property name="aspect_ratio">1</property>
+    <property name="mlt_service">color</property>
+    <property name="mlt_image_format">rgba</property>
+    <property name="set.test_audio">0</property>
+  </producer>
+  <playlist id="background">
+    <entry producer="black" in="00:00:00.000" out="00:00:59.967" />
+  </playlist>
+  <playlist id="playlist0">
+    <property name="shotcut:video">1</property>
+    <property name="hide">2</property>
+    <property name="shotcut:name">V1</property>
+    <entry producer="chain0" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain1" in="00:00:04.000" out="00:00:09.967" />
+    <entry producer="chain2" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain3" in="00:00:06.000" out="00:00:11.967" />
+    <entry producer="chain4" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain5" in="00:00:03.000" out="00:00:08.967" />
+    <entry producer="chain6" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain7" in="00:00:04.000" out="00:00:09.967" />
+    <entry producer="chain8" in="00:00:00.000" out="00:00:05.967" />
+    <entry producer="chain9" in="00:00:00.000" out="00:00:05.967" />
+  </playlist>
+  <playlist id="playlist1">
+    <property name="shotcut:video">1</property>
+    <property name="hide">2</property>
+    <property name="shotcut:name">V2</property>
+    <blank length="00:01:00.000" />
+  </playlist>
+  <playlist id="playlist2">
+    <property name="shotcut:audio">1</property>
+    <property name="hide">1</property>
+    <property name="shotcut:name">A1</property>
+    <entry producer="chain10" in="00:00:00.000" out="00:00:04.900" />
+    <blank length="00:00:00.733" />
+    <entry producer="chain11" in="00:00:00.000" out="00:00:04.500" />
+    <blank length="00:00:01.467" />
+    <entry producer="chain12" in="00:00:00.000" out="00:00:04.600" />
+    <blank length="00:00:01.367" />
+    <entry producer="chain13" in="00:00:00.000" out="00:00:04.500" />
+    <blank length="00:00:01.467" />
+    <entry producer="chain14" in="00:00:00.000" out="00:00:05.333" />
+    <blank length="00:00:00.633" />
+    <entry producer="chain15" in="00:00:00.000" out="00:00:04.967" />
+    <blank length="00:00:01.000" />
+    <entry producer="chain16" in="00:00:00.000" out="00:00:04.867" />
+    <blank length="00:00:01.100" />
+    <entry producer="chain17" in="00:00:00.000" out="00:00:04.367" />
+    <blank length="00:00:01.600" />
+    <entry producer="chain18" in="00:00:00.000" out="00:00:04.333" />
+    <blank length="00:00:01.633" />
+    <entry producer="chain19" in="00:00:00.000" out="00:00:04.800" />
+  </playlist>
+  <playlist id="playlist3">
+    <property name="shotcut:audio">1</property>
+    <property name="hide">1</property>
+    <property name="shotcut:name">A2</property>
+    <blank length="00:01:00.000" />
+  </playlist>
+  <playlist id="playlist4">
+    <property name="shotcut:audio">1</property>
+    <property name="hide">1</property>
+    <property name="shotcut:name">A3</property>
+    <blank length="00:00:17.400" />
+    <entry producer="chain20" in="00:00:17.400" out="00:00:18.067" />
+    <blank length="00:00:05.300" />
+    <entry producer="chain21" in="00:00:23.400" out="00:00:24.067" />
+    <blank length="00:00:05.300" />
+    <entry producer="chain22" in="00:00:29.400" out="00:00:30.067" />
+    <blank length="00:00:05.200" />
+    <entry producer="chain23" in="00:00:35.300" out="00:00:35.767" />
+    <entry producer="chain24" in="00:00:35.800" out="00:00:36.967" />
+    <blank length="00:00:04.500" />
+    <entry producer="chain25" in="00:00:41.500" out="00:00:42.067" />
+    <blank length="00:00:05.333" />
+    <entry producer="chain26" in="00:00:47.433" out="00:00:48.067" />
+    <blank length="00:00:05.367" />
+    <entry producer="chain28" in="00:00:53.467" out="00:00:54.033" />
+    <blank length="00:00:04.933" />
+    <entry producer="chain29" in="00:00:59.000" out="00:00:59.967" />
+  </playlist>
+  <playlist id="playlist5">
+    <property name="shotcut:audio">1</property>
+    <property name="hide">1</property>
+    <property name="shotcut:name">A3-2</property>
+    <blank length="00:00:47.733" />
+    <entry producer="chain27" in="00:00:47.733" out="00:00:48.300" />
+  </playlist>
+  <tractor id="tractor0" title="Shotcut version 26.11.15" global_feed="1" in="00:00:00.000" out="00:00:59.967">
+    <property name="shotcut">1</property>
+    <property name="shotcut:projectAudioChannels">2</property>
+    <property name="shotcut:scaleFactor">2</property>
+    <property name="shotcut:trackHeight">56</property>
+    <property name="shotcut:projectNote">Video-lab editor timeline (char_reel). Tracks: V1 picture (one clip per scene), V2 overlay (add new scenes/assets here or on V1), A1 voice, A2 music, A3 sfx. Markers on the timeline carry the transitions: edit a marker text such as "transition whip 0.4s direction=right", "transition fade 0.6s", "cut" or "outro fadeblack 1.0s". Save the project, then translate it back with: python -I tools/editor_import.py --project &lt;this file&gt; --out &lt;dir&gt;.</property>
+    <property name="videolab:format">editor_timeline.v1</property>
+    <property name="shotcut:videolab_project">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</property>
+    <track producer="background" />
+    <track producer="playlist0" hide="audio" />
+    <track producer="playlist1" hide="audio" />
+    <track producer="playlist2" hide="video" />
+    <track producer="playlist3" hide="video" />
+    <track producer="playlist4" hide="video" />
+    <track producer="playlist5" hide="video" />
+    <transition id="transition0">
+      <property name="a_track">0</property>
+      <property name="b_track">1</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="transition1">
+      <property name="a_track">0</property>
+      <property name="b_track">2</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="transition2">
+      <property name="a_track">0</property>
+      <property name="b_track">3</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="transition3">
+      <property name="a_track">0</property>
+      <property name="b_track">4</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="transition4">
+      <property name="a_track">0</property>
+      <property name="b_track">5</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="transition5">
+      <property name="a_track">0</property>
+      <property name="b_track">6</property>
+      <property name="mlt_service">mix</property>
+      <property name="always_active">1</property>
+      <property name="sum">1</property>
+    </transition>
+    <transition id="transition6">
+      <property name="a_track">1</property>
+      <property name="b_track">2</property>
+      <property name="mlt_service">qtblend</property>
+      <property name="threads">0</property>
+    </transition>
+    <properties name="shotcut:markers">
+      <properties name="0">
+        <property name="text">transition fade 0.5s</property>
+        <property name="start">00:00:05.500</property>
+        <property name="end">00:00:05.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="1">
+        <property name="text">transition dissolve 0.6s</property>
+        <property name="start">00:00:11.400</property>
+        <property name="end">00:00:11.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="2">
+        <property name="text">transition slide-left 0.5s</property>
+        <property name="start">00:00:17.500</property>
+        <property name="end">00:00:17.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="3">
+        <property name="text">transition wipe-up 0.5s</property>
+        <property name="start">00:00:23.500</property>
+        <property name="end">00:00:23.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="4">
+        <property name="text">transition luma 0.5s</property>
+        <property name="start">00:00:29.500</property>
+        <property name="end">00:00:29.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="5">
+        <property name="text">transition flash 0.4s color=#FFFFFF</property>
+        <property name="start">00:00:35.600</property>
+        <property name="end">00:00:35.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="6">
+        <property name="text">transition whip 0.4s direction=right</property>
+        <property name="start">00:00:41.600</property>
+        <property name="end">00:00:41.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="7">
+        <property name="text">transition zoomblur 0.5s</property>
+        <property name="start">00:00:47.500</property>
+        <property name="end">00:00:47.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="8">
+        <property name="text">transition dip 0.5s color=#F59E0B</property>
+        <property name="start">00:00:53.500</property>
+        <property name="end">00:00:53.967</property>
+        <property name="color">#F59E0B</property>
+      </properties>
+      <properties name="9">
+        <property name="text">outro fadeblack 1s</property>
+        <property name="start">00:00:59.000</property>
+        <property name="end">00:00:59.967</property>
+        <property name="color">#EF4444</property>
+      </properties>
+    </properties>
+  </tractor>
+</mlt>

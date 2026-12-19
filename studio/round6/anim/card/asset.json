@@ -1,0 +1,21 @@
+{
+ "format": "vector_asset.v1",
+ "id": "round6_card",
+ "kind": "static",
+ "editor": "vectorcraft",
+ "master": "master.vectorcraft",
+ "browser": {
+  "svg": "art.svg"
+ },
+ "anchors": [
+  "arrow",
+  "bg",
+  "book",
+  "coin",
+  "cover",
+  "scene",
+  "title"
+ ],
+ "source": "D:\\video-studio-out\\round6\\anim\\art.svg",
+ "notes": ""
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <title>art.svg</title>
+  <g id="scene">
+    <rect id="bg" x="5" y="0" width="1920" height="1080" fill="#101820"/>
+    <g id="book">
+      <path id="cover" d="M323 400 L807 400 C816.941 400 825 408.059 825 418 L825 742 C825 751.941 816.941 760 807 760 L323 760 C313.059 760 305 751.941 305 742 L305 418 C305 408.059 313.059 400 323 400 Z" fill="#f4ede1"/>
+      <text id="title" transform="matrix(1 0 0 1 345 520)" x="0" y="0" xml:space="preserve" font-family="Inter, sans-serif" font-size="64" fill="#1b1f2a"><tspan x="0" y="0">Binary Search</tspan></text>
+    </g>
+    <circle id="coin" cx="1305" cy="560" r="90" fill="#f97316"/>
+    <line id="arrow" x1="905" y1="700" x2="1205" y2="560" fill="none" stroke="#2ec4b6" stroke-width="10"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+[
+ {"command": "comp.new", "params": {"name": "char_polish", "width": 1920, "height": 1080, "frameRate": 30, "duration": 6.0, "open": true, "background": [0, 0, 0]}},
+ {"command": "file.import", "params": {"paths": ["D:/video-studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4"], "addToComp": true}},
+ {"command": "layer.newText", "params": {"text": "One studio, one minute", "name": "Title", "position": [170, 930], "size": 110, "fill": "#ffffff", "font": "Segoe UI", "style": "Bold"}},
+ {"command": "effect.apply", "params": {"effect": "Glow", "layers": ["Title"]}}
+]

@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>round6 browser plugin test: card (VectorCraft asset)</title>
+<style>body{margin:0;background:#000}#host svg{width:960px;height:540px;display:block}</style>
+<div id="host"></div>
+<script type="module">
+import { loadVectorAsset } from './kit/vector.js';
+const host = document.getElementById('host');
+try {
+  const a = await loadVectorAsset('../anim/card/', host);
+  const coin = a.byId('coin');
+  window.result = {
+    kind: a.kind, id: a.manifest.id, anchors: a.anchors,
+    coinCx: coin.getAttribute('cx'), coinFill: coin.getAttribute('fill'),
+    book: !!a.byId('book'), svgChildren: a.svg.querySelectorAll('*').length,
+  };
+} catch (e) { window.result = { error: String(e) }; }
+</script>

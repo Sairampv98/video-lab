@@ -1,0 +1,48 @@
+{
+ "card": {
+  "kind": "svg",
+  "id": "round6_card",
+  "anchors": [
+   "arrow",
+   "bg",
+   "book",
+   "coin",
+   "cover",
+   "scene",
+   "title"
+  ],
+  "coinCx": "1300",
+  "coinFill": "#f97316",
+  "book": true,
+  "svgChildren": 9
+ },
+ "anim": {
+  "kind": "lottie",
+  "id": "title_anim",
+  "anchors": [
+   "badge"
+  ],
+  "duration": 1,
+  "totalFrames": 30,
+  "frames": {
+   "0": {
+    "x": -60,
+    "y": 420,
+    "w": 200,
+    "h": 200
+   },
+   "15": {
+    "x": 690,
+    "y": 415,
+    "w": 211,
+    "h": 211
+   },
+   "29": {
+    "x": 1400,
+    "y": 420,
+    "w": 200,
+    "h": 200
+   }
+  }
+ }
+}

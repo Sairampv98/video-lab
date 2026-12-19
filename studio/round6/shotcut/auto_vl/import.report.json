@@ -1,0 +1,275 @@
+{
+ "name": "char_reel",
+ "fps": 30,
+ "scenes": {
+  "kept": [
+   "c01_girl_front",
+   "c02_kinetic",
+   "c03_girl_orbit",
+   "c04_manim",
+   "c05_monkey_orbit",
+   "c06_lottie",
+   "c08_animejs",
+   "c09_monkey_front",
+   "c10_girl_low"
+  ],
+  "trimmed": [
+   {
+    "id": "c03_girl_orbit",
+    "old_s": 6.0,
+    "new_s": 5.0
+   },
+   {
+    "id": "c05_monkey_orbit",
+    "old_s": 6.0,
+    "new_s": 3.0
+   }
+  ],
+  "reordered": false,
+  "removed": [
+   "c07_girl_close"
+  ],
+  "added": [
+   "c05_monkey_orbit_2"
+  ]
+ },
+ "transitions": {
+  "changed": [
+   {
+    "from": "c05_monkey_orbit",
+    "to": "c05_monkey_orbit_2",
+    "old": {
+     "type": "luma",
+     "length_s": 0.5
+    },
+    "new": {
+     "type": "cut",
+     "length_s": 0.0
+    }
+   },
+   {
+    "from": "c05_monkey_orbit_2",
+    "to": "c06_lottie",
+    "old": {
+     "type": "cut",
+     "length_s": 0.0
+    },
+    "new": {
+     "type": "luma",
+     "length_s": 0.5
+    }
+   },
+   {
+    "from": "c08_animejs",
+    "to": "c09_monkey_front",
+    "old": {
+     "type": "zoomblur",
+     "length_s": 0.5
+    },
+    "new": {
+     "type": "dissolve",
+     "length_s": 0.6
+    }
+   },
+   {
+    "from": "c09_monkey_front",
+    "to": "c10_girl_low",
+    "old": {
+     "type": "dip",
+     "length_s": 0.5,
+     "color": "#F59E0B"
+    },
+    "new": {
+     "type": "zoomblur",
+     "length_s": 0.5
+    }
+   }
+  ],
+  "unmatched_markers": [
+   {
+    "text": "transition dip 0.5s color=#F59E0B",
+    "at_s": 53.5
+   }
+  ]
+ },
+ "voice": {
+  "moved": [
+   {
+    "id": "c04_manim",
+    "field": "vo_lead_s",
+    "old": 0.35,
+    "new": 0.0
+   },
+   {
+    "id": "c05_monkey_orbit",
+    "field": "vo_lead_s",
+    "old": 0.35,
+    "new": 0.0
+   },
+   {
+    "id": "c05_monkey_orbit",
+    "field": "vo_trail_s",
+    "old": 0.3,
+    "new": 3.033333
+   },
+   {
+    "id": "c06_lottie",
+    "field": "vo_lead_s",
+    "old": 0.35,
+    "new": 0.0
+   },
+   {
+    "id": "c08_animejs",
+    "field": "vo_lead_s",
+    "old": 0.35,
+    "new": 0.0
+   },
+   {
+    "id": "c08_animejs",
+    "field": "vo_trail_s",
+    "old": 0.3,
+    "new": 5.0
+   },
+   {
+    "id": "c09_monkey_front",
+    "field": "vo_lead_s",
+    "old": 0.35,
+    "new": 0.0
+   },
+   {
+    "id": "c09_monkey_front",
+    "field": "vo_trail_s",
+    "old": 0.3,
+    "new": 5.0
+   },
+   {
+    "id": "c10_girl_low",
+    "field": "vo_lead_s",
+    "old": 0.35,
+    "new": 0.0
+   },
+   {
+    "id": "c10_girl_low",
+    "field": "vo_trail_s",
+    "old": 0.3,
+    "new": 5.0
+   }
+  ],
+  "changed": [],
+  "removed": [],
+  "files": 9
+ },
+ "audio_clips": [
+  {
+   "role": "voice",
+   "path": "D:/video-studio-out/round5/char_reel/voice/c07_girl_close.wav",
+   "start_s": 35.666667,
+   "in_s": 0.0,
+   "dur_s": 4.9,
+   "gain_db": 0.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+   "start_s": 17.4,
+   "in_s": 17.4,
+   "dur_s": 0.7,
+   "gain_db": -9.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+   "start_s": 23.4,
+   "in_s": 23.4,
+   "dur_s": 0.7,
+   "gain_db": -9.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+   "start_s": 29.4,
+   "in_s": 29.4,
+   "dur_s": 0.7,
+   "gain_db": -9.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_riser.wav",
+   "start_s": 35.3,
+   "in_s": 35.3,
+   "dur_s": 0.5,
+   "gain_db": -12.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_boom.wav",
+   "start_s": 35.8,
+   "in_s": 35.8,
+   "dur_s": 1.2,
+   "gain_db": -10.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+   "start_s": 41.5,
+   "in_s": 41.5,
+   "dur_s": 0.6,
+   "gain_db": -9.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+   "start_s": 47.433333,
+   "in_s": 47.433333,
+   "dur_s": 0.666667,
+   "gain_db": -9.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_whoosh.wav",
+   "start_s": 53.466667,
+   "in_s": 53.466667,
+   "dur_s": 0.6,
+   "gain_db": -14.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_boom.wav",
+   "start_s": 59.0,
+   "in_s": 59.0,
+   "dur_s": 1.0,
+   "gain_db": -14.0
+  },
+  {
+   "role": "sfx",
+   "path": "D:/video-studio-out/round5/char_reel/sfx/sfx_impact.wav",
+   "start_s": 47.733333,
+   "in_s": 47.733333,
+   "dur_s": 0.6,
+   "gain_db": -16.0
+  }
+ ],
+ "gaps_closed_s": 0.0,
+ "overlays_ignored": [],
+ "warnings": [
+  "voice for c04_manim starts 0.67s after its scene: vo_lead_s cannot be negative, so 0.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c05_monkey_orbit starts 0.67s after its scene: vo_lead_s cannot be negative, so 0.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c06_lottie starts 0.67s after its scene: vo_lead_s cannot be negative, so 0.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c08_animejs starts 6.67s after its scene: vo_lead_s cannot be negative, so 6.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c09_monkey_front starts 6.67s after its scene: vo_lead_s cannot be negative, so 6.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c10_girl_low starts 6.67s after its scene: vo_lead_s cannot be negative, so 6.67s of silence is prepended (composition.json voice.delays)"
+ ],
+ "total_f": 1590,
+ "total_s": 53.0,
+ "counts": {
+  "scenes": 10,
+  "kept": 9,
+  "trimmed": 2,
+  "added": 1,
+  "removed": 1,
+  "transitions_changed": 4,
+  "voice_files": 9,
+  "audio_clips": 11
+ },
+ "missing_clips": []
+}

@@ -1,0 +1,8 @@
+[
+ {"command": "prop.set", "params": {"layer": "Title", "path": "text/sourceText", "value": "One studio, one minute — polished"}},
+ {"command": "prop.set", "params": {"layer": "Title", "path": "transform/position", "value": [260, 880, 0]}},
+ {"command": "prop.set", "params": {"layer": "Title", "path": "effects/#1/intensity", "value": 2.4}},
+ {"command": "prop.set", "params": {"layer": "Title", "path": "effects/#1/radius", "value": 26.0}},
+ {"command": "prop.set", "params": {"layer": "Title", "path": "effects/#1/threshold", "value": 45.0}},
+ {"command": "layer.newText", "params": {"text": "polished in Effectcraft 0.26.0", "name": "Sub", "position": [260, 1010], "size": 46, "fill": "#f97316", "font": "Segoe UI"}}
+]

@@ -1,0 +1,117 @@
+{
+ "format": "scenes.v1",
+ "episode": "Character reel: one minute through the studio",
+ "fps": 30,
+ "scenes": [
+  {
+   "id": "c02_kinetic",
+   "beat": "Titles",
+   "vo": "Titles are drawn in the browser, one frame at a time.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.2,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "fade",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "c03_girl_orbit",
+   "beat": "Model",
+   "vo": "A sheet of pictures became this model in about two seconds.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.3,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.6
+   }
+  },
+  {
+   "id": "c04_manim",
+   "beat": "Maths",
+   "vo": "Maths and diagrams come from another engine entirely.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.2,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "slide-left",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "c05_monkey_orbit",
+   "beat": "Character",
+   "vo": "A second character, a cartoon monkey, nearly a million triangles.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 5.0,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "wipe-up",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "c06_lottie",
+   "beat": "Vectors",
+   "vo": "Vector motion is exported as Lottie, then played and captured.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.666667,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "luma",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "c07_girl_close",
+   "beat": "Close-up",
+   "vo": "Godot renders every shot with one look, frame by frame.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.566667,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "flash",
+    "length_s": 0.4,
+    "color": "#FFFFFF"
+   }
+  },
+  {
+   "id": "c08_animejs",
+   "beat": "Pages",
+   "vo": "Pages become clips. Clips become a timeline.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.066667,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "whip",
+    "length_s": 0.4,
+    "direction": "right"
+   }
+  },
+  {
+   "id": "c09_monkey_front",
+   "beat": "Sound",
+   "vo": "Voice, cut sounds and captions all come from the script.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.033333,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "zoomblur",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "c10_girl_low",
+   "beat": "Final pass",
+   "vo": "One plan, one finish. The whole lab in a single pass.",
+   "vo_lead_s": 0.0,
+   "vo_trail_s": 4.5,
+   "duration_s": 6.0,
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 1.0
+   }
+  }
+ ]
+}

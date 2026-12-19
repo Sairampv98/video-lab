@@ -1,0 +1,62 @@
+{
+ "c01_girl_front": {
+  "path": "D:/video-studio-out/round5/char_reel/clips/girl_front_pretty_forward_plus_beauty.mp4",
+  "in_s": 0.0,
+  "dur_s": 6.0,
+  "media_dur_s": 6.0
+ },
+ "c02_kinetic": {
+  "path": "D:/video-studio-out/samples/s12_m12_kinetic.mp4",
+  "in_s": 4.0,
+  "dur_s": 6.0,
+  "media_dur_s": 35.033333
+ },
+ "c03_girl_orbit": {
+  "path": "D:/video-studio-out/round5/char_reel/clips/girl_orbit_pretty_forward_plus_beauty.mp4",
+  "in_s": 0.0,
+  "dur_s": 5.0,
+  "media_dur_s": 6.0
+ },
+ "c04_manim": {
+  "path": "D:/video-studio-out/samples/s06_m06_manim.mp4",
+  "in_s": 6.0,
+  "dur_s": 6.0,
+  "media_dur_s": 37.066667
+ },
+ "c05_monkey_orbit": {
+  "path": "D:/video-studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4",
+  "in_s": 0.0,
+  "dur_s": 3.0,
+  "media_dur_s": 6.0
+ },
+ "c05_monkey_orbit_2": {
+  "path": "D:/video-studio-out/round5/char_reel/clips/monkey_orbit_pretty_forward_plus_beauty.mp4",
+  "in_s": 3.0,
+  "dur_s": 3.0,
+  "media_dur_s": 6.0
+ },
+ "c06_lottie": {
+  "path": "D:/video-studio-out/samples/s11_m11_lottie.mp4",
+  "in_s": 3.0,
+  "dur_s": 6.0,
+  "media_dur_s": 20.766667
+ },
+ "c08_animejs": {
+  "path": "D:/video-studio-out/samples/s07_m07_animejs.mp4",
+  "in_s": 4.0,
+  "dur_s": 6.0,
+  "media_dur_s": 25.433333
+ },
+ "c09_monkey_front": {
+  "path": "D:/video-studio-out/round5/char_reel/clips/monkey_front_pretty_forward_plus_beauty.mp4",
+  "in_s": 0.0,
+  "dur_s": 6.0,
+  "media_dur_s": 6.0
+ },
+ "c10_girl_low": {
+  "path": "D:/video-studio-out/round5/char_reel/clips/girl_low_pretty_forward_plus_beauty.mp4",
+  "in_s": 0.0,
+  "dur_s": 6.0,
+  "media_dur_s": 6.0
+ }
+}

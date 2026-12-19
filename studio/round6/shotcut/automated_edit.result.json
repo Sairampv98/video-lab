@@ -1,0 +1,104 @@
+{
+ "rc": 0,
+ "kept": [
+  "c01_girl_front",
+  "c02_kinetic",
+  "c03_girl_orbit",
+  "c04_manim",
+  "c05_monkey_orbit",
+  "c06_lottie",
+  "c08_animejs",
+  "c09_monkey_front",
+  "c10_girl_low"
+ ],
+ "trimmed": [
+  {
+   "id": "c03_girl_orbit",
+   "old_s": 6.0,
+   "new_s": 5.0
+  },
+  {
+   "id": "c05_monkey_orbit",
+   "old_s": 6.0,
+   "new_s": 3.0
+  }
+ ],
+ "added": [
+  "c05_monkey_orbit_2"
+ ],
+ "removed": [
+  "c07_girl_close"
+ ],
+ "transitions_changed": [
+  {
+   "from": "c05_monkey_orbit",
+   "to": "c05_monkey_orbit_2",
+   "old": {
+    "type": "luma",
+    "length_s": 0.5
+   },
+   "new": {
+    "type": "cut",
+    "length_s": 0.0
+   }
+  },
+  {
+   "from": "c05_monkey_orbit_2",
+   "to": "c06_lottie",
+   "old": {
+    "type": "cut",
+    "length_s": 0.0
+   },
+   "new": {
+    "type": "luma",
+    "length_s": 0.5
+   }
+  },
+  {
+   "from": "c08_animejs",
+   "to": "c09_monkey_front",
+   "old": {
+    "type": "zoomblur",
+    "length_s": 0.5
+   },
+   "new": {
+    "type": "dissolve",
+    "length_s": 0.6
+   }
+  },
+  {
+   "from": "c09_monkey_front",
+   "to": "c10_girl_low",
+   "old": {
+    "type": "dip",
+    "length_s": 0.5,
+    "color": "#F59E0B"
+   },
+   "new": {
+    "type": "zoomblur",
+    "length_s": 0.5
+   }
+  }
+ ],
+ "counts": {
+  "scenes": 10,
+  "kept": 9,
+  "trimmed": 2,
+  "added": 1,
+  "removed": 1,
+  "transitions_changed": 4,
+  "voice_files": 9,
+  "audio_clips": 11
+ },
+ "total_s": 53.0,
+ "warnings": [
+  "voice for c04_manim starts 0.67s after its scene: vo_lead_s cannot be negative, so 0.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c05_monkey_orbit starts 0.67s after its scene: vo_lead_s cannot be negative, so 0.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c06_lottie starts 0.67s after its scene: vo_lead_s cannot be negative, so 0.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c08_animejs starts 6.67s after its scene: vo_lead_s cannot be negative, so 6.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c09_monkey_front starts 6.67s after its scene: vo_lead_s cannot be negative, so 6.67s of silence is prepended (composition.json voice.delays)",
+  "voice for c10_girl_low starts 6.67s after its scene: vo_lead_s cannot be negative, so 6.67s of silence is prepended (composition.json voice.delays)"
+ ],
+ "validate_rc": 1,
+ "validate_tail": "FileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\video-studio-out\\\\round6\\\\shotcut\\\\auto_vl\\\\character_reel.scenes.v1.json'"
+}

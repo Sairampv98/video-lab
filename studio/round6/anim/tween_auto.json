@@ -1,0 +1,11 @@
+[
+  {"cmd": "draw.rect", "params": {"x": 40, "y": 420, "w": 200, "h": 200, "fill": "#2ec46b"}},
+  {"cmd": "layer.rename", "params": {"name": "badge"}},
+  {"cmd": "timeline.resize_span", "params": {"frames": 30, "layer": 1}},
+  {"cmd": "timeline.create_motion_tween", "params": {"layer": 1, "frame": 0}},
+  {"cmd": "motion.set_key", "params": {"property": "x", "value": 40, "frame": 0, "layer": 1}},
+  {"cmd": "motion.set_key", "params": {"property": "x", "value": 1500, "frame": 29, "layer": 1}},
+  {"cmd": "motion.set_key", "params": {"property": "rotation", "value": 0, "frame": 0, "layer": 1}},
+  {"cmd": "motion.set_key", "params": {"property": "rotation", "value": 180, "frame": 29, "layer": 1}},
+  {"cmd": "motion.set_ease", "params": {"easing": "Linear", "layer": 1, "frame": 0}}
+]

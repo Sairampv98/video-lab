@@ -1,0 +1,19 @@
+{
+ "synced": "2026-12-19T11:57:20",
+ "editor": "vectorcraft",
+ "master": "master.vectorcraft",
+ "anchors": 7,
+ "added": [],
+ "removed": [],
+ "changed": [
+  "arrow",
+  "bg",
+  "coin",
+  "cover",
+  "title"
+ ],
+ "page": null,
+ "page_refs": [],
+ "dangling_refs": [],
+ "first_sync": false
+}

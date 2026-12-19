@@ -1,0 +1,15 @@
+{
+ "format": "vector_asset.v1",
+ "id": "title_anim",
+ "kind": "animated",
+ "editor": "anicraft",
+ "master": "master.anicraft",
+ "browser": {
+  "lottie": "art.lottie.json"
+ },
+ "anchors": [
+  "badge"
+ ],
+ "source": "",
+ "notes": ""
+}

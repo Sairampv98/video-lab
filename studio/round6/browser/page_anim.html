@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>round6 browser plugin test: title_anim (AniCraft Lottie)</title>
+<style>body{margin:0;background:#000}#host{width:960px;height:540px}</style>
+<div id="host"></div>
+<script src="./lottie.min.js"></script>
+<script type="module">
+import { loadVectorAsset } from './kit/vector.js';
+const host = document.getElementById('host');
+try {
+  const a = await loadVectorAsset('../anim/title_anim/', host);
+  const svg = host.querySelector('svg');
+  const frames = {};
+  for (const f of [0, 15, 29]) {
+    a.seek(f);
+    const b = svg.getBBox();
+    frames[f] = { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
+  }
+  a.seek(0);
+  window.seekFrame = (f) => { a.seek(f); return frames; };
+  window.result = {
+    kind: a.kind, id: a.manifest.id, anchors: a.anchors,
+    duration: a.lottie.getDuration(false), totalFrames: a.lottie.totalFrames, frames,
+  };
+} catch (e) { window.result = { error: String(e) }; }
+</script>

@@ -89,6 +89,10 @@ Shotcut: `shotcut_01_opened.png`, `shotcut_02_full.png`, `shotcut_03_selected.pn
 `browser_{before,after}_anim_f{0,15,29}.png`. Reports/data: `import.report.json` (auto_vl, manual_vl),
 `automated_edit.result.json`, `anim/browser_{before,after}.json`, `effectcraft/{auto,manual,lottie}.ecproj`.
 
+A copy of these proofs and of the small round-6 project/report files is committed under `studio/round6/` (same
+layout, without media renders, logs or the third-party `lottie.min.js`); the full outputs stay in
+`D:/video-studio-out/round6/`.
+
 ## 5. Re-render of the manually edited Shotcut composition (`render_composition.py`)
 
 `python -I tools/render_composition.py --composition manual_vl/composition.json --out manual_vl/render --name

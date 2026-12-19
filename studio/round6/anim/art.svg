@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <g id="scene">
+    <rect id="bg" x="0" y="0" width="1920" height="1080" fill="#101820"/>
+    <g id="book" transform="translate(300 400)">
+      <rect id="cover" x="0" y="0" width="520" height="360" rx="18" fill="#f4ede1"/>
+      <text id="title" x="40" y="120" font-family="Inter" font-size="64" fill="#1b1f2a">Binary Search</text>
+    </g>
+    <circle id="coin" cx="1300" cy="560" r="90" fill="#f97316"/>
+    <path id="arrow" d="M 900 700 L 1200 560" stroke="#2ec4b6" stroke-width="10" fill="none"/>
+  </g>
+</svg>

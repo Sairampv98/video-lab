@@ -1,0 +1,1771 @@
+{
+  "savedBy": "0.26.0",
+  "activeComp": 72,
+  "openComps": [
+    72
+  ],
+  "schema": 2,
+  "settings": {
+    "bit_depth": "Bpc8",
+    "linearize": false,
+    "working_space": null,
+    "blend_linear": false,
+    "time_display": "Timecode",
+    "frame_start": 0,
+    "audio_sample_rate": 48000,
+    "gpu_acceleration": true,
+    "color_engine": "Adobe",
+    "hdr": "Clip",
+    "output_space": null,
+    "working_gamma": 2.2
+  },
+  "items": {
+    "72": {
+      "id": 72,
+      "name": "art.lottie",
+      "label": "Sandstone",
+      "comment": "",
+      "parent": null,
+      "kind": {
+        "type": "Comp",
+        "width": 1920,
+        "height": 1080,
+        "pixel_aspect": 1.0,
+        "frame_rate": {
+          "num": 30,
+          "den": 1
+        },
+        "duration": 254016000000,
+        "display_start": 0,
+        "background": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "work_area": [
+          0,
+          254016000000
+        ],
+        "layers": [
+          {
+            "id": 1,
+            "name": "coin",
+            "source": {
+              "type": "Shape"
+            },
+            "label": "Blue",
+            "comment": "",
+            "start_time": 0,
+            "in_point": 0,
+            "out_point": 254016000000,
+            "stretch": 100.0,
+            "switches": {
+              "video": true,
+              "audio": true,
+              "solo": false,
+              "locked": false,
+              "shy": false,
+              "collapse": false,
+              "quality": "Best",
+              "sampling": "Bilinear",
+              "effects": true,
+              "frame_blend": "Off",
+              "motion_blur": false,
+              "adjustment": false,
+              "three_d": false,
+              "guide": false
+            },
+            "blend_mode": "Normal",
+            "preserve_transparency": false,
+            "track_matte": null,
+            "parent": null,
+            "markers": [],
+            "auto_orient": "Off",
+            "props": {
+              "uid": 2,
+              "match": "layer",
+              "name": "coin",
+              "kind": {
+                "kind": "Plain"
+              },
+              "enabled": true,
+              "children": [
+                {
+                  "node": "Group",
+                  "uid": 3,
+                  "match": "contents",
+                  "name": "Contents",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Group",
+                      "uid": 62,
+                      "match": "group",
+                      "name": "Artwork",
+                      "kind": {
+                        "kind": "Indexed"
+                      },
+                      "enabled": true,
+                      "children": [
+                        {
+                          "node": "Prop",
+                          "uid": 63,
+                          "match": "blend",
+                          "name": "Blend Mode",
+                          "value": {
+                            "t": "Enum",
+                            "v": 0
+                          },
+                          "ui": {
+                            "kind": "Hidden"
+                          },
+                          "spatial": false,
+                          "hold_only": true,
+                          "three_d_only": false,
+                          "two_d_only": false,
+                          "shown_dims": 0,
+                          "static_only": false
+                        },
+                        {
+                          "node": "Group",
+                          "uid": 61,
+                          "match": "contents",
+                          "name": "Contents",
+                          "kind": {
+                            "kind": "Plain"
+                          },
+                          "enabled": true,
+                          "children": [
+                            {
+                              "node": "Group",
+                              "uid": 25,
+                              "match": "path",
+                              "name": "Path 1",
+                              "kind": {
+                                "kind": "Indexed"
+                              },
+                              "enabled": true,
+                              "children": [
+                                {
+                                  "node": "Prop",
+                                  "uid": 26,
+                                  "match": "direction",
+                                  "name": "Path Direction",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 0
+                                  },
+                                  "ui": {
+                                    "kind": "Hidden"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 27,
+                                  "match": "path",
+                                  "name": "Path",
+                                  "value": {
+                                    "t": "Path",
+                                    "v": {
+                                      "vertices": [
+                                        [
+                                          -60.0,
+                                          -60.0
+                                        ],
+                                        [
+                                          60.0,
+                                          -60.0
+                                        ],
+                                        [
+                                          60.0,
+                                          60.0
+                                        ],
+                                        [
+                                          -60.0,
+                                          60.0
+                                        ]
+                                      ],
+                                      "in_tangents": [
+                                        [
+                                          0.0,
+                                          0.0
+                                        ],
+                                        [
+                                          0.0,
+                                          0.0
+                                        ],
+                                        [
+                                          0.0,
+                                          0.0
+                                        ],
+                                        [
+                                          0.0,
+                                          0.0
+                                        ]
+                                      ],
+                                      "out_tangents": [
+                                        [
+                                          0.0,
+                                          0.0
+                                        ],
+                                        [
+                                          0.0,
+                                          0.0
+                                        ],
+                                        [
+                                          0.0,
+                                          0.0
+                                        ],
+                                        [
+                                          0.0,
+                                          0.0
+                                        ]
+                                      ],
+                                      "closed": true
+                                    }
+                                  },
+                                  "ui": {
+                                    "kind": "Path"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                }
+                              ]
+                            },
+                            {
+                              "node": "Group",
+                              "uid": 28,
+                              "match": "stroke",
+                              "name": "Stroke",
+                              "kind": {
+                                "kind": "Indexed"
+                              },
+                              "enabled": true,
+                              "children": [
+                                {
+                                  "node": "Prop",
+                                  "uid": 29,
+                                  "match": "blend",
+                                  "name": "Blend Mode",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 0
+                                  },
+                                  "ui": {
+                                    "kind": "Hidden"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 30,
+                                  "match": "composite",
+                                  "name": "Composite",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 0
+                                  },
+                                  "ui": {
+                                    "kind": "Popup",
+                                    "options": [
+                                      "Below Previous in Same Group",
+                                      "Above Previous in Same Group"
+                                    ]
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 31,
+                                  "match": "color",
+                                  "name": "Color",
+                                  "value": {
+                                    "t": "Color",
+                                    "v": [
+                                      0.106,
+                                      0.165,
+                                      0.29,
+                                      1.0
+                                    ]
+                                  },
+                                  "ui": {
+                                    "kind": "Color"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 32,
+                                  "match": "opacity",
+                                  "name": "Opacity",
+                                  "value": {
+                                    "t": "Scalar",
+                                    "v": 100.0
+                                  },
+                                  "keys": [
+                                    {
+                                      "time": 0,
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 100.0
+                                      },
+                                      "in_interp": "Linear",
+                                      "out_interp": "Linear",
+                                      "in_ease": [],
+                                      "out_ease": [],
+                                      "continuous": false,
+                                      "auto_bezier": false,
+                                      "spatial_in": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_out": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_auto": false,
+                                      "spatial_continuous": false,
+                                      "roving": false
+                                    },
+                                    {
+                                      "time": 245548800000,
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 30.0
+                                      },
+                                      "in_interp": "Linear",
+                                      "out_interp": "Linear",
+                                      "in_ease": [],
+                                      "out_ease": [],
+                                      "continuous": false,
+                                      "auto_bezier": false,
+                                      "spatial_in": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_out": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_auto": false,
+                                      "spatial_continuous": false,
+                                      "roving": false
+                                    }
+                                  ],
+                                  "ui": {
+                                    "kind": "Slider",
+                                    "min": 0.0,
+                                    "max": 100.0,
+                                    "slider_min": 0.0,
+                                    "slider_max": 100.0,
+                                    "decimals": 0
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 33,
+                                  "match": "width",
+                                  "name": "Stroke Width",
+                                  "value": {
+                                    "t": "Scalar",
+                                    "v": 2.0
+                                  },
+                                  "ui": {
+                                    "kind": "Pixels"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 34,
+                                  "match": "cap",
+                                  "name": "Line Cap",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 1
+                                  },
+                                  "ui": {
+                                    "kind": "Popup",
+                                    "options": [
+                                      "Butt Cap",
+                                      "Round Cap",
+                                      "Projecting Cap"
+                                    ]
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 35,
+                                  "match": "join",
+                                  "name": "Line Join",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 1
+                                  },
+                                  "ui": {
+                                    "kind": "Popup",
+                                    "options": [
+                                      "Miter Join",
+                                      "Round Join",
+                                      "Bevel Join"
+                                    ]
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 36,
+                                  "match": "miter",
+                                  "name": "Miter Limit",
+                                  "value": {
+                                    "t": "Scalar",
+                                    "v": 4.0
+                                  },
+                                  "ui": {
+                                    "kind": "Number"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Group",
+                                  "uid": 37,
+                                  "match": "dashes",
+                                  "name": "Dashes",
+                                  "kind": {
+                                    "kind": "Plain"
+                                  },
+                                  "enabled": true,
+                                  "children": [
+                                    {
+                                      "node": "Prop",
+                                      "uid": 38,
+                                      "match": "dash",
+                                      "name": "Dash",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Pixels"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 39,
+                                      "match": "gap",
+                                      "name": "Gap",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Pixels"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 40,
+                                      "match": "offset",
+                                      "name": "Offset",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Pixels"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "node": "Group",
+                                  "uid": 41,
+                                  "match": "taper",
+                                  "name": "Taper",
+                                  "kind": {
+                                    "kind": "Plain"
+                                  },
+                                  "enabled": true,
+                                  "children": [
+                                    {
+                                      "node": "Prop",
+                                      "uid": 42,
+                                      "match": "units",
+                                      "name": "Length Units",
+                                      "value": {
+                                        "t": "Enum",
+                                        "v": 0
+                                      },
+                                      "ui": {
+                                        "kind": "Popup",
+                                        "options": [
+                                          "Pixels",
+                                          "Percent"
+                                        ]
+                                      },
+                                      "spatial": false,
+                                      "hold_only": true,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 43,
+                                      "match": "startLength",
+                                      "name": "Start Length",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Pixels"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 44,
+                                      "match": "endLength",
+                                      "name": "End Length",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Pixels"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 45,
+                                      "match": "startWidth",
+                                      "name": "Start Width",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 100.0
+                                      },
+                                      "ui": {
+                                        "kind": "Slider",
+                                        "min": 0.0,
+                                        "max": 100.0,
+                                        "slider_min": 0.0,
+                                        "slider_max": 100.0,
+                                        "decimals": 1
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 46,
+                                      "match": "endWidth",
+                                      "name": "End Width",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 100.0
+                                      },
+                                      "ui": {
+                                        "kind": "Slider",
+                                        "min": 0.0,
+                                        "max": 100.0,
+                                        "slider_min": 0.0,
+                                        "slider_max": 100.0,
+                                        "decimals": 1
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 47,
+                                      "match": "startEase",
+                                      "name": "Start Ease",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Slider",
+                                        "min": 0.0,
+                                        "max": 100.0,
+                                        "slider_min": 0.0,
+                                        "slider_max": 100.0,
+                                        "decimals": 1
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 48,
+                                      "match": "endEase",
+                                      "name": "End Ease",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Slider",
+                                        "min": 0.0,
+                                        "max": 100.0,
+                                        "slider_min": 0.0,
+                                        "slider_max": 100.0,
+                                        "decimals": 1
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "node": "Group",
+                                  "uid": 49,
+                                  "match": "wave",
+                                  "name": "Wave",
+                                  "kind": {
+                                    "kind": "Plain"
+                                  },
+                                  "enabled": true,
+                                  "children": [
+                                    {
+                                      "node": "Prop",
+                                      "uid": 50,
+                                      "match": "amount",
+                                      "name": "Amount",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Slider",
+                                        "min": 0.0,
+                                        "max": 100.0,
+                                        "slider_min": 0.0,
+                                        "slider_max": 100.0,
+                                        "decimals": 1
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 51,
+                                      "match": "units",
+                                      "name": "Units",
+                                      "value": {
+                                        "t": "Enum",
+                                        "v": 0
+                                      },
+                                      "ui": {
+                                        "kind": "Popup",
+                                        "options": [
+                                          "Pixels",
+                                          "Cycles"
+                                        ]
+                                      },
+                                      "spatial": false,
+                                      "hold_only": true,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 52,
+                                      "match": "wavelength",
+                                      "name": "Wavelength",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 20.0
+                                      },
+                                      "ui": {
+                                        "kind": "Pixels"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 53,
+                                      "match": "cycles",
+                                      "name": "Cycles",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 10.0
+                                      },
+                                      "ui": {
+                                        "kind": "Slider",
+                                        "min": 0.0,
+                                        "max": 1000.0,
+                                        "slider_min": 0.0,
+                                        "slider_max": 50.0,
+                                        "decimals": 1
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    },
+                                    {
+                                      "node": "Prop",
+                                      "uid": 54,
+                                      "match": "phase",
+                                      "name": "Phase",
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 0.0
+                                      },
+                                      "ui": {
+                                        "kind": "Angle"
+                                      },
+                                      "spatial": false,
+                                      "hold_only": false,
+                                      "three_d_only": false,
+                                      "two_d_only": false,
+                                      "shown_dims": 0,
+                                      "static_only": false
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "node": "Group",
+                              "uid": 55,
+                              "match": "fill",
+                              "name": "Fill",
+                              "kind": {
+                                "kind": "Indexed"
+                              },
+                              "enabled": true,
+                              "children": [
+                                {
+                                  "node": "Prop",
+                                  "uid": 56,
+                                  "match": "blend",
+                                  "name": "Blend Mode",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 0
+                                  },
+                                  "ui": {
+                                    "kind": "Hidden"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 57,
+                                  "match": "composite",
+                                  "name": "Composite",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 0
+                                  },
+                                  "ui": {
+                                    "kind": "Popup",
+                                    "options": [
+                                      "Below Previous in Same Group",
+                                      "Above Previous in Same Group"
+                                    ]
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 58,
+                                  "match": "rule",
+                                  "name": "Fill Rule",
+                                  "value": {
+                                    "t": "Enum",
+                                    "v": 0
+                                  },
+                                  "ui": {
+                                    "kind": "Popup",
+                                    "options": [
+                                      "Non-Zero Winding",
+                                      "Even-Odd"
+                                    ]
+                                  },
+                                  "spatial": false,
+                                  "hold_only": true,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 59,
+                                  "match": "color",
+                                  "name": "Color",
+                                  "value": {
+                                    "t": "Color",
+                                    "v": [
+                                      0.976,
+                                      0.451,
+                                      0.086,
+                                      1.0
+                                    ]
+                                  },
+                                  "ui": {
+                                    "kind": "Color"
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                },
+                                {
+                                  "node": "Prop",
+                                  "uid": 60,
+                                  "match": "opacity",
+                                  "name": "Opacity",
+                                  "value": {
+                                    "t": "Scalar",
+                                    "v": 100.0
+                                  },
+                                  "keys": [
+                                    {
+                                      "time": 0,
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 100.0
+                                      },
+                                      "in_interp": "Linear",
+                                      "out_interp": "Linear",
+                                      "in_ease": [],
+                                      "out_ease": [],
+                                      "continuous": false,
+                                      "auto_bezier": false,
+                                      "spatial_in": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_out": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_auto": false,
+                                      "spatial_continuous": false,
+                                      "roving": false
+                                    },
+                                    {
+                                      "time": 245548800000,
+                                      "value": {
+                                        "t": "Scalar",
+                                        "v": 30.0
+                                      },
+                                      "in_interp": "Linear",
+                                      "out_interp": "Linear",
+                                      "in_ease": [],
+                                      "out_ease": [],
+                                      "continuous": false,
+                                      "auto_bezier": false,
+                                      "spatial_in": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_out": [
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "spatial_auto": false,
+                                      "spatial_continuous": false,
+                                      "roving": false
+                                    }
+                                  ],
+                                  "ui": {
+                                    "kind": "Slider",
+                                    "min": 0.0,
+                                    "max": 100.0,
+                                    "slider_min": 0.0,
+                                    "slider_max": 100.0,
+                                    "decimals": 0
+                                  },
+                                  "spatial": false,
+                                  "hold_only": false,
+                                  "three_d_only": false,
+                                  "two_d_only": false,
+                                  "shown_dims": 0,
+                                  "static_only": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "node": "Group",
+                          "uid": 64,
+                          "match": "transform",
+                          "name": "Transform",
+                          "kind": {
+                            "kind": "Plain"
+                          },
+                          "enabled": true,
+                          "children": [
+                            {
+                              "node": "Prop",
+                              "uid": 65,
+                              "match": "anchor",
+                              "name": "Anchor Point",
+                              "value": {
+                                "t": "Vec2",
+                                "v": [
+                                  0.0,
+                                  0.0
+                                ]
+                              },
+                              "ui": {
+                                "kind": "Point"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 66,
+                              "match": "position",
+                              "name": "Position",
+                              "value": {
+                                "t": "Vec2",
+                                "v": [
+                                  40.0,
+                                  180.0
+                                ]
+                              },
+                              "keys": [
+                                {
+                                  "time": 0,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      40.0,
+                                      180.0
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": false,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 245548800000,
+                                  "value": {
+                                    "t": "Vec2",
+                                    "v": [
+                                      480.0,
+                                      180.0
+                                    ]
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": false,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                }
+                              ],
+                              "ui": {
+                                "kind": "Point"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 67,
+                              "match": "scale",
+                              "name": "Scale",
+                              "value": {
+                                "t": "Vec2",
+                                "v": [
+                                  100.0,
+                                  100.0
+                                ]
+                              },
+                              "ui": {
+                                "kind": "Percent"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 68,
+                              "match": "skew",
+                              "name": "Skew",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": -85.0,
+                                "max": 85.0,
+                                "slider_min": -85.0,
+                                "slider_max": 85.0,
+                                "decimals": 1
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 69,
+                              "match": "skewAxis",
+                              "name": "Skew Axis",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "ui": {
+                                "kind": "Angle"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 70,
+                              "match": "rotation",
+                              "name": "Rotation",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 0.0
+                              },
+                              "keys": [
+                                {
+                                  "time": 0,
+                                  "value": {
+                                    "t": "Scalar",
+                                    "v": 0.0
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": false,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                },
+                                {
+                                  "time": 245548800000,
+                                  "value": {
+                                    "t": "Scalar",
+                                    "v": 90.0
+                                  },
+                                  "in_interp": "Linear",
+                                  "out_interp": "Linear",
+                                  "in_ease": [],
+                                  "out_ease": [],
+                                  "continuous": false,
+                                  "auto_bezier": false,
+                                  "spatial_in": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_out": [
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                  ],
+                                  "spatial_auto": false,
+                                  "spatial_continuous": false,
+                                  "roving": false
+                                }
+                              ],
+                              "ui": {
+                                "kind": "Angle"
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            },
+                            {
+                              "node": "Prop",
+                              "uid": 71,
+                              "match": "opacity",
+                              "name": "Opacity",
+                              "value": {
+                                "t": "Scalar",
+                                "v": 100.0
+                              },
+                              "ui": {
+                                "kind": "Slider",
+                                "min": 0.0,
+                                "max": 100.0,
+                                "slider_min": 0.0,
+                                "slider_max": 100.0,
+                                "decimals": 0
+                              },
+                              "spatial": false,
+                              "hold_only": false,
+                              "three_d_only": false,
+                              "two_d_only": false,
+                              "shown_dims": 0,
+                              "static_only": false
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 4,
+                  "match": "masks",
+                  "name": "Masks",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 5,
+                  "match": "effects",
+                  "name": "Effects",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": []
+                },
+                {
+                  "node": "Group",
+                  "uid": 14,
+                  "match": "transform",
+                  "name": "Transform",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 6,
+                      "match": "anchor",
+                      "name": "Anchor Point",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          0.0,
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 7,
+                      "match": "position",
+                      "name": "Position",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          0.0,
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Point"
+                      },
+                      "spatial": true,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 8,
+                      "match": "scale",
+                      "name": "Scale",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          100.0,
+                          100.0,
+                          100.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 2,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 9,
+                      "match": "orientation",
+                      "name": "Orientation",
+                      "value": {
+                        "t": "Vec3",
+                        "v": [
+                          0.0,
+                          0.0,
+                          0.0
+                        ]
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 10,
+                      "match": "rotationX",
+                      "name": "X Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 11,
+                      "match": "rotationY",
+                      "name": "Y Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": true,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 12,
+                      "match": "rotation",
+                      "name": "Rotation",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Angle"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 13,
+                      "match": "opacity",
+                      "name": "Opacity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Slider",
+                        "min": 0.0,
+                        "max": 100.0,
+                        "slider_min": 0.0,
+                        "slider_max": 100.0,
+                        "decimals": 0
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                },
+                {
+                  "node": "Group",
+                  "uid": 15,
+                  "match": "materialOptions",
+                  "name": "Material Options",
+                  "kind": {
+                    "kind": "Plain"
+                  },
+                  "enabled": true,
+                  "children": [
+                    {
+                      "node": "Prop",
+                      "uid": 16,
+                      "match": "castsShadows",
+                      "name": "Casts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 0
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 17,
+                      "match": "lightTransmission",
+                      "name": "Light Transmission",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 0.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 18,
+                      "match": "acceptsShadows",
+                      "name": "Accepts Shadows",
+                      "value": {
+                        "t": "Enum",
+                        "v": 1
+                      },
+                      "ui": {
+                        "kind": "Popup",
+                        "options": [
+                          "Off",
+                          "On",
+                          "Only"
+                        ]
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 19,
+                      "match": "acceptsLights",
+                      "name": "Accepts Lights",
+                      "value": {
+                        "t": "Bool",
+                        "v": true
+                      },
+                      "ui": {
+                        "kind": "Checkbox"
+                      },
+                      "spatial": false,
+                      "hold_only": true,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 20,
+                      "match": "ambient",
+                      "name": "Ambient",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 21,
+                      "match": "diffuse",
+                      "name": "Diffuse",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 22,
+                      "match": "specularIntensity",
+                      "name": "Specular Intensity",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 50.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 23,
+                      "match": "specularShininess",
+                      "name": "Specular Shininess",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 5.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    },
+                    {
+                      "node": "Prop",
+                      "uid": 24,
+                      "match": "metal",
+                      "name": "Metal",
+                      "value": {
+                        "t": "Scalar",
+                        "v": 100.0
+                      },
+                      "ui": {
+                        "kind": "Percent"
+                      },
+                      "spatial": false,
+                      "hold_only": false,
+                      "three_d_only": false,
+                      "two_d_only": false,
+                      "shown_dims": 0,
+                      "static_only": false
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "markers": [],
+        "shutter_angle": 180.0,
+        "shutter_phase": -90.0,
+        "motion_blur_samples": 16,
+        "motion_blur_adaptive_limit": 128,
+        "renderer": "Classic3D",
+        "hide_shy": false,
+        "enable_motion_blur": true,
+        "enable_frame_blending": true,
+        "draft_3d": false,
+        "preserve_frame_rate": false,
+        "preserve_resolution": false,
+        "poster_time": 0,
+        "global_light": {
+          "angle": {
+            "uid": 0,
+            "match": "globalLightAngle",
+            "name": "Global Light Angle",
+            "value": {
+              "t": "Scalar",
+              "v": 120.0
+            },
+            "ui": {
+              "kind": "Angle"
+            },
+            "spatial": false,
+            "hold_only": false,
+            "three_d_only": false,
+            "two_d_only": false,
+            "shown_dims": 0,
+            "static_only": false
+          },
+          "altitude": {
+            "uid": 0,
+            "match": "globalLightAltitude",
+            "name": "Global Light Altitude",
+            "value": {
+              "t": "Scalar",
+              "v": 30.0
+            },
+            "ui": {
+              "kind": "Angle"
+            },
+            "spatial": false,
+            "hold_only": false,
+            "three_d_only": false,
+            "two_d_only": false,
+            "shown_dims": 0,
+            "static_only": false
+          }
+        }
+      }
+    }
+  },
+  "next_id": 73
+}

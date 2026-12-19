@@ -17,6 +17,8 @@ paths from an environment variable first, then `studio.env`, then a portable def
 | SA_MUSIC_DIR, SA_SFX_DIR | D:/tins-lms/video-sample/stable-audio-3-small-*/fp16 (read only) | tools/sa_audio.py |
 | GODOT | D:/video-studio-out/tools/godot-4.8/Godot_v4.8-stable_win64_console.exe | catalogue/godot/render_shot.py |
 | NATRON_RENDERER | D:/video-studio-out/tools/natron-rb2.6/bin/NatronRenderer.exe | catalogue/flagship/comp.py |
+| SHOTCUT | D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/shotcut.exe | tools/editor_export.py --open; tools/editor_bridge.py |
+| MELT | D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/melt.exe | tests/test_editor_bridge.py (validation and frame render of .mlt projects) |
 
 On another machine (for example the cloud session) copy `studio.env`, change the paths, or set the same names as
 environment variables.
@@ -36,6 +38,7 @@ environment variables.
 | Git | 2.56 | GPL, tool | not used inside D:\tins-lms |
 | Natron RB-2.6 weekly | 20261212-75d0ad9 | GPL-2.0, tool | sha256 matched the published .sha256; the stable 2.5.0 crashes in `NatronRenderer -t` here |
 | Friction | 1.0.0 | GPL-3.0, tool | SHA256 and SHA512 checked; no headless render (GUI only) |
+| Shotcut + melt | 26.11.15 portable / melt 7.43.0 | GPL-3.0, tool | `D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/`; zip sha256 `d704c12a…900b0d` matched the published `sha256sums.txt`; opens `.mlt` projects (editor timeline export); melt validates and renders frames headless |
 
 npm packages (`package.json`; installed with `npm install --ignore-scripts`): animejs 5.0.1, motion 15.0.2,
 shifty 3.0.9, ola 1.2.2, konva 10.14.0, two.js 0.8.26, lume 0.3.0-alpha.46 (with `classy-solid` 0.4.3 pinned for
@@ -118,6 +121,23 @@ Blender GUI captures for guides use a private settings folder so the owner's own
 | `tools/deliver.py` | final encode, 720p copy, contact sheet, manifest with sha256, CMX3600 EDL | `python -I tools/deliver.py --video v.mkv --audio mix.wav --timeline t.json --out-dir DIR --name N` |
 | `tools/image_source.py` | the picture source stage; "supplied" images copied, hashed, licence logged (ComfyUI path is an interface only until round 4) | `python -I tools/image_source.py supplied f.png --source "..." --licence CC0` |
 | `tests/` | `python -I tests/test_plan_timeline.py`, `test_scenes_and_handles.py`, `test_join_golden.py` (21 transition frames at u = 0.5; `UPDATE_GOLDEN=1` rewrites `golden_u05.json`) | run each file with the venv python |
+
+## Editor timeline tools (added 2026-12-19)
+
+| Tool | What it does | Command |
+|---|---|---|
+| `tools/editor_export.py` | video-lab composition -> `NAME.editor.json` and Shotcut `NAME.mlt` (MLT XML: V1 scenes, V2 overlay, A1 voice, A2 music, A3 sfx, transitions as `shotcut:markers`); launches Shotcut on the project | `python -I tools/editor_export.py --scenes reel.scenes.v1.json --clips clips.json --out DIR --name reel [--voice-dir D --music F --sfx-dir D] [--no-open]` or `--sample-timeline samples/work/s07/timeline.json` |
+| `tools/editor_import.py` | Shotcut-saved `.mlt` -> new `NAME.scenes.v1.json`, `clips.json`, `composition.json`, `import.report.json` (+ `timeline.json` with `--plan`; `--run` renders); context is read from the `shotcut:videolab_project` tractor property | `python -I tools/editor_import.py --project DIR/NAME.mlt --out OUT --plan --validate [--run]` |
+| `tools/render_composition.py` | runs the recommended join-and-finish pipeline from `composition.json`: validate, plan, voice, join, sfx_cuts, mix, grade, captions, deliver | `python -I tools/render_composition.py --composition OUT/composition.json --out OUT/render --name NAME` |
+| `tools/editor_bridge.py` | library: the `editor_timeline.v1` model, Shotcut/MLT XML writer + reader, compose back to scenes.v1 | imported by the scripts above |
+| `tools/mcp/shotcut_mcp.py` | MCP server (stdio JSON-RPC) controlling the Shotcut window: `shotcut_open`, `shotcut_windows`, `shotcut_status`, `shotcut_capture`, `shotcut_activate`, `shotcut_click`, `shotcut_drag`, `shotcut_keys`, `shotcut_save`, `shotcut_close`. Registered as `shotcut` in `C:/Users/user/.cline/data/settings/cline_mcp_settings.json` | run by the MCP client (venv python `-I -B studio/tools/mcp/shotcut_mcp.py`) |
+| `tests/test_editor_bridge.py` | 11 tests (17 s): builder, round trip, `shotcut:*` context survival, XML surgery (trim/lift/add/move/delete/marker/music), split, reorder, sample timeline, melt parse + 5-frame render + marker round trip, CLI end to end | `python -I tests/test_editor_bridge.py` |
+| `tests/test_shotcut_mcp.py` | 4 tests (0.3 s): protocol handshake, tools/list, call shapes, helpers; with `SHOTCUT_MCP_GUI=1` one live test opens/saves/closes a tiny project in Shotcut through the MCP and translates the Shotcut-saved file back | `python -I tests/test_shotcut_mcp.py` |
+
+Guide: `catalogue/editor-timeline/NOTES.md` (+ `guide/index.html`, `guide/guide.pdf`). Shotcut setup: portable zip from
+`github.com/mltframework/shotcut/releases` (v26.11.15) unzipped to `D:/video-studio-out/tools/shotcut-26.11.15/`;
+`SHOTCUT` and `MELT` in `studio.env` point at it. Shotcut drops non-`shotcut:*` tractor properties on save, so the
+video-lab context lives in `shotcut:videolab_project` (chain-level `videolab:*` props survive as they are).
 
 ### ffmpeg under Windows: quoting notes
 

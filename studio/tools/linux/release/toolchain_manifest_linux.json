@@ -1,0 +1,119 @@
+{
+ "format": "video_lab_linux_toolchain.v1",
+ "built": "2026-12-19",
+ "branch": "linux-validation",
+ "platform": "Ubuntu 24.04 x86_64, CPU only",
+ "install": "VL_BUNDLE=<folder with these files> bash studio/tools/linux/setup_linux.sh",
+ "not_included": {
+  "Chrome for Testing 159.0.8154.6": "downloaded from Google by the setup script (Google terms; not redistributed here)",
+  "Stable Audio 3 Small music and SFX": "use vl-models-stable-audio-*.zip from the toolchain-2026-12-19 release (VL_STABLE_AUDIO=1)",
+  "Blender, Natron, Friction": "not validated on Linux yet"
+ },
+ "assets": [
+  {
+   "file": "node-v24.22.1-linux-x64.tar.xz",
+   "what": "Node.js 24.22.1 + npm 11.19.1",
+   "licence": "MIT",
+   "source": "https://nodejs.org/dist/v24.22.1/",
+   "bytes": 32026916,
+   "sha256": "6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6"
+  },
+  {
+   "file": "Godot_v4.8-stable_linux.x86_64.zip",
+   "what": "Godot 4.8 stable official (6b1d9928d)",
+   "licence": "MIT",
+   "source": "https://github.com/godotengine/godot-builds/releases/tag/4.8-stable",
+   "bytes": 66987858,
+   "sha256": "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893"
+  },
+  {
+   "file": "shotcut-linux-x86_64-26.11.15.AppImage",
+   "what": "Shotcut 26.11.15 with melt 7.43.0 (the setup unpacks it)",
+   "licence": "GPL-3.0, run as a separate program",
+   "source": "https://github.com/mltframework/shotcut/releases/tag/v26.11.15",
+   "bytes": 216413376,
+   "sha256": "5e2324f32eafc72de0cbd5f1882c54b058ec94efd6973e3f197b844ca4311c4a"
+  },
+  {
+   "file": "ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz",
+   "what": "ffmpeg n9.1-55-g7b14643730 static GPL build with libass (BtbN, 2026-12-19)",
+   "licence": "GPL-3.0, run as a separate program; source: https://github.com/FFmpeg/FFmpeg/tree/n9.1 and https://github.com/BtbN/FFmpeg-Builds",
+   "source": "https://github.com/BtbN/FFmpeg-Builds/releases/tag/latest",
+   "bytes": 64509120,
+   "sha256": "a1097ff783206ef68ba7870c73831bbf8c266484d575247d44b2739a9c6bab00"
+  },
+  {
+   "file": "kokoro-v1.0.onnx",
+   "what": "Kokoro-82M v1.0 ONNX model",
+   "licence": "Apache-2.0",
+   "source": "https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0",
+   "bytes": 325532387,
+   "sha256": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
+  },
+  {
+   "file": "voices-v1.0.bin",
+   "what": "Kokoro v1.0 built-in voices",
+   "licence": "Apache-2.0",
+   "source": "https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0",
+   "bytes": 28214398,
+   "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+  },
+  {
+   "file": "vl-linux-uv-0.11.32.tar.gz",
+   "what": "uv 0.11.32 (Python installer)",
+   "licence": "MIT OR Apache-2.0",
+   "source": "https://github.com/astral-sh/uv",
+   "bytes": 26113818,
+   "sha256": "7909ec8cd9992024067b53c016857468fabb29450877e725600cb0f5078a2437"
+  },
+  {
+   "file": "vl-linux-python-3.12.13.tar.xz",
+   "what": "Standalone CPython 3.12.13 (python-build-standalone, as uv installs it)",
+   "licence": "PSF",
+   "source": "https://github.com/astral-sh/python-build-standalone",
+   "bytes": 26516768,
+   "sha256": "e17ee6aa52ad16971fc322f5ab1ae5bbd54202056a9edd9c378e01c52004f6ed"
+  },
+  {
+   "file": "vl-linux-wheels-py312.tar",
+   "what": "All pinned wheels for the main, manim and moviepy venvs (pins/*.lock.txt), Linux x86_64, CPython 3.12; manimpango and pycairo built here and need libcairo/libpango",
+   "licence": "each package its own licence",
+   "source": "https://pypi.org/",
+   "bytes": 318791680,
+   "sha256": "7bf26965e91658ee4e7e86328514812727c9503999b9329f15e41e9152674b41"
+  },
+  {
+   "file": "vl-linux-node-modules.tar.gz",
+   "what": "studio/node_modules from npm ci --ignore-scripts (package-lock.json)",
+   "licence": "each package its own licence",
+   "source": "https://www.npmjs.com/",
+   "bytes": 67121546,
+   "sha256": "af160056c8811243df017fe1dbc420198bde84833f529e44048da30d61fd8b1e"
+  },
+  {
+   "file": "sheet3d-linux-x86_64.tar.gz",
+   "what": "sheet3d + sculpta + sculta for Linux, engine licences and full engine source",
+   "licence": "sheet3d ours; Sculpta MIT OR Apache-2.0; sculta GPL-3.0 (source included)",
+   "source": "branch linux-validation, folder sheet3d/",
+   "bytes": 10725361,
+   "sha256": "b65eab4f93816bd939c01f649d0c4eacf8a41e84773a2a2698fb902667beadde"
+  },
+  {
+   "file": "sheet3d-windows.zip",
+   "what": "sheet3d + sculpta + sculta for Windows, engine licences and full engine source",
+   "licence": "same as above",
+   "source": "branch linux-validation, folder sheet3d/",
+   "bytes": 10893676,
+   "sha256": "cf9352dec5b9269c1ea6d6c34d3f24bb7ebc7a5dd89089872201499f3ca74e18"
+  },
+  {
+   "file": "character_reel_linux_1080p.mp4",
+   "what": "The character reel made on Linux with no GPU, 1080p (samples/character_reel/linux_run has the 720p and its project files)",
+   "licence": "ours (characters from sheet3d; voice Kokoro, Apache-2.0)",
+   "source": "branch linux-validation",
+   "bytes": 67929614,
+   "sha256": "ca98d8e0898b44a4d0ceaeb79e0187b17e159082d1a40152f2a4c133adcd5536",
+   "note": "sha256 of this copy: the project folder adds a Content Credentials box after ftyp; picture and sound are unchanged"
+  }
+ ]
+}

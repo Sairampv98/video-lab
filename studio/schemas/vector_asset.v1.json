@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vector_asset.v1.json",
+  "title": "Vector asset, format v1 (video-lab <-> VectorCraft / AniCraft bridge)",
+  "description": "One hand-editable vector asset: an SVG (VectorCraft master) or an AniCraft document (master.anicraft) that is derived into browser files (art.svg / art.lottie.json). The page's code refers to the art by anchor ids (SVG id attributes, or AniCraft layer names) and never edits the derived files. See studio/VECTOR-SYNC.md.",
+  "type": "object",
+  "required": ["format", "id", "kind", "editor", "master", "anchors"],
+  "properties": {
+    "format": {"const": "vector_asset.v1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$", "description": "asset id; also the name of the AniCraft layer created on import"},
+    "kind": {"enum": ["static", "animated"], "description": "static = art.svg only (VectorCraft); animated = master.anicraft -> art.lottie.json (AniCraft)"},
+    "editor": {"enum": ["vectorcraft", "anicraft"]},
+    "master": {"type": "string", "description": "editable file next to asset.json: master.vectorcraft or master.anicraft"},
+    "browser": {
+      "type": "object",
+      "properties": {
+        "svg": {"type": "string", "description": "derived SVG the page inlines (vectorcraft)"},
+        "lottie": {"type": "string", "description": "derived Lottie JSON the page plays with lottie-web (anicraft)"},
+        "canvas": {
+          "type": "object",
+          "properties": {"w": {"type": "integer"}, "h": {"type": "integer"}, "fps": {"type": "number"}, "frames": {"type": "integer"}}
+        }
+      }
+    },
+    "anchors": {"type": "array", "items": {"type": "string"}, "description": "SVG ids (vectorcraft) or AniCraft layer names (anicraft) the page may refer to; filled by vector_bridge.py sync"},
+    "source": {"type": "string", "description": "where the drawing came from (a page/template/tool)"},
+    "notes": {"type": "string"}
+  }
+}

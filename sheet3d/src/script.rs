@@ -510,9 +510,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     // a standing figure's face (from a little above the neck's base) is painted from the front
     // picture alone, where it faces forward
-    let face = match (v.kind, chains.iter().find(|c| c.name == "neck")) {
-        (Kind::Biped, Some(n)) if n.joints.len() >= 2 && v.front.is_some() => {
-            let (a, b) = (n.joints[0][2], n.joints[n.joints.len() - 1][2]);
+    let face = match (v.kind, chains.iter().find(|c| c.name == "neck"), chains.iter().find(|c| c.name == "head")) {
+        (Kind::Biped, Some(n), Some(hd)) if n.joints.len() >= 2 && hd.joints.len() >= 2 && v.front.is_some() => {
+            // measured from the neck's base to the middle of the head, as before the head bone moved down to the chin
+            let a = n.joints[0][2];
+            let b = 0.5 * (hd.joints[0][2] + hd.joints[hd.joints.len() - 1][2]) + 0.01 * v.size[2];
             let mut z = a + 0.2 * (b - a);
             // the chin found in the front picture, when it hangs lower (a mane or a beard hides
             // the neck, so the skeleton's neck sits high): paint the whole face from the front

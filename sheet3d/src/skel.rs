@@ -504,13 +504,15 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let pelvis = [xc(crotch + 0.04 * h), 0.0, crotch + 0.04 * h];
     let chest = [xc(0.5 * (crotch + neck_z) + 0.05 * h), 0.0, 0.5 * (crotch + neck_z) + 0.05 * h];
     let neckb = [xc(neck_z - 0.02 * h), 0.0, neck_z - 0.02 * h];
-    let head_c = [xc(0.5 * (neck_z + top_z)), 0.0, 0.5 * (neck_z + top_z)];
-    let head_t = [head_c[0], 0.0, top_z - 0.02 * h];
+    // the head bone starts at the top of the neck (about the chin), so the whole face moves with the head;
+    // it used to start half way up the head, which left the face on the neck bone (found on the lion, Dec 20)
+    let head_b = [xc(neck_z), 0.0, neck_z];
+    let head_t = [head_b[0], 0.0, top_z - 0.02 * h];
     let r_body = 0.25 * waist;
     let mut c = vec![
         Chain { name: "spine".into(), parent: None, joints: vec![j(pelvis, r_body), j(chest, r_body), j(neckb, r_body * 0.6)] },
-        Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neckb, r_body * 0.5), j(head_c, r_body * 0.5)] },
-        Chain { name: "head".into(), parent: Some("neck".into()), joints: vec![j(head_c, r_body * 0.5), j(head_t, r_body * 0.4)] },
+        Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neckb, r_body * 0.5), j(head_b, r_body * 0.5)] },
+        Chain { name: "head".into(), parent: Some("neck".into()), joints: vec![j(head_b, r_body * 0.5), j(head_t, r_body * 0.4)] },
     ];
     let sh = [xc(sh_z), sh_y, sh_z];
     let hand_p = [xc(hand[2]).min(sh[0] + 0.1 * l), hand[1], hand[2]];

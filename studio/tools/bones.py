@@ -785,7 +785,9 @@ def posed(model, deltas):
 def face_deltas(model, jaw=0.0, blink=0.0):
     d = {}
     for j in model.joints:
-        f = (model.doc['nodes'][j].get('extras') or {}).get('face') or {}
+        nm = model.doc['nodes'][j].get('name', '')
+        f = (model.doc['nodes'][j].get('extras') or {}).get('face') or \
+            ({'kind': 'jaw'} if nm == 'jaw' else {'kind': 'eye'} if nm in ('eye', 'eye_l', 'eye_r') else {})
         m = np.eye(4)
         if f.get('kind') == 'jaw' and jaw:
             a = -math.radians(float(f.get('open_deg', 14)) * jaw)

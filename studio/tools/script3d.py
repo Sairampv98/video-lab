@@ -35,6 +35,7 @@ STUDIO = HERE.parent
 REPO = STUDIO.parent
 sys.path.insert(0, str(HERE))
 from paths import P  # noqa: E402
+import model_edit as ME  # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -390,6 +391,21 @@ def sculta_glb(src, out_glb, work):
         raise SystemExit(f'sculta failed for {f}:\n{log[-1200:]}')
 
 
+def face_of(glb):
+    """the face joints in a model: from their "face" extras, else from their names (jaw, eye, eye_l, eye_r), since a
+    model saved by Blender may come back without the extras"""
+    doc, _ = glb_parts(glb)
+    names = {n.get('name'): (n.get('extras') or {}).get('face') or {} for n in doc.get('nodes', [])}
+    face = {'jaw': None, 'eyes': []}
+    for nm, f in names.items():
+        kind = f.get('kind') or ('jaw' if nm == 'jaw' else 'eye' if nm in ('eye', 'eye_l', 'eye_r') else None)
+        if kind == 'jaw':
+            face['jaw'] = {'bone': nm, 'open_deg': float(f.get('open_deg', 9))}
+        elif kind == 'eye':
+            face['eyes'].append({'bone': nm, 'closed_scale': float(f.get('closed_scale', 0.12))})
+    return face if face['jaw'] or face['eyes'] else None
+
+
 def bone_edits(c, glb, spec, work):
     """Apply the character's bone edits (projects/<id>/bones/<char>.json) to a fresh sheet3d model. The first build
     writes that file from what bones.py finds in the face (a jaw and eyes that blink); edit it, by hand or with an LLM,
@@ -437,6 +453,22 @@ def cmd_models(s, a):
         cid, glb = c['id'], mdir / f'{c["id"]}.glb'
         views = find_views(pdir, cid)
         build = can_build(kind, views)
+        edited = ME.edited_model(s.path, cid) if kind == 'character' else None     # a hand edit in Blender wins
+        if edited:
+            key = sha([edited], json.dumps(c, sort_keys=True) + 'E')
+            if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
+                res[cid] = old[cid]
+                print(f'MODEL {cid}: unchanged (hand edit)')
+                continue
+            t0 = time.time()
+            shutil.copyfile(edited, glb)
+            (work / cid).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(edited, work / cid / 'rigged.glb')
+            res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'pictures',
+                        'hand_edit': edited.relative_to(s.path.parent).as_posix(), **({'face': face_of(glb)} if face_of(glb) else {}),
+                        'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1), 'char_kind': c.get('kind'), 'attached': []}
+            print(f'MODEL {cid}: hand edit {edited.name} (the bone spec is already in it)')
+            continue
         bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
         key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S')
                   + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
@@ -465,6 +497,7 @@ def cmd_models(s, a):
                 shutil.copyfile(bdir / 'model.glb', glb)
                 if kind == 'character':
                     face = bone_edits(c, glb, bspec, work)
+                    shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
                     key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + 'B'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build:
@@ -506,6 +539,9 @@ def cmd_models(s, a):
         rep = work / f'{c["id"]}_clips.json'
         rep.parent.mkdir(parents=True, exist_ok=True)
         grip = ['--grip', 'r'] if c.get('holds') and res[c['id']]['source'] == 'pictures' else []
+        bspec = s.path.parent / 'bones' / f'{c["id"]}.json'
+        if res[c['id']]['source'] == 'pictures' and bspec.exists() and jload(bspec).get('moves'):
+            grip += ['--moves', bspec]
         rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
         if rc == 0 and tmp.exists():
             os.replace(tmp, glb)

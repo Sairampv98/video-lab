@@ -34,6 +34,7 @@ steps whose inputs changed run again.
 | an effect, a card, a split screen or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
 | the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json`, or the whole edit in Shotcut from the review desk | `--from plan` |
 | a character's bones: the jaw, the eyes, a new joint, where the head turns | `projects/<id>/bones/<character>.json` (made on the first build; check `OUT/work/bones/<character>_face.png`; see `tools/bones.py`) | `--from models` |
+| a character's mesh by hand: cut the mouth, fingers or any surface, add bones | `tools/model_edit.py open script.json <character> --out OUT` (Blender; every save is kept in `projects/<id>/models_edit/`), then `"moves"` in its bone spec to animate new bones | `--from models` |
 | speed against looks of the 3D shots | `"renderer"` in `script.json`: `compatibility` (default, faster, less memory, no SSAO or depth of field) or `forward_plus` | `--from godot` |
 
 **Review stops.** `pipeline.py run job.json --review stop` pauses after each step with a contact sheet

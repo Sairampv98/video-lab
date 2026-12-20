@@ -161,6 +161,39 @@ class Bones(unittest.TestCase):
         self.assertGreater(float(np.abs(inside[lowv]).max()), 1e-3)
         self.assertLess(float(np.abs(inside[m.P[1][:, 1] > 1.7 + 0.01]).max()), 1e-6)
 
+    def test_moves_swing_an_added_bone_and_names_find_the_face(self):
+        sp_ = self.spec('tail', [{'op': 'add', 'name': 'tail_1', 'parent': 'spine_1', 'at': [-0.1, 0.9, 0],
+                                  'region': {'shape': 'sphere', 'center': [-0.1, 0.8, 0], 'radius': 0.12}, 'take_from': ['spine_1']},
+                                 {'op': 'add', 'name': 'jaw', 'parent': 'head', 'at': [0, 1.65, 0]}])
+        out = self.tmp / 'tail.glb'
+        self.run_tool('apply', self.src, sp_, '--out', out)
+        moves = self.tmp / 'moves.json'
+        moves.write_text(json.dumps({'moves': [{'bone': 'tail_1', 'clips': ['idle'], 'axis': [0, 1, 0], 'deg': 20, 'cycles': 2}]}))
+        anim = self.tmp / 'tail_anim.glb'
+        r = sp.run([PY, '-I', STUDIO / 'tools' / 'rig_clips.py', out, '--out', anim, '--moves', moves], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('jaw yes', r.stdout)                    # no "face" extras: found by its name
+        doc, binc = R.read_glb(anim)
+        names = {a['name']: {doc['nodes'][c['target']['node']]['name'] for c in a['channels']} for a in doc['animations']}
+        self.assertIn('tail_1', names['idle'])
+        self.assertNotIn('tail_1', names['walk'])
+        sys.path.insert(0, str(STUDIO / 'tools'))
+        import script3d as S3
+        self.assertEqual(S3.face_of(anim)['jaw']['bone'], 'jaw')
+
+    def test_hand_edit_files(self):
+        import model_edit as ME
+        proj = self.tmp / 'proj'
+        (proj / 'models_edit').mkdir(parents=True)
+        script = proj / 'script.json'
+        script.write_text('{}')
+        self.assertIsNone(ME.edited_model(script, 'man', export=False))
+        (proj / 'models_edit' / 'man.glb').write_bytes(self.src.read_bytes())
+        self.assertEqual(ME.edited_model(script, 'man', export=False).name, 'man.glb')
+        ME.main(['drop', str(script), 'man'])
+        self.assertIsNone(ME.edited_model(script, 'man', export=False))
+        self.assertEqual(len(list((proj / 'models_edit' / '_old').rglob('man.glb'))), 1)
+
     def test_fingers_curl_toward_the_palm(self):
         doc, binc = R.read_glb(self.src)
         rig = R.Rig(doc)

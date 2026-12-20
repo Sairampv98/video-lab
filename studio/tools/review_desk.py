@@ -108,7 +108,7 @@ def _program(editor):
         return exe or None, 'EffectCraft'
     if editor == 'shotcut':
         return env('SHOTCUT') or None, 'Shotcut'
-    if editor == 'blender':
+    if editor in ('blender', 'model_edit'):
         return env('BLENDER') or shutil.which('blender'), 'Blender'
     if editor == 'audacity':
         return env('AUDACITY') or shutil.which('audacity'), 'Audacity'
@@ -128,6 +128,8 @@ def launch_cmd(e, out):
         return [exe, '-e', '--path', e['project'], e.get('res') or f]
     if e['editor'] == 'blender':
         return [exe, '--python-expr', BLENDER_SAVE_BACK, '--', f]
+    if e['editor'] == 'model_edit':
+        return [sys.executable, '-I', str(HERE / 'model_edit.py'), 'open', e['script'], e['character'], '--out', str(out)]
     return [exe, f]
 
 
@@ -175,6 +177,13 @@ def script_scene_kinds(here):
     return {sc['id']: sc.get('kind', '3d') for sc in d.get('scenes', [])}
 
 
+def script_characters(here):
+    p = Path(here) / 'script.json'
+    if not p.exists():
+        return set()
+    return {c['id'] for c in json.loads(p.read_text(encoding='utf-8')).get('characters', [])}
+
+
 def assets_for(job, ctx, stage, out, here):
     """Every file of the stage worth a look, with the edits that change it and the stage to re-run after."""
     sid = stage['id']
@@ -192,7 +201,15 @@ def assets_for(job, ctx, stage, out, here):
         name = f.stem
         scene = re.match(r'(s\d+)', name)
         scene = scene.group(1) if scene else None
-        if k == 'model':
+        chars = script_characters(here)
+        if k == 'model' and f.parent == Path(out) / 'models' and name in chars \
+                and (Path(out) / 'work' / 'models' / name / 'rigged.glb').exists():
+            # a character: cut the mouth, the fingers or any surface and add bones in Blender, kept on every rebuild
+            edits.append(ed('model_edit', Path(here) / 'models_edit' / f'{name}.glb', 'models',
+                            'opens the character in Blender (Knife: K; bones in the armature\'s Edit Mode; weights in '
+                            'Weight Paint). Every save writes models_edit/' + name + '.glb, which the models stage then '
+                            'uses on every run', character=name, script=script.as_posix()))
+        elif k == 'model':
             edits.append(ed('blender', f, 'godot' if 'godot' in stage_index(job) else nxt,
                             'saving the .blend writes this .glb back. A later run of this stage rebuilds the model, '
                             'so lasting changes belong in the script or the pictures'))

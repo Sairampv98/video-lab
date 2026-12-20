@@ -15,6 +15,7 @@ var _sk: Skeleton3D
 var _face: Dictionary
 var _jaw := -1
 var _jaw_rest := Quaternion.IDENTITY
+var _jaw_axis := Vector3(0, 0, 1)
 var _eyes: Array = []
 
 
@@ -29,6 +30,8 @@ func _ready() -> void:
 		_jaw = _sk.find_bone(String(j["bone"]))
 		if _jaw >= 0:
 			_jaw_rest = _sk.get_bone_rest(_jaw).basis.get_rotation_quaternion()
+			# the character's side axis in the jaw's own frame (a jaw added in Blender may have its own rotation)
+			_jaw_axis = (_sk.get_bone_global_rest(_jaw).basis.orthonormalized().inverse() * Vector3(0, 0, 1)).normalized()
 	for e in _face.get("eyes", []):
 		var b := _sk.find_bone(String(e["bone"]))
 		if b >= 0:
@@ -69,7 +72,7 @@ func _apply(t: float) -> void:
 	if _jaw >= 0:
 		var o := clampf(_value(_face.get("mouth", []), t), 0.0, 1.0)
 		var ang := -deg_to_rad(float(_face["jaw"].get("open_deg", 10.0))) * o
-		_sk.set_bone_pose_rotation(_jaw, _jaw_rest * Quaternion(Vector3(0, 0, 1), ang))
+		_sk.set_bone_pose_rotation(_jaw, _jaw_rest * Quaternion(_jaw_axis, ang))
 	var b := _blink(t)
 	for e in _eyes:
 		_sk.set_bone_pose_scale(int(e[0]), Vector3(1.0, 1.0 - (1.0 - float(e[1])) * b, 1.0))

@@ -359,6 +359,9 @@ grid so positions can be read off it; then add an op and run `bones.py check MOD
 `rename`, and `mouth` (y, half_width: parts the lips and puts a dark mouth inside). Regions: sphere, ellipsoid, box, capsule, with `above`/`below` a height and `side` l or r. Positions are
 metres in the GLB (Y up, the character faces +X, its left is -Z) or `{"bone": "head", "offset": [x, y, z]}`. If the
 mouth line is wrong on the picture, run `bones.py face MODEL.glb --spec SPEC.json --mouth Y` with the height read off it.
+To animate a bone the owner added (by hand in Blender with `tools/model_edit.py`, or with an `add` op), write
+`"moves": [{"bone", "clips": "all" or ["idle", ...], "axis": [x, y, z], "deg", "cycles", "phase", "hold"}]` in the same
+spec; the clips swing it (axis in the character's space, cycles per clip loop).
 
 ### 4f. Finish
 

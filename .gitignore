@@ -44,3 +44,7 @@ __pycache__/
 
 # Third-party addon inside the Gator test copy (re-download from the Godot Asset Store; sha256 in studio/PROGRESS.md)
 /studio/round3/pilot-gator/addons/gator_model_studio/
+
+# Hand-edited models (tools/model_edit.py) are made from the owner's pictures: they stay on the owner's computer,
+# like the pictures themselves, because this repo is public
+/studio/projects/*/models_edit/

@@ -27,7 +27,7 @@ Environments take one optional picture, PICTURES/<env id>/<env id>_wide.png, who
 Programs (studio.env or the environment): SHEET3D, SCULTA (default: the repo's sheet3d/bin/<os>/), ROOTCAUSE, GODOT, FFMPEG,
 EFFECTCRAFT_CLI (the vfx step).
 """
-import argparse, hashlib, json, math, os, re, shutil, struct, subprocess as sp, sys, time
+import argparse, hashlib, json, math, os, random, re, shutil, struct, subprocess as sp, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -390,6 +390,40 @@ def sculta_glb(src, out_glb, work):
         raise SystemExit(f'sculta failed for {f}:\n{log[-1200:]}')
 
 
+def bone_edits(c, glb, spec, work):
+    """Apply the character's bone edits (projects/<id>/bones/<char>.json) to a fresh sheet3d model. The first build
+    writes that file from what bones.py finds in the face (a jaw and eyes that blink); edit it, by hand or with an LLM,
+    and every later build applies the edited file. A picture of the face goes to work/bones/ for the review stop.
+    Returns the face joints for the shots, or None."""
+    tool = HERE / 'bones.py'
+    pic = work.parent / 'bones' / f'{c["id"]}_face.png'
+    pic.parent.mkdir(parents=True, exist_ok=True)
+    if not spec.exists():
+        spec.parent.mkdir(parents=True, exist_ok=True)
+        look = ' '.join(str(c.get(k, '')) for k in ('look', 'notes')).lower()
+        eyes = c.get('eyes') or (1 if ('one eye' in look or 'cyclops' in look or 'single eye' in look) else None)
+        rc, log, _ = run([sys.executable, '-I', tool, 'face', glb, '--spec', spec] + (['--eyes', str(eyes)] if eyes is not None else []))
+        print((log.strip().splitlines() or ['FACE ?'])[-1])
+        if rc != 0 or not spec.exists():
+            return None
+    tmp = glb.with_name(glb.stem + '__bones.glb')
+    rep = work.parent / 'bones' / f'{c["id"]}.json'
+    rc, log, _ = run([sys.executable, '-I', tool, 'apply', glb, spec, '--out', tmp, '--report', rep, '--picture', pic])
+    if rc != 0 or not tmp.exists():
+        print(f'BONES {c["id"]}: not applied\n{log[-600:]}')
+        return None
+    os.replace(tmp, glb)
+    face = {'jaw': None, 'eyes': []}
+    for b in jload(rep)['bones']:
+        f = b.get('face') or {}
+        if f.get('kind') == 'jaw':
+            face['jaw'] = {'bone': b['name'], 'open_deg': float(f.get('open_deg', 10))}
+        elif f.get('kind') == 'eye':
+            face['eyes'].append({'bone': b['name'], 'closed_scale': float(f.get('closed_scale', 0.12))})
+    print(f'BONES {c["id"]}: {len(jload(rep)["ops"])} edits from {spec.name}; jaw {"yes" if face["jaw"] else "no"}, {len(face["eyes"])} eye(s)')
+    return face if face['jaw'] or face['eyes'] else None
+
+
 def cmd_models(s, a):
     out = Path(a.out)
     mdir, work = out / 'models', out / 'work' / 'models'
@@ -403,7 +437,9 @@ def cmd_models(s, a):
         cid, glb = c['id'], mdir / f'{c["id"]}.glb'
         views = find_views(pdir, cid)
         build = can_build(kind, views)
-        key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S'))
+        bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
+        key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S')
+                  + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
             print(f'MODEL {cid}: unchanged ({res[cid]["source"]})')
@@ -427,10 +463,17 @@ def cmd_models(s, a):
                 build = False
             else:
                 shutil.copyfile(bdir / 'model.glb', glb)
+                if kind == 'character':
+                    face = bone_edits(c, glb, bspec, work)
+                    key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + 'B'
+                              + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
             sculta_glb(src, glb, work)
+        if not (build and kind == 'character'):
+            face = None
         res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'pictures' if build else 'stand-in',
+                    **({'face': face} if face else {}),
                     'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
                     'char_kind': c.get('kind'), 'attached': []}
         print(f'MODEL {cid}: {res[cid]["source"]} in {res[cid]["seconds"]} s')
@@ -462,7 +505,8 @@ def cmd_models(s, a):
         tmp = mdir / f'{c["id"]}__clips.glb'
         rep = work / f'{c["id"]}_clips.json'
         rep.parent.mkdir(parents=True, exist_ok=True)
-        rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep])
+        grip = ['--grip', 'r'] if c.get('holds') and res[c['id']]['source'] == 'pictures' else []
+        rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
         if rc == 0 and tmp.exists():
             os.replace(tmp, glb)
             res[c['id']]['clips'] = jload(rep)
@@ -814,6 +858,48 @@ def char_track(c, info, g, dur, head):
     return pos_k, rot_k
 
 
+def speaks(s, ch, who):
+    """does the voice line's `who` belong to this character? its own "who", its id, or a word of its name"""
+    if not who:
+        return False
+    w = who.strip().lower()
+    if ch.get('who'):
+        return w == str(ch['who']).strip().lower()
+    return w == ch['id'].lower() or w in re.findall(r'[a-z]+', ch.get('name', '').lower())
+
+
+def face_track(s, sc, c, out, head, lead, total):
+    """the jaw's opening (0..1) at the voice's word times, in shot time, and when the eyes blink"""
+    ch = s.characters[c['id']]
+    tj = out / 'voice' / f'{sc["id"]}.timing.json'
+    keys = [[0.0, 0.0]]
+    if tj.exists() and isinstance(sc.get('vo'), list):
+        t0 = head - lead                             # the voice starts lead seconds before the scene (mix.py's J cut)
+        for sen in jload(tj).get('sentences', []):
+            if not speaks(s, ch, sen.get('who')):
+                continue
+            for w in sen.get('words', []):
+                a, b = t0 + float(w['start']), t0 + float(w['end'])
+                n = max(1, len(re.findall(r'[aeiouy]+', w['w'].lower())))
+                amp = 0.6 + 0.4 * (int(hashlib.sha1(w['w'].encode()).hexdigest()[:4], 16) / 65535)
+                if keys[-1][0] < a - 0.01:
+                    keys.append([round(a, 3), 0.0])
+                for k in range(n):
+                    u0, u1 = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+                    keys.append([round(u0 + 0.4 * (u1 - u0), 3), round(amp * (0.85 if k % 2 else 1.0), 3)])
+                    keys.append([round(u1, 3), 0.15 if k < n - 1 else 0.0])
+    keys.append([round(total, 3), 0.0])
+    keys = [k for i, k in enumerate(keys) if i == 0 or k[0] > keys[i - 1][0]]
+    # blinks every 2.5 to 5 s, the same on every run (seeded by the scene and the character)
+    rnd = random.Random(f'{sc["id"]}:{c["id"]}')
+    blinks, t = [], rnd.uniform(0.4, 2.0)
+    while t < total:
+        blinks.append(round(t, 3))
+        t += rnd.uniform(2.5, 5.0)
+    said = [k[0] for k in keys[1:-1]]
+    return {'mouth': keys, 'blinks': blinks, 'spoken': [min(said), max(said)] if said else None}
+
+
 def clip_keys(c, info, dur, head, total):
     """The clip track of a character with clips: idle, the walk whose speed is nearest the move's, idle; 'talk' while
     the cast entry's `talks` [start, end] (fractions of the scene) lasts."""
@@ -1021,6 +1107,10 @@ def cmd_shots(s, a):
                    'shapes': [{'prim': 'cyl', 'size': [0.4 * info['height_m'], 0.4 * info['height_m'], info['height_m']],
                                'at': [0, 0, info['height_m'] / 2], 'rot': [0, 0, 0], 'color': '#C9A66B'}],
                    'model': {'glb': f'assets/{info["glb"]}'}}
+            ft = face_track(s, sc, c, out, head, lead, total) if info.get('face') else None
+            if ft and ft['spoken']:              # the talk clip runs while the voice speaks, not at the guessed `talks`
+                a_, b_ = ft['spoken']
+                c = dict(c, talks=[max(0.0, (a_ - 0.15 - head) / dur), min(1.0, (b_ + 0.15 - head) / dur)])
             ck = clip_keys(c, info, dur, head, total)
             if ck:
                 names = ['idle', 'talk'] + list(info['clips'].get('walk_speeds_mps', {'walk': 1}))
@@ -1028,6 +1118,8 @@ def cmd_shots(s, a):
                 obj['loop_clips'] = names
                 obj['xfade'] = 0.25
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': ck})
+            if ft:
+                obj['face'] = dict(info['face'], mouth=ft['mouth'], blinks=ft['blinks'])
             objs.append(obj)
             for lz in info.get('loose', []):          # a stand-in wears its prop as a child near the top of the head
                 p = models[lz['prop']]

@@ -71,6 +71,8 @@ def build_json(spec, models, project):
              'hide_with_models': bool(o.get('stand_in_for') in has_model), 'clips': o.get('clips'), 'xfade': o.get('xfade', 0.3),
              'loop_clips': o.get('loop_clips', ['idle', 'look']),
              'follow': o.get('follow'), 'rig': o.get('rig'), 'attach': o.get('attach'), 'props': {k: meta_value(k, v) for k, v in o.get('props', {}).items()}}
+        if o.get('face'):
+            n['face'] = o['face']          # jaw and blinks from the voice (face_player.gd)
         for sh in o.get('shapes', []):
             spos, sq, ssc = node_xform(*ss.trs(sh.get('at', [0, 0, 0]), sh.get('rot', [0, 0, 0]), [1, 1, 1]))
             size = sh['size']

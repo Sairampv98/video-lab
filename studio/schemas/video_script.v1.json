@@ -37,7 +37,9 @@
         "look": {"type": "string"}, "clothes": {"type": "string"}, "hair_or_fur": {"type": "string"}, "tail": {"type": "string"},
         "wears": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}},
-        "notes": {"type": "string"}
+        "notes": {"type": "string"},
+        "who": {"type": "string", "description": "the name its voice lines use in vo[].who (\"Hare\"), when that is not a word of its name"},
+        "eyes": {"enum": [0, 1, 2], "description": "how many eyes the face has (1 for a cyclops); tools/bones.py finds them"}
       }
     },
     "prop": {

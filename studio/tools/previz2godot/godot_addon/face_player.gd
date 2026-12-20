@@ -1,0 +1,75 @@
+extends Node
+## Moves a character's face from the shot's own data, after its clips: the jaw follows the voice's word times and the
+## eyes blink at set times. Made by build_scene.gd for a character whose model has face joints (tools/bones.py).
+## shot_driver.gd sets `shot_time` on every frame, after the AnimationTree has posed the skeleton, so these poses win.
+## Data (meta "face"): {"jaw": {"bone", "open_deg"}, "eyes": [{"bone", "closed_scale"}], "mouth": [[t, 0..1], ...],
+## "blinks": [t, ...]}. Everything is a pure function of the shot time, so any frame renders the same on its own.
+
+@export var skeleton_path: NodePath
+var shot_time := 0.0:
+	set(v):
+		shot_time = v
+		_apply(v)
+
+var _sk: Skeleton3D
+var _face: Dictionary
+var _jaw := -1
+var _jaw_rest := Quaternion.IDENTITY
+var _eyes: Array = []
+
+
+func _ready() -> void:
+	add_to_group("shot_time")
+	_sk = get_node_or_null(skeleton_path) as Skeleton3D
+	_face = get_meta("face", {})
+	if _sk == null:
+		return
+	var j: Dictionary = _face.get("jaw", {})
+	if j.has("bone"):
+		_jaw = _sk.find_bone(String(j["bone"]))
+		if _jaw >= 0:
+			_jaw_rest = _sk.get_bone_rest(_jaw).basis.get_rotation_quaternion()
+	for e in _face.get("eyes", []):
+		var b := _sk.find_bone(String(e["bone"]))
+		if b >= 0:
+			_eyes.append([b, float(e.get("closed_scale", 0.12))])
+
+
+func _value(keys: Array, t: float) -> float:
+	if keys.is_empty() or t <= float(keys[0][0]):
+		return 0.0 if keys.is_empty() else float(keys[0][1])
+	for i in range(1, keys.size()):
+		if t <= float(keys[i][0]):
+			var a: Array = keys[i - 1]
+			var b: Array = keys[i]
+			var u := (t - float(a[0])) / maxf(1e-6, float(b[0]) - float(a[0]))
+			u = u * u * (3.0 - 2.0 * u)
+			return lerpf(float(a[1]), float(b[1]), u)
+	return float(keys[-1][1])
+
+
+func _blink(t: float) -> float:
+	var best := 0.0
+	for at in _face.get("blinks", []):
+		var u := t - float(at)
+		var v := 0.0
+		if u >= 0.0 and u < 0.07:
+			v = u / 0.07
+		elif u >= 0.07 and u < 0.11:
+			v = 1.0
+		elif u >= 0.11 and u < 0.23:
+			v = 1.0 - (u - 0.11) / 0.12
+		best = maxf(best, v)
+	return best
+
+
+func _apply(t: float) -> void:
+	if _sk == null:
+		return
+	if _jaw >= 0:
+		var o := clampf(_value(_face.get("mouth", []), t), 0.0, 1.0)
+		var ang := -deg_to_rad(float(_face["jaw"].get("open_deg", 10.0))) * o
+		_sk.set_bone_pose_rotation(_jaw, _jaw_rest * Quaternion(Vector3(0, 0, 1), ang))
+	var b := _blink(t)
+	for e in _eyes:
+		_sk.set_bone_pose_scale(int(e[0]), Vector3(1.0, 1.0 - (1.0 - float(e[1])) * b, 1.0))

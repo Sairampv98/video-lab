@@ -224,3 +224,20 @@ BoneDry without the Epic files:
 - *Hair:* the AnyHair strand solver (Apache 2.0, WebAssembly) turns a hair mesh into strands. It is for human hair;
   our fur is painted. Perhaps later for a mane.
 - *Anatomy:* the foot and toe dynamics need its private, licensed body inputs.
+
+## kaminos (lyonsno/kaminos), built and tried on 20 Dec
+
+A WebGPU workbench by Noah Lyons: motion, rigs and a "rest skeleton" editor in the browser, with UniMate
+(text to motion for any skeleton) inside.
+- Licence: the main repo has **no licence file** at its root, so its code can't be copied. `webgpu-inference-kit` and
+  `models/unimate/package` are MIT. UniMate's weights are CC BY-NC 4.0 (non-commercial only), on Hugging Face (blocked
+  here), and were made for an Apple M4 Max GPU.
+- Built here: `npm install`, the workbench served and opened in Chrome. On a software GPU (SwiftShader) it loses the
+  WebGPU device, so it will not run on SAI's laptop.
+- Built with it: UniMate's MIT rig reader (`importRig`, `bfsOrder`, `canonicalizeRest`, `skeletonConditioning`) read
+  our lion's GLB: 50 joints (its limit is 71), tree diameter 2.535 m, conditioning built in 127 ms. The rabbit stand-in
+  was refused because it has no skin. So our sheet3d rigs are the kind it takes.
+- Worth taking as ideas, written as our own code: a skeleton editor driven by small operations that an LLM can call
+  (start from a template, change the structure, change proportions) and a table of body proportions per animal.
+  `tools/bones.py` (step 12) is our version of the first idea.
+- Verdict: not usable on a CPU or for videos that earn money; ideas only.

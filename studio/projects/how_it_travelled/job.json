@@ -6,7 +6,7 @@
  "stages": [
   {"id": "check", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "check", "{here}/script.json"], "inputs": ["{here}/script.json"], "outputs": []},
   {"id": "pictures", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "pictures", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/PICTURES.md", "{out}/pictures/*.md"]},
-  {"id": "models", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "models", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/models.json", "{out}/models/*.glb"]},
+  {"id": "models", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "models", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/models.json", "{out}/models/*.glb"], "review_files": ["{out}/work/bones/*_face.png", "{here}/bones/*.json"]},
   {"id": "env", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "env", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/env/old_well/env.json"]},
   {"id": "vo", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "vo", "{here}/script.json", "--out", "{out}"], "inputs": ["{here}/script.json"], "outputs": ["{out}/how_it_travelled.vo.json"]},
   {"id": "voice", "cmd": ["{py}", "-I", "{studio}/tools/voice.py", "scenes", "{out}/how_it_travelled.vo.json", "{out}/voice", "--voice", "am_michael"], "inputs": ["{out}/how_it_travelled.vo.json"], "outputs": ["{out}/voice/*.wav", "{out}/voice/*.timing.json"]},

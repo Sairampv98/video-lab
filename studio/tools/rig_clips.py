@@ -15,7 +15,11 @@ a clip turns a joint by a small rotation in the axes of its rest pose:
   * walk, walk_slow, walk_fast (one stride cycle each, loops; the same stride at three cadences): legs swing about the hips with the knee bending on the forward swing, arms swing
     against the legs, the body bobs twice per cycle and the chest turns a little. Four legs move in diagonal pairs.
     The stride length and the cycle time come from the leg length, so script3d can match the walk to the move's speed;
-  * talk (2 s loop): idle plus head nods and one forearm gesturing.
+  * talk (2 s loop): idle plus head nods and one forearm gesturing, with the jaw moving about 4.5 times a second;
+  * point (2 s): the right arm comes up in front and the index finger points; blink (0.3 s): the eyes shut and open.
+Fingers (sheet3d hands with index/middle/ring/pinky/thumb _1.._3 joints) curl a little in every clip, about the axis
+across each finger toward the palm; `--grip r` closes a hand round a held prop. A jaw and eye joints made by bones.py
+(node extras "face") move too: idle blinks once, talk blinks once and moves the jaw.
 The cycle length and stride length go in the GLB's extras (`clips`), so the shot step can work out speed.
 """
 import argparse, json, math, re, struct, sys
@@ -268,6 +272,81 @@ def find_limbs(rig):
     return limbs
 
 
+# ---------------------------------------------------------------- fingers and face
+FINGERS = ('index', 'middle', 'ring', 'pinky', 'thumb')
+# relaxed curl per joint (degrees), fist, and the grip round a held prop's handle
+RELAXED = {'index': (12, 16, 8), 'middle': (15, 20, 10), 'ring': (18, 24, 12), 'pinky': (22, 26, 14), 'thumb': (4, 8, 8)}
+FIST = {'index': (70, 95, 55), 'middle': (75, 95, 55), 'ring': (78, 95, 55), 'pinky': (80, 95, 55), 'thumb': (20, 35, 30)}
+GRIP = {'index': (55, 70, 40), 'middle': (58, 72, 40), 'ring': (60, 72, 40), 'pinky': (62, 72, 40), 'thumb': (15, 25, 20)}
+
+
+def find_hands(rig):
+    """{side: {finger: [(node, local curl axis), ...]}} for a sheet3d hand with finger chains; empty when it has none"""
+    hands = {}
+    for s in 'lr':
+        h = rig.idx('hand_' + s)
+        if h is None or rig.idx(f'index_1_{s}') is None or rig.idx(f'pinky_1_{s}') is None:
+            continue
+        P = lambda n: rig.pos(rig.idx(f'{n}_{s}'))
+        knuckles = [P(f'{k}_1') for k in ('index', 'middle', 'ring', 'pinky') if rig.idx(f'{k}_1_{s}') is not None]
+        fdir = np.mean([k - rig.pos(h) for k in knuckles], 0)
+        fdir /= max(np.linalg.norm(fdir), 1e-9)
+        n = np.cross(fdir, P('index_1') - P('pinky_1'))
+        n /= max(np.linalg.norm(n), 1e-9)
+        if rig.idx(f'thumb_3_{s}') is not None and float((P('thumb_3') - np.mean(knuckles, 0)) @ n) < 0:
+            n = -n                                     # the palm is on the thumb's side
+        chains = {}
+        for f in FINGERS:
+            js = [rig.idx(f'{f}_{k}_{s}') for k in (1, 2, 3)]
+            js = [j for j in js if j is not None]
+            out = []
+            for i, j in enumerate(js):
+                d = (rig.pos(js[i + 1]) - rig.pos(j)) if i + 1 < len(js) else (rig.pos(j) - rig.pos(js[i - 1]) if i else fdir)
+                ax = np.cross(d, n)
+                if np.linalg.norm(ax) < 1e-9:
+                    continue
+                ax /= np.linalg.norm(ax)
+                R = rig.world[j][:3, :3]
+                R = R / np.linalg.norm(R, axis=0)
+                out.append((j, R.T @ ax))               # the axis in the joint's own frame
+            chains[f] = out
+        hands[s] = {'chains': chains, 'palm': n}
+    return hands
+
+
+def face_joints(rig):
+    """jaw and eye joints that bones.py added (their node extras say what they are)"""
+    jaw, eyes = None, []
+    for i, n in enumerate(rig.doc['nodes']):
+        f = (n.get('extras') or {}).get('face') or {}
+        if f.get('kind') == 'jaw':
+            jaw = (i, float(f.get('open_deg', 10)))
+        elif f.get('kind') == 'eye':
+            eyes.append((i, float(f.get('closed_scale', 0.12))))
+    return jaw, eyes
+
+
+def blink_amount(t, at, close=0.07, hold=0.04, open_=0.12):
+    """0 open .. 1 shut, for a blink that starts at `at`"""
+    u = t - at
+    if u < 0 or u > close + hold + open_:
+        return 0.0
+    if u < close:
+        return u / close
+    if u < close + hold:
+        return 1.0
+    return 1.0 - (u - close - hold) / open_
+
+
+def talk_open(t, length):
+    """a speech-like jaw opening (0..1) that loops over `length` seconds: about 4.5 syllables a second, uneven"""
+    k = max(1, round(4.5 * length))
+    p = 2 * math.pi * t / length
+    o = 0.5 - 0.5 * math.cos(k * p)
+    env = 0.65 + 0.35 * math.sin(2 * p + 0.7) * math.sin(3 * p + 0.2)
+    return max(0.0, min(1.0, o * env))
+
+
 # ---------------------------------------------------------------- the clips
 DOWN = np.array([0.0, -1.0, 0.0])
 LATERAL = np.array([0.0, 0.0, 1.0])      # turning about +Z swings a hanging limb toward +X (forward)
@@ -295,7 +374,7 @@ def arm_down(rig, arm):
     return q_axis(axis, ang - 8.0), ang - 8.0
 
 
-def build_clips(rig, limbs, which):
+def build_clips(rig, limbs, which, grip=()):
     H = rig.height
     legs, arms = limbs['legs'], limbs['arms']
     quad = len(legs) >= 4
@@ -309,11 +388,14 @@ def build_clips(rig, limbs, which):
     head = rig.idx('head')
     heads = [i for i, n in enumerate(rig.doc['nodes']) if n.get('name', '').startswith('head_')]   # stand-in parts that move with the head
 
-    lengths = {'idle': 3.0, 'talk': 2.0, **{w: round(cycle * k, 3) for w, k in WALKS.items()}}
+    lengths = {'idle': 3.0, 'talk': 2.0, 'point': 2.0, 'blink': 0.3, **{w: round(cycle * k, 3) for w, k in WALKS.items()}}
+    hands = find_hands(rig)
+    jaw, eyes = face_joints(rig)
 
     def pose(clip, t):
-        """{node: delta quaternion} and the root's translation offset at time t"""
-        rot, off = {}, np.zeros(3)
+        """{node: delta quaternion}, the root's translation offset and {node: scale} at time t"""
+        rot, off, scl = {}, np.zeros(3), {}
+        p_now = None
 
         def add(i, q):
             if i is None:
@@ -344,8 +426,8 @@ def build_clips(rig, limbs, which):
             for hp in heads:
                 add(hp, q_axis(UP, -3 * math.sin(p)))
         else:
-            T = 3.0 if clip == 'idle' else 2.0
-            p = 2 * math.pi * t / T
+            T = lengths[clip] if clip in ('idle', 'talk', 'point') else 2.0
+            p = 0.0 if clip == 'blink' else 2 * math.pi * t / T          # blink: the body holds still
             for arm in arms:
                 q0, _ = downs[id(arm)]
                 add(arm['chain'][0], q_mul(q_axis(LATERAL, 2 * math.sin(p + (0 if arm['side'] == 'l' else 1.5))), q0))
@@ -357,13 +439,50 @@ def build_clips(rig, limbs, which):
             for hp in [head] + heads:
                 add(hp, q_mul(q_axis(UP, look), q_axis(LATERAL, nod)))
             off = np.array([0.0, 0.004 * H * math.sin(p), 0.0])
+            if clip == 'point' and arms:
+                arm = next((a for a in arms if a['side'] == 'r'), arms[0])
+                g = min(1.0, t / 0.5) if t < 1.5 else max(0.0, 1.0 - (t - 1.5) / 0.5)
+                g = g * g * (3 - 2 * g)
+                add(arm['chain'][0], q_axis(LATERAL, 75 * g))           # the arm comes up in front
+                if len(arm['chain']) > 1:
+                    add(arm['chain'][1], q_axis(LATERAL, -20 * g))      # the forearm straightens out
             if clip == 'talk' and arms:
                 arm = next((a for a in arms if a['side'] == 'r'), arms[0])
                 g = 0.5 + 0.5 * math.sin(2 * p)
                 add(arm['chain'][0], q_axis(LATERAL, 14 * g))
                 if len(arm['chain']) > 1:
                     add(arm['chain'][1], q_axis(LATERAL, 30 + 25 * g))
-        return rot, off
+        # fingers: relaxed, a grip round a held prop, a pointing hand, a hand opening as it gestures
+        for side, hd in hands.items():
+            table = GRIP if side in grip else RELAXED
+            open_ = 0.0
+            if clip == 'talk' and side == 'r' and side not in grip:
+                open_ = 0.5 + 0.5 * math.sin(2 * 2 * math.pi * t / 2.0)      # the gesturing hand opens on the up-beat
+            for f, chain in hd['chains'].items():
+                curls = table[f]
+                if clip == 'point' and side == 'r':
+                    curls = (0, 0, 0) if f == 'index' else FIST[f]
+                for k, (j, ax) in enumerate(chain):
+                    a = curls[min(k, 2)] * (1.0 - 0.7 * open_)
+                    if a:
+                        add(j, q_axis(ax, a))
+        # face: blinks and the jaw
+        if eyes:
+            b = 0.0
+            if clip == 'idle':
+                b = blink_amount(t, 1.7)
+            elif clip == 'talk':
+                b = blink_amount(t, 1.15)
+            elif clip == 'blink':
+                b = blink_amount(t, 0.0)
+            elif clip == 'point':
+                b = blink_amount(t, 1.5)
+            for j, closed in eyes:
+                scl[j] = np.array([1.0, 1.0 - (1.0 - closed) * b, 1.0])
+        if jaw:                  # a channel in every clip, so the mouth shuts again when talk ends
+            o = talk_open(t, lengths['talk']) if clip == 'talk' else 0.0
+            add(jaw[0], q_axis(LATERAL, -jaw[1] * o))
+        return rot, off, scl
 
     clips = {}
     for c in which:
@@ -372,7 +491,7 @@ def build_clips(rig, limbs, which):
         ts = np.linspace(0.0, L, n + 1)
         frames = [pose(c, float(t)) for t in ts]
         clips[c] = {'times': ts, 'frames': frames}
-    meta = {'cycle_s': cycle, 'stride_m': round(stride, 4),
+    meta = {'fingers': sorted(hands), 'grip': sorted(set(grip) & set(hands)), 'jaw': bool(jaw), 'eyes': len(eyes), 'cycle_s': cycle, 'stride_m': round(stride, 4),
             'walk_speeds_mps': {w: round(stride / lengths[w], 3) for w in WALKS}, 'leg_m': round(leg_len, 4), 'height_m': round(H, 4),
             'four_legs': quad, 'legs': len(legs), 'arms': len(arms), 'arms_lowered_deg': [round(downs[id(a)][1], 1) for a in arms]}
     return clips, root, meta
@@ -388,7 +507,8 @@ def add_rigid_root(doc):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('model'); ap.add_argument('--out', required=True); ap.add_argument('--clips', default='idle,walk_slow,walk,walk_fast,talk')
+    ap.add_argument('model'); ap.add_argument('--out', required=True); ap.add_argument('--clips', default='idle,walk_slow,walk,walk_fast,talk,point,blink')
+    ap.add_argument('--grip', default='', help='hands that hold a prop: l, r or lr (their fingers close round it in every clip)')
     ap.add_argument('--report')
     a = ap.parse_args()
     doc, binc = read_glb(a.model)
@@ -404,16 +524,16 @@ def main():
     if not limbs['legs']:
         print(f'CLIPS {a.model}: no legs found (names leg_1_l / leg_l ...), nothing added')
         return 1
-    clips, root, meta = build_clips(rig, limbs, a.clips.split(','))
+    clips, root, meta = build_clips(rig, limbs, a.clips.split(','), grip=tuple(a.grip))
     anims = doc.setdefault('animations', [])
     for name, c in clips.items():
         tin = add_accessor(doc, binc, c['times'], 'SCALAR')
         samplers, channels = [], []
-        joints = sorted({i for rot, _ in c['frames'] for i in rot})
+        joints = sorted({i for rot, _, _ in c['frames'] for i in rot})
         for i in joints:
             r0 = rig.rest_rot(i)
             vals = []
-            for rot, _ in c['frames']:
+            for rot, _, _ in c['frames']:
                 q = q_mul(r0, rot.get(i, np.array([0.0, 0.0, 0.0, 1.0])))
                 if vals and float(np.dot(vals[-1], q)) < 0:
                     q = -q
@@ -422,9 +542,14 @@ def main():
             channels.append({'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'rotation'}})
         if root is not None:
             t0 = rig.rest_trans(root)
-            vals = np.array([t0 + off for _, off in c['frames']])
+            vals = np.array([t0 + off for _, off, _ in c['frames']])
             samplers.append({'input': tin, 'output': add_accessor(doc, binc, vals, 'VEC3'), 'interpolation': 'LINEAR'})
             channels.append({'sampler': len(samplers) - 1, 'target': {'node': root, 'path': 'translation'}})
+        for i in sorted({i for _, _, sc in c['frames'] for i in sc}):
+            s0 = np.array(rig.doc['nodes'][i].get('scale', [1, 1, 1]), float)
+            vals = np.array([s0 * sc.get(i, np.ones(3)) for _, _, sc in c['frames']])
+            samplers.append({'input': tin, 'output': add_accessor(doc, binc, vals, 'VEC3'), 'interpolation': 'LINEAR'})
+            channels.append({'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'scale'}})
         anims.append({'name': name, 'samplers': samplers, 'channels': channels})
     doc.setdefault('extras', {})['clips'] = {'lengths_s': {k: round(float(v['times'][-1]), 4) for k, v in clips.items()},
                                              'walk_stride_m': meta['stride_m'], 'walk_speeds_mps': meta['walk_speeds_mps']}
@@ -433,7 +558,8 @@ def main():
     if a.report:
         Path(a.report).write_text(json.dumps(meta, indent=1), encoding='utf-8')
     print(f'CLIPS {Path(a.out).name}: {", ".join(clips)}; {meta["legs"]} legs, {meta["arms"]} arms, walk cycle {meta["cycle_s"]} s '
-          f'for {meta["stride_m"]} m, arms lowered {meta["arms_lowered_deg"]} degrees')
+          f'for {meta["stride_m"]} m, arms lowered {meta["arms_lowered_deg"]} degrees; fingers {"".join(meta["fingers"]) or "none"}'
+          f'{", grip " + "".join(meta["grip"]) if meta["grip"] else ""}, jaw {"yes" if meta["jaw"] else "no"}, eyes {meta["eyes"]}')
     return 0
 
 

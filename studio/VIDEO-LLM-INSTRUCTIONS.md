@@ -349,6 +349,17 @@ The trial presenter (1.75 m, shirt, tie, trousers, belt, shoes, hair, eyes, brow
 
 The whole trial, from two pictures to a 12.5 s video, took about 70 s of computer time on 4 CPU cores with no GPU.
 
+**Adding bones or joints (tools/bones.py).** A character's bone edits live in `projects/<id>/bones/<character>.json`
+(`"format": "bones.v1"`) and are applied after every build. The first build writes one from what it finds in the face:
+the head joint moved down to the chin (sheet3d puts it half way up the head, so the face used to move with the neck),
+a `jaw` and `eye_l`/`eye_r` (or `eye`). To add your own: `python -I tools/bones.py list MODEL.glb` gives every bone,
+its position and how much mesh it moves; `bones.py picture MODEL.glb --out face.png --bones` draws the head with a 5 cm
+grid so positions can be read off it; then add an op and run `bones.py check MODEL.glb SPEC.json` before
+`--from models`. Ops: `add` (name, parent, at, region, soft, take_from, mirror, face), `move`, `reweight`, `remove`,
+`rename`. Regions: sphere, ellipsoid, box, capsule, with `above`/`below` a height and `side` l or r. Positions are
+metres in the GLB (Y up, the character faces +X, its left is -Z) or `{"bone": "head", "offset": [x, y, z]}`. If the
+mouth line is wrong on the picture, run `bones.py face MODEL.glb --spec SPEC.json --mouth Y` with the height read off it.
+
 ### 4f. Finish
 
 - **Grade:** a numpy pass (multiply, gamma, bloom, vignette, matched grain) costs about 0.4 s a frame. Natron

@@ -71,7 +71,7 @@ class Clips(unittest.TestCase):
         for cid in ('hare', 'deer'):
             doc, binc = self.load(cid)
             names = [a['name'] for a in doc['animations']]
-            self.assertEqual(names, ['idle', 'walk_slow', 'walk', 'walk_fast', 'talk'])
+            self.assertEqual(names, ['idle', 'walk_slow', 'walk', 'walk_fast', 'talk', 'point', 'blink'])
             for a in doc['animations']:
                 for (node, path), (t, v) in channels(doc, binc, a).items():
                     self.assertAlmostEqual(float(t[0]), 0.0)
@@ -102,7 +102,7 @@ class Clips(unittest.TestCase):
         r = sp.run([PY, '-I', STUDIO / 'tools' / 'rig_clips.py', self.out['hare'], '--out', again], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         doc, _ = R.read_glb(again)
-        self.assertEqual(len(doc['animations']), 5)
+        self.assertEqual(len(doc['animations']), 7)
         self.assertEqual(sum(1 for n in doc['nodes'] if n.get('name') == 'rig_root'), 1)
         # a re-run drops the old clips' data too: the same file, byte for byte (found by the rebuild check, Dec 20)
         self.assertEqual(again.read_bytes(), self.out['hare'].read_bytes())

@@ -33,6 +33,7 @@ steps whose inputs changed run again.
 | a page (map, words, strip, end card) | its `page` in `script.json` | `--from pages` |
 | an effect, a card, a split screen or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
 | the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json`, or the whole edit in Shotcut from the review desk | `--from plan` |
+| a character's bones: the jaw, the eyes, a new joint, where the head turns | `projects/<id>/bones/<character>.json` (made on the first build; check `OUT/work/bones/<character>_face.png`; see `tools/bones.py`) | `--from models` |
 | speed against looks of the 3D shots | `"renderer"` in `script.json`: `compatibility` (default, faster, less memory, no SSAO or depth of field) or `forward_plus` | `--from godot` |
 
 **Review stops.** `pipeline.py run job.json --review stop` pauses after each step with a contact sheet
@@ -91,7 +92,10 @@ These came from the story channel's own stages (`story-channel/long1`), made gen
 * **Times.** Anything that appears takes `on_word` (a word of the scene's narration, as written, or `{"word": "to",
   "nth": 2}`), `t` (a fraction of the scene) or `at_s` (seconds into it). `until_word` or `until_t` takes it away.
 * **Several voices.** `vo` can be a list of lines, `[{"who": "Hare", "text": "..."}]`, with `voices` at the top
-  (`{"Narrator": "am_michael", "Hare": "af_nicole"}`). Each line is levelled to the same loudness.
+  (`{"Narrator": "am_michael", "Hare": "af_nicole"}`). Each line is levelled to the same loudness. A character built
+  from pictures moves its jaw on its own lines' words and blinks; its lines are found by `who`: the character's own
+  `"who"` field (`"who": "Hare"` on Shashaka the rabbit), else its id, else a word of its name ("Lion" for "Bhasuraka
+  the lion king"). Its talk clip then runs while it speaks, whatever `talks` says. A cyclops takes `"eyes": 1`.
 * **`"kind": "page"`** needs no environment or camera, only `page`:
   * `map`: hand-drawn Natural Earth land on parchment. `places` (top level) names places by `[longitude, latitude]`.
     `view` moves the camera: `[{on_word, center: [lon, lat], span_deg}]`, where `span_deg` is how many degrees of

@@ -55,6 +55,7 @@
   {
    "id": "shashaka",
    "name": "Shashaka the rabbit",
+   "who": "Hare",
    "kind": "biped",
    "height_m": 0.7,
    "look": "A small, clever rabbit who walks upright, slim body, large upright ears, big bright black eyes, a small pink nose and a confident smile.",

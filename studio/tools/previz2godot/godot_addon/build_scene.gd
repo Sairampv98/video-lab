@@ -303,6 +303,17 @@ func _character(node: Node3D, model: Node, n: Dictionary) -> void:
 	tree.tree_root = bt
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	tree.active = true
+	if n.has("face"):
+		var sks := model.find_children("*", "Skeleton3D", true, false)
+		if not sks.is_empty():
+			var fp := Node.new()
+			fp.name = "Face"
+			fp.set_script(load("res://addons/previz2godot/face_player.gd"))
+			fp.set_meta("face", n["face"])
+			node.add_child(fp)
+			own(fp)
+			fp.set("skeleton_path", fp.get_path_to(sks[0]))
+			fp.add_to_group("shot_time", true)
 
 
 func _rel(from: Node, to: Node) -> NodePath:

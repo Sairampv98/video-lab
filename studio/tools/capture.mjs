@@ -14,6 +14,7 @@
 //        [--fps 30] [--dur 6] [--res 1920x1080] [--from 0] [--to 180] [--cpu|--gpu]
 //        [--grab screenshot|canvas] [--sheet sheet.jpg] [--still 2.5:poster.png] [--audio a.wav]
 //        [--crf 18] [--x264threads 4] [--query "a=1&b=2"]
+//        [--out-root DIR]  the folder served at /out/ (default STUDIO_OUT)
 //        [--png-dir DIR]  lossless RGBA PNG frames with a transparent background (for compositing); skips frames already on disk
 import http from 'node:http';
 import fs from 'node:fs';
@@ -39,7 +40,8 @@ const query = opt('--query', '');
 const pngDir = opt('--png-dir');
 const fmt = pngDir ? 'png' : 'jpeg';
 const CHROME = P('CHROME_PATH');
-const OUT = P('STUDIO_OUT').replace(/\\/g, '/').replace(/\/?$/, '/');
+// --out-root serves another folder at /out/ (a project whose output lives outside STUDIO_OUT)
+const OUT = opt('--out-root', P('STUDIO_OUT')).replace(/\\/g, '/').replace(/\/?$/, '/');
 
 // ---- tiny static server: studio root at /, the output folder (STUDIO_OUT) at /out/ ----
 const roots = [['/out/', OUT], ['/', STUDIO + '/']];

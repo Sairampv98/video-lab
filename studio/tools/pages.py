@@ -189,9 +189,14 @@ def card_specs(s, sc, tm):
 
 # ---------------------------------------------------------------- filming
 def capture(page, spec_path, out_args, res='1920x1080'):
-    rel = spec_path.resolve().relative_to(Path(P('STUDIO_OUT')).resolve()).as_posix()
+    root = Path(P('STUDIO_OUT')).resolve()
+    sp_abs = spec_path.resolve()
+    if not sp_abs.is_relative_to(root):          # a project whose output is outside STUDIO_OUT: serve the spec's folder
+        root = sp_abs.parent
+    rel = sp_abs.relative_to(root).as_posix()
     node = shutil.which('node') or 'node'
-    args = [node, str(STUDIO / 'tools' / 'capture.mjs'), '--page', str(page), '--query', f'spec=/out/{rel}', '--res', res] + out_args
+    args = [node, str(STUDIO / 'tools' / 'capture.mjs'), '--page', str(page), '--query', f'spec=/out/{rel}', '--res', res,
+            '--out-root', str(root)] + out_args
     r = sp.run(args, capture_output=True, text=True, cwd=STUDIO, timeout=7200)
     res_line = next((x for x in r.stdout.splitlines() if x.startswith('RESULT')), '')
     if r.returncode != 0 or 'not ready' in r.stdout or '"jsErrors":0' not in res_line and res_line:

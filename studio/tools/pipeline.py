@@ -9,6 +9,20 @@ Usage:
   python -I tools/pipeline.py status JOB.json [--no-write]      # print the table; rewrite status files
   python -I tools/pipeline.py check JOB.json                    # verify outputs of finished stages
 
+Review stops (a person, or an LLM, looks at each stage before the job goes on):
+  run JOB.json --review stop    run until a stage finishes, make its contact sheet, then pause (exit code 3)
+  run JOB.json --review end     run every stage, then make every sheet and the review page for fix notes
+  review JOB.json [--stage S]   (re)build sheets and OUT/review/index.html without running anything
+  approve JOB.json [S|--all]    accept a stage (the one waiting if S is left out); run --review stop goes on
+  note JOB.json S "what to fix" add a fix note to OUT/review/notes.md (the file can also be edited by hand)
+  notes JOB.json [--json]       list the open notes (for the LLM that makes the fixes)
+  resolve JOB.json S [N|--all]  tick note N (from 1) of stage S, or all of them
+  fix JOB.json [--review stop]  re-run from the first stage with open notes not yet tried, forcing those stages
+  desk JOB.json                 a desktop window for all of this, with Edit buttons that open Godot, EffectCraft,
+                                Shotcut, Blender, Audacity on the exact file (tools/review_desk.py)
+Each sheet is OUT/review/<stage>/sheet.jpg (frames, waveforms, clay model renders, numbers; see tools/review.py).
+A stage may set "review": false to never stop, and "review_files": [...] to show more files than its outputs.
+
 Job format (pipeline_job.v1):
 {
  "format": "pipeline_job.v1", "name": "character_reel", "title": "...",
@@ -143,7 +157,7 @@ def stage_view(stage, ctx, rec):
                 handoff=stage.get('handoff', ''), state=view_state, detail=detail,
                 wall_s=(rec or {}).get('wall_s'), exit=(rec or {}).get('exit'),
                 started=(rec or {}).get('started'), ended=(rec or {}).get('ended'),
-                tail=(rec or {}).get('tail') or [],
+                tail=(rec or {}).get('tail') or [], review=(rec or {}).get('review'),
                 outputs=[p.as_posix() for p in files], missing_outputs=missing,
                 input_missing=inputs_missing(stage, ctx))
 
@@ -153,8 +167,12 @@ def build_status(job, out, ctx, recs):
     done = sum(1 for v in views if v['state'] in ('done', 'present'))
     failed = next((v for v in views if v['state'] in ('failed', 'drift')), None)
     current = next((v['id'] for v in views if v['state'] not in ('done', 'present')), None)
+    waiting = next((v for v in views if (v.get('review') or {}).get('state') in ('waiting', 'notes', 'stale')
+                    and v['state'] in ('done', 'present')), None)
     if failed:
         headline = f"stopped at '{failed['id']}'"
+    elif waiting and (waiting.get('review') or {}).get('pause'):
+        headline = f"waiting for your review of '{waiting['id']}'"
     elif current:
         headline = f"running / next: '{current}'"
     else:
@@ -172,6 +190,7 @@ def size_of(path):
     return f'{n / 1e6:.1f} MB' if n >= 1e6 else f'{n / 1e3:.0f} kB'
 
 
+REVIEW_COLORS = {'approved': '#2ec46b', 'waiting': '#3fb8ff', 'notes': '#ffb020', 'stale': '#c792ea'}
 COLORS = {'done': '#2ec46b', 'present': '#2ec46b', 'running': '#3fb8ff', 'failed': '#ff5d5d',
           'drift': '#ffb020', 'pending': '#6b7280'}
 
@@ -187,6 +206,15 @@ def render_html(st):
         tail = f'<pre>{html.escape(chr(10).join(s["tail"][-6:]))}</pre>' if s['tail'] else ''
         wall = '' if s['wall_s'] is None else f'{s["wall_s"]} s'
         files_html = ('<ul class="files">' + outs + '</ul>') if outs else ''
+        rv = s.get('review') or {}
+        if rv:
+            rc = REVIEW_COLORS.get(rv.get('state'), '#888')
+            thumb = (f'<a href="review/{s["id"]}/sheet.jpg"><img class="thumb" src="review/{s["id"]}/sheet.jpg" loading="lazy"></a>'
+                     if rv.get('sheet') else '')
+            files_html += (f'<div class="review"><span class="chip" style="background:{rc}">review: {html.escape(rv.get("state", ""))}</span>'
+                           f' <a href="review/index.html#{s["id"]}">open the review</a>'
+                           + (f' <span class="dim">{rv["open_notes"]} open notes</span>' if rv.get('open_notes') else '')
+                           + f'{thumb}</div>')
         rows.append(
             f'<section class="stage {s["state"]}"><div class="num">{i}</div><div class="main">'
             f'<div class="head"><span class="chip" style="background:{color}">{html.escape(s["state"])}</span>'
@@ -211,6 +239,7 @@ def render_html(st):
            '.err{color:#ff8b8b;margin-top:5px;font-size:13px}'
            'ul.files{margin:7px 0 0;padding:0 0 0 2px;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#cdd9e5}'
            '.dim{color:#68788a}pre{margin:8px 0 0;padding:8px;background:#0a0e13;border-radius:6px;font-size:11.5px;color:#9fb0c1;overflow:auto;max-height:170px}'
+           '.review{margin-top:7px;font-size:13px}.review a{color:#7ec8ff}img.thumb{display:block;max-width:420px;margin-top:6px;border-radius:5px}'
            'footer{padding:16px 28px;color:#68788a;font-size:12px}')
     return (
         f'<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(st["name"])} - video-lab pipeline</title>'
@@ -218,7 +247,9 @@ def render_html(st):
         f'<header><h1>{html.escape(st["title"] or st["name"])}</h1>'
         f'<div class="sub">job <b>{html.escape(st["name"])}</b> &middot; output <code>{html.escape(st["out"])}</code></div>'
         f'<div class="bar"><i></i></div><div class="meta"><span>{st["progress"]["done"]} / {st["progress"]["total"]} stages done</span>'
-        f'<span>{html.escape(st["headline"])}</span><span>updated {html.escape(st["updated"])}</span></div></header>'
+        f'<span>{html.escape(st["headline"])}</span><span>updated {html.escape(st["updated"])}</span>'
+        + ('<span><a style="color:#7ec8ff" href="review/index.html">review page</a></span>' if any(x.get('review') for x in st['stages']) else '')
+        + '</div></header>'
         + chr(10).join(rows) +
         '<footer>written by studio/tools/pipeline.py &middot; machine-readable copy: pipeline_status.json</footer></body></html>\n')
 
@@ -235,17 +266,93 @@ def print_table(st):
     for i, s in enumerate(st['stages'], 1):
         wall = '' if s['wall_s'] is None else f"{s['wall_s']:>6.1f}s"
         extra = f"  [{s['detail']}]" if s['detail'] and s['state'] not in ('done', 'present') else ''
-        print(f"  {i:>2}. {s['state']:<8} {s['id']:<10} {s['tool']:<10} {s['title']:<48} {wall}{extra}")
+        rv = (s.get('review') or {}).get('state')
+        rv = f"  review: {rv}" if rv else ''
+        print(f"  {i:>2}. {s['state']:<8} {s['id']:<10} {s['tool']:<10} {s['title']:<48} {wall}{extra}{rv}")
     print()
 
 
-def run_job(job, out, ctx, a):
+PAUSED = 3   # exit code: stopped for a review
+
+
+def reviewable(stage, ctx):
+    """A stage gets a stop unless it says "review": false or leaves nothing to look at."""
+    if stage.get('review') is False:
+        return False
+    return bool(review_files(stage, ctx))
+
+
+def review_files(stage, ctx):
+    files = outputs_state(stage, ctx)[1]
+    for pat in stage.get('review_files', []):
+        files += match_files(expand(pat, ctx))
+    seen, res = set(), []
+    for f in files:
+        if f.as_posix() not in seen and f.is_file():
+            seen.add(f.as_posix()); res.append(f)
+    return res
+
+
+def make_sheet(stage, ctx, out, recs, pause=False):
+    """Build the contact sheet of one stage and mark it waiting for review."""
+    import review as RV
+    rec = recs.setdefault(stage['id'], {})
+    summ = RV.build_sheet(stage['id'], stage.get('title', stage['id']), review_files(stage, ctx),
+                          out / 'review' / stage['id'], tail=rec.get('tail'), wall_s=rec.get('wall_s'))
+    old = rec.get('review') or {}
+    n_open = len(RV.open_notes(out).get(stage['id'], []))
+    rec['review'] = dict(state='notes' if n_open else 'waiting', sheet=f"review/{stage['id']}/sheet.jpg", built=now(),
+                         changed=summ['changed'][:12], open_notes=n_open, tried=old.get('tried', []), pause=pause)
+    return rec['review']
+
+
+def refresh_review_meta(job, out, recs):
+    """Keep open-note counts on the board in step with notes.md (which may have been edited by hand)."""
+    try:
+        import review as RV
+    except ImportError:
+        return {}
+    notes = RV.read_notes(out)
+    for s in job['stages']:
+        rv = (recs.get(s['id']) or {}).get('review')
+        if rv is not None:
+            rv['open_notes'] = sum(1 for n in notes.get(s['id'], []) if not n['done'])
+            if rv['open_notes'] and rv.get('state') == 'approved':
+                rv['state'] = 'notes'
+    return notes
+
+
+def write_review_page(job, job_path, out, ctx, recs):
+    import review as RV
+    notes = refresh_review_meta(job, out, recs)
+    st = write_status(job, out, ctx, recs)
+    return RV.review_page(st, out, job_path, notes)
+
+
+def pause_message(stage, out, job_path, rv):
+    print(f"\nREVIEW STOP after '{stage['id']}': look at {out / 'review' / stage['id'] / 'sheet.jpg'}")
+    for c in rv.get('changed', [])[:6]:
+        print('   changed: ' + c)
+    if rv.get('open_notes'):
+        print(f"   {rv['open_notes']} open fix notes on this stage (review/notes.md)")
+    jp = Path(job_path).as_posix()
+    print(f'   accept it:  python -I tools/pipeline.py approve "{jp}" {stage["id"]}   then run --review stop again')
+    print(f'   or note it: python -I tools/pipeline.py note "{jp}" {stage["id"]} "what to fix"   then fix')
+    print(f"   review page: {out / 'review' / 'index.html'}")
+
+
+def run_job(job, out, ctx, a, job_path=None):
     recs = load_recs(out)
     stages = job['stages']
-    ids = [s['id'] for s in stages]
     only = set(a.only.split(',')) if a.only else None
+    force_ids = set(getattr(a, 'force_ids', None) or [])
+    force_ids |= {sid for sid, r in recs.items() if ((r or {}).get('review') or {}).get('rerun')}   # left by fix
+    mode = getattr(a, 'review', None)
     started_from = False
     selected_failed = False
+    ran = []
+    if mode:
+        refresh_review_meta(job, out, recs)
     for i, st in enumerate(stages, 1):
         sid = st['id']
         if a.start_from:
@@ -254,10 +361,30 @@ def run_job(job, out, ctx, a):
                 continue
         if only and sid not in only:
             continue
+        rec = recs.get(sid, {})
+        rv = rec.get('review') or {}
+        # a stop that has not been answered holds the job here
+        if mode == 'stop' and rv.get('state') in ('waiting', 'stale', 'notes') and rec.get('state') == 'done' \
+                and sid not in force_ids:
+            if rv.get('state') == 'notes':
+                import review as RV
+                untried = [n for n in RV.open_notes(out).get(sid, []) if n['text'] not in rv.get('tried', [])]
+                if not untried:
+                    rv['state'] = 'waiting'
+                else:
+                    print(f"[{i}/{len(stages)}] {sid}: has {len(untried)} open fix notes - make the fixes, then: pipeline.py fix")
+                    write_review_page(job, job_path, out, ctx, recs)
+                    return PAUSED
+            if rv.get('state') == 'stale':
+                rv = make_sheet(st, ctx, out, recs, pause=True)
+            rv['pause'] = True
+            write_review_page(job, job_path, out, ctx, recs)
+            pause_message(st, out, job_path, rv)
+            return PAUSED
         # handoff check: inputs must exist before anything runs
         miss = inputs_missing(st, ctx)
         if miss:
-            recs[sid] = dict(state='failed', error='handoff missing: ' + ', '.join(miss), ended=now())
+            recs[sid] = dict(state='failed', error='handoff missing: ' + ', '.join(miss), ended=now(), review=rec.get('review'))
             print(f'[{i}/{len(stages)}] {sid}: FAILED - handoff missing: {", ".join(miss)}')
             write_status(job, out, ctx, recs)
             selected_failed = True
@@ -265,15 +392,27 @@ def run_job(job, out, ctx, a):
                 break
             continue
         ok, files, missing = outputs_state(st, ctx)
-        rec = recs.get(sid, {})
         newest_in = newest_input(st, ctx)
         up_to_date = (ok and rec.get('state') == 'done' and rec.get('exit') == 0
                       and rec.get('started_ts', 0) >= newest_in - 1.0)
-        if up_to_date and not a.force:
+        if up_to_date and not a.force and sid not in force_ids:
             print(f'[{i}/{len(stages)}] {sid}: skipped (outputs up to date)')
+            if mode == 'stop' and rv.get('state') != 'approved':
+                if not reviewable(st, ctx):
+                    rec['review'] = dict(state='approved', auto=True, built=now())
+                    continue
+                if not (out / 'review' / sid / 'sheet.jpg').exists() or not rv:
+                    rv = make_sheet(st, ctx, out, recs, pause=True)
+                rv['pause'] = True
+                write_review_page(job, job_path, out, ctx, recs)
+                pause_message(st, out, job_path, rv)
+                return PAUSED
             continue
         cmd = [expand(c, ctx) for c in st['cmd']]
+        old_review = rec.get('review')
         recs[sid] = dict(state='running', started=now(), started_ts=time.time())
+        if old_review:
+            recs[sid]['review'] = old_review
         write_status(job, out, ctx, recs)
         print(f'[{i}/{len(stages)}] {sid}: running ({st.get("tool", "tool")}) ...', flush=True)
         t0 = time.time()
@@ -288,11 +427,22 @@ def run_job(job, out, ctx, a):
         if rc == 0 and ok2:
             recs[sid] = dict(state='done', exit=0, wall_s=wall, started=recs[sid]['started'], started_ts=recs[sid]['started_ts'],
                              ended=now(), tail=tail[-4:])
+            if old_review:   # the stage changed after a review: it needs a new look
+                recs[sid]['review'] = dict(old_review, state='stale', pause=False)
+                recs[sid]['review'].pop('rerun', None)
+            ran.append(sid)
             print(f'[{i}/{len(stages)}] {sid}: done in {wall}s  ({len(files)} outputs)')
+            if mode == 'stop':
+                if reviewable(st, ctx):
+                    rv = make_sheet(st, ctx, out, recs, pause=True)
+                    write_review_page(job, job_path, out, ctx, recs)
+                    pause_message(st, out, job_path, rv)
+                    return PAUSED
+                recs[sid]['review'] = dict(state='approved', auto=True, built=now())
         else:
             err = (f'exit {rc}' if rc != 0 else 'expected outputs missing: ' + ', '.join(missing))
             recs[sid] = dict(state='failed', exit=rc, wall_s=wall, error=err, started=recs[sid]['started'],
-                             started_ts=recs[sid]['started_ts'], ended=now(), tail=tail)
+                             started_ts=recs[sid]['started_ts'], ended=now(), tail=tail, review=old_review)
             print(f'[{i}/{len(stages)}] {sid}: FAILED ({err}) after {wall}s')
             for l in tail[-6:]:
                 print('      ' + l[:200])
@@ -301,11 +451,182 @@ def run_job(job, out, ctx, a):
             if not a.keep_going:
                 break
         write_status(job, out, ctx, recs)
+    if mode == 'end':
+        n = 0
+        for st in stages:
+            rec = recs.get(st['id'], {})
+            if rec.get('state') != 'done' or (rec.get('review') or {}).get('state') == 'approved':
+                continue
+            if not reviewable(st, ctx):
+                rec['review'] = dict(state='approved', auto=True, built=now())
+                continue
+            if st['id'] in ran or (rec.get('review') or {}).get('state') != 'waiting' \
+                    or not (out / 'review' / st['id'] / 'sheet.jpg').exists():
+                make_sheet(st, ctx, out, recs)
+                n += 1
+        page = write_review_page(job, job_path, out, ctx, recs)
+        print(f'\nREVIEW: {n} contact sheets built. Look at {page}')
+        print('  add fix notes with pipeline.py note (or edit review/notes.md), then: pipeline.py fix; '
+              'accept stages with pipeline.py approve --all')
     stt = write_status(job, out, ctx, recs)
     print_table(stt)
     print(f"board: {out / STATUS_HTML}")
     all_done = stt['progress']['done'] == stt['progress']['total']
     return 0 if (all_done and not selected_failed) else 1
+
+
+def stage_ids(job):
+    return [s['id'] for s in job['stages']]
+
+
+def review_cmd(job, job_path, out, ctx, a):
+    recs = load_recs(out)
+    n = 0
+    for st in job['stages']:
+        if a.stage and st['id'] != a.stage:
+            continue
+        rec = recs.get(st['id'], {})
+        if rec.get('state') == 'done' or (not rec and outputs_state(st, ctx)[0]):
+            if reviewable(st, ctx):
+                keep = (rec.get('review') or {}).get('state') == 'approved' and not a.stage
+                if keep and (out / 'review' / st['id'] / 'sheet.jpg').exists():
+                    continue
+                state_before = (rec.get('review') or {}).get('state')
+                rv = make_sheet(st, ctx, out, recs)
+                if state_before == 'approved' and not rv.get('changed'):
+                    rv['state'] = 'approved'
+                n += 1
+                print(f"  sheet: {st['id']}  ({rv['state']})")
+    page = write_review_page(job, job_path, out, ctx, recs)
+    print(f'{n} sheets built. Review page: {page}')
+    return 0
+
+
+def approve_cmd(job, job_path, out, ctx, a):
+    import review as RV
+    recs = load_recs(out)
+    ids = stage_ids(job)
+    if a.all:
+        targets = [s for s in ids if (recs.get(s) or {}).get('state') == 'done']
+    elif a.stage:
+        if a.stage not in ids:
+            print(f'no stage {a.stage!r} in this job'); return 2
+        targets = [a.stage]
+    else:
+        targets = [s for s in ids if ((recs.get(s) or {}).get('review') or {}).get('state') in ('waiting', 'stale', 'notes')][:1]
+        if not targets:
+            print('nothing is waiting for review'); return 0
+    notes = RV.read_notes(out)
+    ticked = 0
+    for sid in targets:
+        rec = recs.setdefault(sid, {})
+        rv = rec.get('review') or {}
+        rec['review'] = dict(rv, state='approved', approved=now(), pause=False, open_notes=0)
+        for n in notes.get(sid, []):
+            if not n['done']:
+                n['done'] = True; ticked += 1
+        print(f'  approved: {sid}')
+    if ticked:
+        RV.write_notes(out, notes, job.get('name', 'job'), ids)
+        print(f'  ticked {ticked} open notes on the approved stages')
+    write_review_page(job, job_path, out, ctx, recs)
+    return 0
+
+
+def note_cmd(job, job_path, out, ctx, a):
+    import review as RV
+    if a.stage not in stage_ids(job):
+        print(f'no stage {a.stage!r} in this job (stages: {", ".join(stage_ids(job))})'); return 2
+    text = ' '.join(a.text).strip().replace('\n', ' ')
+    if not text:
+        print('the note is empty'); return 2
+    notes = RV.read_notes(out)
+    notes.setdefault(a.stage, []).append({'done': False, 'text': text})
+    p = RV.write_notes(out, notes, job.get('name', 'job'), stage_ids(job))
+    recs = load_recs(out)
+    rec = recs.setdefault(a.stage, {})
+    rec['review'] = dict(rec.get('review') or {}, state='notes', pause=False)
+    write_review_page(job, job_path, out, ctx, recs)
+    print(f'  noted on {a.stage}: {text}\n  notes file: {p}')
+    return 0
+
+
+def notes_cmd(job, job_path, out, ctx, a):
+    import review as RV
+    recs = load_recs(out)
+    notes = RV.open_notes(out)
+    by_id = {s['id']: s for s in job['stages']}
+    rows = []
+    for sid in stage_ids(job):
+        for n in notes.get(sid, []):
+            st = by_id[sid]
+            tried = n['text'] in (((recs.get(sid) or {}).get('review') or {}).get('tried') or [])
+            rows.append(dict(stage=sid, title=st.get('title', sid), tool=st.get('tool'), note=n['text'], tried=tried,
+                             sheet=(out / 'review' / sid / 'sheet.jpg').as_posix(),
+                             inputs=[expand(x, ctx) for x in st.get('inputs', [])],
+                             outputs=[expand(x, ctx) for x in st.get('outputs', [])]))
+    if a.json:
+        print(json.dumps({'format': 'review_notes.v1', 'job': job.get('name'), 'notes_file': RV.notes_path(out).as_posix(),
+                          'open': rows}, indent=1))
+    else:
+        if not rows:
+            print('no open fix notes')
+        for i, r in enumerate(rows, 1):
+            print(f"  {i}. [{r['stage']}] {r['note']}" + ('   (already re-run once)' if r['tried'] else ''))
+    return 0
+
+
+def resolve_cmd(job, job_path, out, ctx, a):
+    import review as RV
+    notes = RV.read_notes(out)
+    ns = notes.get(a.stage, [])
+    open_ix = [i for i, n in enumerate(ns) if not n['done']]
+    if not open_ix:
+        print(f'no open notes on {a.stage}'); return 0
+    if a.all:
+        pick = open_ix
+    else:
+        k = int(a.n or 1)
+        if not 1 <= k <= len(open_ix):
+            print(f'{a.stage} has {len(open_ix)} open notes'); return 2
+        pick = [open_ix[k - 1]]
+    for i in pick:
+        ns[i]['done'] = True
+        print(f'  ticked: {ns[i]["text"]}')
+    RV.write_notes(out, notes, job.get('name', 'job'), stage_ids(job))
+    recs = load_recs(out)
+    rv = (recs.get(a.stage) or {}).get('review')
+    if rv and not any(not n['done'] for n in ns) and rv.get('state') == 'notes':
+        rv['state'] = 'waiting'
+    write_review_page(job, job_path, out, ctx, recs)
+    return 0
+
+
+def fix_cmd(job, job_path, out, ctx, a):
+    """Re-run from the first stage that has open notes not yet tried. Those stages are forced; later stages
+    re-run when their inputs changed (the usual resume rule). Then the sheets are rebuilt for a new look."""
+    import review as RV
+    recs = load_recs(out)
+    notes = RV.open_notes(out)
+    todo = []
+    for sid in stage_ids(job):
+        rv = (recs.get(sid) or {}).get('review') or {}
+        untried = [n['text'] for n in notes.get(sid, []) if a.again or n['text'] not in rv.get('tried', [])]
+        if untried:
+            todo.append((sid, untried))
+    if not todo:
+        print('nothing to fix: no open notes that have not been tried (add --again to re-run them anyway)')
+        return 0
+    print('fixing: ' + ', '.join(f'{s} ({len(n)} notes)' for s, n in todo))
+    for sid, texts in todo:
+        rec = recs.setdefault(sid, {})
+        rv = rec.setdefault('review', {})
+        rv['tried'] = sorted(set(rv.get('tried', [])) | set(texts))
+        rv['state'], rv['pause'], rv['rerun'] = 'waiting', False, True
+    write_status(job, out, ctx, recs)
+    a.start_from, a.force_ids, a.only, a.force = todo[0][0], [s for s, _ in todo], None, False
+    a.review = a.review or 'end'
+    return run_job(job, out, ctx, a, job_path)
 
 
 def check_job(job, out, ctx):
@@ -333,12 +654,27 @@ def main():
     p = sub.add_parser('run'); p.add_argument('job')
     p.add_argument('--from', dest='start_from', default=None); p.add_argument('--only', default=None)
     p.add_argument('--force', action='store_true'); p.add_argument('--keep-going', dest='keep_going', action='store_true')
+    p.add_argument('--review', choices=['stop', 'end'], default=None,
+                   help='stop: pause after each stage with its contact sheet; end: run through, then build every sheet')
     p = sub.add_parser('status'); p.add_argument('job'); p.add_argument('--no-write', dest='no_write', action='store_true')
     p = sub.add_parser('check'); p.add_argument('job')
+    p = sub.add_parser('review'); p.add_argument('job'); p.add_argument('--stage', default=None)
+    p = sub.add_parser('approve'); p.add_argument('job'); p.add_argument('stage', nargs='?'); p.add_argument('--all', action='store_true')
+    p = sub.add_parser('note'); p.add_argument('job'); p.add_argument('stage'); p.add_argument('text', nargs='+')
+    p = sub.add_parser('notes'); p.add_argument('job'); p.add_argument('--json', action='store_true')
+    p = sub.add_parser('resolve'); p.add_argument('job'); p.add_argument('stage'); p.add_argument('n', nargs='?')
+    p.add_argument('--all', action='store_true')
+    p = sub.add_parser('desk', help='open the review desk window (tools/review_desk.py)'); p.add_argument('job')
+    p.add_argument('--port', default='8770'); p.add_argument('--no-window', dest='no_window', action='store_true')
+    p = sub.add_parser('fix'); p.add_argument('job'); p.add_argument('--review', choices=['stop', 'end'], default=None)
+    p.add_argument('--keep-going', dest='keep_going', action='store_true'); p.add_argument('--again', action='store_true')
     a = ap.parse_args()
-    job, _, out, ctx = load_job(a.job)
+    if a.cmd == 'desk':
+        import review_desk
+        return review_desk.main([a.job, '--port', str(a.port)] + (['--no-window'] if a.no_window else []))
+    job, job_path, out, ctx = load_job(a.job)
     if a.cmd == 'run':
-        return run_job(job, out, ctx, a)
+        return run_job(job, out, ctx, a, job_path)
     if a.cmd == 'status':
         st = build_status(job, out, ctx, load_recs(out))
         if not a.no_write:
@@ -346,7 +682,10 @@ def main():
         print_table(st)
         print(f"board: {out / STATUS_HTML}")
         return 0
-    return check_job(job, out, ctx)
+    if a.cmd == 'check':
+        return check_job(job, out, ctx)
+    return {'review': review_cmd, 'approve': approve_cmd, 'note': note_cmd, 'notes': notes_cmd,
+            'resolve': resolve_cmd, 'fix': fix_cmd}[a.cmd](job, job_path, out, ctx, a)
 
 
 if __name__ == '__main__':

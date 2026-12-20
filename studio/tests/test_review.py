@@ -1,0 +1,280 @@
+"""Review stops: pipeline.py run --review stop/end, approve, note, notes, fix, resolve, and the contact sheets."""
+import json, os, shutil, struct, subprocess as sp, sys, tempfile, time, unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+TOOLS = HERE.parent / 'tools'
+sys.path.insert(0, str(TOOLS))
+import review as RV  # noqa: E402
+
+PIPE = TOOLS / 'pipeline.py'
+FF = shutil.which('ffmpeg') or 'ffmpeg'
+
+
+def cube_glb(path, color=(0.8, 0.2, 0.2, 1)):
+    v = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], '<f4')
+    f = np.array([0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3], '<u2')
+    binc = v.tobytes() + f.tobytes()
+    doc = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': [0]}],
+           'nodes': [{'mesh': 0, 'rotation': [0, 0.3826834, 0, 0.9238795]}],
+           'meshes': [{'primitives': [{'attributes': {'POSITION': 0}, 'indices': 1, 'material': 0}]}],
+           'materials': [{'pbrMetallicRoughness': {'baseColorFactor': list(color)}}],
+           'buffers': [{'byteLength': len(binc)}],
+           'bufferViews': [{'buffer': 0, 'byteLength': v.nbytes}, {'buffer': 0, 'byteOffset': v.nbytes, 'byteLength': f.nbytes}],
+           'accessors': [{'bufferView': 0, 'componentType': 5126, 'count': 8, 'type': 'VEC3', 'min': [-1] * 3, 'max': [1] * 3},
+                         {'bufferView': 1, 'componentType': 5123, 'count': 36, 'type': 'SCALAR'}]}
+    j = json.dumps(doc).encode()
+    j += b' ' * (-len(j) % 4)
+    binc += b'\0' * (-len(binc) % 4)
+    body = struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(binc), b'BIN\0') + binc
+    Path(path).write_bytes(struct.pack('<4sII', b'glTF', 2, 12 + len(body)) + body)
+
+
+def py(code):
+    return ['{py}', '-c', code]
+
+
+def make_job(d):
+    d = Path(d)
+    (d / 'src').mkdir()
+    (d / 'src' / 'script.txt').write_text('v1\n')
+    cube_glb(d / 'src' / 'cube.glb')
+    ff = FF.replace('\\', '/')
+    job = {'format': 'pipeline_job.v1', 'name': 'tiny', 'title': 'Tiny review job', 'out': (d / 'out').as_posix(),
+           'stages': [
+               {'id': 'check', 'tool': 'python', 'cmd': py('print("ok")'), 'outputs': []},
+               {'id': 'model', 'tool': 'python', 'inputs': ['{here}/src/cube.glb'],
+                'cmd': py(f'import shutil,os;os.makedirs("{{out}}/models",exist_ok=True);shutil.copy("{{here}}/src/cube.glb","{{out}}/models/cube.glb")'),
+                'outputs': ['{out}/models/cube.glb']},
+               {'id': 'clip', 'tool': 'ffmpeg', 'inputs': ['{here}/src/script.txt', '{out}/models/cube.glb'],
+                'cmd': [ff, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=10:duration=2',
+                        '-pix_fmt', 'yuv420p', '{out}/clip.mp4'],
+                'outputs': ['{out}/clip.mp4']},
+               {'id': 'sound', 'tool': 'ffmpeg', 'inputs': ['{out}/clip.mp4'],
+                'cmd': [ff, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '{out}/tone.wav'],
+                'outputs': ['{out}/tone.wav']},
+               {'id': 'report', 'tool': 'python', 'inputs': ['{out}/tone.wav'], 'review': False,
+                'cmd': py('import json;json.dump({"ok":True,"n":3},open("{out}/report.json","w"))'),
+                'outputs': ['{out}/report.json']}]}
+    (d / 'job.json').write_text(json.dumps(job, indent=1))
+    return d / 'job.json', d / 'out'
+
+
+def pipe(*args):
+    r = sp.run([sys.executable, '-I', str(PIPE), *map(str, args)], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+
+def recs(out):
+    return json.loads((out / 'pipeline_status.json').read_text())['stages']
+
+
+class Sheets(unittest.TestCase):
+    def test_clay_render_shows_the_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            cube_glb(Path(d) / 'c.glb')
+            tris, cols, info = RV.glb_triangles(Path(d) / 'c.glb')
+            self.assertEqual(info['triangles'], 12)
+            self.assertAlmostEqual(info['size_m'][1], 2.0, places=3)
+            self.assertAlmostEqual(info['size_m'][0], 2 * 2 ** 0.5, places=2)     # the node's 45 degree turn is applied
+            im = np.asarray(RV.clay(tris, cols, 0, 128))
+            centre = im[54:74, 54:74].reshape(-1, 3)
+            self.assertTrue((centre[:, 0] > centre[:, 2] + 40).all(), 'the red cube fills the middle')
+            self.assertTrue((im[:6, :6] == (52, 58, 68)).all(), 'the corner stays background')
+
+    def test_notes_file_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            RV.write_notes(d, {'render': [{'done': False, 'text': 'lion too dark in s02'}],
+                               'mix': [{'done': True, 'text': 'music too loud'}]}, 'x', ['mix', 'render'])
+            p = RV.notes_path(d)
+            txt = p.read_text()
+            self.assertLess(txt.index('## mix'), txt.index('## render'))
+            p.write_text(txt + '- [ ] hare floats above the ground\n')       # a hand edit lands in the last section
+            n = RV.read_notes(d)
+            self.assertEqual([x['text'] for x in n['render']], ['lion too dark in s02', 'hare floats above the ground'])
+            self.assertEqual(list(RV.open_notes(d)), ['render'])
+
+
+class Stops(unittest.TestCase):
+    def test_stop_after_each_stage(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            rc, log = pipe('run', job, '--review', 'stop')
+            self.assertEqual(rc, 3, log)                              # 'check' has nothing to show, 'model' stops
+            self.assertIn("REVIEW STOP after 'model'", log)
+            self.assertTrue((out / 'review' / 'model' / 'sheet.jpg').exists())
+            r = recs(out)
+            self.assertEqual(r['check']['review']['state'], 'approved')
+            self.assertEqual(r['model']['review']['state'], 'waiting')
+            self.assertNotIn('clip', r)
+            st = json.loads((out / 'pipeline_status.json').read_text())['status']
+            self.assertIn("waiting for your review of 'model'", st['headline'])
+            self.assertIn('review/index.html', (out / 'status.html').read_text())
+            rc, log = pipe('run', job, '--review', 'stop')            # no answer yet: it holds
+            self.assertEqual(rc, 3)
+            self.assertNotIn('clip', recs(out))
+            self.assertEqual(pipe('approve', job)[0], 0)              # the one waiting
+            rc, log = pipe('run', job, '--review', 'stop')
+            self.assertEqual(rc, 3)
+            self.assertIn("after 'clip'", log)
+            summ = json.loads((out / 'review' / 'clip' / 'summary.json').read_text())
+            self.assertEqual(summ['facts']['clip.mp4']['width'], 320)
+            self.assertEqual(pipe('approve', job, 'clip')[0], 0)
+            rc, log = pipe('run', job, '--review', 'stop')
+            self.assertIn("after 'sound'", log)
+            summ = json.loads((out / 'review' / 'sound' / 'summary.json').read_text())
+            self.assertAlmostEqual(summ['facts']['tone.wav']['duration_s'], 2.0, places=1)
+            self.assertIn('lufs', summ['facts']['tone.wav'])
+            pipe('approve', job, 'sound')
+            rc, log = pipe('run', job, '--review', 'stop')            # 'report' says review: false
+            self.assertEqual(rc, 0, log)
+            self.assertTrue(recs(out)['report']['review']['auto'])
+
+    def test_run_through_then_fix_notes(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            rc, log = pipe('run', job, '--review', 'end')
+            self.assertEqual(rc, 0, log)
+            for s in ('model', 'clip', 'sound'):
+                self.assertTrue((out / 'review' / s / 'sheet.jpg').exists(), s)
+                self.assertEqual(recs(out)[s]['review']['state'], 'waiting')
+            self.assertFalse((out / 'review' / 'report').exists())
+            page = (out / 'review' / 'index.html').read_text()
+            self.assertIn('id="clip"', page)
+            before = recs(out)
+            time.sleep(1.2)                                            # resume allows 1 s of clock slack
+            rc, log = pipe('note', job, 'clip', 'make it', 'longer')
+            self.assertEqual(rc, 0, log)
+            self.assertIn('- [ ] make it longer', RV.notes_path(out).read_text())
+            self.assertEqual(recs(out)['clip']['review']['state'], 'notes')
+            rc, log = pipe('notes', job, '--json')
+            rows = json.loads(log)['open']
+            self.assertEqual([(r['stage'], r['note']) for r in rows], [('clip', 'make it longer')])
+            self.assertTrue(rows[0]['sheet'].endswith('review/clip/sheet.jpg'))
+            self.assertEqual(pipe('note', job, 'nope', 'x')[0], 2)
+
+            rc, log = pipe('fix', job)
+            self.assertEqual(rc, 0, log)
+            after = recs(out)
+            self.assertEqual(after['model']['started_ts'], before['model']['started_ts'])     # earlier stage untouched
+            self.assertGreater(after['clip']['started_ts'], before['clip']['started_ts'])      # forced
+            self.assertGreater(after['sound']['started_ts'], before['sound']['started_ts'])    # its input changed
+            self.assertTrue((out / 'review' / 'clip' / 'prev.jpg').exists())
+            self.assertIn('make it longer', after['clip']['review']['tried'])
+            self.assertNotIn('rerun', after['clip']['review'])
+            rc, log = pipe('fix', job)                                 # the note was tried: nothing to do
+            self.assertIn('nothing to fix', log)
+            self.assertEqual(pipe('resolve', job, 'clip')[0], 0)
+            self.assertIn('- [x] make it longer', RV.notes_path(out).read_text())
+            self.assertEqual(pipe('approve', job, '--all')[0], 0)
+            self.assertTrue(all(r['review']['state'] == 'approved' for r in recs(out).values() if r.get('review')))
+
+    def test_a_rerun_after_approval_needs_a_new_look(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            pipe('run', job, '--review', 'end')
+            pipe('approve', job, '--all')
+            time.sleep(1.2)
+            (Path(d) / 'src' / 'script.txt').write_text('v2\n')         # an edit upstream of 'clip'
+            rc, log = pipe('run', job)                                  # a plain run, no review
+            self.assertEqual(rc, 0, log)
+            self.assertEqual(recs(out)['clip']['review']['state'], 'stale')
+            rc, log = pipe('run', job, '--review', 'stop')               # stop mode asks for a new look at it
+            self.assertEqual(rc, 3)
+            self.assertIn("after 'clip'", log)
+            self.assertTrue((out / 'review' / 'clip' / 'prev.jpg').exists())
+
+
+class Desk(unittest.TestCase):
+    def setUp(self):
+        os.environ['REVIEW_DESK_DRYRUN'] = '1'
+        os.environ['TEXT_EDITOR'] = sys.executable          # any program that exists: nothing is opened in a dry run
+        import review_desk
+        self.D = review_desk
+
+    def test_edit_save_and_rerender(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            self.assertEqual(pipe('run', job, '--review', 'end')[0], 0)
+            desk = self.D.Desk(job)
+            snap = desk.snapshot()
+            rep = next(s for s in snap['stages'] if s['id'] == 'report')
+            a = rep['assets'][0]
+            self.assertEqual(a['name'], 'report.json')
+            e = next(e for e in a['edits'] if e['editor'] == 'text')
+            self.assertTrue(e['ready'])
+            model = next(s for s in snap['stages'] if s['id'] == 'model')['assets'][0]
+            self.assertEqual([x['editor'] for x in model['edits']], ['blender'])
+            r = desk.open_edit(a['id'], e['file'])
+            self.assertTrue(r['ok'] and r['dry'])
+            self.assertEqual(desk.load()['launches'][-1]['cmd'], [sys.executable, e['file']])
+            with self.assertRaises(KeyError):                            # only the files the desk offers
+                desk.open_edit(a['id'], (Path(d) / 'job.json').as_posix())
+            time.sleep(1.1)
+            Path(e['file']).write_text('{"ok": false, "n": 4}')          # "saved in the program"
+            snap = desk.snapshot()
+            self.assertEqual(snap['edits'][e['file']]['status'], 'saved')
+            r = desk.rerender('end')
+            self.assertEqual(r['from'], 'report')
+            self.assertTrue(recs(out)['report']['review']['rerun'])
+            self.assertEqual(desk.load()['edits'][e['file']]['status'], 'sent')
+            before = recs(out)['report']['started_ts']
+            self.assertEqual(pipe('run', job, '--review', 'end')[0], 0)    # what the desk starts, run here in the foreground
+            self.assertGreater(recs(out)['report']['started_ts'], before)
+            self.assertNotIn('rerun', recs(out)['report']['review'])
+
+    def test_prompts_fields_and_pictures(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'script.json').write_text(json.dumps({'id': 'x', 'characters': [{'id': 'hare', 'name': 'Hare', 'look': 'grey'}],
+                                                       'props': [], 'environments': [], 'scenes': []}, indent=1))
+            (d / 'out' / 'pictures').mkdir(parents=True)
+            (d / 'out' / 'pictures' / 'hare.md').write_text('Save the picture as `hare_front.png`.\n\n```\nDraw the FRONT view.\n```\n')
+            png = b'\x89PNG\r\n\x1a\n' + b'0' * 20
+            p1 = self.D.save_picture(d, 'hare', 'front', png)
+            p2 = self.D.save_picture(d, 'hare', 'front', png)
+            self.assertEqual(p1, p2)
+            self.assertEqual(len(list((d / 'pictures' / 'hare' / '_old').rglob('front.png'))), 1)   # the old one is kept
+            with self.assertRaises(ValueError):
+                self.D.save_picture(d, 'hare', '../evil', png)
+            with self.assertRaises(ValueError):
+                self.D.save_picture(d, 'hare', 'front', b'not a picture')
+            sets = self.D.prompt_sets(d, d / 'out')
+            self.assertEqual(sets[0]['prompts'], [{'for': 'hare_front.png', 'text': 'Draw the FRONT view.'}])
+            self.assertEqual(len(sets[0]['pictures']), 1)
+            self.D.save_fields(d, 'characters', 'hare', {'look': 'grey with a white tail'})
+            self.assertEqual(json.loads((d / 'script.json').read_text())['characters'][0]['look'], 'grey with a white tail')
+            self.assertTrue((d / 'script.json.bak').exists())
+
+    def test_the_server_needs_its_key(self):
+        import threading, urllib.request, urllib.error
+        from http.server import ThreadingHTTPServer
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            pipe('run', job)
+            desk = self.D.Desk(job)
+            srv = ThreadingHTTPServer(('127.0.0.1', 0), self.D.make_handler(desk, 'k123'))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            base = f'http://127.0.0.1:{srv.server_address[1]}'
+            try:
+                def code(url, data=None, headers=None):
+                    try:
+                        return urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or {}), timeout=10).status
+                    except urllib.error.HTTPError as e:
+                        return e.code
+                self.assertEqual(code(base + '/'), 403)
+                self.assertEqual(code(base + '/?k=k123'), 200)
+                self.assertEqual(code(base + '/api/state?k=k123'), 200)
+                self.assertEqual(code(base + '/f?k=k123&p=' + str(out / 'clip.mp4')), 200)
+                self.assertEqual(code(base + '/f?k=k123&p=/etc/passwd'), 404)
+                self.assertEqual(code(base + '/api/decide', b'{}'), 403)
+                self.assertEqual(code(base + '/api/decide?k=k123', b'{}', {'Origin': 'http://evil.example'}), 403)
+                self.assertEqual(code(base + '/three/build/three.module.js'), 200)
+            finally:
+                srv.shutdown(); srv.server_close()
+
+
+if __name__ == '__main__':
+    unittest.main()

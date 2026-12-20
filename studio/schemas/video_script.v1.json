@@ -11,6 +11,7 @@
     "title": {"type": "string"},
     "style": {"type": "string", "description": "one line for every picture prompt, for example 'stylised 3D render, like a 3D animated film'"},
     "fps": {"type": "integer", "default": 24},
+    "renderer": {"enum": ["compatibility", "forward_plus", "mobile"], "default": "compatibility", "description": "Godot renderer for 3D scenes. compatibility (OpenGL) is about 25% faster and needs about half the memory on a CPU; it has no SSAO and no depth of field. forward_plus gives the full look."},
     "voice": {"type": "string", "default": "am_michael", "description": "Kokoro voice of the narrator"},
     "wpm": {"type": "number", "default": 150},
     "voices": {"type": "object", "additionalProperties": {"type": "string"}, "description": "speaker name -> Kokoro voice, for scenes whose vo is a list of lines"},

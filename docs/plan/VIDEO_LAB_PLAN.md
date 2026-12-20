@@ -5,7 +5,8 @@ Written 2026-12-19 for SAI. Status on 19 Dec, night: phase 1 done on branch `lin
 done and tested on a 62-second story (see `docs/plan/PHASE2_STEPS_4-6.md`); step 7, Godot two-way editing, done (see
 `docs/plan/PHASE2_STEP7_GODOT_TWO_WAY.md`), then walk and talk clips (`docs/plan/PHASE2_WALK_CLIPS.md`) and step 8,
 the VFX layer in EffectCraft (`docs/plan/PHASE2_STEP8_VFX.md`), and step 9, the story channel's pages, cards and
-split screens (`docs/plan/PHASE2_STEP9_STORY_STAGES.md`). Phase 2 is done; phases 3 and 4 are not started.
+split screens (`docs/plan/PHASE2_STEP9_STORY_STAGES.md`). Phase 2 is done. Phase 3, step 10, review stops and
+the review desk, done on 20 Dec (`docs/plan/PHASE3_STEP10_REVIEW_STOPS.md`); step 11 and phase 4 are not started.
 
 ## 1. The vision, as I understand it
 

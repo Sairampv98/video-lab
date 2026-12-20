@@ -9,7 +9,11 @@ Everything in it was tested by the owner in four rounds of trials (December 2026
 1. Work in stages. Each stage is one command or script that reads files and writes files: script, scene list, audio,
    pictures, join, mix, captions, deliver.
 2. After each stage, show the owner a contact sheet of still frames or a short clip, and wait for notes. Never render a
-   whole video to find one mistake: render one test frame or a few key frames first.
+   whole video to find one mistake: render one test frame or a few key frames first. `pipeline.py run JOB --review stop`
+   does this for you: it pauses after each stage with `OUT/review/<stage>/sheet.jpg`. With `--review end` it runs
+   through and builds every sheet. The owner's fix notes are in `OUT/review/notes.md`; read them with
+   `pipeline.py notes JOB --json`, change the project files each note points to (script, look, Godot edits, `.ecproj`),
+   then run `pipeline.py fix JOB`. Never edit generated outputs to fix a note: the next run would overwrite them.
 3. Make every animation a pure function of time `t`, so any frame renders the same in any order. Never let wall-clock
    time drive motion.
 4. Pass lossless files (PNG, WAV) between stages. Only the final encode is lossy.

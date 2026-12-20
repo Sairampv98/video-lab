@@ -116,6 +116,13 @@ hands get typical proportions, sized from the forearm.
 If it keeps drifting, start a new chat, paste the main prompt, attach your FRONT picture and say
 "This is the FRONT view; keep this exact character", then use the follow-up prompt.
 
+**Redoing one view from the review desk (Dec 20).** In video-lab, `pipeline.py desk projects/<id>/job.json` opens
+the review desk. Its Pictures and prompts page shows each picture beside the prompt that asked for it, with a Copy
+button. If one view is wrong, copy that view's prompt, add one fix-up line from the list above, make the picture
+again in the same chat, and drop it on that view in the desk; the old picture is kept in `pictures/<id>/_old/`.
+If the description itself was wrong (a colour, the clothes), change it in the desk, press Save to the script and
+Make new prompts, and redo every view, because the views must match each other.
+
 ## 4. What to send back
 
 Save each picture with these names and send them all together:

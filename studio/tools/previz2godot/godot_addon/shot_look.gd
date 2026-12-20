@@ -35,6 +35,16 @@ func _ready() -> void:
 	look = args.get("look", "plain")
 
 
+## The Compatibility renderer (OpenGL) has no SSAO, SSIL or depth of field and tone-maps in a different space, so the
+## same exposure looks brighter and flatter than Forward+. A gain of 0.68 matches the mean brightness of the How it
+## travelled well shot, frame 150 (2026-12-20). Distant tree shadows still come out lighter.
+## --renderer-gain F overrides it.
+func _renderer_gain() -> float:
+	if args.has("renderer-gain"):
+		return float(args["renderer-gain"])
+	return 0.68 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0
+
+
 ## Called by shot_driver.gd from its _ready, so the very first rendered frame already has the look.
 func apply(scene: Node) -> void:
 	if scene.get_node_or_null("ShotCamera") == null:
@@ -86,7 +96,7 @@ func _look_pretty(scene: Node) -> void:
 	var env := _env(Color(0.968, 0.953, 0.918))
 	env.background_energy_multiplier = float(args.get("bg-energy", 1.4))
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = float(args.get("exposure", 1.1))
+	env.tonemap_exposure = float(args.get("exposure", 1.1)) * _renderer_gain()
 	env.ambient_light_energy = 0.55
 	env.ssao_enabled = true
 	env.ssao_radius = 0.35
@@ -156,7 +166,7 @@ func _look_outdoor(scene: Node) -> void:
 	env.ambient_light_energy = float(o.get("ambient_energy", 0.8))
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = float(args.get("exposure", o.get("exposure", 1.0)))
+	env.tonemap_exposure = float(args.get("exposure", o.get("exposure", 1.0))) * _renderer_gain()
 	env.ssao_enabled = true
 	env.ssao_radius = 0.6
 	env.ssao_intensity = 1.2

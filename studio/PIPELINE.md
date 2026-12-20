@@ -38,6 +38,39 @@ $PY -I tools/pipeline.py status samples/character_reel/job.json      # table + r
 $PY -I tools/pipeline.py check  samples/character_reel/job.json      # verify done stages' outputs
 ```
 
+## Review stops and the review desk
+
+```bash
+$PY -I tools/pipeline.py run JOB --review stop     # pause after each stage with a contact sheet (exit code 3)
+$PY -I tools/pipeline.py run JOB --review end      # run through, then build every sheet and OUT/review/index.html
+$PY -I tools/pipeline.py approve JOB [STAGE|--all] # accept; run --review stop again to go on
+$PY -I tools/pipeline.py note JOB STAGE "text"     # a fix note in OUT/review/notes.md (also editable by hand)
+$PY -I tools/pipeline.py notes JOB [--json]        # open notes, for the person or the LLM making the fixes
+$PY -I tools/pipeline.py resolve JOB STAGE [N|--all]
+$PY -I tools/pipeline.py fix JOB [--review stop]   # re-run from the first stage with untried notes, forcing those stages
+$PY -I tools/pipeline.py review JOB [--stage S]    # rebuild sheets without running anything
+$PY -I tools/pipeline.py desk JOB                  # the review desk window (tools/review_desk.py)
+```
+
+A contact sheet (`tools/review.py`) shows what the stage left: 8 frames of one video or the middle frame of each clip,
+waveforms with length, peak, RMS and loudness, a clay render of each GLB from three sides, picture thumbnails, the
+numbers in each JSON and the first lines of text files. A rebuilt sheet keeps the last one as `prev.jpg` and lists what
+changed (files by content hash, numbers by value). A stage with `"review": false`, or with nothing to show, never stops.
+`"review_files": [...]` adds files to look at beyond the stage's outputs.
+
+A stage that re-runs after it was accepted becomes `stale` and asks for a new look in stop mode. `fix` remembers which
+notes it already tried, so it does not loop; `--again` re-runs them anyway.
+
+The review desk serves a page on 127.0.0.1 with a one-time key and opens it in Chrome's app mode. Each stage's assets
+play or turn in 3D (three.js), one or two at a time (side by side or flipped with the space bar). Edit buttons open the
+program that owns the file: Godot on the shot scene, EffectCraft on the scene's `.ecproj`, Shotcut on the exported edit
+(read back with `editor_import.py` on save), Blender on a GLB (saving the .blend writes the GLB back), Audacity on a
+sound, a text editor on `script.json` or `look.json`. Programs come from studio.env: `GODOT_EDITOR` or `GODOT`,
+`EFFECTCRAFT`, `SHOTCUT`, `BLENDER`, `AUDACITY`, `IMAGE_EDITOR`, `TEXT_EDITOR`. The desk sees a saved file change, or
+you press Keep as is; Re-render runs the pipeline from the first stage your edits feed. Pictures and prompts shows your
+pictures beside the prompts that asked for them, saves a changed description to the script (the old one stays as
+`script.json.bak`) and takes new pictures, keeping the old ones in `pictures/<id>/_old/<time>/`.
+
 ## The board
 
 Every run writes two files into the job's out folder:

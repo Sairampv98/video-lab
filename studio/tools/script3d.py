@@ -1085,13 +1085,25 @@ def cmd_shots(s, a):
 
 # ---------------------------------------------------------------- Godot project, build, render
 
-PROJECT = """; Built by tools/script3d.py for the video script "{title}". Godot 4.8, Forward+.
+RENDERERS = {'compatibility': ('gl_compatibility', 'GL Compatibility'), 'forward_plus': ('forward_plus', 'Forward Plus'),
+             'mobile': ('mobile', 'Mobile')}
+DEFAULT_RENDERER = 'compatibility'   # OpenGL: about 25% faster and half the memory of Forward+ on a CPU (2026-12-20)
+
+
+def renderer_of(s, a=None):
+    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or DEFAULT_RENDERER
+    if r not in RENDERERS:
+        r = {v[0]: k for k, v in RENDERERS.items()}.get(r, DEFAULT_RENDERER)
+    return r
+
+
+PROJECT = """; Built by tools/script3d.py for the video script "{title}". Godot 4.8, {feature} renderer.
 config_version=5
 
 [application]
 
 config/name="{title}"
-config/features=PackedStringArray("4.8", "Forward Plus")
+config/features=PackedStringArray("4.8", "{feature}")
 
 [display]
 
@@ -1101,7 +1113,7 @@ window/stretch/mode="viewport"
 
 [rendering]
 
-renderer/rendering_method="forward_plus"
+renderer/rendering_method="{method}"
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/directional_shadow/size=4096
@@ -1131,7 +1143,9 @@ def cmd_godot(s, a):
     out = Path(a.out)
     proj = out / 'godot'
     proj.mkdir(parents=True, exist_ok=True)
-    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'")), encoding='utf-8')
+    method, feature = RENDERERS[renderer_of(s, a)]
+    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'"), method=method, feature=feature),
+                                        encoding='utf-8')
     fonts = STUDIO / 'round3' / 'pilot' / 'fonts'
     if fonts.exists() and not (proj / 'fonts').exists():
         shutil.copytree(fonts, proj / 'fonts', ignore=shutil.ignore_patterns('*.import'))
@@ -1170,7 +1184,8 @@ def cmd_render(s, a):
         if a.only and sc['id'] not in a.only.split(','):
             continue
         args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'avi', '--res', a.res,
-                '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}']
+                '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}',
+                '--renderer', RENDERERS[renderer_of(s, a)][0]]
         if a.frames:
             args += ['--from', '0', '--to', str(int(a.frames) - 1)]
         rc, log, dt = run(args, timeout=4 * 3600)
@@ -1183,7 +1198,8 @@ def cmd_render(s, a):
             print(log2[-800:]); return 1
         avi.unlink()
         frames = int(round(jload(out / 'shots' / f'{sc["id"]}.shotspec.json')['duration_s'] * int(s.d.get('fps', 24)))) if not a.frames else int(a.frames)
-        times.append({'scene': sc['id'], 'seconds': round(dt, 1), 'frames': frames, 's_per_frame': round(dt / max(1, frames), 3), 'res': a.res})
+        times.append({'scene': sc['id'], 'seconds': round(dt, 1), 'frames': frames, 's_per_frame': round(dt / max(1, frames), 3), 'res': a.res,
+                      'renderer': renderer_of(s, a)})
         print(f'RENDER {sc["id"]}: {frames} frames in {dt:.0f} s ({dt / max(1, frames):.2f} s a frame) -> {mp4}')
     with open(out / 'render_times.jsonl', 'a', encoding='utf-8') as f:
         for t in times:
@@ -1249,6 +1265,8 @@ def main():
     ap.add_argument('script')
     ap.add_argument('--out'); ap.add_argument('--pictures'); ap.add_argument('--only'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')
+    ap.add_argument('--renderer', choices=sorted(RENDERERS), default=None,
+                    help='Godot renderer (default: the script\'s "renderer", else compatibility)')
     a = ap.parse_args()
     s = Script(a.script)
     if s.errors:

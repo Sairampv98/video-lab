@@ -32,7 +32,15 @@ steps whose inputs changed run again.
 | a camera, a move or where something stands, by hand | open `OUT/godot/project.godot`, scene `shots/<scene>.tscn`, move the markers or objects, then Project > Tools > Save shot edits (see `tools/previz2godot/EDITING.md`) | `--from render` |
 | a page (map, words, strip, end card) | its `page` in `script.json` | `--from pages` |
 | an effect, a card, a split screen or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
-| the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json` | `--from plan` |
+| the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json`, or the whole edit in Shotcut from the review desk | `--from plan` |
+| speed against looks of the 3D shots | `"renderer"` in `script.json`: `compatibility` (default, faster, less memory, no SSAO or depth of field) or `forward_plus` | `--from godot` |
+
+**Review stops.** `pipeline.py run job.json --review stop` pauses after each step with a contact sheet
+(`OUT/review/<step>/sheet.jpg`): accept it with `pipeline.py approve job.json`, or write a fix note with
+`pipeline.py note job.json <step> "what to change"` and run `pipeline.py fix job.json`. `--review end` runs everything
+first and then makes every sheet. `pipeline.py desk job.json` opens the review desk: every step's clips, sounds, models
+and pictures, two at a time side by side, with Edit buttons that open Godot, EffectCraft, Shotcut, Blender, Audacity
+or a text editor on the exact file, and a Pictures and prompts page to change a description and drop in new pictures.
 
 The Godot project, the shot specs and the scene list are ordinary files, so the video can be rebuilt from them without
 any AI. Edits made in Godot are written back into the shot spec and kept in `projects/<id>/edits/<scene>.json`, so they
@@ -144,7 +152,8 @@ Rules:
 - Vary the shots: open on an establishing shot, use medium and close shots for feelings, over_shoulder for talk, an
   orbit or establishing shot to end. Use the same few places across scenes.
 - Top level: "format": "video_script.v1", id, title, style (one line, used in every picture prompt, e.g. "stylised 3D
-  render, smooth shapes and clean colours, like a 3D animated film"), fps 24, voice "am_michael".
+  render, smooth shapes and clean colours, like a 3D animated film"), fps 24, voice "am_michael". Leave "renderer" out
+  (the default, compatibility, is the fast one).
 
 My idea:
 ```

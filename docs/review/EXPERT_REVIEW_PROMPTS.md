@@ -44,7 +44,7 @@ How to run it:
 - Tests:                 PY -m unittest discover -s tests
 
 STEP A: USE THE WHOLE WORKFLOW BEFORE YOU JUDGE ANYTHING. Do this as a creator would, not by reading code.
-A1. Check you have the right code: `git -C C:\Users\user\work\video-lab log --oneline -1` shows commit 6f9addb or
+A1. Check you have the right code: `git -C C:\Users\user\work\video-lab log --oneline -1` shows commit d258d24 or
     newer on linux-validation, and `git status` shows no changes. Run the tests (command below) and note any failure.
 A2. Make your own scratch copy, so nothing in the repository changes:
       robocopy C:\Users\user\work\video-lab\studio\projects\how_it_travelled D:\video-review\<your role>\project /E

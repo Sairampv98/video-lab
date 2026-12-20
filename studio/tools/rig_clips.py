@@ -67,6 +67,68 @@ def add_accessor(doc, binc, arr, typ):
     return len(doc['accessors']) - 1
 
 
+def compact(doc, binc):
+    """Drop accessors and buffer views nothing refers to any more, and the bytes they held. Index order is kept.
+    Files with sparse accessors or buffer extensions are left as they are."""
+    if any(acc.get('sparse') for acc in doc.get('accessors', [])) or doc.get('extensionsUsed'):
+        return binc
+    used = set()
+    for m in doc.get('meshes', []):
+        for pr in m.get('primitives', []):
+            used.update(pr.get('attributes', {}).values())
+            if 'indices' in pr:
+                used.add(pr['indices'])
+            for t in pr.get('targets', []):
+                used.update(t.values())
+    for sk in doc.get('skins', []):
+        if 'inverseBindMatrices' in sk:
+            used.add(sk['inverseBindMatrices'])
+    for an in doc.get('animations', []):
+        for sm in an.get('samplers', []):
+            used.update((sm['input'], sm['output']))
+    accs = doc.get('accessors', [])
+    amap = {old: new for new, old in enumerate(i for i in range(len(accs)) if i in used)}
+    views_used = {accs[i]['bufferView'] for i in amap if 'bufferView' in accs[i]}
+    views_used |= {im['bufferView'] for im in doc.get('images', []) if 'bufferView' in im}
+    views = doc.get('bufferViews', [])
+    vmap, out, new_views = {}, bytearray(), []
+    for i, v in enumerate(views):
+        if i not in views_used:
+            continue
+        while len(out) % 4:
+            out.append(0)
+        start = v.get('byteOffset', 0)
+        nv = dict(v, byteOffset=len(out))
+        out.extend(binc[start:start + v['byteLength']])
+        vmap[i] = len(new_views)
+        new_views.append(nv)
+    doc['bufferViews'] = new_views
+    new_accs = []
+    for old in sorted(amap):
+        acc = dict(accs[old])
+        if 'bufferView' in acc:
+            acc['bufferView'] = vmap[acc['bufferView']]
+        new_accs.append(acc)
+    doc['accessors'] = new_accs
+    for im in doc.get('images', []):
+        if 'bufferView' in im:
+            im['bufferView'] = vmap[im['bufferView']]
+    for m in doc.get('meshes', []):
+        for pr in m.get('primitives', []):
+            pr['attributes'] = {k: amap[v] for k, v in pr.get('attributes', {}).items()}
+            if 'indices' in pr:
+                pr['indices'] = amap[pr['indices']]
+            if 'targets' in pr:
+                pr['targets'] = [{k: amap[v] for k, v in t.items()} for t in pr['targets']]
+    for sk in doc.get('skins', []):
+        if 'inverseBindMatrices' in sk:
+            sk['inverseBindMatrices'] = amap[sk['inverseBindMatrices']]
+    for an in doc.get('animations', []):
+        for sm in an.get('samplers', []):
+            sm['input'], sm['output'] = amap[sm['input']], amap[sm['output']]
+    return out
+
+
 # ---------------------------------------------------------------- small rotation maths (quaternions x, y, z, w)
 def q_axis(axis, deg):
     a = np.asarray(axis, float)
@@ -331,7 +393,10 @@ def main():
     a = ap.parse_args()
     doc, binc = read_glb(a.model)
     if doc.get('animations'):
+        n0 = len(doc['animations'])
         doc['animations'] = [x for x in doc['animations'] if x.get('name') not in a.clips.split(',')]
+        if len(doc['animations']) < n0:     # clips made by an earlier run: drop their data too, so a re-run gives the same file
+            binc = compact(doc, binc)
     if 'spine_1' not in {n.get('name') for n in doc['nodes']} and 'rig_root' not in {n.get('name') for n in doc['nodes']}:
         add_rigid_root(doc)
     rig = Rig(doc)

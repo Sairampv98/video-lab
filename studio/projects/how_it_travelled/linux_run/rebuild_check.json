@@ -1,0 +1,464 @@
+{
+ "format": "rebuild_check.v1",
+ "a": "OUT/projects/how_it_travelled",
+ "b": "OUT/rebuild/how_it_travelled",
+ "same": 61,
+ "files": 64,
+ "rows": [
+  {
+   "file": "PICTURES.md",
+   "stage": "pictures",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "captions.ass",
+   "stage": "captions",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "captions.srt",
+   "stage": "captions",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "captions.vtt",
+   "stage": "captions",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "clips.json",
+   "stage": "vfx",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "clips/s01.mp4",
+   "stage": "pages",
+   "kind": "video",
+   "frames": 334,
+   "frames_b": 334,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s02.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 303,
+   "frames_b": 303,
+   "frames_differ": 0,
+   "first_differ": null,
+   "sound_same": true,
+   "same": true
+  },
+  {
+   "file": "clips/s02_fx.mp4",
+   "stage": "vfx",
+   "kind": "video",
+   "frames": 303,
+   "frames_b": 303,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s03.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 155,
+   "frames_b": 155,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s04.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 200,
+   "frames_b": 200,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s05.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 219,
+   "frames_b": 219,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s05_fx.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 219,
+   "frames_b": 219,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s06.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 193,
+   "frames_b": 193,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s07.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 223,
+   "frames_b": 223,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s08.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 205,
+   "frames_b": 205,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s08_fx.mp4",
+   "stage": "vfx",
+   "kind": "video",
+   "frames": 205,
+   "frames_b": 205,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s09.mp4",
+   "stage": "render",
+   "kind": "video",
+   "frames": 221,
+   "frames_b": 221,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "clips/s10.mp4",
+   "stage": "pages",
+   "kind": "video",
+   "frames": 226,
+   "frames_b": 226,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "env/old_well/env.json",
+   "stage": "env",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "godot/shots/s02.tscn",
+   "stage": "godot",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "graded.mkv",
+   "stage": "grade",
+   "kind": "video",
+   "frames": 2080,
+   "frames_b": 2080,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "how_it_travelled.edl",
+   "stage": "deliver",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "how_it_travelled.manifest.json",
+   "stage": "deliver",
+   "kind": "data",
+   "same": false
+  },
+  {
+   "file": "how_it_travelled.scenes.v1.json",
+   "stage": "shots",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "how_it_travelled.vo.json",
+   "stage": "vo",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "how_it_travelled_1080p.mp4",
+   "stage": "deliver",
+   "kind": "video",
+   "frames": 2080,
+   "frames_b": 2080,
+   "frames_differ": 0,
+   "first_differ": null,
+   "sound_same": true,
+   "same": true
+  },
+  {
+   "file": "how_it_travelled_720p.mp4",
+   "stage": "deliver",
+   "kind": "video",
+   "frames": 2080,
+   "frames_b": 2080,
+   "frames_differ": 0,
+   "first_differ": null,
+   "sound_same": true,
+   "same": true
+  },
+  {
+   "file": "joined.mkv",
+   "stage": "join",
+   "kind": "video",
+   "frames": 2080,
+   "frames_b": 2080,
+   "frames_differ": 0,
+   "first_differ": null,
+   "same": true
+  },
+  {
+   "file": "mix.report.json",
+   "stage": "mix",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "mix.wav",
+   "stage": "mix",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "models.json",
+   "stage": "models",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "models/bhasuraka.glb",
+   "stage": "models",
+   "kind": "model",
+   "same": false
+  },
+  {
+   "file": "models/lion_crown.glb",
+   "stage": "models",
+   "kind": "model",
+   "same": true
+  },
+  {
+   "file": "models/shashaka.glb",
+   "stage": "models",
+   "kind": "model",
+   "same": false
+  },
+  {
+   "file": "pictures/INDEX.md",
+   "stage": "pictures",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "pictures/bhasuraka.md",
+   "stage": "pictures",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "pictures/lion_crown.md",
+   "stage": "pictures",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "pictures/old_well.md",
+   "stage": "pictures",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "pictures/shashaka.md",
+   "stage": "pictures",
+   "kind": "text",
+   "same": true
+  },
+  {
+   "file": "sfx/sfx_events.json",
+   "stage": "sfx",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "shots/s02.shotspec.json",
+   "stage": "shots",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "timeline.json",
+   "stage": "plan",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "verify.json",
+   "stage": "verify",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s01.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s01.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s02.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s02.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s03.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s03.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s04.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s04.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s05.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s05.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s06.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s06.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s07.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s07.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s08.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s08.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s09.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s09.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "voice/s10.timing.json",
+   "stage": "voice",
+   "kind": "data",
+   "same": true
+  },
+  {
+   "file": "voice/s10.wav",
+   "stage": "voice",
+   "kind": "audio",
+   "same": true
+  },
+  {
+   "file": "work/cards/cards.json",
+   "stage": "pages",
+   "kind": "data",
+   "same": true
+  }
+ ]
+}

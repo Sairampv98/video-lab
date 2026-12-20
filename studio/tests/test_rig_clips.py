@@ -104,6 +104,8 @@ class Clips(unittest.TestCase):
         doc, _ = R.read_glb(again)
         self.assertEqual(len(doc['animations']), 5)
         self.assertEqual(sum(1 for n in doc['nodes'] if n.get('name') == 'rig_root'), 1)
+        # a re-run drops the old clips' data too: the same file, byte for byte (found by the rebuild check, Dec 20)
+        self.assertEqual(again.read_bytes(), self.out['hare'].read_bytes())
 
     def test_shot_picks_the_walk_nearest_the_move_speed(self):
         info = {'clips': {'walk_speeds_mps': {'walk_slow': 0.5, 'walk': 0.8, 'walk_fast': 1.1}}}

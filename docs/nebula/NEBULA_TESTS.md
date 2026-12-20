@@ -208,3 +208,19 @@ face sculpting, strand hair, garments, posing, and export of a rigged GLB or a G
 skeleton, with readers for three.js, Babylon.js, PlayCanvas, Unity, Unreal, Blender and Omniverse. Motion comes from
 Mixamo FBX or VRMA files. It makes no avatars, has no Godot reader, and had one commit and 24 stars when read
 (README only, not installed). Verdict: not useful until the pipeline needs photo-real people.
+
+**humanoit, a second look for faces, cloth and hair on a CPU (20 Dec, SAI's question).** What could sit next to
+BoneDry without the Epic files:
+- *Eyes:* `src/portrait/eye-motion.js` (about 100 lines, MIT, pure maths, seeded so it repeats exactly) makes glances,
+  small eye movements, blinks, double blinks and pupil changes over time. It could drive our characters' eyes and
+  blinks, but our sheet3d models have their eyes painted on and no eyelids, jaw or face shapes yet, so the models need
+  those first.
+- *Mouth:* its lip sync runs Epic's MetaHuman speech models through Python (`scripts/speech/metahuman.py`), so it is
+  not usable. An open CPU route is our own word timings from Kokoro, or Rhubarb Lip Sync (MIT), driving a jaw bone or
+  mouth shapes.
+- *Expressions:* they are MetaHuman face-rig controls (263 channels, ARKit mapping), tied to Epic's face model.
+- *Cloth:* its garment tools fit clothes to its own body; the cloth bake runs NeDO, which wants a GPU. BoneDry's cloth
+  already drapes on a CPU.
+- *Hair:* the AnyHair strand solver (Apache 2.0, WebAssembly) turns a hair mesh into strands. It is for human hair;
+  our fur is painted. Perhaps later for a mane.
+- *Anatomy:* the foot and toe dynamics need its private, licensed body inputs.

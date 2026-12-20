@@ -181,6 +181,31 @@ class Bones(unittest.TestCase):
         import script3d as S3
         self.assertEqual(S3.face_of(anim)['jaw']['bone'], 'jaw')
 
+    def test_move_axis_names(self):
+        sys.path.insert(0, str(STUDIO / 'tools'))
+        import rig_clips as RC
+        self.assertEqual(list(RC.move_axis('side')), [0.0, 0.0, 1.0])
+        self.assertEqual(list(RC.move_axis('Up')), [0.0, 1.0, 0.0])
+        self.assertEqual(list(RC.move_axis([1, 0, 0])), [1.0, 0.0, 0.0])
+        with self.assertRaises(ValueError):
+            RC.move_axis('sideways')
+
+    def test_export_cmd_uses_bpy_when_no_blender(self):
+        import model_edit as ME
+        fake = self.tmp / 'python_with_bpy'
+        fake.write_text('')
+        old = ME.blender, ME.blender_py
+        try:
+            ME.blender, ME.blender_py = (lambda: None), (lambda: str(fake))
+            cmd = ME.export_cmd(Path('a.blend'), Path('a.glb'))
+            self.assertEqual(cmd[0], str(fake))
+            self.assertIn('open_mainfile', cmd[2])
+            self.assertEqual(cmd[-2:], ['a.glb', 'a.blend'])
+            ME.blender_py = lambda: None
+            self.assertIsNone(ME.export_cmd(Path('a.blend'), Path('a.glb')))
+        finally:
+            ME.blender, ME.blender_py = old
+
     def test_hand_edit_files(self):
         import model_edit as ME
         proj = self.tmp / 'proj'

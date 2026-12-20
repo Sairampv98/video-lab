@@ -1,8 +1,10 @@
-"""Translate an edited Shotcut project back into a video-lab composition (and optionally render it).
+"""Translate an edited Shotcut or FilmCraft project back into a video-lab composition (and optionally render it).
 
-Reads : --project OUT/NAME.mlt (saved by Shotcut, or the exported file untouched). The original video-lab context
+Reads : --project OUT/NAME.mlt (saved by Shotcut), OUT/NAME.fcproj (saved by FilmCraft; read through filmcraft-cli,
+        FILMCRAFT_CLI in studio.env) or any OpenTimelineIO .otio. The original video-lab context
         (scene list, clips, voice/music/sfx paths) is embedded in the project (tractor property
-        shotcut:videolab_project); --editor OUT/NAME.editor.json works as a fallback sidecar.
+        shotcut:videolab_project); --editor OUT/NAME.editor.json works as a fallback sidecar, and is
+        what .fcproj and .otio use (found by itself next to the project).
 Writes: OUT/NAME.scenes.v1.json   scene list rebuilt from the edited timeline (kept scenes keep all their fields)
         OUT/clips.json             clip paths and in/out points (seconds)
         OUT/composition.json       what tools/render_composition.py needs: voice files + trims, music/sfx clips,
@@ -83,7 +85,7 @@ def materialise_stills(res, out, fps, width, height):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--project', required=True, help='the Shotcut .mlt project (saved after editing)')
+    ap.add_argument('--project', required=True, help='the edited project: Shotcut .mlt, FilmCraft .fcproj or an .otio')
     ap.add_argument('--editor', help='fallback: the exported NAME.editor.json context sidecar')
     ap.add_argument('--out', required=True); ap.add_argument('--name')
     ap.add_argument('--plan', action='store_true'); ap.add_argument('--validate', action='store_true')
@@ -96,7 +98,7 @@ def main():
     project = Path(a.project)
     if not project.exists():
         raise SystemExit(f'project not found: {project}')
-    parsed = B.from_mlt(project.read_text(encoding='utf-8'), base_dir=str(project.parent))
+    parsed = B.read_edited(project, a.editor)       # Shotcut .mlt, OpenTimelineIO .otio or FilmCraft .fcproj
     context = parsed.get('context')
     if not context and a.editor:
         context = context_from_editor_sidecar(json.loads(Path(a.editor).read_text(encoding='utf-8')))

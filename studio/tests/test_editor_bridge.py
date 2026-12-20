@@ -287,6 +287,69 @@ class RoundTrip(unittest.TestCase):
             self.assertEqual(res['report']['counts']['transitions_changed'], 0)
 
 
+class OtioRoundTrip(unittest.TestCase):
+    """FilmCraft opens and saves OpenTimelineIO; on a save it keeps only its own metadata, so the scene ids come back
+    from the NAME.editor.json sidecar by media file."""
+
+    def strip_ours(self, doc):
+        doc['metadata'] = {}
+        for tr in doc['tracks']['children']:
+            tr['metadata'] = {}
+            for ch in tr['children']:
+                ch['metadata'] = {}
+        return doc
+
+    def test_otio_is_identical_when_nothing_is_edited(self):
+        with tempfile.TemporaryDirectory() as d:
+            fx = make_fixture(d)
+            ed = build(fx)
+            for side in (None, ed):
+                text = B.to_otio(ed) if side is None else json.dumps(self.strip_ours(json.loads(B.to_otio(ed))))
+                parsed = B.from_otio(text, sidecar=side)
+                self.assertEqual(parsed['duration_f'], 240)
+                rep = B.compose_from_editor(parsed, parsed['context'])['report']
+                self.assertEqual(rep['counts'], {'scenes': 4, 'kept': 4, 'trimmed': 0, 'added': 0, 'removed': 0,
+                                                 'transitions_changed': 0, 'voice_files': 4, 'audio_clips': 4})
+                self.assertEqual(rep['voice']['moved'], [])
+                self.assertEqual(rep['warnings'], [])
+
+    def test_delete_a_scene_and_trim_one_without_our_metadata(self):
+        with tempfile.TemporaryDirectory() as d:
+            fx = make_fixture(d)
+            ed = build(fx)
+            doc = self.strip_ours(json.loads(B.to_otio(ed)))
+            tracks = {t['name']: t for t in doc['tracks']['children']}
+            v1 = tracks['V1']['children']
+            gone = next(i for i, ch in enumerate(v1) if ch['OTIO_SCHEMA'].startswith('Clip') and 's03' in ch['name'])
+            v1[gone] = {'OTIO_SCHEMA': 'Gap.1', 'source_range': v1[gone]['source_range'], 'metadata': {}}
+            first = next(ch for ch in v1 if ch['OTIO_SCHEMA'].startswith('Clip'))
+            first['source_range']['duration']['value'] -= 12
+            a1 = tracks['A1']['children']
+            for i, ch in enumerate(a1):
+                if ch['OTIO_SCHEMA'].startswith('Clip') and 's03' in ch['name']:
+                    a1[i] = {'OTIO_SCHEMA': 'Gap.1', 'source_range': ch['source_range'], 'metadata': {}}
+            parsed = B.from_otio(json.dumps(doc), sidecar=ed)
+            res = B.compose_from_editor(parsed, parsed['context'])
+            self.assertEqual(res['report']['scenes']['removed'], ['s03'])
+            self.assertEqual([t['id'] for t in res['report']['scenes']['trimmed']], ['s01'])
+            self.assertEqual([s['id'] for s in res['scenes_doc']['scenes']], ['s01', 's02', 's04'])
+
+    def test_filmcraft_cli_round_trip(self):
+        cli, _ = B.filmcraft_programs()
+        if not cli:
+            self.skipTest('filmcraft-cli is not set up (FILMCRAFT_CLI in studio.env)')
+        with tempfile.TemporaryDirectory() as d:
+            fx = make_fixture(d)
+            ed = build(fx)
+            otio, fc, back = Path(d) / 'e.otio', Path(d) / 'e.fcproj', Path(d) / 'back.otio'
+            otio.write_text(B.to_otio(ed), encoding='utf-8')
+            self.assertTrue(B.fcproj_from_otio(otio, fc)[0])
+            self.assertTrue(B.otio_from_fcproj(fc, back)[0])
+            parsed = B.from_otio(back.read_text(encoding='utf-8'), sidecar=ed, base_dir=d)
+            rep = B.compose_from_editor(parsed, parsed['context'])['report']
+            self.assertEqual((rep['counts']['kept'], rep['counts']['removed'], rep['counts']['trimmed']), (4, 0, 0))
+
+
 class EditSurgery(unittest.TestCase):
     """Edits are made in the MLT XML (ElementTree) the way Shotcut would save them, then translated back."""
 

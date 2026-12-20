@@ -69,6 +69,29 @@ def blender():
     return None
 
 
+def blender_py():
+    """A Python with the bpy module (pip install bpy), for writing the .glb with no Blender install: BLENDER_PY in
+    studio.env. Used only when BLENDER is not set; opening the window still needs Blender itself."""
+    from paths import P
+    try:
+        exe = P('BLENDER_PY', '') or ''
+    except (Exception, SystemExit):  # noqa: BLE001
+        exe = ''
+    return exe if exe and Path(exe).is_file() else None
+
+
+def export_cmd(blend, glb):
+    """The command that writes the .glb from the .blend with no window, or None when neither Blender nor bpy is set up"""
+    exe = blender()
+    if exe:
+        return [exe, '-b', str(blend), '--python-expr', BLENDER_EXPORT, '--', str(glb)]
+    py = blender_py()
+    if py:
+        code = 'import bpy, sys\nbpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index("--") + 2])\n' + BLENDER_EXPORT
+        return [py, '-c', code, '--', str(glb), str(blend)]
+    return None
+
+
 def edit_dir(script):
     return Path(script).resolve().parent / 'models_edit'
 
@@ -79,9 +102,9 @@ def edited_model(script, cid, export=True):
     d = edit_dir(script)
     glb, blend = d / f'{cid}.glb', d / f'{cid}.blend'
     if export and blend.exists() and (not glb.exists() or blend.stat().st_mtime > glb.stat().st_mtime + 1):
-        exe = blender()
-        if exe:
-            r = sp.run([exe, '-b', str(blend), '--python-expr', BLENDER_EXPORT, '--', str(glb)], capture_output=True, text=True)
+        cmd = export_cmd(blend, glb)
+        if cmd:
+            r = sp.run(cmd, capture_output=True, text=True)
             print(f'EDIT {cid}: .blend is newer, wrote the .glb again (rc {r.returncode})')
         else:
             print(f'EDIT {cid}: .blend is newer than the .glb, but Blender is not set up (BLENDER in studio.env); using the .glb')
@@ -119,11 +142,12 @@ def cmd_export(a):
     if not blend.exists():
         print(f'EDIT {a.character}: no {blend}')
         return 1
-    exe = blender()
-    if not exe:
-        print('EDIT: Blender is not set up (BLENDER in studio.env)')
+    cmd = export_cmd(blend, glb)
+    if not cmd:
+        print('EDIT: Blender is not set up (BLENDER, or BLENDER_PY for a Python with bpy, in studio.env)')
         return 2
-    r = sp.run([exe, '-b', str(blend), '--python-expr', BLENDER_EXPORT, '--', str(glb)])
+    r = sp.run(cmd)
+    print(f'EDIT {a.character}: wrote {glb}' if r.returncode == 0 else f'EDIT {a.character}: export failed (rc {r.returncode})')
     return r.returncode
 
 

@@ -103,6 +103,33 @@ def tidy(cues, lead=0.05, tail=0.15, min_len=0.8, gap=0.04):
     return cues
 
 
+def fingerprint(cues):
+    """what the generated cues were, so an edit knows whether the narration changed since"""
+    import hashlib
+    return hashlib.sha1('\n'.join(f'{c["start"]:.2f}|{c["text"]}' for c in cues).encode('utf-8')).hexdigest()[:16]
+
+
+def apply_edits(cues, ed):
+    """Captions edited by hand (captions_edit.v1: {"made_from", "cues": [{"was", "start", "end", "text"}]}). When the
+    generated cues are still the ones the edit was made from, the edit is used whole: its times, texts, removed cues
+    (empty text) and added cues. When the narration has changed since, only the texts of cues whose words are the same
+    as before are changed, on the new times, and the rest are reported."""
+    mine = [c for c in ed.get('cues', []) if isinstance(c, dict)]
+    if ed.get('made_from') == fingerprint(cues):
+        out = [{'start': float(c['start']), 'end': float(c['end']), 'text': str(c.get('text', '')).strip()} for c in mine]
+        out = sorted([c for c in out if c['text'] and c['end'] > c['start']], key=lambda c: c['start'])
+        return out, f'{len(out)} cues from your edit'
+    by_was = {c.get('was'): c for c in mine if c.get('was')}
+    n = 0
+    for c in cues:
+        e = by_was.get(c['text'])
+        if e is not None and str(e.get('text', '')).strip() != c['text']:
+            c['text'] = str(e.get('text', '')).strip()
+            n += 1
+    cues = [c for c in cues if c['text']]
+    return cues, f'the narration changed since your edit: {n} edited texts kept on the new times; re-check the rest'
+
+
 def srt(cues):
     return ''.join(f'{i}\n{tc(c["start"])} --> {tc(c["end"])}\n' + '\n'.join(wrap(c['text'], 38, 2)) + '\n\n' for i, c in enumerate(cues, 1))
 
@@ -205,6 +232,7 @@ def main():
     ap.add_argument('--timeline', required=True); ap.add_argument('--timing-dir', dest='timing_dir', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--scenes'); ap.add_argument('--titles'); ap.add_argument('--uses', default=''); ap.add_argument('--summary', default='')
     ap.add_argument('--style'); ap.add_argument('--burn', nargs=2, metavar=('IN', 'OUT')); ap.add_argument('--title', default='')
+    ap.add_argument('--edits', help='captions_edit.v1 JSON written by the review desk\'s captions editor (kept with the project)')
     a = ap.parse_args()
     tl = json.loads(Path(a.timeline).read_text(encoding='utf-8'))
     doc = json.loads(Path(a.scenes).read_text(encoding='utf-8')) if a.scenes else None
@@ -219,6 +247,11 @@ def main():
             n_voice += 1
             cues += cues_from_timing(json.loads(f.read_text(encoding='utf-8')), s['voice']['start_s'], style['max_chars'], style['max_lines'])
     cues = tidy(cues)
+    made_from = fingerprint(cues)
+    generated = [dict(c) for c in cues]
+    if a.edits and Path(a.edits).exists():
+        cues, note = apply_edits(cues, json.loads(Path(a.edits).read_text(encoding='utf-8')))
+        print('caption edits:', note)
     titles = json.loads(Path(a.titles).read_text(encoding='utf-8')) if a.titles else []
     (out / 'captions.srt').write_text(srt(cues), encoding='utf-8')
     (out / 'captions.vtt').write_text(vtt(cues), encoding='utf-8')
@@ -232,7 +265,8 @@ def main():
     title = a.title or (ep if isinstance(ep, str) else '')
     desc = [title, ''] + ([a.summary, ''] if a.summary else []) + ['Chapters'] + [f'{mmss(t)} {n}' for t, n in ch] + ['', 'Credits'] + cl
     (out / 'description.txt').write_text('\n'.join(desc) + '\n', encoding='utf-8')
-    (out / 'captions.report.json').write_text(json.dumps({'cues': len(cues), 'chapters': len(ch), 'chapter_note': ch_note, 'uses': uses, 'required_credit_lines': req,
+    (out / 'captions.generated.json').write_text(json.dumps({'made_from': made_from, 'cues': generated}, indent=1), encoding='utf-8')
+    (out / 'captions.report.json').write_text(json.dumps({'cues': len(cues), 'made_from': made_from, 'chapters': len(ch), 'chapter_note': ch_note, 'uses': uses, 'required_credit_lines': req,
                                                          'fonts': {r: FONT_ROLES[r] for r in (style['caption_role'], style['title_role'])}}, indent=1), encoding='utf-8')
     print(f'{len(cues)} cues, {len(ch)} chapters, credits for {uses}; required: {req or "none"} -> {out}')
     if a.burn:

@@ -32,7 +32,10 @@ steps whose inputs changed run again.
 | a camera, a move or where something stands, by hand | open `OUT/godot/project.godot`, scene `shots/<scene>.tscn`, move the markers or objects, then Project > Tools > Save shot edits (see `tools/previz2godot/EDITING.md`) | `--from render` |
 | a page (map, words, strip, end card) | its `page` in `script.json` | `--from pages` |
 | an effect, a card, a split screen or the on-screen text, by hand | open `projects/<id>/vfx/<scene>.ecproj` in EffectCraft, change or add layers, save (see `tools/vfx.py`) | `--from vfx` |
-| the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json`, or the whole edit in Shotcut from the review desk | `--from plan` |
+| the edit (order, cuts, transitions) | `OUT/<id>.scenes.v1.json` and `clips.json`, or the whole edit in FilmCraft (or Shotcut) from the review desk: `tools/editor_export.py --to filmcraft`, save, then `tools/editor_import.py --project OUT/edit/<id>.fcproj` | `--from plan` |
+| a sound: a whoosh, a voice line, the music | your own copy in `projects/<id>/sound_edits/` (the desk's Audacity button makes it): `voice_<scene>.wav` replaces that line, a file with a made stem's name replaces it, `extra_<name>.wav` is added from the start | `--from mix` |
+| how loud the music, the effects and each stem are | `projects/<id>/mix.json`: `{"music_db": -20, "sfx_db": -9, "stem_db": {"sfx_whoosh.wav": -12}}` | `--from mix` |
+| a caption's words or times | the desk's Captions page (the video with its sound wave and every caption); kept in `projects/<id>/captions_edit.json` | `--from captions` |
 | a character's bones: the jaw, the eyes, a new joint, where the head turns | `projects/<id>/bones/<character>.json` (made on the first build; check `OUT/work/bones/<character>_face.png`; see `tools/bones.py`) | `--from models` |
 | a character's mesh by hand: cut the mouth, fingers or any surface, add bones | `tools/model_edit.py open script.json <character> --out OUT` (Blender; every save is kept in `projects/<id>/models_edit/`), then `"moves"` in its bone spec to animate new bones | `--from models` |
 | speed against looks of the 3D shots | `"renderer"` in `script.json`: `compatibility` (default, faster, less memory, no SSAO or depth of field) or `forward_plus` | `--from godot` |
@@ -41,8 +44,8 @@ steps whose inputs changed run again.
 (`OUT/review/<step>/sheet.jpg`): accept it with `pipeline.py approve job.json`, or write a fix note with
 `pipeline.py note job.json <step> "what to change"` and run `pipeline.py fix job.json`. `--review end` runs everything
 first and then makes every sheet. `pipeline.py desk job.json` opens the review desk: every step's clips, sounds, models
-and pictures, two at a time side by side, with Edit buttons that open Godot, EffectCraft, Shotcut, Blender, Audacity
-or a text editor on the exact file, and a Pictures and prompts page to change a description and drop in new pictures.
+and pictures, two at a time side by side, with Edit buttons that open Godot, EffectCraft, FilmCraft, Shotcut, Blender,
+Audacity or a text editor on the exact file (each says how to save and where the file is), and a Pictures and prompts page to change a description and drop in new pictures.
 
 The Godot project, the shot specs and the scene list are ordinary files, so the video can be rebuilt from them without
 any AI. Edits made in Godot are written back into the shot spec and kept in `projects/<id>/edits/<scene>.json`, so they

@@ -1336,12 +1336,38 @@ def cmd_render(s, a):
 
 
 def cmd_mix(s, a):
+    """Mix the voices and the sound-effect stems. Hand edits of sound live in projects/<id>/sound_edits/ and win over the
+    made files: voice_<scene>.wav for a scene's voice, the same name as a stem (sfx_whoosh.wav) for a stem, and any
+    extra_*.wav as a full-length extra stem (foley, an ambience) that starts at 0. projects/<id>/mix.json sets levels:
+    {"music_db": -20, "sfx_db": -9, "stem_db": 0}."""
     out = Path(a.out)
+    edits = s.path.parent / 'sound_edits'
     stems = sorted((out / 'sfx').glob('sfx_*.wav'))
-    cmd = [sys.executable, '-I', STUDIO / 'tools' / 'mix.py', '--timeline', out / 'timeline.json', '--voice-dir', out / 'voice',
+    voice_dir, used = out / 'voice', []
+    if edits.exists():
+        stems = [edits / p.name if (edits / p.name).exists() else p for p in stems] + sorted(edits.glob('extra_*.wav'))
+        if any(edits.glob('voice_*.wav')):
+            voice_dir = out / 'work' / 'mix_voice'
+            if voice_dir.exists():
+                shutil.rmtree(voice_dir)
+            voice_dir.mkdir(parents=True)
+            for w in sorted((out / 'voice').glob('*.wav')):
+                mine = edits / f'voice_{w.name}'
+                shutil.copyfile(mine if mine.exists() else w, voice_dir / w.name)
+                if mine.exists():
+                    used.append(mine.name)
+        used += [p.name for p in stems if p.parent == edits]
+    cmd = [sys.executable, '-I', STUDIO / 'tools' / 'mix.py', '--timeline', out / 'timeline.json', '--voice-dir', voice_dir,
            '--out', out / 'mix.wav', '--report', out / 'mix.report.json']
     if stems:
         cmd += ['--stems', ','.join(p.as_posix() for p in stems)]
+    lv = s.path.parent / 'mix.json'
+    if lv.exists():
+        for k, v in jload(lv).items():
+            if k in ('music_db', 'sfx_db', 'stem_db'):
+                cmd += [f'--{k}', str(float(v))]
+    if used:
+        print('MIX uses your sound edits: ' + ', '.join(used))
     rc, log, _ = run(cmd)
     print((log.strip().splitlines() or [''])[-1][:240])
     if rc != 0:

@@ -63,6 +63,97 @@ def env(name, default=''):
         return default
 
 
+# ---------------------------------------------------------------- plain words for every step
+STAGE_HELP = {
+    'check': 'Reads script.json and stops early if anything is missing or wrong (a scene with no voice, a character with '
+             'no height). Nothing to edit here except the script itself.',
+    'pictures': 'Writes the picture prompts for every character, prop and place (PICTURES.md). You make the pictures in '
+                'your image model and put them in projects/<id>/pictures/<name>/ (front, back, left, right ...). Use the '
+                'Pictures and prompts page to see the prompts, copy them and drop the pictures in.',
+    'models': 'Turns the pictures into 3D models with sheet3d (characters get a skeleton, a jaw and blinking eyes), or '
+              'makes a plain stand-in when there are no pictures yet. Edit a character in Blender to cut its mouth or '
+              'fingers or add bones; the edit is kept.',
+    'env': 'Builds the places: ground, trees and rocks with rootcause and loverocks, from the "environments" in '
+           'script.json. Change a place there (biome, seed, set pieces) and run again from env.',
+    'vo': 'Collects the narration and the characters\' lines from the script into one file for the voice step.',
+    'voice': 'Speaks every line with the Kokoro voices on the CPU and writes when each word is said (used for captions '
+             'and the jaw). Edit a voice in Audacity; your copy is kept in sound_edits/.',
+    'shots': 'Plans every 3D shot: where everyone stands, how they move, the camera, the clips (walk, talk) and the face.',
+    'godot': 'Makes the Godot project and one scene per shot. Open a shot in Godot to move the camera or a character, '
+             'then Project > Tools > Save shot edits: the next run keeps it.',
+    'render': 'Godot draws every 3D shot frame by frame (Movie Maker) into clips/sNN.mp4. Godot is the renderer here, not '
+              'EffectCraft; effects are added later, in the vfx step.',
+    'pages': 'Draws the 2D scenes in the browser: map pages, word cards and sketch strips.',
+    'vfx': 'Adds the effects and on-screen text in EffectCraft (one project per scene in projects/<id>/vfx/). Open it in '
+           'EffectCraft, change a layer, Ctrl+S: the next run keeps your layers.',
+    'validate': 'Checks the scene list (every clip there, lengths add up, transitions fit) before the edit is put '
+                'together. Nothing to edit; a failure says what is wrong.',
+    'plan': 'Works out the timeline: when each scene starts, where the transitions sit and when each voice starts. '
+            'Change the order, cuts and transitions on a timeline in FilmCraft (or Shotcut): press Edit in FilmCraft on the join step\'s video.',
+    'join': 'Puts the clips together in order with their transitions into one silent master video.',
+    'sfx': 'Makes the whooshes and hits on the cuts. Replace one in Audacity (your copy is kept in sound_edits/), or add '
+           'your own sound as sound_edits/extra_<name>.wav: it plays from the start of the video.',
+    'mix': 'Mixes voices, music and sound effects to YouTube loudness (-14 LUFS). Levels are in projects/<id>/mix.json; '
+           'sound files are edited in Audacity (Export as WAV into sound_edits/).',
+    'grade': 'Colour: applies look.json (brightness, contrast, warmth) to the whole video.',
+    'captions': 'Writes the captions from the voice\'s word times. Fix them in the Captions page, next to the video and '
+                'its sound; your edits are kept.',
+    'deliver': 'The final files: the 1080p and 720p videos with the sound and burned-in captions, a contact sheet and a '
+               'list of every file and tool used.',
+    'verify': 'Checks the finished video: its length matches the timeline, 1920x1080, sound present and loud enough, '
+              'every scene rendered, captions and delivery files there. Read verify.json for any check that failed.',
+}
+
+HOW_TO_SAVE = {
+    'godot': 'In Godot: move what you want, then the top menu Project > Tools > Save shot edits (no rebuild). Plain Ctrl+S '
+             'only saves the .tscn, which the next run makes again.',
+    'effectcraft': 'In EffectCraft: change or add layers, then File > Save (Ctrl+S). If it asks where to save, save over '
+                   'this same file (Copy path below).',
+    'model_edit': 'In Blender: Ctrl+S. Each save writes the .glb next to the .blend, and the models step uses it.',
+    'blender': 'In Blender: Ctrl+S writes this .glb back.',
+    'audacity': 'In Audacity: File > Export Audio (Ctrl+Shift+E), WAV, and save over this same file (Copy path below). '
+                'Ctrl+S alone saves an Audacity project, not the sound.',
+    'filmcraft': 'In FilmCraft: trim, cut, reorder or delete scenes on V1 (select a scene\'s voice line on A1 with it), add a '
+                 'marker such as "transition dissolve 0.5s" at a cut, then File > Save (Ctrl+S) over this same project. The '
+                 'desk reads it back when you press Run on / re-render.',
+    'shotcut': 'In Shotcut: change the cuts, order or transitions, then File > Save (Ctrl+S). The desk reads it back when '
+               'you press Run on / re-render.',
+    'image': 'Save over this same file.',
+    'text': 'Save the file (Ctrl+S).',
+}
+
+GET_PROGRAM = {
+    'audacity': ('AUDACITY', 'https://www.audacityteam.org/download/'),
+    'blender': ('BLENDER', 'https://www.blender.org/download/'),
+    'model_edit': ('BLENDER', 'https://www.blender.org/download/'),
+    'godot': ('GODOT_EDITOR', 'https://godotengine.org/download/'),
+    'effectcraft': ('EFFECTCRAFT', 'https://getartcraft.com/apps/effectcraft'),
+    'filmcraft': ('FILMCRAFT', 'https://getartcraft.com/apps/filmcraft'),
+    'shotcut': ('SHOTCUT', 'https://shotcut.org/download/'),
+    'image': ('IMAGE_EDITOR', 'https://krita.org/en/download/'),
+    'text': ('TEXT_EDITOR', ''),
+}
+
+# where Windows installers put these programs, so a default install works with nothing set in studio.env
+WIN_GUESS = {
+    'audacity': [r'C:\Program Files\Audacity\Audacity.exe', r'C:\Program Files (x86)\Audacity\Audacity.exe'],
+    'blender': [r'C:\Program Files\Blender Foundation\Blender *\blender.exe'],
+    'filmcraft': [r'C:\Program Files\FilmCraft\FilmCraft.exe', r'%LOCALAPPDATA%\Programs\FilmCraft\FilmCraft.exe'],
+    'image': [r'C:\Program Files\Krita (x64)\bin\krita.exe', r'C:\Program Files\GIMP *\bin\gimp-*.exe'],
+}
+
+
+def win_guess(editor):
+    if os.name != 'nt':
+        return None
+    import glob
+    for pat in WIN_GUESS.get('blender' if editor == 'model_edit' else editor, []):
+        hits = sorted(glob.glob(os.path.expandvars(pat)))
+        if hits:
+            return hits[-1]
+    return None
+
+
 # ---------------------------------------------------------------- programs
 BLENDER_SAVE_BACK = r'''
 import bpy, sys
@@ -89,6 +180,8 @@ def program(editor):
     exe, name = _program(editor)
     if editor == 'godot' and not found(exe):
         exe = env('GODOT')
+    if not found(exe):
+        exe = win_guess(editor) or exe
     return found(exe), name
 
 
@@ -108,6 +201,13 @@ def _program(editor):
         return exe or None, 'EffectCraft'
     if editor == 'shotcut':
         return env('SHOTCUT') or None, 'Shotcut'
+    if editor == 'filmcraft':
+        exe = env('FILMCRAFT')
+        if not exe and env('FILMCRAFT_CLI'):
+            cli = Path(env('FILMCRAFT_CLI'))
+            gui = cli.with_name('FilmCraft.exe' if cli.suffix == '.exe' else 'filmcraft')
+            exe = str(gui) if gui.exists() else ''
+        return exe or None, 'FilmCraft'
     if editor in ('blender', 'model_edit'):
         return env('BLENDER') or shutil.which('blender'), 'Blender'
     if editor == 'audacity':
@@ -145,11 +245,13 @@ def next_stage(job, sid):
 
 def ed(editor, file, rerun, note='', **kw):
     exe, name = program(editor)
+    key, url = GET_PROGRAM.get(editor, ('', ''))
     d = dict(editor=editor, label=f'Edit in {name}', file=Path(file).as_posix(), rerun=rerun, note=note,
-             ready=bool(exe), program=name)
+             ready=bool(exe), program=name, how=HOW_TO_SAVE.get(editor, ''), where=str(Path(file)),
+             setting=key, get=url)
     d.update(kw)
     if not exe:
-        d['label'] = f'{name} not set up'
+        d['label'] = f'{name} is not installed'
     return d
 
 
@@ -175,6 +277,16 @@ def script_scene_kinds(here):
         return {}
     d = json.loads(p.read_text(encoding='utf-8'))
     return {sc['id']: sc.get('kind', '3d') for sc in d.get('scenes', [])}
+
+
+def sound_edit_path(here, out, f):
+    """the lasting copy of a voice or sound-effect file in projects/<id>/sound_edits/, or None for other sounds"""
+    f, out = Path(f), Path(out)
+    if f.parent == out / 'voice' and f.suffix == '.wav':
+        return Path(here) / 'sound_edits' / f'voice_{f.name}'
+    if f.parent == out / 'sfx' and f.suffix == '.wav':
+        return Path(here) / 'sound_edits' / f.name
+    return None
 
 
 def script_characters(here):
@@ -218,7 +330,9 @@ def assets_for(job, ctx, stage, out, here):
                             project=proj.as_posix(),
                             res='res://' + f.relative_to(proj).as_posix() if proj in f.parents else f.as_posix()))
         if k == 'video' and scene:
-            if name.endswith('_fx') and (vfx / f'{scene}.ecproj').exists():
+            if name.endswith('_fx') and sid != 'vfx':
+                pass                 # made by the vfx step: edit its effects there, not here
+            elif name.endswith('_fx') and (vfx / f'{scene}.ecproj').exists():
                 edits.append(ed('effectcraft', vfx / f'{scene}.ecproj', 'vfx', 'the effects of this scene; the vfx stage keeps your edits'))
             elif kinds.get(scene, '3d') == '3d' and (proj / 'shots' / f'{scene}.tscn').exists():
                 edits.append(ed('godot', proj / 'shots' / f'{scene}.tscn', 'render',
@@ -227,15 +341,27 @@ def assets_for(job, ctx, stage, out, here):
         if f.suffix == '.ecproj':
             edits.append(ed('effectcraft', f, 'vfx'))
         if k == 'audio' and sid not in ('deliver',):
-            edits.append(ed('audacity', f, nxt, 'a hand edit of this sound file; a later run of this stage replaces it'))
+            mine = sound_edit_path(here, out, f)
+            if mine is not None:
+                edits.append(ed('audacity', mine, 'mix', 'opens your own copy in sound_edits/ (made from this file the '
+                                'first time); the mix uses your copy on every run', prepare='copy_sound', source=f.as_posix()))
+            else:
+                edits.append(ed('audacity', f, nxt, 'a hand edit of this sound file; a later run of this stage replaces it'))
         if k == 'image':
             edits.append(ed('image', f, nxt))
         if sid in ('plan', 'join') and k == 'video':
+            edits.append(ed('filmcraft', Path(out) / 'edit' / f'{job.get("name", "job")}.fcproj', 'validate',
+                            'cuts, order, lengths and transitions on a timeline like Premiere\'s; read back into the scene '
+                            'list when you save', prepare='filmcraft_export', after='editor_import'))
             edits.append(ed('shotcut', Path(out) / 'edit' / f'{job.get("name", "job")}.mlt', 'validate',
                             'cuts, order, lengths and transitions; read back into the scene list when you save',
                             prepare='shotcut_export', after='shotcut_import'))
-        if f.name == 'captions.ass':
-            edits.append(ed('text', f, 'deliver', 'a hand edit of the captions; a later captions run replaces it'))
+        if f.name == 'captions.srt':
+            edits.append(dict(editor='captions_page', label='Edit captions next to the video', file=(Path(here) / 'captions_edit.json').as_posix(),
+                              rerun='captions', note='opens the Captions page: the video with its sound and every caption; '
+                              'your edits are kept in captions_edit.json', ready=True, program='the Captions page',
+                              how='Change a caption\'s words or times and press Save captions.', where=str(Path(here) / 'captions_edit.json'),
+                              setting='', get=''))
         if not script.exists() and k in ('data', 'text') and f.suffix != '.tscn':
             edits.append(ed('text', f, nxt))
         for c in custom:
@@ -396,11 +522,13 @@ class Desk:
                                prev=(self.out / 'review' / v['id'] / 'prev.jpg').as_posix()
                                if (self.out / 'review' / v['id'] / 'prev.jpg').exists() else None,
                                changed=json.loads(summ.read_text(encoding='utf-8')).get('changed', []) if summ.exists() else [],
-                               notes=notes.get(v['id'], []), assets=assets, sources=sources))
+                               notes=notes.get(v['id'], []), assets=assets, sources=sources,
+                               help=STAGE_HELP.get(v['id'], '')))
         self.save(mine)
         running = self.proc is not None and self.proc.poll() is None
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
+                    captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
                     log=self.tail(), dry=self.dry)
 
     def tail(self, n=40):
@@ -431,6 +559,11 @@ class Desk:
             return {'ok': False, 'error': f"{e['program']} is not set up: add it to studio.env; the file is {e['file']}"}
         if e.get('prepare') == 'shotcut_export':
             self.shotcut_export(Path(e['file']))
+        if e.get('prepare') == 'filmcraft_export' and not Path(e['file']).exists():
+            self.shotcut_export(Path(e['file']), to='filmcraft')      # made once; later opens keep your edits
+        if e.get('prepare') == 'copy_sound' and not Path(e['file']).exists():
+            Path(e['file']).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(e['source'], e['file'])
         cmd = launch_cmd(e, self.out)
         mine = self.load()
         f = Path(e['file'])
@@ -448,11 +581,103 @@ class Desk:
             subprocess.Popen([str(c) for c in cmd], cwd=str(f.parent if f.parent.exists() else self.out), **kw)
         return {'ok': True, 'opened': e['program'], 'file': e['file'], 'dry': self.dry}
 
-    def shotcut_export(self, mlt):
+    def open_folder(self, asset_id, file):
+        """show a file the desk offers (an edit's file, or one it shows) in the computer's file manager"""
+        try:
+            _, e = self.find_edit(asset_id, file)
+            f = Path(e['file'])
+        except KeyError:
+            f = Path(file)
+            if not self.allowed(f):
+                raise
+        target = f if f.exists() else f.parent
+        if not target.exists():
+            target.mkdir(parents=True, exist_ok=True)
+        if os.name == 'nt':
+            cmd = ['explorer', f'/select,{target}'] if target.is_file() else ['explorer', str(target)]
+        elif sys.platform == 'darwin':
+            cmd = ['open', '-R', str(target)]
+        else:
+            cmd = ['xdg-open', str(target if target.is_dir() else target.parent)]
+        if not self.dry:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {'ok': True, 'folder': str(target), 'dry': self.dry}
+
+    # ---- captions next to the video
+    def captions_files(self):
+        return (self.out / 'captions.generated.json', self.here / 'captions_edit.json',
+                self.out / 'review' / 'captions' / 'preview.mp4')
+
+    def captions_data(self):
+        gen, mine, prev = self.captions_files()
+        if not gen.exists():
+            return {'ok': False, 'error': 'run the captions step first (it writes captions.generated.json)'}
+        g = json.loads(gen.read_text(encoding='utf-8'))
+        cues, state = g['cues'], 'made by the captions step'
+        if mine.exists():
+            m = json.loads(mine.read_text(encoding='utf-8'))
+            if m.get('made_from') == g.get('made_from'):
+                cues, state = m['cues'], 'your edit'
+            else:
+                state = 'your edit is from an older narration: only texts whose words are unchanged are kept'
+        src = self.preview_source()
+        fresh = prev.exists() and src and prev.stat().st_mtime >= max(x.stat().st_mtime for x in src)
+        return {'ok': True, 'cues': cues, 'generated': g['cues'], 'state': state, 'file': str(mine),
+                'preview': prev.as_posix() if prev.exists() else None, 'preview_fresh': bool(fresh),
+                'can_preview': bool(src), 'making': getattr(self, 'preview_proc', None) is not None
+                and self.preview_proc.poll() is None}
+
+    def preview_source(self):
+        v = next((p for p in (self.out / 'graded.mkv', self.out / 'joined.mkv') if p.exists()), None)
+        a = self.out / 'mix.wav'
+        return [v, a] if v and a.exists() else None
+
+    def captions_preview(self):
+        src = self.preview_source()
+        if not src:
+            return {'ok': False, 'error': 'no picture and mix yet: run up to the mix step first'}
+        _, _, prev = self.captions_files()
+        prev.parent.mkdir(parents=True, exist_ok=True)
+        ff = env('FFMPEG') or shutil.which('ffmpeg') or 'ffmpeg'
+        cmd = [ff, '-y', '-loglevel', 'error', '-i', str(src[0]), '-i', str(src[1]), '-map', '0:v:0', '-map', '1:a:0',
+               '-vf', 'scale=-2:540', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-pix_fmt', 'yuv420p',
+               '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', str(prev.with_suffix('.tmp.mp4'))]
+        if self.dry:
+            return {'ok': True, 'dry': True}
+        self.preview_proc = subprocess.Popen(cmd)
+        def done():
+            self.preview_proc.wait()
+            if prev.with_suffix('.tmp.mp4').exists():
+                os.replace(prev.with_suffix('.tmp.mp4'), prev)
+        threading.Thread(target=done, daemon=True).start()
+        return {'ok': True, 'out': 'making the preview video (about a minute for every few minutes of video)'}
+
+    def captions_save(self, cues):
+        gen, mine, _ = self.captions_files()
+        g = json.loads(gen.read_text(encoding='utf-8'))
+        clean = []
+        for i, c in enumerate(cues):
+            st, en, tx = float(c['start']), float(c['end']), str(c.get('text', ''))[:400]
+            if en <= st:
+                raise ValueError(f'caption {i + 1} ends before it starts')
+            clean.append({'was': str(c.get('was', g['cues'][i]['text'] if i < len(g['cues']) else '')), 'start': round(st, 3),
+                          'end': round(en, 3), 'text': tx.strip()})
+        if mine.exists():
+            shutil.copyfile(mine, mine.with_suffix('.json.bak'))
+        mine.write_text(json.dumps({'format': 'captions_edit.v1', 'made_from': g.get('made_from'), 'cues': clean},
+                                   indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+        st = self.load()
+        st['edits'][mine.as_posix()] = dict(status='saved', stage='captions', editor='captions_page', rerun='captions',
+                                            opened_at=now(), saved_at=now(), opened_mtime=0)
+        self.save(st)
+        return {'ok': True, 'out': f'{len(clean)} captions saved to {mine.name}; press Run on / re-render to make the video with them'}
+
+    def shotcut_export(self, mlt, to='shotcut'):
         mlt.parent.mkdir(parents=True, exist_ok=True)
         name = mlt.stem
         scenes = next(iter(sorted(self.out.glob('*.scenes.v1.json'))), None)
-        cmd = [sys.executable, '-I', str(HERE / 'editor_export.py'), '--out', str(mlt.parent), '--name', name, '--no-open']
+        cmd = [sys.executable, '-I', str(HERE / 'editor_export.py'), '--out', str(mlt.parent), '--name', name, '--no-open',
+               '--to', to]
         if scenes:
             cmd += ['--scenes', str(scenes)]
         if (self.out / 'clips.json').exists():
@@ -460,7 +685,7 @@ class Desk:
         if (self.out / 'voice').exists():
             cmd += ['--voice-dir', str(self.out / 'voice')]
         r = subprocess.run(cmd, capture_output=True, text=True)
-        self.append_log(f'[{now()}] shotcut export: exit {r.returncode}\n' + (r.stdout + r.stderr)[-1500:])
+        self.append_log(f'[{now()}] {to} export: exit {r.returncode}\n' + (r.stdout + r.stderr)[-1500:])
 
     def decide(self, file, status):
         mine = self.load()
@@ -483,11 +708,11 @@ class Desk:
         idx = stage_index(self.job)
         rerun = sorted({r['rerun'] for r in saved.values() if r.get('rerun') in idx}, key=idx.get)
         for f, r in saved.items():
-            if r.get('after') == 'shotcut_import':
+            if r.get('after') in ('shotcut_import', 'editor_import'):
                 cmd = [sys.executable, '-I', str(HERE / 'editor_import.py'), '--project', f, '--out', str(self.out),
                        '--name', self.job.get('name', Path(f).stem)]
                 rr = subprocess.run(cmd, capture_output=True, text=True)
-                self.append_log(f'[{now()}] shotcut import: exit {rr.returncode}\n' + (rr.stdout + rr.stderr)[-1500:])
+                self.append_log(f'[{now()}] editor import ({Path(f).suffix}): exit {rr.returncode}\n' + (rr.stdout + rr.stderr)[-1500:])
         start = start or (rerun[0] if rerun else None)
         recs = PL.load_recs(self.out)
         for sid in (rerun or ([start] if start else [])):
@@ -615,6 +840,14 @@ def make_handler(desk, key):
                     return self.send(200, self.pipe('resolve', d['stage'], str(int(d.get('n', 1)))))
                 if u.path == '/api/rerender':
                     return self.send(200, desk.rerender(d.get('mode', 'end'), d.get('from')))
+                if u.path == '/api/folder':
+                    return self.send(200, desk.open_folder(d.get('asset', ''), d['file']))
+                if u.path == '/api/captions':
+                    return self.send(200, desk.captions_data())
+                if u.path == '/api/captions_save':
+                    return self.send(200, desk.captions_save(d['cues']))
+                if u.path == '/api/captions_preview':
+                    return self.send(200, desk.captions_preview())
                 if u.path == '/api/fields':
                     save_fields(desk.here, d['group'], d['id'], d['fields'])
                     return self.send(200, {'ok': True})

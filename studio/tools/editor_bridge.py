@@ -1192,3 +1192,258 @@ def compose_from_editor(parsed, context=None):
 
 
 
+
+
+# ---------------------------------------------------------------------------------------------- OpenTimelineIO (FilmCraft)
+# FilmCraft (storytold/filmcraft, MIT/Apache) opens and writes OpenTimelineIO. The same editor timeline goes there as
+# an .otio file: one OTIO track per editor track, a clip per clip (with its video-lab ids in metadata.video_lab), gaps
+# between, markers on the stack, and the video-lab context in the timeline's metadata.video_lab.
+def _rt(value, fps):
+    return {'OTIO_SCHEMA': 'RationalTime.1', 'rate': float(fps), 'value': float(value)}
+
+
+def _tr(start, dur, fps):
+    return {'OTIO_SCHEMA': 'TimeRange.1', 'start_time': _rt(start, fps), 'duration': _rt(dur, fps)}
+
+
+OTIO_COLORS = {'transition': 'ORANGE', 'cut': 'RED', 'outro': 'PURPLE', 'note': 'YELLOW'}
+
+
+def file_url(path):
+    if not path:
+        return ''
+    p = posix(path)
+    return 'file://' + (p if p.startswith('/') else '/' + p)
+
+
+def url_path(url):
+    from urllib.parse import unquote, urlparse
+    if not url:
+        return ''
+    if not url.startswith('file:'):
+        return url
+    p = unquote(urlparse(url).path)
+    return p[1:] if re.match(r'^/[A-Za-z]:/', p) else p           # file:///C:/x -> C:/x
+
+
+def to_otio(ed):
+    """editor_timeline.v1 -> OpenTimelineIO JSON text (Timeline.1) for FilmCraft and other OTIO editors."""
+    fps = int(ed['fps'])
+    clips = list(ed.get('clips', []))
+    tracks = []
+    for tr in ed.get('tracks', []):
+        children, cursor = [], 0
+        for c in sorted((c for c in clips if c['track'] == tr['id']), key=lambda c: c['timeline']['start_f']):
+            st, df = int(c['timeline']['start_f']), max(1, int(c['timeline']['dur_f']))
+            if st > cursor:
+                children.append({'OTIO_SCHEMA': 'Gap.1', 'name': '', 'source_range': _tr(0, st - cursor, fps),
+                                 'effects': [], 'markers': [], 'enabled': True, 'metadata': {}})
+            src = c['source']
+            media_f = max(1, int(src.get('media_f') or (int(src['in_f']) + df)))
+            meta = {'clip_id': c.get('id'), 'role': c.get('role'), 'scene_id': c.get('scene_id')}
+            if (c.get('params') or {}).get('gain_db') is not None:
+                meta['gain_db'] = c['params']['gain_db']
+            children.append({'OTIO_SCHEMA': 'Clip.2', 'name': c.get('label') or Path(src.get('path') or '').name,
+                             'source_range': _tr(int(src['in_f']), df, fps), 'effects': [], 'markers': [], 'enabled': True,
+                             'metadata': {'video_lab': meta},
+                             'media_references': {'DEFAULT_MEDIA': {
+                                 'OTIO_SCHEMA': 'ExternalReference.1', 'name': Path(src.get('path') or '').name,
+                                 'target_url': file_url(src.get('path')), 'available_range': _tr(0, media_f, fps),
+                                 'available_image_bounds': None, 'metadata': {}}},
+                             'active_media_reference_key': 'DEFAULT_MEDIA'})
+            cursor = st + df
+        tracks.append({'OTIO_SCHEMA': 'Track.1', 'name': tr.get('name') or tr['id'],
+                       'kind': 'Audio' if tr['kind'] == 'audio' else 'Video', 'children': children,
+                       'source_range': None, 'effects': [], 'markers': [], 'enabled': True,
+                       'metadata': {'video_lab': {'id': tr['id'], 'role': tr.get('role')}}})
+    markers = [{'OTIO_SCHEMA': 'Marker.2', 'name': m.get('text', ''), 'comment': m.get('text', ''),
+                'color': OTIO_COLORS.get(m.get('kind'), 'YELLOW'),
+                'marked_range': _tr(int(m.get('start_f', 0)), max(0, int(m.get('end_f', m.get('start_f', 0))) - int(m.get('start_f', 0))), fps),
+                'metadata': {'video_lab': {'kind': m.get('kind')}}} for m in ed.get('markers') or []]
+    prof = ed.get('profile') or {}
+    doc = {'OTIO_SCHEMA': 'Timeline.1', 'name': ed.get('name', 'project'), 'global_start_time': None,
+           'metadata': {'video_lab': {'format': FORMAT, 'context': encode_context(context_of(ed)),
+                                      'width': int(prof.get('width', 1920)), 'height': int(prof.get('height', 1080))}},
+           'tracks': {'OTIO_SCHEMA': 'Stack.1', 'name': 'tracks', 'children': tracks, 'source_range': None,
+                      'effects': [], 'markers': markers, 'enabled': True, 'metadata': {}}}
+    return json.dumps(doc, indent=1, ensure_ascii=False)
+
+
+def _rt_frames(rt, fps):
+    if not rt:
+        return 0
+    rate = float(rt.get('rate') or fps) or fps
+    return int(round(float(rt.get('value', 0)) * fps / rate))
+
+
+def from_otio(text, context=None, fps=None, sidecar=None, base_dir=None):
+    """OpenTimelineIO JSON (as FilmCraft or another editor saved it) -> the same editor_timeline.v1 that from_mlt
+    gives. The video-lab context comes from the timeline's metadata.video_lab, else from `context`, else from the
+    exported NAME.editor.json (`sidecar`). FilmCraft keeps only its own metadata on a save, so a clip's scene id and
+    role come back from the sidecar by its media file (in timeline order when one file is used twice)."""
+    doc = json.loads(text)
+    warnings = []
+    if context is None and sidecar:
+        context = context_of(sidecar)
+    by_path = {}
+    for c in sorted((sidecar or {}).get('clips', []), key=lambda c: (c['track'], c['timeline']['start_f'])):
+        by_path.setdefault((c['track'], _norm_path(c['source'].get('path') or '')), []).append(c)
+    seen = {}
+    meta = (doc.get('metadata') or {}).get('video_lab') or {}
+    if meta.get('context'):
+        try:
+            context = decode_context(meta['context'])
+        except Exception as exc:                                    # noqa: BLE001
+            warnings.append(f'metadata.video_lab.context could not be decoded: {exc}')
+    stack = doc.get('tracks') or {}
+    # the frame rate: the context's, else the first clip's rate
+    if fps is None:
+        fps = (context or {}).get('fps')
+    if fps is None:
+        for tr in stack.get('children', []):
+            for ch in tr.get('children', []):
+                if (ch.get('source_range') or {}).get('duration'):
+                    fps = int(round(float(ch['source_range']['duration'].get('rate', 30))))
+                    break
+            if fps:
+                break
+    fps = int(fps or 30)
+    prof = (context or {}).get('profile') or {'width': meta.get('width', 1920), 'height': meta.get('height', 1080)}
+    ctx_tracks = {t.get('name'): t for t in ((context or {}).get('tracks') or [])}
+    ed = {'format': FORMAT, 'name': (context or {}).get('name', doc.get('name') or 'project'), 'fps': fps,
+          'profile': prof, 'tracks': [], 'clips': [], 'markers': [], 'context': context, 'warnings': warnings}
+    used = set()
+    for ti, tr in enumerate(stack.get('children', [])):
+        if tr.get('OTIO_SCHEMA', '').split('.')[0] != 'Track':
+            continue
+        name = tr.get('name') or f'T{ti}'
+        tid = name if name not in used else f'{name}_{ti}'
+        used.add(tid)
+        kind = 'audio' if str(tr.get('kind', 'Video')).lower() == 'audio' else 'video'
+        tmeta = (tr.get('metadata') or {}).get('video_lab') or {}
+        ct = ctx_tracks.get(name) or {}
+        role = tmeta.get('role') or ct.get('role')
+        if role is None and kind == 'video':
+            role = 'picture' if not any(t['kind'] == 'video' for t in ed['tracks']) else 'overlay'
+        ed['tracks'].append({'id': tid, 'name': name, 'kind': kind, 'role': role, 'clips': []})
+        track = ed['tracks'][-1]
+        cursor = 0
+        for ch in tr.get('children', []):
+            schema = ch.get('OTIO_SCHEMA', '').split('.')[0]
+            sr = ch.get('source_range') or {}
+            dur_f = max(0, _rt_frames(sr.get('duration'), fps))
+            if schema in ('Gap', 'Transition'):
+                if schema == 'Gap':
+                    cursor += dur_f
+                else:
+                    warnings.append(f'track {tid}: an OTIO transition is not translated (use a marker: "transition dissolve 0.5s")')
+                continue
+            if schema != 'Clip':
+                warnings.append(f'track {tid}: {schema} is not translated')
+                cursor += dur_f
+                continue
+            refs = ch.get('media_references') or {}
+            ref = refs.get(ch.get('active_media_reference_key') or 'DEFAULT_MEDIA') or ch.get('media_reference') or {}
+            path = url_path(ref.get('target_url') or '')
+            if path and base_dir and not re.match(r'^([A-Za-z]:[\\/]|/|\\\\|[A-Za-z]+:)', path):
+                path = posix(Path(base_dir) / path)              # FilmCraft writes paths next to the project relative
+            av = ref.get('available_range') or {}
+            in_f = _rt_frames(sr.get('start_time'), fps)
+            dur_f = max(1, dur_f)
+            media_f = max(_rt_frames(av.get('duration'), fps) + _rt_frames(av.get('start_time'), fps), in_f + dur_f)
+            cm = (ch.get('metadata') or {}).get('video_lab') or {}
+            if not cm and by_path:                                  # metadata dropped by the editor: use the sidecar
+                key = (tid, _norm_path(path))
+                cands = by_path.get(key) or next((v for k, v in by_path.items() if k[1] == key[1]), [])
+                n = seen.get(key, 0)
+                seen[key] = n + 1
+                if cands:
+                    o = cands[min(n, len(cands) - 1)]
+                    cm = {'clip_id': o.get('id'), 'role': o.get('role'), 'scene_id': o.get('scene_id'),
+                          'gain_db': (o.get('params') or {}).get('gain_db')}
+            if ch.get('enabled') is False:
+                warnings.append(f'track {tid}: {ch.get("name")} is turned off in the editor and left out')
+                cursor += dur_f
+                continue
+            cid = f'c{len(ed["clips"]):04d}'
+            clip = {'id': cid, 'track': tid, 'role': cm.get('role') or role or 'audio', 'scene_id': cm.get('scene_id') or None,
+                    'label': ch.get('name') or Path(path).name, 'source': {'path': path, 'in_f': in_f, 'dur_f': dur_f, 'media_f': media_f},
+                    'timeline': {'start_f': cursor, 'dur_f': dur_f}, 'producer_id': cm.get('clip_id') or cid, 'props': {}}
+            if cm.get('gain_db') is not None:
+                clip['props']['gain_db'] = float(cm['gain_db'])
+            if cm.get('clip_id'):
+                clip['props']['clip_id'] = cm['clip_id']
+            ed['clips'].append(clip)
+            track['clips'].append(cid)
+            cursor += dur_f
+    for m in stack.get('markers', []) or []:
+        r = m.get('marked_range') or {}
+        st = _rt_frames(r.get('start_time'), fps)
+        en = st + _rt_frames(r.get('duration'), fps)
+        text = m.get('name') or m.get('comment') or ''
+        parsed = parse_marker_text(text)
+        mm = {'id': f'm{len(ed["markers"]):03d}', 'kind': parsed['kind'] if parsed else 'note', 'start_f': st, 'end_f': en,
+              'text': text, 'color': '#F59E0B'}
+        if parsed:
+            mm['parsed'] = parsed
+        ed['markers'].append(mm)
+    ends = [c['timeline']['start_f'] + c['timeline']['dur_f'] for c in ed['clips']]
+    ed['duration_f'] = max(1, max(ends) if ends else 0)
+    ed['duration_s'] = sec(ed['duration_f'], fps)
+    return ed
+
+
+def filmcraft_programs():
+    """(filmcraft-cli, FilmCraft app) from studio.env FILMCRAFT_CLI / FILMCRAFT; the CLI next to the app also counts"""
+    try:
+        from paths import P
+        cli, gui = P('FILMCRAFT_CLI', '') or '', P('FILMCRAFT', '') or ''
+    except (Exception, SystemExit):  # noqa: BLE001
+        cli, gui = '', ''
+    win = sys.platform.startswith('win')
+    if not cli and gui:
+        cand = Path(gui).with_name('filmcraft-cli.exe' if win else 'filmcraft-cli')
+        cli = str(cand) if cand.exists() else ''
+    if not gui and cli:
+        cand = Path(cli).with_name('FilmCraft.exe' if win else 'filmcraft')
+        gui = str(cand) if cand.exists() else ''
+    return (cli if cli and Path(cli).exists() else None), (gui if gui and Path(gui).exists() else None)
+
+
+def fcproj_from_otio(otio_path, fcproj_path):
+    """Make a FilmCraft project from an .otio with filmcraft-cli (no window). Returns (ok, message)."""
+    cli, _ = filmcraft_programs()
+    if not cli:
+        return False, 'filmcraft-cli is not set up (FILMCRAFT_CLI in studio.env); open the .otio in FilmCraft with File > Import'
+    r = subprocess.run([cli, '--compact', 'import', str(otio_path), '--save-as', str(fcproj_path)], capture_output=True, text=True)
+    return r.returncode == 0, (r.stdout + r.stderr)[-600:]
+
+
+def otio_from_fcproj(fcproj_path, otio_path):
+    """Write the FilmCraft project's active sequence as .otio with filmcraft-cli. Returns (ok, message)."""
+    cli, _ = filmcraft_programs()
+    if not cli:
+        return False, 'filmcraft-cli is not set up (FILMCRAFT_CLI in studio.env); in FilmCraft use File > Export > OpenTimelineIO'
+    r = subprocess.run([cli, '--project', str(fcproj_path), '--compact', 'exec', 'file.exportOtio', f'path={otio_path}'],
+                       capture_output=True, text=True)
+    return r.returncode == 0, (r.stdout + r.stderr)[-600:]
+
+
+def read_edited(project, sidecar=None):
+    """The editor timeline of a saved project: Shotcut .mlt, OpenTimelineIO .otio, or FilmCraft .fcproj (read
+    through filmcraft-cli). The NAME.editor.json written next to it by editor_export.py is used when found."""
+    project = Path(project)
+    side = Path(sidecar) if sidecar else project.with_name(project.stem + '.editor.json')
+    side_doc = json.loads(side.read_text(encoding='utf-8')) if side.exists() else None
+    ext = project.suffix.lower()
+    if ext == '.mlt':
+        return from_mlt(project.read_text(encoding='utf-8'), base_dir=str(project.parent))
+    if ext == '.fcproj':
+        otio = project.with_name(project.stem + '.from_filmcraft.otio')
+        ok, msg = otio_from_fcproj(project, otio)
+        if not ok:
+            raise SystemExit(f'could not read the FilmCraft project: {msg}')
+        project = otio
+    if project.suffix.lower() == '.otio':
+        return from_otio(project.read_text(encoding='utf-8'), sidecar=side_doc, base_dir=str(project.parent))
+    raise SystemExit(f'not an editor project this can read: {project.name} (.mlt, .otio or .fcproj)')

@@ -363,6 +363,19 @@ def talk_open(t, length):
 DOWN = np.array([0.0, -1.0, 0.0])
 LATERAL = np.array([0.0, 0.0, 1.0])      # turning about +Z swings a hanging limb toward +X (forward)
 UP = np.array([0.0, 1.0, 0.0])
+# names a person or an LLM can write for a move's axis, in place of [x, y, z] (glTF: +X forward, +Y up, +Z side)
+AXIS_NAMES = {'side': LATERAL, 'nod': LATERAL, 'z': LATERAL, 'up': UP, 'turn': UP, 'y': UP,
+              'forward': np.array([1.0, 0.0, 0.0]), 'tilt': np.array([1.0, 0.0, 0.0]), 'x': np.array([1.0, 0.0, 0.0])}
+
+
+def move_axis(ax):
+    """A move's axis: [x, y, z], or a name: side/nod (swings forward and back), up/turn (turns left and right),
+    forward/tilt (leans to the sides), or x/y/z"""
+    if isinstance(ax, str):
+        if ax.strip().lower() not in AXIS_NAMES:
+            raise ValueError(f'unknown axis "{ax}"; use [x, y, z] or one of {", ".join(sorted(AXIS_NAMES))}')
+        return AXIS_NAMES[ax.strip().lower()]
+    return np.asarray(ax if ax is not None else [0, 0, 1], float)
 
 
 def arm_down(rig, arm):
@@ -407,6 +420,12 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
     for m in moves:
         if m['node'] is None:
             print(f'CLIPS note: no bone "{m.get("bone")}" for a move, skipped')
+            continue
+        try:
+            m['ax'] = move_axis(m.get('axis'))
+        except (ValueError, TypeError) as e:
+            print(f'CLIPS note: move for "{m.get("bone")}" skipped: {e}')
+            m['node'] = None
 
     def pose(clip, t):
         """{node: delta quaternion}, the root's translation offset and {node: scale} at time t"""
@@ -505,7 +524,7 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
             L = lengths[clip]
             ang = float(mv.get('hold', 0.0)) + float(mv.get('deg', 0.0)) * math.sin(
                 2 * math.pi * max(1, int(mv.get('cycles', 1))) * t / L + math.radians(float(mv.get('phase', 0.0))))
-            add(mv['node'], q_axis(local_axis(rig, mv['node'], mv.get('axis', [0, 0, 1])), ang))
+            add(mv['node'], q_axis(local_axis(rig, mv['node'], mv['ax']), ang))
         return rot, off, scl
 
     clips = {}
@@ -533,7 +552,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('model'); ap.add_argument('--out', required=True); ap.add_argument('--clips', default='idle,walk_slow,walk,walk_fast,talk,point,blink')
     ap.add_argument('--grip', default='', help='hands that hold a prop: l, r or lr (their fingers close round it in every clip)')
-    ap.add_argument('--moves', help='a JSON file with "moves": [{"bone", "clips": "all" | [...], "axis": [x, y, z], "deg", '
+    ap.add_argument('--moves', help='a JSON file with "moves": [{"bone", "clips": "all" | [...], "axis": [x, y, z] or side|up|forward, "deg", '
                                     '"cycles", "phase", "hold"}] for bones added by hand or by bones.py (a bone spec works)')
     ap.add_argument('--report')
     a = ap.parse_args()

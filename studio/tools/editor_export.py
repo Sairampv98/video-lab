@@ -1,4 +1,4 @@
-"""Export a video-lab composition to Shotcut: the editor's project file (.mlt) plus the neutral editor timeline JSON.
+"""Export a video-lab composition to Shotcut or FilmCraft (--to filmcraft: .otio + .fcproj): the editor's project file (.mlt) plus the neutral editor timeline JSON.
 
 Reads : the join-and-finish composition - scenes.v1.json + clips.json [+ timeline.json, voice dir, music, sfx dir] -
         or a phase-2 sample timeline.json (samples/run.py) with its rendered video, voice lines, music and sfx.
@@ -65,7 +65,9 @@ def main():
     ap.add_argument('--voice-dir'); ap.add_argument('--music'); ap.add_argument('--sfx-dir'); ap.add_argument('--look'); ap.add_argument('--captions')
     ap.add_argument('--music-dir'); ap.add_argument('--music-db', type=float); ap.add_argument('--sfx-db', type=float)
     ap.add_argument('--anchor', default='before', choices=['before', 'center', 'after']); ap.add_argument('--bpm', type=float)
-    ap.add_argument('--no-open', action='store_true', help='write the project but do not launch Shotcut')
+    ap.add_argument('--to', default='shotcut', choices=['shotcut', 'filmcraft'],
+                    help='filmcraft: also write NAME.otio and NAME.fcproj (FILMCRAFT_CLI in studio.env) and open FilmCraft')
+    ap.add_argument('--no-open', action='store_true', help='write the project but do not launch the editor')
     ap.add_argument('--open', action='store_true', help='(default behaviour; kept for old command lines)')
     a = ap.parse_args()
     if not (a.scenes or a.sample_timeline):
@@ -120,6 +122,19 @@ def main():
           f'{ed["duration_s"]:.2f} s @ {ed["fps"]} fps  tracks {", ".join(t["name"] for t in ed["tracks"])}')
     print(f'wrote {ed_path}')
     print(f'wrote {mlt_path}  (Shotcut project: {n_scenes} clips on V1, {n_trans} transition markers)')
+    if a.to == 'filmcraft':
+        otio_path, fc_path = out / f'{name}.otio', out / f'{name}.fcproj'
+        otio_path.write_text(B.to_otio(ed), encoding='utf-8')
+        print(f'wrote {otio_path}  (OpenTimelineIO)')
+        ok, msg = B.fcproj_from_otio(otio_path, fc_path)
+        print(f'wrote {fc_path}  (FilmCraft project)' if ok else f'FilmCraft project not made: {msg}')
+        _, gui = B.filmcraft_programs()
+        if not a.no_open and gui:
+            sp.Popen([gui, str(fc_path if ok else otio_path)])
+        print('next: edit in FilmCraft and save (Ctrl+S), then run:')
+        print(f'      python -I tools/editor_import.py --project {fc_path if ok else otio_path} --out {out / (name + "_vl")} --plan --validate --run')
+        print(f'MEASURE {{"label": "editor-export", "wall_s": {time.time() - t0:.2f}}}')
+        return
     if not a.no_open:
         launch_shotcut(mlt_path)
     print('next: edit and save in Shotcut, then run:')

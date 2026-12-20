@@ -37,7 +37,7 @@
    "inputs": ["{out}/timeline.json", "{out}/voice/*.wav"], "outputs": ["{out}/mix.wav", "{out}/mix.report.json"]},
   {"id": "grade", "cmd": ["{py}", "-I", "{studio}/tools/grade.py", "{out}/joined.mkv", "{here}/look.json", "{out}/graded.mkv", "--lossless"],
    "inputs": ["{out}/joined.mkv", "{here}/look.json"], "outputs": ["{out}/graded.mkv"]},
-  {"id": "captions", "cmd": ["{py}", "-I", "{studio}/tools/captions.py", "--timeline", "{out}/timeline.json", "--timing-dir", "{out}/voice", "--out", "{out}", "--scenes", "{out}/lion_and_rabbit.scenes.v1.json", "--title", "The Lion and the Clever Rabbit"],
+  {"id": "captions", "cmd": ["{py}", "-I", "{studio}/tools/captions.py", "--edits", "{here}/captions_edit.json", "--timeline", "{out}/timeline.json", "--timing-dir", "{out}/voice", "--out", "{out}", "--scenes", "{out}/lion_and_rabbit.scenes.v1.json", "--title", "The Lion and the Clever Rabbit"],
    "inputs": ["{out}/timeline.json", "{out}/voice/*.timing.json"], "outputs": ["{out}/captions.ass", "{out}/captions.srt", "{out}/captions.vtt"]},
   {"id": "deliver", "cmd": ["{py}", "-I", "{studio}/tools/deliver.py", "--video", "{out}/graded.mkv", "--audio", "{out}/mix.wav", "--timeline", "{out}/timeline.json", "--out-dir", "{out}", "--name", "lion_and_rabbit", "--ass", "{out}/captions.ass", "--scenes", "{out}/lion_and_rabbit.scenes.v1.json", "--title", "The Lion and the Clever Rabbit"],
    "inputs": ["{out}/graded.mkv", "{out}/mix.wav", "{out}/captions.ass", "{out}/timeline.json"],

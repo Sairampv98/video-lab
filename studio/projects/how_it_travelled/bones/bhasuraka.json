@@ -102,9 +102,17 @@
    ],
    "face": {
     "kind": "jaw",
-    "open_deg": 10
+    "open_deg": 8.7
    },
-   "note": "lower jaw, below the mouth line"
+   "note": "lower jaw, below the mouth line; open_deg opens the lips about 2% of the height"
+  },
+  {
+   "op": "mouth",
+   "name": "mouth",
+   "jaw": "jaw",
+   "y": 1.7331,
+   "half_width": 0.0427,
+   "note": "the lips part along this line and a dark mouth shows behind them"
   },
   {
    "op": "add",

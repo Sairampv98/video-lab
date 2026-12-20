@@ -51,10 +51,22 @@ python -I tools/bones.py picture MODEL.glb --out FRONT.png [--bones] [--jaw 1] [
 - `how_it_travelled` s02 rebuilt: the lion's spec was written on its own, applied in about 1 s; 303 frames rendered
   in 140 s. The lion blinks at 1.2, 4.7 and 8.1 s and its jaw follows "Then I will fight him!".
 
+## Mouth inside (added the same evening, SAI's pick)
+
+- New op `{"op": "mouth", "jaw": "jaw", "y": Y, "half_width": W}`: deletes the row of triangles that crosses the mouth
+  line across the mouth's width (35 on the lion), splits the weights hard at the line (below: jaw, above: head, eased
+  toward the corners and within about 1 cm of the line only, so the nose and chin don't stretch), and adds a dark
+  closed shape behind the lips (`mouth_inside` material, double sided) whose front follows the skin, upper half on
+  the head and lower half on the jaw. Shut, it shows as a thin dark mouth line.
+- `face` now measures the mouth's width from the picture and sets the jaw angle to open the lips by about 2% of the
+  height (8.7 degrees and about 4 cm on the lion).
+- s02 rendered again (180 s): the lion's mouth opens dark on "Then I will fight him!".
+- Also checked, for SAI: kaminos's UniMate runs from its own PyTorch code on a CPU (kaminos captured its accuracy
+  fixtures that way), so no WebGPU translator is needed. Its weights are CC BY-NC 4.0 (non-commercial).
+
 ## Limits
 
-- The mouth has no inside: opening the jaw stretches the skin between the lips, so the movement is kept small.
-  A dark mouth shape behind the lips would let it open wider.
+- No teeth or tongue yet; the inside is one dark colour.
 - Blinks squash the painted eye; there are no eyelid meshes.
 - Stand-ins (the hare) have no skin, so no face.
 - Mouth shapes for different sounds (visemes) are not made; the jaw only opens and shuts. Rhubarb Lip Sync (MIT)

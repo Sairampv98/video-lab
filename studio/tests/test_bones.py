@@ -136,6 +136,31 @@ class Bones(unittest.TestCase):
         self.assertIn('jaw yes, eyes 2', r.stdout)
         self.assertIn('fingers l', r.stdout)
 
+    def test_mouth_parts_the_lips_and_adds_a_dark_inside(self):
+        sp_ = self.spec('mouth', [
+            {'op': 'add', 'name': 'jaw', 'parent': 'head', 'at': [0, 1.7, 0], 'face': {'kind': 'jaw', 'open_deg': 12},
+             'region': {'shape': 'box', 'min': [-0.05, 1.6, -0.1], 'max': [0.2, 1.7, 0.1]}, 'soft': 0.0, 'take_from': ['head']},
+            {'op': 'mouth', 'jaw': 'jaw', 'y': 1.7, 'half_width': 0.09, 'lip_depth': 0.06}])
+        out = self.tmp / 'mouth.glb'
+        self.run_tool('apply', self.src, sp_, '--out', out)
+        m = B.Model(out)
+        self.assertEqual(len(m.prims), 2)
+        self.assertEqual(m.doc['materials'][m.prims[1][1]['material']]['name'], 'mouth_inside')
+        self.assertLess(rest_error(out), 1e-5)
+        for w in m.Wt:
+            self.assertTrue(np.allclose(w.sum(1), 1.0, atol=1e-5))
+        # at the front, below the line goes with the jaw and above it stays with the head
+        P = m.P[0]
+        jw = (m.Wt[0] * (m.Jt[0] == m.joints.index(m.need('jaw')))).sum(1)
+        front = (P[:, 0] > 0.05) & (np.abs(P[:, 2]) < 0.01)
+        self.assertTrue(np.all(jw[front & (P[:, 1] < 1.7) & (P[:, 1] > 1.68)] > 0.99))
+        self.assertTrue(np.all(jw[front & (P[:, 1] >= 1.7) & (P[:, 1] < 1.72)] < 0.01))
+        # the inside's lower half drops with the jaw, its upper half stays
+        inside = B.posed(m, B.face_deltas(m, jaw=1))[1] - m.P[1]
+        lowv = m.P[1][:, 1] < 1.7 - 0.005
+        self.assertGreater(float(np.abs(inside[lowv]).max()), 1e-3)
+        self.assertLess(float(np.abs(inside[m.P[1][:, 1] > 1.7 + 0.01]).max()), 1e-6)
+
     def test_fingers_curl_toward_the_palm(self):
         doc, binc = R.read_glb(self.src)
         rig = R.Rig(doc)

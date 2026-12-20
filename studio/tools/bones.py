@@ -20,6 +20,8 @@ Spec (format "bones.v1"): {"format": "bones.v1", "ops": [ ... ]}, applied in ord
   remove    {"op": "remove", "name": "tail_3", "give_to": "tail_2"}   its mesh goes to give_to (default: its parent),
             its children move up to its parent
   rename    {"op": "rename", "name": "grip_r", "to": "hold_r"}
+  mouth     {"op": "mouth", "jaw": "jaw", "y": 1.73, "half_width": 0.045}   parts the lips along height y (the jaw's
+            mesh below, the head's above) and puts a dark mouth inside; optional "front_x", "lip_depth", "height", "color"
 POS is [x, y, z] in metres (glTF: Y up, the character faces +X, its left is -Z), or {"bone": "head", "offset": [x, y, z]}.
 REGION is {"shape": "sphere", "center": POS, "radius": r} | {"shape": "ellipsoid", "center": POS, "radii": [rx, ry, rz]}
   | {"shape": "box", "min": POS, "max": POS} | {"shape": "capsule", "a": POS, "b": POS, "radius": r}, with optional
@@ -291,6 +293,101 @@ class Model:
         write_glb(path, d, self.binc)
 
 
+def cut_mouth(model, op):
+    """Part the lips: delete the row of triangles that crosses the mouth line in the mouth's width, split the weights
+    hard there (below: jaw, above: head) and put a dark mouth inside, so an open jaw shows a mouth, not stretched skin."""
+    H = model.rig.height
+    jaw = model.need(op.get('jaw', 'jaw'))
+    head = model.parent.get(jaw)
+    if head not in model.joints:
+        raise ValueError('the jaw needs a parent bone (the head) to share the lips with')
+    my = float(op['y'])
+    hw = float(op.get('half_width', 0.02 * H))
+    lip = float(op.get('lip_depth', 0.025 * H))
+    pts = model.all_points()
+    near = pts[(np.abs(pts[:, 1] - my) < 0.006 * H) & (np.abs(pts[:, 2]) < 0.3 * hw)]
+    fx = float(op['front_x']) if 'front_x' in op else (float(near[:, 0].max()) if len(near) else model.pos(jaw)[0] + 0.05 * H)
+    kj, kh = model.joints.index(jaw), model.joints.index(head)
+    cut = 0
+    for pi, ((ni, p), P) in enumerate(zip(model.prims, model.P)):
+        slot = (P[:, 0] > fx - lip) & (np.abs(P[:, 2]) < hw) & (np.abs(P[:, 1] - my) < 0.035 * H)
+        if not slot.any():
+            continue
+        I = read_acc(model.doc, model.binc, p['indices']).reshape(-1, 3).astype(np.int64)
+        ys = P[I][:, :, 1]
+        cross = slot[I].all(1) & (ys.min(1) < my) & (ys.max(1) >= my)
+        if cross.any():
+            I = I[~cross]
+            p['indices'] = add_acc(model.doc, model.binc, I.reshape(-1, 1).astype(np.uint32), 'SCALAR', 5125)
+            cut += int(cross.sum())
+        # hard split of the weights at the line, eased toward the corners so they stay joined
+        t = np.clip((hw - np.abs(P[:, 2])) / (0.3 * hw), 0.0, 1.0)
+        below = slot & (P[:, 1] < my)
+        above = slot & (P[:, 1] >= my)
+        share = np.where(below, 0.5 + 0.5 * t, 0.5 - 0.5 * t)
+        jt, w = model.Jt[pi], model.Wt[pi]
+        old_jaw = (w * (jt == kj)).sum(1)
+        band = fade(np.abs(P[:, 1] - my) - 0.004 * H, 0.008 * H)      # the split is hard only near the line
+        share = band * share + (1.0 - band) * old_jaw
+        idx = np.nonzero(below | above)[0]
+        jt[idx] = [kj, kh, kh, kh]
+        w[idx] = 0.0
+        w[idx, 0] = share[idx]
+        w[idx, 1] = 1.0 - share[idx]
+    # the mouth inside: a dark closed shape just behind the lips, its upper half on the head, lower half on the jaw
+    ry = float(op.get('height', 0.009 * H))
+    rx = 0.55 * lip
+    c = np.array([fx - 1.05 * lip, my, 0.0])
+    nu, nv = 24, 14
+    V, N = [], []
+    for i in range(nv + 1):
+        th = math.pi * i / nv
+        for k in range(nu):
+            ph = 2 * math.pi * k / nu
+            n = np.array([math.sin(th) * math.cos(ph), math.cos(th), math.sin(th) * math.sin(ph)])
+            V.append(c + n * [rx, ry, 0.9 * hw])
+            N.append(n)
+    V, N = np.array(V), np.array(N)
+    # keep the front of the shape behind the skin: under each point, the skin's front, less a quarter of the lip depth
+    from scipy.spatial import cKDTree
+    skin = pts[(pts[:, 0] > fx - 2.5 * lip) & (np.abs(pts[:, 1] - my) < ry + 0.02 * H) & (np.abs(pts[:, 2]) < hw + 0.02 * H)]
+    if len(skin):
+        tree = cKDTree(skin[:, 1:])
+        for i, q in enumerate(V):
+            near_ = tree.query_ball_point(q[1:], 0.006 * H)
+            if near_:
+                V[i, 0] = min(V[i, 0], float(skin[near_, 0].max()) - 0.25 * lip)
+    F = []
+    for i in range(nv):
+        for k in range(nu):
+            a, b = i * nu + k, i * nu + (k + 1) % nu
+            F += [(a, b + nu, b), (a, a + nu, b + nu)]
+    F = np.array(F, np.uint32)
+    lo = np.clip((my + 0.25 * ry - V[:, 1]) / (0.5 * ry), 0.0, 1.0)       # 1 well below the line .. 0 above it
+    jt = np.zeros((len(V), 4), np.int64); jt[:, 0], jt[:, 1:] = kj, kh
+    w = np.zeros((len(V), 4)); w[:, 0], w[:, 1] = lo, 1.0 - lo
+    d = model.doc
+    mats = d.setdefault('materials', [])
+    mats.append({'name': 'mouth_inside', 'doubleSided': True,
+                 'pbrMetallicRoughness': {'baseColorFactor': op.get('color', [0.16, 0.04, 0.04, 1.0]), 'metallicFactor': 0.0,
+                                          'roughnessFactor': 1.0}})
+    ni, p0 = model.prims[0]
+    a_pos = add_acc(d, model.binc, V.astype(np.float32), 'VEC3')
+    d['accessors'][a_pos]['min'] = V.min(0).tolist()
+    d['accessors'][a_pos]['max'] = V.max(0).tolist()
+    prim = {'attributes': {'POSITION': a_pos, 'NORMAL': add_acc(d, model.binc, N.astype(np.float32), 'VEC3'),
+                           'JOINTS_0': 0, 'WEIGHTS_0': 0},
+            'indices': add_acc(d, model.binc, F.reshape(-1, 1), 'SCALAR', 5125), 'material': len(mats) - 1}
+    d['meshes'][d['nodes'][ni]['mesh']]['primitives'].append(prim)
+    model.prims.append((ni, prim))
+    model.P.append(V)
+    model.Jt.append(jt)
+    model.Wt.append(w)
+    model.dirty = True
+    return {'op': 'mouth', 'name': op.get('name', 'mouth'), 'y': round(my, 4), 'half_width': round(hw, 4), 'front_x': round(fx, 4),
+            'triangles_cut': cut, 'inside_vertices': len(V)}
+
+
 def fade(d, soft):
     """1 inside (d <= 0), smooth to 0 at d = soft"""
     if soft <= 0:
@@ -390,7 +487,7 @@ def apply_spec(model, spec):
     H = model.rig.height
     for op in expand(spec.get('ops', [])):
         kind, name = op.get('op'), op.get('name')
-        if not name:
+        if not name and kind != 'mouth':
             raise ValueError(f'op without a name: {op}')
         soft = float(op.get('soft', 0.02 * H))
         take = None if op.get('take_from') is None else [model.need(t) for t in op['take_from']]
@@ -421,6 +518,8 @@ def apply_spec(model, spec):
                 raise ValueError(f'"{name}" has no parent bone to give its mesh to; say "give_to"')
             model.remove_joint(j, give)
             rep.append({'op': 'remove', 'name': name, 'give_to': model.doc['nodes'][give].get('name') if give < len(model.doc['nodes']) else '?'})
+        elif kind == 'mouth':
+            rep.append(cut_mouth(model, op))
         elif kind == 'rename':
             j = model.need(name)
             if model.node(op['to']) is not None:
@@ -430,7 +529,7 @@ def apply_spec(model, spec):
             model.dirty = True
             rep.append({'op': 'rename', 'name': name, 'to': op['to']})
         else:
-            raise ValueError(f'unknown op "{kind}" (add, move, reweight, remove, rename)')
+            raise ValueError(f'unknown op "{kind}" (add, move, reweight, remove, rename, mouth)')
     return rep
 
 
@@ -577,6 +676,17 @@ def find_face(model, eyes=None, mouth=None):
         score = np.where(rows, line, -1)
         mouth_y = float(yy[int(np.argmax(score))])
     my = int(round((top - mouth_y) * sc))
+    # the mouth's width: the dark run along the mouth line, out from the middle
+    sur = blur(L, (0.6 * e, 1.5 * e), cov)
+    dk = (L[max(0, my - 1):my + 2].min(0) < sur[my] - 0.04) & cov[my]
+    c0 = S // 2
+    a_ = b_ = c0
+    while a_ > 0 and (dk[a_ - 1] or dk[max(0, a_ - 2)]):
+        a_ -= 1
+    while b_ < S - 1 and (dk[b_ + 1] or dk[min(S - 1, b_ + 2)]):
+        b_ += 1
+    run = (b_ - a_) / S * 2 * v['hw'] if dk[c0 - 2:c0 + 3].any() else 0.0
+    mouth_hw = float(np.clip(0.8 * run, 0.012 * H, 0.03 * H))
     # the front of the face and the head's depth at the mouth
     col = dep[:, mid]
     front_at = lambda r: float(np.nanmax(col[max(0, r - 2):r + 3])) if np.isfinite(col[max(0, r - 2):r + 3]).any() else model.pos(model.need('head'))[0]
@@ -589,7 +699,7 @@ def find_face(model, eyes=None, mouth=None):
         x = float(np.nanmax(dep[max(0, r - 2):r + 3, max(0, c - 2):c + 3])) if np.isfinite(dep[max(0, r - 2):r + 3, max(0, c - 2):c + 3]).any() else front_at(r)
         eyes_out.append({'at': [round(x, 4), round(y, 4), round(z, 4)], 'width': round(ew, 4), 'height': round(0.62 * ew, 4), 'score': round(s, 3)})
     chin_y = mouth_y - 0.5 * (eye_y - mouth_y)
-    return {'top': top, 'eyes': eyes_out, 'mouth_y': round(mouth_y, 4), 'mouth_front_x': round(front_at(my), 4),
+    return {'top': top, 'eyes': eyes_out, 'mouth_y': round(mouth_y, 4), 'mouth_half_width': round(mouth_hw, 4), 'mouth_front_x': round(front_at(my), 4),
             'chin_y': round(chin_y, 4), 'eye_y': round(eye_y, 4), 'height': H}, (img, cov, v)
 
 
@@ -630,7 +740,10 @@ def face_spec(model, f):
                 'region': {'shape': 'box', 'min': [round(jaw_x - 0.1 * depth, 4), round(f['chin_y'] - 0.03 * H, 4), round(-0.45 * head_hw, 4)],
                            'max': [round(front_x + 0.02 * H, 4), round(f['mouth_y'] - 0.003 * H, 4), round(0.45 * head_hw, 4)]},
                 'soft': round(0.006 * H, 4), 'take_from': ['head'] + take,
-                'face': {'kind': 'jaw', 'open_deg': 10}, 'note': 'lower jaw, below the mouth line'})
+                'face': {'kind': 'jaw', 'open_deg': round(math.degrees(math.atan2(0.02 * H, max(front_x - jaw_x, 0.02 * H))), 1)},
+                'note': 'lower jaw, below the mouth line; open_deg opens the lips about 2% of the height'})
+    ops.append({'op': 'mouth', 'name': 'mouth', 'jaw': 'jaw', 'y': f['mouth_y'], 'half_width': f['mouth_half_width'],
+                'note': 'the lips part along this line and a dark mouth shows behind them'})
     # 3. the eyes: squash toward the lower lid
     for i, e in enumerate(f['eyes']):
         x, y, z = e['at']

@@ -472,10 +472,8 @@ class Desk:
                 rr = subprocess.run(cmd, capture_output=True, text=True)
                 self.append_log(f'[{now()}] shotcut import: exit {rr.returncode}\n' + (rr.stdout + rr.stderr)[-1500:])
         start = start or (rerun[0] if rerun else None)
-        if not start:
-            return {'ok': False, 'error': 'nothing saved to re-render: save in the program first, or pick a stage'}
         recs = PL.load_recs(self.out)
-        for sid in (rerun or [start]):
+        for sid in (rerun or ([start] if start else [])):
             rv = recs.setdefault(sid, {}).setdefault('review', {})
             rv['rerun'] = True
         (self.out / PL.STATUS_JSON).write_text(json.dumps({'job': self.job, 'stages': recs,
@@ -485,9 +483,10 @@ class Desk:
             mine['edits'][f]['status'] = 'sent'
             mine['edits'][f]['sent_at'] = now()
         self.save(mine)
-        cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'run', str(self.job_path), '--from', start,
-               '--review', mode if mode in ('stop', 'end') else 'end']
-        self.append_log(f'\n[{now()}] re-render from {start}: ' + ' '.join(cmd[2:]))
+        # nothing saved and no stage named: just go on (after "Looks right" in stop mode, or to finish a job)
+        cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'run', str(self.job_path)] + (['--from', start] if start else []) \
+            + ['--review', mode if mode in ('stop', 'end') else 'end']
+        self.append_log(f'\n[{now()}] ' + (f're-render from {start}: ' if start else 'run on: ') + ' '.join(cmd[2:]))
         if self.dry:
             return {'ok': True, 'from': start, 'dry': True}
         fh = open(self.log_path, 'a', encoding='utf-8')

@@ -67,7 +67,7 @@ program that owns the file: Godot on the shot scene, EffectCraft on the scene's 
 (read back with `editor_import.py` on save), Blender on a GLB (saving the .blend writes the GLB back), Audacity on a
 sound, a text editor on `script.json` or `look.json`. Programs come from studio.env: `GODOT_EDITOR` or `GODOT`,
 `EFFECTCRAFT`, `SHOTCUT`, `BLENDER`, `AUDACITY`, `IMAGE_EDITOR`, `TEXT_EDITOR`. The desk sees a saved file change, or
-you press Keep as is; Re-render runs the pipeline from the first stage your edits feed. Pictures and prompts shows your
+you press Keep as is; "Run on / re-render" runs the pipeline from the first stage your edits feed, or, with no saved edits, carries on from where it stopped. Pictures and prompts shows your
 pictures beside the prompts that asked for them, saves a changed description to the script (the old one stays as
 `script.json.bak`) and takes new pictures, keeping the old ones in `pictures/<id>/_old/<time>/`.
 

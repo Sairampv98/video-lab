@@ -224,6 +224,8 @@ class Desk(unittest.TestCase):
             self.assertEqual(pipe('run', job, '--review', 'end')[0], 0)    # what the desk starts, run here in the foreground
             self.assertGreater(recs(out)['report']['started_ts'], before)
             self.assertNotIn('rerun', recs(out)['report']['review'])
+            r = desk.rerender('stop')                                   # nothing saved: it just goes on
+            self.assertTrue(r['ok']); self.assertIsNone(r['from'])
 
     def test_prompts_fields_and_pictures(self):
         with tempfile.TemporaryDirectory() as d:

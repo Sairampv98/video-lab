@@ -184,3 +184,27 @@ nen-icons  ->  the desktop app
 - GPL tools (sculta, Shotcut, ffmpeg, Blender) run as separate programs, never linked, with their licences and source
   links next to them.
 - Shell: a Tauri app (MIT/Apache, Rust) with nen-icons, calling `tools/pipeline.py` so the app and the CLI do the same thing.
+
+## Two more checked on 20 Dec: humanoit and gvrm
+
+**humanoit** (azakhary/humanoit, commit 29ef3b4): a character editor for humans in the browser (three.js): body and
+face sculpting, strand hair, garments, posing, and export of a rigged GLB or a GLB "animation rig" with clips.
+- Ran here: `npm ci` in 7 s (225 MB), `npm run test:public` 265 passed, 9 skipped, 0 failed on a CPU, and the editor
+  builds in 28 s and opens in Chrome.
+- It stops at "Companion is required to open the editor". Companion downloads up to 186 MB of character files. Its
+  catalogue (`services/character-catalog.mjs`) fetches them from Unreal Engine's dependency server: the MetaHuman body
+  and head models, rig and DNA, under Epic's Unreal Engine licence. Humanoit's own MIT grant excludes models and data,
+  and its docs say a version without Epic files would need a new base, rig and solver. Not open source, and
+  accepting Epic's terms is SAI's call, so I did not download them.
+- Humans only: the lion and the hare can't be made with it.
+- Animation: one built-in Idle clip plus procedural variations; other motion is imported from a Mixamo FBX or GLB and
+  retargeted. So it can't give BoneDry a library of clips.
+- Worth keeping: its MIT retargeting code (`src/motion/external.js`, `retarget.js`, `retarget-pbik.js`) maps Mixamo
+  and Unreal bone names onto a fitted rig. It could be borrowed for BoneDry if we find open motion files.
+- An older body path uses Meta's Momentum Human Rig (Apache 2.0), not shipped in the repo.
+- Verdict: not usable in the pipeline as it is.
+
+**gvrm** (naruya/gvrm): an MIT file format (its Blender reader is GPL) for Gaussian-splat avatars on a VRM 1.0
+skeleton, with readers for three.js, Babylon.js, PlayCanvas, Unity, Unreal, Blender and Omniverse. Motion comes from
+Mixamo FBX or VRMA files. It makes no avatars, has no Godot reader, and had one commit and 24 stars when read
+(README only, not installed). Verdict: not useful until the pipeline needs photo-real people.

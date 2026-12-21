@@ -43,6 +43,9 @@
   {"id": "deliver", "cmd": ["{py}", "-I", "{studio}/tools/deliver.py", "--video", "{out}/graded.mkv", "--audio", "{out}/mix.wav", "--timeline", "{out}/timeline.json", "--out-dir", "{out}", "--name", "lion_and_rabbit", "--ass", "{out}/captions.ass", "--scenes", "{out}/lion_and_rabbit.scenes.v1.json", "--title", "The Lion and the Clever Rabbit"],
    "inputs": ["{out}/graded.mkv", "{out}/mix.wav", "{out}/captions.ass", "{out}/timeline.json"],
    "outputs": ["{out}/lion_and_rabbit_1080p.mp4", "{out}/lion_and_rabbit_720p.mp4", "{out}/lion_and_rabbit.manifest.json", "{out}/lion_and_rabbit.edl"], "draft_args": ["--fast"]},
+  {"id": "thumbnail", "cmd": ["{py}", "-I", "{studio}/tools/thumbnail.py", "{here}/script.json", "--video", "{out}/graded.mkv", "--timeline", "{out}/timeline.json", "--out", "{out}"],
+   "inputs": ["{out}/graded.mkv", "{out}/timeline.json", "{here}/script.json"], "watch": ["{here}/thumbnails.json", "{out}/models/*.glb"],
+   "outputs": ["{out}/thumbnail.jpg", "{out}/thumbnail.json"], "review_files": ["{out}/work/thumbnail/candidates.jpg", "{out}/thumbnails/*/preview.png"]},
   {"id": "verify", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "verify", "{here}/script.json", "--out", "{out}"],
    "inputs": ["{out}/lion_and_rabbit_1080p.mp4", "{out}/timeline.json", "{out}/mix.report.json"], "outputs": ["{out}/verify.json"]}
  ]

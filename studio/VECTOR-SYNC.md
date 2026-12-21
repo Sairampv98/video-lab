@@ -203,4 +203,9 @@ CSS class, tspan, use, symbol, data-URI image, nested svg, matrix transform, das
 - `tests/test_vector_bridge.py` - offline tests
 - `VERSIONS.lock.json` - VectorCraft 0.26.0 and AniCraft 0.3.0 sha256 pins (see `PINS.md`)
 
+## Thumbnails (round 17)
 
+The thumbnail designs are vector assets of this kind, one folder per design (`OUT/thumbnails/<design>/`), with the layer
+ids as anchors. Their reverse pass goes one step further than `sync`: `tools/thumbnail.py sync` writes each change back
+into the designs' code (`projects/<id>/thumbnails.json`), so a rebuild keeps it. On Linux, `vectorcraft-cli` is built
+from source and found through `VECTORCRAFT_CLI`. See `THUMBNAILS.md`.

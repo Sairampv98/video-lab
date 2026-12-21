@@ -1,0 +1,275 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Kalam"; font-weight: 700; src: url("vendor/kalam-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Kalam"; font-weight: 400; src: url("vendor/kalam-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 900; src: url("/fonts/Inter-Black.otf") format("opentype"); }
+  @font-face { font-family: "Inter"; font-weight: 800; src: url("/fonts/Inter-ExtraBold.otf") format("opentype"); }
+  @font-face { font-family: "Inter"; font-weight: 700; src: url("/fonts/Inter-Bold.otf") format("opentype"); }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  #stage > svg { position: absolute; left: 0; top: 0; display: none; }
+  #stage > svg.on { display: block; }
+</style>
+<script src="/node_modules/roughjs/bundled/rough.js"></script>
+<script src="/node_modules/d3/dist/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="cardlib.js"></script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div>
+<script type="module">
+// Thumbnail designs, drawn from data: tools/thumbnail.py writes a render spec (the project's thumbnails.json with
+// every file resolved to a /out/ address) and tools/thumbs.mjs opens this page with ?spec=/out/.../render_spec.json.
+// Each design becomes one standalone SVG whose top-level groups are its layers: <g id="<layer id>" data-layer="<type>">.
+// Those ids are the contract with the editor (VectorCraft): a person moves, re-colours or rewrites a layer there and
+// `thumbnail.py sync` reads the change back into thumbnails.json, so the next build from code keeps it.
+// Characters and props are rendered here with three.js from the video's own GLB models and placed as cut-out pictures;
+// sketches come from cardlib.js (rough.js), maps from d3 and the same land outline the map pages use.
+// With ?svg=/out/.../art.svg the page shows that one SVG as it is (a design edited by hand), for a picture of it.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const S = window.Studio, NS = 'http://www.w3.org/2000/svg', XL = 'http://www.w3.org/1999/xlink';
+const q = new URLSearchParams(location.search);
+const stage = document.getElementById('stage');
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const PAPER = { cream: '#f3ead6', parchment: '#ecdcb4', palm: '#dcc08a', night: '#1b2131', note_yellow: '#f7e27a', note_blue: '#a9d3ee', note_pink: '#f4b6c2', amber: '#f6c27a', green: '#bfe3b4' };
+const rng = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+
+async function dataUrl(url) {
+  const b = await (await fetch(url)).blob();
+  return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+}
+function setImage(img, href) { img.setAttribute('href', href); img.setAttributeNS(XL, 'xlink:href', href); }
+
+// ---------- paper and gradient ----------
+function paper(g, L, W, H, did) {
+  const base = L.color || PAPER[L.style || 'cream'] || L.style, dark = (L.style || '') === 'night';
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: base }, g);
+  const r = rng(L.seed || 17);
+  for (let i = 0; i < (L.blotches == null ? 14 : L.blotches); i++) {       // soft stains, vector, so the editor keeps them
+    const id = `${did}-${L.id}-b${i}`, gr = el('radialGradient', { id }, g);
+    el('stop', { offset: '0', 'stop-color': dark ? '#7890c0' : '#8c6432', 'stop-opacity': (0.05 + 0.07 * r()).toFixed(3) }, gr);
+    el('stop', { offset: '1', 'stop-color': dark ? '#7890c0' : '#8c6432', 'stop-opacity': '0' }, gr);
+    const rad = 120 + r() * 360;
+    el('circle', { cx: (r() * W).toFixed(1), cy: (r() * H).toFixed(1), r: rad.toFixed(1), fill: `url(#${id})` }, g);
+  }
+  if (L.vignette !== false) {
+    const id = `${did}-${L.id}-vig`, gr = el('radialGradient', { id, cx: '0.5', cy: '0.5', r: '0.75' }, g);
+    el('stop', { offset: '0.55', 'stop-color': '#000', 'stop-opacity': '0' }, gr);
+    el('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': dark ? '0.55' : '0.28' }, gr);
+    el('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${id})` }, g);
+  }
+}
+function gradient(g, L, W, H, did) {
+  const a = (L.angle == null ? 90 : L.angle) * Math.PI / 180, id = `${did}-${L.id}-g`;
+  const gr = el('linearGradient', { id, x1: (0.5 - Math.cos(a) / 2).toFixed(3), y1: (0.5 - Math.sin(a) / 2).toFixed(3), x2: (0.5 + Math.cos(a) / 2).toFixed(3), y2: (0.5 + Math.sin(a) / 2).toFixed(3) }, g);
+  (L.stops || [[0, L.from || '#1b2131'], [1, L.to || '#000']]).forEach(([o, c, op]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': op == null ? 1 : op }, gr));
+  const [x, y, w, h] = L.box || [0, 0, W, H];
+  el('rect', { x, y, width: w, height: h, fill: `url(#${id})` }, g);
+}
+
+// ---------- a frame of the video ----------
+async function frame(g, L, W, H, did) {
+  const [x, y, w, h] = L.box || [0, 0, W, H];
+  const img = el('image', { x, y, width: w, height: h, preserveAspectRatio: 'xMidYMid slice' }, g);
+  setImage(img, await dataUrl(L.src));
+  if (L.dim) el('rect', { x, y, width: w, height: h, fill: L.dim_color || '#000', 'fill-opacity': L.dim }, g);
+}
+
+// ---------- map ----------
+let LAND = null;
+async function map(g, L, W, H, did, spec) {
+  if (!LAND) { const land = await (await fetch('vendor/land-50m.json')).json(); LAND = topojson.feature(land, land.objects.land); }
+  const [bx, by, bw, bh] = L.box || [0, 0, W, H];
+  const [lon, lat] = L.center || [40, 35], span = L.span_deg || 80, night = (L.style || 'parchment') === 'night';
+  const proj = d3.geoNaturalEarth1().rotate([-lon, 0]).center([0, lat]).scale(bw / (span * Math.PI / 180 * 0.8707))
+    .translate([bx + bw / 2, by + bh / 2]).precision(0.4).clipExtent([[bx, by], [bx + bw, by + bh]]);
+  const path = d3.geoPath(proj), PL = (n) => { const p = (spec.places || {})[n]; if (!p) throw new Error('unknown place ' + n); return p; };
+  const sea = el('rect', { x: bx, y: by, width: bw, height: bh, fill: L.sea || (night ? '#141a28' : '#ecdcb4') }, g);
+  sea.setAttribute('data-part', 'sea');
+  el('path', { d: path(d3.geoGraticule10()), fill: 'none', stroke: night ? 'rgba(160,180,220,0.12)' : 'rgba(90,63,34,0.18)', 'stroke-width': 1.2, 'stroke-dasharray': '4 6' }, g);
+  el('path', { d: path(LAND), fill: L.land || (night ? '#2b3448' : '#d8c08a'), stroke: night ? '#55627e' : '#4a3520', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'data-part': 'land' }, g);
+  const route = L.route || [];
+  for (let i = 0; i < route.length - 1; i++) {
+    const a = PL(route[i]), b = PL(route[i + 1]), ip = d3.geoInterpolate(a, b), pa = proj(a), pb = proj(b);
+    const len = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]), pts = [];
+    for (let k = 0; k <= 40; k++) { const p = proj(ip(k / 40)); pts.push([p[0], p[1] - Math.sin(Math.PI * k / 40) * 0.08 * len]); }
+    const d = 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' L');
+    if (night) el('path', { d, fill: 'none', stroke: '#f2b84b', 'stroke-opacity': 0.35, 'stroke-width': 16, 'stroke-linecap': 'round' }, g);
+    el('path', { d, fill: 'none', stroke: L.route_color || (night ? '#f2b84b' : '#7a2814'), 'stroke-width': L.route_px || 6, 'stroke-linecap': 'round', 'stroke-dasharray': night ? null : '16 12', 'data-part': 'route' }, g);
+  }
+  for (const n of L.pins || route) {
+    const p = proj(PL(n)); if (!p) continue;
+    el('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 9, fill: night ? '#f2b84b' : '#a5521b', stroke: night ? '#fff3d6' : '#2b2118', 'stroke-width': 3 }, g);
+    if (L.labels) {
+      const t = el('text', { x: (p[0] + 14).toFixed(1), y: (p[1] - 12).toFixed(1), 'font-family': 'Kalam', 'font-weight': 700, 'font-size': 28, fill: night ? '#efe6d0' : '#2b2118', stroke: night ? '#141a28' : '#ecdcb4', 'stroke-width': 6, 'paint-order': 'stroke' }, g);
+      t.textContent = n;
+    }
+  }
+}
+
+// ---------- a sketch from cardlib.js ----------
+function doodle(g, L, W, H, did, spec, svg) {
+  const [x, y, size] = L.box || [W / 2 - 150, H / 2 - 150, 300];
+  S.doodle(svg, g, L.name, x, y, size, { style: L.style || 'cream', seed: L.seed || 7, t0: 0, d: 1 });
+  g.querySelectorAll('[data-kind]').forEach((e) => { for (const k of ['kind', 'a', 'b', 'len']) delete e.dataset[k]; e.removeAttribute('style'); });
+}
+
+// ---------- text ----------
+function text(g, L) {
+  const size = L.size || 110, font = L.font || 'Inter', weight = L.weight || (font === 'Inter' ? 900 : 700);
+  const lh = (L.line_h || 1.02) * size, anchor = L.anchor || 'start';
+  const lines = String(L.text || '').split('\n');
+  const hi = new Set((L.highlight || []).map((w) => w.toUpperCase()));
+  lines.forEach((ln, i) => {
+    const t = el('text', { x: L.x || 0, y: (L.y || 0) + i * lh, 'font-family': font, 'font-weight': weight, 'font-size': size,
+      'text-anchor': anchor, fill: L.fill || '#ffffff', stroke: L.stroke || '#111111', 'stroke-width': L.stroke_px == null ? Math.round(size * 0.14) : L.stroke_px,
+      'stroke-linejoin': 'round', 'paint-order': 'stroke', 'letter-spacing': L.tracking == null ? null : L.tracking }, g);
+    if (L.rotate) t.setAttribute('transform', `rotate(${L.rotate} ${L.x || 0} ${L.y || 0})`);
+    const words = ln.split(' ');
+    words.forEach((w, k) => {
+      const s = el('tspan', {}, t); s.textContent = (k ? ' ' : '') + w;
+      if (hi.has(w.replace(/[^\w']/g, '').toUpperCase())) s.setAttribute('fill', L.highlight_fill || '#ffd24a');
+    });
+  });
+}
+
+// ---------- shapes ----------
+function shape(g, L, W, H, did, spec, svg) {
+  const rc = rough.svg(svg), o = { seed: L.seed || 3, roughness: L.rough === false ? 0 : (L.roughness || 1.4), stroke: L.stroke || '#111', strokeWidth: L.width || 6,
+    fill: L.fill, fillStyle: L.fill_style || 'solid' };
+  const add = (n) => { g.appendChild(n); return n; };
+  if (L.shape === 'rect') add(rc.rectangle(L.x, L.y, L.w, L.h, o));
+  else if (L.shape === 'circle') add(rc.ellipse(L.cx, L.cy, L.rx * 2, (L.ry || L.rx) * 2, o));
+  else if (L.shape === 'arrow') {
+    const [x0, y0] = L.from, [x1, y1] = L.to, bend = L.bend == null ? 0.25 : L.bend;
+    const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend;
+    add(rc.path(`M${x0},${y0} Q${mx},${my} ${x1},${y1}`, Object.assign({}, o, { fill: undefined })));
+    const ang = Math.atan2(y1 - my, x1 - mx), hl = (L.width || 6) * 4.5;
+    add(rc.polygon([[x1 + Math.cos(ang) * hl * 0.3, y1 + Math.sin(ang) * hl * 0.3], [x1 + Math.cos(ang + 2.5) * hl, y1 + Math.sin(ang + 2.5) * hl], [x1 + Math.cos(ang - 2.5) * hl, y1 + Math.sin(ang - 2.5) * hl]],
+      Object.assign({}, o, { fill: L.stroke || '#111', fillStyle: 'solid' })));
+  } else if (L.shape === 'burst') {
+    const pts = [], n = L.points || 14;
+    for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n, r = i % 2 ? L.r * 0.72 : L.r; pts.push([L.cx + Math.cos(a) * r, L.cy + Math.sin(a) * r]); }
+    add(rc.polygon(pts, o));
+  } else if (L.shape === 'ribbon') {
+    add(rc.polygon([[L.x, L.y], [L.x + L.w, L.y], [L.x + L.w - 24, L.y + L.h / 2], [L.x + L.w, L.y + L.h], [L.x, L.y + L.h], [L.x + 24, L.y + L.h / 2]], o));
+  }
+  g.querySelectorAll('path').forEach((p) => { p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); });
+}
+
+// ---------- characters and props, rendered with three.js ----------
+const R = { r: null, models: {} };
+const L_EXPOSURE = 1.0;
+function renderer() {
+  if (R.r) return R.r;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = L_EXPOSURE;
+  r.setClearColor(0x000000, 0);
+  R.env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+  return (R.r = r);
+}
+async function model(url) {
+  if (!R.models[url]) R.models[url] = new GLTFLoader().loadAsync(url);
+  return R.models[url];
+}
+// Render the model in a pose, crop to what was drawn, give it an outline, and fit it into the layer's box.
+async function character(g, L) {
+  const r = renderer(), gltf = await model(L.model);
+  const scene = new THREE.Scene(); scene.environment = R.env;
+  const root = gltf.scene; scene.add(root);
+  root.rotation.set(0, 0, 0);
+  const mixer = new THREE.AnimationMixer(root);
+  const clip = gltf.animations.find((a) => a.name === (L.clip || 'idle')) || gltf.animations[0];
+  if (clip) { mixer.stopAllAction(); const act = mixer.clipAction(clip); act.reset().play(); mixer.setTime(L.at == null ? clip.duration * 0.4 : L.at); }
+  root.updateMatrixWorld(true);
+  const hemi = new THREE.HemisphereLight(0xfff6e8, 0x3a3226, 1.1); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.4), rim = new THREE.DirectionalLight(L.rim_color || 0xffd98a, L.rim == null ? 2.2 : L.rim);
+  scene.add(key, rim);
+  const box = new THREE.Box3().setFromObject(root, true), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  const yaw = ((L.front_yaw || 0) - (L.yaw || 0)) * Math.PI / 180,   // yaw > 0 turns the figure toward the right of the picture
+        pitch = (L.pitch == null ? 6 : L.pitch) * Math.PI / 180;
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const radius = sz.length() / 2, fov = 24, d = radius / Math.tan(fov * Math.PI / 360) * 1.05;
+  const RW = 900, RH = 900;
+  const cam = new THREE.PerspectiveCamera(fov, RW / RH, d / 50, d * 10);
+  cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c);
+  key.position.copy(c).add(new THREE.Vector3(Math.sin(yaw - 0.8) * 4, 5, Math.cos(yaw - 0.8) * 4));
+  rim.position.copy(c).add(new THREE.Vector3(-Math.sin(yaw) * 4, 2.5, -Math.cos(yaw) * 4)).add(new THREE.Vector3(Math.cos(yaw) * 2, 0, -Math.sin(yaw) * 2));
+  r.setSize(RW, RH, false); r.render(scene, cam);
+  scene.remove(root);
+  // tight crop on the drawn pixels
+  const src = document.createElement('canvas'); src.width = RW; src.height = RH; src.getContext('2d').drawImage(r.domElement, 0, 0);
+  const px = src.getContext('2d').getImageData(0, 0, RW, RH).data;
+  let x0 = RW, y0 = RH, x1 = -1, y1 = -1;
+  for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) if (px[(y * RW + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) throw new Error('nothing drawn for ' + L.id);
+  const ow = L.outline === false ? 0 : (L.outline_px || 10), pad = ow + 2;
+  const cw = x1 - x0 + 1 + pad * 2, ch = y1 - y0 + 1 + pad * 2;
+  const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+  const o = out.getContext('2d');
+  if (ow) {      // outline: the silhouette stamped around a circle, in one colour, under the picture
+    const sil = document.createElement('canvas'); sil.width = cw; sil.height = ch; const s = sil.getContext('2d');
+    s.drawImage(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+    s.globalCompositeOperation = 'source-in'; s.fillStyle = L.outline || '#ffffff'; s.fillRect(0, 0, cw, ch);
+    for (let a = 0; a < 32; a++) o.drawImage(sil, Math.cos(a / 32 * Math.PI * 2) * ow, Math.sin(a / 32 * Math.PI * 2) * ow);
+  }
+  if (L.flip) { o.save(); o.translate(cw, 0); o.scale(-1, 1); }
+  o.drawImage(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+  if (L.flip) { o.restore(); if (ow) { /* the outline is symmetric enough to leave */ } }
+  // fit into the box: whole figure, standing on the box's bottom edge unless align says otherwise
+  const [bx, by, bw, bh] = L.box, k = Math.min(bw / cw, bh / ch), w = cw * k, h = ch * k;
+  const ax = (L.align || 'bottom').includes('left') ? 0 : (L.align || '').includes('right') ? 1 : 0.5;
+  const ay = (L.align || 'bottom').includes('top') ? 0 : (L.align || 'bottom').includes('bottom') ? 1 : 0.5;
+  const img = el('image', { x: (bx + (bw - w) * ax).toFixed(1), y: (by + (bh - h) * ay).toFixed(1), width: w.toFixed(1), height: h.toFixed(1), preserveAspectRatio: 'none' }, g);
+  setImage(img, out.toDataURL('image/png'));
+  return { model_px: [x1 - x0 + 1, y1 - y0 + 1] };
+}
+
+function raw(g, L) {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}" xmlns:xlink="${XL}">${L.svg}</svg>`, 'image/svg+xml');
+  const e = doc.documentElement;
+  if (e.querySelector('parsererror')) throw new Error('layer ' + L.id + ': the saved SVG does not parse');
+  for (const n of [...e.childNodes]) g.appendChild(document.importNode(n, true));
+}
+
+const TYPES = { paper, gradient, frame, map, doodle, text, shape, character, model: character, prop: character };
+
+async function design(D, spec) {
+  const [W, H] = spec.size || [1280, 720];
+  const svg = el('svg', { xmlns: NS, 'xmlns:xlink': XL, id: D.id, width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'data-design': D.id }, stage);
+  svg.setAttribute('data-name', D.name || D.id);
+  const report = { id: D.id, layers: [] };
+  for (const L of D.layers) {
+    if (L.hidden) { report.layers.push({ id: L.id, hidden: true }); continue; }
+    const g = el('g', { id: L.id, 'data-layer': L.type || 'svg', transform: L.transform || null, opacity: L.opacity == null ? null : L.opacity }, svg);
+    if (L.frozen_svg != null) { raw(g, { id: L.id, svg: L.frozen_svg }); report.layers.push({ id: L.id, frozen: true }); continue; }
+    const fn = L.type === 'svg' ? raw : TYPES[L.type];
+    if (!fn) throw new Error(`design ${D.id}: layer ${L.id} has an unknown type ${L.type}`);
+    const info = await fn(g, L, W, H, D.id, spec, svg);
+    report.layers.push(Object.assign({ id: L.id, type: L.type }, info || {}));
+  }
+  return { svg, report };
+}
+
+window.thumbsReady = (async () => {
+  await document.fonts.load('900 100px Inter'); await document.fonts.load('700 40px Kalam'); await document.fonts.load('700 40px Inter');
+  if (q.get('svg')) {      // show one finished SVG as it is
+    const txt = await (await fetch(q.get('svg'))).text();
+    stage.innerHTML = txt.replace(/^<\?xml[^>]*>\s*/, '');
+    const s = stage.querySelector('svg'); s.classList.add('on');
+    window.thumbs = { designs: [{ id: s.id || 'svg' }], show() {} };
+    return true;
+  }
+  const spec = await (await fetch(q.get('spec'))).json();
+  const built = [];
+  for (const D of spec.designs) built.push(await design(D, spec));
+  window.thumbs = {
+    designs: built.map((b) => b.report),
+    svg(id) { const s = built.find((b) => b.report.id === id).svg.cloneNode(true); s.removeAttribute('class'); return '<?xml version="1.0" encoding="UTF-8"?>\n' + s.outerHTML + '\n'; },
+    show(id) { for (const b of built) b.svg.classList.toggle('on', b.report.id === id); }
+  };
+  return true;
+})().catch((e) => String(e && e.stack || e));
+</script></body></html>

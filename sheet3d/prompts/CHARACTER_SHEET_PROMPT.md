@@ -289,6 +289,12 @@ instead of "take off the clothes". A naked figure isn't needed, and many image m
 - The face search now says when it found no eyes or no mouth line (`bones.py face` exits with 3). Clear eyes and a
   visible mouth line in the front picture (rule 11) are what it needs.
 
+## Round 17 notes (Dec 21): the pictures also make the thumbnails
+
+- No change to the prompts. The thumbnail step now draws each character from its own 3D model (three.js), in a pose
+  of its clips and turned toward the title, so a clear front face and the costume colours in the pictures show up on
+  the video's thumbnail too. A grey clay picture gives a grey figure there (the hare today).
+
 # System prompt for image models: character and prop sheets for sheet3d
 
 Paste the block below as the system prompt (or the first part of the prompt) in your image model.

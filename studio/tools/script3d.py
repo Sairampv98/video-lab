@@ -1529,6 +1529,27 @@ def cmd_verify(s, a):
         warnings.append(f'{len(quiet)} silences of 2.5 s or more ({sum(quiet):.1f} s in all): add a room tone or ambience bed')
     if peak is not None and peak > -1.0:
         warnings.append(f'true peak of the delivered sound is {peak:.1f} dBTP, above -1.0')
+    thumb = out / 'thumbnail.jpg'                    # made by the thumbnail step (tools/thumbnail.py), where the job has it
+    thumb_ok = None
+    if thumb.exists():
+        try:
+            from PIL import Image
+            with Image.open(thumb) as im:
+                thumb_ok = im.size == (1280, 720) and thumb.stat().st_size <= 2 * 1024 * 1024
+        except Exception:
+            thumb_ok = False
+        if not thumb_ok:
+            warnings.append('thumbnail.jpg is not 1280x720 under 2 MB, which YouTube asks for')
+        elif thumb.stat().st_mtime < mp4.stat().st_mtime - 3600:
+            warnings.append('thumbnail.jpg is older than the video by more than an hour: run the thumbnail step again')
+        try:                                         # a design saved in the editor but not read back yet
+            import thumb_designs
+            for f in sorted((out / 'thumbnails').glob('*/layers.snapshot.json')):
+                if thumb_designs.hand_edited(f.parent):
+                    warnings.append(f'thumbnail design {f.parent.name} was changed in the editor but not synced: '
+                                    'run tools/thumbnail.py sync')
+        except Exception:
+            pass
     checks = {
         'no_long_black': not blacks,
         'duration_matches_timeline': abs(dur - tl['total_s']) <= 0.25,
@@ -1544,7 +1565,7 @@ def cmd_verify(s, a):
            'models_from_pictures': sorted(k for k, x in models.items() if x['source'] == 'pictures'),
            'stand_ins': sorted(k for k, x in models.items() if x['source'] != 'pictures'),
            'black_s': [[round(a, 2), round(b, 2)] for a, b in blacks], 'silences_s': [round(q, 2) for q in quiet],
-           'delivered_true_peak_dbtp': peak, 'delivered_lufs': loud, 'warnings': warnings}
+           'delivered_true_peak_dbtp': peak, 'delivered_lufs': loud, 'thumbnail_ok': thumb_ok, 'warnings': warnings}
     jsave(out / 'verify.json', res)
     print('VERIFY', 'OK' if res['ok'] else 'FAILED', json.dumps(checks))
     for w in warnings:

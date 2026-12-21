@@ -55,6 +55,7 @@ Chrome for Testing 159 is fetched from Google by the setup script (not redistrib
 | bpy 5.3.1 (Blender as a Python module) | PyPI `bpy==5.3.1`, needs Python **3.13** | GPL-3.0 | `tools/model_edit.py` tests, Blender edits without the app | separate venv, set `BLENDER_PY` |
 | rootcause | `github.com/wrong-nebula/rootcause` at `3c993c5` | MIT | `env` stage (trees, ground) | already in `sheet3d/bin/{linux,windows}` |
 | Sculpta and sculta engines | `github.com/klmz/sculpta` (MIT or Apache-2.0) and `github.com/wrong-nebula/sculta` (GPL-3.0) | as named | sheet3d | **use our patched copies**: `sheet3d/engine-source/*.tar.gz` and `sheet3d/engine-patches/`; bins in `sheet3d/bin` |
+| VectorCraft CLI 0.26.0 for Linux (no Linux release) | `github.com/storytold/vectorcraft` tag `v0.26.0`, built from source | MIT or Apache-2.0 | `thumbnail` stage: `master.vectorcraft` files and the sync back from the editor (optional: without it the step makes `art.svg` only) | `cargo build --release -p vectorcraft-cli` (Rust 1.100, about 30 min on 4 cores), set `VECTORCRAFT_CLI` to `target/release/vectorcraft-cli`; see `studio/THUMBNAILS.md` |
 | Playwright + its Chromium | npm `playwright` | Apache-2.0 | browser checks of the review desk (testing only) | `npx playwright install chromium` |
 
 ## 4. Model files
@@ -88,7 +89,8 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 (cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
-  tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway
+  tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
+  tests.test_thumbnail tests.test_vector_bridge
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
 python -I tools/pipeline.py run projects/how_it_travelled/job.json

@@ -1,0 +1,46 @@
+{
+ "format": "thumbnail_designs.v1",
+ "written_by": "Claude, round 17, from the title and the plot of script.json",
+ "title": "How a Panchatantra Story Travelled",
+ "plot": "An old scholar teaches three princes with animal stories. In one, a hare tricks a proud lion into fighting his own reflection in a well. The book then travels: to Persia around 570, into Arabic as Kalila wa Dimna around 750, then into Latin, Spanish and French, where La Fontaine used it. It lasts because it is short, funny and true.",
+ "pick": "well_trick",
+ "designs": [
+  {"id": "well_trick", "name": "The trick at the well",
+   "idea": "the moment of the story: a small hare points the big lion at the well. The title says who wins.",
+   "layers": [
+    {"id": "bg", "type": "gradient", "angle": 90, "stops": [[0, "#1d2a44"], [1, "#0c1019"]]},
+    {"id": "glow", "type": "shape", "shape": "circle", "cx": 930, "cy": 330, "rx": 330, "fill": "#f2b84b", "stroke": "none", "rough": false},
+    {"id": "well", "type": "prop", "prop": "old_well_prop", "yaw": 20, "pitch": 14, "box": [560, 410, 300, 300], "outline": "#0c1019", "outline_px": 6, "rim": 1.2},
+    {"id": "lion", "type": "character", "cast": "bhasuraka", "clip": "talk", "at": 0.6, "yaw": -35, "box": [800, 20, 460, 700], "outline": "#ffffff"},
+    {"id": "hare", "type": "character", "cast": "shashaka", "clip": "point", "yaw": 35, "box": [430, 380, 190, 330], "outline": "#ffffff"},
+    {"id": "title", "type": "text", "text": "A HARE\nFOOLED\nA LION", "x": 48, "y": 190, "size": 128, "line_h": 0.98, "highlight": ["HARE"]},
+    {"id": "arrow", "type": "shape", "shape": "arrow", "from": [470, 360], "to": [640, 430], "bend": -0.3, "stroke": "#ffd24a", "width": 9}
+   ]},
+  {"id": "map_route", "name": "From India to Paris",
+   "idea": "the journey of the book: the route the map pages draw, with the lion who travelled with it.",
+   "layers": [
+    {"id": "map", "type": "map", "style": "night", "center": [44, 38], "span_deg": 100, "route": ["India", "Ctesiphon", "Basra", "Capua", "Toledo", "Paris"], "pins": ["India", "Paris"], "labels": true},
+    {"id": "shade", "type": "gradient", "angle": 180, "stops": [[0, "#000", 0.75], [0.5, "#000", 0]]},
+    {"id": "lion", "type": "character", "cast": "bhasuraka", "clip": "walk", "at": 0.3, "yaw": 55, "box": [20, 250, 270, 470], "outline": "#f2b84b", "outline_px": 8},
+    {"id": "title", "type": "text", "text": "FROM INDIA\nTO PARIS", "x": 1236, "y": 150, "size": 112, "anchor": "end", "highlight": ["PARIS"]},
+    {"id": "tag", "type": "text", "text": "one animal story", "x": 1230, "y": 300, "size": 52, "anchor": "end", "font": "Kalam", "fill": "#f2b84b", "stroke": "#0c1019", "stroke_px": 8}
+   ]},
+  {"id": "sketch", "name": "Hand-drawn",
+   "idea": "the video's own sketches on palm-leaf paper, like the opening page: warm and story-like.",
+   "layers": [
+    {"id": "paper", "type": "paper", "style": "palm"},
+    {"id": "well_sketch", "type": "doodle", "name": "lion_hare_well", "box": [690, 110, 520], "style": "palm", "seed": 11},
+    {"id": "jackals", "type": "doodle", "name": "jackals", "box": [60, 450, 230], "style": "palm", "seed": 5},
+    {"id": "title", "type": "text", "text": "The trick that\ntravelled", "x": 60, "y": 200, "size": 120, "font": "Kalam", "weight": 700, "fill": "#3b2a14", "stroke": "#f3ead6", "stroke_px": 14, "highlight": ["travelled"], "highlight_fill": "#a5521b"},
+    {"id": "stamp", "type": "shape", "shape": "ribbon", "x": 330, "y": 520, "w": 330, "h": 84, "fill": "#a5521b", "stroke": "#3b2a14", "width": 4},
+    {"id": "stamp_text", "type": "text", "text": "PANCHATANTRA", "x": 495, "y": 576, "size": 40, "anchor": "middle", "fill": "#f3ead6", "stroke": "#3b2a14", "stroke_px": 4}
+   ]},
+  {"id": "frame", "name": "A frame of the video",
+   "idea": "the frame picker's best moment of the 3D scene, with the title on the dark side.",
+   "layers": [
+    {"id": "frame", "type": "frame", "scene": "s02", "pick": 1},
+    {"id": "shade", "type": "gradient", "angle": 0, "stops": [[0, "#000", 0.8], [0.6, "#000", 0]]},
+    {"id": "title", "type": "text", "text": "HOW A STORY\nTRAVELLED", "x": 48, "y": 300, "size": 104, "highlight": ["TRAVELLED"]}
+   ]}
+ ]
+}

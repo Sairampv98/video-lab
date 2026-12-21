@@ -3,14 +3,15 @@
 Every choice Claude has put to SAI that is not settled yet, so none is forgotten. When one is settled, move it to
 "Settled" at the end with the date and the answer. Keep this file up to date at the end of every round.
 
-Last updated: 2026-12-21 (round 15).
+Last updated: 2026-12-21 (round 17).
 
 ## Now
 
 | # | Choice | Options | Suggested | Asked |
 |---|---|---|---|---|
-| 1 | What to build next, from "Offered as next steps" below | **A thumbnail stage** (a 1280x720 picture from the best frame and the title, the last item the reviewers asked for) and **a camera shot that shows the well in s07**; or any other row below | Thumbnail stage | 2026-12-21 |
+| 1 | Which thumbnail design goes on the video | Four designs in the round zip (`thumbnails/`): **the trick at the well** (lion, hare and well, "A HARE FOOLED A LION"), **from India to Paris** (the route map), **hand-drawn** (the video's own sketches), **a frame of the video**. Change `pick` in `projects/how_it_travelled/thumbnails.json`, or edit any design in VectorCraft and run `thumbnail.py sync` | The trick at the well | 2026-12-21 |
 | 1a | Voices for the Hare and the Lion | Now `af_heart` (Hare, was the whispery `af_nicole`) and `am_fenrir` (Lion, was the very dark `am_onyx`). Short samples of each candidate are in the round zip (`voice_auditions/`); any Kokoro voice can go in `voices` in `script.json` | Listen to the samples and keep or swap | 2026-12-21 |
+| 1b | What to build next | **A camera shot that shows the well in s07**, or any row of "Offered as next steps" below | The s07 well shot | 2026-12-21 |
 | 2 | Pacing: shorter pauses after each line (`hold_s` 1.0 to 0.4 s) | about 8 s shorter video, livelier; the pauses are no longer silent now, so this is taste | Try it on one scene first | 2026-12-21 |
 | 3 | Three reviewers installed `google-genai` and sent audio to the Gemini API, against their prompt | Remove that package on the PC; tighten the prompt wording | SAI checks the PC | 2026-12-21 |
 
@@ -36,11 +37,11 @@ Last updated: 2026-12-21 (round 15).
 |---|---|---|
 | 10 | Clothes | Build the step that splits clothes and hair from the base body (the bare cyclops set is now complete) |
 | 11 | Textures | MaterialCraft (MIT or Apache-2.0) for floor, wall and prop textures |
-| 12 | Pipeline | An LLM driver for the review stops; a thumbnail stage; a grade per scene |
+| 12 | Pipeline | An LLM driver for the review stops; a grade per scene; a thumbnail check against YouTube's small sizes (how the words read at 168x94) |
 | 13 | Animation | Turn-in-place steps; better walk clips; BoneDry for cloth once joint names map |
-| 14 | Shots | A camera shot that shows the well in s07 |
+| 14 | Shots | A camera shot that shows the well in s07 (choice 1b) |
 | 15 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
-| 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft, PhotoCraft and TextureCraft |
+| 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft and TextureCraft; PhotoCraft for the thumbnails' pictures (the character cut-outs and video frames as layers), once a Linux build is checked |
 | 17 | Review leftovers | A sample with real pictures that may be shared (a CC0 character), so the face, bone and Blender steps can be tried on the sample |
 | 18 | loverocks | Commit the headless export script (it only exports from its window) |
 
@@ -55,6 +56,7 @@ Last updated: 2026-12-21 (round 15).
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-21 | What to build next (choice 1) | The thumbnail stage, then, at SAI's word, designed thumbnails from the title and plot instead of only a frame: 3 or 4 layered SVGs drawn with the video's own tools, editable in VectorCraft and synced back to code. Done: see `docs/plan/PHASE3_STEP17_THUMBNAIL_DESIGNS.md` |
 | 2026-12-21 | Review leftovers, the desk and the picture | Done: see `docs/plan/PHASE3_STEP16_REVIEW_LEFTOVERS.md` |
 | 2026-12-21 | Which expert fixes third | Labels, voices and desk traps (fixes 8, 9, 10): done, see `docs/plan/PHASE3_STEP15_LABELS_VOICES_DESK.md` |
 | 2026-12-21 | Which expert fixes first | Smaller, faster video |

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "thumbnail_designs.v1.json",
+  "title": "Thumbnail designs, format v1 (projects/<project>/thumbnails.json)",
+  "description": "3 or 4 designed thumbnails for one video, written from its title and plot (by an LLM or by hand) and drawn by tools/thumbnail.py into layered SVGs (one top-level <g id> per layer) that VectorCraft edits. `thumbnail.py sync` writes changes made in the editor back into this file. All positions are in a 1280x720 picture, origin top left. See studio/THUMBNAILS.md.",
+  "type": "object",
+  "required": ["format", "designs"],
+  "properties": {
+    "format": {"const": "thumbnail_designs.v1"},
+    "written_by": {"type": "string"},
+    "title": {"type": "string", "description": "the video's title, for the reader"},
+    "plot": {"type": "string", "description": "the plot the designs were written from, in a few sentences"},
+    "pick": {"type": "string", "description": "the design that becomes thumbnail.jpg (default: the first)"},
+    "designs": {"type": "array", "minItems": 1, "maxItems": 6, "items": {"$ref": "#/$defs/design"}}
+  },
+  "$defs": {
+    "design": {
+      "type": "object", "required": ["id", "layers"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][\\w-]*$"},
+        "name": {"type": "string"},
+        "idea": {"type": "string", "description": "why this design: the hook it sells, in a sentence"},
+        "layers": {"type": "array", "items": {"$ref": "#/$defs/layer"}, "description": "bottom first"}
+      }
+    },
+    "layer": {
+      "type": "object", "required": ["id"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][\\w-]*$", "description": "the SVG group id: the editor's anchor"},
+        "type": {"enum": ["paper", "gradient", "frame", "map", "character", "model", "prop", "doodle", "text", "shape", "svg"], "default": "svg"},
+        "hidden": {"type": "boolean"},
+        "transform": {"type": "string", "description": "an SVG transform on the layer's group (written back when the layer is moved or resized in the editor)"},
+        "opacity": {"type": "number"},
+        "frozen_svg": {"type": "string", "description": "the layer as redrawn by hand in the editor; while it is set code does not redraw the layer (thumbnail.py unfreeze clears it)"},
+        "frozen_note": {"type": "string"},
+        "svg": {"type": "string", "description": "type svg: markup kept as it is (a drawing added in the editor)"},
+        "style": {"type": "string", "description": "paper / doodle / map: cream, parchment, palm, night, note_yellow, note_blue, note_pink, amber, green"},
+        "color": {"type": "string"}, "seed": {"type": "integer"}, "vignette": {"type": "boolean"}, "blotches": {"type": "integer"},
+        "from": {"description": "gradient: colour; shape arrow: [x, y]"}, "to": {"description": "gradient: colour; shape arrow: [x, y]"},
+        "angle": {"type": "number", "description": "gradient: 0 left to right, 90 top to bottom"},
+        "stops": {"type": "array", "items": {"type": "array"}, "description": "gradient: [[offset, colour, opacity?], ...]"},
+        "box": {"type": "array", "items": {"type": "number"}, "description": "[x, y, w, h]; doodle: [x, y, size]"},
+        "scene": {"type": "string", "description": "frame: the scene to take it from"},
+        "at_s": {"type": "number", "description": "frame: seconds into the scene"},
+        "pick": {"type": "integer", "minimum": 1, "description": "frame: the frame picker's n-th best moment (of the scene, if given)"},
+        "zoom": {"type": "boolean", "description": "frame: frame the characters closer (default true)"},
+        "dim": {"type": "number"},
+        "center": {"type": "array", "items": {"type": "number"}, "description": "map: [lon, lat]"},
+        "span_deg": {"type": "number", "description": "map: degrees of longitude across the box"},
+        "route": {"type": "array", "items": {"type": "string"}, "description": "map: places (script.places) joined in order"},
+        "pins": {"type": "array", "items": {"type": "string"}},
+        "labels": {"type": "boolean"},
+        "cast": {"type": "string", "description": "character: a character id (models/<id>.glb)"},
+        "prop": {"type": "string", "description": "prop: a prop id (models/<id>.glb)"},
+        "clip": {"type": "string", "description": "character: idle, walk_slow, walk, walk_fast, talk, point, blink"},
+        "at": {"type": "number", "description": "character: seconds into the clip"},
+        "yaw": {"type": "number", "description": "degrees the figure turns toward the right of the picture (negative: left)"},
+        "pitch": {"type": "number", "description": "degrees the camera looks down on it (default 6)"},
+        "outline": {"description": "colour of the cut-out outline, or false"},
+        "outline_px": {"type": "number"}, "rim": {"type": "number"},
+        "align": {"type": "string", "description": "where the figure sits in its box: bottom (default), top, center, left, right"},
+        "flip": {"type": "boolean"},
+        "name": {"type": "string", "description": "doodle: pothi, jackals, crows, lion_hare_well, tortoise_monkey, croc, question, firefly, car"},
+        "text": {"type": "string", "description": "text: \\n starts a new line"},
+        "x": {"type": "number"}, "y": {"type": "number"}, "size": {"type": "number"},
+        "font": {"enum": ["Inter", "Kalam"]}, "weight": {"type": "integer"},
+        "fill": {"type": "string"}, "stroke": {"type": "string"}, "stroke_px": {"type": "number"},
+        "anchor": {"enum": ["start", "middle", "end"]}, "rotate": {"type": "number"}, "line_h": {"type": "number"},
+        "highlight": {"type": "array", "items": {"type": "string"}, "description": "words drawn in highlight_fill"},
+        "highlight_fill": {"type": "string"},
+        "shape": {"enum": ["rect", "circle", "arrow", "burst", "ribbon"]},
+        "rough": {"type": "boolean", "description": "shape: hand-drawn (default) or clean"}
+      }
+    }
+  }
+}

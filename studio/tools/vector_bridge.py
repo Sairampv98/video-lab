@@ -47,6 +47,10 @@ def tool_glob(pattern):
 
 
 def vc_cli():
+    # VECTORCRAFT_CLI (studio env) wins: on Linux the tool is built from source (studio/THUMBNAILS.md)
+    v = os.environ.get('VECTORCRAFT_CLI') or P('VECTORCRAFT_CLI', '')
+    if v and Path(v).exists():
+        return v
     return tool_glob('tools/vectorcraft-0.26.0/**/vectorcraft-cli.exe')
 
 

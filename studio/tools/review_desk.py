@@ -125,6 +125,11 @@ STAGE_HELP = {
     'grade': 'Colour: applies look.json (brightness, contrast, warmth) to the whole video.',
     'captions': 'Writes the captions from the voice\'s word times. Fix them in the Captions page, next to the video and '
                 'its sound; your edits are kept.',
+    'thumbnail': 'Makes 3 or 4 designed thumbnails from the title and the plot (thumbnails.json next to the script): '
+                 'the characters drawn from their own 3D models, the sketches and the map of the video, and a frame of '
+                 'the video. The sheet shows them all; "pick" in thumbnails.json says which one becomes thumbnail.jpg. '
+                 'To change one by hand, open thumbnails/<design>/art.svg (or master.vectorcraft) in VectorCraft, save, '
+                 'then run tools/thumbnail.py sync on the output folder: the change goes back into thumbnails.json.',
     'deliver': 'The final files: the 1080p and 720p videos with the sound and burned-in captions, a contact sheet and a '
                'list of every file and tool used.',
     'verify': 'Checks the finished video: its length matches the timeline, 1920x1080, sound present and loud enough, '
@@ -300,6 +305,9 @@ def source_edits(job, stage, here):
         res.insert(0, ed('text', here / 'mix.json', 'mix', 'the levels in dB: music_db, sfx_db (added to the made sound '
                          'effects), stem_db (one number, or one per file); made with the defaults the first time',
                          prepare='make_mix_json'))
+    if sid == 'thumbnail' and (here / 'thumbnails.json').exists():
+        res.append(ed('text', here / 'thumbnails.json', 'thumbnail', 'the thumbnail designs: layers, words, who is in '
+                      'them and which one is picked; changes made in VectorCraft come back here with thumbnail.py sync'))
     if sid == 'grade' and (here / 'look.json').exists():
         res.append(ed('text', here / 'look.json', 'grade', 'the colour look'))
     return res

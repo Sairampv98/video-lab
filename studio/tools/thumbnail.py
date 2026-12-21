@@ -11,6 +11,8 @@ thumbnail.jpg (1280x720, under 2 MB, what YouTube takes). CPU only. Details: stu
     python -I tools/thumbnail.py sync OUT [--design ID]
         after a design was changed and saved in VectorCraft (or art.svg edited): writes the change into the project's
         thumbnails.json (so a rebuild keeps it), redraws the picture from the edited SVG and refreshes thumbnail.jpg
+    python -I tools/thumbnail.py pick OUT DESIGN
+        makes another design the thumbnail at once (the review desk's Choices page uses it)
     python -I tools/thumbnail.py unfreeze OUT DESIGN LAYER
         a layer redrawn by hand is kept as drawn ("frozen"); this lets code draw it again
     python -I tools/thumbnail.py SCRIPT.json ... --frame-only
@@ -523,12 +525,37 @@ def sync(out, only=None):
     bad = TD.check(doc)
     if bad:
         raise SystemExit('SYNC: the edited design file would have problems:\n  ' + '\n  '.join(bad))
-    TD.jsave(dfile, doc)
+    TD.save_doc(dfile, doc)
     # code draws the changed designs again from the updated file: the picture is what a rebuild gives, so what you
     # see now is what you keep (a frozen layer is drawn from its hand drawing)
     ns = argparse.Namespace(script=info['script'], video=info['video'], timeline=info['timeline'], out=str(out), no_vectorcraft=False)
     build(ns, only=set(changed), force=True)
     print(f'SYNC: {dfile} updated ({", ".join(changed)}) and drawn again from it')
+    return 0
+
+
+def pick(out, did):
+    """make another design the thumbnail: the design file's pick, thumbnail.jpg and the sheet, at once (no redraw)"""
+    import thumb_designs as TD
+    out = Path(out)
+    info = jload(out / 'thumbnail.json')
+    dfile = Path(info['design_file'])
+    doc = jload(dfile)
+    ids = [d['id'] for d in doc['designs']]
+    if did not in ids:
+        raise SystemExit(f'no design {did} (have {", ".join(ids)})')
+    png = TD.folder(out, did) / 'preview.png'
+    if not png.exists():
+        raise SystemExit(f'design {did} is not drawn yet: run the thumbnail step')
+    doc['pick'] = did
+    TD.save_doc(dfile, doc)
+    dst = out / 'thumbnail.jpg'
+    info['jpeg_quality'] = save_jpeg(Image.open(png).convert('RGB'), dst)
+    info['bytes'], info['pick'] = dst.stat().st_size, did
+    TD.contact([TD.folder(out, i) / 'preview.png' for i in ids], [f'{d["id"]}  {d.get("name", "")}' for d in doc['designs']],
+               did, out / 'work' / 'thumbnail' / 'candidates.jpg')
+    (out / 'thumbnail.json').write_text(json.dumps(info, indent=1) + '\n', encoding='utf-8')
+    print(f'PICK {did}: {dst} ({dst.stat().st_size // 1024} KB)')
     return 0
 
 
@@ -542,7 +569,7 @@ def unfreeze(out, did, lid):
         print(f'{did}/{lid} was not frozen')
         return 0
     L.pop('frozen_note', None)
-    TD.jsave(dfile, doc)
+    TD.save_doc(dfile, doc)
     print(f'{did}/{lid}: code draws it again on the next build')
     return 0
 
@@ -554,6 +581,11 @@ def main(argv=None):
         ap.add_argument('out'); ap.add_argument('--design')
         a = ap.parse_args(argv[1:])
         return sync(a.out, a.design)
+    if argv and argv[0] == 'pick':
+        ap = argparse.ArgumentParser(prog='thumbnail.py pick')
+        ap.add_argument('out'); ap.add_argument('design')
+        a = ap.parse_args(argv[1:])
+        return pick(a.out, a.design)
     if argv and argv[0] == 'unfreeze':
         ap = argparse.ArgumentParser(prog='thumbnail.py unfreeze')
         ap.add_argument('out'); ap.add_argument('design'); ap.add_argument('layer')

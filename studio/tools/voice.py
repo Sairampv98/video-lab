@@ -14,6 +14,7 @@ commas, words sharing each clause by length).
 Usage:
   python -I voice.py text "Find the word quokka." out.wav [--voice am_michael] [--speed 1.0]
   python -I voice.py scenes scripts/ep01.scenes.json OUT_DIR [--ids e01-01,e01-02] [--voice am_michael]
+      (a scene's own "voice" wins over --voice; tools/script3d.py vo writes the script's narrator there)
       -> OUT_DIR/<scene_id>.wav and OUT_DIR/<scene_id>.timing.json (sentences, each with its words)
   A scene's vo may be a list of lines [{who, text, voice, speed}] for several voices; each line is levelled to the same
   loudness, measured as in ITU-R BS.1770 (K-weighted, gated), so a breathy voice is not judged by its peaks.
@@ -259,7 +260,7 @@ def main():
     print(f'model loaded in {time.time() - t0:.1f}s; word times {"from the model" if k.has_timings else "estimated"}')
     jobs = []
     if a.mode == 'text':
-        jobs = [(a.out, a.src)]
+        jobs = [(a.out, a.src, a.voice)]
     else:
         spec = json.load(open(a.src, encoding='utf-8'))
         os.makedirs(a.out, exist_ok=True)
@@ -267,15 +268,15 @@ def main():
         for sc in spec['scenes']:
             if ids and sc['id'] not in ids:
                 continue
-            jobs.append((os.path.join(a.out, sc['id'] + '.wav'), sc.get('vo') or sc.get('voice_over')))
+            jobs.append((os.path.join(a.out, sc['id'] + '.wav'), sc.get('vo') or sc.get('voice_over'), sc.get('voice') or a.voice))
     total_audio = 0.0; t1 = time.time()
-    for path, text in jobs:
+    for path, text, voice in jobs:
         if a.skip_existing and os.path.exists(path) and os.path.exists(path[:-4] + '.timing.json'):
             continue
-        wav, timing = speak_lines(k, text, a.voice, a.speed) if isinstance(text, list) else speak(k, text, a.voice, a.speed)
+        wav, timing = speak_lines(k, text, voice, a.speed) if isinstance(text, list) else speak(k, text, voice, a.speed)
         peak = float(np.abs(wav).max()) or 1.0
         sf.write(path, wav * (0.89 / peak), SR)          # leave headroom; loudness is set in the mix
-        json.dump({'voice': a.voice, 'speed': a.speed, 'duration': round(len(wav) / SR, 3),
+        json.dump({'voice': voice, 'speed': a.speed, 'duration': round(len(wav) / SR, 3),
                    'word_times': 'model' if k.has_timings else 'estimated', 'sentences': timing},
                   open(path[:-4] + '.timing.json', 'w'), indent=1)
         total_audio += len(wav) / SR

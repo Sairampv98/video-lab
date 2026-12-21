@@ -53,6 +53,25 @@ def jsave(p, d):
     Path(p).write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
 
 
+def save_doc(p, doc):
+    """the design file, one layer to a line, so a person or an LLM reads and diffs it easily"""
+    d1 = lambda v: json.dumps(v, ensure_ascii=False)
+    lines = ['{']
+    top = [k for k in doc if k != 'designs']
+    for k in top:
+        lines.append(f' {d1(k)}: {d1(doc[k])},')
+    lines.append(' "designs": [')
+    ds = []
+    for d in doc.get('designs', []):
+        head = ', '.join(f'{d1(k)}: {d1(v)}' for k, v in d.items() if k != 'layers')
+        body = ',\n'.join('    ' + d1(l) for l in d.get('layers', []))
+        ds.append('  {' + head + (',' if head else '') + '\n   "layers": [\n' + body + '\n   ]}')
+    lines.append(',\n'.join(ds))
+    lines.append(' ]')
+    lines.append('}')
+    Path(p).write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+
 def sha(b):
     return hashlib.sha1(b).hexdigest()[:16]
 
@@ -151,7 +170,7 @@ def load(script_path, script, write_seed=True):
         return path, doc, False
     doc = seed(script)
     if write_seed:
-        jsave(path, doc)
+        save_doc(path, doc)
     return path, doc, True
 
 

@@ -78,6 +78,7 @@ function soft() {               // the header, the log and the step list: redraw
 function pageSig() {
   if (cur === '__pictures') return JSON.stringify(S.prompts);
   if (cur === '__captions') return 'captions';
+  if (cur === '__choices') return 'choices';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
@@ -104,6 +105,7 @@ async function load() {
   if (!cur) cur = (S.stages.find(s => ['waiting', 'notes', 'stale'].includes(s.review?.state)) || S.stages[0]).id;
   soft();
   if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
+  if (cur === '__choices' && $('#choices')) return;        // so does the Choices page
   keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
@@ -113,11 +115,13 @@ function drawNav() {
   S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : (s.review?.state || ''), i + 1));
   mk('__pictures', 'Pictures and prompts', '', '★');
   if (S.captions) mk('__captions', 'Captions', '', '★');
+  mk('__choices', 'Choices: thumbnail, voices, pacing', '', '★');
 }
 function draw() {
   const m = $('#main');
   if (cur === '__pictures') return drawPictures(m);
   if (cur === '__captions') return drawCaptions(m);
+  if (cur === '__choices') return drawChoices(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
   const assets = s.assets;
@@ -307,6 +311,55 @@ async function drawCaptions(m, keep) {
     WZ = +ev.target.value; peaks = null; wave().then(() => { box.scrollLeft = mid * $('#wave').width - box.clientWidth / 2; }); };
   redraw();
 }
+// ---- Choices: decisions that are taste, changed and tried any time (the thumbnail at once; voices and pacing with a run)
+const post = async (path, body) => (await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
+const VOICE_GROUPS = [['af_', 'American English, female'], ['am_', 'American English, male'], ['bf_', 'British English, female'], ['bm_', 'British English, male'],
+  ['hf_', 'Hindi, female'], ['hm_', 'Hindi, male'], ['', 'Other languages']];
+async function drawChoices(m) {
+  const d = await post('/api/choices', {});
+  const T = d.thumbnail, V = d.voices, P = d.pacing;
+  const opts = (sel) => VOICE_GROUPS.map(([pre, label], gi) => {
+    const vs = V.all.filter(v => pre ? v.startsWith(pre) : !VOICE_GROUPS.slice(0, -1).some(([p]) => v.startsWith(p)));
+    return vs.length ? `<optgroup label="${label}">${vs.map(v => `<option ${v === sel ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  m.innerHTML = `<div id="choices"><h2>Choices <small class="dim">change these any time</small></h2>
+    <div class="help">These are matters of taste, so they stay yours to change and try. The thumbnail changes at once.
+      A new voice or pacing is saved in <code>script.json</code>; press <b>Run on / re-render</b> (tick <b>draft</b> for a quick check) to hear it in the video.</div>
+    <h3>Thumbnail</h3>
+    ${T && T.designs.length ? `<div class="help">Pick the design that goes on the video. To change one by hand, open its <code>art.svg</code> or <code>master.vectorcraft</code> in VectorCraft
+      (folder <span class="where">${esc(T.folder)}</span>), save, then run <code>tools/thumbnail.py sync</code> on the output folder.</div>
+      <div class="assets">${T.designs.map(x => `<div class="asset ${x.id === T.pick ? 'a' : ''}" style="width:330px">
+        <img src="${furl(x.preview)}" style="width:100%;border-radius:4px">
+        <div class="name">${esc(x.name)} ${x.id === T.pick ? '<span class="chip approved">the thumbnail</span>' : ''}</div>
+        <small class="dim">${esc(x.idea)}</small>
+        <div class="row">${x.id === T.pick ? '' : `<button data-pick="${esc(x.id)}">Use this one</button>`}</div></div>`).join('')}</div>`
+      : '<div class="dim">No designs yet: run the thumbnail step.</div>'}
+    <h3>Voices</h3>
+    ${V ? (V.all.length ? `<table class="cues">${V.speakers.map((x, i) => `<tr><td style="width:110px"><b>${esc(x.who)}</b></td>
+        <td style="width:220px"><select data-who="${esc(x.who)}" id="v${i}">${opts(x.voice)}</select></td>
+        <td style="width:280px"><button data-hear="${i}">Hear</button> <button data-save="${i}">Use this voice</button>
+          <audio id="a${i}" controls style="height:28px;vertical-align:middle" ${x.sample ? `src="${furl(x.sample)}"` : ''}></audio></td>
+        <td class="dim">"${esc(x.line)}"</td></tr>`).join('')}</table>`
+      : '<div class="dim">The Kokoro voices file is not here (KOKORO_DIR).</div>') : '<div class="dim">No script.json next to the job.</div>'}
+    <h3>Pacing</h3>
+    ${P ? `<div class="row">Pause after each scene's narration: <input type="range" id="hold" min="0.2" max="2" step="0.1" value="${P.hold_s}">
+        <b id="holdv">${P.hold_s.toFixed(1)} s</b> <span class="dim" id="holdd"></span> <button id="savehold">Use this pacing</button></div>
+      <div class="dim">${P.scenes} scenes follow this; ${P.own.length ? `${esc(P.own.join(', '))} keep${P.own.length === 1 ? 's' : ''} its own pause` : 'no scene has its own pause'}.</div>` : ''}
+    </div>`;
+  m.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => { const r = await post('/api/choice', {kind: 'thumbnail', design: b.dataset.pick}); toast(r.out || r.error); drawChoices(m); });
+  m.querySelectorAll('[data-hear]').forEach(b => b.onclick = async () => {
+    const i = b.dataset.hear, sel = $('#v' + i), au = $('#a' + i); b.disabled = true; b.textContent = 'Making…';
+    const r = await post('/api/voice_sample', {who: sel.dataset.who, voice: sel.value}); b.disabled = false; b.textContent = 'Hear';
+    if (!r.ok) return toast(r.error || 'failed'); au.src = furl(r.sample); au.play().catch(() => {}); });
+  m.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const sel = $('#v' + b.dataset.save); const r = await post('/api/choice', {kind: 'voice', who: sel.dataset.who, voice: sel.value}); toast(r.out || r.error); await load(); });
+  if (P) {
+    const show = () => { const h = +$('#hold').value; $('#holdv').textContent = h.toFixed(1) + ' s';
+      const dd = (h - P.hold_s) * P.scenes; $('#holdd').textContent = Math.abs(dd) < 0.05 ? '' : `about ${Math.abs(dd).toFixed(0)} s ${dd < 0 ? 'shorter' : 'longer'} video`; };
+    $('#hold').oninput = show; show();
+    $('#savehold').onclick = async () => { const r = await post('/api/choice', {kind: 'pacing', hold_s: +$('#hold').value}); toast(r.out || r.error); await load(); drawChoices(m); };
+  }
+}
 const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
 async function runOn(body) {     // say what will run and how long it took last time, before it starts
   const p = await (await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
@@ -323,7 +376,7 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // changed, and not while you are typing in it
 async function load_light() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
-  if (cur === '__captions') return;
+  if (cur === '__captions' || cur === '__choices') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

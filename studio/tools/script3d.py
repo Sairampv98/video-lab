@@ -902,9 +902,11 @@ def vo_lines(s, sc):
 
 def cmd_vo(s, a):
     out = Path(a.out)
+    narrator = s.d.get('voices', {}).get('Narrator') or s.d.get('voice', 'am_michael')
     doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': s.d.get('fps', 24),
-           'scenes': [{'id': sc['id'], 'duration_s': 1.0, 'transition': sc.get('transition', {'type': 'dissolve', 'length_s': 0.5}),
-                       'vo': vo_lines(s, sc)} for sc in s.scenes]}
+           'scenes': [dict({'id': sc['id'], 'duration_s': 1.0, 'transition': sc.get('transition', {'type': 'dissolve', 'length_s': 0.5}),
+                            'vo': vo_lines(s, sc)}, **({} if isinstance(sc['vo'], list) else {'voice': narrator}))
+                      for sc in s.scenes]}
     jsave(out / f'{s.d["id"]}.vo.json', doc)
     print(f'VO {len(doc["scenes"])} scenes -> {out / (s.d["id"] + ".vo.json")}')
     return 0
@@ -1219,7 +1221,7 @@ def cmd_shots(s, a):
         lead = 0.0 if i == 0 else 0.35
         trans = sc.get('transition', {'type': 'dissolve', 'length_s': 0.5})
         prev_t = sc_list[i - 1].get('transition', {'type': 'dissolve', 'length_s': 0.5}) if i else {'length_s': 0}
-        dur = round(vo_s - lead + 0.45 + float(sc.get('hold_s', 1.0)), 2)
+        dur = round(vo_s - lead + 0.45 + float(sc.get('hold_s', s.d.get('hold_s', 1.0))), 2)   # pacing: the script's hold_s, or the scene's own
         head = round(float(prev_t.get('length_s', 0)) + 0.1, 2) if i else 0.0
         tail = round(float(trans.get('length_s', 0)) + 0.1, 2)
         total = round(head + dur + tail, 3)

@@ -7,19 +7,19 @@ Last updated: 2026-12-21 (round 17).
 
 ## Now
 
+Nothing is waiting on a build. The rows below are SAI's to read and decide.
+
+## Parked: specific to one video, not to video-lab
+
 | # | Choice | Options | Suggested | Asked |
 |---|---|---|---|---|
-| 1 | Which thumbnail design goes on the video | Four designs in the round zip (`thumbnails/`): **the trick at the well** (lion, hare and well, "A HARE FOOLED A LION"), **from India to Paris** (the route map), **hand-drawn** (the video's own sketches), **a frame of the video**. Change `pick` in `projects/how_it_travelled/thumbnails.json`, or edit any design in VectorCraft and run `thumbnail.py sync` | The trick at the well | 2026-12-21 |
-| 1a | Voices for the Hare and the Lion | Now `af_heart` (Hare, was the whispery `af_nicole`) and `am_fenrir` (Lion, was the very dark `am_onyx`). Short samples of each candidate are in the round zip (`voice_auditions/`); any Kokoro voice can go in `voices` in `script.json` | Listen to the samples and keep or swap | 2026-12-21 |
-| 1b | What to build next | **A camera shot that shows the well in s07**, or any row of "Offered as next steps" below | The s07 well shot | 2026-12-21 |
-| 2 | Pacing: shorter pauses after each line (`hold_s` 1.0 to 0.4 s) | about 8 s shorter video, livelier; the pauses are no longer silent now, so this is taste | Try it on one scene first | 2026-12-21 |
-| 3 | Three reviewers installed `google-genai` and sent audio to the Gemini API, against their prompt | Remove that package on the PC; tighten the prompt wording | SAI checks the PC | 2026-12-21 |
+| 1b | A camera shot that shows the well in s07 of how_it_travelled | build it when the video itself is finished | build it then | 2026-12-21 |
 
 ## Pictures still needed (SAI makes them with an image model)
 
 | # | What | Why | Prompt |
 |---|---|---|---|
-| 4 | Forest deer, full set | stand-in in lion_and_rabbit | the run's `OUT/pictures/forest_deer.md` |
+| 4 | Forest deer, full set | stand-in in lion_and_rabbit | sent to SAI 21 Dec (`phase2/forest_deer_prompt.md` in the project files; any run's `OUT/pictures/forest_deer.md`); waiting for the pictures |
 | 5 | Hare with its green vest and sash (optional) | SAI's hare pictures are grey clay, so the hare is grey | normal character prompt |
 
 ## Waiting on SAI's yes (not started)
@@ -39,7 +39,7 @@ Last updated: 2026-12-21 (round 17).
 | 11 | Textures | MaterialCraft (MIT or Apache-2.0) for floor, wall and prop textures |
 | 12 | Pipeline | An LLM driver for the review stops; a grade per scene; a thumbnail check against YouTube's small sizes (how the words read at 168x94) |
 | 13 | Animation | Turn-in-place steps; better walk clips; BoneDry for cloth once joint names map |
-| 14 | Shots | A camera shot that shows the well in s07 (choice 1b) |
+| 14 | Shots | A camera shot that shows the well in s07 (parked, 1b) |
 | 15 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
 | 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft and TextureCraft (PhotoCraft left out: SAI, 21 Dec, VectorCraft suits the thumbnails better) |
 | 17 | Review leftovers | A sample with real pictures that may be shared (a CC0 character), so the face, bone and Blender steps can be tried on the sample |
@@ -57,6 +57,9 @@ Last updated: 2026-12-21 (round 17).
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-21 | Thumbnail design, voices and pacing (choices 1, 1a, 2) | Taste, so they stay the user's: the review desk's **Choices** page picks the thumbnail design at once, and sets each speaker's voice (with a sample to hear) and the pause after each scene in `script.json`, tried with Run on / re-render. See `docs/plan/PHASE3_STEP18_DESK_CHOICES.md` |
+| 2026-12-21 | Reviewers who installed `google-genai` and sent audio to Gemini (choice 3) | Not a test: the reviewers broke their rules. The reviewer prompt now forbids any `pip install` and any online AI service by name, and says sound is private too. The package sits only in those reviewers' scratch folders; removing it is optional |
+| 2026-12-21 | Well shot in s07 (choice 1b) | Parked until the video itself is finished: it is specific to one video |
 | 2026-12-21 | What to build next (choice 1) | The thumbnail stage, then, at SAI's word, designed thumbnails from the title and plot instead of only a frame: 3 or 4 layered SVGs drawn with the video's own tools, editable in VectorCraft and synced back to code. Done: see `docs/plan/PHASE3_STEP17_THUMBNAIL_DESIGNS.md` |
 | 2026-12-21 | Review leftovers, the desk and the picture | Done: see `docs/plan/PHASE3_STEP16_REVIEW_LEFTOVERS.md` |
 | 2026-12-21 | Which expert fixes third | Labels, voices and desk traps (fixes 8, 9, 10): done, see `docs/plan/PHASE3_STEP15_LABELS_VOICES_DESK.md` |

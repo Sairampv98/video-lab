@@ -499,6 +499,21 @@ def prompt_sets(here, out):
     return sets
 
 
+def safe_name(t):
+    return re.sub(r'[^A-Za-z0-9_-]', '_', t)
+
+
+def kokoro_voices():
+    """the voice names in Kokoro's voices file (cached); empty when the model is not here"""
+    if not hasattr(kokoro_voices, 'v'):
+        try:
+            import numpy as np
+            kokoro_voices.v = sorted(np.load(Path(env('KOKORO_DIR') or '') / 'voices-v1.0.bin').files)
+        except Exception:
+            kokoro_voices.v = []
+    return kokoro_voices.v
+
+
 def save_fields(here, group, iid, fields):
     sp = Path(here) / 'script.json'
     raw = sp.read_text(encoding='utf-8')
@@ -794,6 +809,105 @@ class Desk:
         self.save(st)
         return {'ok': True, 'out': f'{len(clean)} captions saved to {mine.name}; press Run on / re-render to make the video with them'}
 
+    # ---- choices the user makes any time: the thumbnail design, each speaker's voice, the pacing
+    def script(self):
+        sp = self.here / 'script.json'
+        return json.loads(sp.read_text(encoding='utf-8')) if sp.exists() else None
+
+    def speakers(self, d):
+        """[(who, voice, a line they say)] with the narrator first"""
+        voices, narrator = d.get('voices', {}), d.get('voices', {}).get('Narrator') or d.get('voice', 'am_michael')
+        seen = {'Narrator': [narrator, '']}
+        for sc in d.get('scenes', []):
+            v = sc.get('vo')
+            if isinstance(v, str) and not seen['Narrator'][1]:
+                seen['Narrator'][1] = re.split(r'(?<=[.!?])\s+', v.strip())[0]
+            for ln in v if isinstance(v, list) else []:
+                who = ln.get('who') or 'Narrator'
+                if who not in seen:
+                    seen[who] = [ln.get('voice') or voices.get(who, narrator), '']
+                if not seen[who][1]:
+                    seen[who][1] = ln.get('text', '')
+        return [(w, v[0], v[1]) for w, v in seen.items()]
+
+    def choices_data(self):
+        d = self.script()
+        res = {'ok': True, 'thumbnail': None, 'voices': None, 'pacing': None}
+        tj = self.out / 'thumbnail.json'
+        if tj.exists():
+            t = json.loads(tj.read_text(encoding='utf-8'))
+            res['thumbnail'] = {'pick': t.get('pick'), 'designs': [
+                {'id': x['id'], 'name': x.get('name', x['id']), 'idea': x.get('idea', ''),
+                 'preview': (self.out / 'thumbnails' / x['id'] / 'preview.png').as_posix(),
+                 'svg': (self.out / 'thumbnails' / x['id'] / 'art.svg').as_posix()}
+                for x in t.get('designs', []) if (self.out / 'thumbnails' / x['id'] / 'preview.png').exists()],
+                'folder': (self.out / 'thumbnails').as_posix()}
+        if d:
+            samples = self.out / 'review' / 'voices'
+            res['voices'] = {'speakers': [{'who': w, 'voice': v, 'line': l,
+                                           'sample': (samples / f'{safe_name(w)}__{v}.wav').as_posix()
+                                           if (samples / f'{safe_name(w)}__{v}.wav').exists() else None}
+                                          for w, v, l in self.speakers(d)],
+                             'all': kokoro_voices()}
+            own = [sc['id'] for sc in d.get('scenes', []) if 'hold_s' in sc]
+            res['pacing'] = {'hold_s': float(d.get('hold_s', 1.0)), 'own': own,
+                             'scenes': len(d.get('scenes', [])) - len(own)}
+        return res
+
+    def voice_sample(self, who, voice):
+        d = self.script()
+        if not re.fullmatch(r'[a-z]{2}_[a-z]+', voice) or voice not in kokoro_voices():
+            raise ValueError(f'no Kokoro voice {voice}')
+        line = next((l for w, _, l in self.speakers(d) if w == who), None)
+        if not line:
+            raise ValueError(f'{who} has no line in the script')
+        wav = self.out / 'review' / 'voices' / f'{safe_name(who)}__{voice}.wav'
+        if not wav.exists() and not self.dry:
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            r = subprocess.run([sys.executable, '-I', str(HERE / 'voice.py'), 'text', line, str(wav), '--voice', voice],
+                               capture_output=True, text=True, timeout=300)
+            if r.returncode != 0 or not wav.exists():
+                return {'ok': False, 'error': (r.stdout + r.stderr)[-400:]}
+        return {'ok': True, 'sample': wav.as_posix(), 'line': line}
+
+    def choice_save(self, kind, d):
+        if kind == 'thumbnail':
+            r = subprocess.run([sys.executable, '-I', str(HERE / 'thumbnail.py'), 'pick', str(self.out), str(d['design'])],
+                               capture_output=True, text=True)
+            return {'ok': r.returncode == 0, 'out': (r.stdout + r.stderr)[-600:] if r.returncode else
+                    f'{d["design"]} is the thumbnail now (thumbnail.jpg updated; no re-render needed)'}
+        sp = self.here / 'script.json'
+        raw = sp.read_text(encoding='utf-8')
+        doc = json.loads(raw)
+        if kind == 'voice':
+            who, voice = str(d['who']), str(d['voice'])
+            if voice not in kokoro_voices():
+                raise ValueError(f'no Kokoro voice {voice}')
+            doc.setdefault('voices', {})[who] = voice
+            if who == 'Narrator':
+                doc['voice'] = voice
+            what, rerun = f'{who} now speaks with {voice}', 'vo'
+        elif kind == 'pacing':
+            h = round(float(d['hold_s']), 2)
+            if not 0.0 <= h <= 5.0:
+                raise ValueError('the pause after each scene is 0 to 5 seconds')
+            doc['hold_s'] = h
+            what, rerun = f'pause after each scene now {h} s', 'shots'
+        else:
+            raise ValueError(f'unknown choice {kind}')
+        indent = 1 if raw.startswith('{\n "') else 2
+        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        sp.write_text(json.dumps(doc, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
+        if rerun not in stage_index(self.job):
+            rerun = 'shots' if 'shots' in stage_index(self.job) else None
+        st = self.load()
+        key = f'{sp.as_posix()}#{kind}'
+        st['edits'][key] = dict(status='saved', stage=rerun, editor='choices_page', rerun=rerun,
+                                opened_at=now(), saved_at=now(), opened_mtime=0)
+        self.save(st)
+        return {'ok': True, 'out': f'{what}, saved in script.json; press Run on / re-render to hear and see it'
+                                  + (' (tick "draft" for a quick check)' if rerun else '')}
+
     def shotcut_export(self, mlt, to='shotcut'):
         mlt.parent.mkdir(parents=True, exist_ok=True)
         name = mlt.stem
@@ -994,6 +1108,12 @@ def make_handler(desk, key):
                     return self.send(200, desk.captions_save(d['cues']))
                 if u.path == '/api/captions_preview':
                     return self.send(200, desk.captions_preview())
+                if u.path == '/api/choices':
+                    return self.send(200, desk.choices_data())
+                if u.path == '/api/choice':
+                    return self.send(200, desk.choice_save(d['kind'], d))
+                if u.path == '/api/voice_sample':
+                    return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/fields':
                     save_fields(desk.here, d['group'], d['id'], d['fields'])
                     return self.send(200, {'ok': True})

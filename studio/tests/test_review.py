@@ -304,6 +304,34 @@ class Desk(unittest.TestCase):
             self.assertEqual(json.loads((d / 'script.json').read_text())['characters'][0]['look'], 'grey with a white tail')
             self.assertTrue((d / 'script.json.bak').exists())
 
+    def test_choices_voices_and_pacing(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            sc = {'id': 'x', 'voice': 'am_michael', 'voices': {'Hare': 'af_heart'}, 'scenes': [
+                {'id': 's01', 'vo': 'An old scholar told stories. Then more.'},
+                {'id': 's02', 'hold_s': 3, 'vo': [{'who': 'Hare', 'text': 'Down there, my king.'}, {'who': 'Lion', 'text': 'I will fight!'}]}]}
+            (Path(d) / 'script.json').write_text(json.dumps(sc, indent=1))
+            self.D.kokoro_voices.v = ['af_heart', 'am_michael', 'bm_george']
+            desk = self.D.Desk(job)
+            c = desk.choices_data()
+            self.assertIsNone(c['thumbnail'])
+            self.assertEqual([(x['who'], x['voice'], x['line']) for x in c['voices']['speakers']],
+                             [('Narrator', 'am_michael', 'An old scholar told stories.'), ('Hare', 'af_heart', 'Down there, my king.'),
+                              ('Lion', 'am_michael', 'I will fight!')])
+            self.assertEqual(c['pacing'], {'hold_s': 1.0, 'own': ['s02'], 'scenes': 1})
+            self.assertTrue(desk.voice_sample('Lion', 'bm_george')['sample'].endswith('voices/Lion__bm_george.wav'))
+            with self.assertRaises(ValueError):
+                desk.voice_sample('Lion', 'xx_nobody')
+            desk.choice_save('voice', {'who': 'Lion', 'voice': 'bm_george'})
+            desk.choice_save('voice', {'who': 'Narrator', 'voice': 'af_heart'})
+            desk.choice_save('pacing', {'hold_s': 0.4})
+            s2 = json.loads((Path(d) / 'script.json').read_text())
+            self.assertEqual((s2['voices'], s2['voice'], s2['hold_s']),
+                             ({'Hare': 'af_heart', 'Lion': 'bm_george', 'Narrator': 'af_heart'}, 'af_heart', 0.4))
+            with self.assertRaises(ValueError):
+                desk.choice_save('pacing', {'hold_s': 9})
+            self.assertEqual(sorted(k.split('#')[1] for k in desk.load()['edits'] if '#' in k), ['pacing', 'voice'])
+
     def test_the_server_needs_its_key(self):
         import threading, urllib.request, urllib.error
         from http.server import ThreadingHTTPServer

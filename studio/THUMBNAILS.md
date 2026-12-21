@@ -66,6 +66,9 @@ someone saved but did not sync yet is **not overwritten**: the step says so and 
 
 `verify` warns about a design that was saved in the editor and not synced.
 
+The review desk's **Choices** page shows every design and makes another one the thumbnail at once
+(`tools/thumbnail.py pick OUT DESIGN`).
+
 ## Writing designs (for the LLM)
 
 Read the script's `title`, each scene's `beat` and `vo`, `characters`, `props`, `places` and the page specs. Then write

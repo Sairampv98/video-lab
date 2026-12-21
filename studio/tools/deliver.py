@@ -2,7 +2,7 @@
 
 Reads : the graded (or just joined) master video, the mixed audio, timeline.json, optional captions.ass, optional scenes.v1.json.
 Writes: NAME_1080p.mp4, NAME_720p.mp4, NAME_sheet.jpg, NAME.manifest.json, NAME.edl (and a copy of the timeline as NAME.timeline.json).
-This is the only lossy video encode of the pipeline (H.264 crf 16, AAC 192k, +faststart, BT.709 tags). The 720p copy is made from the master, not from the 1080p file.
+This is the only lossy video encode of the pipeline (H.264 crf 20 capped at 12 Mbit/s, 720p crf 22 at 6 Mbit/s, AAC 192k, +faststart, BT.709 tags). The 720p copy is made from the master, not from the 1080p file.
 
 Manifest (ported from D:/Generate_Videos/scripts/studio/render.py:458-530): sha256 of every source and output, ffprobe info, the encoder
 settings, the wall time, the tool versions. EDL (render.py:531-563): CMX3600, cuts only, one event per scene on the nominal cut times
@@ -10,7 +10,7 @@ settings, the wall time, the tool versions. EDL (render.py:531-563): CMX3600, cu
 
 Usage:
   python -I deliver.py --video graded.mkv --audio mix.wav --timeline timeline.json --out-dir DIR --name NAME
-         [--ass captions.ass] [--scenes scenes.v1.json] [--title T] [--comment "credit lines"] [--crf 16] [--sources extra1,extra2] [--sheet-every 60]
+         [--ass captions.ass] [--scenes scenes.v1.json] [--title T] [--comment "credit lines"] [--crf 20] [--maxrate 12] [--sources extra1,extra2] [--sheet-every 60]
 """
 import argparse, datetime, hashlib, json, platform, subprocess as sp, sys, time
 from pathlib import Path
@@ -79,8 +79,9 @@ def main():
     ap.add_argument('--video', required=True); ap.add_argument('--audio', required=True); ap.add_argument('--timeline', required=True)
     ap.add_argument('--out-dir', dest='out_dir', required=True); ap.add_argument('--name', required=True)
     ap.add_argument('--ass'); ap.add_argument('--scenes'); ap.add_argument('--title', default=''); ap.add_argument('--comment', default='')
-    ap.add_argument('--crf', type=int, default=16); ap.add_argument('--sources', default=''); ap.add_argument('--sheet-every', dest='sheet_every', type=int, default=0)
+    ap.add_argument('--crf', type=int, default=20); ap.add_argument('--maxrate', type=float, default=12.0, help='Mbit/s cap for the 1080p file (720p gets half); 0 = no cap'); ap.add_argument('--sources', default=''); ap.add_argument('--sheet-every', dest='sheet_every', type=int, default=0)
     ap.add_argument('--no-720', action='store_true')
+    ap.add_argument('--fast', action='store_true', help='draft: x264 preset veryfast (about 3x quicker, a bigger file)')
     a = ap.parse_args()
     t_start = time.time()
     out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
@@ -92,13 +93,19 @@ def main():
     vf_ass, cwd = (C.ass_filter(a.ass) if a.ass else (None, None))
     runs = []
 
+    def cap(scale):
+        if a.maxrate <= 0:
+            return []
+        m = a.maxrate / 2 if scale else a.maxrate
+        return ['-maxrate', f'{m:g}M', '-bufsize', f'{2 * m:g}M']
+
     def encode(dest, scale):
         chain = []
         if vf_ass: chain.append(vf_ass)
         if scale: chain.append(f'scale={scale}:flags=lanczos')
         chain.append('format=yuv420p')
         cmd = ['ffmpeg', '-hide_banner', '-v', 'error', '-y', '-i', str(Path(a.video).resolve()), '-i', str(Path(a.audio).resolve()), '-map', '0:v', '-map', '1:a',
-               '-vf', ','.join(chain), '-c:v', 'libx264', '-crf', str(a.crf if not scale else a.crf + 2), '-preset', 'medium', '-pix_fmt', 'yuv420p', *tags,
+               '-vf', ','.join(chain), '-c:v', 'libx264', '-crf', str(a.crf if not scale else a.crf + 2), '-preset', 'veryfast' if a.fast else 'medium', *cap(scale), '-pix_fmt', 'yuv420p', *tags,
                '-c:a', 'aac', '-b:a', '192k', '-t', str(tl['total_s']), *meta, '-movflags', '+faststart', str(dest.resolve())]
         t0 = time.time()
         r = sp.run(cmd, cwd=cwd, capture_output=True, text=True)
@@ -138,7 +145,7 @@ def main():
         'name': a.name, 'title': a.title, 'date_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'sources': [{'path': p.replace('\\', '/'), 'role': r, 'sha256': sha256(p), 'bytes': Path(p).stat().st_size} for p, r in src.items()],
         'outputs': [{'path': str(p).replace('\\', '/'), 'sha256': sha256(p), 'bytes': Path(p).stat().st_size, **({'probe': probe(p)} if str(p).endswith('.mp4') else {})} for p in outputs],
-        'encoder': {'video': f'libx264 crf {a.crf} (720p: crf {a.crf + 2}) preset medium yuv420p bt709 tv', 'audio': 'aac 192k', 'container': 'mp4 +faststart',
+        'encoder': {'video': f'libx264 crf {a.crf} (720p: crf {a.crf + 2}) maxrate {a.maxrate:g}M (720p: {a.maxrate / 2:g}M) preset medium yuv420p bt709 tv', 'audio': 'aac 192k', 'container': 'mp4 +faststart',
                     'captions': 'burned in with libass (ass filter), OFL fonts from studio/fonts' if a.ass else 'none'},
         'planned_duration_s': tl['total_s'], 'fps': fps, 'scenes': len(tl['scenes']),
         'timeline': [{'id': s['id'], 'start_s': s['start_s'], 'end_s': s['end_s'], 'transition_in': next((b['type'] for b in tl['boundaries'] if b['to'] == s['id']), None)} for s in tl['scenes']],

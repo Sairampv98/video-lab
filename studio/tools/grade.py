@@ -21,7 +21,8 @@ Look file (JSON, every key optional):
   space: "linear" (default) or "display" for the Natron-style keys
 
 Usage:
-  python -I grade.py in.mkv look.json out.mkv [--crf 12 | --lossless] [--first 0 --last N]      # video through ffmpeg pipes
+  python -I grade.py in.mkv look.json out.mkv [--crf 12 | --lossless] [--first 0 --last N] [--jobs N] [--draft]   # video through ffmpeg pipes
+  --draft copies the picture through ungraded, for quick checks of edits; --jobs sets how many frames are graded at once.
   (as a library) grade_frame(rgb_float_or_u8, look, frame=0, overlay=None) -> float32 display RGB 0..1
 """
 import argparse, json, subprocess as sp, sys, time
@@ -202,17 +203,38 @@ def vignette_gain(h, w, amount):
     return _VIG_CACHE[key]
 
 
+GRAIN_TILE = 1024
+_GRAIN_BANK = []
+
+
+def _grain_bank():
+    """Four wrapped 1024 x 1024 tiles of the fitted noise, made once. A frame takes one tile at a random offset and flip,
+    which is about 4x faster than drawing 6 million fresh normals per frame and looks the same (the noise has no pattern to repeat)."""
+    if not _GRAIN_BANK:
+        rng = np.random.default_rng(20261221)
+        k0, k1 = np.float32(GRAIN_KERNEL[1]), np.float32(GRAIN_KERNEL[0])
+        for _ in range(4):
+            n = rng.standard_normal((GRAIN_TILE, GRAIN_TILE, 3), dtype=np.float32)
+            t = n * k0 + (np.roll(n, 1, 1) + np.roll(n, -1, 1)) * k1          # wrapped, so the tile has no seam
+            u = t * k0 + (np.roll(t, 1, 0) + np.roll(t, -1, 0)) * k1
+            u /= max(1e-6, float(u.std()))
+            _GRAIN_BANK.append(u.astype(np.float32))
+    return _GRAIN_BANK
+
+
 def grain_natron(L, amount, seed):
     """Zero-mean noise added in linear light, independent per channel, slightly soft (fitted to SeGrain: correlation 0.5 at one pixel, 0.07 at two)."""
     if amount <= 0:
         return L
     rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
     h, w = L.shape[:2]
-    n = rng.standard_normal((h, w, 3), dtype=np.float32)
-    k0, k1 = np.float32(GRAIN_KERNEL[1]), np.float32(GRAIN_KERNEL[0])      # separable 3-tap smoothing, no scipy call
-    t = n * k0; t[:, 1:] += n[:, :-1] * k1; t[:, :-1] += n[:, 1:] * k1
-    u = t * k0; u[1:] += t[:-1] * k1; u[:-1] += t[1:] * k1
-    u /= max(1e-6, float(u[::4, ::4].std()))
+    bank = _grain_bank()
+    tile = bank[int(rng.integers(len(bank)))]
+    if rng.integers(2):
+        tile = tile[::-1]
+    rows = (np.arange(h) + int(rng.integers(GRAIN_TILE))) % GRAIN_TILE
+    cols = (np.arange(w) + int(rng.integers(GRAIN_TILE))) % GRAIN_TILE
+    u = tile[rows][:, cols]
     return L + u * (GRAIN_STD_AT_012 * (amount / 0.12)).reshape(1, 1, 3)
 
 
@@ -301,13 +323,33 @@ def to_u8(a):
     return np.clip(a * 255.0 + 0.5, 0, 255).astype(np.uint8)
 
 
-def grade_video(src, look, dst, size=None, lossless=False, crf=12, first=0, last=None, log=print):
-    """Decode src with ffmpeg, grade every frame, encode to dst (FFV1 if lossless else x264 crf)."""
+_LOOK = None
+
+
+def _pool_init(look):
+    global _LOOK
+    _LOOK = look
+
+
+def _pool_frame(job):
+    i, h, w, buf = job
+    fr = np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+    return to_u8(grade_frame(fr, _LOOK, i, None, fade_at(_LOOK, i))).tobytes()
+
+
+def default_jobs():
+    """Frames graded side by side: one per core, leaving one core for ffmpeg, at most 4 (each worker holds about 150 MB at 1080p)."""
+    import os
+    return max(1, min(4, (os.cpu_count() or 2) - 1))
+
+
+def grade_video(src, look, dst, size=None, lossless=False, crf=12, first=0, last=None, log=print, jobs=None):
+    """Decode src with ffmpeg, grade every frame (several at once), encode to dst (FFV1 if lossless else x264 crf)."""
     pr = json.loads(sp.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames',
                             '-of', 'json', str(src)], capture_output=True, text=True).stdout)['streams'][0]
     w, h = size or (pr['width'], pr['height'])
     num, den = (int(x) for x in pr['r_frame_rate'].split('/'))
-    fps = num / den
+    jobs = jobs or default_jobs()
     dec = sp.Popen(['ffmpeg', '-hide_banner', '-v', 'error', '-i', str(src), '-fps_mode', 'passthrough', '-vf', f'scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                    stdout=sp.PIPE, stdin=sp.DEVNULL, bufsize=w * h * 3 * 2)
     codec = ['-c:v', 'ffv1', '-level', '3', '-g', '1', '-slicecrc', '1'] if lossless else ['-c:v', 'libx264', '-crf', str(crf), '-preset', 'medium']
@@ -315,19 +357,40 @@ def grade_video(src, look, dst, size=None, lossless=False, crf=12, first=0, last
                     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', *codec, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709',
                     '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-an', str(dst)], stdin=sp.PIPE)
     nb, t0, i, done = w * h * 3, time.time(), 0, 0
-    while True:
-        buf = dec.stdout.read(nb)
-        if len(buf) < nb:
-            break
-        if i >= first and (last is None or i <= last):
-            fr = np.frombuffer(buf, np.uint8).reshape(h, w, 3)
-            out = grade_frame(fr, look, i, None, fade_at(look, i))
-            enc.stdin.write(to_u8(out).tobytes()); done += 1
-        i += 1
-        if i % 120 == 0:
-            log(f'  {i} frames read, {done} graded, {(time.time() - t0) / max(1, done):.3f} s/frame')
-    enc.stdin.close(); enc.wait(); dec.wait()
-    return {'frames': done, 'wall_s': round(time.time() - t0, 2), 's_per_frame': round((time.time() - t0) / max(1, done), 4)}
+    pool = None
+    if jobs > 1:
+        import multiprocessing as mp
+        pool = mp.get_context('spawn').Pool(jobs, _pool_init, (look,))
+    else:
+        _pool_init(look)
+    batch_n = jobs * 3                    # read a few frames ahead only, so memory stays small however long the video is
+    try:
+        ended = False
+        while not ended:
+            batch = []
+            while len(batch) < batch_n:
+                if last is not None and i > last:
+                    ended = True
+                    break
+                buf = dec.stdout.read(nb)
+                if len(buf) < nb:
+                    ended = True
+                    break
+                if i >= first and (last is None or i <= last):
+                    batch.append((i, h, w, buf))
+                i += 1
+            outs = pool.map(_pool_frame, batch) if pool else [_pool_frame(b) for b in batch]
+            for o in outs:
+                enc.stdin.write(o)
+            done += len(outs)
+            if outs and done % (batch_n * 10) < batch_n:
+                log(f'  {i} frames read, {done} graded, {(time.time() - t0) / max(1, done):.3f} s/frame ({jobs} at once)')
+    finally:
+        if pool:
+            pool.close(); pool.join()
+    enc.stdin.close(); enc.wait()
+    dec.kill(); dec.wait()
+    return {'frames': done, 'wall_s': round(time.time() - t0, 2), 's_per_frame': round((time.time() - t0) / max(1, done), 4), 'jobs': jobs}
 
 
 if __name__ == '__main__':
@@ -335,7 +398,14 @@ if __name__ == '__main__':
     ap.add_argument('src'); ap.add_argument('look'); ap.add_argument('dst')
     ap.add_argument('--lossless', action='store_true'); ap.add_argument('--crf', type=int, default=12)
     ap.add_argument('--first', type=int, default=0); ap.add_argument('--last', type=int)
+    ap.add_argument('--jobs', type=int, default=0, help='frames graded at once (default: cores - 1, at most 4; 1 = one at a time)')
+    ap.add_argument('--draft', action='store_true', help='skip the grade: copy the picture through unchanged (fast, for checking edits)')
     a = ap.parse_args()
+    if a.draft:
+        codec = ['-c:v', 'ffv1', '-level', '3', '-g', '1'] if a.lossless else ['-c:v', 'libx264', '-crf', str(a.crf), '-preset', 'veryfast']
+        sp.run(['ffmpeg', '-hide_banner', '-v', 'error', '-y', '-i', a.src, '-map', '0:v:0', *codec, '-an', a.dst], check=True)
+        print(f'draft: copied {a.src} -> {a.dst} without grading (run again without --draft, or without the job\'s draft mode, for the look)')
+        sys.exit(0)
     look = json.loads(Path(a.look).read_text(encoding='utf-8'))
-    r = grade_video(a.src, look, a.dst, None, a.lossless, a.crf, a.first, a.last)
+    r = grade_video(a.src, look, a.dst, None, a.lossless, a.crf, a.first, a.last, jobs=a.jobs or None)
     print(f'graded {r["frames"]} frames in {r["wall_s"]} s ({r["s_per_frame"]} s/frame) -> {a.dst}')

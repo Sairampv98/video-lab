@@ -37,8 +37,8 @@
   "props": [
     {
       "id": "lion_crown", "name": "Lion king's crown", "height_m": 0.2,
-      "look": "A solid gold crown: a wide closed band with five short, solid triangular points on top and three large red stones set in the front of the band; no open arches or gaps.",
-      "holes": false, "goes_on": "bhasuraka, head"
+      "look": "A plain matte gold crown: an open round band with tall triangular points all around the top and three oval red stones set in the front of the band.",
+      "holes": true, "goes_on": "bhasuraka, head"
     }
   ],
   "environments": [

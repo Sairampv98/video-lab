@@ -47,6 +47,7 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 <body>
 <header><h1 id="title">Review desk</h1><span class="dim" id="headline"></span>
   <label class="dim">after re-render <select id="mode"><option value="end">run through, then review</option><option value="stop">stop after each stage</option></select></label>
+  <label class="dim" title="Skips the slow colour grade and encodes the final files quickly, to check edits. Run again without it for the final look."><input type="checkbox" id="draft"> draft</label>
   <button class="primary" id="rerender" title="Runs the pipeline on: from your saved edits if there are any, otherwise from where it stopped">Run on / re-render</button></header>
 <nav id="nav"></nav>
 <main id="main"></main>
@@ -180,8 +181,8 @@ function drawPictures(m) {
   m.innerHTML = `<h2>Pictures and prompts</h2><p class="dim">Your pictures next to the prompts that asked for them. Change a description and save it to the script, press
     "Make new prompts", copy the new prompts into your image model, drop the new pictures on the right view, then re-render from the models.</p>
     <div class="row"><button id="newprompts">Make new prompts</button><button id="frommodels" class="primary">Re-render from the models</button></div>`;
-  $('#newprompts').onclick = () => api('/api/rerender', {from: 'pictures', mode: $('#mode').value});
-  $('#frommodels').onclick = () => api('/api/rerender', {from: 'models', mode: $('#mode').value});
+  $('#newprompts').onclick = () => api('/api/rerender', {from: 'pictures', mode: $('#mode').value, draft: $('#draft').checked});
+  $('#frommodels').onclick = () => api('/api/rerender', {from: 'models', mode: $('#mode').value, draft: $('#draft').checked});
   for (const it of S.prompts) {
     const d = document.createElement('div'); d.className = 'pic';
     d.innerHTML = `<h3>${esc(it.name)} <small class="dim">${esc(it.group)} · ${esc(it.id)}</small></h3>
@@ -259,7 +260,7 @@ async function drawCaptions(m, keep) {
     v.onloadedmetadata = () => wave(); $('#wave').onclick = ev => { const r = ev.target.getBoundingClientRect(); v.currentTime = (ev.clientX - r.left) / r.width * dur; }; }
   redraw();
 }
-$('#rerender').onclick = () => api('/api/rerender', {mode: $('#mode').value});
+$('#rerender').onclick = () => api('/api/rerender', {mode: $('#mode').value, draft: $('#draft').checked});
 load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 async function load_light() { const old = JSON.stringify([S?.edits, S?.running, S?.log?.length, S?.headline, S?.proxies]); const n = await (await fetch(`/api/state?k=${KEY}`)).json();
   if (JSON.stringify([n.edits, n.running, n.log.length, n.headline, n.proxies]) !== old) { S = n; if (cur === '__captions') { $('#headline').textContent = S.headline; $('#log').textContent = S.log.join('\n'); return; }

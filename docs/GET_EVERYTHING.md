@@ -1,0 +1,101 @@
+# Get everything: repos, downloads and models, for a new machine or a new chat
+
+Start here when you pick up video-lab (or comic-lab and game-lab) on a machine or in a chat that has nothing yet.
+It lists every repo to clone, every release and model to download, what is not in git, and how to build and test.
+Open choices for SAI are in [DECISIONS.md](DECISIONS.md). Last updated: 2026-12-21.
+
+## 1. The three repos
+
+| Repo | Visibility | Branch to use | What it holds |
+|---|---|---|---|
+| `Sairampv98/video-lab` | public | **`linux-validation`** for all of Claude's work (never push to `main`) | the studio pipeline (`studio/`), sheet3d (`sheet3d/`), docs, expert reviews |
+| `Sairampv98/comic-lab` | private | `main` | plan only: `docs/PLAN.md`, `docs/FROM_VIDEO_LAB.md`, `docs/REPO_REVIEWS.md` |
+| `Sairampv98/game-lab` | private | `main` | plan only, same three docs |
+
+`main` of video-lab is SAI's Windows line (paths like `D:/video-studio-out`). `linux-validation` adds the Linux
+setup and every Claude round since 19 Dec 2026.
+
+## 2. Toolchain downloads (GitHub releases of video-lab)
+
+| Release | For | Holds | Install |
+|---|---|---|---|
+| `toolchain-linux-2026-12-19` | Linux | Node 24.22.1, Godot 4.8, Shotcut 26.11.15 + melt, ffmpeg 9.1 (libass), Kokoro v1.0, uv + Python 3.12.13, all pinned wheels, `node_modules`, sheet3d bins | `VL_BUNDLE=<folder> bash studio/tools/linux/setup_linux.sh` (40 s), see `studio/LINUX.md` |
+| `toolchain-2026-12-19` | Windows | 14 zips, 7.4 GB: Godot, Natron, Shotcut, Friction, FilmCraft 0.21.1, VectorCraft, AniCraft, EffectCraft 0.26.0, ffmpeg 9.0.2, Node, Blender 5.3.1, MinGW, Python venvs, Kokoro, Stable Audio music + SFX | `studio/tools/install_toolchain.ps1`, see `studio/TOOLCHAIN-BUNDLE.md` |
+
+Every file is pinned by sha256 (`studio/VERSIONS.lock.json`, `studio/PINS.md`). Run `tools/check_pins.py` before a round.
+Chrome for Testing 159 is fetched from Google by the setup script (not redistributed).
+
+## 3. Added since the releases (not in either release yet)
+
+| What | Where it comes from | Licence | Needed by | How |
+|---|---|---|---|---|
+| EffectCraft 0.26.0 for Linux | `github.com/storytold/effectcraft` releases, `effectcraft-0.26.0-linux-x86_64` | see its repo | `vfx` stage | unpack, set `EFFECTCRAFT_CLI` and `EFFECTCRAFT` in `studio.linux.env` |
+| FilmCraft CLI | `github.com/storytold/filmcraft` at `c4e987c`, built from source | MIT or Apache-2.0 | timeline round trip in the desk (optional) | `cargo build --release` (about 13 min), set `FILMCRAFT_CLI` to `target/release/filmcraft-cli` |
+| bpy 5.3.1 (Blender as a Python module) | PyPI `bpy==5.3.1`, needs Python **3.13** | GPL-3.0 | `tools/model_edit.py` tests, Blender edits without the app | separate venv, set `BLENDER_PY` |
+| rootcause | `github.com/wrong-nebula/rootcause` at `3c993c5` | MIT | `env` stage (trees, ground) | already in `sheet3d/bin/{linux,windows}` |
+| Sculpta and sculta engines | `github.com/klmz/sculpta` (MIT or Apache-2.0) and `github.com/wrong-nebula/sculta` (GPL-3.0) | as named | sheet3d | **use our patched copies**: `sheet3d/engine-source/*.tar.gz` and `sheet3d/engine-patches/`; bins in `sheet3d/bin` |
+| Playwright + its Chromium | npm `playwright` | Apache-2.0 | browser checks of the review desk (testing only) | `npx playwright install chromium` |
+
+## 4. Model files
+
+| Model | Get it from | Licence | Used by | Put it |
+|---|---|---|---|---|
+| Kokoro-82M v1.0 ONNX (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) | `github.com/thewh1teagle/kokoro-onnx` release `model-files-v1.0` (also in both toolchain releases) | Apache-2.0 | `voice` stage | `KOKORO_DIR` |
+| Stable Audio 3 Small, music and SFX, ONNX fp16 | Windows release zips `vl-models-stable-audio-music.zip`, `-sfx.zip` (from `huggingface.co/stabilityai`) | Stability AI Community License: free under US$1M revenue a year, free registration for commercial use, credit "Powered by Stability AI" | music and SFX making (optional; `VL_STABLE_AUDIO=1` on Linux) | `SA_MUSIC_DIR`, `SA_SFX_DIR` |
+| Depth Anything V2 **Small** ONNX | `huggingface.co/onnx-community/depth-anything-v2-small` (folder `onnx/`) | Apache-2.0 (**only Small**; Base and Large are non-commercial) | `sheet3d/depth/` (optional depth from pictures) | next to `make_depth.py`, or `--model` |
+
+Not downloaded, waiting on SAI's yes (see DECISIONS.md): TripoSR, UniMate weights (CC BY-NC 4.0).
+Never use: FLUX.1 dev, DUST, Ideogram 4.6, Qwen-Image 2.1, YuE.
+
+## 5. Not in git: copy these by hand
+
+| What | Why it is not in git | Where it goes |
+|---|---|---|
+| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: SAI's PC, and the project files of the Claude chats |
+| Blender hand edits of models | made from SAI's pictures | `studio/projects/<id>/models_edit/` (gitignored) |
+| Sound edits | made in Audacity on SAI's PC | `studio/projects/<id>/sound_edits/` |
+
+Without pictures the pipeline still runs: every character and prop gets a stand-in.
+
+## 6. Build and test on Linux
+
+```bash
+git clone -b linux-validation https://github.com/Sairampv98/video-lab.git && cd video-lab
+VL_BUNDLE=~/dl/toolchain-linux-2026-12-19 bash studio/tools/linux/setup_linux.sh
+cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:$PATH GODOT_BIN=~/video-lab-linux/bin/godot-bin
+# sheet3d, only after changing its source (the bins in sheet3d/bin are current)
+(cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
+# tests (about 3 minutes)
+python -m unittest tests.test_stages tests.test_review tests.test_bones tests.test_rig_clips tests.test_vfx \
+  tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway
+# a whole video: draft first (skips the colour grade), then the final
+python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
+python -I tools/pipeline.py run projects/how_it_travelled/job.json
+python -I tools/pipeline.py desk projects/how_it_travelled/job.json    # the review desk
+```
+
+A full run takes about 25 minutes on a 4-core CPU. `verify.json` in the output folder says whether it passed.
+
+## 7. Build and test on Windows
+
+Follow `studio/TOOLCHAIN-BUNDLE.md` (restore from the 14 zips), then add EffectCraft and FilmCraft from section 3 if
+they are not in your `tools` folder, check out `linux-validation`, and run the same tests and pipeline commands with
+`studio\studio.env`.
+
+## 8. Other repos that were tested (optional, not needed to run anything)
+
+All reviewed in `comic-lab/docs/REPO_REVIEWS.md` and `docs/nebula/NEBULA_TESTS.md`.
+
+| Repo | At | Licence | Verdict |
+|---|---|---|---|
+| `wrong-nebula/loverocks` | `2b0d00c` | see repo | rocks; exports GLB only from its window |
+| `wrong-nebula/clipen` | `c9d92b1` | Apache-2.0 | 2D vectors, title cards, comic lettering |
+| `wrong-nebula/jolteon` | `211fdc4` | see repo | CPU still renders; no vertex colours or skinning |
+| `wrong-nebula/nen-icons` | `f21fda9` | see repo | icons for apps |
+| `wrong-nebula/tinyNeDO` | `4add69b` | see repo | neural cloth; later |
+| `wrong-nebula/coevolution` | `86a1dc2` | see repo | needs a GPU or paid APIs |
+| `wrong-nebula/potemkin3D` | `bb8b003` | see repo | painting needs a GPU or paid API |
+| `wrong-nebula/bonedry` | 0.2.0 | MIT or Apache-2.0 | cloth and IK; later |
+| `storytold/materialcraft` | `23b5b71` | MIT or Apache-2.0 | PBR textures; suggested next |
+| `lyonsno/kaminos` | `902b168` | no root licence | ideas only; UniMate weights non-commercial |
+| `azakhary/humanoit` | `29ef3b4` | MIT, but needs Epic MetaHuman files | not used |

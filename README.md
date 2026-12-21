@@ -93,6 +93,7 @@ Media and model files stay in `D:/video-studio-out/` (renders, caches, models, t
 
 ## Branch linux-validation (19 Dec 2026)
 
+- **Start here in a new chat or on a new machine:** `docs/GET_EVERYTHING.md` (every repo, release and model to download, and how to build and test) and `docs/DECISIONS.md` (every open choice for SAI).
 - `studio/LINUX.md`: the studio on Ubuntu 24.04 with no GPU, what passed, the fixes, and `studio/tools/linux/setup_linux.sh`.
 - `studio/samples/character_reel/linux_run/`: the character reel made on Linux, with the files it used and made.
 - `sheet3d/`: the character-sheet to 3D model generator (sculta for props, Sculpta for rigged characters), its prompts and binaries.

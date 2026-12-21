@@ -37,12 +37,12 @@
    "inputs": ["{out}/timeline.json", "{out}/voice/*.wav"], "watch": ["{here}/mix.json", "{here}/sound_edits/*.wav", "{out}/sfx/*.wav"],
    "outputs": ["{out}/mix.wav", "{out}/mix.report.json"]},
   {"id": "grade", "cmd": ["{py}", "-I", "{studio}/tools/grade.py", "{out}/joined.mkv", "{here}/look.json", "{out}/graded.mkv", "--lossless"],
-   "inputs": ["{out}/joined.mkv", "{here}/look.json"], "outputs": ["{out}/graded.mkv"]},
+   "inputs": ["{out}/joined.mkv", "{here}/look.json"], "outputs": ["{out}/graded.mkv"], "draft_args": ["--draft"]},
   {"id": "captions", "cmd": ["{py}", "-I", "{studio}/tools/captions.py", "--edits", "{here}/captions_edit.json", "--timeline", "{out}/timeline.json", "--timing-dir", "{out}/voice", "--out", "{out}", "--scenes", "{out}/lion_and_rabbit.scenes.v1.json", "--title", "The Lion and the Clever Rabbit"],
    "inputs": ["{out}/timeline.json", "{out}/voice/*.timing.json"], "outputs": ["{out}/captions.ass", "{out}/captions.srt", "{out}/captions.vtt"]},
   {"id": "deliver", "cmd": ["{py}", "-I", "{studio}/tools/deliver.py", "--video", "{out}/graded.mkv", "--audio", "{out}/mix.wav", "--timeline", "{out}/timeline.json", "--out-dir", "{out}", "--name", "lion_and_rabbit", "--ass", "{out}/captions.ass", "--scenes", "{out}/lion_and_rabbit.scenes.v1.json", "--title", "The Lion and the Clever Rabbit"],
    "inputs": ["{out}/graded.mkv", "{out}/mix.wav", "{out}/captions.ass", "{out}/timeline.json"],
-   "outputs": ["{out}/lion_and_rabbit_1080p.mp4", "{out}/lion_and_rabbit_720p.mp4", "{out}/lion_and_rabbit.manifest.json", "{out}/lion_and_rabbit.edl"]},
+   "outputs": ["{out}/lion_and_rabbit_1080p.mp4", "{out}/lion_and_rabbit_720p.mp4", "{out}/lion_and_rabbit.manifest.json", "{out}/lion_and_rabbit.edl"], "draft_args": ["--fast"]},
   {"id": "verify", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "verify", "{here}/script.json", "--out", "{out}"],
    "inputs": ["{out}/lion_and_rabbit_1080p.mp4", "{out}/timeline.json", "{out}/mix.report.json"], "outputs": ["{out}/verify.json"]}
  ]

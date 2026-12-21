@@ -5,7 +5,7 @@ Kokoro -> mix -> grade -> captions -> deliver). This wrapper records where the j
 handoff and writes a board: OUT/status.html (open in a browser) and OUT/pipeline_status.json.
 
 Usage:
-  python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--keep-going]
+  python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--keep-going] [--draft]
   python -I tools/pipeline.py status JOB.json [--no-write]      # print the table; rewrite status files
   python -I tools/pipeline.py check JOB.json                    # verify outputs of finished stages
 
@@ -37,6 +37,8 @@ Job format (pipeline_job.v1):
 Tokens in cmd/inputs/outputs: {py} this interpreter, {studio} the studio folder, {out} the job's out
 folder, {here} the folder holding JOB.json, {env:NAME} a path from studio.env (or the environment). Inputs and outputs may be globs (*).
 "watch" lists files that may not exist (mix.json, your sound edits): a newer one makes the stage run again, a missing one is fine.
+"draft_args" are added to the stage's cmd when the job runs with --draft (the grade stage uses ["--draft"] to skip the slow
+colour grade). A stage made in draft runs again on the next run without --draft.
 
 Resume: a stage whose outputs exist and whose record is newer than its newest input is skipped
 (--force re-runs). A missing input fails the stage as a handoff error before anything runs. After a
@@ -394,8 +396,10 @@ def run_job(job, out, ctx, a, job_path=None):
             continue
         ok, files, missing = outputs_state(st, ctx)
         newest_in = newest_input(st, ctx)
+        draft = bool(getattr(a, 'draft', False)) and bool(st.get('draft_args'))
         up_to_date = (ok and rec.get('state') == 'done' and rec.get('exit') == 0
-                      and rec.get('started_ts', 0) >= newest_in - 1.0)
+                      and rec.get('started_ts', 0) >= newest_in - 1.0
+                      and not (rec.get('draft') and not draft))      # a draft is redone for the real thing
         if up_to_date and not a.force and sid not in force_ids:
             print(f'[{i}/{len(stages)}] {sid}: skipped (outputs up to date)')
             if mode == 'stop' and rv.get('state') != 'approved':
@@ -409,7 +413,7 @@ def run_job(job, out, ctx, a, job_path=None):
                 pause_message(st, out, job_path, rv)
                 return PAUSED
             continue
-        cmd = [expand(c, ctx) for c in st['cmd']]
+        cmd = [expand(c, ctx) for c in st['cmd'] + (st.get('draft_args', []) if draft else [])]
         old_review = rec.get('review')
         recs[sid] = dict(state='running', started=now(), started_ts=time.time())
         if old_review:
@@ -427,12 +431,12 @@ def run_job(job, out, ctx, a, job_path=None):
         tail = [l for l in log.strip().splitlines() if l.strip()][-8:]
         if rc == 0 and ok2:
             recs[sid] = dict(state='done', exit=0, wall_s=wall, started=recs[sid]['started'], started_ts=recs[sid]['started_ts'],
-                             ended=now(), tail=tail[-4:])
+                             ended=now(), tail=tail[-4:], **({'draft': True} if draft else {}))
             if old_review:   # the stage changed after a review: it needs a new look
                 recs[sid]['review'] = dict(old_review, state='stale', pause=False)
                 recs[sid]['review'].pop('rerun', None)
             ran.append(sid)
-            print(f'[{i}/{len(stages)}] {sid}: done in {wall}s  ({len(files)} outputs)')
+            print(f'[{i}/{len(stages)}] {sid}: done in {wall}s  ({len(files)} outputs)' + ('  DRAFT' if draft else ''))
             if mode == 'stop':
                 if reviewable(st, ctx):
                     rv = make_sheet(st, ctx, out, recs, pause=True)
@@ -472,6 +476,9 @@ def run_job(job, out, ctx, a, job_path=None):
     stt = write_status(job, out, ctx, recs)
     print_table(stt)
     print(f"board: {out / STATUS_HTML}")
+    drafted = [s['id'] for s in stages if (recs.get(s['id']) or {}).get('draft')]
+    if drafted:
+        print(f"DRAFT: {', '.join(drafted)} made in draft (the colour grade skipped). Run again without --draft for the final look.")
     all_done = stt['progress']['done'] == stt['progress']['total']
     return 0 if (all_done and not selected_failed) else 1
 
@@ -655,6 +662,7 @@ def main():
     p = sub.add_parser('run'); p.add_argument('job')
     p.add_argument('--from', dest='start_from', default=None); p.add_argument('--only', default=None)
     p.add_argument('--force', action='store_true'); p.add_argument('--keep-going', dest='keep_going', action='store_true')
+    p.add_argument('--draft', action='store_true', help='quick run: stages with draft_args (the grade) skip their slow part')
     p.add_argument('--review', choices=['stop', 'end'], default=None,
                    help='stop: pause after each stage with its contact sheet; end: run through, then build every sheet')
     p = sub.add_parser('status'); p.add_argument('job'); p.add_argument('--no-write', dest='no_write', action='store_true')

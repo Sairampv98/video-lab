@@ -71,6 +71,29 @@ def recs(out):
     return json.loads((out / 'pipeline_status.json').read_text())['stages']
 
 
+class Draft(unittest.TestCase):
+    def test_draft_skips_the_slow_part_and_the_next_run_redoes_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            j = json.loads(job.read_text())
+            j['stages'][-1]['cmd'] = py('import json,sys;json.dump({"draft":"--draft" in sys.argv},open("{out}/report.json","w"))')
+            j['stages'][-1]['draft_args'] = ['--draft']
+            job.write_text(json.dumps(j))
+            rc, log = pipe('run', job, '--draft')
+            self.assertEqual(rc, 0, log)
+            self.assertIn('DRAFT', log)
+            self.assertTrue(json.loads((out / 'report.json').read_text())['draft'])
+            self.assertTrue(recs(out)['report']['draft'])
+            rc, log = pipe('run', job, '--draft')                       # a draft run keeps the draft
+            self.assertIn('report: skipped', log)
+            rc, log = pipe('run', job)                                  # the real run redoes it
+            self.assertEqual(rc, 0, log)
+            self.assertIn('report: done', log)
+            self.assertFalse(json.loads((out / 'report.json').read_text())['draft'])
+            self.assertNotIn('draft', recs(out)['report'])
+            self.assertIn('clip: skipped', log)                         # stages without draft_args are not redone
+
+
 class Sheets(unittest.TestCase):
     def test_clay_render_shows_the_model(self):
         with tempfile.TemporaryDirectory() as d:

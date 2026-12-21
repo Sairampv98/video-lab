@@ -755,7 +755,7 @@ class Desk:
         with open(self.log_path, 'a', encoding='utf-8') as fh:
             fh.write(text.rstrip() + '\n')
 
-    def rerender(self, mode='end', start=None):
+    def rerender(self, mode='end', start=None, draft=False):
         if self.proc is not None and self.proc.poll() is None:
             return {'ok': False, 'error': 'a run is going already'}
         mine = self.load()
@@ -782,7 +782,7 @@ class Desk:
         self.save(mine)
         # nothing saved and no stage named: just go on (after "Looks right" in stop mode, or to finish a job)
         cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'run', str(self.job_path)] + (['--from', start] if start else []) \
-            + ['--review', mode if mode in ('stop', 'end') else 'end']
+            + ['--review', mode if mode in ('stop', 'end') else 'end'] + (['--draft'] if draft else [])
         self.append_log(f'\n[{now()}] ' + (f're-render from {start}: ' if start else 'run on: ') + ' '.join(cmd[2:]))
         if self.dry:
             return {'ok': True, 'from': start, 'dry': True}
@@ -894,7 +894,7 @@ def make_handler(desk, key):
                 if u.path == '/api/resolve':
                     return self.send(200, self.pipe('resolve', d['stage'], str(int(d.get('n', 1)))))
                 if u.path == '/api/rerender':
-                    return self.send(200, desk.rerender(d.get('mode', 'end'), d.get('from')))
+                    return self.send(200, desk.rerender(d.get('mode', 'end'), d.get('from'), bool(d.get('draft'))))
                 if u.path == '/api/folder':
                     return self.send(200, desk.open_folder(d.get('asset', ''), d['file']))
                 if u.path == '/api/captions':

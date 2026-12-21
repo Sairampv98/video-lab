@@ -69,11 +69,11 @@ Rules for you:
   run in step A takes 35 minutes or more (the colour grade alone about 15); that is expected.
 - Do not change, commit or push anything in the repository; work only in your scratch copy. If you want to try a fix
   to a tool, copy the file to a scratch folder outside the repository and say what you changed.
-- Do not install anything, sign in anywhere, or call a paid service. That includes Python packages (no `pip install`,
-  not even in a scratch folder) and any online AI service (Gemini, OpenAI or any other API), free or paid. If a check
-  needs a program that is missing, say which program and stop that check.
-- Do not upload or share any picture, sound or video from the project, not even a short clip; they are private. Judge
-  the sound by listening and measuring on this computer (ffmpeg, the studio's own tools), and say what you heard.
+- Do not install anything into the studio, sign in anywhere, or call a paid service. A free tool you set up in your
+  own scratch folder (for example `google-genai`, to have an online model listen to a clip) is allowed: say in your
+  report what you used it for. If a check needs a program that is missing, say which program and stop that check.
+- Do not upload or share any picture or video from the project; they are private. Short sound clips sent to a
+  listening tool as above are the one exception.
 - Only open-source tools may be suggested as fixes. Never suggest FLUX.1 dev, DUST, Ideogram 4.6, Qwen-Image 2.1 or
   YuE.
 - Back every finding with evidence: the file and line, the command and what it printed, or the time in the video

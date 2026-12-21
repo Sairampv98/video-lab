@@ -1,0 +1,162 @@
+{
+ "format": "bones.v1",
+ "made_by": "bones.py face (check the picture, then edit any position)",
+ "found": {
+  "eyes": [
+   {
+    "at": [
+     0.0568,
+     0.5366,
+     -0.0304
+    ],
+    "width": 0.0231,
+    "height": 0.0143,
+    "score": 0.382
+   },
+   {
+    "at": [
+     0.0458,
+     0.5366,
+     0.0304
+    ],
+    "width": 0.0231,
+    "height": 0.0143,
+    "score": 0.382
+   }
+  ],
+  "mouth_y": 0.487,
+  "chin_y": 0.4622
+ },
+ "ops": [
+  {
+   "op": "reweight",
+   "name": "head",
+   "region": {
+    "shape": "ellipsoid",
+    "center": [
+     0.0098,
+     0.5733,
+     0.0
+    ],
+    "radii": [
+     0.2001,
+     0.1385,
+     0.1667
+    ],
+    "above": 0.4622
+   },
+   "soft": 0.0137,
+   "take_from": [
+    "neck",
+    "spine_2"
+   ],
+   "note": "the whole head, above the chin, moves with the head joint"
+  },
+  {
+   "op": "add",
+   "name": "jaw",
+   "parent": "head",
+   "at": [
+    0.0149,
+    0.487,
+    0.0
+   ],
+   "region": {
+    "shape": "box",
+    "min": [
+     0.0023,
+     0.4417,
+     -0.075
+    ],
+    "max": [
+     0.0979,
+     0.4849,
+     0.075
+    ]
+   },
+   "soft": 0.0041,
+   "take_from": [
+    "head",
+    "neck",
+    "spine_2"
+   ],
+   "face": {
+    "kind": "jaw",
+    "open_deg": 11.2
+   },
+   "note": "lower jaw, below the mouth line; open_deg opens the lips about 2% of the height"
+  },
+  {
+   "op": "mouth",
+   "name": "mouth",
+   "jaw": "jaw",
+   "y": 0.487,
+   "half_width": 0.0205,
+   "note": "the lips part along this line and a dark mouth shows behind them"
+  },
+  {
+   "op": "add",
+   "name": "eye_l",
+   "parent": "head",
+   "at": [
+    0.0568,
+    0.5323,
+    -0.0304
+   ],
+   "region": {
+    "shape": "ellipsoid",
+    "center": [
+     0.0541,
+     0.5366,
+     -0.0304
+    ],
+    "radii": [
+     0.0082,
+     0.0107,
+     0.0143
+    ]
+   },
+   "soft": 0.005,
+   "take_from": [
+    "head"
+   ],
+   "face": {
+    "kind": "eye",
+    "closed_scale": 0.12
+   },
+   "note": "painted eye left"
+  },
+  {
+   "op": "add",
+   "name": "eye_r",
+   "parent": "head",
+   "at": [
+    0.0458,
+    0.5323,
+    0.0304
+   ],
+   "region": {
+    "shape": "ellipsoid",
+    "center": [
+     0.0431,
+     0.5366,
+     0.0304
+    ],
+    "radii": [
+     0.0082,
+     0.0107,
+     0.0143
+    ]
+   },
+   "soft": 0.005,
+   "take_from": [
+    "head"
+   ],
+   "face": {
+    "kind": "eye",
+    "closed_scale": 0.12
+   },
+   "note": "painted eye right"
+  }
+ ]
+}

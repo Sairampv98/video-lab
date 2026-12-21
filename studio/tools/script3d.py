@@ -285,7 +285,8 @@ def grey_subject(picture):
 def can_build(kind, views):
     if kind == 'prop':
         return 'front' in views and ('left' in views or 'right' in views)
-    return 'front' in views and ('left' in views or 'right' in views) and 'back' in views
+    # a character needs its back too, or both sides (sheet3d then builds the back from the two profiles)
+    return 'front' in views and ('left' in views or 'right' in views) and ('back' in views or ('left' in views and 'right' in views))
 
 
 # ---------------------------------------------------------------- pictures

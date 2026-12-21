@@ -1,0 +1,182 @@
+{
+ "format": "bones.v1",
+ "made_by": "bones.py face (check the picture, then edit any position)",
+ "found": {
+  "eyes": [
+   {
+    "at": [
+     0.1682,
+     1.8999,
+     -0.0873
+    ],
+    "width": 0.0663,
+    "height": 0.0411,
+    "score": 0.12
+   },
+   {
+    "at": [
+     0.1427,
+     1.8999,
+     0.0873
+    ],
+    "width": 0.0663,
+    "height": 0.0411,
+    "score": 0.12
+   }
+  ],
+  "mouth_y": 1.7853,
+  "chin_y": 1.728
+ },
+ "ops": [
+  {
+   "op": "move",
+   "name": "head",
+   "at": [
+    0.0139,
+    1.7423,
+    0.0
+   ],
+   "note": "the head joint sat above the mouth, so the face moved with the neck; now it pivots at the chin"
+  },
+  {
+   "op": "move",
+   "name": "neck",
+   "at": [
+    -0.0035,
+    1.6173,
+    0.0
+   ],
+   "note": "neck kept below the new head joint"
+  },
+  {
+   "op": "reweight",
+   "name": "head",
+   "region": {
+    "shape": "ellipsoid",
+    "center": [
+     0.0139,
+     1.9071,
+     0.0
+    ],
+    "radii": [
+     0.3224,
+     0.2625,
+     0.2687
+    ],
+    "above": 1.728
+   },
+   "soft": 0.0417,
+   "take_from": [
+    "neck",
+    "spine_2"
+   ],
+   "note": "the whole head, above the chin, moves with the head joint"
+  },
+  {
+   "op": "add",
+   "name": "jaw",
+   "parent": "head",
+   "at": [
+    -0.0239,
+    1.7853,
+    0.0
+   ],
+   "region": {
+    "shape": "box",
+    "min": [
+     -0.0752,
+     1.6655,
+     -0.1209
+    ],
+    "max": [
+     0.3002,
+     1.779,
+     0.1209
+    ]
+   },
+   "soft": 0.0125,
+   "take_from": [
+    "head",
+    "neck",
+    "spine_2"
+   ],
+   "face": {
+    "kind": "jaw",
+    "open_deg": 8.4
+   },
+   "note": "lower jaw, below the mouth line; open_deg opens the lips about 2% of the height"
+  },
+  {
+   "op": "mouth",
+   "name": "mouth",
+   "jaw": "jaw",
+   "y": 1.7853,
+   "half_width": 0.0532,
+   "note": "the lips part along this line and a dark mouth shows behind them"
+  },
+  {
+   "op": "add",
+   "name": "eye_l",
+   "parent": "head",
+   "at": [
+    0.1682,
+    1.8876,
+    -0.0873
+   ],
+   "region": {
+    "shape": "ellipsoid",
+    "center": [
+     0.1599,
+     1.8999,
+     -0.0873
+    ],
+    "radii": [
+     0.025,
+     0.0308,
+     0.0411
+    ]
+   },
+   "soft": 0.0144,
+   "take_from": [
+    "head"
+   ],
+   "face": {
+    "kind": "eye",
+    "closed_scale": 0.12
+   },
+   "note": "painted eye left"
+  },
+  {
+   "op": "add",
+   "name": "eye_r",
+   "parent": "head",
+   "at": [
+    0.1427,
+    1.8876,
+    0.0873
+   ],
+   "region": {
+    "shape": "ellipsoid",
+    "center": [
+     0.1344,
+     1.8999,
+     0.0873
+    ],
+    "radii": [
+     0.025,
+     0.0308,
+     0.0411
+    ]
+   },
+   "soft": 0.0144,
+   "take_from": [
+    "head"
+   ],
+   "face": {
+    "kind": "eye",
+    "closed_scale": 0.12
+   },
+   "note": "painted eye right"
+  }
+ ]
+}

@@ -19,46 +19,50 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 
 | # | What | Why | Prompt |
 |---|---|---|---|
-| 4 | Forest deer, full set | stand-in in lion_and_rabbit | sent to SAI 21 Dec (`phase2/forest_deer_prompt.md` in the project files; any run's `OUT/pictures/forest_deer.md`); waiting for the pictures |
-| 5 | Hare with its green vest and sash (optional) | SAI's hare pictures are grey clay, so the hare is grey | normal character prompt |
+| 4b | Forest deer: a straight BACK view, and rear views where only the camera moves | the deer model is built from the front, both sides and the two front 45s; the two rear pictures turn the head and the top view shows another pose, so they are set aside (`pictures/forest_deer/_unused/`) | the deer prompt, BACK view |
 
-## Waiting on SAI's yes (not started)
+## Being built (SAI said yes on 21 Dec), in this order
 
-| # | Choice | What it costs or needs | Asked |
-|---|---|---|---|
-| 6 | TripoSR (open-source picture-to-3D, CPU) as a second way to build models in sheet3d | a PyTorch install and a model download on the PC | 2026-12-18 |
-| 7 | UniMate text-to-motion on the CPU, as a test script | SAI downloads the weights; they are CC BY-NC 4.0 (non-commercial only) | 2026-12-20 |
-| 8 | Comic-lab start: page size (print A4, web vertical scroll, or both), colour or black and white, motion comics or not | answers in `comic-lab/docs/PLAN.md` | 2026-12-20 |
-| 9 | Game-lab start: first kind of game (third-person story, 2.5D side-scroller, top-down), and whether it runs in a browser too | answers in `game-lab/docs/PLAN.md` | 2026-12-20 |
+| # | What | Notes |
+|---|---|---|
+| 6/7 | Model generation in the desk: TripoSR and Stable Fast 3D side by side (picture to 3D), text to 3D and text edits of a model, each a drop-in model folder the desk finds; the fastest accelerator found (NVIDIA, AMD, Intel, NPU, Apple, CPU) | Claude writes and tests the wiring with a fake model; SAI downloads the real weights |
+| 10 | Split clothes and hair from the base body, offered before and after a build | |
+| 11 | Texturing options: MaterialCraft; ComfyUI plumbing for Tatami PBR (a LoRA for Qwen-Image-Edit-2509), Ubisoft La Forge's CHORD and StableMaterials (`comfyui-stable-materials`) | ComfyUI runs on SAI's machine; the desk sends it the job |
+| 12 | An LLM driver for the review stops: an LLM set inside the app, or any coding CLI driving a git clone, with the same behaviour both ways | |
+| 13 | Turn in place, better walk clips, BoneDry cloth and hair | |
+| 15 | sheet3d: finger spread, head shape, wrist colour, floor plan to walls, rounder cross-sections, a face template, colour from grazing views; four-legged builds (the deer's legs, neck and antlers) | |
+| 16 | Read FilmCraft's own transitions back; try SoundCraft and TextureCraft | |
+| 17 | A CC0 sample character, so the face, bone and Blender steps can be tried on the sample | |
+| 18 | Commit loverocks' headless export, and find out why the forest never used it | |
+| 19 | Check the two-way Blender edits (head joint, mouth, hands) are wired, for SAI's Windows test | SAI reports after testing |
+| 20 | Check the desk's draft box, light copies and mix.json edit are built, for SAI's test | SAI tests |
+
+## Not in this repo
+
+| # | What | How |
+|---|---|---|
+| 8/9 | comic-lab and game-lab | started in their own repos; they take this repo as their starting point, and the sections they need are passed to them as text, so their own LLM decides how to build them |
 
 ## Offered as next steps (pick any time)
 
 | # | Area | Idea |
 |---|---|---|
-| 10 | Clothes | Build the step that splits clothes and hair from the base body (the bare cyclops set is now complete) |
-| 11 | Textures | MaterialCraft (MIT or Apache-2.0) for floor, wall and prop textures |
-| 12 | Pipeline | An LLM driver for the review stops; a grade per scene; a thumbnail check against YouTube's small sizes (how the words read at 168x94) |
-| 13 | Animation | Turn-in-place steps; better walk clips; BoneDry for cloth once joint names map |
 | 14 | Shots | A camera shot that shows the well in s07 (parked, 1b) |
-| 15 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
-| 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft and TextureCraft (PhotoCraft left out: SAI, 21 Dec, VectorCraft suits the thumbnails better) |
-| 17 | Review leftovers | A sample with real pictures that may be shared (a CC0 character), so the face, bone and Blender steps can be tried on the sample |
-| 18 | loverocks | Commit the headless export script (it only exports from its window) |
 
 ## SAI's own tests still open
 
 | # | Test | Steps |
 |---|---|---|
-| 19 | Head joint, mouth and hand edits in Blender on Windows | `docs/plan/PHASE3_STEP13_HEAD_JOINT_AND_HAND_EDITS.md` |
-| 20 | The new desk: draft box, light copies of the masters, mix.json edit | open the desk, tick "draft", Run on |
-| 21 | Everything on Windows, once the open choices are built (SAI, 21 Dec), the thumbnails in VectorCraft included | `studio/THUMBNAILS.md`; Windows uses the toolchain bundle's `vectorcraft-cli.exe` |
+| 21 | Everything on Windows, once the rows being built are done, the thumbnails in VectorCraft included | `studio/THUMBNAILS.md`; Windows uses the toolchain bundle's `vectorcraft-cli.exe` |
 
 ## Settled
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-21 | Forest deer pictures (row 4) | Received; the model is built from them (front, both sides, both front 45s) with walk clips. A back view would help (4b) |
+| 2026-12-21 | `google-genai` for the reviewers | Fine to stay: the reviewers used it as a tool that helped them judge video-lab. The reviewer prompt now allows such a tool in a reviewer's scratch folder, and asks them to say what they used it for |
+| 2026-12-21 | Hare's green vest and sash (row 5) | Not wanted |
 | 2026-12-21 | Thumbnail design, voices and pacing (choices 1, 1a, 2) | Taste, so they stay the user's: the review desk's **Choices** page picks the thumbnail design at once, and sets each speaker's voice (with a sample to hear) and the pause after each scene in `script.json`, tried with Run on / re-render. See `docs/plan/PHASE3_STEP18_DESK_CHOICES.md` |
-| 2026-12-21 | Reviewers who installed `google-genai` and sent audio to Gemini (choice 3) | Not a test: the reviewers broke their rules. The reviewer prompt now forbids any `pip install` and any online AI service by name, and says sound is private too. The package sits only in those reviewers' scratch folders; removing it is optional |
 | 2026-12-21 | Well shot in s07 (choice 1b) | Parked until the video itself is finished: it is specific to one video |
 | 2026-12-21 | What to build next (choice 1) | The thumbnail stage, then, at SAI's word, designed thumbnails from the title and plot instead of only a frame: 3 or 4 layered SVGs drawn with the video's own tools, editable in VectorCraft and synced back to code. Done: see `docs/plan/PHASE3_STEP17_THUMBNAIL_DESIGNS.md` |
 | 2026-12-21 | Review leftovers, the desk and the picture | Done: see `docs/plan/PHASE3_STEP16_REVIEW_LEFTOVERS.md` |

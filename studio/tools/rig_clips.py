@@ -246,6 +246,10 @@ def find_limbs(rig):
         if m:
             chains.setdefault((m.group(1), m.group(3)), []).append((int(m.group(2)), i))
             continue
+        m = re.fullmatch(r'([fh])leg_(\d)_([lr])', name)          # sheet3d's four-legged skeleton: fleg_* front, hleg_* hind
+        if m:
+            chains.setdefault(('leg', ('f' if m.group(1) == 'f' else 'b') + m.group(3)), []).append((int(m.group(2)), i))
+            continue
         m = re.fullmatch(r'(arm|leg)_(l|r|fl|fr|bl|br)', name)
         if m:
             chains.setdefault((m.group(1), m.group(2)), []).append((1, i))
@@ -266,8 +270,9 @@ def find_limbs(rig):
             hand = rig.idx('hand_' + side)
             if hand is not None:
                 low = min(low, rig.pos(hand)[1])
-        touches = low - rig.floor < 0.12 * H
-        entry = {'kind': kind, 'side': side[-1], 'chain': lst, 'front': rig.pos(lst[0])[0] > 0.02 * H or side.startswith('f'),
+        touches = low - rig.floor < 0.12 * H or len(side) == 2      # a named four-legged leg is a leg
+        entry = {'kind': kind, 'side': side[-1], 'chain': lst,
+                 'front': side.startswith('f') if len(side) == 2 else rig.pos(lst[0])[0] > 0.02 * H,
                  'length': float(rig.pos(lst[0])[1] - low), 'touches': touches}
         (limbs['legs'] if touches else limbs['arms']).append(entry)
     return limbs

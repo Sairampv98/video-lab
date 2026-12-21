@@ -28,6 +28,7 @@ for how long, and "draft" gives a quick check.
   says sound clips are private too.
 - The s07 well shot is parked until how_it_travelled itself is finished.
 - The forest deer prompt went to SAI (`phase2/forest_deer_prompt.md`).
+- Later the same night SAI decided the reviewers' listening tool may stay: the prompt allows it in a scratch folder.
 
 ## Checked
 

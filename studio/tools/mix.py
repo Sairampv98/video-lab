@@ -20,7 +20,7 @@ Ducking numbers live in DUCK below and nowhere else (STYLE.md section 10 points 
 Usage:
   python -I mix.py --voice v.wav [--music m.wav] [--sfx 1.20:whoosh.wav,3.4:chime.wav@-6] [--stems a.wav,b.wav] --out mix.wav [--dur 10]
   python -I mix.py --timeline timeline.json --voice-dir DIR [--music m.wav] [--stems sfx_whoosh.wav,...] --out mix.wav
-  (an effect may end in @dB: its own gain on top of --sfx_db; stems are full-length and start at 0)
+  (an effect may end in @dB: its own gain on top of --sfx_db; stems are full-length and start at 0, and may end in @dB too)
 """
 import argparse, json, subprocess as sp, sys
 from pathlib import Path
@@ -93,8 +93,11 @@ def build(a):
         chains.append(f'[{n}:a]aresample={SR},aformat=channel_layouts=stereo,volume={a.sfx_db + db}dB,adelay={ms}|{ms}[s{n}]')
         mixes.append(f'[s{n}]'); n += 1
     for f in filter(None, a.stems.split(',')):
+        db = 0.0
+        if '@' in f and f.rsplit('@', 1)[1].lstrip('+-').replace('.', '', 1).isdigit():
+            f, db = f.rsplit('@', 1); db = float(db)          # a stem's own gain on top of --stem_db
         inputs += ['-i', f]
-        chains.append(f'[{n}:a]aresample={SR},aformat=channel_layouts=stereo,volume={a.stem_db}dB[s{n}]')
+        chains.append(f'[{n}:a]aresample={SR},aformat=channel_layouts=stereo,volume={a.stem_db + db}dB[s{n}]')
         mixes.append(f'[s{n}]'); n += 1
     chains.append(f'{"".join(mixes)}amix=inputs={len(mixes)}:duration=first:normalize=0[pre]')
     return inputs, ';'.join(chains), place

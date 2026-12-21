@@ -36,6 +36,7 @@ Job format (pipeline_job.v1):
 }
 Tokens in cmd/inputs/outputs: {py} this interpreter, {studio} the studio folder, {out} the job's out
 folder, {here} the folder holding JOB.json, {env:NAME} a path from studio.env (or the environment). Inputs and outputs may be globs (*).
+"watch" lists files that may not exist (mix.json, your sound edits): a newer one makes the stage run again, a missing one is fine.
 
 Resume: a stage whose outputs exist and whose record is newer than its newest input is skipped
 (--force re-runs). A missing input fails the stage as a handoff error before anything runs. After a
@@ -109,7 +110,7 @@ def inputs_missing(stage, ctx):
 
 def newest_input(stage, ctx):
     t = 0.0
-    for i in stage.get('inputs', []):
+    for i in stage.get('inputs', []) + stage.get('watch', []):      # watch: files that may not exist (your edits)
         for p in match_files(expand(i, ctx)):
             try:
                 t = max(t, p.stat().st_mtime)

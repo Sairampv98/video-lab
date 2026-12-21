@@ -75,6 +75,14 @@
    "look": "A solid gold crown: a wide closed band with five short, solid triangular points on top and three large red stones set in the front of the band; no open arches or gaps.",
    "holes": false,
    "goes_on": "bhasuraka, head"
+  },
+  {
+   "id": "old_well_prop",
+   "name": "The old well",
+   "height_m": 2.6,
+   "look": "An old round stone well with grey-green mossy stones, two wooden posts, a wooden beam with a rope and a small wooden bucket, a crank handle on one side, and a pitched roof of brown clay tiles.",
+   "holes": true,
+   "goes_on": ""
   }
  ],
  "environments": [
@@ -98,7 +106,9 @@
       1.5
      ],
      "face_deg": 0,
-     "sculta": "units(\"m\")\nwall = pipe(0.8, 0.58, 0.85, z0=0) | bevel(top_rim, 0.03) | mat(\"stone\", color=(0.55,0.52,0.47), roughness=0.9)\nwater = cyl(0.58, 0.05, z0=0.55) | mat(\"water\", color=(0.12,0.28,0.32), roughness=0.05)\npost_l = box(0.1, 0.1, 1.9, z0=0, at=(-0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\npost_r = box(0.1, 0.1, 1.9, z0=0, at=(0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\nbeam = cyl(0.05, 1.6, axis=x, at=(0,0,1.8)) | mat(\"wood\", color=(0.36,0.24,0.14))\n"
+     "sculta": "units(\"m\")\nwall = pipe(0.8, 0.58, 0.85, z0=0) | bevel(top_rim, 0.03) | mat(\"stone\", color=(0.55,0.52,0.47), roughness=0.9)\nwater = cyl(0.58, 0.05, z0=0.55) | mat(\"water\", color=(0.12,0.28,0.32), roughness=0.05)\npost_l = box(0.1, 0.1, 1.9, z0=0, at=(-0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\npost_r = box(0.1, 0.1, 1.9, z0=0, at=(0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\nbeam = cyl(0.05, 1.6, axis=x, at=(0,0,1.8)) | mat(\"wood\", color=(0.36,0.24,0.14))\n",
+     "prop": "old_well_prop",
+     "size_m": 2.2
     }
    ],
    "seed": 11

@@ -507,6 +507,8 @@ def cmd_models(s, a):
             for names, flag, ang in VIEWS:
                 if names[0] in views:
                     cmd += [flag, f'{views[names[0]]}:{ang}' if ang is not None else views[names[0]]]
+            if kind == 'prop' and c.get('holes'):
+                cmd += ['--keep-holes']                 # the gaps it surrounds (a well's frame) show the background
             if kind == 'character' and grey_subject(views['front']):
                 cmd += ['--shadow', '4']
                 print(f'MODEL {cid}: the pictures are grey (a clay render), so only near-white counts as background')
@@ -772,7 +774,11 @@ def cmd_env(s, a):
         for p in e.get('set_pieces', []):
             x, y = p['at']
             entry = {'name': f'Set_{p["id"]}', 'id': p['id'], 'pos': [x, y, round(g.at(x, y), 3)], 'rot': [0, 0, p.get('face_deg', 0)], 'kind': 'set_piece'}
-            if 'sculta' in p:
+            built = jload(out / 'models.json') if (out / 'models.json').exists() else {}
+            from_pictures = 'prop' in p and built.get('models', built).get(p['prop'], {}).get('source') == 'pictures'
+            if from_pictures:                              # a prop built from your pictures wins over the script's shape
+                entry['glb'] = f'models/{p["prop"]}.glb'
+            elif 'sculta' in p:
                 sculta_glb(p['sculta'], edir / f'{p["id"]}.glb', edir / 'work')
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'rock' in p:
@@ -1360,8 +1366,9 @@ def cmd_render(s, a):
 def cmd_mix(s, a):
     """Mix the voices and the sound-effect stems. Hand edits of sound live in projects/<id>/sound_edits/ and win over the
     made files: voice_<scene>.wav for a scene's voice, the same name as a stem (sfx_whoosh.wav) for a stem, and any
-    extra_*.wav as a full-length extra stem (foley, an ambience) that starts at 0. projects/<id>/mix.json sets levels:
-    {"music_db": -20, "sfx_db": -9, "stem_db": 0}."""
+    extra_*.wav as a full-length extra stem (foley, an ambience) that starts at 0. projects/<id>/mix.json sets levels in dB:
+    {"music_db": -20, "sfx_db": -3, "stem_db": {"sfx_whoosh.wav": -6, "extra_rain.wav": -12}}: music_db the music, sfx_db
+    added to the made sound effects (sfx_*.wav; 0 = as made), stem_db one number for every stem or one per file."""
     out = Path(a.out)
     edits = s.path.parent / 'sound_edits'
     stems = sorted((out / 'sfx').glob('sfx_*.wav'))
@@ -1381,13 +1388,29 @@ def cmd_mix(s, a):
         used += [p.name for p in stems if p.parent == edits]
     cmd = [sys.executable, '-I', STUDIO / 'tools' / 'mix.py', '--timeline', out / 'timeline.json', '--voice-dir', voice_dir,
            '--out', out / 'mix.wav', '--report', out / 'mix.report.json']
-    if stems:
-        cmd += ['--stems', ','.join(p.as_posix() for p in stems)]
-    lv = s.path.parent / 'mix.json'
+    lv, levels = s.path.parent / 'mix.json', {}
     if lv.exists():
-        for k, v in jload(lv).items():
-            if k in ('music_db', 'sfx_db', 'stem_db'):
-                cmd += [f'--{k}', str(float(v))]
+        try:
+            levels = json.loads(lv.read_text(encoding='utf-8-sig'))     # -sig: PowerShell writes a byte-order mark
+        except ValueError as e:
+            print(f'MIX: {lv} is not valid JSON ({e}); mixing without it')
+    def num(v, what):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            print(f'MIX: {what} in mix.json should be a number of dB, not {v!r}; using 0')
+            return 0.0
+    per_stem = levels.get('stem_db') if isinstance(levels.get('stem_db'), dict) else {}
+    all_stems = num(levels['stem_db'], 'stem_db') if 'stem_db' in levels and not per_stem else 0.0
+    sfx_shift = num(levels['sfx_db'], 'sfx_db') if 'sfx_db' in levels else 0.0
+    gains = [all_stems + num(per_stem.get(p.name, 0.0), f'stem_db {p.name}') + (sfx_shift if p.name.startswith('sfx_') else 0.0)
+             for p in stems]
+    if stems:
+        cmd += ['--stems', ','.join(p.as_posix() + (f'@{g:+.2f}' if g else '') for p, g in zip(stems, gains))]
+    if 'music_db' in levels:
+        cmd += ['--music_db', str(num(levels['music_db'], 'music_db'))]
+    if any(gains):
+        print('MIX levels from mix.json: ' + ', '.join(f'{p.name} {g:+.1f} dB' for p, g in zip(stems, gains) if g))
     if used:
         print('MIX uses your sound edits: ' + ', '.join(used))
     rc, log, _ = run(cmd)
@@ -1411,7 +1434,21 @@ def cmd_verify(s, a):
     dur = float(probe['format']['duration'])
     mixr = jload(out / 'mix.report.json')
     models = jload(out / 'models.json') if (out / 'models.json').exists() else {}
+    # look at the delivered file itself, not only the reports: black stretches, long silences, the real peak
+    # (the expert reviews found a black tail and dead air that the reports didn't show, Dec 21)
+    look = sp.run([P('FFMPEG', 'ffmpeg'), '-hide_banner', '-nostats', '-i', str(mp4), '-vf', 'blackdetect=d=1.2:pix_th=0.06',
+                   '-af', 'silencedetect=n=-45dB:d=2.5,ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True)
+    blacks = [(float(m.group(1)), float(m.group(2))) for m in re.finditer(r'black_start:([\d.]+) black_end:([\d.]+)', look.stderr)]
+    quiet = [float(m.group(1)) for m in re.finditer(r'silence_duration: ([\d.]+)', look.stderr)]
+    pk = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', look.stderr)
+    peak = float(pk[-1]) if pk and pk[-1] != '-inf' else None
+    warnings = []
+    if quiet:
+        warnings.append(f'{len(quiet)} silences of 2.5 s or more ({sum(quiet):.1f} s in all): add a room tone or ambience bed')
+    if peak is not None and peak > -1.0:
+        warnings.append(f'true peak of the delivered sound is {peak:.1f} dBTP, above -1.0')
     checks = {
+        'no_long_black': not blacks,
         'duration_matches_timeline': abs(dur - tl['total_s']) <= 0.25,
         'video_1920x1080': bool(v) and v.get('width') == 1920 and v.get('height') == 1080,
         'audio_stream': bool(au),
@@ -1423,9 +1460,13 @@ def cmd_verify(s, a):
     res = {'ok': all(checks.values()), 'checks': checks, 'duration_s': dur, 'timeline_s': tl['total_s'],
            'integrated_lufs': mixr.get('integrated_lufs'), 'true_peak_dbtp': mixr.get('true_peak_dbtp'),
            'models_from_pictures': sorted(k for k, x in models.items() if x['source'] == 'pictures'),
-           'stand_ins': sorted(k for k, x in models.items() if x['source'] != 'pictures')}
+           'stand_ins': sorted(k for k, x in models.items() if x['source'] != 'pictures'),
+           'black_s': [[round(a, 2), round(b, 2)] for a, b in blacks], 'silences_s': [round(q, 2) for q in quiet],
+           'delivered_true_peak_dbtp': peak, 'warnings': warnings}
     jsave(out / 'verify.json', res)
     print('VERIFY', 'OK' if res['ok'] else 'FAILED', json.dumps(checks))
+    for w in warnings:
+        print('VERIFY warning:', w)
     return 0 if res['ok'] else 1
 
 

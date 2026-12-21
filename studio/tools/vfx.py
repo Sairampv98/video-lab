@@ -427,6 +427,13 @@ def build_scene(ec, shot, sc, vfx_dir, clip, reset=(), log=print, cards=(), layo
                 steps.append(cmd('file.replaceFootage', path=str(clip), item=it['id']))
             elif it['kind']['path'] == str(clip):
                 steps.append(cmd('file.reloadFootage', items=[it['id']]))
+        # a longer clip (a longer narration line) needs the shot's layer to run to the new end too, or the last part
+        # of the scene is black (found by the expert reviews, Dec 21)
+        shot_layers = [L['name'] for L in c['kind']['layers'] if L.get('source', {}).get('type') == 'Footage'
+                       and Path(doc['items'][str(L['source']['item'])]['kind']['path']).name.startswith(sid)
+                       and Path(doc['items'][str(L['source']['item'])]['kind']['path']).suffix.lower() in ('.mp4', '.mov', '.mkv')]
+        if shot_layers:
+            steps.append(cmd('layer.timing', layers=shot_layers, out=round(shot.duration, 4)))
         drop = []
         for name, h in state['layers'].items():
             if name in have and ('all' in reset or name in reset or any(name.startswith(r + '_') for r in reset)):

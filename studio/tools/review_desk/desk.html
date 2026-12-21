@@ -140,9 +140,10 @@ function draw() {
   drawViewer(assets);
 }
 function paneFor(a, tag) {
-  const p = document.createElement('div'); p.className = 'pane'; p.innerHTML = `<span class="tag">${tag}: ${esc(a.name)}</span>`;
+  const p = document.createElement('div'); p.className = 'pane'; p.innerHTML = `<span class="tag">${tag}: ${esc(a.name)}${a.proxy && a.proxy_ready ? ' (light copy for looking)' : ''}</span>`;
   const u = furl(a.path);
-  if (a.kind === 'video') p.insertAdjacentHTML('beforeend', `<video src="${u}" controls preload="metadata"></video>`);
+  if (a.kind === 'video' && a.proxy && !a.proxy_ready) p.insertAdjacentHTML('beforeend', `<div class="dim" style="padding:40px">This master (${esc(a.name)}) can't play in the browser, so the desk is making a light copy to show here. It appears by itself in a minute or two.</div>`);
+  else if (a.kind === 'video') p.insertAdjacentHTML('beforeend', `<video src="${a.proxy ? furl(a.proxy) : u}" controls preload="metadata"></video>`);
   else if (a.kind === 'audio') p.insertAdjacentHTML('beforeend', `<audio src="${u}" controls style="width:90%"></audio>`);
   else if (a.kind === 'image') p.insertAdjacentHTML('beforeend', `<img src="${u}">`);
   else if (a.kind === 'model') modelView(p, u);
@@ -260,7 +261,7 @@ async function drawCaptions(m, keep) {
 }
 $('#rerender').onclick = () => api('/api/rerender', {mode: $('#mode').value});
 load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
-async function load_light() { const old = JSON.stringify([S?.edits, S?.running, S?.log?.length, S?.headline]); const n = await (await fetch(`/api/state?k=${KEY}`)).json();
-  if (JSON.stringify([n.edits, n.running, n.log.length, n.headline]) !== old) { S = n; if (cur === '__captions') { $('#headline').textContent = S.headline; $('#log').textContent = S.log.join('\n'); return; }
+async function load_light() { const old = JSON.stringify([S?.edits, S?.running, S?.log?.length, S?.headline, S?.proxies]); const n = await (await fetch(`/api/state?k=${KEY}`)).json();
+  if (JSON.stringify([n.edits, n.running, n.log.length, n.headline, n.proxies]) !== old) { S = n; if (cur === '__captions') { $('#headline').textContent = S.headline; $('#log').textContent = S.log.join('\n'); return; }
     const keepA = A, keepB = B; await load(); A = keepA; B = keepB; } }
 </script></body></html>

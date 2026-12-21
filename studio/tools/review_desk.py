@@ -266,6 +266,10 @@ def source_edits(job, stage, here):
     res = []
     if (here / 'script.json').exists() and sid in SCRIPT_STAGES and SCRIPT_STAGES[sid] in stage_index(job):
         res.append(ed('text', here / 'script.json', SCRIPT_STAGES[sid], 'the video script: lasting changes go here'))
+    if sid == 'mix':
+        res.insert(0, ed('text', here / 'mix.json', 'mix', 'the levels in dB: music_db, sfx_db (added to the made sound '
+                         'effects), stem_db (one number, or one per file); made with the defaults the first time',
+                         prepare='make_mix_json'))
     if sid == 'grade' and (here / 'look.json').exists():
         res.append(ed('text', here / 'look.json', 'grade', 'the colour look'))
     return res
@@ -369,9 +373,35 @@ def assets_for(job, ctx, stage, out, here):
                 for hit in PL.match_files(PL.expand(pat, ctx)):
                     if c.get('for') in (None, '*', f.name):
                         edits.append(ed(c.get('editor', 'text'), hit, c.get('rerun', sid), c.get('note', '')))
-        res.append(dict(id=f'{sid}:{f.name}', stage=sid, name=f.name, kind=k, path=f.as_posix(), edits=edits,
-                        size=f.stat().st_size, mtime=f.stat().st_mtime))
+        a = dict(id=f'{sid}:{f.name}', stage=sid, name=f.name, kind=k, path=f.as_posix(), edits=edits,
+                 size=f.stat().st_size, mtime=f.stat().st_mtime)
+        if k == 'video' and f.suffix.lower() in NO_BROWSER_PLAY:
+            px = proxy_path(out, f)                   # the browser can't play FFV1 .mkv masters: a light H.264 copy
+            a['proxy'] = px.as_posix()
+            a['proxy_ready'] = px.exists() and px.stat().st_mtime >= f.stat().st_mtime
+        res.append(a)
     return res
+
+
+NO_BROWSER_PLAY = ('.mkv', '.avi', '.mov')
+
+
+def proxy_path(out, f):
+    return Path(out) / 'review' / 'proxy' / (Path(f).stem + '.mp4')
+
+
+def make_proxy(src, dst, log=None):
+    """a 540p H.264 copy that Chrome plays (with the master's sound, if any), written beside the review sheets"""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    ff = env('FFMPEG') or shutil.which('ffmpeg') or 'ffmpeg'
+    tmp = dst.with_suffix('.tmp.mp4')
+    r = subprocess.run([ff, '-y', '-loglevel', 'error', '-i', str(src), '-vf', 'scale=-2:540', '-c:v', 'libx264', '-preset',
+                        'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags',
+                        '+faststart', str(tmp)], capture_output=True, text=True)
+    if r.returncode == 0 and tmp.exists():
+        os.replace(tmp, dst)
+    elif log:
+        log(f'proxy for {Path(src).name} failed: {r.stderr[-300:]}')
 
 
 # ---------------------------------------------------------------- pictures and prompts
@@ -500,6 +530,9 @@ class Desk:
             s = self.stage(v['id'])
             assets = assets_for(self.job, self.ctx, s, self.out, self.here) if v['state'] in ('done', 'present', 'drift') else []
             for a in assets:
+                if 'proxy' in a and not a['proxy_ready']:
+                    self.want_proxy(Path(a['path']), Path(a['proxy']))
+            for a in assets:
                 for e in a['edits']:
                     rec = mine['edits'].get(e['file'])
                     if rec:
@@ -528,7 +561,7 @@ class Desk:
         running = self.proc is not None and self.proc.poll() is None
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
-                    captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
+                    proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
                     log=self.tail(), dry=self.dry)
 
     def tail(self, n=40):
@@ -561,6 +594,8 @@ class Desk:
             self.shotcut_export(Path(e['file']))
         if e.get('prepare') == 'filmcraft_export' and not Path(e['file']).exists():
             self.shotcut_export(Path(e['file']), to='filmcraft')      # made once; later opens keep your edits
+        if e.get('prepare') == 'make_mix_json' and not Path(e['file']).exists():
+            Path(e['file']).write_text(json.dumps({'music_db': -20, 'sfx_db': 0, 'stem_db': {}}, indent=1) + '\n', encoding='utf-8')
         if e.get('prepare') == 'copy_sound' and not Path(e['file']).exists():
             Path(e['file']).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(e['source'], e['file'])
@@ -631,6 +666,26 @@ class Desk:
         v = next((p for p in (self.out / 'graded.mkv', self.out / 'joined.mkv') if p.exists()), None)
         a = self.out / 'mix.wav'
         return [v, a] if v and a.exists() else None
+
+    def want_proxy(self, src, dst):
+        """make the light copies one at a time, in the background, so the page never waits for them"""
+        if self.dry:
+            return
+        q = self.__dict__.setdefault('_proxy_q', [])
+        if (src, dst) not in q:
+            q.append((src, dst))
+        if self.__dict__.get('_proxy_busy'):
+            return
+        self._proxy_busy = True
+        def work():
+            try:
+                while q:
+                    a, b = q[0]
+                    make_proxy(a, b, self.append_log)
+                    q.pop(0)
+            finally:
+                self._proxy_busy = False
+        threading.Thread(target=work, daemon=True).start()
 
     def captions_preview(self):
         src = self.preview_source()

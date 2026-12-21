@@ -41,7 +41,7 @@ Last updated: 2026-12-21 (round 17).
 | 13 | Animation | Turn-in-place steps; better walk clips; BoneDry for cloth once joint names map |
 | 14 | Shots | A camera shot that shows the well in s07 (choice 1b) |
 | 15 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
-| 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft and TextureCraft; PhotoCraft for the thumbnails' pictures (the character cut-outs and video frames as layers), once a Linux build is checked |
+| 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft and TextureCraft (PhotoCraft left out: SAI, 21 Dec, VectorCraft suits the thumbnails better) |
 | 17 | Review leftovers | A sample with real pictures that may be shared (a CC0 character), so the face, bone and Blender steps can be tried on the sample |
 | 18 | loverocks | Commit the headless export script (it only exports from its window) |
 
@@ -51,6 +51,7 @@ Last updated: 2026-12-21 (round 17).
 |---|---|---|
 | 19 | Head joint, mouth and hand edits in Blender on Windows | `docs/plan/PHASE3_STEP13_HEAD_JOINT_AND_HAND_EDITS.md` |
 | 20 | The new desk: draft box, light copies of the masters, mix.json edit | open the desk, tick "draft", Run on |
+| 21 | Everything on Windows, once the open choices are built (SAI, 21 Dec), the thumbnails in VectorCraft included | `studio/THUMBNAILS.md`; Windows uses the toolchain bundle's `vectorcraft-cli.exe` |
 
 ## Settled
 

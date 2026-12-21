@@ -53,7 +53,7 @@ guard. The whole run: 22 steps, verify ok, thumbnail.jpg 1280x720 at 120 KB.
 
 ## Left for later
 
-- PhotoCraft: the designs are vector, so VectorCraft is their editor. PhotoCraft could take the cut-outs and the frame
-  as raster layers; it needs a Linux build checked first (DECISIONS row 16).
+- PhotoCraft is left out (SAI, 21 Dec): VectorCraft suits the designs. The whole loop is tested on Windows once the
+  open choices are built (DECISIONS row 21).
 - How the words read at YouTube's smallest size (168x94): a check is offered (DECISIONS row 12).
 - The hare's pictures are grey clay, so the hare is grey on the thumbnail too.

@@ -74,3 +74,18 @@ MaterialCraft 0.5.1 built from source exports all six maps of a PBR graph; a fol
 renders as textured cloth over its painted brown; the ComfyUI client is tested against a stand-in ComfyUI (queueing,
 filling `{{prompt}}`, `{{image}}` and seeds, downloading and naming the maps). No real ComfyUI model could be downloaded
 here, so the first real Tatami, CHORD or StableMaterials run is yours.
+
+## Painting a character's colours in TextureCraft (decision 16)
+
+On the review desk's models step, a character built from pictures offers **Edit in TextureCraft**. The desk makes
+`projects/<id>/models_paint/<character>/<character>.tcraft` the first time (`tools/texture_paint.py open`): the
+model's pieces that carry a picture texture, each starting from it as a fill layer named "from the pictures". Paint,
+save, and press Run on / re-render: the desk exports each piece's base colour to `models_paint/<character>/textures/`
+without a window, and the models step puts them on the model on its own UVs.
+
+* Only models built with pictures taken at an angle have a picture texture; one coloured at its vertices has nothing
+  to paint on. The built hands and the inside of the mouth have no UVs and are left out of the project.
+* The paint fits the UVs of the model it was made from. New pictures give new UVs: then delete the folder and paint
+  again (TextureCraft's own File > Change Mesh can carry the strokes over).
+* Materials given to a piece in `script.json` (above) are put on after the paint and replace it on that piece.
+* Tried here with texturecraft-cli 0.7.4 on the CC0 sample: the shirt painted green came back onto the model.

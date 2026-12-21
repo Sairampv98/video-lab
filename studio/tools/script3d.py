@@ -636,7 +636,8 @@ def cmd_models(s, a):
             continue
         bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
         limit = int(c.get('max_triangles', MAX_TRIS[kind]))
-        key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + mats_key(c, s) + ('B' if build else 'S') + f'T{limit}'
+        painted = sorted((s.path.parent / 'models_paint' / cid / 'textures').glob('*.png'))    # TextureCraft paint
+        key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, json.dumps(c, sort_keys=True) + mats_key(c, s) + ('B' if build else 'S') + f'T{limit}'
                   + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
@@ -707,7 +708,7 @@ def cmd_models(s, a):
                     face = bone_edits(c, glb, bspec, work)
                     layer_split(c, glb, bdir, pdir, sheet3d, det)  # clothes and hair as their own pieces (tools/layers.py)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
-                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + mats_key(c, s) + 'B' + f'T{limit}'
+                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, json.dumps(c, sort_keys=True) + mats_key(c, s) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build and not gen:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
@@ -726,6 +727,12 @@ def cmd_models(s, a):
             except SystemExit as e:
                 print(f'MODEL {cid} WARN: {e}; kept the model unchanged')
                 edit = None
+        if build and not gen and painted:     # colours painted in TextureCraft (tools/texture_paint.py), on the same UVs
+            import texture_paint as TP
+            got = TP.apply(glb, s.path.parent / 'models_paint' / cid / 'textures')
+            if got:
+                shutil.copyfile(glb, work / cid / 'rigged.glb')
+                print(f'MODEL {cid}: painted in TextureCraft: {", ".join(got)}')
         mats = dress_materials(c, glb, s, out)
         source = f'generated:{gen}' if gen else 'pictures' if build else 'stand-in'
         res[cid] = {**({'materials': mats} if mats else {}), 'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': source + ('+edited' if edit else ''),

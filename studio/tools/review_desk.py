@@ -142,6 +142,9 @@ HOW_TO_SAVE = {
     'effectcraft': 'In EffectCraft: change or add layers, then File > Save (Ctrl+S). If it asks where to save, save over '
                    'this same file (Copy path below).',
     'model_edit': 'In Blender: Ctrl+S. Each save writes the .glb next to the .blend, and the models step uses it.',
+    'texturecraft': 'In TextureCraft: paint on the layers (the one named "from the pictures" is the model as built), then '
+                    'File > Save (Ctrl+S) over this same project. Press Run on / re-render: the desk exports each piece\'s '
+                    'base colour without a window and the models step puts it on the model, on the same UVs.',
     'blender': 'In Blender: Ctrl+S writes this .glb back.',
     'soundcraft': 'In SoundCraft: edit on the tracks (cut, fade, layer, effects on the mixer), then File > Save Session '
                   '(Ctrl+S) over this same session. Press Run on / re-render: the desk bounces the whole session to your copy '
@@ -175,6 +178,7 @@ GET_PROGRAM = {
     'text': ('TEXT_EDITOR', ''),
     'materialcraft': ('MATERIALCRAFT', 'https://getartcraft.com/apps/materialcraft'),
     'soundcraft': ('SOUNDCRAFT', 'https://getartcraft.com/apps/soundcraft'),
+    'texturecraft': ('TEXTURECRAFT', 'https://getartcraft.com/apps/texturecraft'),
 }
 
 # where Windows installers put these programs, so a default install works with nothing set in studio.env
@@ -263,6 +267,9 @@ def _program(editor):
         return exe or shutil.which('materialcraft'), 'MaterialCraft'
     if editor == 'audacity':
         return env('AUDACITY') or shutil.which('audacity'), 'Audacity'
+    if editor == 'texturecraft':
+        import texture_paint as TP
+        return TP.app(), 'TextureCraft'
     if editor == 'soundcraft':
         exe = env('SOUNDCRAFT')
         if not exe and env('SOUNDCRAFT_CLI'):
@@ -451,6 +458,11 @@ def assets_for(job, ctx, stage, out, here):
                             'opens the character in Blender (Knife: K; bones in the armature\'s Edit Mode; weights in '
                             'Weight Paint). Every save writes models_edit/' + name + '.glb, which the models stage then '
                             'uses on every run', character=name, script=script.as_posix()))
+            edits.append(ed('texturecraft', Path(here) / 'models_paint' / name / f'{name}.tcraft', 'models',
+                            'paint the character\'s colours in TextureCraft, starting from the colours of its pictures '
+                            '(a model built with pictures taken at an angle); the models stage puts your paint on it on '
+                            'every run', prepare='texturecraft_project', character=name, after='texturecraft_export',
+                            script=script.as_posix()))
         if k == 'model' and f.parent == Path(out) / 'models':
             for piece, src in (script_asset(here, name).get('materials') or {}).items():
                 if src.get('from') == 'materialcraft' and src.get('file'):
@@ -764,6 +776,12 @@ class Desk:
             self.shotcut_export(Path(e['file']), to='filmcraft')      # made once; later opens keep your edits
         if e.get('prepare') == 'make_mix_json' and not Path(e['file']).exists():
             Path(e['file']).write_text(json.dumps({'music_db': -20, 'sfx_db': 0, 'stem_db': {}}, indent=1) + '\n', encoding='utf-8')
+        if e.get('prepare') == 'texturecraft_project' and not Path(e['file']).exists():
+            import texture_paint as TP
+            try:
+                TP.make_project(self.out / 'models' / f"{e['character']}.glb", Path(e['file']))
+            except SystemExit as err:
+                return {'ok': False, 'error': f'could not make the TextureCraft project: {err}'}
         if e.get('prepare') == 'soundcraft_session' and not Path(e['file']).exists():
             src = e['target'] if Path(e['target']).exists() else e['source']     # carry on from an Audacity edit
             ok, msg = soundcraft_make(Path(e['file']), Path(src), self.append_log)
@@ -1243,6 +1261,13 @@ class Desk:
         idx = stage_index(self.job)
         rerun = sorted({r['rerun'] for r in saved.values() if r.get('rerun') in idx}, key=idx.get)
         for f, r in saved.items():
+            if r.get('after') == 'texturecraft_export':
+                import texture_paint as TP
+                try:
+                    got = TP.export(Path(f), Path(f).parent / 'textures')
+                    self.append_log(f'[{now()}] texturecraft export {Path(f).name}: ' + ', '.join(got))
+                except SystemExit as err:
+                    self.append_log(f'[{now()}] texturecraft export {Path(f).name} failed: {err}')
             if r.get('after') == 'soundcraft_bounce' and r.get('target'):
                 soundcraft_bounce(Path(f), Path(r['target']), self.append_log)
             if r.get('after') in ('shotcut_import', 'editor_import'):

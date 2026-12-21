@@ -1,6 +1,7 @@
-"""SoundCraft in the review desk (decision 16): a sound's copy opens as a SoundCraft session, and a saved session is
-bounced back to the copy the mix plays. Runs the real soundcraft-cli where SOUNDCRAFT_CLI is set, else checks only the
-paths. TextureCraft is in tests/test_materials.py.
+"""SoundCraft and TextureCraft in the review desk (decision 16): a sound's copy opens as a SoundCraft session and a
+saved session is bounced back to the copy the mix plays; a model's textured pieces open in TextureCraft and the painted
+colours come back on the same UVs. Runs the real CLIs where SOUNDCRAFT_CLI and TEXTURECRAFT_CLI are set, else checks
+only the paths and the parts that need no CLI.
 
 Run: <venv python> -m unittest tests.test_crafts
 """
@@ -44,3 +45,42 @@ class SoundCraft(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TextureCraft(unittest.TestCase):
+    """tools/texture_paint.py: the model's textured pieces go to TextureCraft starting from their picture texture, and
+    the painted base colours come back onto the same UVs"""
+
+    def model(self, d):
+        sys.path.insert(0, str(HERE))
+        from test_layers import skinned_glb, clothed, textured
+        skinned_glb(d / 'plain.glb', [('body', *clothed())])
+        textured(d / 'model.glb', d / 'plain.glb')
+        return d / 'model.glb'
+
+    def test_paint_input_keeps_the_textured_pieces(self):
+        import texture_paint as TP
+        from rig_clips import read_glb
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            pngs = TP.paint_input(self.model(d), d / 'in.glb', d / 'img')
+            self.assertEqual(sorted(pngs), ['body'])
+            self.assertTrue(pngs['body'].read_bytes().startswith(b'\x89PNG'))
+            with self.assertRaises(SystemExit):              # vertex colours only: nothing to paint
+                TP.paint_input(d / 'plain.glb', d / 'in2.glb', d / 'img2')
+
+    def test_round_trip(self):
+        import texture_paint as TP
+        from rig_clips import read_glb
+        if not TP.cli():
+            self.skipTest('texturecraft-cli is not set up (TEXTURECRAFT_CLI in studio.env)')
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            model = self.model(d)
+            rep = TP.make_project(model, d / 'paint' / 'm.tcraft')
+            self.assertEqual(rep['pieces'], ['body'])
+            got = TP.export(d / 'paint' / 'm.tcraft', d / 'paint' / 'textures')
+            self.assertEqual(sorted(got), ['body'])
+            self.assertEqual(TP.apply(model, d / 'paint' / 'textures'), ['body'])
+            doc, _ = read_glb(model)
+            self.assertEqual(doc['images'][-1].get('name'), 'body_painted')

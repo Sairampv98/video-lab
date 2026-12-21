@@ -381,6 +381,7 @@ async function drawModels(m) {
     <h3>Generators</h3><table class="cues">${d.generators.map(g => `<tr><td><b>${esc(g.name)}</b><br><small class="dim">${esc(g.tasks.join(', '))}</small></td>
       <td>${g.ready ? `<span class="chip approved">ready</span> on ${esc(g.device || '?')}` : `<span class="chip">not here</span> <small class="dim">missing: ${esc(g.missing.join(', '))}</small>`}</td>
       <td><small>${esc(g.licence)}</small><br><small class="dim">${esc(g.repo)} · weights: ${esc(g.weights_from)}${g.notes ? ' · ' + esc(g.notes) : ''}</small></td></tr>`).join('')}</table>
+    <h3>Materials</h3><div>${matStatus(d)}</div>
     <h3>Characters and props</h3>
     <table class="cues">${d.assets.map((a, i) => `<tr><td style="width:150px"><b>${esc(a.id)}</b><br><small class="dim">${a.kind}${a.uploaded ? ' · your upload wins' : ''}</small></td>
       <td>Make from <select id="mf${i}">${[...new Set([...makers, a.model_from])].map(x => `<option value="${esc(x)}" ${x === a.model_from ? 'selected' : ''}>${esc(label(x))}</option>`).join('')}</select>
@@ -388,17 +389,45 @@ async function drawModels(m) {
       <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
       <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
-        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? layerRow(a, i) : ''}`).join('')}</table></div>`;
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? layerRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
   m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
     const fields = {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value, model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}};
+    fields.materials = {};
+    m.querySelectorAll(`[data-mt="${i}"]`).forEach(sel => { const pc = sel.dataset.piece, k = `${i}_${pc}`, from = sel.value; if (!from) return;
+      const v = $('#mv' + k).value, src = {from, prompt: $('#mq' + k).value, tile: $('#mtl' + k).value};
+      src[{materialcraft: 'file', maps: 'folder', comfyui: 'workflow'}[from]] = v; fields.materials[pc] = src; });
     if (a.kind === 'character') { const how = $('#ly' + i).value;
       fields.layers = how !== 'parts' ? how : {clothes: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'clothes').map(x => x.dataset.part),
                                                  hair: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'hair').map(x => x.dataset.part)}; }
     await api('/api/models_save', {group: a.group, id: a.id, fields}); drawModels(m); });
+  m.querySelectorAll('[data-mt]').forEach(sel => sel.onchange = () => { const k = `${sel.dataset.mt}_${sel.dataset.piece}`;
+    $('#mv' + k).innerHTML = matChoices(d, sel.value, ''); $('#mx' + k).style.display = sel.value ? '' : 'none'; });
   m.querySelectorAll('[id^=ly]').forEach(sel => sel.onchange = () => { const box = $('#lyp' + sel.id.slice(2)); if (box) box.style.display = sel.value === 'parts' ? '' : 'none'; });
   m.querySelectorAll('[data-unup]').forEach(b => b.onclick = async () => { await api('/api/model_unupload', {id: d.assets[+b.dataset.unup].id}); drawModels(m); });
   m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const a = d.assets[+inp.dataset.up], f = inp.files[0]; if (!f) return;
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
+}
+// surface materials on a model's pieces (tools/materials.py): MaterialCraft files, folders of maps, ComfyUI workflows
+function matStatus(d) {
+  const mt = d.materials, c = mt.comfyui;
+  const mc = mt.materialcraft.ready ? '<span class="chip approved">MaterialCraft ready</span>' : '<span class="chip">MaterialCraft not set up</span> <small class="dim">MATERIALCRAFT_CLI in studio.env</small>';
+  const cu = c.running ? `<span class="chip approved">ComfyUI running</span> <small class="dim">${esc(c.url)} on ${esc(c.devices.map(x => x.name).join(', ') || '?')}</small>`
+    : `<span class="chip">ComfyUI not running</span> <small class="dim">${esc(c.url)}</small>`;
+  const wf = c.workflows.map(w => `<br>${w.ready ? '<span class="chip approved">ready</span>' : '<span class="chip">not ready</span>'} <b>${esc(w.name)}</b> <small class="dim">${esc(w.licence)}${w.ready ? '' : ' · missing: ' + esc(w.missing.join(', '))}</small>`).join('');
+  return `${mc} ${cu}<div class="help">MaterialCraft files and folders of maps go in <span class="where">${esc(d.materials_folder)}</span>. A ComfyUI workflow is offered once ComfyUI runs with its nodes and models and you have exported it (studio/MATERIALS.md).</div>${wf}`;
+}
+function matChoices(d, from, cur) {
+  const list = from === 'materialcraft' ? d.library.materialcraft : from === 'maps' ? d.library.maps
+    : from === 'comfyui' ? d.materials.comfyui.workflows.filter(w => w.ready || w.id === cur).map(w => w.id) : [];
+  return list.length ? list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') : '<option value="">none yet</option>';
+}
+function matRow(a, i, d) {
+  const pieces = a.kind === 'character' && a.layers !== 'none' && (typeof a.layers === 'object' || a.base_ok) ? ['body', 'clothes', 'hair'] : ['model'];
+  for (const p of Object.keys(a.materials)) if (!pieces.includes(p)) pieces.push(p);
+  return `<tr><td></td><td colspan="3">Materials ${pieces.map(pc => { const src = a.materials[pc] || {}, k = `${i}_${pc}`, cur = src.file || src.folder || src.workflow || '';
+    return `<div style="margin:2px 0"><b style="display:inline-block;width:60px">${pc}</b> <select data-mt="${i}" data-piece="${pc}">${[['', 'painted (no material)'], ['materialcraft', 'MaterialCraft file'], ['maps', 'folder of maps'], ['comfyui', 'ComfyUI']].map(([v, t]) => `<option value="${v}" ${v === (src.from || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <span id="mx${k}" style="${src.from ? '' : 'display:none'}"><select id="mv${k}">${matChoices(d, src.from, cur)}</select>
+      <input id="mq${k}" size="26" placeholder="words, for ComfyUI" value="${esc(src.prompt || '')}"> tile <input id="mtl${k}" size="4" value="${esc(src.tile ?? 0.3)}"> m</span></div>`; }).join('')}</td></tr>`;
 }
 // clothes and hair as their own pieces (tools/layers.py): before a build from the base body pictures, after it from colour parts
 function layerRow(a, i) {

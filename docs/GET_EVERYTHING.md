@@ -93,7 +93,7 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
 python -I tools/pipeline.py run projects/how_it_travelled/job.json
@@ -129,6 +129,6 @@ All reviewed in `comic-lab/docs/REPO_REVIEWS.md` and `docs/nebula/NEBULA_TESTS.m
 | `wrong-nebula/coevolution` | `86a1dc2` | see repo | needs a GPU or paid APIs |
 | `wrong-nebula/potemkin3D` | `bb8b003` | see repo | painting needs a GPU or paid API |
 | `wrong-nebula/bonedry` | 0.2.0 | MIT or Apache-2.0 | cloth and IK; later |
-| `storytold/materialcraft` | `23b5b71` | MIT or Apache-2.0 | PBR textures; suggested next |
+| `storytold/materialcraft` | `6c107ab` (0.5.1) | MIT or Apache-2.0 | materials on models: exports a material's maps (`MATERIALCRAFT_CLI`), the desk opens it to edit (`MATERIALCRAFT`); see `studio/MATERIALS.md` |
 | `lyonsno/kaminos` | `902b168` | no root licence | ideas only; UniMate weights non-commercial |
 | `azakhary/humanoit` | `29ef3b4` | MIT, but needs Epic MetaHuman files | not used |

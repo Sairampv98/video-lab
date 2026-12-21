@@ -1,0 +1,20 @@
+{
+ "name": "CHORD (Ubisoft La Forge): picture to material",
+ "takes": [
+  "prompt",
+  "image"
+ ],
+ "from": "github.com/ubisoft/ComfyUI-Chord (custom nodes, its example workflow chord_sdxl_t2i_image_to_material.json); weights chord_v1.safetensors from huggingface.co/Ubisoft/ubisoft-laforge-chord into models/checkpoints",
+ "licence": "research use only: not for videos you publish or sell",
+ "needs": {
+  "nodes": [
+   "Chord"
+  ],
+  "models": {
+   "checkpoints": [
+    "chord_v1"
+   ]
+  }
+ },
+ "notes": "makes basecolor, normal, height, roughness and metalness; the example makes the picture with SDXL from your words first"
+}

@@ -1,0 +1,14 @@
+{
+ "name": "StableMaterials: words to material",
+ "takes": [
+  "prompt"
+ ],
+ "from": "github.com/P5ina/comfyui-stable-materials (ComfyUI Manager: comfyui-stable-materials); the model gvecchio/StableMaterials",
+ "licence": "the nodes are MIT; the StableMaterials model is OpenRAIL",
+ "needs": {
+  "nodes": [
+   "StableMaterials"
+  ]
+ },
+ "notes": "Generate PBR (Text), tileable on, 4 steps: fast, tiles cleanly; use Split PBR Maps into five Save Image nodes"
+}

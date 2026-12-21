@@ -155,6 +155,8 @@ HOW_TO_SAVE = {
                'you press Run on / re-render.',
     'image': 'Save over this same file.',
     'text': 'Save the file (Ctrl+S).',
+    'materialcraft': 'In MaterialCraft: change the material\'s graph, then File > Save (Ctrl+S) over this same file. The models '
+                     'step exports its maps again on the next run (studio/MATERIALS.md).',
 }
 
 GET_PROGRAM = {
@@ -167,6 +169,7 @@ GET_PROGRAM = {
     'shotcut': ('SHOTCUT', 'https://shotcut.org/download/'),
     'image': ('IMAGE_EDITOR', 'https://krita.org/en/download/'),
     'text': ('TEXT_EDITOR', ''),
+    'materialcraft': ('MATERIALCRAFT', 'https://getartcraft.com/apps/materialcraft'),
 }
 
 # where Windows installers put these programs, so a default install works with nothing set in studio.env
@@ -245,6 +248,13 @@ def _program(editor):
         return exe or None, 'FilmCraft'
     if editor in ('blender', 'model_edit'):
         return env('BLENDER') or shutil.which('blender'), 'Blender'
+    if editor == 'materialcraft':
+        exe = env('MATERIALCRAFT')
+        if not exe and env('MATERIALCRAFT_CLI'):
+            cli = Path(env('MATERIALCRAFT_CLI'))
+            gui = cli.with_name('materialcraft.exe' if cli.suffix == '.exe' else 'materialcraft')
+            exe = str(gui) if gui.exists() else ''
+        return exe or shutil.which('materialcraft'), 'MaterialCraft'
     if editor == 'audacity':
         return env('AUDACITY') or shutil.which('audacity'), 'Audacity'
     if editor == 'image':
@@ -331,6 +341,15 @@ def sound_edit_path(here, out, f):
     return None
 
 
+def script_asset(here, aid):
+    """a character or prop of the script by id, or {}"""
+    p = Path(here) / 'script.json'
+    if not p.exists():
+        return {}
+    d = json.loads(p.read_text(encoding='utf-8'))
+    return next((x for x in d.get('characters', []) + d.get('props', []) if x.get('id') == aid), {})
+
+
 def script_characters(here):
     p = Path(here) / 'script.json'
     if not p.exists():
@@ -377,6 +396,15 @@ def assets_for(job, ctx, stage, out, here):
                             'opens the character in Blender (Knife: K; bones in the armature\'s Edit Mode; weights in '
                             'Weight Paint). Every save writes models_edit/' + name + '.glb, which the models stage then '
                             'uses on every run', character=name, script=script.as_posix()))
+        if k == 'model' and f.parent == Path(out) / 'models':
+            for piece, src in (script_asset(here, name).get('materials') or {}).items():
+                if src.get('from') == 'materialcraft' and src.get('file'):
+                    mf = Path(src['file']) if Path(src['file']).is_absolute() else Path(here) / src['file']
+                    edits.append(ed('materialcraft', mf, 'models', f'the material of the {piece}: save it and the models step '
+                                    'exports its maps again'))
+        if standin or (k == 'model' and f.parent == Path(out) / 'models' and name in chars
+                       and (Path(out) / 'work' / 'models' / name / 'rigged.glb').exists()):
+            pass
         elif k == 'model':
             edits.append(ed('blender', f, 'godot' if 'godot' in stage_index(job) else nxt,
                             'saving the .blend writes this .glb back. A later run of this stage rebuilds the model, '
@@ -919,10 +947,16 @@ class Desk:
                 if kind == 'character':
                     extra = self.layer_info(c)
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
+                               'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
                                'uploaded': up.as_posix() if up.exists() else None,
                                'glb': (self.out / 'models' / f'{c["id"]}.glb').as_posix() if (self.out / 'models' / f'{c["id"]}.glb').exists() else None})
-        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets}
+        import materials as MT
+        mdir = self.here / 'materials'
+        lib = {'materialcraft': sorted(f.relative_to(self.here).as_posix() for f in mdir.rglob('*') if f.suffix in ('.sbs', '.mcmat')) if mdir.exists() else [],
+               'maps': sorted(f.relative_to(self.here).as_posix() for f in mdir.iterdir() if f.is_dir() and MT.find_maps(f)) if mdir.exists() else []}
+        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets,
+                'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix()}
 
     def layer_info(self, c):
         """the clothes-and-hair choice of a character: its setting, the base body pictures found, and the colour parts
@@ -980,6 +1014,25 @@ class Desk:
                 ch['layers'] = ly
             else:
                 ch['layers'] = ly if ly in ('base', 'none') else None
+        if 'materials' in fields:
+            mats = {}
+            for piece, src in (fields['materials'] or {}).items():
+                if not src or not src.get('from'):
+                    continue
+                if piece not in ('model', 'body', 'clothes', 'hair'):
+                    raise ValueError(f'no piece {piece}')
+                if src['from'] not in ('materialcraft', 'comfyui', 'maps'):
+                    raise ValueError(f'a material comes from materialcraft, comfyui or maps')
+                keep = {k: src[k] for k in ('from', 'file', 'folder', 'workflow', 'prompt', 'image', 'tile') if src.get(k) not in (None, '')}
+                if 'tile' in keep:
+                    keep['tile'] = round(float(keep['tile']), 3)
+                    if not 0.01 <= keep['tile'] <= 20:
+                        raise ValueError('a tile is 0.01 to 20 metres')
+                need = {'materialcraft': 'file', 'maps': 'folder', 'comfyui': 'workflow'}[src['from']]
+                if need not in keep:
+                    raise ValueError(f'{piece}: choose the {need}')
+                mats[piece] = keep
+            ch['materials'] = mats or None
         ch = {k: v for k, v in ch.items() if v != item.get(k)}
         if not ch:
             return {'ok': True, 'out': f'{aid}: nothing changed'}

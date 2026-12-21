@@ -1,0 +1,15 @@
+{
+ "name": "StableMaterials: picture to material",
+ "takes": [
+  "image",
+  "prompt"
+ ],
+ "from": "github.com/P5ina/comfyui-stable-materials; the model gvecchio/StableMaterials",
+ "licence": "the nodes are MIT; the StableMaterials model is OpenRAIL",
+ "needs": {
+  "nodes": [
+   "StableMaterials"
+  ]
+ },
+ "notes": "Generate PBR (Image), image guidance about 1.5"
+}

@@ -1,0 +1,19 @@
+{
+ "name": "Comfy Tatami: words to material",
+ "takes": [
+  "prompt"
+ ],
+ "from": "ComfyUI's template \"Comfy Tatami: Text to Material\" (Workflow > Browse Templates); LoRAs from huggingface.co/Comfy-Org/Comfy-Tatami",
+ "licence": "Qwen-Image-Edit-2509 is Apache-2.0; check the Comfy-Tatami page for the LoRAs",
+ "needs": {
+  "models": {
+   "loras": [
+    "comfy_tatami_"
+   ],
+   "diffusion_models": [
+    "qwen_image_edit_2509"
+   ]
+  }
+ },
+ "notes": "needs ComfyUI 0.49 or newer; makes basecolor, normal, height, roughness and ao. A 20 GB-class model: a big NVIDIA or AMD card"
+}

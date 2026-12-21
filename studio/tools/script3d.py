@@ -491,6 +491,30 @@ def glb_triangles(path):
     return tris, (hi - lo) if lo is not None else None
 
 
+def mats_key(c, s):
+    """the files the asset's materials read (a MaterialCraft file you edited), so a change builds it again"""
+    if not c.get('materials'):
+        return ''
+    import materials as MT
+    return ''.join(MT.setting_key(v, s.path.parent) for v in c['materials'].values())
+
+
+def dress_materials(c, glb, s, out):
+    """the asset's `materials` (tools/materials.py: MaterialCraft, ComfyUI or a folder of maps) on its model's pieces;
+    a material that can't be made is left off with a WARN"""
+    want = c.get('materials') or {}
+    if not want:
+        return None
+    import materials as MT
+    reps = []
+    for piece, src in want.items():
+        try:
+            reps += MT.dress(glb, {piece: src}, s.path.parent, out / 'work' / 'materials', log=print)
+        except SystemExit as e:
+            print(f'MATERIAL {c["id"]} {piece} WARN: {e}; left as painted')
+    return [{k: r[k] for k in ('piece', 'source', 'maps', 'tile_m')} for r in reps]
+
+
 def base_views(pdir, kind, cid):
     """the base body pictures of a character, so a change to them builds it again"""
     return sorted(find_views(pdir, cid, prefix='base_').values()) if kind == 'character' else []
@@ -577,7 +601,7 @@ def cmd_models(s, a):
         build = can_build(kind, views)
         edited = ME.edited_model(s.path, cid)     # a hand edit in Blender, or a model uploaded in the review desk, wins
         if edited and not (kind == 'character' and glb_skinned(edited)):
-            key = sha([edited], json.dumps(c, sort_keys=True) + 'U')
+            key = sha([edited], json.dumps(c, sort_keys=True) + mats_key(c, s) + 'U')
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
                 res[cid] = old[cid]
                 print(f'MODEL {cid}: unchanged (your model)')
@@ -585,7 +609,8 @@ def cmd_models(s, a):
             t0 = time.time()
             import gen3d as G
             G.fit_height(edited, glb, float(c['height_m']))
-            res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'uploaded',
+            mats = dress_materials(c, glb, s, out)
+            res[cid] = {**({'materials': mats} if mats else {}), 'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'uploaded',
                         'hand_edit': edited.relative_to(s.path.parent).as_posix(), 'views': sorted(views), 'key': key,
                         'seconds': round(time.time() - t0, 1), 'char_kind': c.get('kind'), 'attached': []}
             print(f'MODEL {cid}: your model {edited.name}, scaled to {float(c["height_m"]):.2f} m'
@@ -608,7 +633,7 @@ def cmd_models(s, a):
             continue
         bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
         limit = int(c.get('max_triangles', MAX_TRIS[kind]))
-        key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + ('B' if build else 'S') + f'T{limit}'
+        key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + mats_key(c, s) + ('B' if build else 'S') + f'T{limit}'
                   + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
@@ -677,7 +702,7 @@ def cmd_models(s, a):
                     face = bone_edits(c, glb, bspec, work)
                     layer_split(c, glb, bdir, pdir, sheet3d, det)  # clothes and hair as their own pieces (tools/layers.py)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
-                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + 'B' + f'T{limit}'
+                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + mats_key(c, s) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build and not gen:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
@@ -696,8 +721,9 @@ def cmd_models(s, a):
             except SystemExit as e:
                 print(f'MODEL {cid} WARN: {e}; kept the model unchanged')
                 edit = None
+        mats = dress_materials(c, glb, s, out)
         source = f'generated:{gen}' if gen else 'pictures' if build else 'stand-in'
-        res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': source + ('+edited' if edit else ''),
+        res[cid] = {**({'materials': mats} if mats else {}), 'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': source + ('+edited' if edit else ''),
                     **({'face': face} if face else {}),
                     'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
                     'char_kind': c.get('kind'), 'attached': []}

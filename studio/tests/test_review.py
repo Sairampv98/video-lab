@@ -365,6 +365,14 @@ class Desk(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     desk.models_save('props', 'pot', {'model_edit': {'with': 'fake', 'prompt': 'x'}})
                 desk.models_save('props', 'pot', {'model_from': 'pictures'})
+                desk.models_save('props', 'pot', {'materials': {'model': {'from': 'maps', 'folder': 'materials/clay', 'tile': '0.5'}}})
+                self.assertEqual(json.loads((Path(d) / 'script.json').read_text())['props'][0]['materials'],
+                                 {'model': {'from': 'maps', 'folder': 'materials/clay', 'tile': 0.5}})
+                with self.assertRaises(ValueError):
+                    desk.models_save('props', 'pot', {'materials': {'model': {'from': 'comfyui'}}})
+                desk.models_save('props', 'pot', {'materials': {}})
+                self.assertNotIn('materials', json.loads((Path(d) / 'script.json').read_text())['props'][0])
+                self.assertIn('comfyui', desk.models_data()['materials'])
                 desk.models_save('characters', 'hare', {'layers': 'base'})
                 self.assertEqual(json.loads((Path(d) / 'script.json').read_text())['characters'][0]['layers'], 'base')
                 with self.assertRaises(ValueError):          # no build yet, so no colour parts to pick from

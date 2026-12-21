@@ -51,7 +51,8 @@ if (cmd === 'launch') {
   const gl = rest.includes('--cpu') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
   fs.mkdirSync(PROFILE, { recursive: true });
   const child = spawn(P('CHROME_PATH'), [`--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${PROFILE}`,
-    '--headless=new', '--window-size=1920,1080', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio', ...gl, 'about:blank'],
+    '--headless=new', '--window-size=1920,1080', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+    '--disable-background-networking', '--disable-component-update', '--disable-sync', ...gl, 'about:blank'],
     { detached: true, stdio: 'ignore' });
   child.unref();
   fs.writeFileSync(STATE, JSON.stringify({ port, pid: child.pid }));

@@ -26,6 +26,7 @@ model with the new prompts, drop them on the desk, and re-render from the models
 Nothing here talks to the internet. The page can only open the programs above on files of this job.
 """
 import argparse
+import hashlib
 import json
 import mimetypes
 import os
@@ -49,6 +50,28 @@ import review as RV    # noqa: E402
 
 DESK_HTML = HERE / 'review_desk' / 'desk.html'
 VIEW_KINDS = {'video', 'audio', 'model', 'image', 'data', 'text'}
+
+
+def file_hash(p):
+    """sha256 of a file, or '' when it is missing: a save that changed nothing, or a run that rewrote the file the same,
+    is not an edit"""
+    h = hashlib.sha256()
+    try:
+        with open(p, 'rb') as fh:
+            for b in iter(lambda: fh.read(1 << 20), b''):
+                h.update(b)
+    except OSError:
+        return ''
+    return h.hexdigest()
+
+
+def run_wrote(recs, m):
+    """was mtime m inside a pipeline step's run (started from the desk or a command line)?"""
+    for r in recs.values():
+        t0 = r.get('started_ts')
+        if t0 and t0 - 1 <= m <= t0 + float(r.get('wall_s') or 0) + 0.5:
+            return True
+    return False
 
 
 def now():
@@ -111,8 +134,11 @@ HOW_TO_SAVE = {
                    'this same file (Copy path below).',
     'model_edit': 'In Blender: Ctrl+S. Each save writes the .glb next to the .blend, and the models step uses it.',
     'blender': 'In Blender: Ctrl+S writes this .glb back.',
-    'audacity': 'In Audacity: File > Export Audio (Ctrl+Shift+E), WAV, and save over this same file (Copy path below). '
-                'Ctrl+S alone saves an Audacity project, not the sound.',
+    'audacity': 'In Audacity: File > Export Audio (Ctrl+Shift+E). If it first offers audio.com, choose Export to computer '
+                'instead. In the Export Audio window set Folder to the folder below (Copy path, then paste the folder part: '
+                'Audacity remembers the last folder, which can be another project\'s), keep the same file name, Format WAV, '
+                'press Export and say yes to replace it. Then press Show in folder and check the time on the file. Ctrl+S alone '
+                'saves an Audacity project, not the sound.',
     'filmcraft': 'In FilmCraft: trim, cut, reorder or delete scenes on V1 (select a scene\'s voice line on A1 with it), add a '
                  'marker such as "transition dissolve 0.5s" at a cut, then File > Save (Ctrl+S) over this same project. The '
                  'desk reads it back when you press Run on / re-render.',
@@ -311,6 +337,11 @@ def assets_for(job, ctx, stage, out, here):
     nxt = next_stage(job, sid)
     res = []
     custom = stage.get('edit') or []
+    built = {}
+    try:
+        built = json.loads((Path(out) / 'models.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        pass
     for f in files:
         k = RV.kind_of(f)
         edits = []
@@ -318,7 +349,16 @@ def assets_for(job, ctx, stage, out, here):
         scene = re.match(r'(s\d+)', name)
         scene = scene.group(1) if scene else None
         chars = script_characters(here)
-        if k == 'model' and f.parent == Path(out) / 'models' and name in chars \
+        standin = k == 'model' and f.parent == Path(out) / 'models' and name in built \
+            and built[name].get('source') != 'pictures'
+        if standin:
+            # a stand-in is made again on every run: a Blender edit of it would be thrown away without a word
+            edits.append(dict(ed('blender' if name not in chars else 'model_edit', f, 'models', ''), ready=False,
+                              blocked=f'{name} is a stand-in, made again on every run, so an edit to it would be lost. '
+                                      f'Put its pictures in pictures/{name}/ (the Pictures and prompts page has its prompt) '
+                                      f'and run from models; then it can be edited here.',
+                              label='Edit in Blender'))
+        elif k == 'model' and f.parent == Path(out) / 'models' and name in chars \
                 and (Path(out) / 'work' / 'models' / name / 'rigged.glb').exists():
             # a character: cut the mouth, the fingers or any surface and add bones in Blender, kept on every rebuild
             edits.append(ed('model_edit', Path(here) / 'models_edit' / f'{name}.glb', 'models',
@@ -344,8 +384,11 @@ def assets_for(job, ctx, stage, out, here):
                                 project=proj.as_posix(), res=f'res://shots/{scene}.tscn'))
         if f.suffix == '.ecproj':
             edits.append(ed('effectcraft', f, 'vfx'))
+        a_copy = None
         if k == 'audio' and sid not in ('deliver',):
             mine = sound_edit_path(here, out, f)
+            if mine is not None and mine.exists():
+                a_copy = mine                      # the copy the mix plays: the desk shows it next to this file
             if mine is not None:
                 edits.append(ed('audacity', mine, 'mix', 'opens your own copy in sound_edits/ (made from this file the '
                                 'first time); the mix uses your copy on every run', prepare='copy_sound', source=f.as_posix()))
@@ -375,6 +418,10 @@ def assets_for(job, ctx, stage, out, here):
                         edits.append(ed(c.get('editor', 'text'), hit, c.get('rerun', sid), c.get('note', '')))
         a = dict(id=f'{sid}:{f.name}', stage=sid, name=f.name, kind=k, path=f.as_posix(), edits=edits,
                  size=f.stat().st_size, mtime=f.stat().st_mtime)
+        if a_copy is not None:
+            a['edited_copy'] = a_copy.as_posix()     # your Audacity copy in sound_edits/, which the mix uses
+        if standin:
+            a['standin'] = True
         if k == 'video' and f.suffix.lower() in NO_BROWSER_PLAY:
             px = proxy_path(out, f)                   # the browser can't play FFV1 .mkv masters: a light H.264 copy
             a['proxy'] = px.as_posix()
@@ -525,6 +572,7 @@ class Desk:
         st = PL.build_status(self.job, self.out, self.ctx, recs)
         notes = RV.read_notes(self.out)
         mine = self.load()
+        running = self.proc is not None and self.proc.poll() is None
         stages = []
         for v in st['stages']:
             s = self.stage(v['id'])
@@ -541,7 +589,14 @@ class Desk:
                         except OSError:
                             m = 0
                         if rec['status'] == 'open' and m > rec['opened_mtime'] + 0.5:
-                            rec['status'], rec['saved_at'] = 'saved', now()
+                            h = file_hash(e['file'])
+                            if running or run_wrote(recs, m):
+                                # the pipeline wrote it (the vfx step rewrites .ecproj files): not your save
+                                rec['opened_mtime'], rec['opened_hash'] = m, h
+                            elif 'opened_hash' in rec and h == rec['opened_hash']:
+                                rec['opened_mtime'] = m      # saved with no change
+                            else:
+                                rec['status'], rec['saved_at'] = 'saved', now()
                         e['status'] = rec['status']
             sources = source_edits(self.job, s, self.here)
             for e in sources:
@@ -558,7 +613,6 @@ class Desk:
                                notes=notes.get(v['id'], []), assets=assets, sources=sources,
                                help=STAGE_HELP.get(v['id'], '')))
         self.save(mine)
-        running = self.proc is not None and self.proc.poll() is None
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
                     proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
@@ -604,7 +658,8 @@ class Desk:
         f = Path(e['file'])
         mine['edits'][e['file']] = dict(status='open', asset=asset_id, stage=a['stage'], editor=e['editor'],
                                          rerun=e['rerun'], after=e.get('after'), opened_at=now(),
-                                         opened_mtime=f.stat().st_mtime if f.exists() else 0)
+                                         opened_mtime=f.stat().st_mtime if f.exists() else 0,
+                                         opened_hash=file_hash(f))
         mine['launches'].append(dict(at=now(), cmd=[str(c) for c in cmd]))
         self.save(mine)
         if not self.dry:
@@ -755,6 +810,28 @@ class Desk:
         with open(self.log_path, 'a', encoding='utf-8') as fh:
             fh.write(text.rstrip() + '\n')
 
+    def run_plan(self, start=None, draft=False):
+        """what Run on / re-render would run, with how long each step took last time: shown before it starts"""
+        mine = self.load()
+        idx = stage_index(self.job)
+        saved = [r for r in mine['edits'].values() if r.get('status') == 'saved' and r.get('rerun') in idx]
+        start = start or (min((r['rerun'] for r in saved), key=idx.get) if saved else None)
+        recs = PL.load_recs(self.out)
+        ids = [x['id'] for x in self.job['stages']]
+        if start:
+            todo = ids[idx[start]:]
+        else:
+            todo = [i for i in ids if (recs.get(i) or {}).get('state') != 'done']
+        steps, total = [], 0.0
+        for i in todo:
+            st = self.stage(i)
+            last = float((recs.get(i) or {}).get('wall_s') or 0)
+            if draft and st.get('draft_args') is not None and i == 'grade':
+                last = min(last, 70.0)
+            steps.append({'id': i, 'last_s': round(last, 1)}); total += last
+        why = sorted({Path(f).name for f, r in mine['edits'].items() if r.get('status') == 'saved'})
+        return {'ok': True, 'from': start, 'steps': steps, 'total_s': round(total), 'edits': why}
+
     def rerender(self, mode='end', start=None, draft=False):
         if self.proc is not None and self.proc.poll() is None:
             return {'ok': False, 'error': 'a run is going already'}
@@ -893,6 +970,8 @@ def make_handler(desk, key):
                     return self.send(200, self.pipe('note', d['stage'], d['text']))
                 if u.path == '/api/resolve':
                     return self.send(200, self.pipe('resolve', d['stage'], str(int(d.get('n', 1)))))
+                if u.path == '/api/plan':
+                    return self.send(200, desk.run_plan(d.get('from'), bool(d.get('draft'))))
                 if u.path == '/api/rerender':
                     return self.send(200, desk.rerender(d.get('mode', 'end'), d.get('from'), bool(d.get('draft'))))
                 if u.path == '/api/folder':

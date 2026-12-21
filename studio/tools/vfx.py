@@ -334,18 +334,54 @@ def card_commands(c, name):
             setp(name, 'transform/scale', [round(sc, 3), round(sc, 3), 100.0])]
 
 
-def layout_layers(sc, clips, tm, work, ff):
+def panel_frame(out, pid, src, cw, env_of=None):
+    """(focus, zoom) for a split or columns panel `cw` pixels wide: focus is the picture's x (0..1) that sits in the middle
+    of the panel, zoom its size. A 3D scene frames its cast: the middle of the cast seen over the part the panel shows,
+    made smaller (down to 0.55) when the cast is wider than the panel. A page scene keeps its middle."""
+    sp = Path(out) / 'shots' / f'{pid}.shotspec.json'
+    if not sp.exists():
+        return 0.5, 1.0
+    try:
+        d = jload(sp)
+        shot = Shot(sp, env_of(d) if env_of else None)
+        leads = [o['name'] for o in d.get('objects', []) if o.get('group') == 'lead'] or \
+                [o['name'] for o in d.get('objects', []) if o.get('group') not in ('ground', 'set', 'fx')]
+        xs = []
+        for name in leads:
+            o = next(x for x in d['objects'] if x['name'] == name)
+            h = max((sh.get('size') or [1, 1, 1])[2] for sh in o.get('shapes') or [{'size': [1, 1, 1]}])
+            for t, x, y, ppm, _ in shot.track(name, 0.5 * h, shot.head, shot.head + shot.use, step=6):
+                half = 0.35 * h * ppm                         # about half a body's width either side of its middle
+                xs += [x - half, x + half]
+        if not xs:
+            return 0.5, 1.0
+        lo, hi = max(0.0, min(xs)), min(float(W), max(xs))
+        zoom = max(0.55, min(1.0, 0.92 * cw / max(1.0, hi - lo)))
+        return round(((lo + hi) / 2) / W, 4), round(zoom, 3)
+    except Exception as e:                                    # a frame it cannot work out keeps the old middle crop
+        print(f'  panel {pid}: framing left at the middle ({e})')
+        return 0.5, 1.0
+
+
+def layout_layers(sc, clips, tm, work, ff, out=None, env_of=None):
     """{layer name: commands}: the other scenes' clips laid side by side over this scene's paper (its page clip):
     split (two halves), columns (three thirds) or triptych (three framed pictures). Each panel shows its scene's own part,
-    holding the last frame if that scene is shorter; reveal_on_word makes a panel appear on a word."""
+    holding the last frame if that scene is shorter; reveal_on_word makes a panel appear on a word.
+    A panel shows the scene as rendered, before its cards and effects ("with_fx": true keeps them), framed on its cast
+    (panel_frame); a panel may be {"scene": "s02", "focus": 0.4, "zoom": 0.8} to frame it by hand."""
     lay = sc['layout']
     typ, panels = lay['type'], lay.get('panels', [])
     reveal = lay.get('reveal_on_word') or [None] * len(panels)
     want, n = {}, len(panels)
-    for i, pid in enumerate(panels):
-        src = clips[pid]
+    for i, pan in enumerate(panels):
+        pan = pan if isinstance(pan, dict) else {'scene': pan}
+        pid = pan['scene']
+        src = dict(clips[pid])
+        plate = Path(out) / 'clips' / f'{pid}.mp4' if out else None
+        if plate is not None and plate.exists() and not pan.get('with_fx'):
+            src['path'] = plate.resolve().as_posix()      # the clean plate: no cards cut in half at the divider
         name = f'auto_panel_{i + 1}'
-        prep = work / f'{sc["id"]}_{pid}.mp4'
+        prep = work / f'{sc["id"]}_{pid}{"_fx" if pan.get("with_fx") else ""}.mp4'
         pre = max(0.0, tm.head - src['in_s']); start = max(0.0, src['in_s'] - tm.head)
         vf = (f'tpad=start_mode=clone:start_duration={pre:.3f}:stop_mode=clone:stop_duration={tm.total:.3f},'
               f'trim=duration={tm.total:.3f},setpts=PTS-STARTPTS')
@@ -358,8 +394,17 @@ def layout_layers(sc, clips, tm, work, ff):
         st = [cmd('file.import', paths=[str(prep)], addToComp=True), cmd('layer.rename', name=name)]
         if typ in ('split', 'columns'):
             cw = W / n
-            st += [setp(name, 'transform/position', [round(cw * (i + 0.5), 1), H / 2, 0.0]),
-                   cmd('layer.addMask', layer=name, shape='rect', rect=[round(W / 2 - cw / 2, 1), 0, round(cw, 1), H])]
+            focus, zoom = panel_frame(out, pid, src, cw, env_of) if out else (0.5, 1.0)
+            focus, zoom = float(pan.get('focus', focus)), float(pan.get('zoom', zoom))
+            # keep the panel filled: the picture's edge may not come inside the panel
+            half = cw / 2 / (zoom * W)
+            focus = min(max(focus, half), 1 - half) if half < 0.5 else 0.5
+            print(f'  panel {i + 1} ({pid}): focus {focus:.2f}, zoom {zoom:.2f}')
+            # the layer's anchor is its middle: moving it puts picture x = focus at the panel's middle
+            st += [setp(name, 'transform/position', [round(cw * (i + 0.5) + (0.5 - focus) * W * zoom, 1), H / 2, 0.0]),
+                   setp(name, 'transform/scale', [round(zoom * 100, 2), round(zoom * 100, 2), 100.0]),
+                   cmd('layer.addMask', layer=name, shape='rect',
+                       rect=[round(focus * W - cw / 2 / zoom, 1), 0, round(cw / zoom, 1), H])]
         else:                                  # triptych: three framed pictures in a row
             k = 0.3
             st += [setp(name, 'transform/position', [round(W / 2 + (i - (n - 1) / 2) * (W * k + 40), 1), round(H * 0.52, 1), 0.0]),
@@ -527,7 +572,10 @@ def main(argv=None):
             import pages
             scenes_v1 = {x['id']: x for x in jload(out / f'{s["id"]}.scenes.v1.json')['scenes']}
             tm = pages.Timing(out, sid, clips[sid], scenes_v1[sid].get('vo_lead_s', 0.0))
-            layout = layout_layers(sc, clips, tm, out / 'work' / 'layout', P('FFMPEG', 'ffmpeg'))
+            def env_of(d):
+                ej = out / 'env' / (d.get('source') or {}).get('environment', '') / 'env.json'
+                return script3d.Ground.from_json(jload(ej)['ground']) if script3d and ej.is_file() else None
+            layout = layout_layers(sc, clips, tm, out / 'work' / 'layout', P('FFMPEG', 'ffmpeg'), out=out, env_of=env_of)
         print(f'VFX {sid}:')
         proj, comp = build_scene(ec, shot, sc, vfx_dir, clip, reset=[x for x in a.reset.split(',') if x], cards=cards, layout=layout)
         if a.frame is not None:

@@ -2,7 +2,8 @@
 
 Start here when you pick up video-lab (or comic-lab and game-lab) on a machine or in a chat that has nothing yet.
 It lists every repo to clone, every release and model to download, what is not in git, and how to build and test.
-Open choices for SAI are in [DECISIONS.md](DECISIONS.md). Last updated: 2026-12-21.
+Open choices for SAI are in [DECISIONS.md](DECISIONS.md). Last updated: 2026-12-21 (round 15: set up again from
+nothing on a fresh cloud machine with these steps; everything passed).
 
 ## 0. Prompt for a new Claude task that carries on this work
 
@@ -31,6 +32,18 @@ setup and every Claude round since 19 Dec 2026.
 | `toolchain-2026-12-19` | Windows | 14 zips, 7.4 GB: Godot, Natron, Shotcut, Friction, FilmCraft 0.21.1, VectorCraft, AniCraft, EffectCraft 0.26.0, ffmpeg 9.0.2, Node, Blender 5.3.1, MinGW, Python venvs, Kokoro, Stable Audio music + SFX | `studio/tools/install_toolchain.ps1`, see `studio/TOOLCHAIN-BUNDLE.md` |
 
 Every file is pinned by sha256 (`studio/VERSIONS.lock.json`, `studio/PINS.md`). Run `tools/check_pins.py` before a round.
+
+Fetching the Linux release from a machine or chat that has `gh` signed in (the assets are about 1.26 GB):
+
+```bash
+mkdir -p ~/dl/toolchain-linux-2026-12-19 && cd ~/dl/toolchain-linux-2026-12-19
+for a in SHA256SUMS.txt toolchain_manifest_linux.json video-lab-linux-release-part1.zip video-lab-linux-release-part2.zip video-lab-linux-release-part3.zip; do
+  id=$(gh api repos/Sairampv98/video-lab/releases/tags/toolchain-linux-2026-12-19 --jq ".assets[] | select(.name==\"$a\") | .id")
+  gh api -H "Accept: application/octet-stream" repos/Sairampv98/video-lab/releases/assets/$id > $a
+done
+```
+
+`SHA256SUMS.txt` lists the files inside the zips; the setup script checks them after unzipping.
 Chrome for Testing 159 is fetched from Google by the setup script (not redistributed).
 
 ## 3. Added since the releases (not in either release yet)
@@ -74,7 +87,7 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 # sheet3d, only after changing its source (the bins in sheet3d/bin are current)
 (cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
 # tests (about 3 minutes)
-python -m unittest tests.test_stages tests.test_review tests.test_bones tests.test_rig_clips tests.test_vfx \
+python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
@@ -82,7 +95,14 @@ python -I tools/pipeline.py run projects/how_it_travelled/job.json
 python -I tools/pipeline.py desk projects/how_it_travelled/job.json    # the review desk
 ```
 
-A full run takes about 25 minutes on a 4-core CPU. `verify.json` in the output folder says whether it passed.
+A full run takes about 25 minutes on a 4-core CPU, a draft run about 16 (measured 21 Dec 2026: models 74 s, voice 31 s,
+render 236 s, pages 374 s, vfx 88 s, join 77 s, draft grade 92 s, deliver 94 s). `verify.json` in the output folder says
+whether it passed. Without `VL_ROOT` everything goes under `~/video-lab-linux` (on a machine that runs as root that is
+`/root/video-lab-linux`), and the run's files under its `out/projects/<id>/`.
+
+The setup script rewrites `studio/studio.linux.env` with this machine's paths; do not commit that file from a new
+machine (`git checkout studio/studio.linux.env` before a commit). It also writes the review desk's `EFFECTCRAFT` key,
+and `BLENDER_PY` and `FILMCRAFT_CLI` when those are installed (section 3).
 
 ## 7. Build and test on Windows
 

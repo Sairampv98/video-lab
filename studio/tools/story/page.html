@@ -141,7 +141,12 @@ const MAP = {
       const g = el("g", {}, pinsG); geo.push({ g, p: P.place });
       timedNode(g, rc.circle(0, 0, 22, rcOpts(seed, { fill: "#a5521b", fillStyle: "solid", stroke: "#2b2118", strokeWidth: 3 })), P.t, P.t + 0.3);
       const side = P.side || "below", tx = side === "left" ? -22 : side === "right" ? 22 : 0, ty = side === "left" || side === "right" ? 10 : side === "above" ? -26 : 50;
-      if (P.label) txt(g, P.label, tx, ty, P.t + 0.1, { size: 36, fill: "#2b2118", anchor: side === "left" ? "end" : side === "right" ? "start" : "middle", stroke: "rgba(236,220,180,0.9)", strokeW: 8 });
+      if (P.label) {        // the label sits in its own group, so it can be pushed back inside the frame (see keepIn)
+        const lg = el("g", {}, g), anchor = side === "left" ? "end" : side === "right" ? "start" : "middle";
+        txt(lg, P.label, tx, ty, P.t + 0.1, { size: 36, fill: "#2b2118", anchor, stroke: "rgba(236,220,180,0.9)", strokeW: 8 });
+        const w = S.measure(P.label, `700 36px Kalam`) + 16;
+        geo[geo.length - 1].box = { g: lg, x: anchor === "end" ? tx - w : anchor === "middle" ? tx - w / 2 : tx, y: ty - 36, w, h: 48 };
+      }
       if (P.icon) { const gi = el("g", {}, pinsG); geo.push({ g: gi, p: P.place, dx: -70, dy: -150 }); S.doodle(svg, gi, P.icon, 0, 0, 140, { style: "cream", seed, t0: P.t - 0.2, d: 0.9 }); }
     }
     for (const R of SPEC.rivers || []) if (R.name) {
@@ -149,15 +154,17 @@ const MAP = {
       txt(g, R.name, 0, 0, R.t + 0.8, { size: 34, weight: 400, fill: "#2f5a7a", anchor: "start" });
     }
     for (const L of SPEC.labels || []) {
-      const g = el("g", {}, labelsG); geo.push({ g, p: L.at });
+      const g = el("g", {}, labelsG), lead = el("g", {}, g), boxG = el("g", {}, g);
       fadeGroup(g, -100, 0, L.until == null ? null : L.until, 0.6);
       const a = L.t, size = 46, w = S.measure(L.text, `700 ${size}px Kalam`) + 60, h = 78;
       const dx = L.dx == null ? 40 : L.dx, dy = L.dy == null ? -110 : L.dy, anchor = L.anchor || (dx < 0 ? "end" : "start");
       const bx = anchor === "end" ? dx - w : anchor === "middle" ? dx - w / 2 : dx, by = dy - h / 2;
-      timedNode(g, rc.line(0, 0, dx * 0.9, dy + (dy < 0 ? h / 2 : -h / 2), rcOpts(seed, { stroke: "#2b2118", strokeWidth: 3 })), a, a + 0.3);
-      timedNode(g, rc.rectangle(bx, by, w, h, rcOpts(seed, { fill: "#fbf3df", fillStyle: "solid", stroke: "none" })), a, a + 0.2);
-      timedNode(g, rc.rectangle(bx, by, w, h, rcOpts(seed, { stroke: "#2b2118", strokeWidth: 3.5 })), a + 0.05, a + 0.5);
-      txt(g, L.text, bx + w / 2, by + h * 0.68, a + 0.25, { size, fill: "#2b2118", dur: 0.9 });
+      const vx = dx * 0.9, vy = dy + (dy < 0 ? h / 2 : -h / 2);
+      timedNode(lead, rc.line(0, 0, vx, vy, rcOpts(seed, { stroke: "#2b2118", strokeWidth: 3 })), a, a + 0.3);
+      timedNode(boxG, rc.rectangle(bx, by, w, h, rcOpts(seed, { fill: "#fbf3df", fillStyle: "solid", stroke: "none" })), a, a + 0.2);
+      timedNode(boxG, rc.rectangle(bx, by, w, h, rcOpts(seed, { stroke: "#2b2118", strokeWidth: 3.5 })), a + 0.05, a + 0.5);
+      txt(boxG, L.text, bx + w / 2, by + h * 0.68, a + 0.25, { size, fill: "#2b2118", dur: 0.9 });
+      geo.push({ g, p: L.at, box: { g: boxG, x: bx, y: by, w, h, lead, vx, vy } });
     }
     { const g = el("g", { transform: "translate(150,930)" }, uiG), o = rcOpts(seed, { stroke: "#5a3f22", strokeWidth: 3 });
       timedNode(g, rc.circle(0, 0, 120, o), -1, -0.5);
@@ -215,10 +222,29 @@ const MAP = {
       ctx.globalAlpha = fadeMap * 0.92; ctx.fillStyle = "#11151f"; ctx.fillRect(0, 0, Wd, Hd); ctx.globalAlpha = 1;
       for (const R of SPEC.routes || []) { const pts = arcPts(proj, R.from, R.to); ctx.save(); ctx.globalAlpha = fadeMap; ctx.shadowColor = "rgba(255,190,70,1)"; ctx.shadowBlur = 24; ctx.strokeStyle = "#f2b84b"; ctx.lineWidth = 6; drawPartial(pts, clamp((t - R.t) / (R.draw_s || 1.6), 0, 1), 0, 1); ctx.restore(); }
     }
-    for (const a of B.geo) { const q = proj(a.ll || PL(a.p)); a.g.setAttribute("transform", `translate(${q[0] + (a.dx || 0)},${q[1] + (a.dy || 0)})`); }
+    for (const a of B.geo) {
+      const q = proj(a.ll || PL(a.p)), x = q[0] + (a.dx || 0), y = q[1] + (a.dy || 0);
+      a.g.setAttribute("transform", `translate(${x},${y})`);
+      if (a.box) keepIn(a.box, x, y);
+    }
     const ui = 1 - fadeMap; B.pinsG.style.opacity = ui; B.labelsG.style.opacity = ui; B.uiG.style.opacity = ui;
   }
 };
+
+// A label box near the frame's edge is pushed back inside a margin; its leader line still starts at the pin and is
+// stretched (a linear map that keeps the pin end fixed) to reach the box where it moved.
+const MARGIN = 48;
+function keepIn(b, x, y) {
+  const L = x + b.x, R = L + b.w, T = y + b.y, Bm = T + b.h;
+  let ox = 0, oy = 0;
+  if (L < MARGIN) ox = MARGIN - L; else if (R > Wd - MARGIN) ox = Wd - MARGIN - R;
+  if (T < MARGIN) oy = MARGIN - T; else if (Bm > Hd - MARGIN) oy = Hd - MARGIN - Bm;
+  b.g.setAttribute("transform", ox || oy ? `translate(${ox},${oy})` : "");
+  if (b.lead) {
+    const n2 = b.vx * b.vx + b.vy * b.vy || 1;
+    b.lead.setAttribute("transform", ox || oy ? `matrix(${1 + ox * b.vx / n2},${oy * b.vx / n2},${ox * b.vy / n2},${1 + oy * b.vy / n2},0,0)` : "");
+  }
+}
 
 // ---------- WORDS: short lines on hand-drawn cards, each drawn on its word ----------
 const WORDS = {

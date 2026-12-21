@@ -129,7 +129,7 @@
           "required": ["type", "panels"],
           "properties": {
             "type": {"enum": ["split", "columns", "triptych"]},
-            "panels": {"type": "array", "items": {"type": "string"}, "description": "scene ids"},
+            "panels": {"type": "array", "items": {"type": ["string", "object"], "properties": {"scene": {"type": "string"}, "focus": {"type": "number", "minimum": 0, "maximum": 1}, "zoom": {"type": "number", "minimum": 0.3, "maximum": 1.5}, "with_fx": {"type": "boolean"}}}, "description": "scene ids, or {scene, focus, zoom, with_fx} to frame a panel by hand"},
             "reveal_on_word": {"type": "array", "description": "a word per panel (or null): the panel appears on it"},
             "divider": {"type": "boolean", "default": true},
             "background": {"enum": ["parchment", "cream", "night", "palm"]},

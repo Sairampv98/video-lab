@@ -3,13 +3,14 @@
 Every choice Claude has put to SAI that is not settled yet, so none is forgotten. When one is settled, move it to
 "Settled" at the end with the date and the answer. Keep this file up to date at the end of every round.
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-21 (round 15).
 
 ## Now
 
 | # | Choice | Options | Suggested | Asked |
 |---|---|---|---|---|
-| 1 | Next group of expert-review fixes (`docs/review/reports/2026-12-21/merged.md`) | **Labels, voices and desk traps** (fixes 8, 9, 10: map label cut at the left, s08 split crop, voice swap and word timing, Audacity export folder, saved-by-hash, sfx preview, Blender edit on stand-ins) | Do it next | 2026-12-21 |
+| 1 | Next group of review leftovers (`docs/review/reports/2026-12-21/merged.md`, "Also worth doing") | **The desk and the picture**: the desk redraws every 2.5 s and wipes a half-typed fix note; Captions page (long cues clipped, no waveform zoom, saving resets the playhead); s08 card over the captions; empty first 3.5 s; two empty dashed boxes on the end card; stale help text; `editor_import` markers at old times; `bones.py` exit codes; a triangle limit for very big models (a lion came out at 817k) | Do it next | 2026-12-21 |
+| 1a | Voices for the Hare and the Lion | Now `af_heart` (Hare, was the whispery `af_nicole`) and `am_fenrir` (Lion, was the very dark `am_onyx`). Short samples of each candidate are in the round zip (`voice_auditions/`); any Kokoro voice can go in `voices` in `script.json` | Listen to the samples and keep or swap | 2026-12-21 |
 | 2 | Pacing: shorter pauses after each line (`hold_s` 1.0 to 0.4 s) | about 8 s shorter video, livelier; the pauses are no longer silent now, so this is taste | Try it on one scene first | 2026-12-21 |
 | 3 | Music under the narration | Stable Audio 3 Small music (in the Windows toolchain release; free registration with Stability AI for commercial use, credit line) or a CC0 track SAI picks | SAI decides on the licence | 2026-12-21 |
 | 4 | Three reviewers installed `google-genai` and sent audio to the Gemini API, against their prompt | Remove that package on the PC; tighten the prompt wording | SAI checks the PC | 2026-12-21 |
@@ -55,6 +56,7 @@ Last updated: 2026-12-21.
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-21 | Which expert fixes third | Labels, voices and desk traps (fixes 8, 9, 10): done, see `docs/plan/PHASE3_STEP15_LABELS_VOICES_DESK.md` |
 | 2026-12-21 | Which expert fixes first | Smaller, faster video |
 | 2026-12-21 | Which expert fixes second | Fuller sound (bed, sounds on things that appear, limiter at -1.5 dBTP, clean end) |
 | 2026-12-21 | Lion crown pictures | Sent (5 views); the crown is now built from them |

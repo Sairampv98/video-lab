@@ -276,6 +276,14 @@ instead of "take off the clothes". A naked figure isn't needed, and many image m
 - Clay pictures make a grey model. For colour, either send coloured pictures, or recolour the parts later
   (`sheet3d recolour`), or keep the grey pictures as the base body (section 8) once clothes are built separately.
 
+## Round 15 notes (Dec 21): no change to the prompts
+
+- The prompts above stay as they are; the pictures already sent (lion, hare, crown, well) built without fixes this round.
+- The review desk no longer offers "Edit in Blender" on a stand-in, because the next run makes the stand-in again and
+  the edit would be lost. It says which pictures to add instead. Today that is only `forest_deer` (lion_and_rabbit).
+- A character's voice is set by its `who` in `script.json` (`voices`), not by the pictures. A talking character now
+  moves its talk clip on its own lines, with or without a jaw.
+
 # System prompt for image models: character and prop sheets for sheet3d
 
 Paste the block below as the system prompt (or the first part of the prompt) in your image model.

@@ -195,6 +195,7 @@ class Script:
                     e.append(f'scene {sid}: layout.type must be one of {", ".join(LAYOUTS)}')
                 ids = [x.get('id') for x in d.get('scenes', [])]
                 for pnl in lay.get('panels', []):
+                    pnl = pnl.get('scene') if isinstance(pnl, dict) else pnl
                     if pnl not in ids or pnl == sid:
                         e.append(f'scene {sid}: layout panel "{pnl}" is not another scene')
                 continue
@@ -932,6 +933,26 @@ def speaks(s, ch, who):
     return w == ch['id'].lower() or w in re.findall(r'[a-z]+', ch.get('name', '').lower())
 
 
+def voice_windows(s, sc, c, out, head, lead, gap=0.45):
+    """[(start, end)] in shot time while this character's lines are spoken, from the voice's word times; lines less
+    than `gap` apart run together. Every character with a talk clip uses them, with or without face joints."""
+    ch = s.characters[c['id']]
+    tj = out / 'voice' / f'{sc["id"]}.timing.json'
+    if not (tj.exists() and isinstance(sc.get('vo'), list)):
+        return []
+    t0, wins = head - lead, []
+    for sen in jload(tj).get('sentences', []):
+        if not speaks(s, ch, sen.get('who')):
+            continue
+        ws = sen.get('words') or []
+        a, b = (t0 + float(ws[0]['start']), t0 + float(ws[-1]['end'])) if ws else (t0 + sen['start'], t0 + sen['end'])
+        if wins and a - wins[-1][1] < gap:
+            wins[-1][1] = b
+        else:
+            wins.append([a, b])
+    return [tuple(w) for w in wins]
+
+
 def face_track(s, sc, c, out, head, lead, total):
     """the jaw's opening (0..1) at the voice's word times, in shot time, and when the eyes blink"""
     ch = s.characters[c['id']]
@@ -980,8 +1001,9 @@ def clip_keys(c, info, dur, head, total):
         walk = min(speeds, key=lambda w: abs(math.log(max(1e-3, speed) / speeds[w])))
         ev += [(t0, walk), (t1, 'idle')]
     if c.get('talks'):
-        a, b = c['talks'] if isinstance(c['talks'], list) else (0.1, 0.9)
-        ev += [(head + a * dur, 'talk'), (head + b * dur, 'idle')]
+        tk = c['talks'] if isinstance(c['talks'], list) else (0.1, 0.9)
+        for a, b in (tk if tk and isinstance(tk[0], (list, tuple)) else [tk]):    # one [start, end] or several
+            ev += [(head + a * dur, 'talk'), (head + b * dur, 'idle')]
     ev.sort(key=lambda e: e[0])
     keys = []
     for t, name in ev:
@@ -1172,9 +1194,9 @@ def cmd_shots(s, a):
                                'at': [0, 0, info['height_m'] / 2], 'rot': [0, 0, 0], 'color': '#C9A66B'}],
                    'model': {'glb': f'assets/{info["glb"]}'}}
             ft = face_track(s, sc, c, out, head, lead, total) if info.get('face') else None
-            if ft and ft['spoken']:              # the talk clip runs while the voice speaks, not at the guessed `talks`
-                a_, b_ = ft['spoken']
-                c = dict(c, talks=[max(0.0, (a_ - 0.15 - head) / dur), min(1.0, (b_ + 0.15 - head) / dur)])
+            wins = voice_windows(s, sc, c, out, head, lead)
+            if wins:                             # the talk clip runs while its lines are spoken, not at the guessed `talks`
+                c = dict(c, talks=[[max(0.0, (a_ - 0.15 - head) / dur), min(1.0, (b_ + 0.15 - head) / dur)] for a_, b_ in wins])
             ck = clip_keys(c, info, dur, head, total)
             if ck:
                 names = ['idle', 'talk'] + list(info['clips'].get('walk_speeds_mps', {'walk': 1}))

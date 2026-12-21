@@ -96,7 +96,9 @@ These came from the story channel's own stages (`story-channel/long1`), made gen
 * **Times.** Anything that appears takes `on_word` (a word of the scene's narration, as written, or `{"word": "to",
   "nth": 2}`), `t` (a fraction of the scene) or `at_s` (seconds into it). `until_word` or `until_t` takes it away.
 * **Several voices.** `vo` can be a list of lines, `[{"who": "Hare", "text": "..."}]`, with `voices` at the top
-  (`{"Narrator": "am_michael", "Hare": "af_nicole"}`). Each line is levelled to the same loudness. A character built
+  (`{"Narrator": "am_michael", "Hare": "af_heart"}`). Each line is levelled to the same loudness (BS.1770, as a
+  loudness meter reads it). Kokoro voices that carry well: `af_heart`, `af_bella` (bright), `am_michael`, `am_fenrir`,
+  `bm_george`; `af_nicole` is a whisper and `am_onyx` very dark, so keep them for a reason. A character built
   from pictures moves its jaw on its own lines' words and blinks; its lines are found by `who`: the character's own
   `"who"` field (`"who": "Hare"` on Shashaka the rabbit), else its id, else a word of its name ("Lion" for "Bhasuraka
   the lion king"). Its talk clip then runs while it speaks, whatever `talks` says. A cyclops takes `"eyes": 1`.
@@ -116,8 +118,11 @@ These came from the story channel's own stages (`story-channel/long1`), made gen
     words' times.
   * `background`: `parchment`, `cream`, `night` or `palm`.
 * **`"kind": "layout"`** shows other scenes' clips over this scene's paper: `layout: {type: split | columns | triptych,
-  panels: [scene ids], reveal_on_word: [one word per panel]}`. Each panel shows that scene's own part, effects and
-  cards included, and holds its last frame if it is shorter.
+  panels: [scene ids], reveal_on_word: [one word per panel]}`. Each panel shows that scene's own part as rendered,
+  without its cards and effects (`"with_fx": true` keeps them), and holds its last frame if it is shorter. A split or
+  columns panel of a 3D scene frames its cast by itself (smaller, down to 0.55, if the cast is wider than the panel);
+  write a panel as `{"scene": "s02", "focus": 0.4, "zoom": 0.8}` to frame it by hand (focus: the picture's x, 0 to 1,
+  put in the panel's middle).
 * **`cards`** on any scene: hand-drawn cards that draw themselves on, then wobble: `{text, style, doodle, on_word,
   until_word, at, width}`. `style`: `cream`, `amber`, `green`, `palm`, `night`, or a sticky note (`note_yellow`,
   `note_blue`, `note_pink`). `doodle`: `halfway`, `question`, `pothi`, `jackals`, `crows`, `lion_hare_well`,

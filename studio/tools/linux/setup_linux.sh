@@ -151,7 +151,16 @@ MANIM_PY=$ROOT/venvs/manim/bin/python
 FFMPEG=$ROOT/bin/ffmpeg
 FFPROBE=$ROOT/bin/ffprobe
 EFFECTCRAFT_CLI=$ROOT/bin/effectcraft-cli
+
+# Review desk (tools/review_desk.py): the programs its Edit buttons open (unset = not set up).
+EFFECTCRAFT=$ROOT/bin/effectcraft
 EOF
+# Optional extras from docs/GET_EVERYTHING.md section 3: written only when they are set or already installed.
+BPY="${BLENDER_PY:-$ROOT/venvs/bpy/bin/python}"
+if [[ -x "$BPY" ]]; then echo "BLENDER_PY=$BPY" >> "$STUDIO/studio.linux.env"; fi
+FCC="${FILMCRAFT_CLI:-$ROOT/tools/filmcraft/target/release/filmcraft-cli}"
+if [[ -x "$FCC" ]]; then echo "FILMCRAFT_CLI=$FCC" >> "$STUDIO/studio.linux.env"; fi
+if command -v audacity >/dev/null 2>&1; then echo "AUDACITY=$(command -v audacity)" >> "$STUDIO/studio.linux.env"; fi
 
 log "done. Next:"
 cat <<EOF

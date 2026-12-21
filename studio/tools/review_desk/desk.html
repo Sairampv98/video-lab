@@ -114,7 +114,7 @@ function draw() {
   const box = $('#assets');
   for (const a of assets) {
     const d = document.createElement('div'); d.className = 'asset' + (a.id === A ? ' a' : '') + (a.id === B ? ' b' : '');
-    d.innerHTML = `<div class="row"><span class="name">${esc(a.name)}</span><span class="dim">${esc(a.kind)}</span>
+    d.innerHTML = `<div class="row"><span class="name">${esc(a.name)}</span><span class="dim">${esc(a.kind)}${a.standin ? ', stand-in' : ''}${a.edited_copy ? ', your copy in sound_edits/ is used' : ''}</span>
         <button data-p="A">A</button><button data-p="B">B</button></div><div class="eds"></div>`;
     d.querySelector('[data-p=A]').onclick = () => { A = a.id; draw(); };
     d.querySelector('[data-p=B]').onclick = () => { B = a.id; if (layout === 'single') layout = 'split'; draw(); };
@@ -123,14 +123,15 @@ function draw() {
       const st = e.status || '';
       const row = document.createElement('div'); row.className = 'ed';
       row.innerHTML = `<button ${e.ready ? '' : 'disabled'} title="${esc(e.file)}">${esc(e.label)}</button>${st ? `<span class="chip ${st}">${st}</span>` : ''}
-        <button class="keep">Keep as is</button><small>${esc(e.note || '')} → re-runs from ${esc(e.rerun)}</small>
-        ${e.how && e.ready ? `<small class="how"><b>How to save:</b> ${esc(e.how)}</small>` : ''}
-        ${e.editor !== 'captions_page' ? `<small class="where">${esc(e.where || e.file)}</small>
+        ${e.blocked ? '' : `<button class="keep">Keep as is</button><small>${esc(e.note || '')} → re-runs from ${esc(e.rerun)}</small>`}
+        ${e.how && e.ready && !e.blocked ? `<small class="how"><b>How to save:</b> ${esc(e.how)}</small>` : ''}
+        ${e.editor !== 'captions_page' && !e.blocked ? `<small class="where">${esc(e.where || e.file)}</small>
         <span><button class="copy">Copy path</button> <button class="folder">Show in folder</button></span>` : ''}
-        ${!e.ready ? `<small>${esc(e.program)} is not installed on this computer.${e.get ? ` <a href="#" class="get">Get ${esc(e.program)}</a>,` : ''} then
+        ${e.blocked ? `<small class="how"><b>Not offered:</b> ${esc(e.blocked)}</small>` : ''}
+        ${!e.ready && !e.blocked ? `<small>${esc(e.program)} is not installed on this computer.${e.get ? ` <a href="#" class="get">Get ${esc(e.program)}</a>,` : ''} then
           ${e.setting ? `set <b>${esc(e.setting)}=</b> to its .exe in studio.env (a default install is found by itself)` : 'try again'}.</small>` : ''}`;
       row.querySelector('button').onclick = () => e.editor === 'captions_page' ? (cur = '__captions', drawNav(), draw()) : api('/api/open', {asset: a.id, file: e.file});
-      row.querySelector('.keep').onclick = () => api('/api/decide', {file: e.file, status: 'kept'});
+      if (row.querySelector('.keep')) row.querySelector('.keep').onclick = () => api('/api/decide', {file: e.file, status: 'kept'});
       if (row.querySelector('.copy')) row.querySelector('.copy').onclick = () => navigator.clipboard.writeText(e.where || e.file).then(() => toast('path copied'));
       if (row.querySelector('.folder')) row.querySelector('.folder').onclick = () => api('/api/folder', {asset: a.id, file: e.file});
       if (row.querySelector('.get')) row.querySelector('.get').onclick = ev => { ev.preventDefault(); window.open(e.get, '_blank'); };
@@ -145,6 +146,8 @@ function paneFor(a, tag) {
   const u = furl(a.path);
   if (a.kind === 'video' && a.proxy && !a.proxy_ready) p.insertAdjacentHTML('beforeend', `<div class="dim" style="padding:40px">This master (${esc(a.name)}) can't play in the browser, so the desk is making a light copy to show here. It appears by itself in a minute or two.</div>`);
   else if (a.kind === 'video') p.insertAdjacentHTML('beforeend', `<video src="${a.proxy ? furl(a.proxy) : u}" controls preload="metadata"></video>`);
+  else if (a.kind === 'audio' && a.edited_copy) p.insertAdjacentHTML('beforeend', `<div style="width:90%"><p><b>Your copy</b> (sound_edits/, the one the mix uses):</p>
+      <audio src="${furl(a.edited_copy)}" controls style="width:100%"></audio><p class="dim">What this step made:</p><audio src="${u}" controls style="width:100%"></audio></div>`);
   else if (a.kind === 'audio') p.insertAdjacentHTML('beforeend', `<audio src="${u}" controls style="width:90%"></audio>`);
   else if (a.kind === 'image') p.insertAdjacentHTML('beforeend', `<img src="${u}">`);
   else if (a.kind === 'model') modelView(p, u);
@@ -181,8 +184,8 @@ function drawPictures(m) {
   m.innerHTML = `<h2>Pictures and prompts</h2><p class="dim">Your pictures next to the prompts that asked for them. Change a description and save it to the script, press
     "Make new prompts", copy the new prompts into your image model, drop the new pictures on the right view, then re-render from the models.</p>
     <div class="row"><button id="newprompts">Make new prompts</button><button id="frommodels" class="primary">Re-render from the models</button></div>`;
-  $('#newprompts').onclick = () => api('/api/rerender', {from: 'pictures', mode: $('#mode').value, draft: $('#draft').checked});
-  $('#frommodels').onclick = () => api('/api/rerender', {from: 'models', mode: $('#mode').value, draft: $('#draft').checked});
+  $('#newprompts').onclick = () => runOn({from: 'pictures', mode: $('#mode').value, draft: $('#draft').checked});
+  $('#frommodels').onclick = () => runOn({from: 'models', mode: $('#mode').value, draft: $('#draft').checked});
   for (const it of S.prompts) {
     const d = document.createElement('div'); d.className = 'pic';
     d.innerHTML = `<h3>${esc(it.name)} <small class="dim">${esc(it.group)} · ${esc(it.id)}</small></h3>
@@ -260,7 +263,17 @@ async function drawCaptions(m, keep) {
     v.onloadedmetadata = () => wave(); $('#wave').onclick = ev => { const r = ev.target.getBoundingClientRect(); v.currentTime = (ev.clientX - r.left) / r.width * dur; }; }
   redraw();
 }
-$('#rerender').onclick = () => api('/api/rerender', {mode: $('#mode').value, draft: $('#draft').checked});
+const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
+async function runOn(body) {     // say what will run and how long it took last time, before it starts
+  const p = await (await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
+  if (p.steps && p.steps.length) {
+    const lines = p.steps.map(x => `  ${x.id}${x.last_s ? '  (' + mins(x.last_s) + ' last time)' : ''}`).join('\n');
+    const why = p.edits && p.edits.length ? `Your saved edits: ${p.edits.join(', ')}\n\n` : '';
+    if (!confirm(`${why}This runs ${p.steps.length} step${p.steps.length > 1 ? 's' : ''}${p.from ? ' from ' + p.from : ''}, about ${mins(p.total_s)} in all:\n${lines}\n\nGo on?`)) return;
+  }
+  return api('/api/rerender', body);
+}
+$('#rerender').onclick = () => runOn({mode: $('#mode').value, draft: $('#draft').checked});
 load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 async function load_light() { const old = JSON.stringify([S?.edits, S?.running, S?.log?.length, S?.headline, S?.proxies]); const n = await (await fetch(`/api/state?k=${KEY}`)).json();
   if (JSON.stringify([n.edits, n.running, n.log.length, n.headline, n.proxies]) !== old) { S = n; if (cur === '__captions') { $('#headline').textContent = S.headline; $('#log').textContent = S.log.join('\n'); return; }

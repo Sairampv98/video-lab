@@ -236,9 +236,16 @@ class Desk(unittest.TestCase):
             with self.assertRaises(KeyError):                            # only the files the desk offers
                 desk.open_edit(a['id'], (Path(d) / 'job.json').as_posix())
             time.sleep(1.1)
+            os.utime(e['file'])                                          # saved with no change: not an edit
+            self.assertEqual(desk.snapshot()['edits'][e['file']]['status'], 'open')
+            time.sleep(1.1)
             Path(e['file']).write_text('{"ok": false, "n": 4}')          # "saved in the program"
             snap = desk.snapshot()
             self.assertEqual(snap['edits'][e['file']]['status'], 'saved')
+            plan = desk.run_plan()                                      # what Run on / re-render will run, before it does
+            self.assertEqual(plan['from'], 'report')
+            self.assertEqual([x['id'] for x in plan['steps']], ['report'])
+            self.assertEqual(plan['edits'], ['report.json'])
             r = desk.rerender('end')
             self.assertEqual(r['from'], 'report')
             self.assertTrue(recs(out)['report']['review']['rerun'])
@@ -249,6 +256,30 @@ class Desk(unittest.TestCase):
             self.assertNotIn('rerun', recs(out)['report']['review'])
             r = desk.rerender('stop')                                   # nothing saved: it just goes on
             self.assertTrue(r['ok']); self.assertIsNone(r['from'])
+
+    def test_a_run_rewriting_an_open_file_is_not_a_save_and_stand_ins_are_not_edited(self):
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            self.assertEqual(pipe('run', job, '--review', 'end')[0], 0)
+            (out / 'models.json').write_text(json.dumps({'cube': {'kind': 'prop', 'source': 'standin'}}))
+            desk = self.D.Desk(job)
+            model = next(s for s in desk.snapshot()['stages'] if s['id'] == 'model')['assets'][0]
+            self.assertTrue(model['standin'])
+            self.assertEqual([(x['editor'], x['ready'], 'stand-in' in x['blocked']) for x in model['edits']],
+                             [('blender', False, True)])
+            with self.assertRaises(RuntimeError):                     # "not installed": nothing is opened
+                r = desk.open_edit(model['id'], model['edits'][0]['file'])
+                if not r['ok']:
+                    raise RuntimeError(r['error'])
+            rep = next(s for s in desk.snapshot()['stages'] if s['id'] == 'report')['assets'][0]
+            e = next(e for e in rep['edits'] if e['editor'] == 'text')
+            desk.open_edit(rep['id'], e['file'])
+            time.sleep(1.1)
+            self.assertEqual(pipe('run', job, '--from', 'report', '--review', 'end')[0], 0)
+            Path(e['file']).write_text('{"ok": true, "n": 5}')          # changed while the report step ran (the vfx step
+            t = recs(out)['report']['started_ts'] + 0.05                 # rewrites its .ecproj files the same way)
+            os.utime(e['file'], (t, t))
+            self.assertEqual(desk.snapshot()['edits'][e['file']]['status'], 'open')
 
     def test_prompts_fields_and_pictures(self):
         with tempfile.TemporaryDirectory() as d:

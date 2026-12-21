@@ -36,12 +36,13 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 .pic{background:var(--panel);border:1px solid #202a35;border-radius:8px;padding:10px;margin:10px 0}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumb{width:130px;text-align:center;font-size:11px;color:var(--dim)}.thumb img{width:130px;height:130px;object-fit:contain;background:#fff;border-radius:4px}
 .prompt pre{white-space:pre-wrap;background:#0a0e13;padding:8px;border-radius:6px;max-height:160px;overflow:auto;font-size:12px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.grid2>div{min-width:0}
 .help{background:#0f1620;border-left:3px solid var(--acc);padding:6px 10px;margin:4px 0 8px;color:#c9d6e3;border-radius:4px}
 .where{font:12px ui-monospace,Consolas,monospace;color:#9fb0c1;word-break:break-all}.how{color:#c9d6e3}
 .cues{width:100%;border-collapse:collapse;font-size:13px}.cues td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
-.cues tr.now{background:#1a2638}.cues input.t{width:100%}.cues input.n{width:76px}
-#wave{width:100%;height:90px;background:#05080c;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.cues tr.now{background:#1a2638}.cues textarea.t{width:100%;box-sizing:border-box;resize:vertical;font:inherit;min-height:2.6em}.cues input.n{width:76px}
+#wavebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#05080c}
+#wave{display:block;width:100%;height:90px;cursor:pointer}
 .toast{position:fixed;right:16px;bottom:160px;background:#1f2a37;border:1px solid #2b3644;padding:8px 12px;border-radius:8px;max-width:420px}
 </style></head>
 <body>
@@ -65,19 +66,50 @@ async function api(path, body, raw) {
   await load(); return j;
 }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 5000); }
-async function load() {
-  S = await (await fetch(`/api/state?k=${KEY}`)).json();
+function soft() {               // the header, the log and the step list: redrawn on every refresh, they hold nothing you type
   $('#title').textContent = 'Review: ' + (S.title || S.job);
   $('#headline').textContent = S.headline + (S.running ? '  ·  re-rendering…' : '') + (S.dry ? '  ·  dry run (programs are not opened)' : '');
   $('#rerender').disabled = S.running;
-  $('#log').textContent = S.log.join('\n'); $('#log').scrollTop = 1e9;
+  const lg = $('#log'), atEnd = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 4;
+  lg.textContent = S.log.join('\n'); if (atEnd) lg.scrollTop = 1e9;
+  drawNav();
+}
+// what the open page shows: it is drawn again only when this changes
+function pageSig() {
+  if (cur === '__pictures') return JSON.stringify(S.prompts);
+  if (cur === '__captions') return 'captions';
+  const s = S.stages.find(x => x.id === cur);
+  return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
+    s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
+}
+// a redraw keeps what you were doing: the half-typed note, where the cursor was, the players' time and the scroll
+function keepUI(fn) {
+  const main = $('#main'), act = document.activeElement, note = $('#note');
+  const kept = {note: note ? note.value : null, focus: act && main.contains(act) ? act.id : null,
+    sel: act && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null, scroll: main.scrollTop, y: window.scrollY,
+    media: [...main.querySelectorAll('video,audio')].map(v => [v.getAttribute('src').replace(/&t=\d+$/, ''), v.currentTime, v.paused])};
+  fn();
+  if (kept.note != null && $('#note')) $('#note').value = kept.note;
+  if (kept.focus && document.getElementById(kept.focus)) { const el = document.getElementById(kept.focus); el.focus(); if (kept.sel && el.setSelectionRange) el.setSelectionRange(...kept.sel); }
+  main.scrollTop = kept.scroll; window.scrollTo(0, kept.y);
+  for (const v of main.querySelectorAll('video,audio')) {
+    const k = kept.media.find(m => m[0] === v.getAttribute('src').replace(/&t=\d+$/, '')); if (!k || !k[1]) continue;
+    const go = () => { v.currentTime = k[1]; if (!k[2]) v.play().catch(() => {}); };
+    v.readyState >= 1 ? go() : v.addEventListener('loadedmetadata', go, {once: true});
+  }
+}
+let SIG = null;
+async function load() {
+  S = await (await fetch(`/api/state?k=${KEY}`)).json();
   if (!cur) cur = (S.stages.find(s => ['waiting', 'notes', 'stale'].includes(s.review?.state)) || S.stages[0]).id;
-  drawNav(); draw();
+  soft();
+  if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
+  keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
   const n = $('#nav'); n.innerHTML = '';
   const mk = (id, label, cls, num) => { const b = document.createElement('button'); b.className = cur === id ? 'on' : '';
-    b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => { cur = id; A = B = null; drawNav(); draw(); }; n.append(b); };
+    b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => { cur = id; A = B = null; drawNav(); draw(); SIG = pageSig(); }; n.append(b); };
   S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : (s.review?.state || ''), i + 1));
   mk('__pictures', 'Pictures and prompts', '', '★');
   if (S.captions) mk('__captions', 'Captions', '', '★');
@@ -90,7 +122,7 @@ function draw() {
   const rv = s.review || {};
   const assets = s.assets;
   if (!A && assets.length) A = (assets.find(x => ['video', 'model', 'image', 'audio'].includes(x.kind)) || assets[0]).id;
-  m.innerHTML = `<h2>${esc(s.id)} <small class="dim">${esc(s.title)}</small> <span class="chip ${esc(rv.state || '')}">${esc(rv.state || 'not reviewed')}</span>
+  m.innerHTML = `<h2>${esc(s.id)} ${s.title && s.title !== s.id ? `<small class="dim">${esc(s.title)}</small>` : ''} <span class="chip ${esc(rv.state || '')}">${esc(rv.state || 'not reviewed')}</span>
      <button id="approve" class="primary">Looks right</button></h2>
    ${s.help ? `<div class="help"><b>What this step does:</b> ${esc(s.help)}</div>` : ''}
    ${s.id === 'pictures' ? `<div class="row"><button id="gopics" class="primary">Open the Pictures and prompts page</button></div>` : ''}
@@ -105,7 +137,7 @@ function draw() {
    ${s.sheet ? `<details class="sheet" ${assets.length ? '' : 'open'}><summary>Contact sheet${s.prev ? ' (and the one before)' : ''}</summary><img src="${furl(s.sheet)}">${s.prev ? `<p class="dim">before:</p><img src="${furl(s.prev)}">` : ''}</details>` : '<p class="dim">No contact sheet yet: run the pipeline with --review.</p>'}`;
   $('#approve').onclick = () => api('/api/approve', {stage: s.id});
   if ($('#gopics')) $('#gopics').onclick = () => { cur = '__pictures'; drawNav(); draw(); };
-  $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) api('/api/note', {stage: s.id, text: t}); };
+  $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) { $('#note').value = ''; api('/api/note', {stage: s.id, text: t}); } };
   m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { layout = b.dataset.l; draw(); });
   $('#sync').onclick = () => document.querySelectorAll('#viewer video,#viewer audio').forEach(v => { v.currentTime = 0; v.play(); });
   for (const e of s.sources) { const r = $('#sources'); const b = document.createElement('span');
@@ -211,7 +243,7 @@ function drawPictures(m) {
     m.append(d);
   }
 }
-let CAP = null;
+let CAP = null, WZ = 1;          // WZ: how far the sound wave is zoomed in (1 = the whole video across)
 const fmt = t => { const m = Math.floor(t / 60), x = (t - 60 * m).toFixed(2).padStart(5, '0'); return `${m}:${x}`; };
 const unfmt = v => { const p = String(v).split(':'); return p.length > 1 ? 60 * +p[0] + +p[1] : +v; };
 async function drawCaptions(m, keep) {
@@ -226,18 +258,22 @@ async function drawCaptions(m, keep) {
       <span class="dim">${d.making ? 'making it now…' : d.preview ? (d.preview_fresh ? '' : 'the picture or sound changed since this preview') : 'a light copy of the graded video with the mix, without burned captions'}</span>
       <button id="savecap" class="primary">Save captions</button></div>
     <div class="grid2"><div><div class="pane" style="min-height:240px">${d.preview ? `<video id="cv" src="${furl(d.preview)}" controls preload="auto" style="width:100%"></video>` : '<span class="dim">no preview yet</span>'}</div>
-      <canvas id="wave" width="1200" height="90"></canvas><p class="dim">The sound wave with each caption as a box; click to jump.</p></div>
+      <div id="wavebox"><canvas id="wave" width="1200" height="90"></canvas></div>
+      <p class="dim">The sound wave with each caption as a box; click to jump. <label>zoom <input type="range" id="wz" min="1" max="12" step="1" value="${WZ}"></label></p></div>
     <div style="max-height:70vh;overflow:auto"><table class="cues" id="cues"></table></div></div>`;
   const poll = () => setTimeout(async () => { if (cur !== '__captions') return;
     const n = await (await fetch('/api/captions', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
     if (n.making) return poll(); drawCaptions(m, CAP); }, 2000);
   $('#mkprev').onclick = async () => { await api('/api/captions_preview', {}); m.querySelector('.row .dim').textContent = 'making it now…'; poll(); };
   if (d.making) poll();
-  $('#savecap').onclick = () => api('/api/captions_save', {cues: CAP});
+  $('#savecap').onclick = async () => {        // saved without redrawing the page: the video keeps playing where it was
+    const r = await (await fetch('/api/captions_save', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify({cues: CAP})})).json();
+    toast(r.error || r.out || 'saved');
+    S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft(); };
   const v = $('#cv');
   const tb = $('#cues');
   const row = (c, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td><input class="n s" value="${fmt(c.start)}"><br><input class="n e" value="${fmt(c.end)}"></td>
-      <td><input class="t" value="${esc(c.text)}"><br><small class="dim">${c.was && c.was !== c.text ? 'was: ' + esc(c.was) : ''}</small></td><td><button class="del" title="remove this caption">✕</button></td>`;
+      <td><textarea class="t" rows="${Math.min(4, Math.max(1, Math.ceil(c.text.length / 42)))}">${esc(c.text)}</textarea><br><small class="dim">${c.was && c.was !== c.text ? 'was: ' + esc(c.was) : ''}</small></td><td><button class="del" title="remove this caption">✕</button></td>`;
     tr.onclick = ev => { if (v && ev.target.tagName !== 'INPUT' && ev.target.tagName !== 'BUTTON') { v.currentTime = c.start + 0.01; v.play(); } };
     tr.querySelector('.s').onchange = ev => { c.start = unfmt(ev.target.value); track(); wave(); };
     tr.querySelector('.e').onchange = ev => { c.end = unfmt(ev.target.value); track(); wave(); };
@@ -250,17 +286,25 @@ async function drawCaptions(m, keep) {
     const t = document.createElement('track'); t.kind = 'captions'; t.default = true; t.src = URL.createObjectURL(new Blob([vtt], {type: 'text/vtt'})); v.append(t);
     t.addEventListener('load', () => { t.track.mode = 'showing'; }); }
   const tcv = t => { const h = Math.floor(t / 3600), mi = Math.floor(t % 3600 / 60), se = (t % 60).toFixed(3).padStart(6, '0'); return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${se}`; };
-  let peaks = null, dur = Math.max(1, ...CAP.map(c => c.end)) + 0.5;
-  async function wave() { const cv = $('#wave'); if (!cv) return; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    if (v && !peaks && d.preview) { try { const buf = await (await fetch(furl(d.preview))).arrayBuffer(); const ac = new AudioContext(); const au = await ac.decodeAudioData(buf);
-      dur = au.duration; const ch = au.getChannelData(0), n = cv.width; peaks = new Float32Array(n); const step = Math.floor(ch.length / n);
-      for (let i = 0; i < n; i++) { let mx = 0; for (let j = i * step; j < (i + 1) * step; j += 16) mx = Math.max(mx, Math.abs(ch[j])); peaks[i] = mx; } } catch (e) { peaks = new Float32Array(0); } }
+  let peaks = null, CH = null, CHD = 0, dur = Math.max(1, ...CAP.map(c => c.end)) + 0.5;
+  function sizeWave() { const cv = $('#wave'), box = $('#wavebox'); if (!cv) return;
+    const w = Math.min(16000, Math.round((box.clientWidth || 1200) * WZ));
+    if (cv.width !== w) { cv.width = w; cv.style.width = w + 'px'; peaks = null; } }
+  async function wave() { const cv = $('#wave'); if (!cv) return; sizeWave(); const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    if (v && !peaks && d.preview) { try {
+      if (!CH) { const buf = await (await fetch(furl(d.preview))).arrayBuffer(); const au = await new AudioContext().decodeAudioData(buf);
+        CH = au.getChannelData(0); CHD = au.duration; }       // decoded once; a zoom only recounts the peaks
+      dur = CHD; const ch = CH, n = cv.width; peaks = new Float32Array(n); const step = Math.max(1, Math.floor(ch.length / n));
+      for (let i = 0; i < n; i++) { let mx = 0; for (let j = i * step; j < (i + 1) * step; j += Math.max(1, Math.min(16, step >> 2))) mx = Math.max(mx, Math.abs(ch[j])); peaks[i] = mx; } } catch (e) { peaks = new Float32Array(0); } }
     if (v && v.duration) dur = v.duration;
     g.fillStyle = '#2b6cb0'; if (peaks) for (let i = 0; i < peaks.length; i++) { const h = peaks[i] * cv.height; g.fillRect(i, (cv.height - h) / 2, 1, h); }
     g.fillStyle = 'rgba(255,210,122,.28)'; g.strokeStyle = '#ffd27a'; CAP.forEach(c => { const x = c.start / dur * cv.width, w = (c.end - c.start) / dur * cv.width; g.fillRect(x, 4, w, cv.height - 8); g.strokeRect(x, 4, w, cv.height - 8); });
-    if (v) { g.fillStyle = '#ff5d5d'; g.fillRect(v.currentTime / dur * cv.width, 0, 2, cv.height); } }
+    if (v) { const x = v.currentTime / dur * cv.width; g.fillStyle = '#ff5d5d'; g.fillRect(x, 0, 2, cv.height);
+      const box = $('#wavebox'); if (WZ > 1 && !v.paused && (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth - 20)) box.scrollLeft = x - box.clientWidth * 0.2; } }
   if (v) { v.ontimeupdate = () => { const t = v.currentTime; tb.querySelectorAll('tr').forEach((tr, i) => tr.className = (CAP[i] && t >= CAP[i].start && t < CAP[i].end) ? 'now' : ''); wave(); };
     v.onloadedmetadata = () => wave(); $('#wave').onclick = ev => { const r = ev.target.getBoundingClientRect(); v.currentTime = (ev.clientX - r.left) / r.width * dur; }; }
+  $('#wz').oninput = ev => { const box = $('#wavebox'), mid = (box.scrollLeft + box.clientWidth / 2) / Math.max(1, $('#wave').width);
+    WZ = +ev.target.value; peaks = null; wave().then(() => { box.scrollLeft = mid * $('#wave').width - box.clientWidth / 2; }); };
   redraw();
 }
 const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
@@ -275,7 +319,13 @@ async function runOn(body) {     // say what will run and how long it took last 
 }
 $('#rerender').onclick = () => runOn({mode: $('#mode').value, draft: $('#draft').checked});
 load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
-async function load_light() { const old = JSON.stringify([S?.edits, S?.running, S?.log?.length, S?.headline, S?.proxies]); const n = await (await fetch(`/api/state?k=${KEY}`)).json();
-  if (JSON.stringify([n.edits, n.running, n.log.length, n.headline, n.proxies]) !== old) { S = n; if (cur === '__captions') { $('#headline').textContent = S.headline; $('#log').textContent = S.log.join('\n'); return; }
-    const keepA = A, keepB = B; await load(); A = keepA; B = keepB; } }
+// every 2.5 s: the header, log and step list follow the run; the page itself is drawn again only when what it shows
+// changed, and not while you are typing in it
+async function load_light() {
+  S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
+  if (cur === '__captions') return;
+  const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const sig = pageSig(); if (sig === SIG || typing) return;
+  keepUI(draw); SIG = sig;
+}
 </script></body></html>

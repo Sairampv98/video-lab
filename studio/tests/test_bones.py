@@ -256,6 +256,19 @@ class Bones(unittest.TestCase):
         self.assertIn('no bone named "nope"', r.stdout)
         L = json.loads(self.run_tool('list', self.src, '--json'))
         self.assertEqual(len(L['bones']), len(JOINTS))
+        self.assertTrue(all(b['vertices'] >= b['mostly'] for b in L['bones']))
+
+    def test_a_face_op_that_finds_no_mesh_says_so(self):
+        # a jaw whose region is in the air moves nothing: the model is still written, but the exit code is 3
+        sp_ = self.spec('miss', [{'op': 'add', 'name': 'jaw', 'parent': 'head', 'at': [0, 1.65, 0], 'face': {'kind': 'jaw'},
+                                  'region': {'shape': 'sphere', 'center': [3, 5, 0], 'radius': 0.05}}])
+        out = self.tmp / 'miss.glb'
+        r = sp.run([PY, '-I', TOOL, 'apply', self.src, sp_, '--out', out], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn('moved no vertices', r.stdout)
+        self.assertTrue(out.exists())
+        r = sp.run([PY, '-I', TOOL, 'check', self.src, sp_], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
 
 
 if __name__ == '__main__':

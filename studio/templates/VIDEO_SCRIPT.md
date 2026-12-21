@@ -112,8 +112,10 @@ These came from the story channel's own stages (`story-channel/long1`), made gen
   * `words`: up to six short lines on cards, each drawn on its word: `lines: [{text, on_word, style}]`, `title`.
   * `strip`: two to four sketches in a row with captions and stamps: `panels: [{doodle, caption, on_word, stamp:
     {text, on_word}}]`.
-  * `end_card`: a line and empty frames where the platform's end-screen items go: `text`, `slots`. Give it `hold_s`
-    of 5 to 20 seconds.
+  * `end_card`: a line and a frame for each of the platform's end-screen items: `text`, `slots`. A slot is its caption,
+    or `{"text": ..., "doodle": "croc"}`; each frame shows a sketch of its story, found from the caption's words when no
+    doodle is named. `"guides": true` draws only dashed frames, as guides for placing the end-screen items. Give it
+    `hold_s` of 5 to 20 seconds.
   * `html`: your own page (`src`, next to the script) that follows `tools/capture.mjs`'s contract; it is sent the
     words' times.
   * `background`: `parchment`, `cream`, `night` or `palm`.

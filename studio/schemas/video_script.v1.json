@@ -37,6 +37,7 @@
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
         "kind": {"enum": ["biped", "quadruped"]},
         "height_m": {"type": "number", "exclusiveMinimum": 0},
+        "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},
         "look": {"type": "string"}, "clothes": {"type": "string"}, "hair_or_fur": {"type": "string"}, "tail": {"type": "string"},
         "wears": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}},
@@ -51,6 +52,7 @@
       "properties": {
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "height_m": {"type": "number", "exclusiveMinimum": 0},
         "look": {"type": "string"}, "holes": {"type": "boolean"},
+        "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 80000)"},
         "goes_on": {"type": "string", "description": "'<character id>, <bone>' (head, grip_r, grip_l, spine_2), or empty for a prop that stands on the ground"}
       }
     },
@@ -125,7 +127,8 @@
             "lines": {"type": "array", "description": "words: up to six short lines on cards [{text, on_word, until_word, style, doodle, size}]"},
             "panels": {"type": "array", "description": "strip: two to four sketches [{doodle, caption, on_word, stamp: {text, on_word}}]"},
             "text": {"type": "string", "description": "end_card: the line on top"},
-            "slots": {"type": "array", "items": {"type": "string"}, "description": "end_card: captions under empty frames for the platform's end-screen items"},
+            "slots": {"type": "array", "items": {"type": ["string", "object"], "properties": {"text": {"type": "string"}, "doodle": {"type": "string"}}}, "description": "end_card: one frame per end-screen item, with its caption and a sketch (named, or found from the caption)"},
+            "guides": {"type": "boolean", "description": "end_card: only dashed frames, as guides for placing the platform's end-screen items"},
             "src": {"type": "string", "description": "html: your own page, relative to the script, following tools/capture.mjs's contract; it gets ?spec= with the words' times"}
           }},
         "layout": {"type": "object", "description": "kind layout: other scenes' clips over this scene's paper",

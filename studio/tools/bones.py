@@ -27,6 +27,10 @@ REGION is {"shape": "sphere", "center": POS, "radius": r} | {"shape": "ellipsoid
   | {"shape": "box", "min": POS, "max": POS} | {"shape": "capsule", "a": POS, "b": POS, "radius": r}, with optional
   "above": y and "below": y (keep only that side of a height) and "side": "l" | "r" (keep z < 0 or z > 0).
 
+Exit codes: 0 done; 1 no head bone (face); 2 the spec is wrong (nothing written); 3 done, but part of it found
+nothing: a jaw, eye or mouth op that moved no vertices or cut no triangles, or a face search that found no eyes or no
+mouth line. Code 3 still writes the model and the spec; look at the picture before trusting it.
+
 Face joints (from `face`, or written by hand): "jaw" turns about the character's side axis to open the mouth
 (face.open_deg); "eye_l", "eye_r" (or "eye" for one eye) close the eye by squashing it toward the lower lid (bone scale
 Y). rig_clips.py animates them (a blink in idle, the jaw in talk) and the shots move them from the voice's word times.
@@ -308,11 +312,12 @@ def cut_mouth(model, op):
     near = pts[(np.abs(pts[:, 1] - my) < 0.006 * H) & (np.abs(pts[:, 2]) < 0.3 * hw)]
     fx = float(op['front_x']) if 'front_x' in op else (float(near[:, 0].max()) if len(near) else model.pos(jaw)[0] + 0.05 * H)
     kj, kh = model.joints.index(jaw), model.joints.index(head)
-    cut = 0
+    cut = split = 0
     for pi, ((ni, p), P) in enumerate(zip(model.prims, model.P)):
         slot = (P[:, 0] > fx - lip) & (np.abs(P[:, 2]) < hw) & (np.abs(P[:, 1] - my) < 0.035 * H)
         if not slot.any():
             continue
+        split += int(slot.sum())
         I = read_acc(model.doc, model.binc, p['indices']).reshape(-1, 3).astype(np.int64)
         ys = P[I][:, :, 1]
         cross = slot[I].all(1) & (ys.min(1) < my) & (ys.max(1) >= my)
@@ -385,7 +390,7 @@ def cut_mouth(model, op):
     model.Wt.append(w)
     model.dirty = True
     return {'op': 'mouth', 'name': op.get('name', 'mouth'), 'y': round(my, 4), 'half_width': round(hw, 4), 'front_x': round(fx, 4),
-            'triangles_cut': cut, 'inside_vertices': len(V)}
+            'triangles_cut': cut, 'split_vertices': split, 'inside_vertices': len(V)}
 
 
 def fade(d, soft):
@@ -541,8 +546,11 @@ def listing(model):
         n = model.doc['nodes'][j]
         p = model.parent.get(j)
         w = allw[j]
+        # "vertices": every vertex the bone moves at all; "mostly": the ones it moves at least half (a 0.5/0.5 split, as
+        # Blender's normalise leaves at a seam, counts for both bones)
         rows.append({'name': n.get('name', ''), 'parent': model.doc['nodes'][p].get('name', '') if p is not None else None,
-                     'at': [round(float(x), 4) for x in model.pos(j)], 'vertices': int((w > 0.5).sum()),
+                     'at': [round(float(x), 4) for x in model.pos(j)], 'vertices': int((w > 0.01).sum()),
+                     'mostly': int((w >= 0.5 - 1e-6).sum()),
                      'face': (n.get('extras') or {}).get('face')})
     pts = model.all_points()
     return {'height_m': round(model.rig.height, 4), 'floor_y': round(model.rig.floor, 4),
@@ -661,6 +669,9 @@ def find_face(model, eyes=None, mouth=None):
     else:
         z = abs(float(zz[ix]))
         found = [(float(yy[iy]), -z, float(ps[iy, ix])), (float(yy[iy]), z, float(ps[iy, ix]))]
+    missing = []
+    if eyes != 0 and (not found or found[0][2] <= 0):
+        missing.append('no eyes (a dark pair either side of the middle of the face)')
     eye_y = found[0][0] if found else top - 0.09 * H
     # mouth: the strongest dark horizontal line in the middle of the face, below the eyes. Nose, lips and the shadow
     # under the chin all make such lines, so this is a guess to check on the picture (bones.py face --mouth Y fixes it)
@@ -675,6 +686,8 @@ def find_face(model, eyes=None, mouth=None):
     else:
         score = np.where(rows, line, -1)
         mouth_y = float(yy[int(np.argmax(score))])
+        if float(score.max()) <= 0:
+            missing.append('no dark mouth line below the eyes (give --mouth Y)')
     my = int(round((top - mouth_y) * sc))
     # the mouth's width: the dark run along the mouth line, out from the middle
     sur = blur(L, (0.6 * e, 1.5 * e), cov)
@@ -700,7 +713,7 @@ def find_face(model, eyes=None, mouth=None):
         eyes_out.append({'at': [round(x, 4), round(y, 4), round(z, 4)], 'width': round(ew, 4), 'height': round(0.62 * ew, 4), 'score': round(s, 3)})
     chin_y = mouth_y - 0.5 * (eye_y - mouth_y)
     return {'top': top, 'eyes': eyes_out, 'mouth_y': round(mouth_y, 4), 'mouth_half_width': round(mouth_hw, 4), 'mouth_front_x': round(front_at(my), 4),
-            'chin_y': round(chin_y, 4), 'eye_y': round(eye_y, 4), 'height': H}, (img, cov, v)
+            'chin_y': round(chin_y, 4), 'eye_y': round(eye_y, 4), 'height': H, 'missing': missing}, (img, cov, v)
 
 
 def face_spec(model, f):
@@ -863,6 +876,7 @@ def main(argv=None):
             print(f'height {L["height_m"]} m, floor y {L["floor_y"]}, {len(L["bones"])} bones')
             for r in L['bones']:
                 print(f'  {r["name"]:<12} parent {str(r["parent"]):<12} at {r["at"]}  moves {r["vertices"]} vertices'
+                      f' ({r["mostly"]} at least half)'
                       + (f'  face {r["face"]}' if r['face'] else ''))
         return 0
     if args.cmd == 'picture':
@@ -881,7 +895,9 @@ def main(argv=None):
             apply_spec(tmp, spec)
             draw_picture(tmp, args.picture)
         print(f'FACE {Path(args.model).name}: {len(f["eyes"])} eye(s) at y {f["eye_y"]}, mouth y {f["mouth_y"]}, chin y {f["chin_y"]} -> {args.spec}')
-        return 0
+        for m in f.get('missing', []):
+            print(f'FACE WARN: found {m}; the spec is a guess, check the picture')
+        return 3 if f.get('missing') else 0
     spec = json.loads(Path(args.spec).read_text(encoding='utf-8'))
     try:
         rep = apply_spec(model, spec)
@@ -889,8 +905,11 @@ def main(argv=None):
         print(f'BONES {Path(args.spec).name}: {e}')
         return 2
     if args.cmd == 'check':
-        print(f'BONES {Path(args.spec).name}: {len(rep)} ops OK')
-        return 0
+        empty = empty_face_ops(model, rep)
+        print(f'BONES {Path(args.spec).name}: {len(rep)} ops OK' + (f', {len(empty)} found nothing' if empty else ''))
+        for e in empty:
+            print(f'BONES WARN: {e}')
+        return 3 if empty else 0
     if model.doc.get('animations'):
         print('BONES note: the model has animation clips made before these edits; run rig_clips.py again')
     model.save(args.out)
@@ -900,7 +919,23 @@ def main(argv=None):
         Path(args.report).write_text(json.dumps({'ops': rep, 'bones': listing(Model(args.out))['bones']}, indent=1), encoding='utf-8')
     for r in rep:
         print('BONES ' + ', '.join(f'{k} {v}' for k, v in r.items()))
-    return 0
+    empty = empty_face_ops(model, rep)
+    for e in empty:
+        print(f'BONES WARN: {e}')
+    return 3 if empty else 0
+
+
+def empty_face_ops(model, rep):
+    """the face ops that did nothing: a jaw or eye bone that moves no mesh, a mouth that cut nothing"""
+    out = []
+    for r in rep:
+        face = (model.doc['nodes'][model.node(r['name'])].get('extras') or {}).get('face') if r.get('op') in ('add', 'reweight') \
+            and model.node(r['name']) is not None else None
+        if face and r.get('vertices', 1) == 0:
+            out.append(f'{r["op"]} {r["name"]} ({face.get("kind")}) moved no vertices: its region misses the mesh')
+        if r.get('op') == 'mouth' and r.get('split_vertices', 1) == 0:
+            out.append(f'mouth at y {r.get("y")} found no lips to part: the line misses the face')
+    return out
 
 
 if __name__ == '__main__':

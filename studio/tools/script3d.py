@@ -439,13 +439,18 @@ def bone_edits(c, glb, spec, work):
         look = ' '.join(str(c.get(k, '')) for k in ('look', 'notes')).lower()
         eyes = c.get('eyes') or (1 if ('one eye' in look or 'cyclops' in look or 'single eye' in look) else None)
         rc, log, _ = run([sys.executable, '-I', tool, 'face', glb, '--spec', spec] + (['--eyes', str(eyes)] if eyes is not None else []))
-        print((log.strip().splitlines() or ['FACE ?'])[-1])
-        if rc != 0 or not spec.exists():
+        for ln in log.strip().splitlines():
+            if ln.startswith('FACE'):
+                print(ln)
+        if rc not in (0, 3) or not spec.exists():          # 3: written, but the face search missed something
             return None
     tmp = glb.with_name(glb.stem + '__bones.glb')
     rep = work.parent / 'bones' / f'{c["id"]}.json'
     rc, log, _ = run([sys.executable, '-I', tool, 'apply', glb, spec, '--out', tmp, '--report', rep, '--picture', pic])
-    if rc != 0 or not tmp.exists():
+    for ln in log.splitlines():
+        if 'WARN' in ln:
+            print(ln.replace('BONES WARN:', f'BONES {c["id"]} WARN:'))
+    if rc not in (0, 3) or not tmp.exists():
         print(f'BONES {c["id"]}: not applied\n{log[-600:]}')
         return None
     os.replace(tmp, glb)
@@ -458,6 +463,30 @@ def bone_edits(c, glb, spec, work):
             face['eyes'].append({'bone': b['name'], 'closed_scale': float(f.get('closed_scale', 0.12))})
     print(f'BONES {c["id"]}: {len(jload(rep)["ops"])} edits from {spec.name}; jaw {"yes" if face["jaw"] else "no"}, {len(face["eyes"])} eye(s)')
     return face if face['jaw'] or face['eyes'] else None
+
+
+# The most triangles a model built from pictures may have. sheet3d's mesh follows the pictures' pixels, so big pictures
+# made models of 470k (the hare) to 817k (the lion) triangles, which slows every frame of the render for no visible gain.
+# A model over its limit is built again at a lower detail. A script asset may set its own "max_triangles".
+MAX_TRIS = {'character': 300_000, 'prop': 80_000}
+AUTO_DETAIL = {'biped': 2.0}                  # sheet3d's own default detail: 2.0 for a biped, 1.0 for anything else
+
+
+def glb_triangles(path):
+    """triangles in a GLB (every primitive, indexed or not) and its height (glTF Y) from the accessors' bounds"""
+    doc, _ = glb_parts(path)
+    tris, lo, hi = 0, None, None
+    for m in doc.get('meshes', []):
+        for pr in m.get('primitives', []):
+            if pr.get('mode', 4) != 4:
+                continue
+            acc = doc['accessors'][pr['indices']] if 'indices' in pr else doc['accessors'][pr['attributes']['POSITION']]
+            tris += acc['count'] // 3
+            pa = doc['accessors'][pr['attributes']['POSITION']]
+            if 'min' in pa and 'max' in pa:
+                lo = pa['min'][1] if lo is None else min(lo, pa['min'][1])
+                hi = pa['max'][1] if hi is None else max(hi, pa['max'][1])
+    return tris, (hi - lo) if lo is not None else None
 
 
 def cmd_models(s, a):
@@ -490,7 +519,8 @@ def cmd_models(s, a):
             print(f'MODEL {cid}: hand edit {edited.name} (the bone spec is already in it)')
             continue
         bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
-        key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S')
+        limit = int(c.get('max_triangles', MAX_TRIS[kind]))
+        key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S') + f'T{limit}'
                   + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
@@ -515,6 +545,25 @@ def cmd_models(s, a):
                 print(f'MODEL {cid}: the pictures are grey (a clay render), so only near-white counts as background')
             cmd += ['--out', bdir]
             rc, log, dt = run(cmd, timeout=3600)
+            if rc == 0 and (bdir / 'model.glb').exists():
+                tris, tall = glb_triangles(bdir / 'model.glb')
+                if tris > limit:                        # too fine: build again at a detail that lands under the limit
+                    d0 = float(c.get('detail') or AUTO_DETAIL.get(c.get('kind'), 1.0))
+                    d1 = max(0.3, d0 * math.sqrt(limit / tris) * 0.86)   # triangles fall a little slower than detail squared
+                    shutil.copyfile(bdir / 'model.glb', work / f'{cid}_fine.glb')
+                    rc2, log2, _ = run(cmd + ['--detail', f'{d1:.2f}'], timeout=3600)
+                    if rc2 == 0 and (bdir / 'model.glb').exists():
+                        t2, tall = glb_triangles(bdir / 'model.glb')
+                        print(f'MODEL {cid}: {tris:,} triangles is over the limit of {limit:,}; built again at detail '
+                              f'{d1:.2f} (was {d0:.1f}): {t2:,} triangles')
+                        tris = t2
+                    else:
+                        shutil.copyfile(work / f'{cid}_fine.glb', bdir / 'model.glb')
+                        print(f'MODEL {cid} WARN: {tris:,} triangles, over the limit of {limit:,}; the coarser build failed, kept the fine one')
+                    (work / f'{cid}_fine.glb').unlink(missing_ok=True)
+                if tall and abs(tall / float(c['height_m']) - 1) > 0.25:
+                    print(f'MODEL {cid} WARN: the model is {tall:.2f} m tall, the script says {float(c["height_m"]):.2f} m: '
+                          f'check the pictures (a cut-off view, a shadow counted as the subject)')
             if rc != 0 or not (bdir / 'model.glb').exists():
                 print(f'MODEL {cid}: sheet3d build failed, using a stand-in\n{log[-800:]}')
                 build = False
@@ -523,7 +572,7 @@ def cmd_models(s, a):
                 if kind == 'character':
                     face = bone_edits(c, glb, bspec, work)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
-                    key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + 'B'
+                    key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])

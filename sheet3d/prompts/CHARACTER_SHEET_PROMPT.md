@@ -283,6 +283,11 @@ instead of "take off the clothes". A naked figure isn't needed, and many image m
   the edit would be lost. It says which pictures to add instead. Today that is only `forest_deer` (lion_and_rabbit).
 - A character's voice is set by its `who` in `script.json` (`voices`), not by the pictures. A talking character now
   moves its talk clip on its own lines, with or without a jaw.
+- Big pictures no longer make huge models: a character built over 300,000 triangles (a prop over 80,000) is built again
+  at a lower detail (the lion 563k to 310k, the hare 470k to 277k, the crown 213k to 60k). Sending bigger pictures
+  therefore doesn't add detail past that; a script asset can raise its own `max_triangles`.
+- The face search now says when it found no eyes or no mouth line (`bones.py face` exits with 3). Clear eyes and a
+  visible mouth line in the front picture (rule 11) are what it needs.
 
 # System prompt for image models: character and prop sheets for sheet3d
 

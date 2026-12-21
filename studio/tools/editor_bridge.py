@@ -1010,19 +1010,40 @@ def compose_from_editor(parsed, context=None):
         p = m.get('parsed') or parse_marker_text(m.get('text'))
         if p and p.get('kind') in ('transition', 'cut'):
             cands.append(m)
+    # An editor leaves markers where they were when clips move. A marker the export wrote and nobody touched (same
+    # text, same frames) still belongs to the two scenes it was made for, wherever those scenes went: it is pinned to
+    # that pair. Only moved, edited or new markers are matched by time.
+    exported = {}
+    for m in (context.get('markers') or []):
+        if m.get('from_scene') and m.get('kind') in ('transition', 'cut'):
+            exported[(m.get('text'), int(m.get('start_f', 0)), int(m.get('end_f', 0)))] = m
+    pinned = {}
+    for m in cands:
+        e = exported.get((m.get('text'), int(m['start_f']), int(m['end_f'])))
+        if e:
+            pinned[m['id']] = (e['from_scene'], e.get('to_scene'))
     used_markers = set()
     for k in range(len(scenes) - 1):
         a, b = scenes[k], scenes[k + 1]
         actual_cut = meta[k + 1]['start_actual_f']
         tol = max(fps, int(0.5 * min(int(round(a['duration_s'] * fps)), int(round(b['duration_s'] * fps)))))
         best, best_d = None, None
-        for m in cands:
-            if m['id'] in used_markers:
+        for m in cands:                                   # 1. the untouched marker made for this very pair
+            if m['id'] not in used_markers and pinned.get(m['id']) == (a['id'], b['id']):
+                best = m
+                break
+        for m in cands if best is None else []:          # 2. a moved, edited or new marker near the cut
+            if m['id'] in used_markers or m['id'] in pinned:
                 continue
             center = (int(m['start_f']) + int(m['end_f'])) / 2.0
             d = abs(center - actual_cut)
             if d <= tol and (best_d is None or d < best_d):
                 best, best_d = m, d
+        for m in cands if best is None else []:          # 3. a's own way out, if the scene after it changed
+            pr = pinned.get(m['id'])
+            if m['id'] not in used_markers and pr and pr[0] == a['id']:
+                best = m
+                break
         new_tr = transition_from_marker(best, fps) if best else None
         if best:
             used_markers.add(best['id'])

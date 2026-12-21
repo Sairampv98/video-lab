@@ -322,15 +322,30 @@ AT = {'center': (0.5, 0.5), 'top': (0.5, 0.24), 'bottom': (0.5, 0.74), 'left': (
       'top_left': (0.27, 0.26), 'top_right': (0.73, 0.26), 'bottom_left': (0.27, 0.72), 'bottom_right': (0.73, 0.72)}
 
 
-def card_commands(c, name):
-    """a hand-drawn card (PNG frames from tools/pages.py) placed at its time: c = an entry of OUT/work/cards/cards.json"""
+# the burned-in captions sit at the bottom: two lines of captions.py's default style above its margin, plus a gap
+CAPTION_TOP = H - (64 + 2 * 46 * 1.3 + 24)
+EDGE = 40
+
+
+def card_box(c):
+    """(x, y, scale %) for a card: where `at` puts its middle, moved so the whole card stays inside the frame and above
+    the captions (a card "at": "bottom" used to sit on them)"""
     ax, ay = AT[c['at']] if isinstance(c['at'], str) else c['at']
     sc = 100.0 * float(c['width']) * W / c['w']
+    hw, hh = c['w'] * sc / 200, c['h'] * sc / 200
+    x = min(max(ax * W, EDGE + hw), W - EDGE - hw) if 2 * hw < W - 2 * EDGE else W / 2
+    y = min(max(ay * H, EDGE + hh), CAPTION_TOP - hh) if 2 * hh < CAPTION_TOP - EDGE else (EDGE + CAPTION_TOP) / 2
+    return x, y, sc
+
+
+def card_commands(c, name):
+    """a hand-drawn card (PNG frames from tools/pages.py) placed at its time: c = an entry of OUT/work/cards/cards.json"""
+    x, y, sc = card_box(c)
     first = Path(c['dir']) / 'frame00000.png'
     return [cmd('file.import', paths=[str(first)], sequence=True, frameRate=24, addToComp=True),
             cmd('layer.rename', name=name),
             cmd('time.set', time=round(c['t_on'], 4)), cmd('layer.timing', layers=[name], op='moveInToTime'),
-            setp(name, 'transform/position', [round(ax * W, 1), round(ay * H, 1), 0.0]),
+            setp(name, 'transform/position', [round(x, 1), round(y, 1), 0.0]),
             setp(name, 'transform/scale', [round(sc, 3), round(sc, 3), 100.0])]
 
 

@@ -334,6 +334,33 @@ class OtioRoundTrip(unittest.TestCase):
             self.assertEqual([t['id'] for t in res['report']['scenes']['trimmed']], ['s01'])
             self.assertEqual([s['id'] for s in res['scenes_doc']['scenes']], ['s01', 's02', 's04'])
 
+    def test_markers_left_behind_still_join_their_scenes(self):
+        # an editor leaves markers where they were: trim s01 by 1.3 s and delete s03, touching no marker
+        with tempfile.TemporaryDirectory() as d:
+            fx = make_fixture(d)
+            ed = build(fx)
+            doc = self.strip_ours(json.loads(B.to_otio(ed)))
+            tracks = {t['name']: t for t in doc['tracks']['children']}
+            v1 = tracks['V1']['children']
+            gone = next(i for i, ch in enumerate(v1) if ch['OTIO_SCHEMA'].startswith('Clip') and 's03' in ch['name'])
+            v1[gone] = {'OTIO_SCHEMA': 'Gap.1', 'source_range': v1[gone]['source_range'], 'metadata': {}}
+            next(ch for ch in v1 if ch['OTIO_SCHEMA'].startswith('Clip'))['source_range']['duration']['value'] -= 39
+            parsed = B.from_otio(json.dumps(doc), sidecar=ed)
+            res = B.compose_from_editor(parsed, parsed['context'])
+            sc = {s['id']: s for s in res['scenes_doc']['scenes']}
+            self.assertEqual(list(sc), ['s01', 's02', 's04'])
+            self.assertEqual(sc['s01']['transition']['type'], 'fade')       # its marker stayed 1.3 s too late: still s01's
+            self.assertEqual(sc['s02']['transition']['type'], 'whip')       # s03 is gone: s02 keeps its own way out
+            # swapping two scenes: each keeps its own way out
+            doc = self.strip_ours(json.loads(B.to_otio(ed)))
+            v1 = {t['name']: t for t in doc['tracks']['children']}['V1']['children']
+            i0, i1 = [i for i, ch in enumerate(v1) if ch['OTIO_SCHEMA'].startswith('Clip')][:2]
+            v1[i0], v1[i1] = v1[i1], v1[i0]
+            parsed = B.from_otio(json.dumps(doc), sidecar=ed)
+            sc = {s['id']: s for s in B.compose_from_editor(parsed, parsed['context'])['scenes_doc']['scenes']}
+            self.assertEqual(list(sc)[:2], ['s02', 's01'])
+            self.assertEqual((sc['s02']['transition']['type'], sc['s01']['transition']['type']), ('whip', 'fade'))
+
     def test_filmcraft_cli_round_trip(self):
         cli, _ = B.filmcraft_programs()
         if not cli:
@@ -406,12 +433,13 @@ class EditSurgery(unittest.TestCase):
             self.assertEqual([t['id'] for t in rep['scenes']['trimmed']], ['s02'])
             self.assertAlmostEqual(scenes[1]['duration_s'], 1.5, places=6)
             self.assertAlmostEqual(res['clips']['s02']['dur_s'], 1.5, places=6)
-            # transitions: edited marker on s01, the marker nearest the new cut on s02, cut on s04, outro on the new last
+            # transitions: edited marker on s01; s02 keeps its own way out (its untouched marker was made for s02 -> s03,
+            # and s03 is gone), not the s03 -> s04 marker that happens to sit near the new cut; cut on s04, outro last
             self.assertEqual(scenes[0]['transition'], {'type': 'whip', 'length_s': 0.45, 'direction': 'left'})
-            self.assertEqual(scenes[1]['transition'], {'type': 'slide-left', 'length_s': 0.5})
+            self.assertEqual(scenes[1]['transition'], {'type': 'whip', 'length_s': 0.4, 'direction': 'right'})
             self.assertEqual(scenes[2]['transition'], {'type': 'cut', 'length_s': 0.0})
             self.assertEqual(scenes[3]['transition'], {'type': 'fadeblack', 'length_s': 0.5})
-            self.assertEqual(rep['counts']['transitions_changed'], 4)
+            self.assertEqual(rep['counts']['transitions_changed'], 3)
             # new scene: id from its label, in point 0, source media length kept
             self.assertAlmostEqual(scenes[3]['duration_s'], 1.0, places=6)
             self.assertEqual(B._norm_path(res['clips']['bonus']['path']), B._norm_path(fx['extra_clip']))

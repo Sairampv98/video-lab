@@ -125,7 +125,6 @@
     "background": "palm",
     "title": {
      "text": "Animal stories",
-     "on_word": "animal",
      "color": "#3b2a14"
     },
     "panels": [

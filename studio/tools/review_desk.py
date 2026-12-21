@@ -96,8 +96,9 @@ STAGE_HELP = {
     'models': 'Turns the pictures into 3D models with sheet3d (characters get a skeleton, a jaw and blinking eyes), or '
               'makes a plain stand-in when there are no pictures yet. Edit a character in Blender to cut its mouth or '
               'fingers or add bones; the edit is kept.',
-    'env': 'Builds the places: ground, trees and rocks with rootcause and loverocks, from the "environments" in '
-           'script.json. Change a place there (biome, seed, set pieces) and run again from env.',
+    'env': 'Builds the places: the ground, trees and rocks with rootcause, and the set pieces from sculta or from props '
+           'built from your pictures, from the "environments" in script.json. Change a place there (biome, seed, set '
+           'pieces) and run again from env.',
     'vo': 'Collects the narration and the characters\' lines from the script into one file for the voice step.',
     'voice': 'Speaks every line with the Kokoro voices on the CPU and writes when each word is said (used for captions '
              'and the jaw). Edit a voice in Audacity; your copy is kept in sound_edits/.',

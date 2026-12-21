@@ -203,7 +203,7 @@ def page_spec(s, sc, tm, ctx):
                            'stamp': ({'text': x['stamp']['text'], 't': tm.at(x['stamp'], tm.head + 0.8 + 0.6 * i)} if x.get('stamp') else None)}
                           for i, x in enumerate(pg.get('panels', []))]
     elif typ == 'end_card':
-        spec.update(text=pg.get('text', ''), t=tm.at(pg, tm.head + 0.3), slots=pg.get('slots', []))
+        spec.update(text=pg.get('text', ''), t=tm.at(pg, tm.head + 0.3), slots=pg.get('slots', []), guides=bool(pg.get('guides')))
     return spec
 
 
@@ -298,6 +298,11 @@ def main(argv=None):
                 print(f'PAGE {sid}: {spec["type"]}, unchanged')
         cards = card_specs(s, sc, tm)
         sc_cues = sound_cues(sc, spec, tm, cards)
+        if spec and spec.get('type') in ('strip', 'words', 'end_card') and todo:
+            first = min([c['t'] for c in sc_cues], default=None)        # a page with only its paper on screen looks broken
+            if first is None or first - tm.head > 2.0:
+                print(f'WARN {sid}: nothing appears on this page for its first '
+                      f'{(first - tm.head) if first is not None else tm.use:.1f} s; give its title or first item an earlier on_word')
         if sc_cues:
             cues[sid] = sc_cues
         for n, card, place in cards:

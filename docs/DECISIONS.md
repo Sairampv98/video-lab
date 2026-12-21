@@ -9,7 +9,7 @@ Last updated: 2026-12-21 (round 15).
 
 | # | Choice | Options | Suggested | Asked |
 |---|---|---|---|---|
-| 1 | Next group of review leftovers (`docs/review/reports/2026-12-21/merged.md`, "Also worth doing") | **The desk and the picture**: the desk redraws every 2.5 s and wipes a half-typed fix note; Captions page (long cues clipped, no waveform zoom, saving resets the playhead); s08 card over the captions; empty first 3.5 s; two empty dashed boxes on the end card; stale help text; `editor_import` markers at old times; `bones.py` exit codes; a triangle limit for very big models (a lion came out at 817k) | Do it next | 2026-12-21 |
+| 1 | What to build next, from "Offered as next steps" below | **A thumbnail stage** (a 1280x720 picture from the best frame and the title, the last item the reviewers asked for) and **a camera shot that shows the well in s07**; or any other row below | Thumbnail stage | 2026-12-21 |
 | 1a | Voices for the Hare and the Lion | Now `af_heart` (Hare, was the whispery `af_nicole`) and `am_fenrir` (Lion, was the very dark `am_onyx`). Short samples of each candidate are in the round zip (`voice_auditions/`); any Kokoro voice can go in `voices` in `script.json` | Listen to the samples and keep or swap | 2026-12-21 |
 | 2 | Pacing: shorter pauses after each line (`hold_s` 1.0 to 0.4 s) | about 8 s shorter video, livelier; the pauses are no longer silent now, so this is taste | Try it on one scene first | 2026-12-21 |
 | 3 | Three reviewers installed `google-genai` and sent audio to the Gemini API, against their prompt | Remove that package on the PC; tighten the prompt wording | SAI checks the PC | 2026-12-21 |
@@ -41,7 +41,7 @@ Last updated: 2026-12-21 (round 15).
 | 14 | Shots | A camera shot that shows the well in s07 |
 | 15 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
 | 16 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft, PhotoCraft and TextureCraft |
-| 17 | Review leftovers | Stale help text ("loverocks"), editor_import keeps markers at old times, bones.py exit codes, a sample with real pictures |
+| 17 | Review leftovers | A sample with real pictures that may be shared (a CC0 character), so the face, bone and Blender steps can be tried on the sample |
 | 18 | loverocks | Commit the headless export script (it only exports from its window) |
 
 ## SAI's own tests still open
@@ -55,6 +55,7 @@ Last updated: 2026-12-21 (round 15).
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-21 | Review leftovers, the desk and the picture | Done: see `docs/plan/PHASE3_STEP16_REVIEW_LEFTOVERS.md` |
 | 2026-12-21 | Which expert fixes third | Labels, voices and desk traps (fixes 8, 9, 10): done, see `docs/plan/PHASE3_STEP15_LABELS_VOICES_DESK.md` |
 | 2026-12-21 | Which expert fixes first | Smaller, faster video |
 | 2026-12-21 | Which expert fixes second | Fuller sound (bed, sounds on things that appear, limiter at -1.5 dBTP, clean end) |

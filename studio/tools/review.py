@@ -637,7 +637,8 @@ def review_page(st, out, job_path, notes):
         cmd_ok = f'{py} approve "{jp}" {s["id"]}'
         parts.append(
             f'<section id="{s["id"]}" class="{html.escape(state)}"><h2><span class="n">{i}</span> {html.escape(s["id"])} '
-            f'<span class="chip {html.escape(state)}">{html.escape(state)}</span> <small>{html.escape(s["title"])}</small></h2>'
+            f'<span class="chip {html.escape(state)}">{html.escape(state)}</span>'
+            f'{"" if s["title"] == s["id"] else " <small>" + html.escape(s["title"]) + "</small>"}</h2>'
             f'{changed}{ns}{img}{prev}'
             f'<div class="answer"><code>{html.escape(cmd_ok)}</code> <button data-c="{html.escape(cmd_ok)}">copy</button>'
             f'<br><input placeholder="what should change here?" data-stage="{s["id"]}"> <button class="note">copy note command</button></div>'

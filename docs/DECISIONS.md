@@ -7,7 +7,7 @@ Last updated: 2026-12-21 (round 18).
 
 ## Now
 
-Row 15b-1 (head shape) is being built. The rest below is SAI's to test or read.
+Row 15b-1 (head shape) is built and waits for SAI's test on Windows. Row 15b-2 (face template) is next when SAI says so. The rest below is SAI's to test or read.
 
 ## Parked: specific to one video, not to video-lab
 
@@ -27,7 +27,7 @@ SAI chose the order's first row on 22 Dec; the other three wait their turn.
 
 | # | What | Notes |
 |---|---|---|
-| 15b-1 | Head shape: the head follows the hair's outline, so it comes out a little flat and wide, and at 45 degrees some hair lands on the cheeks | Being built now |
+| 15b-1 | Head shape: the head follows the hair's outline, so it comes out a little flat and wide, and at 45 degrees some hair lands on the cheeks | Built 22 Dec, for SAI to test. The cause was not the hair: the engine places each 45-degree picture by guessing from the front and side outlines, and that guess was off by up to 5 cm on the walker, so the angled pictures carved the head into a flat front or a pointed back. sheet3d now slides each angled picture to where it fits inside the front and side outlines best (the report says how far: "moved 4.9 cm sideways to fit"). On the CC0 walker the head's depth and width now match the true model within about 4 mm and its back is round; the lion and the hare move by 2.5 cm or less and look the same; the deer's 45s still only colour it. Test: build any character with 45-degree pictures and look at the head from above and at 45 degrees |
 | 15b-2 | Face template: faces are painted, with no nose or brow shape, because outlines can't see shapes that face the camera | Waiting: a template the builder fits, or shading from the pictures |
 | 15b-3 | Rounder four-legged bodies: animal bodies are boxy from above (the deer) | Waiting: needs round sections across the body's length in the engine |
 | 15b-4 | Colour from grazing views: where a picture sees a surface edge-on, its colour smears | Waiting |

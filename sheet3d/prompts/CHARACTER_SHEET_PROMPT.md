@@ -474,3 +474,11 @@ Nothing changes in the prompts themselves. What changed in how the pictures are 
 * **Fingers:** `"finger_spread": 2` on a character fans the built fingers apart if they read as a mitten.
 * **A CC0 sample** (`studio/projects/cc0_sample/`) shows what pictures that work look like: eight views of a CC0 model,
   rendered in the A-pose on white by `studio/tools/sheet_views.mjs`, which can make the same set from any GLB.
+
+## Round 21 notes (Dec 22): head shape
+
+Nothing changes in the prompts. The 45-degree pictures are now slid sideways to where they fit the front and side
+outlines best before they shape the model (`report.txt`: "moved 4.9 cm sideways to fit"). Before, the engine's own
+guess of where they sit could be a few centimetres off, and that carved the head flat at the front or pointed at the
+back. A move of more than a few centimetres is normal for a figure whose feet or face reach well forward; a move
+close to a sixth of the picture's width (the most it looks) means that picture shows another pose.

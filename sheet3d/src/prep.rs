@@ -327,10 +327,19 @@ pub fn write_views(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Ve
 
 /// Write the pictures taken at an angle as `angle<i>.png` and `angle<i>_mask.png`; returns the
 /// names (without .png) and angles.
-pub fn write_angled(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Vec<(String, f64)>, String> {
+pub fn write_angled(v: &Views, dir: &std::path::Path, min_px: usize, shifts: &[i64]) -> Result<Vec<(String, f64)>, String> {
     let mut out = Vec::new();
-    for (i, (deg, c)) in v.angled.iter().enumerate() {
+    for (i, (deg, c0)) in v.angled.iter().enumerate() {
         let name = format!("angle{}", i + 1);
+        // move the picture by its shift (see angled_agreement): white added on one side moves its centre
+        let shifted;
+        let c = match shifts.get(i).copied().unwrap_or(0) {
+            0 => c0,
+            sh => {
+                shifted = pad_x(c0, sh);
+                &shifted
+            }
+        };
         let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
         let (w, h) = (c.mask.w * s, c.mask.h * s);
         crate::img::bleed(&c.img, &c.mask, 12).resize(w, h).save(dir.join(format!("{name}.png")).to_str().unwrap())?;
@@ -402,23 +411,25 @@ fn row_spans(m: &Mask, row: i64) -> Vec<(usize, usize)> {
     out
 }
 
-/// How well a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) agrees with the
-/// straight front and side pictures: the overlap (intersection over union) of its outline with the outline the
-/// straight pictures' hull would show from that angle (the share of the picture's outline inside it). Row by row the hull's cross-section is the front span times the
-/// side span, so its outline from the angle is the sum of the two spans turned by the angle. A picture whose subject
-/// turned its head or moved a leg scores low; used for shape it carves the model into sticks. 1.0 when there is no
-/// front or back picture to compare with.
-pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> f64 {
+/// Where a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) sits against the
+/// straight front and side pictures, and how well it agrees with them. Row by row the straight pictures' hull has the
+/// front span times the side span as its cross-section, so its outline from the angle is the sum of the two spans
+/// turned by the angle, centred on the model. The picture is cut to its subject, and its centre is not the model's
+/// centre (from 45 degrees one arm reaches further out than the other): placed by its centre, the CC0 sample's 45s sat
+/// 5 cm off and carved the back of the head into a point. Returns (the share of the picture's outline inside the
+/// predicted one at the best sideways shift, that shift in the picture's pixels, + to the right). (1.0, 0) when there
+/// is no front or back picture to compare with.
+pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
     let [l, w, h] = v.size;
     let (fr, mirrored) = match (&v.front, &v.back) {
         (Some(f), _) => (f, false),
         (None, Some(b)) => (b, true),
-        _ => return 1.0,
+        _ => return (1.0, 0),
     };
     let (sn, cs) = deg.to_radians().sin_cos();
     let a = &c.mask;
     let px = h / a.h as f64;
-    // predicted rows first, then centre them on the picture's own outline
+    // predicted rows first
     let mut rows: Vec<Vec<(f64, f64)>> = Vec::with_capacity(a.h);
     let (mut lo, mut hi) = (f64::MAX, f64::MIN);
     for j in 0..a.h {
@@ -449,29 +460,49 @@ pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> f64 {
         }
         rows.push(spans);
     }
-    if lo > hi {
-        return 0.0;
+    if lo > hi || !a.m.iter().any(|&b| b) {
+        return (if lo > hi { 0.0 } else { 1.0 }, 0);
     }
-    let mid = 0.5 * (lo + hi);
     // The hull of two pictures is bigger than the subject (it can't see hollows), so the angled outline should lie
-    // inside the predicted one: count the share of its pixels that do. The best of a few small shifts allows for
-    // the pictures' own framing.
-    let mut best = 0.0f64;
-    for shift in -6..=6 {
+    // inside the predicted one: count the share of its pixels that do, for each sideways shift of up to a sixth of the
+    // picture's width, and keep the best (the middle one of equal bests).
+    // The engine centres an angled picture where the straight views' hull lies along its right axis (sculpta
+    // `place_angled`), so shift 0 is that place: the middle of the predicted outline, not the model's centre.
+    let mid = 0.5 * (lo + hi);
+    let reach = (a.w as i64 / 6).max(4);
+    let mut scores: Vec<(f64, i64)> = Vec::with_capacity((2 * reach + 1) as usize);
+    for shift in -reach..=reach {
         let (mut inside, mut all) = (0usize, 0usize);
         for (j, spans) in rows.iter().enumerate() {
             for i in 0..a.w {
                 if !a.m[j * a.w + i] {
                     continue;
                 }
-                let s = (i as f64 + 0.5 - 0.5 * a.w as f64 + shift as f64) * px + mid;
+                let s = mid + (i as f64 + 0.5 - 0.5 * a.w as f64 + shift as f64) * px;
                 all += 1;
                 inside += spans.iter().any(|&(s0, s1)| s >= s0 - px && s < s1 + px) as usize;
             }
         }
-        if all > 0 {
-            best = best.max(inside as f64 / all as f64);
+        scores.push((if all > 0 { inside as f64 / all as f64 } else { 0.0 }, shift));
+    }
+    let top = scores.iter().map(|x| x.0).fold(0.0f64, f64::max);
+    let best: Vec<i64> = scores.iter().filter(|x| x.0 >= top - 1e-9).map(|x| x.1).collect();
+    (top, best[best.len() / 2])
+}
+
+/// The cut with 2|shift| empty columns added on one side, so its subject moves by `shift` pixels against the centre
+/// (+ to the right: the columns go on the left).
+fn pad_x(c: &Cut, shift: i64) -> Cut {
+    let add = (2 * shift.unsigned_abs()) as usize;
+    let (w, h) = (c.mask.w + add, c.mask.h);
+    let off = if shift > 0 { add } else { 0 };
+    let mut img = Img::new(w, h, [255, 255, 255]);
+    let mut m = vec![false; w * h];
+    for y in 0..h {
+        for x in 0..c.mask.w {
+            img.px[y * w + x + off] = c.img.px[y * c.img.w + x];
+            m[y * w + x + off] = c.mask.m[y * c.mask.w + x];
         }
     }
-    if a.m.iter().any(|&b| b) { best } else { 1.0 }
+    Cut { img, mask: Mask { w, h, m } }
 }

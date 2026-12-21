@@ -171,23 +171,27 @@ pub fn build(o: &Opts) -> Result<Report, String> {
     let (script_path, engine, args): (PathBuf, &str, Vec<String>);
     if o.character {
         let names = prep::write_views(&v, &o.out, 640)?;
-        let angled = prep::write_angled(&v, &o.out, 640)?;
+        // Each angled picture is first placed where it fits the front and side outlines best, then scored there.
+        let fits: Vec<(f64, i64)> = v.angled.iter().map(|(deg, cut)| prep::angled_agreement(&v, *deg, cut)).collect();
+        let shifts: Vec<i64> = fits.iter().map(|f| f.1).collect();
+        let angled = prep::write_angled(&v, &o.out, 640, &shifts)?;
         // An angled picture that disagrees with the front and side ones (the head turned, a leg moved) would carve
         // the model into sticks: it colours the model but does not shape it.
         let mut colour_only = Vec::new();
-        for ((name, deg), (_, cut)) in angled.iter().zip(v.angled.iter()) {
-            let fit = prep::angled_agreement(&v, *deg, cut);
+        for ((name, deg), (fit, shift)) in angled.iter().zip(fits.iter()) {
+            let (fit, shift) = (*fit, *shift);
+            let moved = if shift != 0 { format!(", moved {:.1} cm sideways to fit", 100.0 * shift as f64 * h / v.angled.iter().find(|(d, _)| d == deg).map_or(1.0, |(_, c)| c.mask.h as f64)) } else { String::new() };
             if v.kind == prep::Kind::Quadruped {
                 // A four-legged subject's thin legs, antlers and snout sit in front of each other from the side; the
                 // smallest mismatch between pictures carves them into sticks (the forest deer lost its antlers and
                 // grew a stick under its snout). Its body is long and simple, so front and side shape it well.
-                notes.push(format!("the {deg}° picture colours the model but does not shape it (four legs; it agrees {:.0}% with the front and side outlines)", 100.0 * fit));
+                notes.push(format!("the {deg}° picture colours the model but does not shape it (four legs; it agrees {:.0}% with the front and side outlines{moved})", 100.0 * fit));
                 colour_only.push(name.clone());
             } else if fit < AGREE {
-                notes.push(format!("the {deg}° picture agrees with the front and side outlines only {:.0}% (under {:.0}%): used for colour, not shape", 100.0 * fit, 100.0 * AGREE));
+                notes.push(format!("the {deg}° picture agrees with the front and side outlines only {:.0}% (under {:.0}%){moved}: used for colour, not shape", 100.0 * fit, 100.0 * AGREE));
                 colour_only.push(name.clone());
             } else {
-                notes.push(format!("the {deg}° picture agrees with the front and side outlines {:.0}%", 100.0 * fit));
+                notes.push(format!("the {deg}° picture agrees with the front and side outlines {:.0}%{moved}", 100.0 * fit));
             }
         }
         if angled.len() > colour_only.len() {
@@ -223,7 +227,8 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // between the front and side outlines and a sharp picture texture; sculta's straight
         // extrusions would make them faceted.
         let names = prep::write_views(&v, &o.out, 640)?;
-        let angled = prep::write_angled(&v, &o.out, 640)?;
+        let shifts: Vec<i64> = v.angled.iter().map(|(deg, cut)| prep::angled_agreement(&v, *deg, cut).1).collect();
+        let angled = prep::write_angled(&v, &o.out, 640, &shifts)?;
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);

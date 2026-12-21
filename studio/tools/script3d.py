@@ -239,12 +239,13 @@ class Script:
         return Path(a.pictures).absolute() if getattr(a, 'pictures', None) else self.path.parent / 'pictures'
 
 
-def find_views(pdir, aid):
-    """{flag-key: path} for the pictures present; keys are view names (front, a45, ...)."""
+def find_views(pdir, aid, prefix=''):
+    """{flag-key: path} for the pictures present; keys are view names (front, a45, ...). prefix 'base_' finds the
+    base body set (base_front, base_left, ...: CHARACTER_SHEET_PROMPT section 8)."""
     found = {}
     for names, flag, ang in VIEWS:
         for folder in (pdir / aid, pdir):
-            for n in names:
+            for n in (prefix + x for x in names):
                 for stem in (f'{aid}_{n}', n) if folder != pdir else (f'{aid}_{n}',):
                     for ext in IMG_EXT:
                         f = folder / (stem + ext)
@@ -490,6 +491,66 @@ def glb_triangles(path):
     return tris, (hi - lo) if lo is not None else None
 
 
+def base_views(pdir, kind, cid):
+    """the base body pictures of a character, so a change to them builds it again"""
+    return sorted(find_views(pdir, cid, prefix='base_').values()) if kind == 'character' else []
+
+
+def layer_choice(c, pdir):
+    """what the character's 'layers' asks for, as ('none' | 'base' | 'regions', base views, regions dict)"""
+    want = c.get('layers', 'auto')
+    bviews = find_views(pdir, c['id'], prefix='base_')
+    if isinstance(want, dict):
+        return 'regions', bviews, want
+    if want == 'base' or (want == 'auto' and can_build('character', bviews)):
+        return 'base', bviews, None
+    return 'none', bviews, None
+
+
+def layer_split(c, glb, bdir, pdir, sheet3d, detail=None):
+    """Split a built character into body, clothes and hair on its skeleton: from the base body pictures (built here
+    with sheet3d), or from the colour parts the script names. Leaves the model as it is when it can't."""
+    how, bviews, parts = layer_choice(c, pdir)
+    cid = c['id']
+    if how == 'none':
+        return
+    import layers as LY
+    try:
+        if how == 'base':
+            if not can_build('character', bviews):
+                print(f'MODEL {cid} WARN: layers "base" needs base_front and base_back or base_left + base_right pictures '
+                      f'(CHARACTER_SHEET_PROMPT section 8); kept in one piece')
+                return
+            bb = bdir.parent / f'{cid}_base'
+            if bb.exists():
+                shutil.rmtree(bb)
+            cmd = [sheet3d, 'build', '--character', '--kind', c['kind'], '--height', f'{float(c["height_m"]):.3f}']
+            for names, flag, ang in VIEWS:
+                if names[0] in bviews and flag != '--top':
+                    cmd += [flag, f'{bviews[names[0]]}:{ang}' if ang is not None else bviews[names[0]]]
+            if grey_subject(bviews.get('front') or next(iter(bviews.values()))):
+                cmd += ['--shadow', '4']
+            if detail:
+                cmd += ['--detail', f'{detail:.2f}']
+            rc, log, _ = run(cmd + ['--out', bb], timeout=3600)
+            if rc != 0 or not (bb / 'model.glb').exists():
+                print(f'MODEL {cid} WARN: the base body build failed, kept in one piece\n{log[-600:]}')
+                return
+            rep = LY.split(glb, bdir / 'layered.glb', base=bb / 'model.glb')
+        else:
+            reg = bdir / 'model_regions.glb'
+            if not reg.exists():
+                print(f'MODEL {cid} WARN: no colour parts (model_regions.glb) to split by; kept in one piece')
+                return
+            rep = LY.split(glb, bdir / 'layered.glb', regions=reg, clothes=parts.get('clothes', []), hair=parts.get('hair', []))
+    except SystemExit as e:
+        print(f'MODEL {cid} WARN: layers: {e}; kept in one piece')
+        return
+    shutil.copyfile(bdir / 'layered.glb', glb)
+    jsave(bdir / 'layers.json', rep)
+    print(f'MODEL {cid}: ' + ', '.join(f'{p["name"]} {p["triangles"]:,}' for p in rep['pieces']) + f' triangles ({rep["mode"]})')
+
+
 def glb_skinned(path):
     """True when a GLB has a skeleton (a skin), so it can walk and talk as it is."""
     try:
@@ -547,7 +608,7 @@ def cmd_models(s, a):
             continue
         bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
         limit = int(c.get('max_triangles', MAX_TRIS[kind]))
-        key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + ('B' if build else 'S') + f'T{limit}'
+        key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + ('B' if build else 'S') + f'T{limit}'
                   + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
@@ -568,6 +629,7 @@ def cmd_models(s, a):
             except SystemExit as e:
                 print(f'MODEL {cid} WARN: {e}; using {"its pictures" if build else "a stand-in"} instead')
                 gen = None
+        det = None                      # the detail a too-fine build was made again at (the base body uses it too)
         if build and not gen:
             bdir = work / cid
             if bdir.exists():
@@ -598,6 +660,7 @@ def cmd_models(s, a):
                         print(f'MODEL {cid}: {tris:,} triangles is over the limit of {limit:,}; built again at detail '
                               f'{d1:.2f} (was {d0:.1f}): {t2:,} triangles')
                         tris = t2
+                        det = d1
                     else:
                         shutil.copyfile(work / f'{cid}_fine.glb', bdir / 'model.glb')
                         print(f'MODEL {cid} WARN: {tris:,} triangles, over the limit of {limit:,}; the coarser build failed, kept the fine one')
@@ -612,8 +675,9 @@ def cmd_models(s, a):
                 shutil.copyfile(bdir / 'model.glb', glb)
                 if kind == 'character':
                     face = bone_edits(c, glb, bspec, work)
+                    layer_split(c, glb, bdir, pdir, sheet3d, det)  # clothes and hair as their own pieces (tools/layers.py)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
-                    key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + 'B' + f'T{limit}'
+                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid), json.dumps(c, sort_keys=True) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build and not gen:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])

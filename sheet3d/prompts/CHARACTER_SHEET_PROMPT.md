@@ -448,3 +448,12 @@ Open it in sheet3d (GUI or `sheet3d panels SHEET.png`) and check:
 2. LEFT and RIGHT face opposite ways.
 3. The "views used" picture shows clean white shapes with no shadow blob under the feet.
    If a shadow remains, lower "shadow" in the settings.
+
+## Round 19 notes (Dec 21): the base body set is now used
+
+- Section 8's base body pictures now make clothes and hair their own pieces. Name them `base_front.png`,
+  `base_back.png`, `base_left.png`, `base_right.png` and put them in the character's picture folder beside the normal
+  ones; the models step builds the body from them and splits the clothes and hair off by itself (`studio/LAYERS.md`).
+- Keep the base set in exactly the camera, pose and size of the normal set: the split compares the two models point by
+  point. The suit must stay plain mid-grey: a coloured suit is taken for clothes.
+- Without the base set, the review desk can still split a built character by its colour parts (no body under them).

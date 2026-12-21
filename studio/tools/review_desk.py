@@ -895,9 +895,7 @@ class Desk:
             what, rerun = f'pause after each scene now {h} s', 'shots'
         else:
             raise ValueError(f'unknown choice {kind}')
-        indent = 1 if raw.startswith('{\n "') else 2
-        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
-        sp.write_text(json.dumps(doc, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
+        self.write_script(sp, raw, [], {k: doc.get(k) for k in ('voices', 'voice', 'hold_s')})
         if rerun not in stage_index(self.job):
             rerun = 'shots' if 'shots' in stage_index(self.job) else None
         st = self.load()
@@ -917,11 +915,38 @@ class Desk:
         for kind, group in (('character', 'characters'), ('prop', 'props')):
             for c in d.get(group, []):
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
-                assets.append({'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
+                extra = {}
+                if kind == 'character':
+                    extra = self.layer_info(c)
+                assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
                                'uploaded': up.as_posix() if up.exists() else None,
                                'glb': (self.out / 'models' / f'{c["id"]}.glb').as_posix() if (self.out / 'models' / f'{c["id"]}.glb').exists() else None})
         return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets}
+
+    def layer_info(self, c):
+        """the clothes-and-hair choice of a character: its setting, the base body pictures found, and the colour parts
+        of its last build to pick from (tools/layers.py)"""
+        import script3d as S3, layers as LY
+        pdir = self.here / 'pictures'
+        base = sorted(S3.find_views(pdir, c['id'], prefix='base_'))
+        reg = self.out / 'work' / 'models' / c['id'] / 'model_regions.glb'
+        parts = []
+        if reg.exists():
+            try:
+                parts = LY.parts(reg)
+            except (SystemExit, Exception):
+                parts = []
+        rep = self.out / 'work' / 'models' / c['id'] / 'layers.json'
+        last = json.loads(rep.read_text(encoding='utf-8')).get('pieces') if rep.exists() else None
+        return {'layers': c.get('layers', 'auto'), 'base_views': base, 'base_ok': S3.can_build('character', {v: 1 for v in base}),
+                'parts': parts, 'layers_last': last}
+
+    def write_script(self, sp, raw, path, changes):
+        """save script.json with only these keys changed, its own layout kept (tools/json_patch.py)"""
+        import json_patch
+        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        sp.write_text(json_patch.update(raw, path, changes), encoding='utf-8')
 
     def models_save(self, group, aid, fields):
         sp = self.here / 'script.json'
@@ -932,27 +957,33 @@ class Desk:
             raise KeyError(f'{group}/{aid} not in the script')
         import gen3d
         reg = gen3d.registry()
+        ch = {}
         mf = str(fields.get('model_from') or 'pictures')
         if mf != 'pictures' and mf not in reg:
             raise ValueError(f'no generator {mf}')
-        if mf == 'pictures':
-            item.pop('model_from', None)
-        else:
-            item['model_from'] = mf
-        if fields.get('model_prompt'):
-            item['model_prompt'] = str(fields['model_prompt'])[:600]
-        else:
-            item.pop('model_prompt', None)
+        ch['model_from'] = None if mf == 'pictures' else mf
+        ch['model_prompt'] = str(fields['model_prompt'])[:600] if fields.get('model_prompt') else None
         ed = fields.get('model_edit') or {}
         if ed.get('with') and ed.get('prompt'):
             if ed['with'] not in reg or 'edit_3d' not in reg[ed['with']]['tasks']:
                 raise ValueError(f'{ed["with"]} does not change models with words')
-            item['model_edit'] = {'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
+            ch['model_edit'] = {'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
         else:
-            item.pop('model_edit', None)
-        indent = 1 if raw.startswith('{\n "') else 2
-        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
-        sp.write_text(json.dumps(doc, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
+            ch['model_edit'] = None
+        if 'layers' in fields and group == 'characters':
+            ly = fields['layers']
+            if isinstance(ly, dict):
+                names = {p['name'] for p in self.layer_info(item)['parts']}
+                ly = {k: [x for x in ly.get(k, []) if x in names] for k in ('clothes', 'hair')}
+                if not ly['clothes'] and not ly['hair']:
+                    raise ValueError('pick at least one colour part as clothes or hair')
+                ch['layers'] = ly
+            else:
+                ch['layers'] = ly if ly in ('base', 'none') else None
+        ch = {k: v for k, v in ch.items() if v != item.get(k)}
+        if not ch:
+            return {'ok': True, 'out': f'{aid}: nothing changed'}
+        self.write_script(sp, raw, [group, f'id={aid}'], ch)
         self.mark_saved(f'{sp.as_posix()}#model_{aid}', 'models')
         return {'ok': True, 'out': f'{aid}: saved; press Run on / re-render to build it again'}
 

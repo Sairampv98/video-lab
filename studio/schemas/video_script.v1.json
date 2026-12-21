@@ -43,6 +43,7 @@
         "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
         "model_prompt": {"type": "string", "description": "the words for a text-to-3D generator"},
         "model_edit": {"type": "object", "properties": {"with": {"type": "string"}, "prompt": {"type": "string"}}, "description": "change the built model with words: {with: trellis_edit, prompt: ...}"},
+        "layers": {"oneOf": [{"enum": ["auto", "base", "none"]}, {"type": "object", "properties": {"clothes": {"type": "array", "items": {"type": "string"}}, "hair": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}], "description": "clothes and hair as their own pieces (tools/layers.py): auto (the default) splits when base_* body pictures are there, base insists on them, none keeps one piece, or {clothes: [...], hair: [...]} names colour parts of the built model"},
         "look": {"type": "string"}, "clothes": {"type": "string"}, "hair_or_fur": {"type": "string"}, "tail": {"type": "string"},
         "wears": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}},

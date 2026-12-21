@@ -365,6 +365,12 @@ class Desk(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     desk.models_save('props', 'pot', {'model_edit': {'with': 'fake', 'prompt': 'x'}})
                 desk.models_save('props', 'pot', {'model_from': 'pictures'})
+                desk.models_save('characters', 'hare', {'layers': 'base'})
+                self.assertEqual(json.loads((Path(d) / 'script.json').read_text())['characters'][0]['layers'], 'base')
+                with self.assertRaises(ValueError):          # no build yet, so no colour parts to pick from
+                    desk.models_save('characters', 'hare', {'layers': {'clothes': ['top']}})
+                info = desk.models_data()['assets'][0]
+                self.assertEqual((info['layers'], info['base_views'], info['parts']), ('base', [], []))
                 self.assertNotIn('model_from', json.loads((Path(d) / 'script.json').read_text())['props'][0])
                 with self.assertRaises(ValueError):
                     desk.model_upload('pot', b'not a model')

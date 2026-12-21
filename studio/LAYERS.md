@@ -1,0 +1,50 @@
+# Clothes and hair as their own pieces
+
+A character built from pictures is one painted shell. `tools/layers.py` splits it into three meshes on the same
+skeleton: **body**, **clothes** and **hair** (a hat or turban counts as hair). Every clip (walk, talk, point) moves
+them together; each has its own material, so a garment can be hidden, recoloured, given a MaterialCraft cloth, or moved
+by cloth later (BoneDry). The pieces are listed in the GLB's extras (`layers`).
+
+## Two ways
+
+**Before the build: the base body pictures (best).** Make the base body set with `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md`
+section 8: the same character in a plain grey bodysuit and bald, from the same cameras. Put them beside the normal
+pictures as `base_front.png`, `base_back.png`, `base_left.png`, `base_right.png` (in `pictures/<character>/`, or as
+`<character>_base_front.png`). The models step finds them and splits the character by itself:
+
+* the body is built from the base pictures, at the same size and detail;
+* clothes are what has a different colour from the grey suit, or stands off the body; hair is what stands off the
+  bald head;
+* the body takes the bone weights of the nearest point of the normal model, is pulled in under the clothes so it
+  never shows through, and takes the normal model's skin colour where skin shows (arms, face, feet).
+
+**After the build: colour parts.** `sheet3d build` also writes the model's colour parts (`model_regions.glb`). In the
+review desk's **Models** page, choose "split by colour parts of the build" and mark each part body, clothes or hair.
+No body was ever seen under the clothes, so the body stays whole (the clothes are painted on it) and the clothes are a
+copy of those parts lifted a few millimetres off it.
+
+## In a script
+
+```json
+{"id": "cyclops", "kind": "biped", "height_m": 2.4}                              base pictures there: split (auto)
+{"id": "cyclops", "kind": "biped", "height_m": 2.4, "layers": "none"}            keep one piece
+{"id": "cyclops", "kind": "biped", "height_m": 2.4, "layers": {"clothes": ["top", "bottom"], "hair": ["top_2"]}}
+```
+
+The desk's Models page writes the same field, and keeps the rest of `script.json` as you laid it out.
+
+## By hand
+
+```
+python -I tools/layers.py split model.glb --base base_model.glb --out layered.glb
+python -I tools/layers.py parts model_regions.glb
+python -I tools/layers.py split model.glb --regions model_regions.glb --clothes top,bottom --hair top_2 --out layered.glb
+python -I tools/layers.py show layered.glb
+```
+
+## How well it works (the cyclops, 21 Dec)
+
+The shirt and trousers come out whole, the body under them is clean grey with the green skin on the arms, face and
+feet. Thin strips along the arm seams and bits at the wrists still count as clothes (the two picture sets don't line up
+there exactly); hide them in Blender if they show. The pieces together have about one and a half times the triangles
+of one shell (the cyclops at detail 1.26: body 214k, clothes 119k).

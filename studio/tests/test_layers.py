@@ -1,0 +1,137 @@
+"""Clothes and hair as their own pieces (tools/layers.py), on made-up skinned tubes: no sheet3d needed.
+
+Run: <venv python> -m unittest tests.test_layers
+"""
+import json, struct, sys, tempfile, unittest
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / 'tools'))
+import layers as LY  # noqa: E402
+import json_patch  # noqa: E402
+
+SKIN = (0.30, 0.42, 0.30)       # a green-grey skin, the same in both sets
+SUIT = (0.35, 0.35, 0.35)       # the base set's grey suit
+CLOTH = (0.45, 0.18, 0.06)      # a brown shirt
+HAIR = (0.05, 0.03, 0.02)
+
+
+def tube(radius_at, colour_at, rings=60, seg=24, height=2.0):
+    ys = np.linspace(0, height, rings)
+    pos, col = [], []
+    for y in ys:
+        for k in range(seg):
+            a = 2 * np.pi * k / seg
+            r = radius_at(y)
+            pos.append([r * np.cos(a), y, r * np.sin(a)]); col.append(list(colour_at(y)) + [1.0])
+    tris = []
+    for i in range(rings - 1):
+        for k in range(seg):
+            a, b = i * seg + k, i * seg + (k + 1) % seg
+            tris += [(a, b + seg, b), (a, a + seg, b + seg)]
+    return np.array(pos, np.float32), np.array(col, np.float32), np.array(tris, np.uint32)
+
+
+def skinned_glb(path, parts):
+    """parts: [(name, pos, col, tris)], one primitive each, on a skin of spine (0 m), neck (1.5 m), head (1.7 m)"""
+    binc = bytearray()
+    doc = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': [0, 1]}], 'accessors': [], 'bufferViews': [],
+           'nodes': [{'name': 'body', 'mesh': 0, 'skin': 0}, {'name': 'spine', 'children': [2]},
+                     {'name': 'neck', 'translation': [0, 1.5, 0], 'children': [3]}, {'name': 'head', 'translation': [0, 0.2, 0]}],
+           'materials': [], 'meshes': [{'primitives': []}]}
+    ys = {1: 0.0, 2: 1.5, 3: 1.7}
+    ibm = np.stack([np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, -ys[j], 0, 1]], np.float32) for j in (1, 2, 3)])
+    doc['skins'] = [{'joints': [1, 2, 3], 'inverseBindMatrices': LY.acc_add(doc, binc, ibm.reshape(3, 16), 'MAT4')}]
+    for name, pos, col, tris in parts:
+        jt = np.zeros((len(pos), 4), np.uint8)
+        jt[:, 0] = np.where(pos[:, 1] > 1.6, 2, np.where(pos[:, 1] > 1.4, 1, 0))
+        w = np.zeros((len(pos), 4), np.float32); w[:, 0] = 1
+        doc['materials'].append({'name': name, 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1]}})
+        doc['meshes'][0]['primitives'].append({'attributes': {
+            'POSITION': LY.acc_add(doc, binc, pos, 'VEC3'), 'NORMAL': LY.acc_add(doc, binc, LY.normals(pos, tris.astype(np.int64)), 'VEC3'),
+            'COLOR_0': LY.acc_add(doc, binc, col, 'VEC4'), 'JOINTS_0': LY.acc_add(doc, binc, jt, 'VEC4', 5121),
+            'WEIGHTS_0': LY.acc_add(doc, binc, w, 'VEC4')},
+            'indices': LY.acc_add(doc, binc, tris.reshape(-1, 1), 'SCALAR', 5125), 'material': len(doc['materials']) - 1})
+    LY.write_glb(path, doc, binc)
+
+
+def clothed():
+    r = lambda y: 0.15 + (0.012 if 0.6 <= y <= 1.3 else 0) + (0.06 if y > 1.8 else 0)
+    c = lambda y: CLOTH if 0.6 <= y <= 1.3 else HAIR if y > 1.8 else SKIN
+    return tube(r, c)
+
+
+def base():
+    return tube(lambda y: 0.15, lambda y: SUIT if 0.6 <= y <= 1.3 else SKIN)
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        skinned_glb(self.d / 'clothed.glb', [('body', *clothed())])
+        skinned_glb(self.d / 'base.glb', [('body', *base())])
+
+    def piece(self, path, name):
+        doc, binc = LY.read_glb(path)
+        m = next(m for m in doc['meshes'] if m['name'] == name)
+        a = m['primitives'][0]['attributes']
+        return LY.acc_read(doc, binc, a['POSITION']), LY.acc_read(doc, binc, a['COLOR_0']), doc
+
+    def test_from_the_base_body(self):
+        rep = LY.split(self.d / 'clothed.glb', self.d / 'out.glb', base=self.d / 'base.glb')
+        self.assertEqual([p['name'] for p in rep['pieces']], ['body', 'clothes', 'hair'])
+        cp, cc, doc = self.piece(self.d / 'out.glb', 'clothes')
+        self.assertTrue(0.55 <= cp[:, 1].min() and cp[:, 1].max() <= 1.35, 'the clothes are the shirt band')
+        hp, _, _ = self.piece(self.d / 'out.glb', 'hair')
+        self.assertGreater(hp[:, 1].min(), 1.7)
+        bp, bc, _ = self.piece(self.d / 'out.glb', 'body')
+        band = (bp[:, 1] > 0.7) & (bp[:, 1] < 1.2)
+        self.assertLess(np.linalg.norm(bp[band][:, [0, 2]], axis=1).max(), 0.15 + 1e-3, 'the body stays under the shirt')
+        arm = bp[:, 1] < 0.5
+        self.assertTrue(np.allclose(bc[arm, :3], SKIN, atol=0.02), 'bare skin keeps its colour')
+        # every piece on the one skin, and listed for the cloth and hair steps
+        self.assertEqual({n.get('skin') for n in doc['nodes'] if 'mesh' in n}, {0})
+        self.assertEqual(doc['extras']['layers']['pieces'], ['body', 'clothes', 'hair'])
+        self.assertEqual(LY.show(self.d / 'out.glb')['layers']['mode'], 'base')
+
+    def test_from_colour_parts_after_a_build(self):
+        p, c, t = clothed()
+        cen = p[t].mean(1)
+        shirt = (cen[:, 1] >= 0.6) & (cen[:, 1] <= 1.3)
+        skinned_glb(self.d / 'regions.glb', [('skin', p, c, t[~shirt]), ('top', p, c, t[shirt])])
+        self.assertEqual([x['name'] for x in LY.parts(self.d / 'regions.glb')], ['skin', 'top'])
+        with self.assertRaises(SystemExit):
+            LY.split(self.d / 'clothed.glb', self.d / 'out.glb', regions=self.d / 'regions.glb', clothes=['shirt'])
+        rep = LY.split(self.d / 'clothed.glb', self.d / 'out.glb', regions=self.d / 'regions.glb', clothes=['top'])
+        self.assertEqual([(x['name'], x['triangles']) for x in rep['pieces']], [('body', len(t)), ('clothes', int(shirt.sum()))])
+        cp, _, _ = self.piece(self.d / 'out.glb', 'clothes')
+        self.assertGreater(np.linalg.norm(cp[:, [0, 2]], axis=1).min(), 0.157, 'lifted off the body (0.004 of the height)')
+
+    def test_a_piece_with_its_own_material_stays_with_the_body(self):
+        p, c, t = clothed()
+        skinned_glb(self.d / 'mouth.glb', [('body', p, c, t), ('mouth_inside', p[:30], c[:30], np.array([[0, 1, 2]], np.uint32))])
+        doc, binc = LY.read_glb(self.d / 'mouth.glb')
+        del doc['meshes'][0]['primitives'][1]['attributes']['COLOR_0']
+        LY.write_glb(self.d / 'mouth.glb', doc, binc)
+        LY.split(self.d / 'mouth.glb', self.d / 'out.glb', base=self.d / 'base.glb')
+        doc, _ = LY.read_glb(self.d / 'out.glb')
+        body = next(m for m in doc['meshes'] if m['name'] == 'body')
+        self.assertEqual(len(body['primitives']), 2)
+        self.assertEqual(doc['materials'][body['primitives'][1]['material']]['name'], 'mouth_inside')
+
+
+class Patch(unittest.TestCase):
+    RAW = '{\n  "id": "x",\n  "characters": [\n    {\n      "id": "a", "kind": "biped", "height_m": 1,\n      "notes": "n"\n    }\n  ]\n}\n'
+
+    def test_keeps_the_layout(self):
+        a = json_patch.update(self.RAW, ['characters', 'id=a'], {'layers': 'base', 'kind': 'quadruped'})
+        self.assertIn('"id": "a", "kind": "quadruped", "height_m": 1,', a)
+        self.assertIn('      "notes": "n",\n      "layers": "base"\n', a)
+        self.assertEqual(json_patch.update(a, ['characters', 'id=a'], {'layers': None, 'kind': 'biped'}), self.RAW)
+        self.assertEqual(json.loads(json_patch.update(self.RAW, [], {'hold_s': 0.5}))['hold_s'], 0.5)
+
+
+if __name__ == '__main__':
+    unittest.main()

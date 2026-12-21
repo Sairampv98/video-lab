@@ -388,13 +388,31 @@ async function drawModels(m) {
       <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
       <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
-        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>`).join('')}</table></div>`;
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? layerRow(a, i) : ''}`).join('')}</table></div>`;
   m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
-    await api('/api/models_save', {group: a.group, id: a.id, fields: {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value,
-      model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}}}); });
+    const fields = {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value, model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}};
+    if (a.kind === 'character') { const how = $('#ly' + i).value;
+      fields.layers = how !== 'parts' ? how : {clothes: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'clothes').map(x => x.dataset.part),
+                                                 hair: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'hair').map(x => x.dataset.part)}; }
+    await api('/api/models_save', {group: a.group, id: a.id, fields}); drawModels(m); });
+  m.querySelectorAll('[id^=ly]').forEach(sel => sel.onchange = () => { const box = $('#lyp' + sel.id.slice(2)); if (box) box.style.display = sel.value === 'parts' ? '' : 'none'; });
   m.querySelectorAll('[data-unup]').forEach(b => b.onclick = async () => { await api('/api/model_unupload', {id: d.assets[+b.dataset.unup].id}); drawModels(m); });
   m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const a = d.assets[+inp.dataset.up], f = inp.files[0]; if (!f) return;
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
+}
+// clothes and hair as their own pieces (tools/layers.py): before a build from the base body pictures, after it from colour parts
+function layerRow(a, i) {
+  const cur = typeof a.layers === 'object' ? 'parts' : a.layers, got = typeof a.layers === 'object' ? a.layers : {clothes: [], hair: []};
+  const base = a.base_views.length ? `base pictures found: ${a.base_views.join(', ')}${a.base_ok ? '' : ' (not enough to build: front, and back or both sides)'}` : 'no base_ pictures yet (CHARACTER_SHEET_PROMPT section 8)';
+  const opt = (v, t) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`;
+  const parts = a.parts.length ? a.parts.map(p => { const v = got.clothes.includes(p.name) ? 'clothes' : got.hair.includes(p.name) ? 'hair' : 'body';
+      return `<span class="chip"><span style="display:inline-block;width:12px;height:12px;background:${esc(p.colour)};vertical-align:middle;border:1px solid var(--line,#666)"></span>
+        ${esc(p.name)} <small class="dim">${Math.round(p.share * 100)}%</small> <select data-lp="${i}" data-part="${esc(p.name)}">${['body', 'clothes', 'hair'].map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select></span>`; }).join(' ')
+    : '<span class="dim">build it once to see its colour parts</span>';
+  const last = a.layers_last ? `<small class="dim">last build: ${a.layers_last.map(p => `${esc(p.name)} ${p.triangles.toLocaleString()}`).join(', ')} triangles</small>` : '';
+  return `<tr><td></td><td colspan="3">Clothes and hair <select id="ly${i}">${opt('auto', 'split when base pictures are there')}${opt('base', 'split from the base body pictures')}${opt('parts', 'split by colour parts of the build')}${opt('none', 'keep one piece')}</select>
+    <small class="dim">${esc(base)}</small> ${last}
+    <div id="lyp${i}" style="margin-top:4px;${cur === 'parts' ? '' : 'display:none'}">${parts}</div></td></tr>`;
 }
 const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
 async function runOn(body) {     // say what will run and how long it took last time, before it starts

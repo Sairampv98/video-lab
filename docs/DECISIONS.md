@@ -25,11 +25,9 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 
 | # | What | Notes |
 |---|---|---|
-| 13 | Turn in place, better walk clips, BoneDry cloth and hair | |
 | 15 | sheet3d: finger spread, head shape, wrist colour, floor plan to walls, rounder cross-sections, a face template, colour from grazing views; four-legged builds (the deer's legs, neck and antlers) | |
 | 16 | Read FilmCraft's own transitions back; try SoundCraft and TextureCraft | |
 | 17 | A CC0 sample character, so the face, bone and Blender steps can be tried on the sample | |
-| 18 | Commit loverocks' headless export, and find out why the forest never used it | |
 | 19 | Check the two-way Blender edits (head joint, mouth, hands) are wired, for SAI's Windows test | SAI reports after testing |
 | 20 | Check the desk's draft box, light copies and mix.json edit are built, for SAI's test | SAI tests |
 
@@ -53,6 +51,8 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 | 10 | Clothes and hair as their own pieces: put the base body pictures (`base_front.png` ...) beside a character's pictures and it splits by itself; or, after a build, pick colour parts on the desk's Models page | `studio/LAYERS.md`. Tried on the cyclops: shirt and trousers come off whole; thin strips along the arm seams still count as clothes |
 | 11 | Materials on a model's pieces from MaterialCraft files (Edit in MaterialCraft on the desk), folders of maps (CC0 from ambientCG works), or ComfyUI workflows (Comfy Tatami, CHORD, StableMaterials) sent to your own ComfyUI | `studio/MATERIALS.md` has each workflow's setup: install its nodes and models, type `{{prompt}}`, Export (API). CHORD's licence is research only |
 | 12 | An LLM at the review stops: set one in studio.env (Claude, or a local model through Ollama or LM Studio) and press Let it drive on the desk's Driver page; or tell a coding CLI in a git clone to read `studio/DRIVING.md`. Both take the same actions and are logged the same way | Tested with stand-in LLMs (the two ways gave the same actions and stage states); the first real run is yours |
+| 13 | Turn in place and fuller walks: done (a `turn` clip steps on the spot through every turn; walks roll heel to toe, sway and turn the hips). BoneDry cloth and hair: tried, not joined yet | BoneDry 0.2.0 built here reads our skeleton and our own walk (retarget works), but the skirt and hair it adds land beside the body, not on our bones: the way it places our joints needs fixing on its side or ours. The clothes and hair are now separate pieces, ready for it |
+| 18 | loverocks: a set piece can be a loverocks rock now, exported without its window (`studio/tools/loverocks_export.mjs`). The forest's two rocks were rootcause rocks: phase 2 left loverocks out because it only exported from its window | Tested here: a 2.5 m hero rock in the forest clearing in 20 s. On Windows, build it once (npm) and set `LOVEROCKS_SITE` |
 | 21 | Everything on Windows, once the rows being built are done, the thumbnails in VectorCraft included | `studio/THUMBNAILS.md`; Windows uses the toolchain bundle's `vectorcraft-cli.exe` |
 
 ## Settled

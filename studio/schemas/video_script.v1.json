@@ -93,6 +93,7 @@
         "sculta": {"type": "string", "description": "the piece as a sculta model (metres, Z up, centred, standing on z=0)"},
         "prop": {"$ref": "#/$defs/id", "description": "or a prop from the props list, built from its pictures"},
         "rock": {"enum": ["granite", "sandstone", "limestone", "basalt", "slate"], "description": "or a rootcause rock"},
+        "loverocks": {"type": "object", "properties": {"form": {"type": "integer", "minimum": 0, "maximum": 3}, "seed": {"type": "string"}, "weather": {"enum": ["snow"]}}, "additionalProperties": false, "description": "a hero rock from loverocks (tools/loverocks_export.mjs, LOVEROCKS_SITE); without it, a rootcause rock"},
         "size_m": {"type": "number", "default": 2.0}
       }
     },

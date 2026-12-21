@@ -94,7 +94,7 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
 python -I tools/pipeline.py run projects/how_it_travelled/job.json
@@ -122,7 +122,7 @@ All reviewed in `comic-lab/docs/REPO_REVIEWS.md` and `docs/nebula/NEBULA_TESTS.m
 
 | Repo | At | Licence | Verdict |
 |---|---|---|---|
-| `wrong-nebula/loverocks` | `2b0d00c` | see repo | rocks; exports GLB only from its window |
+| `wrong-nebula/loverocks` | `2b0d00c` | MIT | hero rocks: a set piece with `"loverocks": {"form": 1, "seed": "..."}`, exported without its window by `studio/tools/loverocks_export.mjs` (about 15 to 30 s, 290k triangles); `git clone`, `npm ci`, `npm run build`, set `LOVEROCKS_SITE` to its `dist` folder (its WebAssembly is prebuilt in the repo) |
 | `wrong-nebula/clipen` | `c9d92b1` | Apache-2.0 | 2D vectors, title cards, comic lettering |
 | `wrong-nebula/jolteon` | `211fdc4` | see repo | CPU still renders; no vertex colours or skinning |
 | `wrong-nebula/nen-icons` | `f21fda9` | see repo | icons for apps |

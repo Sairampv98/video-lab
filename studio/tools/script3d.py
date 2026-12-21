@@ -163,8 +163,8 @@ class Script:
         envs = {x['id']: x for x in d.get('environments', []) if 'id' in x}
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
-                if not any(k in sp_ for k in ('sculta', 'prop', 'rock')):
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop or rock')
+                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks')):
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock or loverocks')
                 if 'prop' in sp_ and ids.get(sp_['prop']) != 'props':
                     e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: "{sp_["prop"]}" is not in props')
         seen = set()
@@ -978,8 +978,10 @@ def cmd_env(s, a):
             elif 'sculta' in p:
                 sculta_glb(p['sculta'], edir / f'{p["id"]}.glb', edir / 'work')
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
-            elif 'rock' in p:
-                rocks.append(p)
+            elif 'loverocks' in p and loverocks_rock(p, edir / f'{p["id"]}.glb', edir / 'work'):
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            elif 'rock' in p or 'loverocks' in p:
+                rocks.append(dict(p, rock=p.get('rock', 'granite')))
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'prop' in p:
                 entry['glb'] = f'models/{p["prop"]}.glb'
@@ -1034,6 +1036,48 @@ def cmd_env(s, a):
         print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
               f'{len(pieces)} set pieces, {envj["seconds"]} s')
     return 0
+
+
+def loverocks_rock(p, dst, work):
+    """A hero rock from loverocks (tools/loverocks_export.mjs), sized to the set piece's size_m; False when loverocks is
+    not set up or fails (the caller then builds a rootcause rock)"""
+    lr = p['loverocks'] if isinstance(p['loverocks'], dict) else {}
+    site = P('LOVEROCKS_SITE', '')
+    if not site or not (Path(site) / 'index.html').exists():
+        print(f'ENV set piece {p["id"]} WARN: loverocks is not set up (LOVEROCKS_SITE in studio.env); a rootcause rock instead')
+        return False
+    key = hashlib.sha1(json.dumps(lr, sort_keys=True).encode()).hexdigest()[:10]
+    work.mkdir(parents=True, exist_ok=True)
+    raw = work / f'loverocks_{key}.glb'
+    if not raw.exists():
+        node = P('NODE', '') or shutil.which('node') or 'node'
+        cmd = [node, HERE / 'loverocks_export.mjs', '--site', site, '--out', raw, '--form', str(int(lr.get('form', 1))),
+               '--seed', str(lr.get('seed', p['id']))] + (['--weather', lr['weather']] if lr.get('weather') else [])
+        rc, log, dt = run(cmd, timeout=1800)
+        print(log.strip().splitlines()[-1] if log.strip() else f'LOVEROCKS exit {rc}')
+        if rc != 0 or not raw.exists():
+            print(f'ENV set piece {p["id"]} WARN: loverocks failed; a rootcause rock instead')
+            return False
+    import gen3d as G
+    lo, hi = glb_bounds(raw)
+    size = float(p.get('size_m', 2.0))
+    G.fit_height(raw, dst, size * (hi[1] - lo[1]) / max(hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1], 1e-6))
+    return True
+
+
+def glb_bounds(path):
+    """(min, max) of every POSITION accessor in a GLB, by their min and max"""
+    with open(path, 'rb') as f:
+        f.read(12)
+        n = struct.unpack('<I', f.read(8)[:4])[0]
+        doc = json.loads(f.read(n))
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for m in doc.get('meshes', []):
+        for pr in m['primitives']:
+            a = doc['accessors'][pr['attributes']['POSITION']]
+            lo = [min(x, y) for x, y in zip(lo, a.get('min', lo))]
+            hi = [max(x, y) for x, y in zip(hi, a.get('max', hi))]
+    return lo, hi
 
 
 # ---------------------------------------------------------------- narration list

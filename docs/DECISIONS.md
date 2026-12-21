@@ -7,7 +7,7 @@ Last updated: 2026-12-21 (round 18).
 
 ## Now
 
-One choice waits on SAI: which part of row 15b to build first. The rest below is SAI's to test or read.
+Row 15b-1 (head shape) is being built. The rest below is SAI's to test or read.
 
 ## Parked: specific to one video, not to video-lab
 
@@ -21,11 +21,16 @@ One choice waits on SAI: which part of row 15b to build first. The rest below is
 |---|---|---|---|
 | 4b | Forest deer: a straight BACK view, and rear views where only the camera moves | the deer is built from the front and both sides now (its 45s colour it but no longer shape it, since they cut its legs and antlers away); the two rear pictures turn the head and the top view shows another pose, so they are set aside (`pictures/forest_deer/_unused/`). A back view would give its rump and tail their own shape and colour | the deer prompt, BACK view |
 
-## Being built (SAI said yes on 21 Dec)
+## Being built (SAI said yes on 21 Dec), in this order
+
+SAI chose the order's first row on 22 Dec; the other three wait their turn.
 
 | # | What | Notes |
 |---|---|---|
-| 15b | sheet3d, the rest of row 15: a head-shape rule (the head follows the hair's outline, so it is a little flat and wide), a face template (faces are painted, with no nose or brow shape), rounder four-legged bodies (boxy from above) and colour from grazing views | Each needs engine work or a new approach (the shape comes from outlines, which can't see these). Not started this round: say which first |
+| 15b-1 | Head shape: the head follows the hair's outline, so it comes out a little flat and wide, and at 45 degrees some hair lands on the cheeks | Being built now |
+| 15b-2 | Face template: faces are painted, with no nose or brow shape, because outlines can't see shapes that face the camera | Waiting: a template the builder fits, or shading from the pictures |
+| 15b-3 | Rounder four-legged bodies: animal bodies are boxy from above (the deer) | Waiting: needs round sections across the body's length in the engine |
+| 15b-4 | Colour from grazing views: where a picture sees a surface edge-on, its colour smears | Waiting |
 
 ## Not in this repo
 

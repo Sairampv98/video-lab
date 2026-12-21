@@ -934,6 +934,52 @@ class Desk:
         return {'ok': True, 'out': f'{what}, saved in script.json; press Run on / re-render to hear and see it'
                                   + (' (tick "draft" for a quick check)' if rerun else '')}
 
+    # ---- the LLM driver (tools/driver.py, studio/DRIVING.md): the LLM set in studio.env takes the review stops
+    def driver_data(self):
+        import driver as DR
+        d = self.out / 'driver'
+        log = [json.loads(x) for x in (d / 'log.jsonl').read_text(encoding='utf-8').splitlines()[-30:] if x.strip()] \
+            if (d / 'log.jsonl').exists() else []
+        qs = [x[6:] for x in (d / 'questions.md').read_text(encoding='utf-8').splitlines() if x.startswith('- [ ] ')] \
+            if (d / 'questions.md').exists() else []
+        return {'ok': True, 'status': DR.status(), 'running': self.driver_running(), 'log': log, 'questions': qs[-10:],
+                'brief': DR.brief_text(DR.brief(self.job_path)),
+                'out': ((d / 'auto.log').read_text(encoding='utf-8', errors='replace')[-3000:] if (d / 'auto.log').exists() else '')}
+
+    def driver_running(self):
+        pf = self.out / 'driver' / 'auto.pid'
+        if not pf.exists():
+            return False
+        try:
+            pid = int(pf.read_text())
+            if os.name == 'nt':
+                r = subprocess.run(['tasklist', '/FI', f'PID eq {pid}'], capture_output=True, text=True)
+                return str(pid) in r.stdout
+            os.kill(pid, 0)
+            return True
+        except (ValueError, OSError):
+            return False
+
+    def driver_start(self, steps):
+        import driver as DR
+        st = DR.status()
+        if not st['ready']:
+            raise ValueError(f'no LLM set up: {st.get("missing")}')
+        if self.driver_running():
+            raise ValueError('the driver is already running')
+        steps = max(1, min(int(steps), 200))
+        d = self.out / 'driver'
+        d.mkdir(parents=True, exist_ok=True)
+        logf = open(d / 'auto.log', 'w', encoding='utf-8')
+        kw = dict(stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT)
+        if os.name == 'nt':
+            kw['creationflags'] = 0x00000200
+        else:
+            kw['start_new_session'] = True
+        p = subprocess.Popen([sys.executable, '-I', str(HERE / 'driver.py'), 'auto', str(self.job_path), '--steps', str(steps)], **kw)
+        (d / 'auto.pid').write_text(str(p.pid))
+        return {'ok': True, 'out': f'{st["provider"]} ({st["model"]}) is driving, up to {steps} steps; its actions show below'}
+
     # ---- models: how each one is made (pictures, a generator, words), the accelerators, and uploading a model
     def models_data(self):
         import gen3d
@@ -1284,6 +1330,10 @@ def make_handler(desk, key):
                     return self.send(200, desk.models_save(d['group'], d['id'], d['fields']))
                 if u.path == '/api/model_unupload':
                     return self.send(200, desk.model_unupload(d['id']))
+                if u.path == '/api/driver':
+                    return self.send(200, desk.driver_data())
+                if u.path == '/api/driver_start':
+                    return self.send(200, desk.driver_start(d.get('steps', 20)))
                 if u.path == '/api/choices':
                     return self.send(200, desk.choices_data())
                 if u.path == '/api/choice':

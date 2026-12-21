@@ -80,6 +80,7 @@ function pageSig() {
   if (cur === '__captions') return 'captions';
   if (cur === '__choices') return 'choices';
   if (cur === '__models') return 'models';
+  if (cur === '__driver') return 'driver';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
@@ -108,6 +109,7 @@ async function load() {
   if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
   if (cur === '__choices' && $('#choices')) return;        // so does the Choices page
   if (cur === '__models' && $('#models')) return;          // and the Models page
+  if (cur === '__driver' && $('#driver')) return;          // and the Driver page
   keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
@@ -119,6 +121,7 @@ function drawNav() {
   if (S.captions) mk('__captions', 'Captions', '', '★');
   mk('__choices', 'Choices: thumbnail, voices, pacing', '', '★');
   mk('__models', 'Models: pictures, generators, words', '', '★');
+  mk('__driver', 'Driver: an LLM at the review stops', '', '★');
 }
 function draw() {
   const m = $('#main');
@@ -126,6 +129,7 @@ function draw() {
   if (cur === '__captions') return drawCaptions(m);
   if (cur === '__choices') return drawChoices(m);
   if (cur === '__models') return drawModels(m);
+  if (cur === '__driver') return drawDriver(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
   const assets = s.assets;
@@ -407,6 +411,25 @@ async function drawModels(m) {
   m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const a = d.assets[+inp.dataset.up], f = inp.files[0]; if (!f) return;
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
 }
+// the LLM driver (studio/DRIVING.md): the same actions a coding CLI takes in a git clone, logged the same way
+async function drawDriver(m) {
+  const d = await (await fetch('/api/driver', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  if (!d.ok) { m.innerHTML = `<div id="driver"><h2>Driver</h2><p>${esc(d.error)}</p></div>`; return; }
+  const st = d.status;
+  m.innerHTML = `<div id="driver"><h2>Driver <small class="dim">an LLM at the review stops</small></h2>
+    <div class="help">The LLM looks at each stop's sheet and approves it, writes a fix note, changes a value in the script, or asks you.
+      The rules are studio/DRIVING.md; a coding CLI in a git clone follows the same rules with tools/driver.py, and both are logged here.</div>
+    <p>${st.ready ? `<span class="chip approved">ready</span> ${esc(st.provider)} · ${esc(st.model)}` : `<span class="chip">not set up</span> <small class="dim">${esc(st.missing)}</small>`}
+      ${d.running ? ' <span class="chip">driving now</span>' : ''}</p>
+    <p><button id="drvgo" ${st.ready && !d.running ? '' : 'disabled'}>Let it drive</button> for <input id="drvn" size="3" value="20"> steps
+      <button id="drvre">Refresh</button></p>
+    ${d.questions.length ? `<h3>Its questions for you</h3><ul>${d.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+    <h3>Where it stands</h3><pre class="tail">${esc(d.brief)}</pre>
+    <h3>What it did</h3><table class="cues">${d.log.slice().reverse().map(r => `<tr><td><small>${esc(r.at)}</small></td><td>${esc(r.who)}</td><td><b>${esc(r.action)}</b> ${esc(JSON.stringify(r.args))}</td></tr>`).join('') || '<tr><td class="dim">nothing yet</td></tr>'}</table>
+    ${d.out ? `<details><summary>its output</summary><pre class="tail">${esc(d.out)}</pre></details>` : ''}</div>`;
+  $('#drvgo').onclick = async () => { await api('/api/driver_start', {steps: +$('#drvn').value || 20}); drawDriver(m); };
+  $('#drvre').onclick = () => drawDriver(m);
+}
 // surface materials on a model's pieces (tools/materials.py): MaterialCraft files, folders of maps, ComfyUI workflows
 function matStatus(d) {
   const mt = d.materials, c = mt.comfyui;
@@ -459,7 +482,7 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // changed, and not while you are typing in it
 async function load_light() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
-  if (cur === '__captions' || cur === '__choices' || cur === '__models') return;
+  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__driver') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

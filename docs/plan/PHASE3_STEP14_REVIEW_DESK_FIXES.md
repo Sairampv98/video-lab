@@ -31,7 +31,8 @@ FilmCraft (storytold/filmcraft, MIT/Apache, Rust, runs on CPU) opens and saves O
 * `studio.env`: `FILMCRAFT` (the app) and `FILMCRAFT_CLI` (`filmcraft-cli`, in the same folder in the release; either
   finds the other).
 * In FilmCraft, delete a scene together with its voice line on A1 (A1 is sync-locked). A transition is a marker at the
-  cut, such as `transition dissolve 0.5s`, as in Shotcut; FilmCraft's own transitions are not read back yet.
+  cut, such as `transition dissolve 0.5s`, as in Shotcut, or one of FilmCraft's own transitions on the cut (read back
+  since 21 Dec, decision 16: `editor_bridge.FILMCRAFT_TRANSITIONS` maps each to the nearest of ours).
 
 ## Hand edits tested with Blender's Python
 

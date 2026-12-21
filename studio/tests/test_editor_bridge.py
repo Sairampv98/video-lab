@@ -411,6 +411,22 @@ class OtioRoundTrip(unittest.TestCase):
             parsed = B.from_otio(back.read_text(encoding='utf-8'), sidecar=ed, base_dir=d)
             rep = B.compose_from_editor(parsed, parsed['context'])['report']
             self.assertEqual((rep['counts']['kept'], rep['counts']['removed'], rep['counts']['trimmed']), (4, 0, 0))
+            # a transition added in FilmCraft itself comes back as ours: a push from the east between s01 and s02
+            import subprocess
+            seq = json.loads(subprocess.run([cli, '--project', str(fc), 'inspect', 'sequence'], capture_output=True,
+                                            text=True).stdout)
+            first = seq['video'][0]['items'][0]['clip']
+            cmd = {'id': 'sequence.applyVideoTransition', 'params': {'clip': first, 'edge': 'out', 'effect': 'push',
+                                                                     'frames': 12, 'params': {'direction': 1}}}
+            (Path(d) / 'tr.jsonl').write_text(json.dumps(cmd) + '\n', encoding='utf-8')
+            fc2 = Path(d) / 'e2.fcproj'
+            r = subprocess.run([cli, '--project', str(fc), '--save-as', str(fc2), 'run', str(Path(d) / 'tr.jsonl')],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertTrue(B.otio_from_fcproj(fc2, back)[0])
+            parsed = B.from_otio(back.read_text(encoding='utf-8'), sidecar=ed, base_dir=d)
+            sc = {x['id']: x['transition'] for x in B.compose_from_editor(parsed, parsed['context'])['scenes_doc']['scenes']}
+            self.assertEqual(sc['s01'], {'type': 'slide-left', 'length_s': 0.4})
 
 
 class EditSurgery(unittest.TestCase):

@@ -148,8 +148,9 @@ HOW_TO_SAVE = {
                 'Audacity remembers the last folder, which can be another project\'s), keep the same file name, Format WAV, '
                 'press Export and say yes to replace it. Then press Show in folder and check the time on the file. Ctrl+S alone '
                 'saves an Audacity project, not the sound.',
-    'filmcraft': 'In FilmCraft: trim, cut, reorder or delete scenes on V1 (select a scene\'s voice line on A1 with it), add a '
-                 'marker such as "transition dissolve 0.5s" at a cut, then File > Save (Ctrl+S) over this same project. The '
+    'filmcraft': 'In FilmCraft: trim, cut, reorder or delete scenes on V1 (select a scene\'s voice line on A1 with it), put '
+                 'one of FilmCraft\'s own video transitions on a cut (dissolves, dips, push, slide, wipes, whip, zoom, flash) or '
+                 'a marker such as "transition dissolve 0.5s", then File > Save (Ctrl+S) over this same project. The '
                  'desk reads it back when you press Run on / re-render.',
     'shotcut': 'In Shotcut: change the cuts, order or transitions, then File > Save (Ctrl+S). The desk reads it back when '
                'you press Run on / re-render.',

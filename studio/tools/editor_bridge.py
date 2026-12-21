@@ -1028,7 +1028,17 @@ def compose_from_editor(parsed, context=None):
         actual_cut = meta[k + 1]['start_actual_f']
         tol = max(fps, int(0.5 * min(int(round(a['duration_s'] * fps)), int(round(b['duration_s'] * fps)))))
         best, best_d = None, None
-        for m in cands:                                   # 1. the untouched marker made for this very pair
+        for m in cands:                                   # 0. the editor's own transition at this cut (FilmCraft)
+            if m['id'] in used_markers or not m.get('from_editor'):
+                continue
+            d = abs((int(m['start_f']) + int(m['end_f'])) / 2.0 - actual_cut)
+            if d <= tol and (best_d is None or d < best_d):
+                best, best_d = m, d
+        if best is not None:
+            for m in cands:                               # the exported marker it replaces is used up, not unmatched
+                if m['id'] not in used_markers and pinned.get(m['id']) == (a['id'], b['id']):
+                    used_markers.add(m['id'])
+        for m in cands if best is None else []:          # 1. the untouched marker made for this very pair
             if m['id'] not in used_markers and pinned.get(m['id']) == (a['id'], b['id']):
                 best = m
                 break
@@ -1074,7 +1084,11 @@ def compose_from_editor(parsed, context=None):
                      if ((m.get('parsed') or parse_marker_text(m.get('text')) or {}).get('kind') == 'outro')]
     outro_tr = None
     if outro_markers:
-        pick = min(outro_markers, key=lambda m: abs(int(m['start_f']) - (new_total_f - int(round(last['duration_s'] * fps)))))
+        own = [m for m in outro_markers if m.get('from_editor')]     # the editor's own transition after the last scene wins
+        for m in outro_markers if own else []:
+            if not m.get('from_editor'):
+                used_markers.add(m['id'])
+        pick = min(own or outro_markers, key=lambda m: abs(int(m['start_f']) - (new_total_f - int(round(last['duration_s'] * fps)))))
         outro_tr = transition_from_marker(pick, fps)
         used_markers.add(pick['id'])
     if outro_tr is None and last['id'] in orig_by_id:
@@ -1297,6 +1311,79 @@ def _rt_frames(rt, fps):
     return int(round(float(rt.get('value', 0)) * fps / rate))
 
 
+# FilmCraft's own transitions (its Effects > Video Transitions, saved in the OTIO as Transition.1 with the effect in
+# metadata.filmcraft) -> the nearest video-lab transition type. Plain OTIO transitions (SMPTE_Dissolve) read as fade.
+FILMCRAFT_TRANSITIONS = {
+    'cross_dissolve': 'fade', 'cross_dissolve_legacy': 'fade', 'additive_dissolve': 'fade', 'additive_dissolve_legacy': 'fade',
+    'non_additive_dissolve': 'fade', 'film_dissolve': 'fade', 'film_dissolve_legacy': 'fade', 'morph_cut': 'fade',
+    'constant_power': 'fade', 'constant_gain': 'fade', 'blur_dissolve': 'hblur', 'directional_blur_transition': 'hblur',
+    'dip_to_black': 'fadeblack', 'dip_to_black_legacy': 'fadeblack', 'dip_to_white': 'fadewhite',
+    'dip_to_white_legacy': 'fadewhite', 'dip_to_color': 'dip',
+    'push': 'slide', 'push_legacy': 'slide', 'slide': 'slide', 'slide_legacy': 'slide', 'band_slide': 'slide',
+    'whip': 'whip', 'whip_legacy': 'whip',
+    'wipe': 'wipe', 'linear_wipe': 'wipe', 'soft_wipe': 'wipe', 'panel_wipe': 'wipe', 'clock_wipe': 'wipe',
+    'cross_zoom': 'zoomblur', 'cross_zoom_legacy': 'zoomblur', 'zoom_blur': 'zoomblur', 'radial_blur': 'zoomblur',
+    'flash': 'flash', 'glow': 'flash', 'flare': 'flash', 'light_leak': 'flash',
+    'chaos': 'glitch', 'vhs_damage': 'glitch', 'tv_power': 'glitch', 'glass': 'glitch',
+}
+# FilmCraft's Direction menu ("From North", "From East", "From South", "From West") -> where the picture moves to
+FILMCRAFT_DIRECTIONS = ['down', 'left', 'up', 'right']
+FILMCRAFT_ALIGN = {'EndAtCut': 'before', 'CenterAtCut': 'center', 'StartAtCut': 'after'}
+
+
+def _param_value(p):
+    v = (p or {}).get('value') if isinstance(p, dict) else p
+    if isinstance(v, dict) and len(v) == 1:
+        v = next(iter(v.values()))
+    return v
+
+
+def editor_transition(ed, children, index, ch, cut_f, fps, tid):
+    """An editor's own transition on the picture track -> a marker at the cut, like one typed in by hand, marked as the
+    editor's so it wins over the exported marker for that cut. A transition before the first clip (a fade in) has no
+    video-lab meaning and is reported; one after the last clip is the outro."""
+    warnings = ed['warnings']
+    before = any(c.get('OTIO_SCHEMA', '').startswith('Clip') for c in children[:index])
+    after = any(c.get('OTIO_SCHEMA', '').startswith('Clip') for c in children[index + 1:])
+    in_f = max(0, _rt_frames(ch.get('in_offset'), fps))
+    out_f = max(0, _rt_frames(ch.get('out_offset'), fps))
+    fc = (ch.get('metadata') or {}).get('filmcraft') or {}
+    eff = fc.get('effect') or {}
+    eid = eff.get('effect') if isinstance(eff, dict) else None
+    label = ch.get('name') or eid or ch.get('transition_type') or 'transition'
+    if not before:
+        warnings.append(f'track {tid}: {label} before the first scene is left out (a video starts on its first frame)')
+        return None
+    if eid:
+        ty = FILMCRAFT_TRANSITIONS.get(eid)
+        if ty is None:
+            ty = 'fade'
+            warnings.append(f'track {tid}: FilmCraft\'s {label} has no match here; read back as a fade')
+    else:
+        ty = 'fade'                                        # a plain OTIO transition: SMPTE_Dissolve or custom
+    params = {}
+    ps = (eff.get('params') if isinstance(eff, dict) else None) or {}
+    direction = _param_value(ps.get('direction'))
+    if ty in ('slide', 'wipe'):
+        d = FILMCRAFT_DIRECTIONS[int(direction)] if isinstance(direction, (int, float)) and 0 <= int(direction) < 4 else 'right'
+        ty = f'{ty}-{d}'
+    elif ty == 'whip' and isinstance(direction, (int, float)) and 0 <= int(direction) < 4:
+        params['direction'] = FILMCRAFT_DIRECTIONS[int(direction)]
+    colour = _param_value(ps.get('color'))
+    if ty in ('dip', 'flash') and isinstance(colour, (list, tuple)) and len(colour) >= 3:
+        params['color'] = '#' + ''.join(f'{max(0, min(255, round(float(x) * 255))):02X}' for x in colour[:3])
+    align = FILMCRAFT_ALIGN.get(fc.get('align'))
+    if align and align != 'center':
+        params['anchor'] = align
+    length_s = round((in_f + out_f) / float(fps), 3)
+    tr = {'type': ty, 'length_s': length_s, **params}
+    prefix = 'transition' if after else 'outro'
+    text = transition_marker_text(prefix, tr)
+    parsed = parse_marker_text(text)
+    return add_marker(ed, prefix if after else 'outro', cut_f - in_f, cut_f + out_f, text, parsed=parsed,
+                      from_editor=label)
+
+
 def from_otio(text, context=None, fps=None, sidecar=None, base_dir=None):
     """OpenTimelineIO JSON (as FilmCraft or another editor saved it) -> the same editor_timeline.v1 that from_mlt
     gives. The video-lab context comes from the timeline's metadata.video_lab, else from `context`, else from the
@@ -1349,15 +1436,18 @@ def from_otio(text, context=None, fps=None, sidecar=None, base_dir=None):
         ed['tracks'].append({'id': tid, 'name': name, 'kind': kind, 'role': role, 'clips': []})
         track = ed['tracks'][-1]
         cursor = 0
-        for ch in tr.get('children', []):
+        for ci, ch in enumerate(tr.get('children', [])):
             schema = ch.get('OTIO_SCHEMA', '').split('.')[0]
             sr = ch.get('source_range') or {}
             dur_f = max(0, _rt_frames(sr.get('duration'), fps))
             if schema in ('Gap', 'Transition'):
                 if schema == 'Gap':
                     cursor += dur_f
+                elif kind == 'video' and role == 'picture':
+                    editor_transition(ed, tr.get('children', []), ci, ch, cursor, fps, tid)
                 else:
-                    warnings.append(f'track {tid}: an OTIO transition is not translated (use a marker: "transition dissolve 0.5s")')
+                    warnings.append(f'track {tid}: a transition on a {role or kind} track is not translated '
+                                    f'(transitions between scenes go on the picture track)')
                 continue
             if schema != 'Clip':
                 warnings.append(f'track {tid}: {schema} is not translated')

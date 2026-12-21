@@ -361,6 +361,42 @@ class OtioRoundTrip(unittest.TestCase):
             self.assertEqual(list(sc)[:2], ['s02', 's01'])
             self.assertEqual((sc['s02']['transition']['type'], sc['s01']['transition']['type']), ('whip', 'fade'))
 
+    def test_filmcraft_transitions_are_read_back(self):
+        # transitions added in FilmCraft itself (Transition.1 with the effect in metadata.filmcraft) win at their cut
+        with tempfile.TemporaryDirectory() as d:
+            fx = make_fixture(d)
+            ed = build(fx)
+            fps = ed['fps']
+            doc = self.strip_ours(json.loads(B.to_otio(ed)))
+            v1 = {t['name']: t for t in doc['tracks']['children']}['V1']['children']
+
+            def rt(n):
+                return {'OTIO_SCHEMA': 'RationalTime.1', 'rate': fps, 'value': n}
+
+            def fc(eid, half, params=None, align='CenterAtCut', before=0):
+                return {'OTIO_SCHEMA': 'Transition.1', 'name': eid, 'transition_type': 'Custom_Transition',
+                        'in_offset': rt(before if before else half), 'out_offset': rt(half),
+                        'metadata': {'filmcraft': {'align': align, 'reverse': False,
+                                                   'effect': {'effect': eid, 'enabled': True, 'params': params or {}}}}}
+            clips = [i for i, ch in enumerate(v1) if ch['OTIO_SCHEMA'].startswith('Clip')]
+            # after the last scene: dip to black, 1 s, ending at the cut
+            v1.insert(clips[3] + 1, fc('dip_to_black', 0, align='EndAtCut', before=fps))
+            # s02 -> s03: a push from the east (moves left); s01 -> s02: dip to red; both about 0.5 s
+            v1.insert(clips[2], fc('push', fps // 4, {'direction': {'value': {'Choice': 1}, 'keyframes': []}}))
+            v1.insert(clips[1], fc('dip_to_color', fps // 4, {'color': {'value': {'Color': [1.0, 0.0, 0.0, 1.0]}, 'keyframes': []}}))
+            v1.insert(clips[0], fc('cross_dissolve', fps // 4, align='StartAtCut'))      # a fade in: left out
+            parsed = B.from_otio(json.dumps(doc), sidecar=ed)
+            self.assertTrue(any('before the first scene' in w for w in parsed['warnings']))
+            res = B.compose_from_editor(parsed, parsed['context'])
+            sc = {s['id']: s['transition'] for s in res['scenes_doc']['scenes']}
+            half = round(2 * (fps // 4) / fps, 3)
+            self.assertEqual(sc['s01'], {'type': 'dip', 'length_s': half, 'color': '#FF0000'})
+            self.assertEqual(sc['s02'], {'type': 'slide-left', 'length_s': half})
+            self.assertEqual(sc['s04'], {'type': 'fadeblack', 'length_s': 1.0, 'anchor': 'before'})
+            self.assertEqual(res['report']['transitions']['unmatched_markers'], [])
+            changed = {c['from'] for c in res['report']['transitions']['changed']}
+            self.assertEqual(changed, {'s01', 's02', 's04'})
+
     def test_filmcraft_cli_round_trip(self):
         cli, _ = B.filmcraft_programs()
         if not cli:

@@ -9,51 +9,54 @@ Last updated: 2026-12-21.
 
 | # | Choice | Options | Suggested | Asked |
 |---|---|---|---|---|
-| 1 | Next group of expert-review fixes (`docs/review/reports/2026-12-21/merged.md`) | **Smaller, faster video** (being done), then **Fuller sound** (fixes 6 and 7: ambience bed, cue sounds, fade-out, limiter and -1.5 dBTP) and **Labels, voices and desk traps** (fixes 8, 9, 10) | Fuller sound next, it is what a viewer notices most | 2026-12-21 |
-| 2 | Three reviewers installed `google-genai` and sent audio to the Gemini API, against their prompt | Remove that package on the PC; tighten the prompt wording | SAI checks the PC | 2026-12-21 |
+| 1 | Next group of expert-review fixes (`docs/review/reports/2026-12-21/merged.md`) | **Labels, voices and desk traps** (fixes 8, 9, 10: map label cut at the left, s08 split crop, voice swap and word timing, Audacity export folder, saved-by-hash, sfx preview, Blender edit on stand-ins) | Do it next | 2026-12-21 |
+| 2 | Pacing: shorter pauses after each line (`hold_s` 1.0 to 0.4 s) | about 8 s shorter video, livelier; the pauses are no longer silent now, so this is taste | Try it on one scene first | 2026-12-21 |
+| 3 | Music under the narration | Stable Audio 3 Small music (in the Windows toolchain release; free registration with Stability AI for commercial use, credit line) or a CC0 track SAI picks | SAI decides on the licence | 2026-12-21 |
+| 4 | Three reviewers installed `google-genai` and sent audio to the Gemini API, against their prompt | Remove that package on the PC; tighten the prompt wording | SAI checks the PC | 2026-12-21 |
 
 ## Pictures still needed (SAI makes them with an image model)
 
 | # | What | Why | Prompt |
 |---|---|---|---|
-| 3 | Forest deer, full set | stand-in in lion_and_rabbit | the run's `OUT/pictures/forest_deer.md` |
-| 4 | Hare with its green vest and sash (optional) | SAI's hare pictures are grey clay, so the hare is grey | normal character prompt |
+| 5 | Forest deer, full set | stand-in in lion_and_rabbit | the run's `OUT/pictures/forest_deer.md` |
+| 6 | Hare with its green vest and sash (optional) | SAI's hare pictures are grey clay, so the hare is grey | normal character prompt |
 
 ## Waiting on SAI's yes (not started)
 
 | # | Choice | What it costs or needs | Asked |
 |---|---|---|---|
-| 5 | TripoSR (open-source picture-to-3D, CPU) as a second way to build models in sheet3d | a PyTorch install and a model download on the PC | 2026-12-18 |
-| 6 | UniMate text-to-motion on the CPU, as a test script | SAI downloads the weights; they are CC BY-NC 4.0 (non-commercial only) | 2026-12-20 |
-| 7 | Comic-lab start: page size (print A4, web vertical scroll, or both), colour or black and white, motion comics or not | answers in `comic-lab/docs/PLAN.md` | 2026-12-20 |
-| 8 | Game-lab start: first kind of game (third-person story, 2.5D side-scroller, top-down), and whether it runs in a browser too | answers in `game-lab/docs/PLAN.md` | 2026-12-20 |
+| 7 | TripoSR (open-source picture-to-3D, CPU) as a second way to build models in sheet3d | a PyTorch install and a model download on the PC | 2026-12-18 |
+| 8 | UniMate text-to-motion on the CPU, as a test script | SAI downloads the weights; they are CC BY-NC 4.0 (non-commercial only) | 2026-12-20 |
+| 9 | Comic-lab start: page size (print A4, web vertical scroll, or both), colour or black and white, motion comics or not | answers in `comic-lab/docs/PLAN.md` | 2026-12-20 |
+| 10 | Game-lab start: first kind of game (third-person story, 2.5D side-scroller, top-down), and whether it runs in a browser too | answers in `game-lab/docs/PLAN.md` | 2026-12-20 |
 
 ## Offered as next steps (pick any time)
 
 | # | Area | Idea |
 |---|---|---|
-| 9 | Clothes | Build the step that splits clothes and hair from the base body (the bare cyclops set is now complete) |
-| 10 | Textures | MaterialCraft (MIT or Apache-2.0) for floor, wall and prop textures |
-| 11 | Pipeline | An LLM driver for the review stops; a thumbnail stage; a grade per scene |
-| 12 | Animation | Turn-in-place steps; better walk clips; BoneDry for cloth once joint names map |
-| 13 | Shots | A camera shot that shows the well in s07 |
-| 14 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
-| 15 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft, PhotoCraft and TextureCraft |
-| 16 | Review leftovers | Stale help text ("loverocks"), editor_import keeps markers at old times, bones.py exit codes, a sample with real pictures |
-| 17 | loverocks | Commit the headless export script (it only exports from its window) |
+| 11 | Clothes | Build the step that splits clothes and hair from the base body (the bare cyclops set is now complete) |
+| 12 | Textures | MaterialCraft (MIT or Apache-2.0) for floor, wall and prop textures |
+| 13 | Pipeline | An LLM driver for the review stops; a thumbnail stage; a grade per scene |
+| 14 | Animation | Turn-in-place steps; better walk clips; BoneDry for cloth once joint names map |
+| 15 | Shots | A camera shot that shows the well in s07 |
+| 16 | sheet3d | Finger spread option; a head-shape rule; wrist colour blend; floor plan to walls; rounder cross-sections; a face template for relief; colour from grazing views retried |
+| 17 | Editors | Read FilmCraft's own transitions back (not only markers); try SoundCraft, PhotoCraft and TextureCraft |
+| 18 | Review leftovers | Stale help text ("loverocks"), editor_import keeps markers at old times, bones.py exit codes, a sample with real pictures |
+| 19 | loverocks | Commit the headless export script (it only exports from its window) |
 
 ## SAI's own tests still open
 
 | # | Test | Steps |
 |---|---|---|
-| 18 | Head joint, mouth and hand edits in Blender on Windows | `docs/plan/PHASE3_STEP13_HEAD_JOINT_AND_HAND_EDITS.md` |
-| 19 | The new desk: draft box, light copies of the masters, mix.json edit | open the desk, tick "draft", Run on |
+| 20 | Head joint, mouth and hand edits in Blender on Windows | `docs/plan/PHASE3_STEP13_HEAD_JOINT_AND_HAND_EDITS.md` |
+| 21 | The new desk: draft box, light copies of the masters, mix.json edit | open the desk, tick "draft", Run on |
 
 ## Settled
 
 | Date | Choice | Answer |
 |---|---|---|
 | 2026-12-21 | Which expert fixes first | Smaller, faster video |
+| 2026-12-21 | Which expert fixes second | Fuller sound (bed, sounds on things that appear, limiter at -1.5 dBTP, clean end) |
 | 2026-12-21 | Lion crown pictures | Sent (5 views); the crown is now built from them |
 | 2026-12-21 | Cyclops bare back redone | Sent; 87% match with the clothed back (was 74%) |
 | 2026-12-20 | Run the expert reviews before more features | Yes, in Antigravity (six reports in `docs/review/reports/2026-12-21`) |

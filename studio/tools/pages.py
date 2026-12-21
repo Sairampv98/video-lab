@@ -12,6 +12,9 @@ Runs after `shots` (which gives every scene its length and handles) and before `
 Times. Anything that appears takes "on_word" (a word of the scene's narration, or {"word": "brought", "nth": 2}), "t" (a fraction
 of the scene, 0 to 1) or "at_s" (seconds into the scene). Word times come from the narration timing (voice/<scene>.timing.json).
 The resolved page specs are in OUT/work/pages/<scene>.json; a page is filmed again only when its spec changes (or --force).
+Sound cues: OUT/work/cues.json lists, per scene in clip seconds, when something appears that should make a sound (a pin drops,
+a stamp lands, a route is drawn, a card or a line of words pops in, a splash from the scene's "vfx"); tools/sfx_cuts.py places
+the sounds. A thing can set "sound": "none" (or another kind) to change its own.
 Maps: places by name with [longitude, latitude] (top-level "places" or the page's own); scenes with the same "map_id" share one
 map, so pins and routes drawn in an earlier scene are already there. Map data: Natural Earth 1:50m land (public domain).
 """
@@ -70,6 +73,44 @@ class Timing:
         if isinstance(cue, dict) and cue.get('until_t') is not None:
             return round(self.head + float(cue['until_t']) * self.use, 3)
         return None
+
+
+# ---------------------------------------------------------------- sound cues
+VFX_SOUND = {'splash': 'splash', 'flash': 'impact', 'sparkle': 'chime', 'glow': 'chime'}
+
+
+def sound_cues(sc, spec, tm, cards):
+    """[(clip time, kind, length)] for what appears on this scene: pins, stamps, routes, cards, word lines, titles, splashes"""
+    cues = []
+
+    def add(item, t, kind, dur=0.3):
+        k = (item or {}).get('sound', kind) if isinstance(item, dict) else kind
+        if t is not None and t >= 0 and k and k != 'none':
+            cues.append({'t': round(float(t), 3), 'kind': k, 'dur': round(float(dur), 3)})
+    pg = sc.get('page') or {}
+    if spec:
+        if spec.get('title'):
+            add(pg.get('title'), spec['title']['t'], 'pop')
+        for i, p in enumerate(x for x in spec.get('pins', []) if x['t'] >= 0):
+            add((pg.get('pins') or [{}])[min(i, len(pg.get('pins') or [{}]) - 1)], p['t'], 'pin')
+        for r in (x for x in spec.get('routes', []) if x['t'] >= 0):
+            add(None, r['t'], 'pen', r.get('draw_s', 1.6))
+        for i, ln in enumerate(spec.get('lines', [])):
+            add((pg.get('lines') or [{}] * (i + 1))[i], ln['t'], 'pop')
+        for i, pn in enumerate(spec.get('panels', [])):
+            add(None, pn['t'], 'pop')
+            if pn.get('stamp'):
+                add((pg.get('panels') or [{}] * (i + 1))[i].get('stamp'), pn['stamp']['t'], 'stamp')
+        if spec.get('type') == 'end_card':
+            add(pg, spec.get('t'), 'pop')
+    for n, card, place in cards:
+        add(sc['cards'][n - 1], place['t_on'] + 0.1, 'pop')
+    for fx in sc.get('vfx', []):
+        kind = VFX_SOUND.get(fx.get('type'))
+        t = fx.get('t', 0.5)
+        if kind and not isinstance(t, list):
+            add(fx, tm.head + float(t) * tm.use, kind, 1.0)
+    return sorted(cues, key=lambda c: c['t'])
 
 
 # ---------------------------------------------------------------- page specs
@@ -225,11 +266,12 @@ def main(argv=None):
     scenes = {x['id']: x for x in jload(out / f'{s.d["id"]}.scenes.v1.json')['scenes']}
     work = out / 'work'
     page_html, card_html = STUDIO / 'tools' / 'story' / 'page.html', STUDIO / 'tools' / 'story' / 'card.html'
-    ctx, n_pages, n_cards, placed = {}, 0, 0, {}
+    ctx, n_pages, n_cards, placed, cues = {}, 0, 0, {}, {}
     for sc in s.scenes:                       # in script order, so shared maps carry over from scene to scene
         sid, kind = sc['id'], S.kind_of(sc)
         tm = Timing(out, sid, clips[sid], scenes[sid].get('vo_lead_s', 0.0))
         todo = not a.only or sid in a.only.split(',')
+        spec = None
         if kind in ('page', 'layout'):
             spec = page_spec(s, sc, tm, ctx)
             pg = sc.get('page') or {}
@@ -254,7 +296,11 @@ def main(argv=None):
                 n_pages += 1
             elif todo:
                 print(f'PAGE {sid}: {spec["type"]}, unchanged')
-        for n, card, place in card_specs(s, sc, tm):
+        cards = card_specs(s, sc, tm)
+        sc_cues = sound_cues(sc, spec, tm, cards)
+        if sc_cues:
+            cues[sid] = sc_cues
+        for n, card, place in cards:
             cdir = work / 'cards' / f'{sid}_{n}'
             sp_path = work / 'cards' / f'{sid}_{n}.json'
             go, mark = changed(sp_path, card, a.force, extra=card_html.read_text(encoding='utf-8'))
@@ -270,6 +316,8 @@ def main(argv=None):
             placed.setdefault(sid, []).append(dict(place, n=n, dir=cdir.as_posix(), frames=frames, text=card['text']))
     if a.still is None:
         jsave(work / 'cards' / 'cards.json', placed)
+        jsave(work / 'cues.json', {'about': 'sound cues in clip seconds per scene (tools/pages.py); tools/sfx_cuts.py --cues places them',
+                                   'scenes': cues})
     print(f'PAGES {n_pages} filmed, CARDS {n_cards} drawn')
     return 0
 

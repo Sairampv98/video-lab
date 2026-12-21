@@ -1442,7 +1442,11 @@ def cmd_verify(s, a):
     quiet = [float(m.group(1)) for m in re.finditer(r'silence_duration: ([\d.]+)', look.stderr)]
     pk = re.findall(r'Peak:\s+(-?[\d.]+|-inf) dBFS', look.stderr)
     peak = float(pk[-1]) if pk and pk[-1] != '-inf' else None
+    li = re.findall(r'I:\s+(-?[\d.]+) LUFS', look.stderr)
+    loud = float(li[-1]) if li else None
     warnings = []
+    if loud is not None and abs(loud - (-14.0)) > 1.0:
+        warnings.append(f'the delivered sound is {loud:.1f} LUFS; the mix aims at -14')
     if quiet:
         warnings.append(f'{len(quiet)} silences of 2.5 s or more ({sum(quiet):.1f} s in all): add a room tone or ambience bed')
     if peak is not None and peak > -1.0:
@@ -1462,7 +1466,7 @@ def cmd_verify(s, a):
            'models_from_pictures': sorted(k for k, x in models.items() if x['source'] == 'pictures'),
            'stand_ins': sorted(k for k, x in models.items() if x['source'] != 'pictures'),
            'black_s': [[round(a, 2), round(b, 2)] for a, b in blacks], 'silences_s': [round(q, 2) for q in quiet],
-           'delivered_true_peak_dbtp': peak, 'warnings': warnings}
+           'delivered_true_peak_dbtp': peak, 'delivered_lufs': loud, 'warnings': warnings}
     jsave(out / 'verify.json', res)
     print('VERIFY', 'OK' if res['ok'] else 'FAILED', json.dumps(checks))
     for w in warnings:

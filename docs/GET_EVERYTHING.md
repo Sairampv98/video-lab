@@ -4,6 +4,14 @@ Start here when you pick up video-lab (or comic-lab and game-lab) on a machine o
 It lists every repo to clone, every release and model to download, what is not in git, and how to build and test.
 Open choices for SAI are in [DECISIONS.md](DECISIONS.md). Last updated: 2026-12-21.
 
+## 0. Prompt for a new Claude task that carries on this work
+
+SAI starts a new task with this message (also kept in the project files as `phase2/NEW_TASK_PROMPT.md`):
+
+```
+Carry on video-lab from the task "Build a character-sheet to 3D model tool on sculta and Sculpta". Read, in order: that task's working notes (in the project files, the .task-notes folder of that task, working-notes.md), then on GitHub Sairampv98/video-lab, branch linux-validation: docs/GET_EVERYTHING.md, docs/DECISIONS.md and docs/review/reports/2026-12-21/merged.md. Set up the Linux toolchain the way GET_EVERYTHING.md says, copy my pictures from the project files' pictures folder into studio/projects/<project>/pictures/, run the tests and one draft run of how_it_travelled, and tell me if anything fails. Then do choice 1 in DECISIONS.md. Rules: CPU only, open-source tools, every fix on linux-validation (never main), my pictures stay out of git, zip each round into the project files, and keep CHARACTER_SHEET_PROMPT.md, DECISIONS.md and GET_EVERYTHING.md up to date.
+```
+
 ## 1. The three repos
 
 | Repo | Visibility | Branch to use | What it holds |
@@ -51,7 +59,7 @@ Never use: FLUX.1 dev, DUST, Ideogram 4.6, Qwen-Image 2.1, YuE.
 
 | What | Why it is not in git | Where it goes |
 |---|---|---|
-| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: SAI's PC, and the project files of the Claude chats |
+| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: SAI's PC, and the `pictures/` folder of SAI's Claude project files (with a README of what each folder is) |
 | Blender hand edits of models | made from SAI's pictures | `studio/projects/<id>/models_edit/` (gitignored) |
 | Sound edits | made in Audacity on SAI's PC | `studio/projects/<id>/sound_edits/` |
 

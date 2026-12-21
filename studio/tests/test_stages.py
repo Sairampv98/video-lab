@@ -46,6 +46,31 @@ class Sfx(unittest.TestCase):
         self.assertEqual([e['kind'] for e in ev], ['boom'])
 
 
+    def test_cues_bed_and_nothing_past_the_end(self):
+        tl, _ = timeline(['cut', 'cut', 'cut'])
+        sid = tl['scenes'][1]['id']
+        cues = {'scenes': {sid: [{'t': tl['scenes'][1]['clip']['in_s'] + 0.5, 'kind': 'pin'},
+                                 {'t': tl['scenes'][1]['clip']['in_s'] + 1.0, 'kind': 'pen', 'dur': 1.2},
+                                 {'t': 999.0, 'kind': 'pop'}]}}                 # outside the scene: dropped
+        ev = S.cue_events(tl, cues)
+        self.assertEqual([e['kind'] for e in ev], ['pin', 'pen'])
+        t_pin = tl['scenes'][1]['start_f'] / tl['fps'] + 0.5
+        self.assertAlmostEqual(ev[0]['t'], t_pin, places=3)
+        stems, placed = S.render(tl, ev)
+        a = int(t_pin * 48000)
+        self.assertGreater(float(np.abs(stems['pin'][a:a + 4800]).max()), 0.05)
+        self.assertLess(float(np.abs(stems['pin'][:a - 480]).max()), 1e-6)
+        tl['outro'] = None
+        late = [{'kind': 'boom', 't': tl['total_s'] - 0.2, 'dur': 1.6, 'up': True, 'pan': (0, 0), 'gain_db': 0.0}]
+        stems, _ = S.render(tl, late)
+        end = int(tl['total_s'] * 48000)
+        self.assertLess(float(np.abs(stems['boom'][end:]).max()), 1e-6)       # nothing rings past the video
+        b = S.bed(4.0, level_db=-48.0)
+        rms = 20 * np.log10(np.sqrt(np.mean(b[48000:-96000] ** 2)))
+        self.assertAlmostEqual(float(rms), -48.0, delta=1.5)
+        self.assertLess(float(np.abs(b[-10:]).max()), 1e-3)                    # fades out with the video
+
+
 class Mix(unittest.TestCase):
     def test_mix_hits_the_target(self):
         with tempfile.TemporaryDirectory() as d:
@@ -58,7 +83,8 @@ class Mix(unittest.TestCase):
                        capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             rep = json.loads((d / 'r.json').read_text())
-            self.assertLess(abs(rep['integrated_lufs'] + 14), 0.5); self.assertLessEqual(rep['true_peak_dbtp'], -0.95)
+            self.assertLess(abs(rep['integrated_lufs'] + 14), 0.5); self.assertLessEqual(rep['true_peak_dbtp'], -1.45)
+            self.assertAlmostEqual(rep['master']['duration_s'], 6.0, places=2)                    # exactly the voice's length
             self.assertEqual(rep['duck'], {'threshold': 0.03, 'ratio': 6, 'attack': 30, 'release': 400})   # the single source of truth
 
     def test_single_source_of_truth_for_ducking(self):

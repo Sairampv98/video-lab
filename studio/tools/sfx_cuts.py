@@ -16,16 +16,27 @@ Auto choice per transition (override per scene with sfx_on_cut = "none" or a lis
   fade, dissolve, cut, match            nothing (a cross-fade needs no sound)
   outro fade (last scene)               boom at the start of the fade
 
+Things that appear (from OUT/work/cues.json, written by tools/pages.py; --cues):
+  pin      a pin drops on the map: a short wooden tick
+  stamp    a stamp lands: a low thud with a paper slap
+  pen      a route is drawn: soft pen scratch for as long as it draws
+  pop      a card, a line of words, a title or a panel appears: a soft paper pop
+  splash   water thrown up (a "splash" vfx): a burst of drops
+  chime    a sparkle or glow: a small bright bell
+Bed: a quiet room-and-air tone under the whole video (sfx_bed.wav, --bed_db, 0 = none), so the gaps between lines are not
+digital silence. It fades in over 0.5 s and out with the video.
+
 Usage:
-  python -I sfx_cuts.py timeline.json --out DIR [--seed 8] [--master_db 0]
+  python -I sfx_cuts.py timeline.json --out DIR [--seed 8] [--master_db 0] [--cues OUT/work/cues.json] [--bed_db -48]
 """
 import argparse, json, math, sys, wave
 from pathlib import Path
 import numpy as np
 
 SR = 48000
-KINDS = ('whoosh', 'riser', 'boom', 'impact')
-BASE_DB = {'whoosh': -9.0, 'riser': -12.0, 'boom': -8.0, 'impact': -10.0}     # peak level of each sound before the mix (STYLE.md: -8 to -6 dBFS peak for effects)
+KINDS = ('whoosh', 'riser', 'boom', 'impact', 'pin', 'stamp', 'pen', 'pop', 'splash', 'chime')
+BASE_DB = {'whoosh': -9.0, 'riser': -12.0, 'boom': -8.0, 'impact': -10.0,
+           'pin': -16.0, 'stamp': -12.0, 'pen': -26.0, 'pop': -18.0, 'splash': -12.0, 'chime': -20.0}     # peak level of each sound before the mix (STYLE.md: -8 to -6 dBFS peak for effects)
 
 
 # ---------------------------------------------------------------------------- building blocks (audio.py:38-113)
@@ -113,7 +124,90 @@ def impact(dur=0.9, seed=7):
     return (body + 0.35 * click + 0.5 * boom(dur, seed)).astype(np.float32)
 
 
+def pin(dur=0.25, seed=3):
+    """a pin pushed into a map: a short knock (two damped tones) and a tiny click"""
+    n = int(dur * SR)
+    t = t_axis(n)
+    knock = (np.sin(2 * np.pi * 820 * t) + 0.6 * np.sin(2 * np.pi * 1630 * t)) * exp_decay(n, 0.03)
+    rng = np.random.default_rng(seed)
+    click = fft_filter(rng.standard_normal(n, dtype=np.float32), high=2500.0) * exp_decay(n, 0.004)
+    return (knock + 0.6 * click).astype(np.float32)
+
+
+def stamp(dur=0.45, seed=4):
+    """a rubber stamp on paper: a low thud plus a short slap of filtered noise"""
+    n = int(dur * SR)
+    t = t_axis(n)
+    thud = np.sin(2 * np.pi * np.cumsum(90.0 + 120.0 * np.exp(-t / 0.02)) / SR) * exp_decay(n, 0.07)
+    rng = np.random.default_rng(seed)
+    slap = fft_filter(rng.standard_normal(n, dtype=np.float32), low=3500.0, high=400.0) * exp_decay(n, 0.025)
+    return (thud + 0.7 * slap).astype(np.float32)
+
+
+def pen(dur=1.6, seed=5):
+    """a pen drawing a line: thin high noise with small random strokes, for as long as the line draws"""
+    n = max(int(dur * SR), 2400)
+    rng = np.random.default_rng(seed)
+    hiss = fft_filter(rng.standard_normal(n, dtype=np.float32), low=7000.0, high=1800.0)
+    strokes = fft_filter(np.abs(rng.standard_normal(n, dtype=np.float32)), low=12.0) + 0.4
+    edge = np.minimum(1.0, np.minimum(np.arange(n), np.arange(n)[::-1]) / (0.05 * SR)).astype(np.float32)
+    return (hiss * strokes * edge).astype(np.float32)
+
+
+def pop(dur=0.18, seed=6):
+    """a card or a word appearing: a soft paper pop (a quick falling tone under a puff of noise)"""
+    n = int(dur * SR)
+    t = t_axis(n)
+    tone = np.sin(2 * np.pi * np.cumsum(520.0 * np.exp(-t / 0.05) + 180.0) / SR) * exp_decay(n, 0.04)
+    rng = np.random.default_rng(seed)
+    puff = fft_filter(rng.standard_normal(n, dtype=np.float32), low=2500.0, high=300.0) * exp_decay(n, 0.02)
+    return (0.8 * tone + 0.6 * puff).astype(np.float32)
+
+
+def splash(dur=1.0, seed=7):
+    """water thrown up and falling back: a burst of noise, then many small drops"""
+    n = int(dur * SR)
+    rng = np.random.default_rng(seed)
+    burst = fft_filter(rng.standard_normal(n, dtype=np.float32), low=5000.0, high=250.0) * exp_decay(n, 0.12)
+    drops = np.zeros(n, np.float32)
+    for _ in range(40):
+        at = int(rng.uniform(0.05, 0.9) * n)
+        m = min(int(0.03 * SR), n - at)
+        f = rng.uniform(900, 2600)
+        tt = t_axis(m)
+        drops[at:at + m] += np.sin(2 * np.pi * np.cumsum(f * (1 + 2.5 * tt / 0.03)) / SR) * exp_decay(m, 0.008) * rng.uniform(0.2, 0.6)
+    return (burst + 0.5 * drops).astype(np.float32)
+
+
+def chime(dur=1.0, seed=8):
+    """a small bell: three inharmonic partials with a slow decay"""
+    n = int(dur * SR)
+    t = t_axis(n)
+    return sum(a * np.sin(2 * np.pi * f * t) * exp_decay(n, d) for f, a, d in
+               ((1568.0, 1.0, 0.35), (2349.0, 0.5, 0.22), (3951.0, 0.25, 0.12))).astype(np.float32)
+
+
+def bed(total_s, seed=11, level_db=-48.0):
+    """a quiet room-and-air tone for the whole video: brown-ish noise, low-passed, with a slow swell; RMS at level_db"""
+    n = int(total_s * SR)
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, 2), np.float32)
+    swell = 0.8 + 0.2 * np.sin(2 * np.pi * np.arange(n, dtype=np.float32) / SR / 9.0)
+    for c in range(2):
+        w = rng.standard_normal(n, dtype=np.float32)
+        brown = fft_filter(w, low=500.0, high=40.0, slope=1.0) + 0.25 * fft_filter(w, low=3000.0, high=800.0)
+        out[:, c] = brown * swell
+    out /= max(1e-9, float(np.sqrt(np.mean(out ** 2))))
+    out *= 10 ** (level_db / 20.0)
+    fi, fo = int(0.5 * SR), int(1.5 * SR)
+    out[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)[:, None]
+    out[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)[:, None]
+    return out
+
+
 def make(kind, dur, seed, up=True):
+    if kind in ('pin', 'stamp', 'pen', 'pop', 'splash', 'chime'):
+        return globals()[kind](dur, seed)
     if kind == 'whoosh': return whoosh(dur, up, seed)
     if kind == 'riser': return riser(dur, seed)
     if kind == 'boom': return boom(dur, seed)
@@ -171,6 +265,21 @@ def auto_events(tl):
     return ev
 
 
+def cue_events(tl, cues):
+    """sound cues from pages.py (clip seconds per scene) -> events on the timeline, kept to where the scene is seen"""
+    ev = []
+    fps = tl['fps']
+    for s in tl['scenes']:
+        for c in (cues.get('scenes', {}).get(s['id']) or []):
+            t = s['start_f'] / fps + (c['t'] - s['clip']['in_s'])
+            if s['start_f'] / fps - 0.05 <= t <= (s['start_f'] + s['dur_f']) / fps:
+                kind = c['kind'] if c['kind'] in KINDS else 'pop'
+                ev.append({'kind': kind, 't': round(t, 4), 'dur': max(0.15, float(c.get('dur', 0.3))) if kind == 'pen' else
+                           {'pin': 0.25, 'stamp': 0.45, 'pop': 0.18, 'splash': 1.0, 'chime': 1.0}.get(kind, 0.6),
+                           'up': True, 'pan': (0.0, 0.0), 'gain_db': 0.0, 'why': f'{s["id"]} {c["kind"]}'})
+    return ev
+
+
 def render(tl, events, seed=8, master_db=0.0):
     n = int((tl['total_s'] + 2.5) * SR)
     stems = {k: np.zeros((n, 2), dtype=np.float32) for k in KINDS}
@@ -179,7 +288,9 @@ def render(tl, events, seed=8, master_db=0.0):
         x = normalise(make(e['kind'], e['dur'], seed + 31 * i, e.get('up', True)), BASE_DB[e['kind']] + e.get('gain_db', 0.0) + master_db)
         t0 = e['t'] - (e['dur'] if e.get('ends_at_t') else (e['dur'] / 2 if e['kind'] == 'whoosh' else 0.0))
         s = max(0, int(round(t0 * SR)))
-        m = min(len(x), n - s)
+        m = min(len(x), n - s, max(0, int(tl['total_s'] * SR) - s))      # nothing rings on past the end of the video
+        if 0 < m < len(x):
+            x = x.copy(); f = min(m, int(0.15 * SR)); x[m - f:m] *= np.linspace(1, 0, f, dtype=np.float32)
         if m <= 0:
             continue
         gl, gr = pan_gains(m, *e['pan'])
@@ -201,17 +312,28 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('timeline'); ap.add_argument('--out', required=True); ap.add_argument('--seed', type=int, default=8)
     ap.add_argument('--master_db', type=float, default=0.0)
+    ap.add_argument('--cues', help='OUT/work/cues.json from pages.py: sounds for pins, stamps, cards, splashes (skipped when missing)')
+    ap.add_argument('--bed_db', type=float, default=-48.0, help='RMS level of the room-and-air bed under the whole video; 0 = no bed')
     a = ap.parse_args()
     tl = json.loads(Path(a.timeline).read_text(encoding='utf-8'))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    stems, placed = render(tl, auto_events(tl), a.seed, a.master_db)
+    cues = json.loads(Path(a.cues).read_text(encoding='utf-8')) if a.cues and Path(a.cues).exists() else {}
+    events = auto_events(tl) + cue_events(tl, cues)
+    stems, placed = render(tl, events, a.seed, a.master_db)
+    for f in out.glob('sfx_*.wav'):                      # a kind with no sound this time must not linger from an earlier run
+        if f.name != 'sfx_events.json':
+            f.unlink()
     files = []
+    if a.bed_db < 0:
+        write_wav(out / 'sfx_bed.wav', bed(tl['total_s'], a.seed + 3, a.bed_db)); files.append('sfx_bed.wav')
     for k, st in stems.items():
         if any(p['kind'] == k for p in placed):
             write_wav(out / f'sfx_{k}.wav', st); files.append(f'sfx_{k}.wav')
     (out / 'sfx_events.json').write_text(json.dumps({'sample_rate': SR, 'stems': files, 'events': placed, 'seed': a.seed,
                                                      'credit_required': False, 'about': 'procedural (numpy), no model, no credit line'}, indent=1), encoding='utf-8')
-    print(f'{len(placed)} sound(s) on {len(tl["boundaries"])} cut(s) -> {", ".join(files)} in {out}')
+    n_cue = sum(1 for p in placed if p['kind'] not in ('whoosh', 'riser', 'boom', 'impact'))
+    print(f'{len(placed) - n_cue} sound(s) on {len(tl["boundaries"])} cut(s), {n_cue} on things that appear'
+          + (', a bed under it all' if a.bed_db < 0 else '') + f' -> {", ".join(files)} in {out}')
 
 
 if __name__ == '__main__':

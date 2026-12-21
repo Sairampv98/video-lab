@@ -3,11 +3,11 @@
 Every choice Claude has put to SAI that is not settled yet, so none is forgotten. When one is settled, move it to
 "Settled" at the end with the date and the answer. Keep this file up to date at the end of every round.
 
-Last updated: 2026-12-21 (round 17).
+Last updated: 2026-12-21 (round 18).
 
 ## Now
 
-Nothing is waiting on a build. The rows below are SAI's to read and decide.
+One choice waits on SAI: which part of row 15b to build first. The rest below is SAI's to test or read.
 
 ## Parked: specific to one video, not to video-lab
 
@@ -19,23 +19,19 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 
 | # | What | Why | Prompt |
 |---|---|---|---|
-| 4b | Forest deer: a straight BACK view, and rear views where only the camera moves | the deer model is built from the front, both sides and the two front 45s; the two rear pictures turn the head and the top view shows another pose, so they are set aside (`pictures/forest_deer/_unused/`) | the deer prompt, BACK view |
+| 4b | Forest deer: a straight BACK view, and rear views where only the camera moves | the deer is built from the front and both sides now (its 45s colour it but no longer shape it, since they cut its legs and antlers away); the two rear pictures turn the head and the top view shows another pose, so they are set aside (`pictures/forest_deer/_unused/`). A back view would give its rump and tail their own shape and colour | the deer prompt, BACK view |
 
-## Being built (SAI said yes on 21 Dec), in this order
+## Being built (SAI said yes on 21 Dec)
 
 | # | What | Notes |
 |---|---|---|
-| 15 | sheet3d: finger spread, head shape, wrist colour, floor plan to walls, rounder cross-sections, a face template, colour from grazing views; four-legged builds (the deer's legs, neck and antlers) | |
-| 16 | Read FilmCraft's own transitions back; try SoundCraft and TextureCraft | |
-| 17 | A CC0 sample character, so the face, bone and Blender steps can be tried on the sample | |
-| 19 | Check the two-way Blender edits (head joint, mouth, hands) are wired, for SAI's Windows test | SAI reports after testing |
-| 20 | Check the desk's draft box, light copies and mix.json edit are built, for SAI's test | SAI tests |
+| 15b | sheet3d, the rest of row 15: a head-shape rule (the head follows the hair's outline, so it is a little flat and wide), a face template (faces are painted, with no nose or brow shape), rounder four-legged bodies (boxy from above) and colour from grazing views | Each needs engine work or a new approach (the shape comes from outlines, which can't see these). Not started this round: say which first |
 
 ## Not in this repo
 
 | # | What | How |
 |---|---|---|
-| 8/9 | comic-lab and game-lab | started in their own repos; they take this repo as their starting point, and the sections they need are passed to them as text, so their own LLM decides how to build them |
+| 8/9 | comic-lab and game-lab | started in their own repos; they take this repo as their starting point, and the sections they need are passed to them as text, so their own LLM decides how to build them. That text is `docs/HANDOVER_COMIC_AND_GAME_LAB.md`: what exists here, where, and how well it works |
 
 ## Offered as next steps (pick any time)
 
@@ -53,6 +49,11 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 | 12 | An LLM at the review stops: set one in studio.env (Claude, or a local model through Ollama or LM Studio) and press Let it drive on the desk's Driver page; or tell a coding CLI in a git clone to read `studio/DRIVING.md`. Both take the same actions and are logged the same way | Tested with stand-in LLMs (the two ways gave the same actions and stage states); the first real run is yours |
 | 13 | Turn in place and fuller walks: done (a `turn` clip steps on the spot through every turn; walks roll heel to toe, sway and turn the hips). BoneDry cloth and hair: tried, not joined yet | BoneDry 0.2.0 built here reads our skeleton and our own walk (retarget works), but the skirt and hair it adds land beside the body, not on our bones: the way it places our joints needs fixing on its side or ours. The clothes and hair are now separate pieces, ready for it |
 | 18 | loverocks: a set piece can be a loverocks rock now, exported without its window (`studio/tools/loverocks_export.mjs`). The forest's two rocks were rootcause rocks: phase 2 left loverocks out because it only exported from its window | Tested here: a 2.5 m hero rock in the forest clearing in 20 s. On Windows, build it once (npm) and set `LOVEROCKS_SITE` |
+| 15 | sheet3d fixes: the forest deer keeps its legs, antlers and snout (rebuild `forest_deer`); hands take their colour from the hands; textured models keep their colours when split into clothes; `"finger_spread": 2` on a character fans its fingers; a place's set piece can be a floor plan picture (`studio/tools/floorplan.py`) | Tried here on the deer and the CC0 sample. Windows uses the rebuilt `sheet3d/bin/windows/sheet3d.exe` |
+| 16 | FilmCraft's own transitions read back (dissolves, dips, push, slide, wipes, whip, zoom, flash); SoundCraft for sound edits; TextureCraft to paint a character's colours. All on the desk, each next to the editor it already had | Tested with filmcraft-cli 0.21.1, soundcraft-cli 0.21.0 and texturecraft-cli 0.7.4 built from source, without windows. On Windows, set `SOUNDCRAFT` and `TEXTURECRAFT` (their CLIs sit next to them) |
+| 17 | The CC0 sample character: `python -I tools/pipeline.py run projects/cc0_sample/job.json`, then try the face, bone, Blender and TextureCraft steps on it | `studio/projects/cc0_sample/README.md`. Builds in about 30 s here |
+| 19 | The two-way Blender edits: Edit in Blender on a character, change it, save, Run on / re-render | Checked here with Blender's Python (`bpy` 5.3.1) and no window: a new bone, the colours and the face joints survive, and the walk clips are made from the edit. A test does the same where `BLENDER_PY` is set |
+| 20 | The desk's draft box, light copies and mix.json edit | Built: the draft tick on Run on / re-render skips the colour grade, the light H.264 copies are made one at a time in the background, and the mix step offers `mix.json` (made with defaults the first time) |
 | 21 | Everything on Windows, once the rows being built are done, the thumbnails in VectorCraft included | `studio/THUMBNAILS.md`; Windows uses the toolchain bundle's `vectorcraft-cli.exe` |
 
 ## Settled

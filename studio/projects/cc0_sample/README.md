@@ -29,6 +29,7 @@ Things to try:
   the model and save; every save writes `models_edit/walker.glb`, which the next models run uses. With no Blender window,
   `BLENDER_PY` (a Python with `pip install bpy`) writes the .glb from a saved .blend.
 * **The review desk:** the models page shows the model, its generators and the clothes and hair row.
+* **TextureCraft:** on the desk, Edit in TextureCraft paints the model's colours (`studio/MATERIALS.md`).
 
 ## Making the pictures again (or from another CC0 model)
 
@@ -37,5 +38,7 @@ Things to try:
 `--arms` lowers the arms from the T-pose into the A-pose that `CHARACTER_SHEET_PROMPT.md` asks for. The pictures in git
 were then reduced to 256 colours to keep them small (about 90 KB each).
 
-The sample shows two things still to fix in sheet3d (decision 15): the hands come out paler than the arms (the hands
-are built apart and take their colour from too few pixels), and the PSX model's low-resolution face gives a soft face.
+The sample found two faults, both fixed on 21 Dec: the hands came out paler than the arms (they now take their colour
+from the hands in the front picture), and the clothes split lost the picture texture (it keeps it now). What it still
+shows: the PSX model's low-resolution face gives a soft face, and the fingers sit close together (try
+`"finger_spread": 2` in `script.json`).

@@ -457,3 +457,20 @@ Open it in sheet3d (GUI or `sheet3d panels SHEET.png`) and check:
 - Keep the base set in exactly the camera, pose and size of the normal set: the split compares the two models point by
   point. The suit must stay plain mid-grey: a coloured suit is taken for clothes.
 - Without the base set, the review desk can still split a built character by its colour parts (no body under them).
+
+## Round 20 notes (Dec 21): four legs, hands, a sample
+
+Nothing changes in the prompts themselves. What changed in how the pictures are used:
+
+* **Four-legged characters:** the 45-degree pictures now colour the model but no longer shape it. The forest deer's
+  45s turned its head a little, and that was enough to cut its thin legs, antlers and snout into sticks; built from
+  the front and both sides, it keeps them. The 45s still matter for a sharp texture, so keep asking for them. A
+  straight BACK view (row 4b) shapes the rump and tail.
+* **Two-legged characters:** every 45-degree picture gets a score for how far its outline lies inside the one the
+  front and side pictures predict (in `report.txt`). One under 90% colours the model only. A score well under the
+  others means that picture moved the head or a limb: make it again with the "only the camera moves" line.
+* **Hands** take their colour from the hands in the front picture now, so any skin colour, or a glove, comes out
+  right. In the A-pose the hands need some white around them in the front picture for this.
+* **Fingers:** `"finger_spread": 2` on a character fans the built fingers apart if they read as a mitten.
+* **A CC0 sample** (`studio/projects/cc0_sample/`) shows what pictures that work look like: eight views of a CC0 model,
+  rendered in the A-pose on white by `studio/tools/sheet_views.mjs`, which can make the same set from any GLB.

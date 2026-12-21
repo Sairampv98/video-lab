@@ -163,8 +163,11 @@ class Script:
         envs = {x['id']: x for x in d.get('environments', []) if 'id' in x}
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
-                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks')):
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock or loverocks')
+                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan')):
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock, loverocks or floor_plan')
+                if 'floor_plan' in sp_ and not (isinstance(sp_['floor_plan'], dict) and sp_['floor_plan'].get('picture')
+                                                and float(sp_['floor_plan'].get('width_m', 0) or 0) > 0):
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: floor_plan needs a picture and width_m')
                 if 'prop' in sp_ and ids.get(sp_['prop']) != 'props':
                     e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: "{sp_["prop"]}" is not in props')
         seen = set()
@@ -982,6 +985,8 @@ def cmd_env(s, a):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'loverocks' in p and loverocks_rock(p, edir / f'{p["id"]}.glb', edir / 'work'):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            elif 'floor_plan' in p and floor_plan_room(p, s.pictures_dir(a), edir / f'{p["id"]}.glb'):
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'rock' in p or 'loverocks' in p:
                 rocks.append(dict(p, rock=p.get('rock', 'granite')))
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
@@ -1038,6 +1043,22 @@ def cmd_env(s, a):
         print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
               f'{len(pieces)} set pieces, {envj["seconds"]} s')
     return 0
+
+
+def floor_plan_room(p, pdir, dst):
+    """A room's walls from a floor plan picture in the pictures folder (tools/floorplan.py); False when the picture is
+    missing"""
+    fp = p['floor_plan']
+    pic = Path(pdir) / fp['picture']
+    if not pic.exists():
+        print(f'ENV set piece {p["id"]} WARN: no floor plan picture {pic}; left out')
+        return False
+    import floorplan as FP
+    rep = FP.build(pic, dst, float(fp['width_m']), float(fp.get('wall_height_m', 2.8)), fp.get('wall_thickness_m'),
+                   floor=fp.get('floor', True))
+    print(f'ENV set piece {p["id"]}: walls from {pic.name}, {rep["size_m"][0]} x {rep["size_m"][1]} m, {rep["wall_boxes"]} walls, '
+          f'{rep["window_boxes"]} windows')
+    return True
 
 
 def loverocks_rock(p, dst, work):

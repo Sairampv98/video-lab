@@ -1,0 +1,26 @@
+# UI/UX Review Proofs Index (`video-lab`)
+
+All proofs collected from live scratch run (`D:\video-review\ui-ux\project` -> `D:\video-review\ui-ux\out`), isolated empty/missing-editor test (`D:\video-review\ui-ux\empty_test`), and external creative tools on repository `C:\Users\user\work\video-lab-review` (`16b4f80`, `linux-validation`).
+
+## Quick Mapping to Report Findings
+
+| Report Section / Finding | Screenshot Proof (`screenshots/`) | Log / State / CLI Proof |
+| :--- | :--- | :--- |
+| **Step A1–A6 & Hashes / Audio Checks** | `19-*`, `21-*`, `22-*` | [cli-and-media-measurements.txt](./cli-and-media-measurements.txt), [verify.json](./logs-and-state/verify.json), [captions_edit.json](./logs-and-state/captions_edit.json), [captions.srt](./logs-and-state/captions.srt) |
+| **#1 Unplayable FFV1 `join` & `grade` (`blocker`)** | [12-join-unplayable-ffv1-black-video.png](./screenshots/12-join-unplayable-ffv1-black-video.png), [15-grade-unplayable-ffv1-black-video.png](./screenshots/15-grade-unplayable-ffv1-black-video.png) | [cli-and-media-measurements.txt](./cli-and-media-measurements.txt) (section 3 `ffprobe`: `codec_name=ffv1`) |
+| **#2 False Save / 17-min `--from vfx` Reset (`blocker`)** | [07-env-raw-json-stuck-open-chip.png](./screenshots/07-env-raw-json-stuck-open-chip.png), [18-captions-rerender-disabled-freeze-after-complete.webp](./screenshots/18-captions-rerender-disabled-freeze-after-complete.webp) | [desk.json](./logs-and-state/desk.json), [desk_run.log](./logs-and-state/desk_run.log) |
+| **#3 Audacity Folder Trap & Unsynced `sfx` Preview (`major`)** | [19-audacity-amplify-17db-dialog.png](./screenshots/19-audacity-amplify-17db-dialog.png), [20-audacity-export-wrong-default-folder-trap.png](./screenshots/20-audacity-export-wrong-default-folder-trap.png), [21-sfx-kept-and-saved-badges.webp](./screenshots/21-sfx-kept-and-saved-badges.webp), [22-sfx-sent-badge-after-mix-rerender.webp](./screenshots/22-sfx-sent-badge-after-mix-rerender.webp) | [cli-and-media-measurements.txt](./cli-and-media-measurements.txt) (section 4 `volumedetect`), [sfx_events.json](./logs-and-state/sfx_events.json), [mix.report.json](./logs-and-state/mix.report.json) |
+| **#4 Captions Editor Defects (`major`)** | [16-captions-empty-no-preview-yet.webp](./screenshots/16-captions-empty-no-preview-yet.webp), [17-captions-truncated-inputs-log-overlap.webp](./screenshots/17-captions-truncated-inputs-log-overlap.webp), [18-captions-rerender-disabled-freeze-after-complete.webp](./screenshots/18-captions-rerender-disabled-freeze-after-complete.webp) | [captions_edit.json](./logs-and-state/captions_edit.json), [captions.srt](./logs-and-state/captions.srt) |
+| **#5 `load_light()` Polling & Note Reset (`major`)** | [17-captions-truncated-inputs-log-overlap.webp](./screenshots/17-captions-truncated-inputs-log-overlap.webp), [23-verify-json-and-ticked-fix-note.webp](./screenshots/23-verify-json-and-ticked-fix-note.webp) | [desk_run.log](./logs-and-state/desk_run.log) |
+| **#6 Empty `0/20` Fake Running & Hidden Utility CTAs (`major`)** | [01-empty-project-0of20-fake-running.webp](./screenshots/01-empty-project-0of20-fake-running.webp), [10-pages-split-view-cards-subset.webp](./screenshots/10-pages-split-view-cards-subset.webp) | — |
+| **#7 Missing `TEXT_EDITOR` & Silent `WIN_GUESS` (`major`)** | [02-missing-text-editor-no-copy-path.webp](./screenshots/02-missing-text-editor-no-copy-path.webp) | — |
+| **#8 `Pictures & Prompts` Upload Trap (`major`)** | [03-pictures-prompts-truncated-upload-trap.webp](./screenshots/03-pictures-prompts-truncated-upload-trap.webp) | — |
+| **#9 External Editor Friction & Contradictions (`major`)** | [04-models-rebuild-warning-vs-help-contradiction.png](./screenshots/04-models-rebuild-warning-vs-help-contradiction.png), [05-models-threejs-preview-edit-kept-help.webp](./screenshots/05-models-threejs-preview-edit-kept-help.webp), [06-blender-unsaved-splash-screen.png](./screenshots/06-blender-unsaved-splash-screen.png), [09-godot-s02-scene-opened.png](./screenshots/09-godot-s02-scene-opened.png), [11-effectcraft-update-popup-s02.png](./screenshots/11-effectcraft-update-popup-s02.png) | [cli-and-media-measurements.txt](./cli-and-media-measurements.txt) (section 6 `.ecproj.lock`), [desk.json](./logs-and-state/desk.json) |
+| **#10 Timeline Comparison: FilmCraft vs Shotcut (`minor`)** | [13-filmcraft-timeline-V1-A1-markers.png](./screenshots/13-filmcraft-timeline-V1-A1-markers.png), [14-shotcut-timeline-mlt-docks.png](./screenshots/14-shotcut-timeline-mlt-docks.png) | [desk_run.log](./logs-and-state/desk_run.log) (lines 1–16) |
+| **#11 Final 1080p Output Metrics** | — | [cli-and-media-measurements.txt](./cli-and-media-measurements.txt) (section 3 `41.55 Mbps` / `88.71s`), [verify.json](./logs-and-state/verify.json) |
+
+## Complete Directory Contents
+
+- `screenshots/` — 23 UI screenshots from Chrome Review Desk (`8765` / `8771`), Blender 5.3.1, Godot 4.8, EffectCraft 0.26.0, FilmCraft 0.21.1, Shotcut 26.11.15, and Audacity 3.x.
+- `logs-and-state/` — Raw exported JSON/SRT/log artifacts from `D:\video-review\ui-ux`.
+- `cli-and-media-measurements.txt` — Verbatim `git`, `sha256`, `ffprobe`, `ffmpeg volumedetect`, `captions.srt`, and stale `.ecproj.lock` outputs.

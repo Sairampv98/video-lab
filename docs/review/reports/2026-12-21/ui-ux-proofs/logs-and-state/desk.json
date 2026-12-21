@@ -1,0 +1,167 @@
+{
+ "edits": {
+  "D:/video-review/ui-ux/project/script.json": {
+   "status": "open",
+   "asset": "check:*",
+   "stage": "check",
+   "editor": "text",
+   "rerun": "check",
+   "after": null,
+   "opened_at": "2026-12-21 07:14:11",
+   "opened_mtime": 1797817318.4652617
+  },
+  "D:/video-review/ui-ux/out/models/bhasuraka.glb": {
+   "status": "open",
+   "asset": "models:bhasuraka.glb",
+   "stage": "models",
+   "editor": "blender",
+   "rerun": "godot",
+   "after": null,
+   "opened_at": "2026-12-21 07:17:53",
+   "opened_mtime": 1797817599.469991
+  },
+  "D:/video-review/ui-ux/project/sound_edits/voice_s01.wav": {
+   "status": "open",
+   "asset": "voice:s01.wav",
+   "stage": "voice",
+   "editor": "audacity",
+   "rerun": "mix",
+   "after": null,
+   "opened_at": "2026-12-21 07:20:06",
+   "opened_mtime": 1797817806.671547
+  },
+  "D:/video-review/ui-ux/out/godot/shots/s02.tscn": {
+   "status": "open",
+   "asset": "godot:s02.tscn",
+   "stage": "godot",
+   "editor": "godot",
+   "rerun": "render",
+   "after": null,
+   "opened_at": "2026-12-21 07:22:00",
+   "opened_mtime": 1797817862.01735
+  },
+  "D:/video-review/ui-ux/project/vfx/s02.ecproj": {
+   "status": "sent",
+   "asset": "vfx:s02_fx.mp4",
+   "stage": "vfx",
+   "editor": "effectcraft",
+   "rerun": "vfx",
+   "after": null,
+   "opened_at": "2026-12-21 07:31:46",
+   "opened_mtime": 1797818405.9002044,
+   "saved_at": "2026-12-21 07:34:04",
+   "sent_at": "2026-12-21 08:17:21"
+  },
+  "D:/video-review/ui-ux/out/edit/how_it_travelled.fcproj": {
+   "status": "open",
+   "asset": "join:joined.mkv",
+   "stage": "join",
+   "editor": "filmcraft",
+   "rerun": "validate",
+   "after": "editor_import",
+   "opened_at": "2026-12-21 07:36:45",
+   "opened_mtime": 1797818804.928506
+  },
+  "D:/video-review/ui-ux/out/edit/how_it_travelled.mlt": {
+   "status": "open",
+   "asset": "join:joined.mkv",
+   "stage": "join",
+   "editor": "shotcut",
+   "rerun": "validate",
+   "after": "shotcut_import",
+   "opened_at": "2026-12-21 07:37:23",
+   "opened_mtime": 1797818843.4554517
+  },
+  "D:/video-review/ui-ux/project/captions_edit.json": {
+   "status": "sent",
+   "stage": "captions",
+   "editor": "captions_page",
+   "rerun": "captions",
+   "opened_at": "2026-12-21 08:16:58",
+   "saved_at": "2026-12-21 08:16:58",
+   "opened_mtime": 0,
+   "sent_at": "2026-12-21 08:17:21"
+  },
+  "D:/video-review/ui-ux/project/sound_edits/sfx_boom.wav": {
+   "status": "kept",
+   "opened_at": "2026-12-21 08:38:28",
+   "opened_mtime": 0
+  },
+  "D:/video-review/ui-ux/project/sound_edits/sfx_whoosh.wav": {
+   "status": "sent",
+   "asset": "sfx:sfx_whoosh.wav",
+   "stage": "sfx",
+   "editor": "audacity",
+   "rerun": "mix",
+   "after": null,
+   "opened_at": "2026-12-21 08:39:19",
+   "opened_mtime": 1797822559.5398035,
+   "saved_at": "2026-12-21 08:43:25",
+   "sent_at": "2026-12-21 08:44:03"
+  }
+ },
+ "launches": [
+  {
+   "at": "2026-12-21 07:14:11",
+   "cmd": [
+    "C:\\WINDOWS\\system32\\notepad.exe",
+    "D:/video-review/ui-ux/project/script.json"
+   ]
+  },
+  {
+   "at": "2026-12-21 07:17:53",
+   "cmd": [
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe",
+    "--python-expr",
+    "\nimport bpy, sys\nglb = sys.argv[sys.argv.index(\"--\") + 1]\nbpy.ops.wm.read_factory_settings(use_empty=True)\nbpy.ops.import_scene.gltf(filepath=glb)\ndef _back(*_):\n    bpy.ops.export_scene.gltf(filepath=glb, export_format=\"GLB\")\n    print(\"review desk: wrote\", glb)\nbpy.app.handlers.save_post.append(_back)\n",
+    "--",
+    "D:/video-review/ui-ux/out/models/bhasuraka.glb"
+   ]
+  },
+  {
+   "at": "2026-12-21 07:20:06",
+   "cmd": [
+    "C:/Program Files/Audacity/Audacity.exe",
+    "D:/video-review/ui-ux/project/sound_edits/voice_s01.wav"
+   ]
+  },
+  {
+   "at": "2026-12-21 07:22:00",
+   "cmd": [
+    "D:/video-studio-out/tools/godot-4.8/Godot_v4.8-stable_win64.exe",
+    "-e",
+    "--path",
+    "D:/video-review/ui-ux/out/godot",
+    "res://shots/s02.tscn"
+   ]
+  },
+  {
+   "at": "2026-12-21 07:31:46",
+   "cmd": [
+    "D:/video-studio-out/tools/effectcraft-0.26.0/effectcraft-0.26.0-windows-x64-portable/effectcraft.exe",
+    "D:/video-review/ui-ux/project/vfx/s02.ecproj"
+   ]
+  },
+  {
+   "at": "2026-12-21 07:36:45",
+   "cmd": [
+    "D:\\video-studio-out\\tools\\filmcraft-0.21.1\\filmcraft-0.21.1-windows-x64-portable\\filmcraft.exe",
+    "D:/video-review/ui-ux/out/edit/how_it_travelled.fcproj"
+   ]
+  },
+  {
+   "at": "2026-12-21 07:37:23",
+   "cmd": [
+    "D:/video-studio-out/tools/shotcut-26.11.15/Shotcut/shotcut.exe",
+    "D:/video-review/ui-ux/out/edit/how_it_travelled.mlt"
+   ]
+  },
+  {
+   "at": "2026-12-21 08:39:19",
+   "cmd": [
+    "C:/Program Files/Audacity/Audacity.exe",
+    "D:/video-review/ui-ux/project/sound_edits/sfx_whoosh.wav"
+   ]
+  }
+ ]
+}

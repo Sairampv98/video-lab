@@ -1,0 +1,30 @@
+{
+ "sample_rate": 48000,
+ "stems": [
+  "sfx_whoosh.wav",
+  "sfx_boom.wav"
+ ],
+ "events": [
+  {
+   "kind": "whoosh",
+   "t_start_s": 26.1167,
+   "t_cut_s": 26.4167,
+   "dur_s": 0.6,
+   "gain_db": -14.0,
+   "why": "fadeblack into s03",
+   "stem": "sfx_whoosh.wav"
+  },
+  {
+   "kind": "boom",
+   "t_start_s": 87.7083,
+   "t_cut_s": 87.7083,
+   "dur_s": 1.6,
+   "gain_db": -14.0,
+   "why": "outro",
+   "stem": "sfx_boom.wav"
+  }
+ ],
+ "seed": 8,
+ "credit_required": false,
+ "about": "procedural (numpy), no model, no credit line"
+}

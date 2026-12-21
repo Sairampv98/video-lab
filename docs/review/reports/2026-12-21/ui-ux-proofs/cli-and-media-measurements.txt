@@ -1,0 +1,181 @@
+﻿================================================================================
+1. REPOSITORY STATE
+================================================================================
+git log --oneline -1:
+16b4f80 Expert prompts: name the commit that has the walkthrough fixes
+
+git status --short:
+ M studio/catalogue/timings.jsonl
+
+================================================================================
+2. FILE TIMESTAMPS & SHA-256 CHECKSUMS
+================================================================================
+D:\video-review\ui-ux\project\captions_edit.json |       3929 bytes | mtime 2026-12-21 08:16:58 | sha256 67F1CE9ACD3D778355D3DE7191F64969FA3F1E050FB11286638192CFD09D44BF
+D:\video-review\ui-ux\out\captions.srt |       1898 bytes | mtime 2026-12-21 08:47:03 | sha256 928DE3583BD68D033C55A435424FB626C9B3FBAAFF5D5E86FAB882BCCDCA7503
+D:\video-review\ui-ux\project\sound_edits\sfx_whoosh.wav |   17512040 bytes | mtime 2026-12-21 08:43:24 | sha256 589CBE1260994769E84E627000AE65FACFDD3471ACBE7D8CDFE0752F6E57643B
+D:\video-review\ui-ux\out\sfx\sfx_whoosh.wav |   17512040 bytes | mtime 2026-12-21 08:46:55 | sha256 E52D55F33948B0A6D0C404F0553621D31AF2138DFC71CDF6443F002E2DBB6495
+D:\video-review\ui-ux\out\mix.wav |   17014478 bytes | mtime 2026-12-21 08:47:02 | sha256 C6CE89D6E3540583D0115D22114C62BFDF0F2DC9E20CE60E838C438B391B3425
+D:\video-review\ui-ux\out\how_it_travelled_1080p.mp4 |  460741862 bytes | mtime 2026-12-21 08:45:17 | sha256 0B8FCFFBF7D4453DBFB5616EC6A62DBF96DF9476F796AEBB9BDF6A1EB72034DB
+
+================================================================================
+3. FFPROBE FORMAT & STREAM METADATA
+================================================================================
+--- D:\video-review\ui-ux\out\joined.mkv ---
+index=0
+codec_name=ffv1
+codec_type=video
+width=1920
+height=1080
+pix_fmt=yuv420p
+r_frame_rate=24/1
+filename=D:\video-review\ui-ux\out\joined.mkv
+format_name=matroska,webm
+duration=88.712000
+size=1894642591
+bit_rate=170857840
+
+--- D:\video-review\ui-ux\out\graded.mkv ---
+index=0
+codec_name=ffv1
+codec_type=video
+width=1920
+height=1080
+pix_fmt=yuv420p
+r_frame_rate=24/1
+filename=D:\video-review\ui-ux\out\graded.mkv
+format_name=matroska,webm
+duration=88.709000
+size=2792394774
+bit_rate=251825160
+
+--- D:\video-review\ui-ux\out\how_it_travelled_1080p.mp4 ---
+index=0
+codec_name=h264
+codec_type=video
+width=1920
+height=1080
+pix_fmt=yuv420p
+r_frame_rate=24/1
+index=1
+codec_name=aac
+codec_type=audio
+sample_rate=48000
+channels=2
+r_frame_rate=0/0
+filename=D:\video-review\ui-ux\out\how_it_travelled_1080p.mp4
+format_name=mov,mp4,m4a,3gp,3g2,mj2
+duration=88.708333
+size=460741862
+bit_rate=41551168
+
+================================================================================
+4. FFMPEG VOLUMEDETECT AUDACITY EDIT VERIFICATION
+================================================================================
+--- SFX generated original after --only sfx --force (D:\video-review\ui-ux\out\sfx\sfx_whoosh.wav) ---
+[Parsed_volumedetect_0 @ 00000208c009d240] n_samples: 0
+[Parsed_volumedetect_0 @ 00000208c003ec00] n_samples: 8755998
+[Parsed_volumedetect_0 @ 00000208c003ec00] mean_volume: -54.8 dB
+[Parsed_volumedetect_0 @ 00000208c003ec00] max_volume: -17.0 dB
+
+--- SFX Audacity amplified edit in sound_edits/ (D:\video-review\ui-ux\project\sound_edits\sfx_whoosh.wav) ---
+[Parsed_volumedetect_0 @ 00000226773bd600] n_samples: 0
+[Parsed_volumedetect_0 @ 0000022675865680] n_samples: 8755998
+[Parsed_volumedetect_0 @ 0000022675865680] mean_volume: -37.8 dB
+[Parsed_volumedetect_0 @ 0000022675865680] max_volume: 0.0 dB
+
+--- Old baseline mix (26.11s-26.71s whoosh window) (D:\video-studio-out\projects\how_it_travelled\mix.wav) ---
+[Parsed_volumedetect_0 @ 000002e860defd00] n_samples: 0
+[Parsed_volumedetect_0 @ 000002e862728740] n_samples: 57600
+[Parsed_volumedetect_0 @ 000002e862728740] mean_volume: -18.4 dB
+[Parsed_volumedetect_0 @ 000002e862728740] max_volume: -1.6 dB
+
+--- Fresh mix.wav after --from mix (26.11s-26.71s) (D:\video-review\ui-ux\out\mix.wav) ---
+[Parsed_volumedetect_0 @ 000001f5320c4d40] n_samples: 0
+[Parsed_volumedetect_0 @ 000001f530606100] n_samples: 57600
+[Parsed_volumedetect_0 @ 000001f530606100] mean_volume: -13.9 dB
+[Parsed_volumedetect_0 @ 000001f530606100] max_volume: -1.0 dB
+
+--- Final 1080p MP4 after --from mix (26.11s-26.71s) (D:\video-review\ui-ux\out\how_it_travelled_1080p.mp4) ---
+[Parsed_volumedetect_0 @ 0000021c55b9db80] n_samples: 0
+[Parsed_volumedetect_0 @ 0000021c55b7b000] n_samples: 57600
+[Parsed_volumedetect_0 @ 0000021c55b7b000] mean_volume: -14.0 dB
+[Parsed_volumedetect_0 @ 0000021c55b7b000] max_volume: -0.8 dB
+
+================================================================================
+5. SCRIPT REWRITE & CAPTIONS.SRT CUE 8 EXCERPT
+================================================================================
+script.json match:
+
+  D:\video-review\ui-ux\project\script.json:165:    {
+  D:\video-review\ui-ux\project\script.json:166:     "who": "Hare",
+> D:\video-review\ui-ux\project\script.json:167:     "text": "Your fierce rival waits down in that dark well, my king."
+  D:\video-review\ui-ux\project\script.json:168:    },
+  D:\video-review\ui-ux\project\script.json:169:    {
+
+
+
+captions.srt (cues 1-9):
+1
+00:00:00,310 --> 00:00:03,480
+An old scholar did not lecture three
+dull princes.
+
+2
+00:00:03,676 --> 00:00:05,636
+He told them animal stories.
+
+3
+00:00:05,899 --> 00:00:07,239
+Jackals who scheme.
+
+4
+00:00:07,491 --> 00:00:09,061
+Crows who plan a war.
+
+5
+00:00:09,397 --> 00:00:11,117
+A lion fooled by a hare.
+
+6
+00:00:13,293 --> 00:00:16,533
+In one of them, a hare leads a proud
+lion to a well.
+
+7
+00:00:17,160 --> 00:00:18,480
+Your fierce rival waits down in that
+dark well,
+
+8
+00:00:18,920 --> 00:00:22,120
+my great king!
+
+9
+00:00:22,696 --> 00:00:24,616
+Then I will fight him!
+
+10
+00:00:26,588 --> 00:00:28,818
+Then the book did something
+
+
+================================================================================
+6. PROJECT VFX STALE LOCKFILE EVIDENCE
+================================================================================
+
+Name             Length LastWriteTime      
+----             ------ -------------      
+.s02.ecproj.lock      0 21-12-2026 07:30:05
+.s05.ecproj.lock      0 21-12-2026 07:30:41
+.s08.ecproj.lock      0 21-12-2026 07:30:53
+s02.auto.json       196 21-12-2026 08:17:22
+s02.ecproj       150054 21-12-2026 08:17:22
+s05.auto.json       156 21-12-2026 08:17:57
+s05.ecproj        40213 21-12-2026 08:17:57
+s08.auto.json       273 21-12-2026 08:18:09
+s08.ecproj       106545 21-12-2026 08:18:09
+
+
+
+
+

@@ -1,0 +1,22 @@
+{
+ "ok": true,
+ "checks": {
+  "duration_matches_timeline": true,
+  "video_1920x1080": true,
+  "audio_stream": true,
+  "mix_loudness_ok": true,
+  "every_scene_rendered": true,
+  "captions_files": true,
+  "deliver_files": true
+ },
+ "duration_s": 88.708333,
+ "timeline_s": 88.708333,
+ "integrated_lufs": -14.0,
+ "true_peak_dbtp": -1.0,
+ "models_from_pictures": [],
+ "stand_ins": [
+  "bhasuraka",
+  "lion_crown",
+  "shashaka"
+ ]
+}

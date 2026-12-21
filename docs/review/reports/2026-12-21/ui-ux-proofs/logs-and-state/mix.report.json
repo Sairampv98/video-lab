@@ -1,0 +1,113 @@
+{
+ "out": "D:\\video-review\\ui-ux\\out\\mix.wav",
+ "integrated_lufs": -14.0,
+ "true_peak_dbtp": -1.0,
+ "target": {
+  "I": -14.0,
+  "TP": -1.0,
+  "LRA": 11.0
+ },
+ "ok": true,
+ "passes": 2,
+ "measured_pass1": {
+  "input_i": "-22.68",
+  "input_tp": "0.00",
+  "input_lra": "6.70",
+  "input_thresh": "-33.32",
+  "output_i": "-14.53",
+  "output_tp": "-1.00",
+  "output_lra": "6.50",
+  "output_thresh": "-26.17",
+  "normalization_type": "dynamic",
+  "target_offset": "0.53"
+ },
+ "duck": {
+  "threshold": 0.03,
+  "ratio": 6,
+  "attack": 30,
+  "release": 400
+ },
+ "voices": [
+  {
+   "id": "s01",
+   "start_s": 0.0,
+   "end_s": 11.870667,
+   "lead_s": 0.0,
+   "trail_s": 0.3,
+   "limit_end_s": 13.633333
+  },
+  {
+   "id": "s02",
+   "start_s": 12.983333,
+   "end_s": 25.272666,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 27.008333
+  },
+  {
+   "id": "s03",
+   "start_s": 26.358333,
+   "end_s": 30.903665999999998,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 32.675
+  },
+  {
+   "id": "s04",
+   "start_s": 32.025,
+   "end_s": 39.063666999999995,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 40.8
+  },
+  {
+   "id": "s05",
+   "start_s": 40.15,
+   "end_s": 47.978,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 49.716667
+  },
+  {
+   "id": "s06",
+   "start_s": 49.066667,
+   "end_s": 55.806667000000004,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 57.55
+  },
+  {
+   "id": "s07",
+   "start_s": 56.9,
+   "end_s": 64.090667,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 66.05
+  },
+  {
+   "id": "s08",
+   "start_s": 65.4,
+   "end_s": 71.548,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 73.3
+  },
+  {
+   "id": "s09",
+   "start_s": 72.65,
+   "end_s": 79.568667,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 81.3
+  },
+  {
+   "id": "s10",
+   "start_s": 80.65,
+   "end_s": 85.25666700000001,
+   "lead_s": 0.35,
+   "trail_s": 0.3,
+   "limit_end_s": 89.008333
+  }
+ ],
+ "warnings": []
+}

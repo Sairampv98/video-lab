@@ -52,6 +52,7 @@ Chrome for Testing 159 is fetched from Google by the setup script (not redistrib
 |---|---|---|---|---|
 | EffectCraft 0.26.0 for Linux | `github.com/storytold/effectcraft` releases, `effectcraft-0.26.0-linux-x86_64` | see its repo | `vfx` stage | unpack, set `EFFECTCRAFT_CLI` and `EFFECTCRAFT` in `studio.linux.env` |
 | FilmCraft CLI | `github.com/storytold/filmcraft` at `c4e987c`, built from source | MIT or Apache-2.0 | timeline round trip in the desk (optional) | `cargo build --release` (about 13 min), set `FILMCRAFT_CLI` to `target/release/filmcraft-cli` |
+| SoundCraft CLI 0.21.0 | `github.com/storytold/soundcraft` at `d96681d`, built from source | MIT or Apache-2.0 | sound edits in the desk as SoundCraft sessions, bounced back without a window (optional; Audacity stays the default) | `cargo build --release -p soundcraft-cli` (about 4 min after FilmCraft in the same target folder), set `SOUNDCRAFT_CLI`; the app itself is `SOUNDCRAFT` |
 | bpy 5.3.1 (Blender as a Python module) | PyPI `bpy==5.3.1`, needs Python **3.13** | GPL-3.0 | `tools/model_edit.py` tests, Blender edits without the app | separate venv, set `BLENDER_PY` |
 | rootcause | `github.com/wrong-nebula/rootcause` at `3c993c5` | MIT | `env` stage (trees, ground) | already in `sheet3d/bin/{linux,windows}` |
 | Sculpta and sculta engines | `github.com/klmz/sculpta` (MIT or Apache-2.0) and `github.com/wrong-nebula/sculta` (GPL-3.0) | as named | sheet3d | **use our patched copies**: `sheet3d/engine-source/*.tar.gz` and `sheet3d/engine-patches/`; bins in `sheet3d/bin` |
@@ -94,7 +95,7 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
 python -I tools/pipeline.py run projects/how_it_travelled/job.json

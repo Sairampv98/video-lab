@@ -67,6 +67,31 @@ def base():
     return tube(lambda y: 0.15, lambda y: SUIT if 0.6 <= y <= 1.3 else SKIN)
 
 
+def textured(path, src):
+    """the same model coloured by a texture instead (white vertex colours, UVs, an sRGB PNG), as sheet3d writes a model
+    built with pictures taken at an angle: the texture's rows run up the tube, so a row's colour is the height's"""
+    import io
+    from PIL import Image
+    doc, binc = LY.read_glb(src)
+    for pr in doc['meshes'][0]['primitives']:
+        pos = LY.acc_read(doc, binc, pr['attributes']['POSITION'])
+        pr['attributes']['COLOR_0'] = LY.acc_add(doc, binc, np.ones((len(pos), 4), np.float32), 'VEC4')
+        pr['attributes']['TEXCOORD_0'] = LY.acc_add(doc, binc, np.stack([np.full(len(pos), 0.5), 1 - pos[:, 1] / 2.0], 1).astype(np.float32), 'VEC2')
+    rows = 256
+    srgb = lambda c: [round(255 * (x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055)) for x in c]
+    col = lambda y: CLOTH if 0.6 <= y <= 1.3 else HAIR if y > 1.8 else SKIN
+    img = np.array([[srgb(col(2.0 * (1 - (r + 0.5) / rows)))] * 4 for r in range(rows)], np.uint8)
+    buf = io.BytesIO(); Image.fromarray(img).save(buf, 'PNG'); raw = buf.getvalue()
+    while len(binc) % 4:
+        binc.append(0)
+    doc['bufferViews'].append({'buffer': 0, 'byteOffset': len(binc), 'byteLength': len(raw)}); binc.extend(raw)
+    doc['images'] = [{'bufferView': len(doc['bufferViews']) - 1, 'mimeType': 'image/png'}]
+    doc['textures'] = [{'source': 0}]
+    for pr in doc['meshes'][0]['primitives']:
+        doc['materials'][pr['material']]['pbrMetallicRoughness']['baseColorTexture'] = {'index': 0}
+    LY.write_glb(path, doc, binc)
+
+
 class T(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp())
@@ -121,6 +146,28 @@ class T(unittest.TestCase):
         self.assertEqual(len(body['primitives']), 2)
         self.assertEqual(doc['materials'][body['primitives'][1]['material']]['name'], 'mouth_inside')
 
+
+    def test_a_textured_model_keeps_its_colours(self):
+        textured(self.d / 'tex.glb', self.d / 'clothed.glb')
+        # colour parts: the pieces keep the UVs and the texture
+        p, c, t = clothed()
+        cen = p[t].mean(1)
+        shirt = (cen[:, 1] >= 0.6) & (cen[:, 1] <= 1.3)
+        skinned_glb(self.d / 'regions.glb', [('skin', p, c, t[~shirt]), ('top', p, c, t[shirt])])
+        textured(self.d / 'regions.glb', self.d / 'regions.glb')
+        LY.split(self.d / 'tex.glb', self.d / 'out.glb', regions=self.d / 'regions.glb', clothes=['top'])
+        doc, _ = LY.read_glb(self.d / 'out.glb')
+        for m in doc['meshes']:
+            self.assertIn('TEXCOORD_0', m['primitives'][0]['attributes'], m['name'])
+            self.assertIn('baseColorTexture', doc['materials'][m['primitives'][0]['material']]['pbrMetallicRoughness'])
+        # the base body: the texture goes into the vertex colours, so bare skin and the shirt keep their colours
+        rep = LY.split(self.d / 'tex.glb', self.d / 'out2.glb', base=self.d / 'base.glb')
+        self.assertTrue(rep.get('texture_baked'))
+        cp, cc, doc = self.piece(self.d / 'out2.glb', 'clothes')
+        self.assertTrue(np.allclose(np.median(cc[:, :3], 0), CLOTH, atol=0.03))
+        bp, bc, _ = self.piece(self.d / 'out2.glb', 'body')
+        self.assertTrue(np.allclose(np.median(bc[bp[:, 1] < 0.5, :3], 0), SKIN, atol=0.03))
+        self.assertNotIn('baseColorTexture', json.dumps(doc['materials']))
 
 class Patch(unittest.TestCase):
     RAW = '{\n  "id": "x",\n  "characters": [\n    {\n      "id": "a", "kind": "biped", "height_m": 1,\n      "notes": "n"\n    }\n  ]\n}\n'

@@ -80,15 +80,44 @@ def acc_add(doc, binc, arr, typ, ctype=5126, normalized=False, target=None):
     return len(doc['accessors']) - 1
 
 
-def skinned_mesh(doc, binc):
+def texture_colours(doc, binc, pr, uv):
+    """linear RGBA per vertex from the primitive's base colour texture at its UVs (times the colour factor), or None
+    when the primitive has no texture. A model built with pictures taken at an angle is coloured this way."""
+    mats = doc.get('materials') or []
+    pbr = (mats[pr['material']] if 'material' in pr and pr['material'] < len(mats) else {}).get('pbrMetallicRoughness') or {}
+    ti = (pbr.get('baseColorTexture') or {}).get('index')
+    if ti is None or uv is None:
+        return None
+    import io
+    from PIL import Image
+    img = doc['images'][doc['textures'][ti]['source']]
+    bv = doc['bufferViews'][img['bufferView']]
+    raw = bytes(binc[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']])
+    im = np.asarray(Image.open(io.BytesIO(raw)).convert('RGBA'), np.float32) / 255.0
+    h, w = im.shape[:2]
+    x = np.clip(uv[:, 0] % 1.0 * (w - 1), 0, w - 1)
+    y = np.clip(uv[:, 1] % 1.0 * (h - 1), 0, h - 1)
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    x1, y1 = np.minimum(x0 + 1, w - 1), np.minimum(y0 + 1, h - 1)
+    fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+    c = (im[y0, x0] * (1 - fx) * (1 - fy) + im[y0, x1] * fx * (1 - fy) + im[y1, x0] * (1 - fx) * fy + im[y1, x1] * fx * fy)
+    rgb = np.where(c[:, :3] <= 0.04045, c[:, :3] / 12.92, ((c[:, :3] + 0.055) / 1.055) ** 2.4)    # the texture is sRGB
+    f = np.asarray(pbr.get('baseColorFactor', [1, 1, 1, 1]), np.float32)
+    return (np.hstack([rgb, c[:, 3:4]]) * f).astype(np.float32)
+
+
+def skinned_mesh(doc, binc, bake=False):
     """(node index, attributes {name: array}, triangles (n,3), triangle part names) of the model's skinned mesh,
-    its primitives joined; the part name is the primitive's material name (the colour regions)."""
+    its primitives joined; the part name is the primitive's material name (the colour regions). The UVs come along
+    (TEXCOORD_0) when every primitive has them; with bake, a textured primitive's texture goes into its vertex colours,
+    so the pieces can be coloured from the vertices alone."""
     ni = next((i for i, n in enumerate(doc['nodes']) if 'mesh' in n and 'skin' in n), None)
     if ni is None:
         raise SystemExit('no skinned mesh: layers works on a model with a skeleton (a sheet3d build)')
     mesh = doc['meshes'][doc['nodes'][ni]['mesh']]
-    names = ('POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0')
+    names = ('POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0', 'TEXCOORD_0')
     attrs, tris, part, base, extra = {k: [] for k in names}, [], [], 0, []
+    skinned_mesh.baked = False
     painted = any('COLOR_0' in pr['attributes'] for pr in mesh['primitives'])
     for pr in mesh['primitives']:
         a = pr['attributes']
@@ -105,6 +134,11 @@ def skinned_mesh(doc, binc):
                 attrs[k].append(x)
             else:
                 attrs[k].append(None)
+        if bake:
+            tc = texture_colours(doc, binc, pr, attrs['TEXCOORD_0'][-1])
+            if tc is not None:
+                attrs['COLOR_0'][-1] = tc if attrs['COLOR_0'][-1] is None else (attrs['COLOR_0'][-1] * tc).astype(np.float32)
+                skinned_mesh.baked = True
         idx = acc_read(doc, binc, pr['indices'], as_float=False).reshape(-1, 3).astype(np.int64) if 'indices' in pr \
             else np.arange(n).reshape(-1, 3)
         tris.append(idx + base)
@@ -261,13 +295,17 @@ def build(doc, binc, ni, pieces, mode, report, extra=()):
         if not len(t):
             continue
         mat = json.loads(json.dumps(base_mat)); mat['name'] = name
+        if 'TEXCOORD_0' not in a:
+            mat.get('pbrMetallicRoughness', {}).pop('baseColorTexture', None)
         doc['materials'].append(mat)
         prim = {'attributes': {
             'POSITION': acc_add(doc, binc, a['POSITION'].astype(np.float32), 'VEC3', target=34962),
             'NORMAL': acc_add(doc, binc, a['NORMAL'].astype(np.float32), 'VEC3', target=34962),
             'COLOR_0': acc_add(doc, binc, a['COLOR_0'].astype(np.float32), 'VEC4', 5121, normalized=True, target=34962),
             'JOINTS_0': acc_add(doc, binc, a['JOINTS_0'], 'VEC4', 5123 if a['JOINTS_0'].max() > 255 else 5121, target=34962),
-            'WEIGHTS_0': acc_add(doc, binc, a['WEIGHTS_0'].astype(np.float32), 'VEC4', target=34962)},
+            'WEIGHTS_0': acc_add(doc, binc, a['WEIGHTS_0'].astype(np.float32), 'VEC4', target=34962),
+            **({'TEXCOORD_0': acc_add(doc, binc, a['TEXCOORD_0'].astype(np.float32), 'VEC2', target=34962)}
+               if 'TEXCOORD_0' in a else {})},
             'indices': acc_add(doc, binc, t.reshape(-1, 1), 'SCALAR', 5125, target=34963), 'material': len(doc['materials']) - 1}
         doc['meshes'].append({'name': name, 'primitives': [prim] + (list(extra) if name == 'body' else [])})
         if name == 'body':
@@ -301,15 +339,17 @@ def build(doc, binc, ni, pieces, mode, report, extra=()):
 
 def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=0.012, colour_de=10.0, lift_m=None):
     doc, binc = read_glb(clothed)
-    ni, cl, tris, _ = skinned_mesh(doc, binc)
+    ni, cl, tris, _ = skinned_mesh(doc, binc, bake=bool(base))
     extra = skinned_mesh.extra
+    baked = skinned_mesh.baked
     height = float(np.ptp(cl['POSITION'][:, 1])) or 1.0
     lift_m = 0.004 * height if lift_m is None else lift_m
     joints = joint_points(doc, binc)
     rep = {'model': str(clothed), 'height_m': round(height, 3)}
     if base:
         bdoc, bbin = read_glb(base)
-        _, ba, btri, _ = skinned_mesh(bdoc, bbin)
+        _, ba, btri, _ = skinned_mesh(bdoc, bbin, bake=True)
+        baked = baked or skinned_mesh.baked
         # line the base body up with the normal model: same feet, same middle (the pictures share a camera)
         shift = np.array([np.median(cl['POSITION'][:, 0]) - np.median(ba['POSITION'][:, 0]),
                           cl['POSITION'][:, 1].min() - ba['POSITION'][:, 1].min(),
@@ -350,6 +390,9 @@ def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=
         rep['regions'] = str(regions)
         rep['parts'] = {'clothes': list(clothes), 'hair': list(hair), 'all': names}
         mode = 'regions'
+    if baked:                       # the colours are in the vertices now: the pieces carry no texture
+        pieces = {k: ({n: v for n, v in a.items() if n != 'TEXCOORD_0'}, t) for k, (a, t) in pieces.items()}
+        rep['texture_baked'] = True
     binc = build(doc, binc, ni, pieces, mode, rep, extra)
     write_glb(out, doc, binc)
     return rep

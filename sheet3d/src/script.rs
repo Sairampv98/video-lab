@@ -140,28 +140,42 @@ impl Hand {
     }
 }
 
-/// Skin colour (sRGB) from the front picture along the forearms, just above the wrists.
+/// The hands' colour (sRGB) from the front picture: the hands themselves (so a glove keeps its colour), else the
+/// forearms just above the wrists.
 fn skin_color(v: &Views, hands: &[Hand], h: f64) -> [f64; 3] {
+    let on_hands = hand_color(v, hands, h, true);
+    if on_hands.1 {
+        return on_hands.0;
+    }
+    hand_color(v, hands, h, false).0
+}
+
+fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bool) {
     let fallback = [0.95, 0.84, 0.77];
-    let Some(c) = v.front.as_ref() else { return fallback };
+    let Some(c) = v.front.as_ref() else { return (fallback, false) };
     let w = v.size[1];
     let mut px: Vec<[u8; 3]> = Vec::new();
     for hd in hands {
         let fr = hd.frame();
         for k in 0..24 {
-            let p = fr.at(-(0.005 + 0.04 * k as f64 / 23.0) * h, 0.0, 0.0);
+            let p = if on_hand {
+                fr.at((0.08 + 0.45 * k as f64 / 23.0) * fr.len, 0.0, 0.0)
+            } else {
+                fr.at(-(0.005 + 0.04 * k as f64 / 23.0) * h, 0.0, 0.0)
+            };
             let u = ((p[1] / w + 0.5) * c.mask.w as f64).floor() as i64;
             let vv = ((1.0 - p[2] / h) * c.mask.h as f64).floor() as i64;
-            for dy in -2..=2 {
-                for dx in -2..=2 {
+            let r = if on_hand { 1 } else { 2 };
+            for dy in -r..=r {
+                for dx in -r..=r {
                     let (x, y) = (u + dx, vv + dy);
                     if x < 0 || y < 0 || x >= c.mask.w as i64 || y >= c.mask.h as i64 {
                         continue;
                     }
                     let i = y as usize * c.mask.w + x as usize;
                     let q = c.img.px[i];
-                    // skip outlines and shading
-                    if c.mask.m[i] && (q[0] as u32 + q[1] as u32 + q[2] as u32) > 450 {
+                    // inside the outline, and not the white background bleeding in at the edge
+                    if c.mask.m[i] && (q[0] as u32 + q[1] as u32 + q[2] as u32) < 735 {
                         px.push([q[0], q[1], q[2]]);
                     }
                 }
@@ -169,15 +183,20 @@ fn skin_color(v: &Views, hands: &[Hand], h: f64) -> [f64; 3] {
         }
     }
     if px.len() < 20 {
-        return fallback;
+        return (fallback, false);
     }
+    // Outlines and shading are the darkest pixels, and a sleeve's edge can be among them: keep the middle of
+    // the brightness range (relative to this skin, so dark and green skins work as well as light ones).
+    px.sort_by_key(|q| q[0] as u32 * 299 + q[1] as u32 * 587 + q[2] as u32 * 114);
+    let (lo, hi) = (px.len() * 35 / 100, px.len() * 95 / 100);
+    let px = &px[lo..hi.max(lo + 1)];
     let mut out = [0.0; 3];
     for (k, o) in out.iter_mut().enumerate() {
         let mut ch: Vec<u8> = px.iter().map(|p| p[k]).collect();
         ch.sort_unstable();
         *o = ch[ch.len() / 2] as f64 / 255.0;
     }
-    out
+    (out, true)
 }
 
 /// One hand as its own part: palm, four fingers and a thumb, each finger a chain of three bones

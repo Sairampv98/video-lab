@@ -264,6 +264,18 @@ with the normal pictures. For the cyclops, the references are `front.jpg` for me
 If the model refuses or changes the body, say "a grey mannequin version of this exact character"
 instead of "take off the clothes". A naked figure isn't needed, and many image models refuse one.
 
+## Round 11 notes (Dec 21): grey clay pictures and long ears
+
+- A plain grey or white clay render (no colours, no clothes) on a pure white background now builds: the models step
+  sees that the subject has no colour and counts only near-white as background (`--shadow 4`). Keep the background
+  pure white and the subject at least a little grey; a pure white body still can't be told from the background.
+- Long ears (a hare, a rabbit) no longer confuse the neck and head bones: the neck is found from where the arms meet
+  the body, and the head bone stops at the top of the head between the ears.
+- Short legs that part at 20 to 30% of the height (a hare, a chibi) keep their own hips; only legs that part near the
+  feet (a long robe) get hips put at 47%.
+- Clay pictures make a grey model. For colour, either send coloured pictures, or recolour the parts later
+  (`sheet3d recolour`), or keep the grey pictures as the base body (section 8) once clothes are built separately.
+
 # System prompt for image models: character and prop sheets for sheet3d
 
 Paste the block below as the system prompt (or the first part of the prompt) in your image model.

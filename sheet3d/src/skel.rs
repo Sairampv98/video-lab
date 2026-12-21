@@ -394,7 +394,7 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     if skipped_thin {
         notes.push(format!("a thin part hanging between the legs (a tail or sash) was left out when finding the crotch (z={crotch:.3})"));
     }
-    if crotch < 0.3 * h {
+    if crotch < 0.2 * h {         // short legs (a hare, a chibi) part at 20-30%; a long robe only near the feet
         notes.push(format!("the legs only part near the feet in the front view (long clothes?), so the hips were put at 47% of the height instead of z={crotch:.3}"));
         crotch = 0.47 * h;
     }
@@ -429,6 +429,11 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         let implausible = from_neck < 0.70 * h || from_neck > 0.88 * h;
         if implausible && tz > 0.55 * h && tz < 0.92 * h && (tz - from_neck).abs() > 0.04 * h {
             notes.push(format!("shoulders placed where the arm meets the body (z={tz:.3}, y=±{ty:.3}) instead of below the narrowest point under the head (z={from_neck:.3})"));
+            neck_z = (tz + 0.07 * h).min(top_z - 0.08 * h);
+        } else if tz > 0.45 * h && tz < 0.92 * h && from_neck - tz > 0.06 * h {
+            // the narrowest point was found up in the head: a narrow crown between long ears, or a
+            // head wider at the cheeks than at the top, stops the search before the real neck
+            notes.push(format!("neck put just above where the arm meets the body (z={tz:.3}): the narrowest point found under the top (z={neck_z:.3}) is too high above the shoulders, so it is in the head (long ears, wide cheeks)"));
             neck_z = (tz + 0.07 * h).min(top_z - 0.08 * h);
         }
     }
@@ -507,7 +512,16 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     // the head bone starts at the top of the neck (about the chin), so the whole face moves with the head;
     // it used to start half way up the head, which left the face on the neck bone (found on the lion, Dec 20)
     let head_b = [xc(neck_z), 0.0, neck_z];
-    let head_t = [head_b[0], 0.0, top_z - 0.02 * h];
+    // the head bone ends at the top of the head on the centre line: between two long ears the
+    // silhouette is empty, and a bone up to the ear tips would stick out of the head (a hare, Dec 21)
+    let head_top = {
+        let mut z = top_z;
+        while z > neck_z + 0.05 * h && !fat(0.0, z) {
+            z -= h / f.h as f64;
+        }
+        z
+    };
+    let head_t = [head_b[0], 0.0, (top_z - 0.02 * h).min(head_top - 0.01 * h).max(neck_z + 0.04 * h)];
     let r_body = 0.25 * waist;
     let mut c = vec![
         Chain { name: "spine".into(), parent: None, joints: vec![j(pelvis, r_body), j(chest, r_body), j(neckb, r_body * 0.6)] },

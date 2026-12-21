@@ -262,6 +262,25 @@ def env_picture(pdir, eid):
     return None
 
 
+def grey_subject(picture):
+    """True when the subject is grey or white with no colour, like a clay render. sheet3d then treats only near-white as
+    background (--shadow 4): its default takes light grey for a shadow on the floor and cuts it away."""
+    try:
+        from PIL import Image
+        import numpy as np
+        a = np.asarray(Image.open(picture).convert('RGB').resize((256, 256))).astype(float)
+    except Exception:  # noqa: BLE001
+        return False
+    edge = np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)])
+    bg = np.median(edge, axis=0)
+    luma = a.mean(axis=2)
+    subj = a[luma < bg.mean() - 12]
+    if len(subj) < 500:
+        return False
+    sat = (subj.max(axis=1) - subj.min(axis=1)) / np.maximum(subj.max(axis=1), 1)
+    return bool(np.median(sat) < 0.05 and np.median(subj.mean(axis=1)) > 150)
+
+
 def can_build(kind, views):
     if kind == 'prop':
         return 'front' in views and ('left' in views or 'right' in views)
@@ -488,6 +507,9 @@ def cmd_models(s, a):
             for names, flag, ang in VIEWS:
                 if names[0] in views:
                     cmd += [flag, f'{views[names[0]]}:{ang}' if ang is not None else views[names[0]]]
+            if kind == 'character' and grey_subject(views['front']):
+                cmd += ['--shadow', '4']
+                print(f'MODEL {cid}: the pictures are grey (a clay render), so only near-white counts as background')
             cmd += ['--out', bdir]
             rc, log, dt = run(cmd, timeout=3600)
             if rc != 0 or not (bdir / 'model.glb').exists():

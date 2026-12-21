@@ -206,6 +206,47 @@ class Bones(unittest.TestCase):
         finally:
             ME.blender, ME.blender_py = old
 
+    def test_blender_round_trip(self):
+        """The two-way path for real, with no window: open (a new .blend), an edit, a save writes the .glb back, and a
+        .blend newer than the .glb is written again. Runs where BLENDER_PY names a Python with bpy (pip install bpy)."""
+        import os
+        import time
+        import model_edit as ME
+        py = os.environ.get('BLENDER_PY') or ME.blender_py()
+        if not py or not Path(py).is_file():
+            self.skipTest('no BLENDER_PY (a Python with bpy)')
+        proj = self.tmp / 'rt'
+        (proj / 'models_edit').mkdir(parents=True)
+        script = proj / 'script.json'
+        script.write_text('{}')
+        glb, blend = proj / 'models_edit' / 'man.glb', proj / 'models_edit' / 'man.blend'
+        glb.write_bytes(self.src.read_bytes())
+        edit = ('import sys\nsys.argv = ["x", "--", sys.argv[1], sys.argv[2], "1"]\n' + ME.BLENDER_OPEN +
+                '\narm = next(o for o in bpy.data.objects if o.type == "ARMATURE")\n'
+                'bpy.context.view_layer.objects.active = arm\nbpy.ops.object.mode_set(mode="EDIT")\n'
+                'b = arm.data.edit_bones.new("ear_l"); b.head = (0, 0, 1.7); b.tail = (0, 0, 1.8)\n'
+                'b.parent = arm.data.edit_bones[0]\nbpy.ops.object.mode_set(mode="OBJECT")\n'
+                'bpy.ops.wm.save_mainfile(filepath=sys.argv[3])\n')
+        r = sp.run([py, '-c', edit, str(glb), str(blend)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+        self.assertIn('video-lab: wrote', r.stdout)
+
+        def joints():
+            b = glb.read_bytes()
+            n = int.from_bytes(b[12:16], 'little')
+            j = json.loads(b[20:20 + n])
+            return [j['nodes'][i]['name'] for i in j['skins'][0]['joints']]
+        self.assertIn('ear_l', joints())
+        glb.unlink()
+        time.sleep(1.1)
+        old = ME.blender, ME.blender_py
+        try:
+            ME.blender, ME.blender_py = (lambda: None), (lambda: py)
+            self.assertEqual(ME.edited_model(script, 'man'), glb)
+        finally:
+            ME.blender, ME.blender_py = old
+        self.assertIn('ear_l', joints())
+
     def test_hand_edit_files(self):
         import model_edit as ME
         proj = self.tmp / 'proj'

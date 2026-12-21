@@ -79,6 +79,7 @@ function pageSig() {
   if (cur === '__pictures') return JSON.stringify(S.prompts);
   if (cur === '__captions') return 'captions';
   if (cur === '__choices') return 'choices';
+  if (cur === '__models') return 'models';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
@@ -106,6 +107,7 @@ async function load() {
   soft();
   if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
   if (cur === '__choices' && $('#choices')) return;        // so does the Choices page
+  if (cur === '__models' && $('#models')) return;          // and the Models page
   keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
@@ -116,12 +118,14 @@ function drawNav() {
   mk('__pictures', 'Pictures and prompts', '', '★');
   if (S.captions) mk('__captions', 'Captions', '', '★');
   mk('__choices', 'Choices: thumbnail, voices, pacing', '', '★');
+  mk('__models', 'Models: pictures, generators, words', '', '★');
 }
 function draw() {
   const m = $('#main');
   if (cur === '__pictures') return drawPictures(m);
   if (cur === '__captions') return drawCaptions(m);
   if (cur === '__choices') return drawChoices(m);
+  if (cur === '__models') return drawModels(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
   const assets = s.assets;
@@ -360,6 +364,38 @@ async function drawChoices(m) {
     $('#savehold').onclick = async () => { const r = await post('/api/choice', {kind: 'pacing', hold_s: +$('#hold').value}); toast(r.out || r.error); await load(); drawChoices(m); };
   }
 }
+// ---- Models: how each model is made: from pictures (sheet3d), with a generator, or uploaded; changed with words
+async function drawModels(m) {
+  m.innerHTML = '<div id="models"><h2>Models</h2><div class="dim">Looking for generators and accelerators…</div></div>';
+  const d = await (await fetch('/api/models', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  if (!d.ok) { m.innerHTML = `<div id="models"><h2>Models</h2><p>${esc(d.error)}</p></div>`; return; }
+  const ready = d.generators.filter(g => g.ready);
+  const makers = ['pictures', ...ready.filter(g => g.tasks.some(t => t !== 'edit_3d')).map(g => g.id)];
+  const editors = ready.filter(g => g.tasks.includes('edit_3d')).map(g => g.id);
+  const label = id => id === 'pictures' ? 'its pictures (sheet3d)' : (d.generators.find(g => g.id === id) || {name: id}).name;
+  m.innerHTML = `<div id="models"><h2>Models <small class="dim">how each one is made</small></h2>
+    <div class="help">Each character and prop is built from its pictures with sheet3d unless you choose a generator here.
+      A generator is offered once its folder (its code and weights) is in <span class="where">${esc(d.folder)}</span>; it runs on the fastest accelerator found.
+      You can also upload your own model (.glb): it wins over everything else. Press <b>Run on / re-render</b> after a change.</div>
+    <h3>This computer</h3><div>${d.system.length ? d.system.map(x => `<span class="chip">${esc(x.kind)}</span> ${esc(x.name)}`).join('<br>') : '<span class="dim">no GPU or NPU found: the CPU is used</span>'}</div>
+    <h3>Generators</h3><table class="cues">${d.generators.map(g => `<tr><td><b>${esc(g.name)}</b><br><small class="dim">${esc(g.tasks.join(', '))}</small></td>
+      <td>${g.ready ? `<span class="chip approved">ready</span> on ${esc(g.device || '?')}` : `<span class="chip">not here</span> <small class="dim">missing: ${esc(g.missing.join(', '))}</small>`}</td>
+      <td><small>${esc(g.licence)}</small><br><small class="dim">${esc(g.repo)} · weights: ${esc(g.weights_from)}${g.notes ? ' · ' + esc(g.notes) : ''}</small></td></tr>`).join('')}</table>
+    <h3>Characters and props</h3>
+    <table class="cues">${d.assets.map((a, i) => `<tr><td style="width:150px"><b>${esc(a.id)}</b><br><small class="dim">${a.kind}${a.uploaded ? ' · your upload wins' : ''}</small></td>
+      <td>Make from <select id="mf${i}">${[...new Set([...makers, a.model_from])].map(x => `<option value="${esc(x)}" ${x === a.model_from ? 'selected' : ''}>${esc(label(x))}</option>`).join('')}</select>
+        <input type="text" id="mp${i}" size="34" placeholder="words, for a text-to-3D generator" value="${esc(a.model_prompt)}"></td>
+      <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
+      <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
+    await api('/api/models_save', {group: a.group, id: a.id, fields: {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value,
+      model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}}}); });
+  m.querySelectorAll('[data-unup]').forEach(b => b.onclick = async () => { await api('/api/model_unupload', {id: d.assets[+b.dataset.unup].id}); drawModels(m); });
+  m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const a = d.assets[+inp.dataset.up], f = inp.files[0]; if (!f) return;
+    await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
+}
 const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
 async function runOn(body) {     // say what will run and how long it took last time, before it starts
   const p = await (await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
@@ -376,7 +412,7 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // changed, and not while you are typing in it
 async function load_light() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
-  if (cur === '__captions' || cur === '__choices') return;
+  if (cur === '__captions' || cur === '__choices' || cur === '__models') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

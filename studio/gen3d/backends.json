@@ -1,0 +1,47 @@
+{
+ "format": "gen3d_backends.v1",
+ "about": "Model generators the studio can use when their folder is in GEN3D_DIR (default STUDIO_OUT/models/gen3d/<id>/): the project's code (a git clone) with its weights in <id>/weights/. A Python with the project's packages: <id>/.venv, or GEN3D_PY. Tokens: {py} {dir} {weights} {image} {prompt} {mesh} {work} {device} {seed} {adapters}. See studio/GEN3D.md.",
+ "backends": {
+  "triposr": {
+   "name": "TripoSR", "tasks": ["image_to_3d"],
+   "licence": "MIT (code and weights)", "repo": "https://github.com/VAST-AI-Research/TripoSR", "weights_from": "huggingface.co/stabilityai/TripoSR (model.ckpt, config.yaml)",
+   "needs": ["run.py", "tsr", "weights/model.ckpt", "weights/config.yaml"],
+   "devices": ["cuda", "xpu", "mps", "cpu"],
+   "cmd": ["{py}", "{dir}/run.py", "{image}", "--output-dir", "{work}", "--device", "{device}", "--model-save-format", "glb",
+           "--pretrained-model-name-or-path", "{weights}", "--bake-texture", "--texture-resolution", "1024"],
+   "output": "{work}/0/mesh.glb",
+   "notes": "fast (seconds on a GPU, about a minute on a CPU); untextured shapes are rough at the back"
+  },
+  "sf3d": {
+   "name": "Stable Fast 3D", "tasks": ["image_to_3d"],
+   "licence": "Stability AI Community License: free for research, non-commercial use, and commercial use under US$1M revenue a year",
+   "repo": "https://github.com/Stability-AI/stable-fast-3d", "weights_from": "huggingface.co/stabilityai/stable-fast-3d (gated: accept its licence)",
+   "needs": ["run.py", "sf3d", "weights/config.yaml", "weights/model.safetensors"],
+   "devices": ["cuda", "xpu", "mps", "cpu"],
+   "cmd": ["{py}", "{dir}/run.py", "{image}", "--output-dir", "{work}", "--device", "{device}", "--pretrained-model", "{weights}",
+           "--texture-resolution", "1024"],
+   "output": "{work}/0/mesh.glb",
+   "notes": "UV-unwrapped textured mesh with roughness and metallic, about a second on a GPU"
+  },
+  "trellis_text": {
+   "name": "TRELLIS (text to 3D)", "tasks": ["text_to_3d"],
+   "licence": "MIT (code and weights)", "repo": "https://github.com/microsoft/TRELLIS", "weights_from": "huggingface.co/microsoft/TRELLIS-text-xlarge",
+   "needs": ["trellis", "weights/pipeline.json"],
+   "devices": ["cuda"],
+   "cmd": ["{py}", "{adapters}/trellis_run.py", "--repo", "{dir}", "--weights", "{weights}", "--mode", "text", "--prompt", "{prompt}",
+           "--seed", "{seed}", "--out", "{work}/mesh.glb"],
+   "output": "{work}/mesh.glb",
+   "notes": "needs an NVIDIA GPU with 16 GB or more (its sparse-convolution and attention libraries are CUDA only)"
+  },
+  "trellis_edit": {
+   "name": "TRELLIS (change a model with words)", "tasks": ["edit_3d"],
+   "licence": "MIT (code and weights)", "repo": "https://github.com/microsoft/TRELLIS", "weights_from": "huggingface.co/microsoft/TRELLIS-text-xlarge",
+   "needs": ["trellis", "weights/pipeline.json"], "same_folder_as": "trellis_text",
+   "devices": ["cuda"],
+   "cmd": ["{py}", "{adapters}/trellis_run.py", "--repo", "{dir}", "--weights", "{weights}", "--mode", "variant", "--prompt", "{prompt}",
+           "--mesh", "{mesh}", "--seed", "{seed}", "--out", "{work}/mesh.glb"],
+   "output": "{work}/mesh.glb",
+   "notes": "keeps the model's overall shape and makes a new version of it that follows the words (a clean-up, new colours, a new material)"
+  }
+ }
+}

@@ -908,6 +908,89 @@ class Desk:
         return {'ok': True, 'out': f'{what}, saved in script.json; press Run on / re-render to hear and see it'
                                   + (' (tick "draft" for a quick check)' if rerun else '')}
 
+    # ---- models: how each one is made (pictures, a generator, words), the accelerators, and uploading a model
+    def models_data(self):
+        import gen3d
+        d = self.script() or {}
+        g = gen3d.list_all(probe=True)
+        assets = []
+        for kind, group in (('character', 'characters'), ('prop', 'props')):
+            for c in d.get(group, []):
+                up = self.here / 'models_edit' / f'{c["id"]}.glb'
+                assets.append({'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
+                               'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
+                               'uploaded': up.as_posix() if up.exists() else None,
+                               'glb': (self.out / 'models' / f'{c["id"]}.glb').as_posix() if (self.out / 'models' / f'{c["id"]}.glb').exists() else None})
+        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets}
+
+    def models_save(self, group, aid, fields):
+        sp = self.here / 'script.json'
+        raw = sp.read_text(encoding='utf-8')
+        doc = json.loads(raw)
+        item = next((x for x in doc.get(group, []) if x.get('id') == aid), None)
+        if item is None or group not in ('characters', 'props'):
+            raise KeyError(f'{group}/{aid} not in the script')
+        import gen3d
+        reg = gen3d.registry()
+        mf = str(fields.get('model_from') or 'pictures')
+        if mf != 'pictures' and mf not in reg:
+            raise ValueError(f'no generator {mf}')
+        if mf == 'pictures':
+            item.pop('model_from', None)
+        else:
+            item['model_from'] = mf
+        if fields.get('model_prompt'):
+            item['model_prompt'] = str(fields['model_prompt'])[:600]
+        else:
+            item.pop('model_prompt', None)
+        ed = fields.get('model_edit') or {}
+        if ed.get('with') and ed.get('prompt'):
+            if ed['with'] not in reg or 'edit_3d' not in reg[ed['with']]['tasks']:
+                raise ValueError(f'{ed["with"]} does not change models with words')
+            item['model_edit'] = {'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
+        else:
+            item.pop('model_edit', None)
+        indent = 1 if raw.startswith('{\n "') else 2
+        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        sp.write_text(json.dumps(doc, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
+        self.mark_saved(f'{sp.as_posix()}#model_{aid}', 'models')
+        return {'ok': True, 'out': f'{aid}: saved; press Run on / re-render to build it again'}
+
+    def model_unupload(self, aid):
+        """Stop using an uploaded model: it moves to models_edit/_old/<time>/, and the model is built as before."""
+        d = self.here / 'models_edit'
+        src = d / f'{aid}.glb'
+        if not re.fullmatch(r'[A-Za-z0-9_\-]{1,60}', aid) or not src.exists():
+            raise ValueError(f'no uploaded model for {aid}')
+        keep = d / '_old' / datetime.now().strftime('%Y%m%d_%H%M%S')
+        keep.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), keep / src.name)
+        self.mark_saved(f'{src.as_posix()}#upload', 'models')
+        return {'ok': True, 'out': f'{aid}: your model is set aside in {keep.relative_to(self.here).as_posix()}; it is built as before'}
+
+    def model_upload(self, aid, data):
+        if data[:4] != b'glTF':
+            raise ValueError('only a .glb model (binary glTF)')
+        if not re.fullmatch(r'[A-Za-z0-9_\-]{1,60}', aid):
+            raise ValueError('bad model name')
+        d = self.here / 'models_edit'
+        d.mkdir(parents=True, exist_ok=True)
+        dst = d / f'{aid}.glb'
+        if dst.exists():
+            keep = d / '_old' / datetime.now().strftime('%Y%m%d_%H%M%S')
+            keep.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(dst), keep / dst.name)
+        dst.write_bytes(data)
+        self.mark_saved(f'{dst.as_posix()}#upload', 'models')
+        return {'ok': True, 'out': f'{aid}: your model is in models_edit/ and is used from now on (it wins over pictures); '
+                                   'press Run on / re-render'}
+
+    def mark_saved(self, key, rerun):
+        st = self.load()
+        st['edits'][key] = dict(status='saved', stage=rerun, editor='models_page', rerun=rerun if rerun in stage_index(self.job) else None,
+                                opened_at=now(), saved_at=now(), opened_mtime=0)
+        self.save(st)
+
     def shotcut_export(self, mlt, to='shotcut'):
         mlt.parent.mkdir(parents=True, exist_ok=True)
         name = mlt.stem
@@ -1080,6 +1163,9 @@ def make_handler(desk, key):
             raw = self.rfile.read(n)
             u = urllib.parse.urlparse(self.path)
             try:
+                if u.path == '/api/model_upload':
+                    q = urllib.parse.parse_qs(u.query)
+                    return self.send(200, desk.model_upload(q['id'][0], raw))
                 if u.path == '/api/picture':
                     q = urllib.parse.parse_qs(u.query)
                     return self.send(200, {'ok': True, 'path': save_picture(desk.here, q['id'][0], q['view'][0], raw)})
@@ -1108,6 +1194,12 @@ def make_handler(desk, key):
                     return self.send(200, desk.captions_save(d['cues']))
                 if u.path == '/api/captions_preview':
                     return self.send(200, desk.captions_preview())
+                if u.path == '/api/models':
+                    return self.send(200, desk.models_data())
+                if u.path == '/api/models_save':
+                    return self.send(200, desk.models_save(d['group'], d['id'], d['fields']))
+                if u.path == '/api/model_unupload':
+                    return self.send(200, desk.model_unupload(d['id']))
                 if u.path == '/api/choices':
                     return self.send(200, desk.choices_data())
                 if u.path == '/api/choice':

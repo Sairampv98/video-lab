@@ -25,7 +25,6 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 
 | # | What | Notes |
 |---|---|---|
-| 6/7 | Model generation in the desk: TripoSR and Stable Fast 3D side by side (picture to 3D), text to 3D and text edits of a model, each a drop-in model folder the desk finds; the fastest accelerator found (NVIDIA, AMD, Intel, NPU, Apple, CPU) | Claude writes and tests the wiring with a fake model; SAI downloads the real weights |
 | 10 | Split clothes and hair from the base body, offered before and after a build | |
 | 11 | Texturing options: MaterialCraft; ComfyUI plumbing for Tatami PBR (a LoRA for Qwen-Image-Edit-2509), Ubisoft La Forge's CHORD and StableMaterials (`comfyui-stable-materials`) | ComfyUI runs on SAI's machine; the desk sends it the job |
 | 12 | An LLM driver for the review stops: an LLM set inside the app, or any coding CLI driving a git clone, with the same behaviour both ways | |
@@ -53,6 +52,7 @@ Nothing is waiting on a build. The rows below are SAI's to read and decide.
 
 | # | Test | Steps |
 |---|---|---|
+| 6/7 | Model generators: download a generator's folder (TripoSR, Stable Fast 3D, TRELLIS) into `GEN3D_DIR` and the desk's **Models** page offers it for each character and prop, with the accelerator it will use; upload your own `.glb`; change a model with words | `studio/GEN3D.md` says where each folder and its weights go. Only the wiring is tested here (no weights can be downloaded): the first real run is yours |
 | 21 | Everything on Windows, once the rows being built are done, the thumbnails in VectorCraft included | `studio/THUMBNAILS.md`; Windows uses the toolchain bundle's `vectorcraft-cli.exe` |
 
 ## Settled

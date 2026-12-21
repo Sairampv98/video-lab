@@ -490,6 +490,17 @@ def glb_triangles(path):
     return tris, (hi - lo) if lo is not None else None
 
 
+def glb_skinned(path):
+    """True when a GLB has a skeleton (a skin), so it can walk and talk as it is."""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(20)
+            n = struct.unpack('<I', head[12:16])[0]
+            return bool(json.loads(f.read(n)).get('skins'))
+    except Exception:
+        return False
+
+
 def cmd_models(s, a):
     out = Path(a.out)
     mdir, work = out / 'models', out / 'work' / 'models'
@@ -503,7 +514,22 @@ def cmd_models(s, a):
         cid, glb = c['id'], mdir / f'{c["id"]}.glb'
         views = find_views(pdir, cid)
         build = can_build(kind, views)
-        edited = ME.edited_model(s.path, cid) if kind == 'character' else None     # a hand edit in Blender wins
+        edited = ME.edited_model(s.path, cid)     # a hand edit in Blender, or a model uploaded in the review desk, wins
+        if edited and not (kind == 'character' and glb_skinned(edited)):
+            key = sha([edited], json.dumps(c, sort_keys=True) + 'U')
+            if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
+                res[cid] = old[cid]
+                print(f'MODEL {cid}: unchanged (your model)')
+                continue
+            t0 = time.time()
+            import gen3d as G
+            G.fit_height(edited, glb, float(c['height_m']))
+            res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'uploaded',
+                        'hand_edit': edited.relative_to(s.path.parent).as_posix(), 'views': sorted(views), 'key': key,
+                        'seconds': round(time.time() - t0, 1), 'char_kind': c.get('kind'), 'attached': []}
+            print(f'MODEL {cid}: your model {edited.name}, scaled to {float(c["height_m"]):.2f} m'
+                  + (' WARN: it has no bones, so it does not walk or talk' if kind == 'character' else ''))
+            continue
         if edited:
             key = sha([edited], json.dumps(c, sort_keys=True) + 'E')
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
@@ -528,7 +554,21 @@ def cmd_models(s, a):
             print(f'MODEL {cid}: unchanged ({res[cid]["source"]})')
             continue
         t0 = time.time()
-        if build:
+        gen = c.get('model_from') if c.get('model_from') not in (None, 'pictures') else None
+        if gen:                         # a generator (tools/gen3d.py): picture to 3D from the front picture, or text to 3D
+            import gen3d as G
+            (work / cid).mkdir(parents=True, exist_ok=True)
+            try:
+                G.run(gen, image=str(views['front']) if 'front' in views else None, prompt=c.get('model_prompt'),
+                      out=work / cid / 'generated.glb', log=print)
+                G.fit_height(work / cid / 'generated.glb', glb, float(c['height_m']))
+                if kind == 'character':
+                    print(f'MODEL {cid} WARN: a generated character has no bones yet, so it does not walk or talk; '
+                          f'rig it in Blender (tools/model_edit.py) or build it from pictures')
+            except SystemExit as e:
+                print(f'MODEL {cid} WARN: {e}; using {"its pictures" if build else "a stand-in"} instead')
+                gen = None
+        if build and not gen:
             bdir = work / cid
             if bdir.exists():
                 shutil.rmtree(bdir)
@@ -575,12 +615,25 @@ def cmd_models(s, a):
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
                     key = sha(sorted(views.values()), json.dumps(c, sort_keys=True) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
-        if not build:
+        if not build and not gen:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
             sculta_glb(src, glb, work)
-        if not (build and kind == 'character'):
+        if not (build and kind == 'character') or gen:
             face = None
-        res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'pictures' if build else 'stand-in',
+        edit = c.get('model_edit')
+        if edit:                        # a model changed with words (tools/gen3d.py), after it is built
+            import gen3d as G
+            try:
+                G.run(edit['with'], mesh=str(glb), prompt=edit['prompt'], out=work / cid / 'edited.glb', log=print)
+                G.fit_height(work / cid / 'edited.glb', glb, float(c['height_m']))
+                if kind == 'character' and build and not gen:
+                    print(f'MODEL {cid} WARN: the changed model has no bones: it does not walk or talk')
+                    build = False
+            except SystemExit as e:
+                print(f'MODEL {cid} WARN: {e}; kept the model unchanged')
+                edit = None
+        source = f'generated:{gen}' if gen else 'pictures' if build else 'stand-in'
+        res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': source + ('+edited' if edit else ''),
                     **({'face': face} if face else {}),
                     'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
                     'char_kind': c.get('kind'), 'attached': []}
@@ -626,8 +679,11 @@ def cmd_models(s, a):
             res[c['id']].pop('clips', None)
             print(f'CLIPS {c["id"]}: none ({(log.strip().splitlines() or ["?"])[-1]})')
     jsave(out / 'models.json', res)
-    built = sum(1 for v in res.values() if v['source'] == 'pictures')
-    print(f'MODELS {built} built from pictures, {len(res) - built} stand-ins -> {out / "models.json"}')
+    built = sum(1 for v in res.values() if v['source'].startswith('pictures'))
+    made = sum(1 for v in res.values() if v['source'].startswith('generated'))
+    yours = sum(1 for v in res.values() if v['source'] == 'uploaded')
+    print(f'MODELS {built} built from pictures, {made} generated, {yours} uploaded, '
+          f'{len(res) - built - made - yours} stand-ins -> {out / "models.json"}')
     return 0
 
 
@@ -1566,7 +1622,9 @@ def cmd_verify(s, a):
     res = {'ok': all(checks.values()), 'checks': checks, 'duration_s': dur, 'timeline_s': tl['total_s'],
            'integrated_lufs': mixr.get('integrated_lufs'), 'true_peak_dbtp': mixr.get('true_peak_dbtp'),
            'models_from_pictures': sorted(k for k, x in models.items() if x['source'] == 'pictures'),
-           'stand_ins': sorted(k for k, x in models.items() if x['source'] != 'pictures'),
+           'stand_ins': sorted(k for k, x in models.items() if x['source'] == 'stand-in'),
+           'generated': sorted(k for k, x in models.items() if x['source'].startswith('generated')),
+           'uploaded': sorted(k for k, x in models.items() if x['source'] == 'uploaded'),
            'black_s': [[round(a, 2), round(b, 2)] for a, b in blacks], 'silences_s': [round(q, 2) for q in quiet],
            'delivered_true_peak_dbtp': peak, 'delivered_lufs': loud, 'thumbnail_ok': thumb_ok, 'warnings': warnings}
     jsave(out / 'verify.json', res)

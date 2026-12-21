@@ -40,6 +40,9 @@
         "kind": {"enum": ["biped", "quadruped"]},
         "height_m": {"type": "number", "exclusiveMinimum": 0},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},
+        "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
+        "model_prompt": {"type": "string", "description": "the words for a text-to-3D generator"},
+        "model_edit": {"type": "object", "properties": {"with": {"type": "string"}, "prompt": {"type": "string"}}, "description": "change the built model with words: {with: trellis_edit, prompt: ...}"},
         "look": {"type": "string"}, "clothes": {"type": "string"}, "hair_or_fur": {"type": "string"}, "tail": {"type": "string"},
         "wears": {"type": "array", "items": {"$ref": "#/$defs/id"}},
         "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}},
@@ -55,6 +58,9 @@
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "height_m": {"type": "number", "exclusiveMinimum": 0},
         "look": {"type": "string"}, "holes": {"type": "boolean"},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 80000)"},
+        "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
+        "model_prompt": {"type": "string", "description": "the words for a text-to-3D generator"},
+        "model_edit": {"type": "object", "properties": {"with": {"type": "string"}, "prompt": {"type": "string"}}, "description": "change the built model with words: {with: trellis_edit, prompt: ...}"},
         "goes_on": {"type": "string", "description": "'<character id>, <bone>' (head, grip_r, grip_l, spine_2), or empty for a prop that stands on the ground"}
       }
     },

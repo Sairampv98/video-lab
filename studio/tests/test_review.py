@@ -332,6 +332,55 @@ class Desk(unittest.TestCase):
                 desk.choice_save('pacing', {'hold_s': 9})
             self.assertEqual(sorted(k.split('#')[1] for k in desk.load()['edits'] if '#' in k), ['pacing', 'voice'])
 
+    def test_models_generators_and_uploads(self):
+        sys.path.insert(0, str(HERE))
+        from test_gen3d import glb
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            g = Path(d) / 'gen3d'
+            for gid in ('fake', 'fixer'):
+                (g / gid / 'weights').mkdir(parents=True)
+                (g / gid / 'run.py').write_text('')
+            reg = {'backends': {'fake': {'name': 'Fake', 'tasks': ['image_to_3d', 'text_to_3d'], 'licence': 'test', 'repo': '-',
+                                         'devices': ['cpu'], 'needs': ['run.py'], 'cmd': ['{py}'], 'output': '{work}/x.glb'},
+                                'fixer': {'name': 'Fixer', 'tasks': ['edit_3d'], 'licence': 'test', 'repo': '-',
+                                          'devices': ['cpu'], 'needs': ['run.py'], 'cmd': ['{py}'], 'output': '{work}/x.glb'}}}
+            (Path(d) / 'extra.json').write_text(json.dumps(reg))
+            os.environ['GEN3D_DIR'], os.environ['GEN3D_EXTRA'] = str(g), str(Path(d) / 'extra.json')
+            try:
+                sc = {'id': 'x', 'characters': [{'id': 'hare', 'kind': 'biped', 'height_m': 0.6}],
+                      'props': [{'id': 'pot', 'height_m': 0.3}], 'scenes': []}
+                (Path(d) / 'script.json').write_text(json.dumps(sc, indent=1))
+                desk = self.D.Desk(job)
+                m = desk.models_data()
+                st = {x['id']: x for x in m['generators']}
+                self.assertTrue(st['fake']['ready'] and st['fixer']['ready'])
+                self.assertEqual([(a['id'], a['model_from']) for a in m['assets']], [('hare', 'pictures'), ('pot', 'pictures')])
+                desk.models_save('props', 'pot', {'model_from': 'fake', 'model_prompt': 'a clay pot',
+                                                  'model_edit': {'with': 'fixer', 'prompt': 'smooth the rim'}})
+                pot = json.loads((Path(d) / 'script.json').read_text())['props'][0]
+                self.assertEqual((pot['model_from'], pot['model_prompt'], pot['model_edit']['with']), ('fake', 'a clay pot', 'fixer'))
+                with self.assertRaises(ValueError):
+                    desk.models_save('props', 'pot', {'model_from': 'nobody'})
+                with self.assertRaises(ValueError):
+                    desk.models_save('props', 'pot', {'model_edit': {'with': 'fake', 'prompt': 'x'}})
+                desk.models_save('props', 'pot', {'model_from': 'pictures'})
+                self.assertNotIn('model_from', json.loads((Path(d) / 'script.json').read_text())['props'][0])
+                with self.assertRaises(ValueError):
+                    desk.model_upload('pot', b'not a model')
+                glb(Path(d) / 'a.glb')
+                desk.model_upload('pot', (Path(d) / 'a.glb').read_bytes())
+                desk.model_upload('pot', (Path(d) / 'a.glb').read_bytes())
+                self.assertTrue((Path(d) / 'models_edit' / 'pot.glb').exists())
+                self.assertEqual(len(list((Path(d) / 'models_edit' / '_old').glob('*/pot.glb'))), 1)
+                self.assertTrue(desk.models_data()['assets'][1]['uploaded'])
+                self.assertTrue(any(k.endswith('#upload') for k in desk.load()['edits']))
+                desk.model_unupload('pot')
+                self.assertFalse((Path(d) / 'models_edit' / 'pot.glb').exists())
+                self.assertIsNone(desk.models_data()['assets'][1]['uploaded'])
+            finally:
+                os.environ.pop('GEN3D_DIR', None); os.environ.pop('GEN3D_EXTRA', None)
+
     def test_the_server_needs_its_key(self):
         import threading, urllib.request, urllib.error
         from http.server import ThreadingHTTPServer

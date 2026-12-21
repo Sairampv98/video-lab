@@ -56,6 +56,9 @@ Chrome for Testing 159 is fetched from Google by the setup script (not redistrib
 | rootcause | `github.com/wrong-nebula/rootcause` at `3c993c5` | MIT | `env` stage (trees, ground) | already in `sheet3d/bin/{linux,windows}` |
 | Sculpta and sculta engines | `github.com/klmz/sculpta` (MIT or Apache-2.0) and `github.com/wrong-nebula/sculta` (GPL-3.0) | as named | sheet3d | **use our patched copies**: `sheet3d/engine-source/*.tar.gz` and `sheet3d/engine-patches/`; bins in `sheet3d/bin` |
 | VectorCraft CLI 0.26.0 for Linux (no Linux release) | `github.com/storytold/vectorcraft` tag `v0.26.0`, built from source | MIT or Apache-2.0 | `thumbnail` stage: `master.vectorcraft` files and the sync back from the editor (optional: without it the step makes `art.svg` only) | `cargo build --release -p vectorcraft-cli` (Rust 1.100, about 30 min on 4 cores), set `VECTORCRAFT_CLI` to `target/release/vectorcraft-cli`; see `studio/THUMBNAILS.md` |
+| TripoSR (optional, Windows and Linux) | `github.com/VAST-AI-Research/TripoSR` + weights from `huggingface.co/stabilityai/TripoSR` | MIT | `models` step and the desk's Models page: one picture to a 3D model | clone into `GEN3D_DIR/triposr`, weights in `weights/`, a `.venv` with the PyTorch for your GPU; see `studio/GEN3D.md` |
+| Stable Fast 3D (optional) | `github.com/Stability-AI/stable-fast-3d` + weights from `huggingface.co/stabilityai/stable-fast-3d` (gated) | Stability AI Community License (free under US$1M revenue a year) | same as TripoSR, textured | clone into `GEN3D_DIR/sf3d`; see `studio/GEN3D.md` |
+| TRELLIS (optional, NVIDIA 16 GB+) | `github.com/microsoft/TRELLIS` + `huggingface.co/microsoft/TRELLIS-text-xlarge` | MIT | text to 3D, and changing a model with words | clone into `GEN3D_DIR/trellis_text`; see `studio/GEN3D.md` |
 | Playwright + its Chromium | npm `playwright` | Apache-2.0 | browser checks of the review desk (testing only) | `npx playwright install chromium` |
 
 ## 4. Model files
@@ -90,7 +93,7 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft
 python -I tools/pipeline.py run projects/how_it_travelled/job.json

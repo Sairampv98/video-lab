@@ -671,6 +671,8 @@ def cmd_models(s, a):
             if kind == 'character' and grey_subject(views['front']):
                 cmd += ['--shadow', '4']
                 print(f'MODEL {cid}: the pictures are grey (a clay render), so only near-white counts as background')
+            if kind == 'character' and c.get('finger_spread') is not None:
+                cmd += ['--finger-spread', f'{float(c["finger_spread"]):g}']     # how far the built fingers fan, 1 = usual
             cmd += ['--out', bdir]
             rc, log, dt = run(cmd, timeout=3600)
             if rc == 0 and (bdir / 'model.glb').exists():

@@ -79,6 +79,8 @@ BUILD OPTIONS
                           texture (Sculpta). Default: picked from how round the top view is
   --detail N              mesh detail, 1 = normal, 2 = finer and slower (default: 2 for two-legged
                           characters, so faces and fingers keep their shape; 1 for the rest)
+  --finger-spread N       two-legged characters: how far apart the built fingers fan, 1 = as before
+                          (about 9 degrees between the outer fingers and the hand's line), 2 = twice as far
   --shadow N --grey N     background removal: how dark a grey shadow may be (38) and how grey (24)
   --no-run                only write the engine script and pictures
   --engine-dir DIR        where sculta and sculpta are (default: next to sheet3d, then PATH)
@@ -133,7 +135,7 @@ fn run() -> Result<(), String> {
     let mut pos = Vec::new();
     let mut kv: Vec<(String, String)> = Vec::new();
     let mut flags: Vec<String> = Vec::new();
-    let takes_value = ["--port", "--engine-dir", "--engine", "--kind", "--height", "--views", "--out", "--detail", "--shadow", "--grey", "--front", "--back", "--left", "--right", "--top", "--bottom", "--side", "--angled", "--hand-back", "--hand-side", "--bone", "--offset", "--at", "--colours", "--colors", "--merge", "--split"];
+    let takes_value = ["--port", "--engine-dir", "--engine", "--kind", "--height", "--views", "--out", "--detail", "--finger-spread", "--shadow", "--grey", "--front", "--back", "--left", "--right", "--top", "--bottom", "--side", "--angled", "--hand-back", "--hand-side", "--bone", "--offset", "--at", "--colours", "--colors", "--merge", "--split"];
     while i < args.len() {
         let a = &args[i];
         if a.starts_with("--") {
@@ -312,6 +314,7 @@ fn run() -> Result<(), String> {
                 seg,
                 keep_gaps: !has("--close-gaps"),
                 prop_engine: get("--engine").map(|s| s.to_string()),
+                finger_spread: get("--finger-spread").map(|d| d.parse().unwrap_or(1.0f64).clamp(0.0, 4.0)).unwrap_or(1.0),
             };
             println!("Building a {} ...", if character { "character" } else { "prop" });
             let rep = build::build(&o)?;

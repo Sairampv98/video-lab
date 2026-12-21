@@ -201,7 +201,7 @@ fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bo
 
 /// One hand as its own part: palm, four fingers and a thumb, each finger a chain of three bones
 /// under the hand bone, which hangs from the forearm bone. Sizes follow the figure's height.
-fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::HandShape>) -> String {
+fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::HandShape>, spread: f64) -> String {
     let fr = hd.frame();
     let l = fr.len;
     let s = hd.side;
@@ -243,8 +243,9 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::H
         }
     }
     for (k, (name, off, ln, rs)) in digits_spec.into_iter().enumerate() {
-        let mut pts = vec![fr.at(knuckle * l, off * hb * 0.92, 0.0)];
-        let mut dir = unit(add(d, scale(b, off * 0.16)));
+        // spread fans the fingers out from the middle: a wider angle, and knuckles a little further apart
+        let mut pts = vec![fr.at(knuckle * l, off * hb * 0.92 * (1.0 + 0.12 * (spread - 1.0)).max(0.8), 0.0)];
+        let mut dir = unit(add(d, scale(b, off * 0.16 * spread)));
         for (i, sg) in [0.42, 0.33, 0.25].iter().enumerate() {
             let a = (12.0 + 6.0 * i as f64).to_radians();
             dir = unit(add(scale(dir, a.cos()), scale(c, a.sin())));
@@ -436,6 +437,10 @@ pub struct CharOpts {
     pub hands: bool,
     /// proportions read from hand close-ups, if given
     pub hand_shape: Option<crate::handref::HandShape>,
+    /// angled pictures that disagree with the straight ones: they colour the model but do not shape it
+    pub colour_only: Vec<String>,
+    /// how far apart the built fingers fan (1 = the usual, about 9 degrees for the outer ones)
+    pub finger_spread: f64,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -459,9 +464,10 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if !views.contains(&"front") && views.contains(&"back") {
         hull_views.push("back=\"back_mask.png\"".into());
     }
-    if !angled.is_empty() {
+    let shaping: Vec<&(String, f64)> = angled.iter().filter(|(n, _)| !o.colour_only.contains(n)).collect();
+    if !shaping.is_empty() {
         // Pictures taken part way round: angle in degrees, 0 = front, 90 = the model's left.
-        let l: Vec<String> = angled.iter().map(|(n, d)| format!("(\"{n}_mask.png\", {})", f(*d))).collect();
+        let l: Vec<String> = shaping.iter().map(|(n, d)| format!("(\"{n}_mask.png\", {})", f(*d))).collect();
         hull_views.push(format!("angled=[{}]", l.join(", ")));
     }
     let mut limbs = Vec::new();
@@ -570,7 +576,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if !hands.is_empty() {
         let skin = skin_color(v, &hands, h);
         for hd in &hands {
-            s.push_str(&hand_part(hd, h, skin, o.hand_shape.as_ref()));
+            s.push_str(&hand_part(hd, h, skin, o.hand_shape.as_ref(), o.finger_spread));
         }
     }
     match v.kind {

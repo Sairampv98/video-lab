@@ -40,6 +40,7 @@
         "kind": {"enum": ["biped", "quadruped"]},
         "height_m": {"type": "number", "exclusiveMinimum": 0},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},
+        "finger_spread": {"type": "number", "minimum": 0, "maximum": 4, "description": "two-legged characters: how far apart the built fingers fan, 1 = the usual (about 9 degrees for the outer fingers), 2 = twice as far, so they read as fingers and not a mitten"},
         "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
         "model_prompt": {"type": "string", "description": "the words for a text-to-3D generator"},
         "model_edit": {"type": "object", "properties": {"with": {"type": "string"}, "prompt": {"type": "string"}}, "description": "change the built model with words: {with: trellis_edit, prompt: ...}"},

@@ -1190,6 +1190,9 @@ def clip_keys(c, info, dur, head, total):
     if not cl:
         return None
     ev = [(0.0, 'idle')]
+    turns = []                                       # (start, end) of the turns char_track keys, to step through them
+    f0 = float(c.get('face_deg', 0))
+    can_turn = 'turn' in (cl.get('clips') or ['turn'])
     if 'move_to' in c:
         m0, m1 = c.get('move', [0.2, 0.8])
         t0, t1 = head + m0 * dur, head + m1 * dur
@@ -1198,6 +1201,14 @@ def clip_keys(c, info, dur, head, total):
         speeds = cl.get('walk_speeds_mps', {'walk': 1.0})
         walk = min(speeds, key=lambda w: abs(math.log(max(1e-3, speed) / speeds[w])))
         ev += [(t0, walk), (t1, 'idle')]
+        wdir = unwrap(f0, heading(c['move_to'][0] - c['at'][0], c['move_to'][1] - c['at'][1]))
+        if 'turn_to_deg' in c and abs(unwrap(wdir, float(c['turn_to_deg'])) - wdir) > 20:
+            turns.append((t1, min(t1 + 0.4, head + dur)))
+    elif 'turn_to_deg' in c and abs(unwrap(f0, float(c['turn_to_deg'])) - f0) > 20:
+        turns.append((head + 0.3 * dur, head + 0.3 * dur + 0.5))
+    if can_turn:
+        for a_, b_ in turns:                         # step on the spot through the turn, then stand
+            ev += [(a_, 'turn'), (b_ + 0.15, 'idle')]
     if c.get('talks'):
         tk = c['talks'] if isinstance(c['talks'], list) else (0.1, 0.9)
         for a, b in (tk if tk and isinstance(tk[0], (list, tuple)) else [tk]):    # one [start, end] or several
@@ -1397,7 +1408,8 @@ def cmd_shots(s, a):
                 c = dict(c, talks=[[max(0.0, (a_ - 0.15 - head) / dur), min(1.0, (b_ + 0.15 - head) / dur)] for a_, b_ in wins])
             ck = clip_keys(c, info, dur, head, total)
             if ck:
-                names = ['idle', 'talk'] + list(info['clips'].get('walk_speeds_mps', {'walk': 1}))
+                names = ['idle', 'talk'] + list(info['clips'].get('walk_speeds_mps', {'walk': 1})) \
+                    + (['turn'] if 'turn' in (info['clips'].get('clips') or []) else [])
                 obj['clips'] = {n: n for n in names}
                 obj['loop_clips'] = names
                 obj['xfade'] = 0.25

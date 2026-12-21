@@ -71,7 +71,7 @@ class Clips(unittest.TestCase):
         for cid in ('hare', 'deer'):
             doc, binc = self.load(cid)
             names = [a['name'] for a in doc['animations']]
-            self.assertEqual(names, ['idle', 'walk_slow', 'walk', 'walk_fast', 'talk', 'point', 'blink'])
+            self.assertEqual(names, ['idle', 'walk_slow', 'walk', 'walk_fast', 'turn', 'talk', 'point', 'blink'])
             for a in doc['animations']:
                 for (node, path), (t, v) in channels(doc, binc, a).items():
                     self.assertAlmostEqual(float(t[0]), 0.0)
@@ -102,7 +102,7 @@ class Clips(unittest.TestCase):
         r = sp.run([PY, '-I', STUDIO / 'tools' / 'rig_clips.py', self.out['hare'], '--out', again], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         doc, _ = R.read_glb(again)
-        self.assertEqual(len(doc['animations']), 7)
+        self.assertEqual(len(doc['animations']), 8)
         self.assertEqual(sum(1 for n in doc['nodes'] if n.get('name') == 'rig_root'), 1)
         # a re-run drops the old clips' data too: the same file, byte for byte (found by the rebuild check, Dec 20)
         self.assertEqual(again.read_bytes(), self.out['hare'].read_bytes())
@@ -112,6 +112,20 @@ class Clips(unittest.TestCase):
         cast = {'id': 'hare', 'at': [0, 0], 'move_to': [4, 0], 'move': [0.2, 1.0], 'talks': [0.0, 0.1]}
         keys = S.clip_keys(cast, info, 5.0, 0.5, 6.0)       # 4 m in 4 s = 1.0 m/s; the eased middle runs about 15% faster
         self.assertEqual(keys, [[0.0, 'idle'], [0.5, 'talk'], [1.0, 'idle'], [1.5, 'walk_fast'], [5.5, 'idle']])
+
+
+    def test_turning_steps_on_the_spot(self):
+        doc, binc = self.load('hare')
+        ch = channels(doc, binc, next(a for a in doc['animations'] if a['name'] == 'turn'))
+        l = ch[('leg_l', 'rotation')][1][:, 2]
+        r = ch[('leg_r', 'rotation')][1][:, 2]
+        self.assertGreater(float(np.ptp(l)), 0.05, 'each leg lifts')
+        self.assertLess(float(np.max(np.abs(l) * np.abs(r))), 0.004, 'one foot at a time')
+        info = {'clips': {'walk_speeds_mps': {'walk': 0.8}, 'clips': {'idle': 3, 'walk': 1, 'turn': 1}}}
+        keys = S.clip_keys({'id': 'hare', 'at': [0, 0], 'face_deg': 0, 'turn_to_deg': 120}, info, 4.0, 0.5, 5.0)
+        self.assertEqual(keys, [[0.0, 'idle'], [1.7, 'turn'], [2.35, 'idle']])
+        keys = S.clip_keys({'id': 'hare', 'at': [0, 0], 'face_deg': 0, 'turn_to_deg': 10}, info, 4.0, 0.5, 5.0)
+        self.assertEqual(keys, [[0.0, 'idle']], 'a small turn needs no steps')
 
 
 if __name__ == '__main__':

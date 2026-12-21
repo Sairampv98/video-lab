@@ -13,7 +13,10 @@ a clip turns a joint by a small rotation in the axes of its rest pose:
   * idle (3 s loop): arms lowered from the A-pose to the sides, a slow breath in the chest, the head looking a little
     left and right;
   * walk, walk_slow, walk_fast (one stride cycle each, loops; the same stride at three cadences): legs swing about the hips with the knee bending on the forward swing, arms swing
-    against the legs, the body bobs twice per cycle and the chest turns a little. Four legs move in diagonal pairs.
+    against the legs, the body bobs twice per cycle and the chest turns a little. On two legs the knee also gives as the
+    foot takes the weight, the foot strikes with the heel and pushes off the toes, the body sways over the standing foot
+    and the hips turn against the shoulders (less on a small figure). Four legs move in diagonal pairs;
+  * turn (one cycle, loops): stepping on the spot, played while a shot turns the character round, so the feet don't slide;
     The stride length and the cycle time come from the leg length, so script3d can match the walk to the move's speed;
   * talk (2 s loop): idle plus head nods and one forearm gesturing, with the jaw moving about 4.5 times a second;
   * point (2 s): the right arm comes up in front and the index finger points; blink (0.3 s): the eyes shut and open.
@@ -418,7 +421,9 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
     head = rig.idx('head')
     heads = [i for i, n in enumerate(rig.doc['nodes']) if n.get('name', '').startswith('head_')]   # stand-in parts that move with the head
 
-    lengths = {'idle': 3.0, 'talk': 2.0, 'point': 2.0, 'blink': 0.3, **{w: round(cycle * k, 3) for w, k in WALKS.items()}}
+    lengths = {'idle': 3.0, 'talk': 2.0, 'point': 2.0, 'blink': 0.3, 'turn': round(cycle * 0.9, 3),
+               **{w: round(cycle * k, 3) for w, k in WALKS.items()}}
+    roll = max(0.0, min(1.0, (H - 0.5) / 1.0))      # a tall figure rolls heel to toe and shifts its weight; a tiny one hops less
     hands = find_hands(rig)
     jaw, eyes = face_joints(rig)
     moves = [dict(m, node=rig.idx(m.get('bone', '')), clips=m.get('clips', 'all')) for m in moves]
@@ -451,20 +456,48 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
                 add(leg['chain'][0], q_axis(LATERAL, swing * s))
                 if len(leg['chain']) > 1:
                     bend = 8 + 32 * max(0.0, math.sin(p + ph + 1.2))     # the knee folds while the leg swings forward
+                    bend += 10 * roll * max(0.0, math.sin(p + ph - 1.9)) ** 3   # and gives a little as the foot takes the weight
                     add(leg['chain'][1], q_axis(LATERAL, -bend if not (quad and leg['front']) else bend))
                 if len(leg['chain']) > 2:
-                    add(leg['chain'][2], q_axis(LATERAL, 10 * max(0.0, math.sin(p + ph + 2.4))))
+                    # the foot: toes lifted as the heel strikes, then a push off the toes as the leg goes back
+                    foot = 10 * max(0.0, math.sin(p + ph + 2.4)) + roll * (6 * max(0.0, math.sin(p + ph + 0.6))
+                                                                           - 12 * max(0.0, math.sin(p + ph - 2.2)) ** 2)
+                    add(leg['chain'][2], q_axis(LATERAL, foot))
             for arm in arms:
                 q0, _ = downs[id(arm)]
                 ph = math.pi if arm['side'] == 'l' else 0.0           # against the leg on its side
                 add(arm['chain'][0], q_mul(q_axis(LATERAL, 18 * math.sin(p + ph)), q0))
                 if len(arm['chain']) > 1:
                     add(arm['chain'][1], q_axis(LATERAL, 12 + 8 * max(0.0, math.sin(p + ph))))
-            off = np.array([0.0, 0.018 * H * math.cos(2 * p) - 0.01 * H, 0.0])
-            add(chest, q_axis(UP, 4 * math.sin(p)))
+            # the body: up at mid-stance twice a cycle, over the standing foot once, the hips turning against the shoulders
+            sway = 0.0 if quad else 0.011 * H * roll * math.sin(p)
+            off = np.array([0.0, 0.018 * H * math.cos(2 * p) - 0.01 * H, sway])
+            if not quad:
+                add(root, q_axis(UP, -3 * roll * math.sin(p)))
+            add(chest, q_axis(UP, (4 + 3 * roll) * math.sin(p)))
             add(head, q_axis(UP, -3 * math.sin(p)))
             for hp in heads:
                 add(hp, q_axis(UP, -3 * math.sin(p)))
+        elif clip == 'turn':
+            # stepping on the spot while the shot turns the character: each foot lifts and sets down once
+            p = 2 * math.pi * t / lengths[clip]
+            for leg in legs:
+                ph = 0.0 if leg['side'] == 'l' else math.pi
+                if quad and not leg['front']:
+                    ph += math.pi
+                lift = max(0.0, math.sin(p + ph)) ** 1.5
+                add(leg['chain'][0], q_axis(LATERAL, 14 * lift))
+                if len(leg['chain']) > 1:
+                    add(leg['chain'][1], q_axis(LATERAL, -28 * lift if not (quad and leg['front']) else 28 * lift))
+                if len(leg['chain']) > 2:
+                    add(leg['chain'][2], q_axis(LATERAL, 8 * lift))
+            for arm in arms:
+                q0, _ = downs[id(arm)]
+                add(arm['chain'][0], q_mul(q_axis(LATERAL, 5 * math.sin(p + (math.pi if arm['side'] == 'l' else 0.0))), q0))
+                if len(arm['chain']) > 1:
+                    add(arm['chain'][1], q_axis(LATERAL, 12))
+            off = np.array([0.0, 0.008 * H * math.cos(2 * p) - 0.006 * H, 0.0 if quad else 0.008 * H * math.sin(p)])
+            add(chest, q_axis(UP, 3 * math.sin(p)))
         else:
             T = lengths[clip] if clip in ('idle', 'talk', 'point') else 2.0
             p = 0.0 if clip == 'blink' else 2 * math.pi * t / T          # blink: the body holds still
@@ -555,7 +588,7 @@ def add_rigid_root(doc):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('model'); ap.add_argument('--out', required=True); ap.add_argument('--clips', default='idle,walk_slow,walk,walk_fast,talk,point,blink')
+    ap.add_argument('model'); ap.add_argument('--out', required=True); ap.add_argument('--clips', default='idle,walk_slow,walk,walk_fast,turn,talk,point,blink')
     ap.add_argument('--grip', default='', help='hands that hold a prop: l, r or lr (their fingers close round it in every clip)')
     ap.add_argument('--moves', help='a JSON file with "moves": [{"bone", "clips": "all" | [...], "axis": [x, y, z] or side|up|forward, "deg", '
                                     '"cycles", "phase", "hold"}] for bones added by hand or by bones.py (a bone spec works)')

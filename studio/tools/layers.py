@@ -227,8 +227,9 @@ def classify_base(cl, tris, base_pos, base_col, height, stand_off, colour_de, jo
 
 
 def fit_body(body_pos, body_col, cl, tris, lab_t, gap):
-    """the base body under the clothes: where it would show through a garment it is pulled in to `gap` under it,
-    and where the normal model shows bare skin it takes that skin's colour (the base set wears a grey suit)"""
+    """the base body under the clothes: where it would show through a garment it is pulled in to `gap` under it, it
+    never stands out past the normal model's surface, and where the normal model shows bare skin it takes that skin's
+    colour (the base set wears a grey suit)"""
     from scipy.spatial import cKDTree
     nv = len(cl['POSITION'])
     v_lab = np.zeros(nv, np.int8)
@@ -239,7 +240,8 @@ def fit_body(body_pos, body_col, cl, tris, lab_t, gap):
     n = cl['NORMAL'][nn]
     s = np.einsum('ij,ij->i', body_pos - cl['POSITION'][nn], n)
     covered = v_lab[nn] > 0
-    push = covered & (s > -gap)
+    # under a garment the body keeps a gap below it; anywhere else it never stands out past the normal model's surface
+    push = (covered & (s > -gap)) | (~covered & (s > 0))
     pos[push] -= n[push] * (s[push] + gap)[:, None]
     bare = ~covered
     col[bare] = cl['COLOR_0'][nn[bare]]

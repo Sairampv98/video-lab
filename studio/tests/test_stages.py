@@ -71,6 +71,27 @@ class Sfx(unittest.TestCase):
         self.assertLess(float(np.abs(b[-10:]).max()), 1e-3)                    # fades out with the video
 
 
+    def test_library_samples_replace_the_synthesised_sounds(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = np.arange(int(0.3 * 44100)) / 44100
+            tap = (0.5 * np.sin(2 * np.pi * 700 * t) * np.exp(-t / 0.03)).astype(np.float32)
+            import soundfile as sf
+            sf.write(Path(d) / 'pin.wav', np.stack([tap, tap], 1), 44100)
+            sf.write(Path(d) / 'pen.wav', np.stack([tap, tap], 1), 44100)
+            sf.write(Path(d) / 'bed.wav', (0.1 * np.random.default_rng(1).standard_normal((44100 * 3, 2))).astype(np.float32), 44100)
+            try:
+                self.assertEqual(S.load_library(d), ['bed', 'pen', 'pin'])
+                self.assertAlmostEqual(len(S.make('pin', 0.25, 1)) / 48000, 0.3, places=2)      # resampled to 48 kHz, own length
+                self.assertEqual(len(S.make('pen', 1.7, 1)), int(1.7 * 48000))                   # looped to the line's length
+                b = S.looped_bed(10.0, -48.0)
+                self.assertEqual(b.shape, (480000, 2))
+                rms = 20 * np.log10(np.sqrt(np.mean(b[48000:-96000] ** 2)))
+                self.assertAlmostEqual(float(rms), -48.0, delta=2.0)
+            finally:
+                S.load_library(None)
+            self.assertNotIn('pin', S.LIBRARY)
+
+
 class Mix(unittest.TestCase):
     def test_mix_hits_the_target(self):
         with tempfile.TemporaryDirectory() as d:

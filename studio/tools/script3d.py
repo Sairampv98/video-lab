@@ -1429,7 +1429,14 @@ def cmd_mix(s, a):
              for p in stems]
     if stems:
         cmd += ['--stems', ','.join(p.as_posix() + (f'@{g:+.2f}' if g else '') for p, g in zip(stems, gains))]
-    if 'music_db' in levels:
+    music = out / 'sounds' / 'music.wav'                 # made by tools/sa_library.py (Stable Audio); none = no music
+    if (edits / 'music.wav').exists():                  # your own music (or an edit of the made one) wins
+        music = edits / 'music.wav'; used.append('music.wav')
+    if music.exists():
+        mdb = levels['music_db'] if 'music_db' in levels else (s.d.get('music') or {}).get('db', -17) if isinstance(s.d.get('music'), dict) else -17
+        cmd += ['--music', music, '--music_db', str(num(mdb, 'music_db'))]
+        print(f'MIX: music {music.name} at {num(mdb, "music_db"):+.1f} dB, ducked under the voice (Powered by Stability AI)')
+    elif 'music_db' in levels:
         cmd += ['--music_db', str(num(levels['music_db'], 'music_db'))]
     if any(gains):
         print('MIX levels from mix.json: ' + ', '.join(f'{p.name} {g:+.1f} dB' for p, g in zip(stems, gains) if g))

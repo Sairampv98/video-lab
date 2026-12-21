@@ -26,8 +26,13 @@ Things that appear (from OUT/work/cues.json, written by tools/pages.py; --cues):
 Bed: a quiet room-and-air tone under the whole video (sfx_bed.wav, --bed_db, 0 = none), so the gaps between lines are not
 digital silence. It fades in over 0.5 s and out with the video.
 
+Library: with --library DIR (OUT/sounds/sfx, made by tools/sa_library.py with Stable Audio), a kind that has DIR/<kind>.wav
+uses that recorded-sounding sample instead of the synthesised one, at the same level and place; the pen sample is looped or cut
+to the length of the line it draws; DIR/bed.wav is looped (with cross-fades) under the whole video in place of the synthesised bed.
+
 Usage:
   python -I sfx_cuts.py timeline.json --out DIR [--seed 8] [--master_db 0] [--cues OUT/work/cues.json] [--bed_db -48]
+                        [--library OUT/sounds/sfx]
 """
 import argparse, json, math, sys, wave
 from pathlib import Path
@@ -205,7 +210,71 @@ def bed(total_s, seed=11, level_db=-48.0):
     return out
 
 
+LIBRARY = {}
+
+
+def read_wav_48k(path):
+    """any wav -> float32 (n, 2) at 48 kHz (soundfile when present, else the wave module for 16-bit files)"""
+    try:
+        import soundfile as sf
+        x, sr = sf.read(str(path), dtype='float32', always_2d=True)
+    except ImportError:
+        with wave.open(str(path)) as w:
+            sr, ch = w.getframerate(), w.getnchannels()
+            x = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float32).reshape(-1, ch) / 32768.0
+    if x.shape[1] == 1:
+        x = np.repeat(x, 2, axis=1)
+    if sr != SR:
+        t_new = np.arange(int(len(x) * SR / sr)) / SR
+        t_old = np.arange(len(x)) / sr
+        x = np.stack([np.interp(t_new, t_old, x[:, c]) for c in range(2)], 1).astype(np.float32)
+    return x[:, :2]
+
+
+def load_library(d):
+    LIBRARY.clear()
+    if d and Path(d).is_dir():
+        for f in Path(d).glob('*.wav'):
+            LIBRARY[f.stem] = read_wav_48k(f)
+    return sorted(LIBRARY)
+
+
+def from_library(kind, dur):
+    x = LIBRARY[kind].mean(axis=1)
+    if kind == 'pen':                                   # as long as the line takes to draw: loop or cut, soft ends
+        n = max(int(dur * SR), 2400)
+        x = np.tile(x, int(np.ceil(n / len(x))))[:n].copy()
+        f = min(n // 4, int(0.06 * SR))
+        x[:f] *= np.linspace(0, 1, f, dtype=np.float32); x[-f:] *= np.linspace(1, 0, f, dtype=np.float32)
+    return x.astype(np.float32)
+
+
+def looped_bed(total_s, level_db):
+    """the library's bed sample looped with 1 s cross-fades over the whole video, at level_db RMS, faded in and out"""
+    src = LIBRARY['bed']
+    n, xf = int(total_s * SR), int(1.0 * SR)
+    out = np.zeros((n, 2), np.float32)
+    pos, step = 0, max(xf * 2, len(src) - xf)
+    ramp = np.linspace(0, 1, xf, dtype=np.float32)[:, None]
+    while pos < n:
+        seg = src[:min(len(src), n - pos)].copy()
+        if pos > 0:
+            k = min(xf, len(seg))
+            seg[:k] *= ramp[:k]
+            out[pos:pos + k] *= (1 - ramp[:k])
+        out[pos:pos + len(seg)] += seg
+        pos += step
+    out /= max(1e-9, float(np.sqrt(np.mean(out ** 2))))
+    out *= 10 ** (level_db / 20.0)
+    fi, fo = int(0.5 * SR), int(1.5 * SR)
+    out[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)[:, None]
+    out[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)[:, None]
+    return out
+
+
 def make(kind, dur, seed, up=True):
+    if kind in LIBRARY:
+        return from_library(kind, dur)
     if kind in ('pin', 'stamp', 'pen', 'pop', 'splash', 'chime'):
         return globals()[kind](dur, seed)
     if kind == 'whoosh': return whoosh(dur, up, seed)
@@ -285,6 +354,8 @@ def render(tl, events, seed=8, master_db=0.0):
     stems = {k: np.zeros((n, 2), dtype=np.float32) for k in KINDS}
     placed = []
     for i, e in enumerate(events):
+        if e['kind'] in LIBRARY and e['kind'] != 'pen':     # a recorded sample keeps its own length; centre a whoosh on its own
+            e = dict(e, dur=len(LIBRARY[e['kind']]) / SR)
         x = normalise(make(e['kind'], e['dur'], seed + 31 * i, e.get('up', True)), BASE_DB[e['kind']] + e.get('gain_db', 0.0) + master_db)
         t0 = e['t'] - (e['dur'] if e.get('ends_at_t') else (e['dur'] / 2 if e['kind'] == 'whoosh' else 0.0))
         s = max(0, int(round(t0 * SR)))
@@ -313,11 +384,15 @@ def main():
     ap.add_argument('timeline'); ap.add_argument('--out', required=True); ap.add_argument('--seed', type=int, default=8)
     ap.add_argument('--master_db', type=float, default=0.0)
     ap.add_argument('--cues', help='OUT/work/cues.json from pages.py: sounds for pins, stamps, cards, splashes (skipped when missing)')
+    ap.add_argument('--library', help='OUT/sounds/sfx from sa_library.py: Stable Audio samples used in place of the synthesised sounds')
     ap.add_argument('--bed_db', type=float, default=-48.0, help='RMS level of the room-and-air bed under the whole video; 0 = no bed')
     a = ap.parse_args()
     tl = json.loads(Path(a.timeline).read_text(encoding='utf-8'))
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     cues = json.loads(Path(a.cues).read_text(encoding='utf-8')) if a.cues and Path(a.cues).exists() else {}
+    lib = load_library(a.library)
+    if lib:
+        print('library samples (Stable Audio): ' + ', '.join(lib))
     events = auto_events(tl) + cue_events(tl, cues)
     stems, placed = render(tl, events, a.seed, a.master_db)
     for f in out.glob('sfx_*.wav'):                      # a kind with no sound this time must not linger from an earlier run
@@ -325,12 +400,15 @@ def main():
             f.unlink()
     files = []
     if a.bed_db < 0:
-        write_wav(out / 'sfx_bed.wav', bed(tl['total_s'], a.seed + 3, a.bed_db)); files.append('sfx_bed.wav')
+        b = looped_bed(tl['total_s'], a.bed_db) if 'bed' in LIBRARY else bed(tl['total_s'], a.seed + 3, a.bed_db)
+        write_wav(out / 'sfx_bed.wav', b); files.append('sfx_bed.wav')
     for k, st in stems.items():
         if any(p['kind'] == k for p in placed):
             write_wav(out / f'sfx_{k}.wav', st); files.append(f'sfx_{k}.wav')
     (out / 'sfx_events.json').write_text(json.dumps({'sample_rate': SR, 'stems': files, 'events': placed, 'seed': a.seed,
-                                                     'credit_required': False, 'about': 'procedural (numpy), no model, no credit line'}, indent=1), encoding='utf-8')
+                                                     'library': lib, 'credit_required': bool(lib),
+                                                     'about': ('Stable Audio samples (Powered by Stability AI) for: ' + ', '.join(lib) + '; the rest procedural')
+                                                     if lib else 'procedural (numpy), no model, no credit line'}, indent=1), encoding='utf-8')
     n_cue = sum(1 for p in placed if p['kind'] not in ('whoosh', 'riser', 'boom', 'impact'))
     print(f'{len(placed) - n_cue} sound(s) on {len(tl["boundaries"])} cut(s), {n_cue} on things that appear'
           + (', a bed under it all' if a.bed_db < 0 else '') + f' -> {", ".join(files)} in {out}')

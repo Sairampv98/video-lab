@@ -62,7 +62,7 @@ Chrome for Testing 159 is fetched from Google by the setup script (not redistrib
 | Model | Get it from | Licence | Used by | Put it |
 |---|---|---|---|---|
 | Kokoro-82M v1.0 ONNX (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) | `github.com/thewh1teagle/kokoro-onnx` release `model-files-v1.0` (also in both toolchain releases) | Apache-2.0 | `voice` stage | `KOKORO_DIR` |
-| Stable Audio 3 Small, music and SFX, ONNX fp16 | Windows release zips `vl-models-stable-audio-music.zip`, `-sfx.zip` (from `huggingface.co/stabilityai`) | Stability AI Community License: free under US$1M revenue a year, free registration for commercial use, credit "Powered by Stability AI" | music and SFX making (optional; `VL_STABLE_AUDIO=1` on Linux) | `SA_MUSIC_DIR`, `SA_SFX_DIR` |
+| Stable Audio 3 Small, music and SFX, ONNX fp16 | Windows release zips `vl-models-stable-audio-music.zip`, `-sfx.zip` (from `huggingface.co/stabilityai`) | Stability AI Community License: free under US$1M revenue a year, free registration for commercial use, credit "Powered by Stability AI" | the `sounds` stage (`tools/sa_library.py`): the music track and the sound samples. Without it the video has synthesised sounds and no music. Needs about 4 GB of memory while it runs. Linux: `VL_STABLE_AUDIO=1` in the setup script | `SA_MUSIC_DIR`, `SA_SFX_DIR` (the `fp16` folders) |
 | Depth Anything V2 **Small** ONNX | `huggingface.co/onnx-community/depth-anything-v2-small` (folder `onnx/`) | Apache-2.0 (**only Small**; Base and Large are non-commercial) | `sheet3d/depth/` (optional depth from pictures) | next to `make_depth.py`, or `--model` |
 
 Not downloaded, waiting on SAI's yes (see DECISIONS.md): TripoSR, UniMate weights (CC BY-NC 4.0).

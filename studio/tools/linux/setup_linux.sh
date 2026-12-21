@@ -118,10 +118,13 @@ if [[ "${VL_STABLE_AUDIO:-0}" == "1" ]]; then
   TR=https://github.com/Sairampv98/video-lab/releases/download/toolchain-2026-12-19
   fetch vl-models-stable-audio-music.zip "$TR/vl-models-stable-audio-music.zip" 99a42521b56c7018329d267ac267f39270006f78ce6d14ec3c6365b4fa738805
   fetch vl-models-stable-audio-sfx.zip "$TR/vl-models-stable-audio-sfx.zip" 657c4707862cfc2ff8df942253767690f55312e3c7db65fd2aeaf1c2f2c0efe1
-  mkdir -p "$ROOT/out/models/sa"
-  unzip -o -q "$ROOT/dl/vl-models-stable-audio-music.zip" -d "$ROOT/out/models/sa"
-  unzip -o -q "$ROOT/dl/vl-models-stable-audio-sfx.zip" -d "$ROOT/out/models/sa"
-  echo "Point SA_MUSIC_DIR and SA_SFX_DIR in studio.linux.env at the two fp16/ folders under $ROOT/out/models/sa"
+  for k in music sfx; do                       # unpack to the folder names studio.linux.env uses (below)
+    rm -rf "$ROOT/out/models/sa_tmp" "$ROOT/out/models/stable-audio-3-small-$k"
+    mkdir -p "$ROOT/out/models/sa_tmp"
+    unzip -o -q "$ROOT/dl/vl-models-stable-audio-$k.zip" -d "$ROOT/out/models/sa_tmp"
+    mv "$ROOT/out/models/sa_tmp/"*/ "$ROOT/out/models/stable-audio-3-small-$k"
+    rm -rf "$ROOT/out/models/sa_tmp" "$ROOT/out/models/stable-audio-3-small-$k/fp16/__pycache__"   # no compiled files from a download
+  done
 fi
 
 log "Kokoro-82M ONNX model and voices"

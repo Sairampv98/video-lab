@@ -114,7 +114,10 @@ STAGE_HELP = {
     'plan': 'Works out the timeline: when each scene starts, where the transitions sit and when each voice starts. '
             'Change the order, cuts and transitions on a timeline in FilmCraft (or Shotcut): press Edit in FilmCraft on the join step\'s video.',
     'join': 'Puts the clips together in order with their transitions into one silent master video.',
-    'sfx': 'Makes the whooshes and hits on the cuts. Replace one in Audacity (your copy is kept in sound_edits/), or add '
+    'sounds': 'Makes the music and the sound samples with Stable Audio (Powered by Stability AI): the music from the '
+              'script\'s "music" prompt, and one sample each for pins, stamps, the pen, pops, the splash and the rest. Change a '
+              'prompt or seed in script.json ("music", "sounds") and run on; or put your own music as sound_edits/music.wav.',
+    'sfx': 'Places the sounds: whooshes and hits on the cuts, pins, stamps and pops where things appear, and a quiet bed under it all. Replace one in Audacity (your copy is kept in sound_edits/), or add '
            'your own sound as sound_edits/extra_<name>.wav: it plays from the start of the video.',
     'mix': 'Mixes voices, music and sound effects to YouTube loudness (-14 LUFS). Levels are in projects/<id>/mix.json; '
            'sound files are edited in Audacity (Export as WAV into sound_edits/).',

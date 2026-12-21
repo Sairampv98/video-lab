@@ -43,6 +43,10 @@ pub fn panel_map_default(n: usize) -> Vec<(String, usize)> {
     sheet::DEFAULT_ORDER.iter().enumerate().filter(|(i, _)| *i < n).map(|(i, v)| (v.to_string(), i + 1)).collect()
 }
 
+
+/// How much an angled picture's outline must overlap the one the front and side pictures predict to shape the model.
+const AGREE: f64 = 0.90;
+
 fn exe(name: &str) -> String {
     if cfg!(windows) {
         format!("{name}.exe")
@@ -166,9 +170,27 @@ pub fn build(o: &Opts) -> Result<Report, String> {
     if o.character {
         let names = prep::write_views(&v, &o.out, 640)?;
         let angled = prep::write_angled(&v, &o.out, 640)?;
-        if !angled.is_empty() {
-            let list: Vec<String> = angled.iter().map(|(_, d)| format!("{d}°")).collect();
-            notes.push(format!("{} picture(s) taken at an angle used for shape and colour: {}", angled.len(), list.join(", ")));
+        // An angled picture that disagrees with the front and side ones (the head turned, a leg moved) would carve
+        // the model into sticks: it colours the model but does not shape it.
+        let mut colour_only = Vec::new();
+        for ((name, deg), (_, cut)) in angled.iter().zip(v.angled.iter()) {
+            let fit = prep::angled_agreement(&v, *deg, cut);
+            if v.kind == prep::Kind::Quadruped {
+                // A four-legged subject's thin legs, antlers and snout sit in front of each other from the side; the
+                // smallest mismatch between pictures carves them into sticks (the forest deer lost its antlers and
+                // grew a stick under its snout). Its body is long and simple, so front and side shape it well.
+                notes.push(format!("the {deg}° picture colours the model but does not shape it (four legs; it agrees {:.0}% with the front and side outlines)", 100.0 * fit));
+                colour_only.push(name.clone());
+            } else if fit < AGREE {
+                notes.push(format!("the {deg}° picture agrees with the front and side outlines only {:.0}% (under {:.0}%): used for colour, not shape", 100.0 * fit, 100.0 * AGREE));
+                colour_only.push(name.clone());
+            } else {
+                notes.push(format!("the {deg}° picture agrees with the front and side outlines {:.0}%", 100.0 * fit));
+            }
+        }
+        if angled.len() > colour_only.len() {
+            let list: Vec<String> = angled.iter().filter(|(n, _)| !colour_only.contains(n)).map(|(_, d)| format!("{d}°")).collect();
+            notes.push(format!("{} picture(s) taken at an angle used for shape and colour: {}", list.len(), list.join(", ")));
         }
         if v.right.is_none() {
             notes.push("no usable RIGHT view, so the right side is painted from the LEFT view, mirrored".into());
@@ -183,8 +205,8 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // body runs along X, which horizontal sections don't fit, so it keeps the rounded hull.
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
-        let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.04 * h) };
-        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone() };
+        let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.012 * h) };
+        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone() };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -203,7 +225,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new() };
         let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;

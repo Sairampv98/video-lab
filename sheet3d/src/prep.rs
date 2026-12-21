@@ -379,3 +379,99 @@ pub fn contact(v: &Views) -> Img {
     }
     out
 }
+
+/// Filled spans of one mask row, as (first, last + 1) pixel columns.
+fn row_spans(m: &Mask, row: i64) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    if row < 0 || row as usize >= m.h {
+        return out;
+    }
+    let r = row as usize * m.w;
+    let mut start = None;
+    for x in 0..=m.w {
+        let on = x < m.w && m.m[r + x];
+        match (on, start) {
+            (true, None) => start = Some(x),
+            (false, Some(s)) => {
+                out.push((s, x));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// How well a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) agrees with the
+/// straight front and side pictures: the overlap (intersection over union) of its outline with the outline the
+/// straight pictures' hull would show from that angle (the share of the picture's outline inside it). Row by row the hull's cross-section is the front span times the
+/// side span, so its outline from the angle is the sum of the two spans turned by the angle. A picture whose subject
+/// turned its head or moved a leg scores low; used for shape it carves the model into sticks. 1.0 when there is no
+/// front or back picture to compare with.
+pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> f64 {
+    let [l, w, h] = v.size;
+    let (fr, mirrored) = match (&v.front, &v.back) {
+        (Some(f), _) => (f, false),
+        (None, Some(b)) => (b, true),
+        _ => return 1.0,
+    };
+    let (sn, cs) = deg.to_radians().sin_cos();
+    let a = &c.mask;
+    let px = h / a.h as f64;
+    // predicted rows first, then centre them on the picture's own outline
+    let mut rows: Vec<Vec<(f64, f64)>> = Vec::with_capacity(a.h);
+    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+    for j in 0..a.h {
+        let z = h * (1.0 - (j as f64 + 0.5) / a.h as f64);
+        let rl = ((1.0 - z / h) * v.left.mask.h as f64).floor() as i64;
+        let rf = ((1.0 - z / h) * fr.mask.h as f64).floor() as i64;
+        let xs: Vec<(f64, f64)> = row_spans(&v.left.mask, rl)
+            .iter()
+            .map(|&(a0, a1)| (l * (0.5 - a1 as f64 / v.left.mask.w as f64), l * (0.5 - a0 as f64 / v.left.mask.w as f64)))
+            .collect();
+        let ys: Vec<(f64, f64)> = row_spans(&fr.mask, rf)
+            .iter()
+            .map(|&(b0, b1)| {
+                let (y0, y1) = (w * (b0 as f64 / fr.mask.w as f64 - 0.5), w * (b1 as f64 / fr.mask.w as f64 - 0.5));
+                if mirrored { (-y1, -y0) } else { (y0, y1) }
+            })
+            .collect();
+        let mut spans = Vec::new();
+        for &(x0, x1) in &xs {
+            // s = -x sin + y cos: the x span's part, then the y span's part
+            let (p0, p1) = ((-x1 * sn).min(-x0 * sn), (-x1 * sn).max(-x0 * sn));
+            for &(y0, y1) in &ys {
+                let (q0, q1) = ((y0 * cs).min(y1 * cs), (y0 * cs).max(y1 * cs));
+                spans.push((p0 + q0, p1 + q1));
+                lo = lo.min(p0 + q0);
+                hi = hi.max(p1 + q1);
+            }
+        }
+        rows.push(spans);
+    }
+    if lo > hi {
+        return 0.0;
+    }
+    let mid = 0.5 * (lo + hi);
+    // The hull of two pictures is bigger than the subject (it can't see hollows), so the angled outline should lie
+    // inside the predicted one: count the share of its pixels that do. The best of a few small shifts allows for
+    // the pictures' own framing.
+    let mut best = 0.0f64;
+    for shift in -6..=6 {
+        let (mut inside, mut all) = (0usize, 0usize);
+        for (j, spans) in rows.iter().enumerate() {
+            for i in 0..a.w {
+                if !a.m[j * a.w + i] {
+                    continue;
+                }
+                let s = (i as f64 + 0.5 - 0.5 * a.w as f64 + shift as f64) * px + mid;
+                all += 1;
+                inside += spans.iter().any(|&(s0, s1)| s >= s0 - px && s < s1 + px) as usize;
+            }
+        }
+        if all > 0 {
+            best = best.max(inside as f64 / all as f64);
+        }
+    }
+    if a.m.iter().any(|&b| b) { best } else { 1.0 }
+}

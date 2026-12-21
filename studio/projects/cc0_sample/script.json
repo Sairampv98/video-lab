@@ -1,0 +1,21 @@
+{
+ "format": "video_script.v1",
+ "id": "cc0_sample",
+ "title": "CC0 sample: one character to try the model, face, bone, layer and Blender steps on",
+ "characters": [
+  {
+   "id": "walker",
+   "kind": "biped",
+   "height_m": 1.78,
+   "description": "a man in a grey polo shirt, blue jeans and dark shoes, short dark hair",
+   "layers": {
+    "clothes": [
+     "top",
+     "bottom"
+    ]
+   }
+  }
+ ],
+ "props": [],
+ "scenes": []
+}

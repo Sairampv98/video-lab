@@ -1,0 +1,13 @@
+{
+ "format": "pipeline_job.v1",
+ "name": "cc0_sample",
+ "title": "CC0 sample: pictures of a CC0 character -> sheet3d model with face, bones, clothes layer and walk clips",
+ "out": "{env:STUDIO_OUT}/projects/cc0_sample",
+ "stages": [
+  {"id": "check", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "check", "{here}/script.json"],
+   "inputs": ["{here}/script.json"], "outputs": []},
+  {"id": "models", "cmd": ["{py}", "-I", "{studio}/tools/script3d.py", "models", "{here}/script.json", "--pictures", "{here}/sample_pictures", "--out", "{out}"],
+   "inputs": ["{here}/script.json", "{here}/sample_pictures/walker/*.png"], "watch": ["{here}/bones/walker.json", "{here}/models_edit/*.glb", "{here}/models_edit/*.blend"],
+   "outputs": ["{out}/models.json", "{out}/models/*.glb"]}
+ ]
+}

@@ -1,0 +1,94 @@
+// Character-sheet pictures of a 3D model (decision 17): front, back, both sides and the four 45-degree views, on plain
+// white, in the A-pose CHARACTER_SHEET_PROMPT asks for, named as the models stage finds them (<id>_front.png ...).
+// Used to make the CC0 sample (projects/cc0_sample) from a CC0 model, so the face, bone, layer and Blender steps can be
+// tried without anyone's own pictures. Any GLB with a skeleton works; a model with no skeleton keeps its own pose.
+//
+//   node tools/sheet_views.mjs MODEL.glb --out DIR --id NAME [--arms 50] [--views front,back,left,right,a45,a-45,a135,a-135]
+//
+// --arms lowers the upper arms from a T-pose by that many degrees (0 keeps the model's own pose). The model faces +Z,
+// as glTF models do; "left" is the character's own left side, facing the picture's left edge.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { P } from './paths.mjs';
+
+const require = createRequire(import.meta.url);
+const puppeteer = require('puppeteer-core');
+const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const argv = process.argv.slice(2);
+const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
+const glb = path.resolve(argv[0] || '');
+const outdir = path.resolve(opt('--out', '.'));
+const id = opt('--id', path.basename(glb, '.glb'));
+const drop = Number(opt('--arms', '50'));
+const views = opt('--views', 'front,back,left,right,a45,a-45,a135,a-135').split(',');
+const AZ = { front: 0, back: 180, left: 90, right: -90, a45: 45, 'a-45': -45, a135: 135, 'a-135': -135 };
+if (!argv[0] || !fs.existsSync(glb) || !fs.statSync(glb).isFile() || views.some((v) => !(v in AZ))) {
+  console.log('usage: node tools/sheet_views.mjs MODEL.glb --out DIR --id NAME [--arms 50] [--views ' + Object.keys(AZ).join(',') + ']');
+  process.exit(2);
+}
+const html = `<!doctype html><html><body style="margin:0;background:#fff">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const S = 1024, r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); r.setSize(S, S);
+r.outputColorSpace = THREE.SRGBColorSpace; document.body.append(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xffffff);
+sc.add(new THREE.HemisphereLight(0xffffff, 0xb8b8b8, 2.2));      // soft, even light: no cast shadows, no floor
+const g = await new GLTFLoader().loadAsync('/model.glb'); sc.add(g.scene);
+const DROP = ${drop} * Math.PI / 180;
+g.scene.updateMatrixWorld(true);
+g.scene.traverse(o => { if (!o.isBone || !DROP) return; const n = o.name.toLowerCase();
+  const side = /^(upperarm_l|upper_arm_l|upperarm\\.l|upper_arm\\.l|leftarm|arm_1_l)$/.test(n) ? 1
+    : /^(upperarm_r|upper_arm_r|upperarm\\.r|upper_arm\\.r|rightarm|arm_1_r)$/.test(n) ? -1 : 0;
+  if (!side) return;
+  const pw = new THREE.Quaternion(); o.parent.getWorldQuaternion(pw);
+  const w = new THREE.Quaternion(); o.getWorldQuaternion(w);
+  const nw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -side * DROP).multiply(w);
+  o.quaternion.copy(pw.invert().multiply(nw)); o.updateMatrixWorld(true); });
+g.scene.updateMatrixWorld(true);
+const box = new THREE.Box3().setFromObject(g.scene, true), h = box.max.y - box.min.y, c = box.getCenter(new THREE.Vector3());
+const half = h / 0.85 / 2, dist = h * 4;          // the character fills 85% of the height
+const key = new THREE.DirectionalLight(0xffffff, 0.8); sc.add(key);
+window.shoot = (az) => { const a = az * Math.PI / 180;
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, dist * 3);
+  cam.position.set(c.x + Math.sin(a) * dist, c.y, c.z + Math.cos(a) * dist); cam.lookAt(c.x, c.y, c.z);
+  key.position.copy(cam.position).add(new THREE.Vector3(0, h, 0));
+  r.render(sc, cam); return r.domElement.toDataURL('image/png'); };
+window.done = true;
+</script></body></html>`;
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (u === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(html); }
+  if (u === '/model.glb') { res.writeHead(200, { 'Content-Type': 'model/gltf-binary' }); return fs.createReadStream(glb).pipe(res); }
+  const f = path.resolve(STUDIO, '.' + u);
+  if (!f.startsWith(path.join(STUDIO, 'node_modules', 'three')) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': 'text/javascript' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const browser = await puppeteer.launch({ executablePath: P('CHROME_PATH'), headless: true,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-background-networking',
+    '--disable-component-update', '--no-first-run'] });
+let code = 0;
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1024, height: 1024 });
+  page.on('pageerror', (e) => { console.log('page error: ' + e); code = 1; });
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction('window.done === true', { timeout: 240000 });
+  fs.mkdirSync(outdir, { recursive: true });
+  for (const v of views) {
+    const d = await page.evaluate((az) => window.shoot(az), AZ[v]);
+    const f = path.join(outdir, `${id}_${v}.png`);
+    fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
+    console.log('SHEET wrote ' + f);
+  }
+} catch (e) {
+  console.log('SHEET failed: ' + e); code = 1;
+} finally {
+  await browser.close(); server.close();
+}
+process.exit(code);

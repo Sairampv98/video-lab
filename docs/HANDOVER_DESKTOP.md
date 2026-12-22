@@ -53,7 +53,8 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
   `sheet3d\` and a copy of `target\release\sheet3d.exe` over `bin\windows\sheet3d.exe`. The Linux copy in
   `bin/linux/` is rebuilt on Linux; say in the commit that it is out of date if you change the Rust code.
 - **Tests**: from `studio\`, with `studio\studio.env` set up, run the test list in `docs/GET_EVERYTHING.md` (section 6) with
-  `..\.venv\Scripts\python.exe -m unittest ...`. On 22 Dec all 153 passed on Linux.
+  `..\.venv\Scripts\python.exe -m unittest ...`. On 22 Dec all 153 passed on Linux, and all 154 on Windows after row 15b-3
+  (three skipped; one process per module, four at a time, takes under a minute).
 - **The CC0 test models**, to check sheet3d on real shapes with a true model to compare against:
   - the walker (a man), with its pictures in the repo: `studio/projects/cc0_sample`;
   - eleven more (a cat, a dog, two horses, an eagle, six people), pictures made from a Mesh2Motion clone:
@@ -70,6 +71,8 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
 - Face template (15b-2): `sheet3d/src/face.rs` finds the nose in the side outline, writes `left_hull_mask.png` without it
   and adds it back narrow. `studio/tools/bones.py` puts the mouth on the lips (not the nostrils) and closes the lips at
   rest. `studio/tools/layers.py` keeps clothes off the head.
-- Four-legged bodies (15b-3, first part): `sheet3d/src/quad.rs` writes `top_hull_mask.png`, the outline from above,
+- Four-legged bodies (15b-3): `sheet3d/src/quad.rs` `barrel` writes the round barrel the hull is kept inside, and
+  `build.rs` gives a four-legged character's outlines one scale (`hull_px`); `studio/tests/test_quad_body.py` checks both
+  on a drawn animal. The first part: `quad.rs` `top_outline` writes `top_hull_mask.png`, the outline from above,
   from the front, back and side pictures.
 - `studio/tools/sheet_views.mjs` frames by the widest view, so long animals and wings are not cut off.

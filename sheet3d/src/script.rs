@@ -497,6 +497,10 @@ pub struct CharOpts {
     pub nose: Option<crate::face::Nose>,
     /// a four-legged character's outline from above, worked out from the other pictures (top_hull_mask.png)
     pub top_hull: bool,
+    /// the hull uses left_hull_mask.png for the side outline (without the nose, or at the front mask's scale)
+    pub left_hull: bool,
+    /// a four-legged character's body as a round barrel the hull is kept inside, and the rounding of the cut
+    pub barrel: Option<(String, f64)>,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -514,7 +518,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             continue;
         }
         if views.contains(&name) {
-            if name == "left" && o.nose.is_some() {
+            if name == "left" && o.left_hull {
                 hull_views.push("left=\"left_hull_mask.png\"".into());
             } else {
                 hull_views.push(format!("{name}=\"{name}_mask.png\""));
@@ -570,8 +574,15 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if v.kind == Kind::Biped && hull_views.iter().any(|x| x.starts_with("angled=")) {
         limbs.push_str(", angled_above=0.35");
     }
+    let mut keep = String::new();
+    if let Some((shape, k)) = &o.barrel {
+        let _ = writeln!(s, "\n# The body is round in section: the hull is kept inside this barrel (and the boxes that let the legs, neck, head");
+        let _ = writeln!(s, "# and tail through). Take \"| keep(barrel, ...)\" away to get the plain hull back.");
+        let _ = writeln!(s, "barrel = {shape}");
+        keep = format!(" | keep(barrel, k={})", f(*k));
+    }
     let _ = writeln!(s, "\nbody = blend(0,");
-    let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}),", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
+    let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}){keep},", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
     for c in chains {
         let pts: Vec<String> = c.joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
         let par = c.parent.as_ref().map(|p| format!(", parent=\"{p}\"")).unwrap_or_default();

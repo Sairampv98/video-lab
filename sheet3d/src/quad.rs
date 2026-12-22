@@ -10,6 +10,7 @@
 
 use crate::img::Mask;
 use crate::prep::{Kind, Views};
+use crate::skel::Chain;
 
 /// For each row of a straight view's mask: the outer extent (y0, y1) in model units, or None where it is empty.
 fn extents(m: &Mask, w: f64, mirrored: bool) -> Vec<Option<(f64, f64)>> {
@@ -143,4 +144,178 @@ pub fn top_outline(v: &Views) -> Option<Mask> {
         }
     }
     Some(m)
+}
+
+/// Exponent of the body's sections: 2 is an ellipse, a little more fills the shoulders and the hips.
+const SECTION: f64 = 2.3;
+/// Sections along the body: enough to follow a back, too few to follow a picture's pixel steps.
+const STATIONS: usize = 15;
+
+/// The body of a four-legged character as a round barrel, in the engine's language: the shape the hull is kept
+/// inside. Returns the text of the shape and the rounding of the cut, or None when the body can't be measured.
+///
+/// The hull of a body along X is the front outline pulled along its whole length, so its sections are boxes and every
+/// kink of that outline is a line from the chest to the rump. The barrel is a loft along the body instead: as tall as
+/// the side picture shows, and as wide as the widest section that fits inside the front and back outlines at every
+/// height. A big head in front of the chest makes the outline wider, never narrower, so it no longer widens the body.
+/// The barrel only shapes the body: the legs (up to the middle of the body), the neck, the head and the tail are let
+/// through as the hull makes them.
+pub fn barrel(v: &Views, chains: &[Chain]) -> Option<(String, f64)> {
+    if v.kind != Kind::Quadruped {
+        return None;
+    }
+    let [l, w, h] = v.size;
+    let side = &v.left.mask;
+    let mut fronts = Vec::new();
+    if let Some(c) = &v.front {
+        fronts.push(extents(&c.mask, w, false));
+    }
+    if let Some(c) = &v.back {
+        fronts.push(extents(&c.mask, w, true));
+    }
+    if fronts.is_empty() {
+        return None;
+    }
+    let foot = |name: &str| chains.iter().find(|c| c.name == name).and_then(|c| c.joints.last()).map(|j| j[0]);
+    let (xh, xf) = (foot("hleg_l")?, foot("fleg_l")?);
+    if xf - xh < 0.1 * l {
+        return None;
+    }
+    let median = |mut a: Vec<f64>| -> Option<f64> {
+        a.sort_by(|x, y| x.total_cmp(y));
+        a.get(a.len() / 2).copied()
+    };
+    let x_of = |u: usize| l * (0.5 - (u as f64 + 0.5) / side.w as f64);
+    let z_of = |j: usize| h * (1.0 - j as f64 / side.h as f64);
+    // the filled runs of a column of the side picture, as (top, bottom) heights
+    let column = |u: usize| -> Vec<(f64, f64)> {
+        let mut out = Vec::new();
+        let mut start = None;
+        for j in 0..=side.h {
+            let on = j < side.h && side.m[j * side.w + u];
+            match (on, start) {
+                (true, None) => start = Some(j),
+                (false, Some(s)) => {
+                    out.push((z_of(s), z_of(j)));
+                    start = None;
+                }
+                _ => {}
+            }
+        }
+        out
+    };
+    // the body's back and belly, from the middle half of the way between the legs
+    let mid: Vec<(f64, f64)> = (0..side.w)
+        .filter(|&u| x_of(u) > xh + 0.25 * (xf - xh) && x_of(u) < xh + 0.75 * (xf - xh))
+        .filter_map(|u| column(u).into_iter().max_by(|a, b| (a.0 - a.1).total_cmp(&(b.0 - b.1))))
+        .collect();
+    let back = median(mid.iter().map(|r| r.0).collect())?;
+    let belly = median(mid.iter().map(|r| r.1).collect())?;
+    let thick = back - belly;
+    if thick < 0.03 * h {
+        return None;
+    }
+    let mid_z = 0.5 * (back + belly);
+    // from the middle toward each end, as long as the column through the body is nearly as tall as the body
+    let body_run = |u: usize| {
+        column(u)
+            .into_iter()
+            .find(|r| r.1 <= mid_z + 0.25 * thick && r.0 >= mid_z - 0.25 * thick)
+            .filter(|r| r.0 - r.1.max(belly - 0.1 * thick) >= 0.45 * thick)
+    };
+    struct Col {
+        x: f64,
+        top: f64,
+        bottom: f64,
+        leg: bool,
+        neck: bool,
+    }
+    let col = |u: usize, r: (f64, f64)| {
+        let leg = r.1 < belly - 0.25 * thick;
+        Col { x: x_of(u), top: r.0.min(back + 0.12 * thick), bottom: if leg { belly } else { r.1 }, leg, neck: r.0 > back + 0.12 * thick }
+    };
+    let u0 = (((0.5 - 0.5 * (xh + xf) / l) * side.w as f64) as usize).min(side.w - 1);
+    let mut cols: Vec<Col> = (u0..side.w).map_while(|u| body_run(u).map(|r| col(u, r))).collect();
+    cols.reverse(); // x now rises from the rump
+    cols.extend((0..u0).rev().map_while(|u| body_run(u).map(|r| col(u, r))));
+    let (x0, x1) = (cols.first()?.x, cols.last()?.x);
+    if x1 - x0 < 0.5 * (xf - xh) {
+        return None;
+    }
+    let rows_of = |e: &[Option<(f64, f64)>], z: f64| e[(((1.0 - z / h) * e.len() as f64).max(0.0) as usize).min(e.len() - 1)];
+    let mut centres = Vec::new();
+    for e in &fronts {
+        centres.extend((0..=20).filter_map(|i| rows_of(e, belly + thick * i as f64 / 20.0)).map(|(a, b)| 0.5 * (a + b)));
+    }
+    let yc = median(centres)?;
+    // the half width that every front and back picture allows at a height
+    let half = |z: f64| fronts.iter().filter_map(|e| rows_of(e, z)).map(|(a, b)| (b - yc).min(yc - a)).fold(f64::MAX, f64::min);
+    // a real picture from above limits the width too: its columns run from the rump to the front
+    let above = |x: f64| -> f64 {
+        let Some(m) = v.top.as_ref().filter(|_| v.top_shape_ok).map(|c| &c.mask) else { return f64::MAX };
+        let u = (((x / l + 0.5) * m.w as f64).max(0.0) as usize).min(m.w - 1);
+        let on = (0..m.h).filter(|&r| m.m[r * m.w + u]).count();
+        if on == 0 { f64::MAX } else { 0.5 * w * on as f64 / m.h as f64 }
+    };
+    let step = (x1 - x0) / (STATIONS - 1) as f64;
+    let mut table: Vec<[f64; 3]> = Vec::new(); // middle height, half height, half width
+    for i in 0..STATIONS {
+        let x = x0 + step * i as f64;
+        let near: Vec<&Col> = cols.iter().filter(|c| (c.x - x).abs() <= step).collect();
+        let n = near.len().max(1) as f64;
+        let (top, bottom) = (near.iter().map(|c| c.top).sum::<f64>() / n, near.iter().map(|c| c.bottom).sum::<f64>() / n);
+        let (c, hh) = (0.5 * (top + bottom), 0.5 * (top - bottom));
+        // the widest section that fits: the second smallest of 37 heights, so one stray row doesn't pinch the body
+        let mut fits: Vec<f64> = (0..37)
+            .map(|k| -0.9 + 0.05 * k as f64)
+            .map(|t| half(c + t * hh) / (1.0 - t.abs().powf(SECTION)).powf(1.0 / SECTION))
+            .collect();
+        fits.sort_by(|a, b| a.total_cmp(b));
+        let hw = fits[1].min(above(x));
+        if !(hh > 0.0 && hw > 0.0 && hw < w) {
+            return None;
+        }
+        table.push([c, hh, hw]);
+    }
+    // each station with its neighbours, 1:2:1, so the sections don't make rings
+    let smooth: Vec<[f64; 3]> = (0..STATIONS)
+        .map(|i| {
+            let (a, b, c) = (table[i.saturating_sub(1)], table[i], table[(i + 1).min(STATIONS - 1)]);
+            [0, 1, 2].map(|k| 0.25 * a[k] + 0.5 * b[k] + 0.25 * c[k])
+        })
+        .collect();
+    let pts: Vec<(f64, f64)> = (0..STATIONS).map(|i| (x0 + step * i as f64, smooth[i][0])).collect();
+    let mut along = vec![0.0];
+    for p in pts.windows(2) {
+        along.push(along[along.len() - 1] + (p[1].0 - p[0].0).hypot(p[1].1 - p[0].1));
+    }
+    let total = along[STATIONS - 1];
+    let path: Vec<String> = pts.iter().map(|(x, z)| format!("({x:.4}, {yc:.4}, {z:.4})")).collect();
+    // a touch taller than the side outline, which trims it, and a touch narrower than the front one, which must not
+    let secs: Vec<String> =
+        smooth.iter().zip(&along).map(|(s, t)| format!("({:.4}, {:.4}, {:.4}, {SECTION})", t / total, 0.985 * s[2], 1.03 * s[1])).collect();
+    // what the hull keeps besides the barrel, as boxes: (x from, x to, z from, z to, corner radius)
+    let mut lets = vec![(-l, x0, -h, 2.0 * h, 0.0), (x1, l, -h, 2.0 * h, 0.0), (-l, l, -h, belly - 0.02 * thick, 0.0)];
+    let split = 0.5 * (xh + xf);
+    for fore in [false, true] {
+        let legs: Vec<f64> = cols.iter().filter(|c| c.leg && (c.x > split) == fore).map(|c| c.x).collect();
+        if let (Some(&a), Some(&b)) = (legs.first(), legs.last()) {
+            let i = ((0.5 * (a + b) - x0) / step).round().clamp(0.0, (STATIONS - 1) as f64) as usize;
+            if b - a > 0.02 * l {
+                lets.push((a, b, -h, smooth[i][0] - 0.05 * thick, 0.12 * thick.min(b - a)));
+            }
+        }
+    }
+    if let Some(c) = cols.iter().find(|c| c.neck && c.x > split) {
+        let i = ((c.x - x0) / step).round().clamp(0.0, (STATIONS - 1) as f64) as usize;
+        lets.push((c.x, l, smooth[i][0] + 0.3 * thick, 2.0 * h, 0.0));
+    }
+    let boxes: Vec<String> = lets
+        .iter()
+        .map(|(a, b, c, d, r)| {
+            format!("    box(({:.4}, {:.4}, {:.4}), r={r:.4}, at=({:.4}, 0, {:.4})),\n", b - a, 2.0 * w, d - c, 0.5 * (a + b), 0.5 * (c + d))
+        })
+        .collect();
+    let text = format!("loft([{}],\n    [{}], cap=0.5)\n  | add([\n{}  ], k={:.4})", path.join(", "), secs.join(", "), boxes.concat(), 0.25 * thick);
+    Some((text, 0.06 * thick))
 }

@@ -497,3 +497,13 @@ Nothing changes in the prompts. For a four-legged character the BACK view now ma
 works out the body's outline from above from them, taking the rump's and tail's width from the back picture and the
 head's and chest's from the front one. A straight back view (row 4b for the forest deer) makes the rear of the body
 much better. A real TOP view, when there is one, is used instead.
+
+## Round 24 notes (Dec 22): four-legged bodies are round
+
+Nothing changes in the prompts. A four-legged character's body is now round in section instead of a box: as tall as the
+side picture shows, and as wide as fits inside the FRONT and BACK outlines at every height. So those two pictures should
+show the body's sides beside the head and the legs, with the legs straight under the body and the tail not hiding the
+rump. A head wider than the body no longer widens it.
+
+To get the plain hull back, take `| keep(barrel, ...)` off the hull line in `model.sculpta`. `report.txt` says when the
+body could not be measured (its sections then stay squarish). Heads and tails are not rounded yet.

@@ -20,5 +20,7 @@ What they showed on 22 Dec, and what changed:
 - Four-legged bodies came out as boxes as wide as their heads, with plank tails: sheet3d now works out the outline from
   above (`top_hull_mask.png`) from the front, back and side pictures.
 - The people came out close to their source models.
-- Still open: fine horizontal banding on four-legged bodies; the bird with its wings out is neither of the two kinds
+- Four-legged bodies were boxes in section with fine horizontal lines: sheet3d now keeps the hull inside a round
+  barrel along the body.
+- Still open: heads and tails of four-legged characters are boxes in section; the bird with its wings out is neither of the two kinds
   sheet3d knows (two legs, four legs) and comes out as a block; the white bunny on a white background loses its ears.

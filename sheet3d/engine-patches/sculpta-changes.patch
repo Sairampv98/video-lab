@@ -287,7 +287,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..58fffa1 100644
+index bb92f82..ce1d63f 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -318,7 +318,7 @@ index bb92f82..58fffa1 100644
      if let Some(v) = a.named("tris") {
          out.tris = Some(v.num()?.max(100.0) as usize);
      }
-@@ -896,3 +903,190 @@ pub fn show(v: &Val) -> String {
+@@ -896,3 +903,208 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -417,6 +417,24 @@ index bb92f82..58fffa1 100644
 +            (b0, b1)
 +        }
 +    };
++    // section_rows=[(t, n_front, n_back), ...]: exponents by share of the height (rising), front and back halves
++    let mut section_rows = Vec::new();
++    if let Some(v) = a.named("section_rows") {
++        for q in v.list()?.iter() {
++            let l = q.list()?;
++            if l.len() != 3 {
++                return Err("section_rows: each row is (share of the height, front exponent, back exponent)".into());
++            }
++            let (t, nf, nb) = (l[0].num()?, l[1].num()?, l[2].num()?);
++            if !(0.0..=1.0).contains(&t) || !(1.0..=12.0).contains(&nf) || !(1.0..=12.0).contains(&nb) {
++                return Err("section_rows: the share is 0 to 1, the exponents 1 to 12".into());
++            }
++            if section_rows.last().is_some_and(|p: &(f64, f64, f64)| p.0 > t) {
++                return Err("section_rows: rows go by rising height".into());
++            }
++            section_rows.push((t, nf, nb));
++        }
++    }
 +    // angled_above=F: pictures taken at an angle shape only the part above F of the height (generated
 +    // angled views rarely agree on where the feet stand, and would cut thin strips off the legs)
 +    let angled_above = a.num_or("angled_above", 99, 0.0)?;
@@ -439,7 +457,7 @@ index bb92f82..58fffa1 100644
 +            }
 +        }
 +    }
-+    let hull = crate::views::Hull { views, round, oval, section, section_band, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
++    let hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
 +
@@ -811,10 +829,10 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..29ef9bf
+index 0000000..fd9cc31
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,1374 @@
+@@ -0,0 +1,1419 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1187,6 +1205,26 @@ index 0000000..29ef9bf
 +        Some(((gx - c).abs() / hh, hh * self.sx))
 +    }
 +
++    /// As `across`, with the fraction signed: positive on the picture's right of the run's middle.
++    pub fn across_signed(&self, p: V3) -> Option<(f64, f64)> {
++        let (u, v) = self.frame.uv(p);
++        let gx = u * self.w as f64 + self.pad as f64 - 0.5;
++        let gy = v * self.h as f64 + self.pad as f64 - 0.5;
++        let cx = gx.clamp(0.0, (self.gw - 2) as f64);
++        let cy = gy.clamp(0.0, (self.gh - 2) as f64);
++        let (x0, y0) = (cx.floor() as usize, cy.floor() as usize);
++        let (fx, fy) = (cx - x0 as f64, cy - y0 as f64);
++        let bl = |t: &[f32]| {
++            let a = |x: usize, y: usize| t[y * self.gw + x] as f64;
++            (1.0 - fy) * ((1.0 - fx) * a(x0, y0) + fx * a(x0 + 1, y0)) + fy * ((1.0 - fx) * a(x0, y0 + 1) + fx * a(x0 + 1, y0 + 1))
++        };
++        let (c, hh) = (bl(&self.row_c), bl(&self.row_h));
++        if !(hh > 0.0) {
++            return None;
++        }
++        Some(((gx - c) / hh, hh * self.sx))
++    }
++
 +    /// The inside run through the point along the picture's horizontal (`horizontal`) or vertical
 +    /// axis, as (world axis index, low, high) in world coordinates. None outside the silhouette.
 +    pub fn run(&self, p: V3, horizontal: bool) -> Option<(usize, f64, f64)> {
@@ -1456,6 +1494,12 @@ index 0000000..29ef9bf
 +    /// ellipses (exponent 2), blended over 8% of the height. (0, 1) = everywhere. Lets a squarer
 +    /// trunk keep a round head and round lower legs.
 +    pub section_band: (f64, f64),
++    /// Exponents by height, overriding `section` and `section_band` when not empty: (share of the
++    /// height, exponent in front of the side outline's middle, exponent behind it), by rising
++    /// height, followed linearly between rows; ellipses (2) beyond the first and the last row. A
++    /// chest is often rounder than the back across the shoulder blades, and the two halves meet
++    /// smoothly, since at the middle line only the width counts.
++    pub section_rows: Vec<(f64, f64, f64)>,
 +    /// Arms (or other limbs that hang beside the body), each as bone points from the shoulder to
 +    /// the fingertip, the second-last point being the wrist. Where the front outline shows the
 +    /// limb apart from the body, its cross-section is an ellipse as deep as the outline is wide
@@ -1607,8 +1651,25 @@ index 0000000..29ef9bf
 +        d
 +    }
 +
-+    /// The section exponent at height `z` (see `section_band`).
-+    fn section_at(&self, z: f64) -> f64 {
++    /// The section exponent at height `z`, in front of the middle (`front`) or behind it (see
++    /// `section_band` and `section_rows`).
++    fn section_at(&self, z: f64, front: bool) -> f64 {
++        let r = &self.section_rows;
++        if !r.is_empty() {
++            let t = (z - self.lo.z) / (self.hi.z - self.lo.z);
++            let pick = |q: &(f64, f64, f64)| if front { q.1 } else { q.2 };
++            if t <= r[0].0 || t >= r[r.len() - 1].0 {
++                return 2.0;
++            }
++            for k in 1..r.len() {
++                if t <= r[k].0 {
++                    let (a, b) = (&r[k - 1], &r[k]);
++                    let w = if b.0 > a.0 { (t - a.0) / (b.0 - a.0) } else { 1.0 };
++                    return (pick(a) + (pick(b) - pick(a)) * w).max(1.0);
++                }
++            }
++            return 2.0;
++        }
 +        let n = self.section.max(1.0);
 +        let (b0, b1) = self.section_band;
 +        if b0 <= 0.0 && b1 >= 1.0 {
@@ -1626,21 +1687,23 @@ index 0000000..29ef9bf
 +    /// are combined as a superellipse. Built from the outline distance and the slope-limited
 +    /// thickness, both continuous, so there are no seams where an arm meets the body.
 +    fn section_sdf(&self, p: V3) -> Option<f64> {
-+        let (mut ax, mut ay): (Option<(f64, f64)>, Option<(f64, f64)>) = (None, None);
++        // (fraction, half thickness, in front of the middle) from each axis
++        let (mut ax, mut ay): (Option<(f64, f64, bool)>, Option<(f64, f64, bool)>) = (None, None);
 +        for s in &self.views {
 +            if s.frame.up.z.abs() < 0.99 {
 +                continue;
 +            }
 +            let r = s.frame.right;
 +            let slot = if r.x.abs() > 0.99 { &mut ax } else if r.y.abs() > 0.99 { &mut ay } else { continue };
-+            let Some((f, half)) = s.across(p) else { continue };
++            let Some((sf, half)) = s.across_signed(p) else { continue };
++            let (f, front) = (sf.abs(), sf * r.x > 0.0);
 +            *slot = Some(match *slot {
-+                None => (f, half),
-+                Some((g, hh)) => if f > g { (f, half) } else { (g, hh) },
++                None => (f, half, front),
++                Some((g, hh, fr)) => if f > g { (f, half, front) } else { (g, hh, fr) },
 +            });
 +        }
-+        let ((fx, hx), (fy, hy)) = (ax?, ay?);
-+        let n = self.section_at(p.z);
++        let ((fx, hx, front), (fy, hy, _)) = (ax?, ay?);
++        let n = self.section_at(p.z, front);
 +        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
 +        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
 +        // widths change fast along the height in places (a hand leaving the body), where this is

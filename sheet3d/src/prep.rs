@@ -624,15 +624,21 @@ pub fn angled_depth(v: &Views, deg: f64, c: &Cut, shift: i64, y: f64, z: f64, x_
 
 /// How square a standing figure's body is in section, read from the pictures taken part way round. The hull rounds the
 /// body into a superellipse |x/a|^n + |y/b|^n = 1 fitted into the box of the front and side outlines; n = 2 (an ellipse)
-/// cut the corners off a chest, hips and thighs, which the 45 degree pictures show (the CC0 walker's legs and sides).
-/// Row by row through the trunk, from 40 to 72% of the height, the width the section would have from each angle is
-/// compared with the run in that picture's row. Returns the exponent that fits best and how well it fits, when at least
-/// two pictures each pick nearly the same one and the fit is close; drawn pictures that disagree keep the ellipse.
-pub fn fit_section(v: &Views) -> Option<(f64, f64)> {
+/// cut the corners off a chest, hips and thighs, and off the back across the shoulder blades, which the 45 degree
+/// pictures show. Each of those pictures shows one front corner and one back corner at its two edges, so the front half
+/// and the back half get an exponent each. Row by row between `z0` and `z1` (shares of the height), how far each edge
+/// would be from the section's middle is compared with the picture's run. Returns (front exponent, back exponent, how
+/// well they fit); with `halves` false both halves take the exponent of the whole width. Each is the median of the
+/// pictures' best fits, when at least two pictures pick nearly the same one
+/// and the fit is close; otherwise that half takes the exponent that fits the whole width, or stays an ellipse (2). None
+/// when nothing could be measured. Drawn pictures that disagree keep the ellipse.
+pub fn fit_section(v: &Views, z0: f64, z1: f64, halves: bool) -> Option<(f64, f64, f64)> {
     let [l, w, h] = v.size;
     let fr = v.front.as_ref()?;
-    let ns = [2.0f64, 2.5, 3.0, 3.5, 4.0];
-    let mut picks: Vec<(f64, f64)> = Vec::new();
+    let ns = [1.5f64, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
+    // per picture: (front exponent, its error, back exponent, its error, width exponent, its error)
+    let mut picks: Vec<(f64, f64, f64, f64, f64, f64)> = Vec::new();
+    let debug = std::env::var("SHEET3D_DEBUG_SECTION").is_ok();
     for (deg, c) in &v.angled {
         let (sn, cs) = deg.to_radians().sin_cos();
         if sn.abs() < 0.5 || cs.abs() < 0.5 {
@@ -646,10 +652,14 @@ pub fn fit_section(v: &Views) -> Option<(f64, f64)> {
             continue;
         }
         let mid = 0.5 * (lo + hi);
-        // (front half width, side half depth, measured half width from this angle) for each trunk row
-        let mut rows: Vec<(f64, f64, f64)> = Vec::new();
-        let mut z = 0.40 * h;
-        while z < 0.72 * h {
+        // (front half width, side half depth, the edge's distance from the section's middle) for each trunk row, for
+        // the edge that shows a front corner and the one that shows a back corner. The edge further along the
+        // picture's right (+s) shows a back corner when the camera is on the model's left (sin > 0).
+        let (mut front, mut back): (Vec<(f64, f64, f64)>, Vec<(f64, f64, f64)>) = (Vec::new(), Vec::new());
+        // and the whole width, for a picture whose edges can't be placed apart (a drawing that doesn't sit centred)
+        let mut width: Vec<(f64, f64, f64)> = Vec::new();
+        let mut z = z0 * h;
+        while z < z1 * h {
             z += 0.01 * h;
             let rf = ((1.0 - z / h) * fr.mask.h as f64).floor() as i64;
             let rl = ((1.0 - z / h) * v.left.mask.h as f64).floor() as i64;
@@ -660,30 +670,60 @@ pub fn fit_section(v: &Views) -> Option<(f64, f64)> {
             let sc = -0.5 * (x0 + x1) * sn + 0.5 * (y0 + y1) * cs;
             let spans: Vec<(f64, f64)> = row_spans(a, ra).iter().map(|&(i0, i1)| (mid + (i0 as f64 - 0.5 * a.w as f64 + shift as f64) * px, mid + (i1 as f64 - 0.5 * a.w as f64 + shift as f64) * px)).collect();
             let Some(&(s0, s1)) = spans.iter().find(|s| s.0 <= sc && s.1 >= sc) else { continue };
-            rows.push((0.5 * (y1 - y0), 0.5 * (x1 - x0), 0.5 * (s1 - s0)));
+            let (b, aa) = (0.5 * (y1 - y0), 0.5 * (x1 - x0));
+            let (hi_edge, lo_edge) = ((b, aa, s1 - sc), (b, aa, sc - s0));
+            width.push((b, aa, 0.5 * (s1 - s0)));
+            if sn > 0.0 {
+                back.push(hi_edge);
+                front.push(lo_edge);
+            } else {
+                front.push(hi_edge);
+                back.push(lo_edge);
+            }
         }
-        if rows.len() < 8 {
+        if front.len() < 5 {
             continue;
         }
-        // the median relative error of each exponent
-        let err = |n: f64| -> f64 {
-            let m = n / (n - 1.0);
-            let mut e: Vec<f64> = rows.iter().map(|&(b, a, got)| (((a * sn).abs().powf(m) + (b * cs).abs().powf(m)).powf(1.0 / m) - got) / got).collect();
-            e.sort_by(|p, q| p.total_cmp(q));
-            e[e.len() / 2]
+        // the exponent with the smallest median relative error, and that error
+        let best = |rows: &[(f64, f64, f64)]| -> (f64, f64) {
+            let err = |n: f64| -> f64 {
+                let m = n / (n - 1.0);
+                let mut e: Vec<f64> = rows.iter().map(|&(b, a, got)| (((a * sn).abs().powf(m) + (b * cs).abs().powf(m)).powf(1.0 / m) - got) / got).collect();
+                e.sort_by(|p, q| p.total_cmp(q));
+                e[e.len() / 2]
+            };
+            ns.iter().map(|&n| (err(n).abs(), n)).min_by(|p, q| p.0.total_cmp(&q.0)).map(|(e, n)| (n, e)).unwrap()
         };
-        let best = ns.iter().map(|&n| (err(n).abs(), n)).min_by(|p, q| p.0.total_cmp(&q.0)).unwrap();
-        picks.push((best.1, best.0));
+        let ((nf, ef), (nb, eb), (nw, ew)) = (best(&front), best(&back), best(&width));
+        if debug {
+            eprintln!("fit_section {z0:.2}-{z1:.2} {deg}: front n={nf} err={ef:.3}  back n={nb} err={eb:.3}  width n={nw} err={ew:.3}  ({} rows)", front.len());
+        }
+        picks.push((nf, ef, nb, eb, nw, ew));
     }
     if picks.len() < 2 {
         return None;
     }
-    let (nmin, nmax) = picks.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
-    let fit = picks.iter().map(|p| p.1).fold(0.0f64, f64::max);
-    if nmax - nmin > 0.5 || fit > 0.04 {
-        return None;
+    let pick = |k: usize| -> Option<(f64, f64)> {
+        let get = |p: &(f64, f64, f64, f64, f64, f64)| match k {
+            0 => (p.0, p.1),
+            1 => (p.2, p.3),
+            _ => (p.4, p.5),
+        };
+        let (nmin, nmax) = picks.iter().map(|p| get(p).0).fold((f64::MAX, f64::MIN), |a, n| (a.0.min(n), a.1.max(n)));
+        let fit = picks.iter().map(|p| get(p).1).fold(0.0f64, f64::max);
+        // nearly the same: 2 and 2.5 or 4 and 5, not 3.5 and 5
+        if nmax > 1.3 * nmin || fit > 0.04 {
+            return None;
+        }
+        let mut n: Vec<f64> = picks.iter().map(|p| get(p).0).collect();
+        n.sort_by(|p, q| p.total_cmp(q));
+        Some((n[n.len() / 2], fit))
+    };
+    // a half the pictures don't agree on takes the exponent of the whole width
+    let w = pick(2);
+    let (f, b) = if halves { (pick(0).or(w), pick(1).or(w)) } else { (w, w) };
+    match (f, b) {
+        (None, None) => None,
+        (f, b) => Some((f.map_or(2.0, |x| x.0), b.map_or(2.0, |x| x.0), f.map_or(0.0, |x| x.1).max(b.map_or(0.0, |x| x.1)))),
     }
-    let mut n: Vec<f64> = picks.iter().map(|p| p.0).collect();
-    n.sort_by(|p, q| p.total_cmp(q));
-    Some((n[n.len() / 2], fit))
 }

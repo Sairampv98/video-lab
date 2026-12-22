@@ -772,3 +772,12 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   CC0 walker 93.1 to 94.4% outline, doctor 92.5 to 94.7%.
 - It needs at least two pictures taken part way round, nearer 45 than 30 or 60 degrees, that agree on the body's width
   within 4%. Drawn 45s that disagree more than that leave the sections as ellipses, as before.
+
+## Round 31 notes (Dec 22, 2026): the back of the shoulders, from the 45 degree pictures
+
+- Nothing in the prompt changes. Across the shoulders sheet3d now reads the front half and the back half of the body
+  apart from the 45 degree pictures (the back across the shoulder blades is much squarer than the chest). The report
+  names the exponents: "trunk front ..., back ...; shoulders front ..., back ...".
+- The back half is read from the 135 degree pictures' edges too, so a sheet with all four angled views (45, -45, 135,
+  -135) gives the surest result.
+

@@ -8,6 +8,27 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 31 (22 Dec 2026): the back of the shoulders, DECISIONS row 15b-16 step 2 (third part)
+
+Commit: `sheet3d + Sculpta: the shoulders' front and back halves from the 45 degree pictures (row 15b-16, step 2)`.
+
+- What changed: `sheet3d/src/prep.rs` (`fit_section` takes a height range and reads the front and the back corner at
+  each edge of a 45 degree picture; a half the pictures don't agree on takes the whole width's exponent),
+  `sheet3d/src/build.rs` (`section_rows_from`: one exponent for the trunk, front and back apart across the shoulders,
+  ellipses below the crotch and above the neck), `sheet3d/src/script.rs` (writes `section_rows=[...]` instead of
+  round 30's `section_band`), the Sculpta engine (`views.rs`, `lang/builtins.rs`: the hull takes
+  `section_rows=[(share, front, back), ...]`, followed linearly by height; `section_band` still works),
+  `studio/tests/test_body_section.py`, DECISIONS, the round 31 notes.
+- Programs: `sheet3d/bin/windows/sculpta.exe`, `sheet3d.exe` and `sheet3d/bin/linux/sculpta`, `sheet3d` rebuilt, in
+  git, with the engine source and patch. Keep sheet3d and sculpta together: an older sculpta doesn't know
+  `section_rows`.
+- For the desktop to do: nothing required. Rebuild a two-legged character to get the change; its report names the four
+  exponents. `SHEET3D_DEBUG_SECTION=1` prints each picture's fit.
+- Files outside git: none. `shoulders_round_31.zip` (SAI's project files) has the before and after numbers and a
+  picture, for reference.
+- Left open: at 45 degrees, a thin gap between the shins that the pictures don't show, and arms a little thicker than
+  the pictures (police, woman).
+
 ## Round 30 (22 Dec 2026): how square the trunk is, from the 45 degree pictures, DECISIONS row 15b-16 step 2 (second part)
 
 Commit: `sheet3d + Sculpta: the trunk's squareness from the 45 degree pictures (row 15b-16, step 2)`.

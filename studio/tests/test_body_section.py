@@ -1,8 +1,8 @@
 """Row 15b-16, step 2: how square a standing body is in section is read from the pictures taken part way round. An
-ellipse fitted into the front and side outlines cuts off the corners of a real chest, hips and thighs, which the 45
-degree pictures show. The exponent that fits their widths is used on the trunk only (section_band, from the crotch to
-the base of the neck), so the head and the legs stay round. Without pictures taken part way round the sections
-stay ellipses. Uses the CC0 walker's pictures and sheet3d with --no-run (a few seconds; skipped without sheet3d).
+ellipse fitted into the front and side outlines cuts off the corners of a real chest, hips and thighs, and the back
+across the shoulder blades, which the 45 degree pictures show. The trunk takes the exponent that fits their widths;
+across the shoulders the front and the back half each take their own (section_rows, from the crotch to the base of
+the neck), and the head and the legs stay round. Without pictures taken part way round the sections stay ellipses. Uses the CC0 walker's pictures and sheet3d with --no-run (a few seconds; skipped without sheet3d).
 
 Run: <venv python> -m unittest tests.test_body_section
 """
@@ -37,23 +37,31 @@ def build(angled):
 class T(unittest.TestCase):
     def test_trunk_squarer_from_angled_pictures(self):
         sc = build(True)
-        n = float(re.search(rf'section=({NUM})', sc).group(1))
-        self.assertGreater(n, 2.0)
-        self.assertLessEqual(n, 4.0)
-        lo, hi = (float(x) for x in re.search(rf'section_band=\(({NUM}), ({NUM})\)', sc).groups())
-        # from the crotch (the legs stay round: the 45 degree pictures would cut a squarer thigh back in)
-        self.assertGreater(lo, 0.4)
-        self.assertLess(lo, 0.55)
-        # to the base of the neck: well above the hips, below the chin
-        self.assertGreater(hi, 0.7)
-        self.assertLess(hi, 0.9)
+        rows = re.search(r'section_rows=\[(.*?)\]\]?', sc).group(1)
+        rows = [tuple(float(x) for x in r.split(',')) for r in re.findall(r'\(([^()]*)\)', rows)]
+        self.assertGreaterEqual(len(rows), 4)
+        # ellipses at both ends: below the crotch and above the base of the neck
+        self.assertEqual(rows[0][1:], (2.0, 2.0))
+        self.assertEqual(rows[-1][1:], (2.0, 2.0))
+        self.assertGreater(rows[0][0], 0.35)
+        self.assertLess(rows[0][0], 0.55)
+        self.assertGreater(rows[-1][0], 0.75)
+        self.assertLess(rows[-1][0], 0.95)
+        # the trunk squarer than an ellipse, one exponent for both halves
+        trunk = rows[1]
+        self.assertGreater(trunk[1], 2.0)
+        self.assertEqual(trunk[1], trunk[2])
+        # across the shoulders the back is squarer than the front (the shoulder blades)
+        shoulders = rows[-2]
+        self.assertGreater(shoulders[2], shoulders[1] + 1.0)
+        self.assertGreaterEqual(shoulders[2], 3.0)
 
     def test_ellipses_without_angled_pictures(self):
         sc = build(False)
         m = re.search(rf'section=({NUM})', sc)
         self.assertIsNotNone(m)
         self.assertAlmostEqual(float(m.group(1)), 2.0)
-        self.assertNotIn('section_band', sc)
+        self.assertNotIn('section_rows', sc)
 
 
 if __name__ == '__main__':

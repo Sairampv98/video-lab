@@ -526,6 +526,8 @@ pub struct CharOpts {
     pub oval: f64,
     /// superellipse exponent for cross-sections (0 = off, 2 = ellipse)
     pub section: f64,
+    /// section exponents by height (share, front half, back half); empty = `section` everywhere
+    pub section_rows: Vec<(f64, f64, f64)>,
     /// weight a colour view keeps where another body part is in its way (0 = skip it)
     pub hidden: f64,
     /// blur of the outlines, in mask pixels
@@ -676,15 +678,10 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if v.kind == Kind::Biped && hull_views.iter().any(|x| x.starts_with("angled=")) {
         limbs.push_str(", angled_above=0.35");
     }
-    // a squarer section is fitted on the trunk, from the crotch up to the base of the neck: the head
-    // and the legs stay round (the 45 degree pictures cut a squarer thigh back in, leaving a step)
-    if o.section > 2.0 {
-        let top = chains.iter().find(|c| c.name == "neck").and_then(|n| n.joints.first()).map(|j| j[2] / h).unwrap_or(0.8);
-        // the pelvis joint sits 4% of the height above the crotch
-        let bottom = chains.iter().find(|c| c.name == "spine").and_then(|n| n.joints.first()).map(|j| j[2] / h - 0.04).unwrap_or(0.47).max(0.35);
-        if top > bottom + 0.1 && top < 1.0 {
-            limbs.push_str(&format!(", section_band=({}, {})", f(bottom), f(top)));
-        }
+    // sections fitted from the 45 degree pictures (front and back halves, trunk and shoulders): see build.rs
+    if o.section > 0.0 && !o.section_rows.is_empty() {
+        let rows: Vec<String> = o.section_rows.iter().map(|&(t, a, b)| format!("({}, {}, {})", f(t), f(a), f(b))).collect();
+        limbs.push_str(&format!(", section_rows=[{}]", rows.join(", ")));
     }
     let mut keep = String::new();
     if let Some((shape, k)) = &o.barrel {

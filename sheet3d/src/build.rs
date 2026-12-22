@@ -335,15 +335,12 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // body runs along X, which horizontal sections don't fit, so it keeps the rounded hull.
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
+        let mut section_rows: Vec<(f64, f64, f64)> = Vec::new();
         let (section, oval, round) = if v.kind == prep::Kind::Biped {
-            // squarer sections where the 45 degree pictures agree that the body is (row 15b-16, step 2)
-            let n = match prep::fit_section(&v) {
-                Some((n, fit)) if n > 2.0 => {
-                    notes.push(format!("the 45 degree pictures agree that the body is squarer than an ellipse in section: exponent {n} (their widths fit within {:.1}%)", 100.0 * fit));
-                    n
-                }
-                _ => 2.0,
-            };
+            // sections fitted from the 45 degree pictures, front and back halves apart, on the trunk and across the
+            // shoulders (row 15b-16, step 2); the head and the legs stay round
+            section_rows = section_rows_from(&v, &chains, &mut notes);
+            let n = 2.0;
             (n, 0.0, 0.003 * h)
         } else if let Some((_, cell)) = legless {
             // the body is round already; rounding by thickness ate the tips of thin fins
@@ -351,7 +348,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         } else {
             (0.0, 1.5, 0.012 * h)
         };
-        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
+        let opts = script::CharOpts { resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -371,7 +368,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, section_rows: Vec::new(), oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
         let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
@@ -509,4 +506,41 @@ pub fn run_engine(dir: &Path, character: bool, engine_dir: Option<&Path>) -> Res
         }
     }
     Ok((log, secs, preview, note))
+}
+
+/// The hull's section exponents by height for a standing figure (Sculpta's `section_rows`), from the pictures taken part
+/// way round: one for the trunk, from the crotch up, and a pair (front half, back half) across the shoulders, up to the
+/// base of the neck; ellipses below the crotch and above the neck. Empty when the pictures don't agree on either.
+fn section_rows_from(v: &prep::Views, chains: &[skel::Chain], notes: &mut Vec<String>) -> Vec<(f64, f64, f64)> {
+    let h = v.size[2];
+    let neck = chains.iter().find(|c| c.name == "neck").and_then(|n| n.joints.first()).map(|j| j[2] / h).unwrap_or(0.82);
+    // the pelvis joint sits 4% of the height above the crotch
+    let crotch = chains.iter().find(|c| c.name == "spine").and_then(|n| n.joints.first()).map(|j| j[2] / h - 0.04).unwrap_or(0.47).max(0.3);
+    if neck < crotch + 0.2 || neck > 0.95 {
+        return Vec::new();
+    }
+    let split = crotch + 0.7 * (neck - crotch);
+    // the trunk takes one exponent for both halves: drawn pictures place their edges less surely than their widths, and
+    // split there they moved the sample person's outline the wrong way; across the shoulders the back is far squarer
+    // than the front, which the halves are for
+    let trunk = prep::fit_section(v, crotch + 0.03, split, false);
+    let shoulders = prep::fit_section(v, split, neck - 0.01, true);
+    if trunk.is_none() && shoulders.is_none() {
+        return Vec::new();
+    }
+    let (tf, tb, tfit) = trunk.unwrap_or((2.0, 2.0, 0.0));
+    let (sf, sb, sfit) = shoulders.unwrap_or((2.0, 2.0, 0.0));
+    let r = |x: f64| (x * 1000.0).round() / 1000.0;
+    notes.push(format!(
+        "the 45 degree pictures give the body's sections (2 = an ellipse, more = squarer): trunk front {tf}, back {tb}; shoulders front {sf}, back {sb} (their edges fit within {:.1}%)",
+        100.0 * tfit.max(sfit)
+    ));
+    vec![
+        (r(crotch - 0.04), 2.0, 2.0),
+        (r(crotch + 0.04), tf, tb),
+        (r(split - 0.03), tf, tb),
+        (r(split + 0.03), sf, sb),
+        (r(neck - 0.01), sf, sb),
+        (r(neck + 0.03), 2.0, 2.0),
+    ]
 }

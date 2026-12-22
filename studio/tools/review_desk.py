@@ -1184,7 +1184,12 @@ class Desk:
                                'body_found': body or '', 'presets': sorted(info.get('clips') or CS.PRESETS)}
         # what it has in its hands when the scene starts: '' as the character, '-' nothing, or a prop; and a second prop
         has = lambda c: ([''] if 'holds' not in c else [*(c['holds'] or ['-'])[:2]]) + ['']
-        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or [], 'holds': has(c)[:2]} for c in s.get('cast', []) if c.get('id') in people]}
+        import contacts as CT
+        # what touches what (tools/contacts.py): the scene's contacts, and the set pieces with water or soft to touch
+        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or [], 'holds': has(c)[:2]} for c in s.get('cast', []) if c.get('id') in people],
+                   'contacts': s.get('contacts') or [],
+                   'pieces': [{'id': p['id'], 'name': p.get('name', p['id']), 'kind': 'water' if p.get('water') else 'soft'}
+                              for p in CT.pieces_of(d, s).values() if p.get('id') and (p.get('water') or p.get('soft'))]}
                   for s in d.get('scenes', [])]
         return {'ok': True, 'people': list(people.values()), 'props': [{'id': p['id'], 'name': p.get('name', p['id'])} for p in d.get('props', [])], 'scenes': [s for s in scenes if s['cast']],
                 'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(), 'styles': CS.styles(),
@@ -1197,17 +1202,23 @@ class Desk:
         return body or (CS.body_of(rig_clips.read_glb(glb)[0].get('nodes', [])) if glb.exists() else None)
 
     def moves_save(self, d):
-        """one character's source ({character, from, body}) or its actions in one scene ({scene, character, actions,
-        holds: what is in its hands at the start, a prop or a list of two}). A prop somebody is to hold gets a `grip` if it has none"""
+        """one character's source ({character, from, body}), its actions in one scene ({scene, character, actions,
+        holds: what is in its hands at the start, a prop or a list of two}) or the contacts of one scene ({scene, contacts}).
+        A prop somebody is to hold gets a `grip` if it has none"""
         import copy
         import clip_source as CS
+        import contacts as CT
         sp = self.here / 'script.json'
         raw = sp.read_text(encoding='utf-8')
         doc = json.loads(raw)
         cid = str(d.get('character'))
         new = copy.deepcopy(doc)
         grip = []
-        if 'scene' in d:
+        if 'contacts' in d:
+            at = ['scenes', f'id={d.get("scene")}']
+            ch, what = {'contacts': [self.contact_of(x) for x in d.get('contacts') or []] or None}, f'the contacts of {d.get("scene")}'
+            item = next((s for s in new.get('scenes', []) if s.get('id') == d.get('scene')), None)
+        elif 'scene' in d:
             at = ['scenes', f'id={d["scene"]}', 'cast', f'id={cid}']
             acts = []
             for x in d.get('actions') or []:
@@ -1248,8 +1259,8 @@ class Desk:
             if v is not None:
                 item[k] = v
         import handling as HD
-        was = CS.problems(doc) + HD.problems(doc)
-        wrong = [p for p in CS.problems(new) + HD.problems(new) if p not in was]
+        was = CS.problems(doc) + HD.problems(doc) + CT.problems(doc)
+        wrong = [p for p in CS.problems(new) + HD.problems(new) + CT.problems(new) if p not in was]
         if ch.get('actions') and not wrong:
             c = next(c for c in new['characters'] if c['id'] == cid)
             usual, body = (c.get('animation') or {}).get('from', 'preset'), self.body_like(c)
@@ -1263,8 +1274,45 @@ class Desk:
         for pid in grip:
             raw = json_patch.update(raw, ['props', f'id={pid}'], {'grip': {}})
         self.write_script(sp, raw, at, ch)
-        self.mark_saved(f'{sp.as_posix()}#moves_{"_".join(at[1::2])}', 'models')
+        if 'contacts' in ch:                                   # contacts are baked with the shots
+            self.mark_saved(f'{sp.as_posix()}#contacts_{"_".join(at[1::2])}', 'shots')
+        else:
+            self.mark_saved(f'{sp.as_posix()}#moves_{"_".join(at[1::2])}', 'models')
         return {'ok': True, 'out': f'{what}: saved; press Run on / re-render to see it'}
+
+    @staticmethod
+    def contact_of(x):
+        """one contact as the page sends it, in the script's words: only what its kind of contact takes, numbers as numbers"""
+        def num(k, kind=float):
+            v = x.get(k)
+            if v is None or str(v).strip() == '':
+                return None
+            try:
+                return kind(v) if kind is int else round(float(v), 3)
+            except (TypeError, ValueError):
+                raise ValueError(f'contact {x.get("do")} of {x.get("who")}: {k} must be a number, not {v!r}')
+        c = {k: str(x[k]) for k in ('do', 'who', 'on') if x.get(k)}
+        try:
+            c['during'] = [round(float(v), 3) for v in x.get('during') or [0.2, 0.6]]
+        except (TypeError, ValueError):
+            raise ValueError(f'contact {c.get("do")} of {c.get("who")}: its start and end must be numbers')
+        for k in ('up_m', 'dent_m', 'times'):
+            if k in ('dent_m', 'times') and c.get('do') != 'bounce':
+                continue
+            v = num(k, int if k == 'times' else float)
+            if v is not None:
+                c[k] = v
+        if c.get('do') == 'bounce' and x.get('then') in ('stand', 'sit'):
+            c['then'] = x['then']
+        for k in ('to', 'at'):                                 # a leap goes in again at `to`; a bounce lands at `at`
+            v = x.get(k)
+            if (k == 'to') != (c.get('do') == 'leap') or not isinstance(v, list) or len(v) != 2 or any(str(a).strip() == '' for a in v):
+                continue
+            try:
+                c[k] = [round(float(a), 3) for a in v]
+            except (TypeError, ValueError):
+                raise ValueError(f'contact {c.get("do")} of {c.get("who")}: {k} must be two numbers, x and y')
+        return c
 
     def model_unupload(self, aid):
         """Stop using an uploaded model: it moves to models_edit/_old/<time>/, and the model is built as before."""

@@ -301,6 +301,45 @@ class BeforeAndAfter(unittest.TestCase):
         self.assertEqual(got['facts'][0]['actions'][0]['moves'], 'whole body')
 
 
+class DeskPage(unittest.TestCase):
+    """the review desk's Movements page: one row per contact, saved into the script with the same checks"""
+
+    def test_contacts_are_listed_saved_and_checked(self):
+        import json
+        import review_desk as D
+        with tempfile.TemporaryDirectory() as t:
+            here = Path(t) / 'job'; (here / 'out').mkdir(parents=True)
+            (here / 'job.json').write_text(json.dumps({'format': 'pipeline_job.v1', 'name': 't', 'out': (here / 'out').as_posix(),
+                                                       'stages': [{'id': 'models', 'cmd': ['x'], 'outputs': []}, {'id': 'shots', 'cmd': ['x'], 'outputs': []}]}))
+            d = {'characters': [{'id': 'sam'}, {'id': 'fin'}],
+                 'environments': [{'id': 'yard', 'set_pieces': [{'id': 'castle', 'at': [0, 0], 'soft': True}, {'id': 'pond', 'at': [5, 0], 'water': {'size_m': [4, 3]}},
+                                                                {'id': 'rock', 'at': [9, 9]}]}],
+                 'scenes': [{'id': 's1', 'environment': 'yard', 'cast': [{'id': 'sam', 'at': [-4, -1], 'actions': [{'do': 'point', 'during': [0.0, 0.2]}]}, {'id': 'fin', 'at': [5, 0]}]}]}
+            (here / 'script.json').write_text(json.dumps(d, indent=1))
+            desk, read = D.Desk(here / 'job.json'), lambda: json.loads((here / 'script.json').read_text())
+            got = desk.moves_data()['scenes'][0]
+            self.assertEqual(got['contacts'], [])
+            self.assertEqual([(p['id'], p['kind']) for p in got['pieces']], [('castle', 'soft'), ('pond', 'water')], 'only what can be touched')
+            # as the page sends them: a leap takes no `at`, `times` or `then`, a bounce no `to`; empty boxes are left out
+            sent = [{'do': 'bounce', 'who': 'sam', 'on': 'castle', 'during': [0.4, 0.7], 'times': '2', 'at': [0.3, 0], 'then': 'sit', 'to': [1, 1], 'up_m': ''},
+                    {'do': 'leap', 'who': 'fin', 'on': 'pond', 'during': [0.2, 0.6], 'up_m': 0.8, 'to': [6, 0], 'at': [1, 1], 'times': 3, 'then': 'sit'}]
+            desk.moves_save({'scene': 's1', 'contacts': sent})
+            self.assertEqual(read()['scenes'][0]['contacts'],
+                             [{'do': 'bounce', 'who': 'sam', 'on': 'castle', 'during': [0.4, 0.7], 'times': 2, 'then': 'sit', 'at': [0.3, 0.0]},
+                              {'do': 'leap', 'who': 'fin', 'on': 'pond', 'during': [0.2, 0.6], 'up_m': 0.8, 'to': [6.0, 0.0]}])
+            self.assertEqual(desk.moves_data()['scenes'][0]['contacts'], read()['scenes'][0]['contacts'], 'the page shows what is saved')
+            was = (here / 'script.json').read_text()
+            for words, bad in (('is during the contact', dict(sent[0], during=[0.1, 0.5])), ('must be a number', dict(sent[0], up_m='high')),
+                               ('`to` is not in the water', dict(sent[1], to=[20, 0]))):
+                with self.assertRaisesRegex(ValueError, words):
+                    desk.moves_save({'scene': 's1', 'contacts': [bad]})
+            with self.assertRaisesRegex(ValueError, 'is during the contact'):     # and the actions, the other way round
+                desk.moves_save({'scene': 's1', 'character': 'sam', 'actions': [{'do': 'point', 'during': [0.5, 0.6]}]})
+            self.assertEqual((here / 'script.json').read_text(), was, 'a refused change is not written')
+            desk.moves_save({'scene': 's1', 'contacts': []})
+            self.assertNotIn('contacts', read()['scenes'][0])
+
+
 class Size(unittest.TestCase):
     def test_a_model_with_bones_grows_whole(self):
         with tempfile.TemporaryDirectory() as t:

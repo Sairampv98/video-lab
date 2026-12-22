@@ -449,11 +449,35 @@ async function drawMoves(m) {
       <td><select data-f="loops"><option value="">as made</option><option value="1" ${a.loops === true ? 'selected' : ''}>again and again</option><option value="0" ${a.loops === false ? 'selected' : ''}>once</option></select></td>
       <td><button data-del>Remove</button></td></tr>`; };
   const rows = (s, c) => { const k = key(s, c); return acts[k].map((a, i) => row(k, c, a, i)).join('') || '<tr><td class="dim">stands, walks and talks only</td></tr>'; };
+  // contacts (tools/contacts.py): what touches what in a scene, one row each; saved with the same checks as `script3d.py check`
+  const KINDS = [['bounce', 'bounces on'], ['leap', 'leaps out of']], cons = {};
+  d.scenes.forEach(s => { cons[s.id] = s.contacts.map(x => ({...x})); });
+  const xy = (f, v, what) => ['x', 'y'].map((n, j) => `<input type="number" data-f="${f}${n}" step="0.1" style="width:62px" title="${what}: ${n} in metres" placeholder="${n}" value="${Array.isArray(v) ? v[j] : ''}">`).join(' ');
+  const conRow = (s, x, i) => { const sc = d.scenes.find(y => y.id === s), kind = x.do === 'leap' ? 'leap' : 'bounce', du = x.during || [0.2, 0.6];
+    const pieces = sc.pieces.filter(p => p.kind === (kind === 'leap' ? 'water' : 'soft')).map(p => [p.id, p.name]);
+    const num = (f, v, step, title) => `<input type="number" data-f="${f}" min="0" step="${step}" style="width:58px" title="${title}" placeholder="auto" value="${v ?? ''}">`;
+    return `<tr data-crow="${esc(s)}" data-i="${i}"><td>${menu('data-f="who"', sc.cast.map(c => [c.id, who[c.id].name]), x.who, 'who')} ${menu('data-f="do"', KINDS, kind)}
+        ${menu('data-f="on"', pieces, x.on, pieces.length ? 'choose' : kind === 'leap' ? 'no water in this place' : 'nothing soft in this place')}</td>
+      <td>from <input type="number" data-f="a" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[0] * 100)}">% to
+        <input type="number" data-f="b" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[1] * 100)}">% of the scene</td>
+      <td>${kind === 'leap' ? 'in again at ' + xy('to', x.to, 'where it goes in again') : 'lands at ' + xy('at', x.at, 'where on it it lands; empty: where it stands in the cast')}</td>
+      <td>${num('up_m', x.up_m, 0.1, 'how high it goes, in metres')} m high${kind === 'bounce' ? `, ${num('times', x.times, 1, 'how many jumps, 1 to 10')} times,
+        sinks ${num('dent_m', x.dent_m, 0.05, 'how deep it sinks when it lands, in metres')} m, then ${menu('data-f="then"', [['stand', 'stands'], ['sit', 'sits']], x.then || 'stand')}` : ''}</td>
+      <td><button data-cdel>Remove</button></td></tr>`; };
+  const conRows = s => cons[s].map((x, i) => conRow(s, x, i)).join('') || '<tr><td class="dim">nothing touches anything</td></tr>';
+  const conRead = s => { cons[s] = [...m.querySelectorAll(`[data-crow="${CSS.escape(s)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`)?.value ?? '';
+    const pair = n => f(n + 'x') !== '' && f(n + 'y') !== '' ? [+f(n + 'x'), +f(n + 'y')] : undefined, x = {do: f('do'), who: f('who'), on: f('on'), during: [+f('a') / 100, +f('b') / 100]};
+    for (const n of ['up_m', 'dent_m', 'times']) if (f(n) !== '') x[n] = +f(n);
+    if (x.do === 'leap') { if (pair('to')) x.to = pair('to'); } else { if (pair('at')) x.at = pair('at'); x.then = f('then') || 'stand'; }
+    return x; }); return cons[s]; };
+  const conRedraw = s => { m.querySelector(`[data-ctable="${CSS.escape(s)}"]`).innerHTML = conRows(s); };
   m.innerHTML = `<div id="moves"><h2>Movements <small class="dim">where each clip comes from</small></h2>
     <datalist id="scripts">${Object.entries(d.scripts).map(([n, about]) => `<option value="${esc(n)}">${esc(about)}</option>`).join('')}</datalist>
     <div class="help">Characters stand, walk and talk by themselves. Choose where those clips come from, and add actions that play over them.
       A clip played once holds its last pose until its time is up. To move about, use <code>move_to</code> in the script: an action stays on the spot.
       People can also pick up, put down, give and throw a prop: choose <b>a thing in its hands</b>. Each hand can have one. A prop to pick up must stand in the scene.
+      Under <b>Contacts</b> a character leaps out of water or bounces on something soft. A bouncing character may have actions before and after its contact, none during it;
+      give it a place where it lands and it walks to the piece and jumps on from the ground.
       Press <b>Run on / re-render</b> after a change.</div>
     <h3>Characters</h3><table class="cues">${d.people.map(p => `<tr><td style="width:150px"><b>${esc(p.name)}</b></td>
       <td>Clips from <select data-from="${esc(p.id)}">${opts(p.from)}</select></td>
@@ -465,7 +489,9 @@ async function drawMoves(m) {
     ${d.scenes.map(s => `<h3>${esc(s.id)}</h3>${s.cast.map(c => `<div class="row"><b>${esc(who[c.id].name)}</b> <button data-add="${esc(key(s.id, c.id))}">Add an action</button>
       ${props.length ? 'starts with ' + menu(`data-holds="${esc(key(s.id, c.id))}"`, [['-', 'empty hands'], ...props.map(([v, t]) => [v, t + ' in its hands'])], c.holds[0], 'what the character has') : ''}
       ${props.length > 1 ? 'and ' + menu(`data-holds2="${esc(key(s.id, c.id))}"`, props.map(([v, t]) => [v, t + ' in the other hand']), c.holds[1], 'nothing else') : ''}
-      <button data-asave="${esc(key(s.id, c.id))}">Save</button></div><table class="cues" data-table="${esc(key(s.id, c.id))}">${rows(s.id, c.id)}</table>`).join('')}`).join('')}</div>`;
+      <button data-asave="${esc(key(s.id, c.id))}">Save</button></div><table class="cues" data-table="${esc(key(s.id, c.id))}">${rows(s.id, c.id)}</table>`).join('')}
+      ${s.pieces.length || s.contacts.length ? `<div class="row"><b>Contacts</b> <button data-cadd="${esc(s.id)}">Add a contact</button> <button data-consave="${esc(s.id)}">Save</button></div>
+      <table class="cues" data-ctable="${esc(s.id)}">${conRows(s.id)}</table>` : ''}`).join('')}</div>`;
   const redraw = k => { const [s, c] = k.split('|'); m.querySelector(`[data-table="${CSS.escape(k)}"]`).innerHTML = rows(s, c); };
   const read = k => { acts[k] = [...m.querySelectorAll(`[data-row="${CSS.escape(k)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`)?.value || '', was = acts[k][+r.dataset.i] || {};
     if (f('from') === 'prop') { const same = f('do') === was.do, start = Math.min(+f('a') / 100, 0.95), does = DOES.some(x => x[0] === f('do')) ? f('do') : 'pick_up';
@@ -483,6 +509,13 @@ async function drawMoves(m) {
     const has = m.querySelector(`[data-holds="${CSS.escape(k)}"]`), too = m.querySelector(`[data-holds2="${CSS.escape(k)}"]`);
     // the source of a clip a prop is thrown with stays as the script has it; 'prop' is only this page's word
     await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(a => a.from === 'prop' ? {...a, from: undefined, ...(a.source ? {from: a.source} : {})} : a), ...(has ? {holds: [has.value, too?.value || '']} : {})}); });
+  m.querySelectorAll('[data-cadd]').forEach(b => b.onclick = () => { const s = b.dataset.cadd, sc = d.scenes.find(y => y.id === s); conRead(s);
+    const soft = sc.pieces.find(p => p.kind === 'soft'), wet = sc.pieces.find(p => p.kind === 'water');
+    cons[s].push({do: soft || !wet ? 'bounce' : 'leap', who: sc.cast[0].id, on: (soft || wet || {}).id || '', during: [0.2, 0.6]}); conRedraw(s); });
+  m.querySelectorAll('[data-consave]').forEach(b => b.onclick = async () => { const s = b.dataset.consave; await api('/api/moves_save', {scene: s, contacts: conRead(s)}); });
+  m.querySelectorAll('[data-ctable]').forEach(t => { const s = t.dataset.ctable;
+    t.onclick = e => { if (e.target.dataset.cdel === undefined) return; conRead(s); cons[s].splice(+e.target.closest('tr').dataset.i, 1); conRedraw(s); };
+    t.onchange = e => { if (e.target.dataset.f === 'do') { conRead(s); conRedraw(s); } }; });
   m.querySelectorAll('[data-table]').forEach(t => { const k = t.dataset.table;
     t.onclick = e => { if (e.target.dataset.del === undefined) return; read(k); acts[k].splice(+e.target.closest('tr').dataset.i, 1); redraw(k); };
     t.onchange = e => { const f = e.target.dataset.f; if (f === 'from' || (f === 'do' && e.target.closest('tr').querySelector('[data-f="from"]').value === 'prop')) { read(k); redraw(k); } }; });

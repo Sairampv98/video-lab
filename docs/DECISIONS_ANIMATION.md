@@ -37,8 +37,12 @@ decided by the user; ask before changing a decided row above. Strike a line thro
 
 From item 1, actions before and after a contact (`da5fd76`), seen on the Linux cloud machine with a box castle
 (bed 3 x 0.6 x 3 m, walls 0.45 m, towers 0.9 m over the bed) and drawn without Godot (release `anim-clips-item1-da5fd76`):
-1. No Godot render yet of a walk to the castle, a jump on from the ground and actions around a bounce. Render the giant's
-   scene q02 with an `at` and actions (HANDOVER-ANIMATION-ITEM1.md, step 6) and look at every point below in it.
+1. Rendered in Godot 4.8 on the cloud machine on 2026-12-22 (a castle written in sculta, the person from `dl/anim`, a
+   wide camera; video in the item 1 release's extra file): the walk, the jump over the wall, three bounces and the sit
+   all play, and the bake found nothing in the walls. Seen in it: with a wide camera that stands low, the sitting person
+   is hidden by the front wall up to the chest, so the wave after the sit is hard to see (the camera does not follow
+   the contact's height; `keys` give it only the feet); in the air the arms hang straight down and the body stays
+   upright, a stiff jump. Still to render: the user's giant scene q02 with the real models (HANDOVER-ANIMATION-ITEM1.md, step 6).
 2. Sitting, a wave is low: the hand comes up only to the chest, because the body leans back while it sits (`lean_to_hands`)
    and the action moves only the chest, arms and head. (`contacts.py`, `on_soft`)
 3. To clear 0.45 m walls a 1.8 m person jumps about 0.8 m over the bed (`jump_over_m`), a big leap. The clearance is

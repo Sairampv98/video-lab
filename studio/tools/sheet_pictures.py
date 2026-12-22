@@ -31,9 +31,9 @@ VIEWS = {      # in the order they stand on the sheet, left to right and top to 
 ANGLED = ('a45', 'a-45', 'a135', 'a-135')
 BUILD = {      # how sheet3d builds each kind: its flags, and whether it is given the 45 degree pictures; None = it can't yet
     'person': ('--character --kind biped', True),
-    'two_legs_tail': ('--character --kind biped', False),       # 45s cost a T-rex 3 points of outline, a kaiju 2 (22 Dec)
+    'two_legs_tail': ('--character --kind biped', False),       # 45s made both dinosaurs worse; sheet3d leaves them out itself
     'four_legs': ('--character --kind quadruped', True),
-    'bird': ('--character --kind biped', True),
+    'bird': ('--character --kind biped', False),                # they put a hawk's beak on the back of its head
     'winged_four_legs': ('--character --kind quadruped', True),
     'prop': ('--prop', False),
     'fish': None, 'snake': None, 'many_legs': None,

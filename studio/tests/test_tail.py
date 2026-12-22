@@ -39,7 +39,7 @@ def figure(td, tail):
 
 
 class Tail(unittest.TestCase):
-    def build(self, td, tail):
+    def build(self, td, tail, more=()):
         exe = S.prog('SHEET3D', S.BIN / f'sheet3d{S.EXE}')
         if not Path(exe).exists() or not (Path(exe).parent / f'sculpta{S.EXE}').exists():
             self.skipTest('no sheet3d with its engines')
@@ -47,6 +47,8 @@ class Tail(unittest.TestCase):
         cmd = [str(exe), 'build', '--character', '--kind', 'biped', '--height', '1', '--detail', '0.4', '--out', str(td / 'out')]
         for v in ('front', 'back', 'left'):
             cmd += [f'--{v}', str(td / f'{v}.png')]
+        for a in more:
+            cmd += ['--angled', a]
         r = sp.run(cmd, capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
         doc, binc = B.read_glb(td / 'out' / 'model.glb')
@@ -73,6 +75,41 @@ class Tail(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             _, _, names = self.build(Path(t), False)
             self.assertFalse([n for n in names if n and n.startswith('tail')])
+
+    def test_45_degree_pictures_are_left_out_with_a_tail(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            figure(t, True)
+            (t / 'a45.png').write_bytes((t / 'left.png').read_bytes())
+            self.build(t, True, more=[f"{(t / 'a45.png').as_posix()}:45"])
+            self.assertIn('taken at an angle were left out', (t / 'out' / 'report.txt').read_text(encoding='utf-8'))
+            self.assertNotIn('angled=', (t / 'out' / 'model.sculpta').read_text(encoding='utf-8'))
+
+
+class Gap(unittest.TestCase):
+    """legs that meet at the feet surround a space: it stays open, and does not become a slab in the background's white"""
+
+    def test_the_space_between_the_legs_stays_open(self):
+        exe = S.prog('SHEET3D', S.BIN / f'sheet3d{S.EXE}')
+        if not Path(exe).exists() or not (Path(exe).parent / f'sculpta{S.EXE}').exists():
+            self.skipTest('no sheet3d with its engines')
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            legs = [('rectangle', (x, 200, x + 30, 400)) for x in (80, 150, 330, 400)] + [('rectangle', (80, 385, 180, 400))]
+            draw(t / 'left.png', (520, 440), [('ellipse', (20, 60, 130, 160)), ('rectangle', (70, 110, 440, 230))] + legs)
+            im = Image.open(t / 'left.png')
+            ImageDraw.Draw(im).ellipse((50, 90, 72, 112), fill='white')          # an eye as white as the background stays
+            im.save(t / 'left.png')
+            draw(t / 'front.png', (300, 440), [('ellipse', (90, 60, 210, 230)), ('rectangle', (95, 200, 125, 400)), ('rectangle', (175, 200, 205, 400))])
+            cmd = [str(exe), 'build', '--character', '--kind', 'quadruped', '--height', '1', '--detail', '0.3',
+                   '--front', str(t / 'front.png'), '--left', str(t / 'left.png'), '--out', str(t / 'out')]
+            r = sp.run(cmd, capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+            m = np.asarray(Image.open(t / 'out' / 'left_mask.png').convert('L')) > 127
+            h, w = m.shape                                                       # the drawing is 420 wide and 340 high
+            self.assertFalse(m[int(h * 260 / 340), int(w * 110 / 420)])          # between the front legs, which meet at the feet
+            self.assertTrue(m[int(h * 41 / 340), int(w * 41 / 420)])             # the eye is not a hole
+            self.assertIn('opened in: left', (t / 'out' / 'report.txt').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

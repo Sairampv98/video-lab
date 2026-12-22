@@ -272,8 +272,8 @@ section 1 (or 5 for a prop). `Pose` replaces the pose in rule 5, each `Rule` is 
 with a view's name is added to that view.
 
 The first six kinds can be built today. The last three are drafts for DECISIONS rows 15b-10 and 15b-11: sheet3d can't
-build those bodies yet. The words come from what went wrong in our own builds; they have not been compared with the
-general prompt on new sheets yet.
+build those bodies yet. The words come from what went wrong in our own builds. Compared with the
+general prompt (six subjects, one sheet each, 22 Dec) the poses were better but the models did not match more closely.
 
 ### person
 
@@ -639,5 +639,9 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - **Each kind has its own words** (section 9): `sheet_pictures.py make --kind bird` and so on. It also prints the build
   command with the pictures that kind needs. On our samples the two front 45 degree pictures did not improve the outline: a
   T-rex went from 92.3 to 88.9%, a kaiju from 91.5 to 89.9%, a person from 85.7 to 84.9%, and a fox, a dragon and a
-  seagull stayed the same. So `two_legs_tail` leaves them out of the build; the others keep them, for the colours and a
-  person's head. The sheet still has all nine views, to measure the model with.
+  seagull stayed the same. So sheet3d leaves them out with a tail or wings on two legs, and `bird` has none in its
+  command; the others keep them, for the colours and a person's head. The sheet still has all nine views, to measure the model with.
+- **Look at every sheet before building.** One of eight had BACK-LEFT 45 and BACK-RIGHT 45 swapped (the names have to be
+  swapped back by hand; the outline alone can't show it), and two came out as cartoons with black lines.
+- The space between legs that meet at the feet, or that a shadow on the ground joins, is opened by itself now. It must be
+  exactly the background's colour: a grey shadow between the legs still becomes part of the model.

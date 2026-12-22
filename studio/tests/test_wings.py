@@ -124,7 +124,8 @@ class Sheet(unittest.TestCase):
     def test_without_a_kind_the_prompt_is_the_old_one(self):
         for d in sorted((HERE.parent / 'samples' / 'sheet3d').glob('*/pictures')):
             about = json.loads((d / 'about.json').read_text(encoding='utf-8'))
-            self.assertEqual(P.sheet_prompt(**about), (d / 'prompt.txt').read_text(encoding='utf-8'), d.parent.name)
+            if not about.get('kind'):
+                self.assertEqual(P.sheet_prompt(**about), (d / 'prompt.txt').read_text(encoding='utf-8'), d.parent.name)
 
 
 if __name__ == '__main__':

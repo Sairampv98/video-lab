@@ -165,6 +165,14 @@ pub fn build(o: &Opts) -> Result<Report, String> {
     };
     let mut v = prep::prepare(inp, o.kind, o.character, o.height, o.keep_gaps)?;
     v.wing_root = crate::wings::root(&v);
+    // A long tail or open wings on two legs: the 45 degree pictures made the outline 1 to 3 points worse, and the
+    // colours too even when they did not shape the model (a dinosaur's mouth on its cheek, a hawk's beak on the back of
+    // its head). Measured on 22 Dec. An upright bird's wings are not found here; its build command has no such pictures.
+    let two_wings = v.wing_root.is_some() && v.kind == prep::Kind::Biped;
+    if !v.angled.is_empty() && (two_wings || crate::tail::find(&v).is_some()) {
+        v.notes.push(format!("the {} picture(s) taken at an angle were left out: with {} on two legs they make the model worse", v.angled.len(), if two_wings { "wings" } else { "a tail" }));
+        v.angled.clear();
+    }
     if v.wing_root.is_some() && v.kind == prep::Kind::Biped && v.size[0] > v.size[2] {
         v.notes.push("a bird: its body lies along its length, so it is shaped like a four-legged one, with two legs".into());
         v.kind = prep::Kind::Quadruped;

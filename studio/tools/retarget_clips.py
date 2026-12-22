@@ -220,7 +220,8 @@ def match(rig, body):
         wing = [f'wing_{k}_{ours}' for k in range(1, 9) if have(f'wing_{k}_{ours}')]
         if 'wing' in body and len(wing) > 1:
             src = [at(n) for n in body['wing']]
-            pick = [src[round(i * (len(src) - 1) / (len(wing) - 1))] for i in range(len(wing))]
+            # from the shoulder on, one to one: a wing folds in a Z, and a skipped elbow would let it trail behind the body
+            pick = src[:len(wing)] if len(wing) <= len(src) else [src[round(i * (len(src) - 1) / (len(wing) - 1))] for i in range(len(wing))]
             out += [(wing[i], pick[i], (wing[i + 1], pick[i + 1]) if i + 1 < len(wing) else None) for i in range(len(wing))]
     return [(rig.idx(a), b, None if c is None else (rig.idx(c[0]), c[1])) for a, b, c in out if have(a)]
 
@@ -344,7 +345,8 @@ def stride(feet, height):
     pace = [float(b[w & (b > 0)].mean()) if (w & (b > 0)).any() else 0.0 for b, w in zip(back, low)]
     speed = float(np.mean(pace))
     swing = [b.min() < -0.5 * speed for b in back]                   # every foot is also brought forward again
-    if speed < 0.1 * height or min(pace) < 0.25 * speed or not all(swing):
+    still = max(float((np.abs(b[w]) < 0.1 * speed).mean()) if w.any() else 1.0 for b, w in zip(back, low))     # a hop on the spot
+    if speed < 0.1 * height or min(pace) < 0.25 * speed or not all(swing) or still > 0.4:
         return 0.0
     for f, b, w in zip(feet, back, low):
         d = w & (b > 0.35 * speed)
@@ -365,38 +367,127 @@ def stride(feet, height):
                             weights=[len(r) for _, r in runs]))
 
 
-def plant(feet, loops, height):
+def fill_between(fix, loops):
+    """fill the frames of a correction (T, 2) that are not set, between the contacts around them; None if there is no contact"""
+    n = len(fix) - 1
+    known = np.nonzero(~np.isnan(fix[:n if loops else n + 1, 0]))[0]
+    if not len(known):
+        return None
+    out = fix.copy()
+    for t in range(n + 1):
+        if loops and t == n:
+            out[t] = out[0]
+        elif np.isnan(fix[t, 0]):
+            a, b = known[known < t], known[known > t]
+            if not loops and (not len(a) or not len(b)):
+                out[t] = fix[b[0] if len(b) else a[-1]]
+                continue
+            a, b = a[-1] if len(a) else known[-1] - n, b[0] if len(b) else known[0] + n
+            k = ease((t - a) / (b - a))
+            a, b = (a % n, b % n) if loops else (a, b)
+            out[t] = fix[a] + (fix[b] - fix[a]) * k
+    return out
+
+
+def in_steps(f, r, height, late, half=3):
+    """a paw that is dragged over the floor by a standing body steps there instead: [(frames, place)] of the holds, or None
+    when there is no time for it. Marks the frames between them as a swing."""
+    at = f['goal'][r][:, [0, 2]]
+    way = at[-1] - at[0]
+    far = float(np.linalg.norm(way))
+    if far < 1e-6:
+        return None
+    steps = int(np.ceil(far / (0.6 * f['leg']['length'])))
+    if len(r) < steps * (2 * half + 3) + 2:
+        return None
+    done = (at - at[0]) @ way / far ** 2
+    mid = [int(np.argmax(done >= (i + 0.5) / steps)) + late for i in range(steps)]
+    for i in range(steps):
+        mid[i] = max(mid[i], (mid[i - 1] if i else -1) + 2 * half + 2)
+    for i in reversed(range(steps)):
+        mid[i] = min(mid[i], (mid[i + 1] if i + 1 < steps else len(r)) - 2 * half - 2 if i + 1 < steps else len(r) - half - 2)
+    holds, start = [], 0
+    for i, m in enumerate(mid):
+        holds.append((r[start:m - half], at[0] + way * i / steps))
+        air = r[m - half:m + half + 1]
+        f['down'][air] = False
+        f['clear'][air] = 0.05 * height * np.sin(np.pi * (np.arange(len(air)) + 1) / (len(air) + 1))
+        start = m + half + 1
+    holds.append((r[start:], at[-1]))
+    return holds if all(len(h) for h, _ in holds) else None
+
+
+def plant(feet, loops, height, tall):
     """hold every standing foot still on the floor. The clips' own feet drift while they stand; here a contact keeps one
     place, or in a clip that walks on the spot goes back at one steady speed, which is returned (m/s). What that moves
-    a foot by is let go again over the swing."""
+    a foot by is let go again over the swing. `tall`: how high the body is held (1 as at rest)."""
     n = len(feet[0]['goal']) - 1
     speed = stride(feet, height) if loops else 0.0
-    runs = [contacts(f['down'], loops) for f in feet]
-    for f, rs in zip(feet, runs):
+    for f in feet:
         g = f['goal']
         fix = np.full((n + 1, 2), np.nan)
-        for r in rs:
-            at = g[r % n if loops else r][:, [0, 2]]
+        f['held'] = []
+        for r in contacts(f['down'], loops):
+            r = r[:n] % n if loops else r
+            at = g[r][:, [0, 2]]
             if not speed and np.ptp(at, axis=0).max() > 0.3 * f['leg']['length']:
-                continue                                             # it slides on purpose
-            want = at.mean(0) + np.stack([-speed * (np.arange(len(r)) - (len(r) - 1) / 2) / FPS, np.zeros(len(r))], 1)
-            fix[r % n if loops else r] = want - at
-        known = np.nonzero(~np.isnan(fix[:n if loops else n + 1, 0]))[0]
-        if not len(known):
-            continue
-        for t in range(n + 1):
-            if loops and t == n:
-                fix[t] = fix[0]
-            elif np.isnan(fix[t, 0]):
-                a, b = known[known < t], known[known > t]
-                if not loops and (not len(a) or not len(b)):
-                    fix[t] = fix[b[0] if len(b) else a[-1]]
-                    continue
-                a, b = a[-1] if len(a) else known[-1] - n, b[0] if len(b) else known[0] + n
-                fix[t] = fix[a % n] + (fix[b % n] - fix[a % n]) * ease((t - a) / (b - a)) if loops else \
-                    fix[a] + (fix[b] - fix[a]) * ease((t - a) / (b - a))
-        g[:, [0, 2]] += fix
+                holds = in_steps(f, r, height, -4 if f['leg']['side'] == 'l' else 4) if tall[r].mean() > 0.6 else None
+                for h, place in holds or []:
+                    fix[h] = place - g[h][:, [0, 2]]
+                    f['held'].append(h)
+                continue                                             # else it slides on purpose
+            fix[r] = at.mean(0) + np.stack([-speed * (np.arange(len(r)) - (len(r) - 1) / 2) / FPS, np.zeros(len(r))], 1) - at
+            f['held'].append(r)
+        fix = fill_between(fix, loops)
+        if fix is not None:
+            g[:, [0, 2]] += fix
     return speed
+
+
+def lay(tg, turn, at, much):
+    """a lying body puts its head and its tail on the floor. Ours is thicker than the clips' skeleton, so with the same
+    turns both would stay up in the air. `much` (T,): 0 a standing body, 1 a lying one."""
+    rig = tg.rig
+    named = {rig.doc['nodes'][j].get('name', ''): j for j in tg.joints}
+    P, J, W = tg.skin
+    for want in (('neck_', 'head'), ('tail_',)):
+        chain = [named[n] for n in sorted(named, key=lambda n: (n == 'head', n)) if n.startswith(want) and not n.endswith(('_l', '_r'))]
+        if not chain:
+            continue
+        end = (W * np.isin(J, rc.under(rig, chain[-1]))).sum(1) > 0.5
+        if end.sum() < 8:
+            continue
+        part = P[end], J[end], W[end]
+        gap = tg.heights(part, turn, at).min(1) - rig.floor
+        way = np.stack([tg.heights(part, turn, at, k).mean(1) - at[chain[0]][:, k] for k in (0, 2)], 1)
+        reach = np.maximum(np.linalg.norm(way, axis=1), 1e-6)
+        ang = np.clip(np.arctan2(gap, reach), -0.6, 0.6) * much
+        axis = np.stack([way[:, 1], np.zeros(len(way)), -way[:, 0]], 1) / reach[:, None]     # up x way: lowers the end
+        for j in rc.under(rig, chain[0]):
+            if j in turn:
+                share = max(k + 1 for k, c in enumerate(chain) if j in rc.under(rig, c)) / len(chain)
+                half = ang * share / 2
+                turn[j] = quats_mats(np.concatenate([axis * np.sin(half)[:, None], np.cos(half)[:, None]], 1)) @ turn[j]
+
+
+def clear_wings(tg, turn, at, wings):
+    """tilt a wing up at the shoulder when it would go through the floor: long folded wings must not lift the bird off its feet"""
+    rig = tg.rig
+    for first, part in wings:
+        x, y, z = (tg.heights(part, turn, at, k) for k in range(3))
+        low = y.argmin(1)
+        t = np.arange(len(y))
+        deep = smooth_max(np.maximum(rig.floor + 0.01 * rig.height - y[t, low], 0), 3)
+        if deep.max() < 1e-4 * rig.height:
+            continue
+        way = np.stack([x[t, low] - at[first][:, 0], z[t, low] - at[first][:, 2]], 1)
+        reach = np.maximum(np.linalg.norm(way, axis=1), 0.05 * rig.height)
+        half = np.clip(np.arctan2(deep, reach), 0, 0.6) / 2
+        axis = np.stack([-way[:, 1], np.zeros(len(way)), way[:, 0]], 1) / np.maximum(np.linalg.norm(way, axis=1), 1e-6)[:, None]
+        up = quats_mats(np.concatenate([axis * np.sin(half)[:, None], np.cos(half)[:, None]], 1))
+        for j in rc.under(rig, first):
+            if j in turn:
+                turn[j] = up @ turn[j]
 
 
 def carry(tg, body, rest, clip, loops=False, grounded=True):
@@ -450,7 +541,10 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         low_is = 0.035 * leg['length']
         feet.append({'leg': leg, 'turn': Df, 'goal': goal, 'off': under_toe, 'bones': b, 'front': not main, 'low': low_is, 'down': (up < low_is) & grounded,
                      'up': np.maximum(up, 0) * ease(up / (2 * low_is)), 'clear': np.zeros(T)})
-    speed = plant(feet, loops, rig.height) if grounded else 0.0
+    high = lambda n: (clip[n][1][:, 1] - floor0) / (rest[n][1][0, 1] - floor0)
+    tall = np.maximum(high(body['hips']), high(body['chest']))
+    speed = plant(feet, loops, rig.height, tall) if grounded else 0.0
+    lying = ease((0.45 - tall) / 0.15) * grounded
 
     def solve():
         at = tg.places(turn, move)
@@ -481,7 +575,14 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         c = f['leg']['chain']
         w = lambda k: (tg.skin[2] * np.isin(tg.skin[1], rc.under(rig, c[k]))).sum(1)
         feet_skin |= (w(-1) > 0.3) | ((w(1) > 0.3) & (tg.skin[0][:, 1] < rig.pos(c[-1])[1] * 1.3 - 0.3 * rig.floor))
-    rest_of_it = tuple(x[~feet_skin] for x in tg.skin)
+    wings, wing_skin = [], np.zeros(len(tg.skin[0]), bool)
+    for j in tg.joints:
+        if re.fullmatch(r'wing_1_[lr]', rig.doc['nodes'][j].get('name', '')):
+            mine = (tg.skin[2] * np.isin(tg.skin[1], rc.under(rig, j))).sum(1) > 0.5
+            if mine.any():
+                wings.append((j, tuple(x[mine] for x in tg.skin)))
+                wing_skin |= mine
+    rest_of_it = tuple(x[~feet_skin & ~wing_skin] for x in tg.skin)
     want = {id(f): f['goal'].copy() for f in feet}
     for f in feet:
         P, J, W = f['leg']['skin']
@@ -490,6 +591,9 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         f['patch'] = (P[near], J[near], W[near]), P[near].mean(0) - spot
         f['aim'] = f['goal'].copy()
     for again in range(3):
+        if lying.any():
+            lay(tg, turn, at, lying)
+            at = tg.places(turn, move)
         need = rig.floor - tg.heights(rest_of_it, turn, at).min(1)   # the belly of a lying body on the floor, not in it
         if need.max() > 1e-4 * rig.height:
             move[:, 1] += smooth_max(np.maximum(need, 0), 3)
@@ -500,6 +604,23 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
                     - tg.heights(f['patch'][0], turn, at, axis).mean(1)
             f['goal'][:, [0, 2]] = f['aim'][:, [0, 2]]
             f['goal'][:, 1] += np.where(f['down'], f['up'] - y, np.maximum(0, f['clear'] - y))
+        at = solve()
+        clear_wings(tg, turn, at, wings)
+        at = tg.places(turn, move)
+    for again in range(3 if grounded else 0):                        # what touches the floor changes as a paw tips onto its toes:
+        for f in feet:                                               # follow the skin that is down from frame to frame
+            x, y, z = (tg.heights(f['leg']['skin'], turn, at, k) for k in range(3))
+            fix = np.full((T, 2), np.nan)
+            for r in f['held']:
+                slip = np.zeros((len(r), 2))
+                for i, (a, b) in enumerate(zip(r[:-1], r[1:])):
+                    c = y[a] <= y[a].min() + 0.004 * rig.height
+                    slip[i + 1] = slip[i] + [(x[b, c] - x[a, c]).mean() + speed / FPS, (z[b, c] - z[a, c]).mean()]
+                fix[r] = slip.mean(0) - slip
+            fix = fill_between(fix, loops)
+            if fix is not None:
+                f['goal'][:, [0, 2]] += fix
+            f['goal'][:, 1] += np.where(f['down'], f['up'], np.maximum(f['clear'], y.min(1) - rig.floor)) - (y.min(1) - rig.floor)
         at = solve()
     return turn, move, feet, speed
 

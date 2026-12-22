@@ -437,6 +437,9 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
             print(f'CLIPS note: move for "{m.get("bone")}" skipped: {e}')
             m['node'] = None
 
+    # a tail that has moves of its own keeps those
+    tail = [] if quad else [j for j in (rig.idx(f'tail_{k}') for k in range(1, 9)) if j is not None and j not in {m['node'] for m in moves}]
+
     def pose(clip, t):
         """{node: delta quaternion}, the root's translation offset and {node: scale} at time t"""
         rot, off, scl = {}, np.zeros(3), {}
@@ -555,6 +558,9 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
         if jaw:                  # a channel in every clip, so the mouth shuts again when talk ends
             o = talk_open(t, lengths['talk']) if clip == 'talk' else 0.0
             add(jaw[0], q_axis(local_axis(rig, jaw[0], LATERAL), -jaw[1] * o))
+        # a two-legged character's tail (sheet3d's tail_1, tail_2 ...): a slow wave from side to side, down to the tip
+        for k, j in enumerate(tail):
+            add(j, q_axis(local_axis(rig, j, UP), (5 if clip in WALKS else 3) * math.sin(2 * math.pi * t / lengths[clip] - 0.7 * k)))
         # moves an LLM or a person wrote for bones they added (a tail, an ear, a cape): a swing that loops with the clip
         for mv in moves:
             if mv['node'] is None or not (mv['clips'] == 'all' or clip in mv['clips']):

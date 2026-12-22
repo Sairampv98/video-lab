@@ -1,0 +1,32 @@
+# Open choices for the animation work
+
+Kept apart from `DECISIONS.md` while another branch is changing that file. Move these rows there after the merge.
+
+## Decided
+
+| Date | Choice | Answer |
+|---|---|---|
+| 2026-12-22 | Rig editor for people | Reuse Mesh2Motion's web editor (code MIT, clips CC0). It is the last step, after the clips are right |
+| 2026-12-22 | What comes first | The fox clips, then the other bodies |
+
+## To decide later
+
+| Choice | Options | Suggested |
+|---|---|---|
+| How the editor and the LLM share edits | One small edit file per character that both read and write; or edits inside the GLB | The edit file: it survives a rebuild of the model |
+| Props a character holds or wears | Fixed to a bone (exists for head and hand); grip points, with the arm posed to reach them | Grip points |
+| Contacts between models (a fish through water, a giant on a bouncy castle) | Contacts written in the script, with the motion and effects timed to them; or a full simulation | Contacts in the script, and simulate only the part that deforms |
+| Cloth and soft things (a bedsheet, a bouncy castle) | Blender simulates and Godot plays the result; or tinyNeDO | Blender first, tinyNeDO as a trial |
+
+## tinyNeDO, as read on 2026-12-22 (commit `4add69b`, Apache-2.0)
+
+Nothing was run; this comes from its code and its README.
+
+- It simulates cloth, soft bodies, hair and rigid boxes that push back on cloth, on the graphics chip. It does not do water.
+- Its WebGPU version collides cloth with up to 32 capsules, which can follow a character's bones. That suits the bedsheet.
+- Its Godot add-on is not usable as it stands: `tiny_nedo_cloth.gd` loads the mesh and the shader and never runs a
+  simulation step. It also needs the Forward+ or Mobile renderer, and our projects use Compatibility by default.
+- It could therefore be used in a Three.js page, or to work out the motion first and save it for Godot. The saving part
+  would be ours to write.
+- Its authors report the same result on every run on an Apple M1. This computer's AMD Radeon chip is untested.
+- A fair trial: one bedsheet over the standing person, in tinyNeDO and in Blender, comparing look, time and repeatability.

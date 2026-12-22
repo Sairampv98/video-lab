@@ -356,6 +356,8 @@ def find_soles(rig, limbs, skin):
         low = np.nonzero(((W * np.isin(J, under(rig, c[0]))).sum(1) > 0.5) & (P[:, 1] < foot[:, 1].min() + 0.05 * rig.height))[0]
         low = low[::max(1, len(low) // 300)]
         leg['skin'] = P[low], J[low], W[low]
+        # a foot whose skin mostly follows the shin would be dragged along the floor by a roll from heel to toe
+        leg['rolls'] = np.median((W[low] * np.isin(J[low], under(rig, c[-1]))).sum(1)) > 0.5
 
 
 def clear_arms(rig, limbs, skin, downs):
@@ -473,7 +475,7 @@ def plant_feet(rig, legs, clip, times, frames, root, cycle, stride, leg_len, qua
         ph = (0.0 if leg['side'] == 'l' else 0.5) + (0.5 if quad and not leg['front'] else 0.0)
         x, up, pitch, ground = 0.0, 0.0, 0.0, 0.0
         if walk:
-            x, up, pitch, ground = step_path(leg, t / L + ph, duty, duty * stride, lift, heel, toe)
+            x, up, pitch, ground = step_path(leg, t / L + ph, duty, duty * stride, lift, *((heel, toe) if leg['rolls'] else (0.0, 0.0)))
             x, ground = x + centre, None if ground is None else ground + centre
         elif clip == 'turn':
             k = max(0.0, math.sin(2 * math.pi * (t / L + ph)))

@@ -20,7 +20,7 @@ How the work is arranged for a CPU:
   * a fixed-step solver (midpoint, 12 steps = 24 evaluations) replaces the adaptive one (about 80 evaluations); `check`
     says how far apart they end.
 The model's own frame: Y up, facing +Z, the skeleton's longest path 2 units long, the lowest joint on the floor, 60 frames
-at 30 a second. tools/unimate_clips.py puts the motion on a sheet3d model.
+at 30 a second. `make` puts the motion on a sheet3d model.
 """
 import argparse, base64, json, math, os, re, sys, time, unicodedata
 from pathlib import Path

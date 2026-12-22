@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rig_clips as rc      # noqa: E402
 
 GROUNDED = 0.012            # a foot this close to the lowest foot (share of the height) is standing
+OFF_FLOOR = 0.05            # the lowest foot is this far off the floor (share of the height): nobody is standing
 AIRBORNE = ('jump', 'run', 'fly', 'glide', 'flap', 'take_off', 'land', 'hop')   # clips whose feet may leave the floor together
 
 
@@ -227,6 +228,8 @@ def check_clip(body, anim, speed=0.0, inside=True, fps=24):
         for k, s in feet.items():
             d = 0.0
             for t in range(n):
+                if max(ground[t], ground[t + 1]) > OFF_FLOOR * H:      # nobody stands: a jump, or the flight of a gallop
+                    continue
                 if low[k][t] - ground[t] < GROUNDED * H and low[k][t + 1] - ground[t + 1] < GROUNDED * H:
                     y = V[t, s, 1]
                     c = s[y <= y.min() + 0.004 * H]                 # the part of the sole that is down
@@ -316,7 +319,8 @@ def main():
         strip(body, anims[a.strip], a.frames, a.cols, a.out)
         print(f'CHECK wrote {a.out}: {a.frames} frames of {a.strip}')
         return 0
-    speeds = (body.doc.get('extras', {}).get('clips') or {}).get('walk_speeds_mps', {})
+    made = body.doc.get('extras', {}).get('clips') or {}
+    speeds = {**made.get('walk_speeds_mps', {}), **{k: v['speed_mps'] for k, v in made.get('retargeted', {}).items()}}
     rows = []
     for name, an in anims.items():
         if a.clips and name not in a.clips.split(','):

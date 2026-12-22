@@ -396,6 +396,36 @@ Rule: Pure white parts of the character are drawn light grey, so they aren't mis
 TOP: every arm is visible at its full length, with white space between them
 ```
 
+## 10. Paint over a rough model, so that the nine pictures agree
+
+Picture models draw each view a little differently: on the fox, two pictures taken from opposite sides agreed only 72% at 45
+degrees, so no single model can match both. `studio/tools/sheet_pictures.py repaint` films a rough model from nine exact
+cameras, puts the nine pictures on one sheet and asks the picture model to paint over it with these words. Picture 1 is that
+sheet; picture 2 is the FRONT picture of the first drawings. **Never send the whole first sheet as picture 2:** the picture
+model then copies it, wrong cameras included.
+
+```
+Picture 1 is a sheet of nine photographs of one rough 3D model, taken by exact cameras: a grid of 3 columns and 3 rows. Picture 2 shows the colours and the face of the same {thing}, from the front only: {about}.
+
+Paint over picture 1. Give back the same sheet: the same grid, the same nine cells in the same order, the same black lines, white background.
+
+1. Every outline stays exactly where it is in picture 1. In each cell keep the position, the size, the pose, the direction it faces and the camera of picture 1. Do not turn it, do not straighten it, do not move a leg, do not redraw it from another side. Picture 1 decides the shape and the place of everything.
+2. Take only the colours, the markings and the face from picture 2. Picture 2 does not decide the pose, the camera or the outline.
+3. The nine cells show one single object. A marking, an eye, a nose or a colour border sits at the same place on the body in every cell that shows it.
+4. The model is rough: it has smeared patches, doubled lines, jagged edges and stains. Replace them with the clean, smooth surface that the design has there. Small dents and spikes on an outline may be smoothed.
+5. Flat, even light in every cell: no cast shadows, no floor, no highlights, no dark side, no gradient from the light. The same colour on every side of the body.
+6. The camera is level with the middle of the body and far away. So in picture 1 the near feet and the far feet stand on the same height. Keep that: never show the subject from above, never move the far feet up.
+7. No outlines drawn round the shapes, no text, no labels, nothing added.
+```
+
+One view alone (`redo` in such a folder); picture 1 is then the exact picture of that one view:
+
+```
+Edit picture 1. It is a photograph of a rough 3D model of a {thing}: {about}. Picture 2 shows its colours and its face, from the front only.
+
+Give back picture 1 with its surface cleaned. Keep the outline exactly: the same position, size, pose, direction and camera, every leg where it is. The camera is level with the middle of the body and far away: never show the subject from above, never move the far feet up. Replace smeared patches, stains and jagged edges with the clean, smooth surface of the design. Flat, even light, no shadows, no floor, no highlights, plain white background, no text.
+```
+
 ## Round 11 notes (Dec 21): grey clay pictures and long ears
 
 - A plain grey or white clay render (no colours, no clothes) on a pure white background now builds: the models step
@@ -680,3 +710,13 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - `report.txt` says how well the leg heights fit the pictures: about 0.2 to 0.4 on our three animals.
 - Compare such a model with `match_views.py --look-down` as well, which also tries cameras from above.
 - Look at the model, not only at the score: a spider in five loose pieces scored as high as a whole one.
+
+## Round 27 notes (Dec 22, 2026): pictures that agree
+
+- Section 10 is new: `sheet_pictures.py repaint` paints over exact pictures of a rough model. Outlines stayed 98 to 99% in
+  place and opposite views agree 98 to 99%, on the fox, the spider and the octopus. One 4K sheet each.
+- The first try sent the whole first sheet as the design. The picture model copied it: opposite 45 degree views agreed 72%, as
+  before. With only the FRONT drawing it kept the cameras.
+- The new pictures keep the rough model's faults: the octopus's raised arms became flat, and one spider foot has a spike.
+  Look at `rough_sheet.jpg` first (`--dry-run` makes it and costs nothing).
+- Give sheet3d the 45 degree pictures of such a set for four-legged animals too: the fox's colour went from 91.6 to 93.5%.

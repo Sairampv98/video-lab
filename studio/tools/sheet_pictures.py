@@ -3,8 +3,15 @@
   python -I tools/sheet_pictures.py make --kind four_legs --about "a red fox ..." --tail "bushy" --out DIR [--size 4K]
   python -I tools/sheet_pictures.py cut SHEET.jpg --out DIR            a sheet made anywhere (a chat works too)
   python -I tools/sheet_pictures.py redo a135 --out DIR                one bad view again, as its own 1K picture
+  python -I tools/sheet_pictures.py repaint MODEL.glb --pictures DIR --out DIR2 [--facing x|z] [--turned]
+                                                                        nine pictures that agree with each other
 
-make and redo cost money: they call the Gemini API with the key in GEMINI_API_KEY. One 4K sheet cost $0.13 on 22 Dec
+repaint takes a rough model built from DIR's pictures (sheet3d's own, or one from tools/gen3d), films it from nine exact
+cameras and has the picture model paint over that sheet. It then compares every view with the camera's picture and names
+the ones whose outline moved; `redo VIEW --out DIR2` paints one of them again. The new pictures keep the rough model's
+shape, faults included, so take a model whose legs are right from 45 degrees too. Build from DIR2 as from any pictures.
+
+make, redo and repaint cost money: they call the Gemini API with the key in GEMINI_API_KEY. One 4K sheet cost $0.13 on 22 Dec
 2026 and gives nine views of 1360 px; the same nine as separate 1K pictures cost about $0.45 (gemini-nano-banana-3) or
 $0.30 (gemini-3.1-flash-lite-image). DIR gets front.jpg, back.jpg ... top.jpg, the sheet and prompt.txt.
 The words come from sheet3d/prompts/CHARACTER_SHEET_PROMPT.md, so a change there counts here too; --kind adds the words of
@@ -160,6 +167,102 @@ def cut(sheet, out):
     return warn
 
 
+OPPOSITE = {'front': 'back', 'left': 'right', 'a45': 'a-135', 'a-45': 'a135'}
+KEPT = 95.0        # an outline that matches its camera's picture less than this (%) has moved
+
+
+def film(model, out, facing='x', turned=False):
+    """the rough model from nine exact cameras, in out/renders; turned: the model faces the other way"""
+    import subprocess as sp
+    from PIL import Image
+    d = out / 'renders'
+    d.mkdir(parents=True, exist_ok=True)
+    r = sp.run(['node', str(HERE / 'sheet_views.mjs'), str(Path(model).resolve()), '--out', str(d.resolve()), '--id', 'm', '--arms', '0', '--facing', facing,
+                '--views', ','.join(VIEWS)], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+    if r.returncode:
+        raise SystemExit('the model could not be drawn: ' + (r.stdout + r.stderr)[-300:])
+    other = {**OPPOSITE, **{b: a for a, b in OPPOSITE.items()}, 'top': 'top'} if turned else {v: v for v in VIEWS}
+    ims = {v: Image.open(d / f'm_{o}.png').convert('RGB') for v, o in other.items()}
+    for v in VIEWS:
+        (ims[v].rotate(180) if turned and v == 'top' else ims[v]).save(d / f'{v}.png')
+    for f in d.glob('m_*.png'):
+        f.unlink()
+
+
+def rough_sheet(out, side=4096):
+    """the nine camera pictures on one sheet, as the picture model is asked to give it back"""
+    from PIL import Image, ImageDraw
+    im, c, n = Image.new('RGB', (side, side), 'white'), side / 3, round(side / 3 * 0.952)
+    for i, v in enumerate(VIEWS):
+        y, x = divmod(i, 3)
+        im.paste(Image.open(out / 'renders' / f'{v}.png').convert('RGB').resize((n, n), Image.LANCZOS), (round(x * c + (c - n) / 2), round(y * c + (c - n) / 2)))
+    d = ImageDraw.Draw(im)
+    for k in (1, 2):
+        p = round(k * c)
+        d.rectangle((p - 3, 0, p + 3, side), fill='black')
+        d.rectangle((0, p - 3, side, p + 3), fill='black')
+    im.save(out / 'rough_sheet.jpg', quality=93)
+
+
+def part(path, side):
+    """a picture for the picture model, no larger than side"""
+    import io
+    from PIL import Image
+    im, b = Image.open(path).convert('RGB'), io.BytesIO()
+    im.thumbnail((side, side), Image.LANCZOS)
+    im.save(b, 'JPEG', quality=92)
+    return {'inlineData': {'mimeType': 'image/jpeg', 'data': base64.b64encode(b.getvalue()).decode()}}
+
+
+def agree(out):
+    """how far each view kept its camera's outline, and how far opposite views agree (mirrored), in %"""
+    sys.path.insert(0, str(HERE))
+    import match_views as mv
+    P = {v: mv.subject(out / f'{v}.jpg') for v in VIEWS}
+    kept = {v: round(float(mv.compare(P[v], mv.subject(out / 'renders' / f'{v}.png'))['outline']), 1) for v in VIEWS}
+    pairs = {f'{a}/{b}': round(float(mv.compare(P[a], tuple(x[:, ::-1].copy() for x in P[b]))['outline']), 1) for a, b in OPPOSITE.items()}
+    return {'kept': kept, 'pairs': pairs, 'moved': [v for v, k in kept.items() if k < KEPT]}
+
+
+def report(out):
+    g = agree(out)
+    (out / 'check.json').write_text(json.dumps(g, indent=1), encoding='utf-8')
+    print(f'AGREE outlines kept {min(g["kept"].values())} to {max(g["kept"].values())}%, opposite views agree {min(g["pairs"].values())} to {max(g["pairs"].values())}%'
+          + (f'; WARN: the outline moved, look at it and redo it: {", ".join(g["moved"])}' if g['moved'] else ''))
+
+
+def over_words(i, about):
+    t = re.findall(r'(?s)```\n(.*?)```', section(10))[i].strip()
+    return t.replace('{thing}', 'object' if about['prop'] else 'character').replace('{about}', about['about'])
+
+
+def repaint(a, out):
+    pics = Path(a.pictures)
+    about = json.loads((pics / 'about.json').read_text(encoding='utf-8'))
+    front = next((pics / f'front{e}' for e in ('.jpg', '.png') if (pics / f'front{e}').exists()), None)
+    if not front:
+        raise SystemExit(f'{pics} has no front picture')
+    if out.resolve() == pics.resolve():
+        raise SystemExit('--out must be another folder: the first drawings stay as they are')
+    from PIL import Image
+    film(a.model_glb, out, a.facing, a.turned)
+    rough_sheet(out)
+    Image.open(front).convert('RGB').save(out / 'design_front.jpg', quality=95)
+    text = over_words(0, about)
+    (out / 'about.json').write_text(json.dumps(about, indent=1), encoding='utf-8')
+    (out / 'prompt.txt').write_text(text, encoding='utf-8')
+    if a.dry_run:
+        print(f'{text}\n\nDRY RUN: {out / "rough_sheet.jpg"} is what would be sent')
+        return 0
+    (out / 'sheet.jpg').write_bytes(ask(a.model, [part(out / 'rough_sheet.jpg', 4096), part(out / 'design_front.jpg', 1024), {'text': text}], '4K'))
+    warn = cut(out / 'sheet.jpg', out)
+    print(f'SHEET {len(VIEWS)} views in {out}' + (f'; WARN: touches the edge of its cell, look at it and redo it: {", ".join(warn)}' if warn else ''))
+    report(out)
+    if about.get('kind'):
+        print('BUILD ' + build_command(about['kind'], out))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -168,10 +271,25 @@ def main():
     p.add_argument('--dry-run', action='store_true', help='show the prompt, make nothing'); p.add_argument('--size', choices=['2K', '4K', '8K'], default='4K')
     c = sub.add_parser('cut'); c.add_argument('sheet')
     r = sub.add_parser('redo'); r.add_argument('view', choices=list(VIEWS))
-    for q in (p, c, r):
+    o = sub.add_parser('repaint'); o.add_argument('model_glb', metavar='MODEL.glb'); o.add_argument('--pictures', required=True, help='the first drawings, with about.json')
+    o.add_argument('--facing', choices=['x', 'z'], default='x', help='the way the model faces (sheet3d: x)'); o.add_argument('--turned', action='store_true', help='it faces the opposite way')
+    o.add_argument('--dry-run', action='store_true', help='make the sheet of camera pictures, send nothing')
+    for q in (p, c, r, o):
         q.add_argument('--out', required=True); q.add_argument('--model', default=MODEL)
     a = ap.parse_args()
     out = Path(a.out)
+    if a.cmd == 'repaint':
+        return repaint(a, out)
+    if a.cmd == 'redo' and (out / 'renders').is_dir():        # a repainted folder: over the exact picture of this view
+        about = json.loads((out / 'about.json').read_text(encoding='utf-8'))
+        data = ask(a.model, [part(out / 'renders' / f'{a.view}.png', 1024), part(out / 'design_front.jpg', 1024), {'text': over_words(1, about)}], '1K')
+        old = out / f'{a.view}.jpg'
+        if old.exists():
+            old.replace(out / f'{a.view}_before.jpg')
+        old.write_bytes(data)
+        print(f'REDO {a.view}: {old} (the old one is {a.view}_before.jpg)')
+        report(out)
+        return 0
     if a.cmd == 'redo':
         about = json.loads((out / 'about.json').read_text(encoding='utf-8'))
         thing = 'object' if about['prop'] else 'character'

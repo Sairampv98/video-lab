@@ -84,7 +84,7 @@
         "tree_density": {"type": "number", "minimum": 0, "maximum": 2, "default": 1.0},
         "clearing_m": {"type": "number", "default": 14, "description": "radius kept free of trees around the stage"},
         "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "default": "noon"},
-        "sun_from": {"enum": ["front", "front_left", "front_right", "left", "right", "back"], "default": "front_left", "description": "where the sun stands as the default camera (-Y) sees it: front lights the faces, back puts them in shade"},
+        "sun_from": {"enum": ["front", "front_left", "front_right", "left", "right", "back", "original"], "default": "front_left", "description": "where the sun stands as the default camera (-Y) sees it: front lights the faces, back puts them in shade; original: where the place's own sky puts it, with no fill, as before sun_from"},
         "sky": {"enum": ["clear", "fair", "cloudy", "overcast"], "default": "fair"},
         "look": {"type": "string", "description": "what the place looks like, for the picture prompt and the colours"},
         "set_pieces": {"type": "array", "items": {"$ref": "#/$defs/set_piece"}, "default": []},
@@ -217,7 +217,7 @@
         },
         "transition": {"type": "object", "default": {"type": "dissolve", "length_s": 0.5}},
         "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "description": "overrides the environment's"},
-        "sun_from": {"enum": ["front", "front_left", "front_right", "left", "right", "back"], "description": "overrides the environment's: where the sun stands as the default camera (-Y) sees it: front lights the faces, back puts them in shade"}
+        "sun_from": {"enum": ["front", "front_left", "front_right", "left", "right", "back", "original"], "description": "overrides the environment's: where the sun stands as the default camera (-Y) sees it: front lights the faces, back puts them in shade; original: where the place's own sky puts it, with no fill, as before sun_from"}
       }
     }
   }

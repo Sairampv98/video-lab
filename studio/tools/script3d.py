@@ -932,13 +932,18 @@ NIGHT_AMBIENT = 0.8
 
 def scene_light(e, pal, sc):
     """a place's light as one scene has it. The sun stands where `sun_from` says, the same for every camera in that place, so
-    shadows do not jump at a cut; `fill` is a soft light without shadows that goes with the camera"""
+    shadows do not jump at a cut; `fill` is a soft light without shadows that goes with the camera. `"sun_from": "original"`
+    gives the light scenes had before sun_from was made: the sun where the place's own sky puts it, and no fill"""
     pal, own = dict(pal), e.get('time_of_day', 'noon')
     tod = sc.get('time_of_day', own)
     if tod != own:
         pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]
         pal['fog_color'], pal['sun_energy'], pal['ambient_energy'] = pal['sky_horizon'], SUN_ENERGY[tod], NIGHT_AMBIENT if tod == 'night' else 0.55
-    el, az = math.radians(SUN_ELEV[tod]), math.radians(SUN_FROM[sc.get('sun_from', e.get('sun_from', 'front_left'))])
+    where = sc.get('sun_from', e.get('sun_from', 'front_left'))
+    if where == 'original':
+        pal.pop('fill', None)
+        return pal
+    el, az = math.radians(SUN_ELEV[tod]), math.radians(SUN_FROM[where])
     pal['sun_dir'] = [round(v, 4) for v in (math.cos(el) * math.sin(az), -math.sin(el), -math.cos(el) * math.cos(az))]      # Godot's axes
     pal['fill'] = {'night': 0.25, 'dusk': 0.3}.get(tod, 0.4)
     return pal

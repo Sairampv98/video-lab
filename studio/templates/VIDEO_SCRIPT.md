@@ -66,7 +66,8 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
 * **environments**: `biome` (`tropical`, `temperate`, `alpine_timberline`, `arid_oasis`), `terrain` (`gentle`,
   `hilly`, `mountain`), `water`, `tree_density` (0 to 2), `clearing_m` (radius kept free of trees), `time_of_day`
   (`morning`, `noon`, `golden_hour`, `dusk`, `night`), `sun_from` (where the sun stands as the default camera sees it:
-  `front_left` by default, `front`, `front_right`, `left`, `right`, or `back` for people against the light), `sky`
+  `front_left` by default, `front`, `front_right`, `left`, `right`, `back` for people against the light, or `original`
+  for the light scenes had before `sun_from`: the sun where the place's own sky puts it, with no fill), `sky`
   (`clear`, `fair`, `cloudy`, `overcast`), `look`, `seed`
   (another seed gives another valley), and `set_pieces`: each has an `id`, `at` [x, y] in metres and one of
   `sculta` (a model written in sculta, Z up, standing on z = 0), `rock` (`granite`, `sandstone`, `limestone`,

@@ -56,6 +56,14 @@ browser (release `anim-clips-item2-cf00171`):
 8. `at` and `to` are typed as x and y in metres; there is no way to pick the place on a map of the scene.
 9. An empty height or sink box means "auto", and the page does not say what auto comes to (25 % and 13 % of the height).
 
+From item 3, `"sun_from": "original"`, rendered here with Godot 4.8 (Compatibility renderer, software OpenGL) on
+stand-ins, not on the sheet3d lion (before and after frames in the release for item 3):
+16. With "original" the place's own sun stands behind the characters in both places tried (how_it_travelled s02 at the
+    old well, golden hour; lion_and_rabbit s01 in the forest clearing, noon): faces and fronts are in shade and the
+    shadows fall towards the camera. That is the former light, as asked; the user judges whether a scene wants it.
+17. Godot was asked for 960x540 and wrote 1920x1080: the movie follows the project's viewport (`project.godot`, stretch
+    mode viewport), not `--resolution`. Not checked whether `render --res` is meant to change that.
+
 Older, from HANDOVER-ANIMATION.md:
 10. The castle GLB is 60 MB and the splash 29 MB for one short scene.
 11. The castle's front edge folds sharply under the giant's foot.

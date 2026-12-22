@@ -25,6 +25,16 @@ class Light(unittest.TestCase):
         self.assertGreater(S.scene_light({'sun_from': 'back'}, PAL, {})['sun_dir'][2], 0)
         self.assertLess(S.scene_light({'sun_from': 'back'}, PAL, {'sun_from': 'front'})['sun_dir'][2], 0, 'the scene wins')
 
+    def test_original_gives_the_light_from_before_sun_from(self):
+        own = S.scene_light({}, dict(PAL, fill=0.9), {'sun_from': 'original'})
+        self.assertEqual(own['sun_dir'], PAL['sun_dir'], "where the place's own sky puts the sun")
+        self.assertNotIn('fill', own, 'and no fill from the camera')
+        self.assertEqual(S.scene_light({'sun_from': 'original'}, PAL, {})['sun_dir'], PAL['sun_dir'], 'for the whole place')
+        self.assertNotEqual(S.scene_light({'sun_from': 'original'}, PAL, {'sun_from': 'front'})['sun_dir'], PAL['sun_dir'], 'the scene wins')
+        night = S.scene_light({'time_of_day': 'noon'}, PAL, {'sun_from': 'original', 'time_of_day': 'night'})
+        self.assertLess(night['sun_energy'], PAL['sun_energy'], "a scene's own time of day still counts")
+        self.assertIn('fill', S.scene_light({}, PAL, {}), 'the new light stays the default')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -10,7 +10,7 @@ lives. These are notes and links: no third-party code, weights or clips are copi
 | [UniMate (code)](github/unimate.md) | github | MIT | used: ported to the CPU in `studio/tools/unimate_cpu.py` |
 | [UniMate WebGPU pack (weights)](huggingface/unimate-webgpu.md) | huggingface | CC BY-NC 4.0, not for commercial use | used: downloaded, not in the repo |
 | [Kaminos](github/kaminos.md) | github | npm package MIT; no licence file at the repo's root | used: its published clips check our port |
-| [Mesh2Motion](github/mesh2motion.md) | github | code MIT, models, rigs and animations CC0 1.0 | fox, bird and dragon clips retargeted; kaiju and human next |
+| [Mesh2Motion](github/mesh2motion.md) | github | code MIT, models, rigs and animations CC0 1.0 | fox, bird, dragon and kaiju clips retargeted; human next |
 | [BoneDry](github/bonedry.md) | github | MIT (its README says MIT or Apache-2.0) | read |
 | [AnyWater](github/anywater.md) | github | MIT | read: fits, not wired in yet |
 | [tinyNeDO](github/tinynedo.md) | github | Apache-2.0 | read: candidate for cloth and soft things |

@@ -58,7 +58,9 @@ BODIES = {
              'legs': _legs(leg=['UpperLeg_{s}', 'LowerLeg_{s}', 'AnkleLeg_{s}', 'Foot_{s}']), 'floor': {'leg': ['Toes_{s}', 'Toes_tip_{s}']}},
     'dragon': {'hips': 'hips', 'chest': 'spine_1', 'neck': ['spine_2', 'spine_3', 'spine_4'], 'head': 'head', 'sides': 'lr',
                'tail': ['tail_1', 'tail_2', 'tail_3', 'tail_4', 'tail_5', 'tail_6'],
-               'wing': ['shoulder_{s}', 'wing_1_{s}', 'wing_2_{s}', 'wing_3_{s}', 'wing_4_{s}', 'wing_5_{s}', 'wing_tip_{s}'],
+               # shoulder_{s} is left out: it lies inside the spine and ours starts at the body's side. wing_3 lies close to
+               # wing_4, and ours has four joints: the long outer bones that fold the wing must keep theirs
+               'wing': ['wing_1_{s}', 'wing_2_{s}', 'wing_4_{s}', 'wing_5_{s}', 'wing_tip_{s}'],
                'legs': _legs(hleg=['back_leg_hip_{s}', 'back_leg_{s}', 'back_ankle_{s}', 'back_foot_{s}'],
                              fleg=['front_leg_collar_{s}', 'front_leg_{s}', 'front_ankle_{s}', 'front_foot_{s}']),
                'floor': {'hleg': ['back_toes_{s}', 'back_toes_tip_{s}'], 'fleg': ['front_toes_{s}', 'front_toes_tip_{s}']}},
@@ -417,6 +419,24 @@ def in_steps(f, r, height, late, half=3):
     return holds if all(len(h) for h, _ in holds) else None
 
 
+def touch(f, r, height):
+    """a landing or leaving foot stands only while it is nearly still: the fast frames at the ends of the contact r become
+    part of the flight, a little clear of the floor. Returns the frames that are left."""
+    at = f['goal'][:, [0, 2]]
+    fast = np.linalg.norm(np.gradient(at, axis=0), axis=1)[r] > 0.012 * height
+    if not fast.any() or fast.all():
+        return r
+    still = np.nonzero(~fast)[0]
+    a, b = still[0], still[-1] + 1
+    if r[0] == 0:                                                    # the clip starts or ends on this foot: leave that end
+        a = 0
+    if r[-1] == len(at) - 1:
+        b = len(r)
+    for t, d in [(r[i], a - i) for i in range(a)] + [(r[i], i - b + 1) for i in range(b, len(r))]:
+        f['down'][t], f['clear'][t] = False, 0.05 * height * ease(d / 3)
+    return r[a:b]
+
+
 def plant(feet, loops, height, tall):
     """hold every standing foot still on the floor. The clips' own feet drift while they stand; here a contact keeps one
     place, or in a clip that walks on the spot goes back at one steady speed, which is returned (m/s). What that moves
@@ -428,7 +448,9 @@ def plant(feet, loops, height, tall):
         fix = np.full((n + 1, 2), np.nan)
         f['held'] = []
         for r in contacts(f['down'], loops):
-            r = r[:n] % n if loops else r
+            r = r[:n] % n if loops else touch(f, r, height)
+            if len(r) < 2:
+                continue
             at = g[r][:, [0, 2]]
             if not speed and np.ptp(at, axis=0).max() > 0.3 * f['leg']['length']:
                 holds = in_steps(f, r, height, -4 if f['leg']['side'] == 'l' else 4) if tall[r].mean() > 0.6 else None
@@ -546,6 +568,57 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
     speed = plant(feet, loops, rig.height, tall) if grounded else 0.0
     lying = ease((0.45 - tall) / 0.15) * grounded
 
+    def ways(f, at):
+        """from the hip to where the ankle has to be (T, 3), and how long the two bones above it are"""
+        c = f['leg']['chain']
+        b = [rig.pos(y) - rig.pos(x) for x, y in zip(c, c[1:])]
+        to = f['goal'] - f['turn'] @ f['off']
+        for k in range(len(b) - 1, 1, -1):
+            to = to - since(f['bones'][k]) @ b[k]
+        return to - at[c[0]], np.linalg.norm(b[0]) + np.linalg.norm(b[1])
+
+    def under_hips():
+        """the clips' animals stand with their feet well before or behind the hips, ours has shorter or straighter legs: move
+        a foot's whole path towards its hip by the least that puts its standing part within reach. A walk that is still too
+        long takes shorter steps, all feet alike. Returns the share of the speed that is left."""
+        at = tg.places(turn, move)
+        plan, share = [], 1.0
+        for f in feet:
+            way, most = ways(f, at)
+            d = f['down']
+            if not d.any():
+                continue
+            high_up = max(float(np.percentile(-way[d, 1], 90)) - 0.12 * most, 0.0)      # crouch() gives the rest
+            room = np.sqrt(max((0.985 * most) ** 2 - high_up ** 2 - float(np.abs(way[d, 2]).mean()) ** 2, (0.2 * most) ** 2))
+            plan.append((f, way[d, 0].min(), way[d, 0].max(), room))
+            if speed:
+                share = min(share, 2 * room / max(np.ptp(way[d, 0]), 1e-9))
+        for f, a, b, room in plan:
+            if share < 1:
+                mid = f['goal'][:, 0].mean()
+                hipx = at[f['leg']['chain'][0]][:, 0].mean()
+                off = mid - hipx
+                f['goal'][:, 0] = mid + share * (f['goal'][:, 0] - mid)
+                a, b = off + share * (a - off), off + share * (b - off)
+            f['goal'][:, 0] += -(a + b) / 2 if b - a > 2 * room else max(-room - a, 0) + min(room - b, 0)
+        return share
+
+    def crouch():
+        """lower the body, by a fifth of a leg at most, where a standing foot is out of reach of its hip"""
+        at = tg.places(turn, move)
+        need = np.zeros(T)
+        for f in feet:
+            way, most = ways(f, at)
+            room = np.sqrt(np.maximum((0.99 * most) ** 2 - (way[:, [0, 2]] ** 2).sum(1), 0))
+            need = np.maximum(need, np.where(f['down'], np.clip(-way[:, 1] - room, 0, 0.2 * most), 0))
+        if need.max() > 1e-4 * rig.height:
+            if loops:                                                # the same at both ends of the loop
+                need = smooth_max(np.concatenate([need[:-1]] * 3), 3)[T - 1:2 * T - 2]
+                need = np.append(need, need[0])
+            else:
+                need = smooth_max(need, 3)
+            move[:, 1] -= need
+
     def solve():
         at = tg.places(turn, move)
         for f in feet:
@@ -557,6 +630,16 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
             for k in range(len(b) - 1, 1, -1):                       # a bird's third bone turns as theirs does
                 turn[c[k]] = since(f['bones'][k])
                 to = to - turn[c[k]] @ b[k]
+            way = to - at[c[0]]                                      # a spot out of reach comes nearer: along the floor if it can
+            most = 0.998 * (np.linalg.norm(b[0]) + np.linalg.norm(b[1]))
+            flat, far = np.linalg.norm(way[:, [0, 2]], axis=1), np.linalg.norm(way, axis=1)
+            room = np.sqrt(np.maximum(most ** 2 - way[:, 1] ** 2, 0))
+            level = np.abs(way[:, 1]) < 0.95 * most
+            fit = np.where(level, np.minimum(1, room / np.maximum(flat, 1e-9)), np.minimum(1, most / np.maximum(far, 1e-9)))
+            cut = way * (fit - 1)[:, None] * np.stack([np.ones(T), np.where(level, 0.0, 1.0), np.ones(T)], 1)
+            f['goal'] += cut
+            f['aim'][:, [0, 2]] += cut[:, [0, 2]]
+            to = to + cut
             for t in range(T):
                 q1, q2 = rc.bend_leg(b[0], b[1], Rp[t].T @ (to[t] - at[c[0]][t]), 1.0 if f['front'] else -1.0)
                 turn[c[0]][t] = Rp[t] @ rc.q_mat(q1)
@@ -569,6 +652,11 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
     for f in feet:
         for j in f['leg']['chain']:
             turn[j] = np.repeat(np.eye(3)[None], T, 0)
+        f['aim'] = f['goal'].copy()
+    if grounded:
+        speed *= under_hips()
+        crouch()
+    want = {id(f): f['goal'].copy() for f in feet}                   # the planted path, before any of it is cut to a leg's reach
     at = solve()
     feet_skin = np.zeros(len(tg.skin[0]), bool)
     for f in feet:
@@ -583,13 +671,11 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
                 wings.append((j, tuple(x[mine] for x in tg.skin)))
                 wing_skin |= mine
     rest_of_it = tuple(x[~feet_skin & ~wing_skin] for x in tg.skin)
-    want = {id(f): f['goal'].copy() for f in feet}
     for f in feet:
         P, J, W = f['leg']['skin']
         spot = rig.pos(f['leg']['chain'][-1]) + f['off']
         near = np.argsort(np.linalg.norm(P - spot, axis=1))[:max(8, len(P) // 5)]
         f['patch'] = (P[near], J[near], W[near]), P[near].mean(0) - spot
-        f['aim'] = f['goal'].copy()
     for again in range(3):
         if lying.any():
             lay(tg, turn, at, lying)
@@ -679,7 +765,7 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
         n = max(2, int(round(length * FPS)))
         clip = play(src, sbin, anim, np.linspace(0, length, n + 1))
         gap = max(np.linalg.norm(clip[b][1][-1] - clip[b][1][0]) for b in (body['hips'], body['head']))
-        loops = bool(gap < 0.02 * rest[body['head']][1][0, 1])
+        loops = bool(gap < 0.05 * rest[body['head']][1][0, 1])
         turn, move, feet, speed = carry(tg, body, rest, close_loop(clip) if loops else clip, loops, not AFLOAT.search(name))
         add_clip(doc, binc, tg, name, turn, move)
         report[name] = {'length_s': round(n / FPS, 3), 'loops': loops, 'speed_mps': round(speed, 3)}

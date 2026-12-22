@@ -23,6 +23,7 @@ import subprocess as sp
 import sys
 from pathlib import Path
 
+import handling as HD
 from paths import P, STUDIO
 
 HERE = Path(__file__).resolve().parent
@@ -133,9 +134,11 @@ def problems(d):
                 w = x.get('during', [0.2, 0.8])
                 if not (isinstance(w, list) and len(w) == 2 and all(isinstance(v, (int, float)) for v in w) and 0 <= w[0] < w[1] <= 1):
                     e.append(f'{who}: action "{x["do"]}": during must be [start, end], fractions of the scene from 0 to 1')
-                else:
+                elif not HD.handles(x):                    # what is done to a prop takes its own time, one after the other
                     spans.append((w[0], w[1], x['do']))
-                body = (people[c['id']].get('animation') or {}).get('body')
+                body, x = (people[c['id']].get('animation') or {}).get('body'), played(x)
+                if x is None:
+                    continue
                 if x.get('from') == 'script' and no_script(x['do']):
                     e.append(f'{who}: {no_script(x["do"])}')
                 if x.get('from') == 'mesh2motion' and body in STAND and available(body) and plain(x['do']) not in available(body):
@@ -147,13 +150,21 @@ def problems(d):
     return e
 
 
+def played(x):
+    """the action whose clip this one needs: itself, for a throw the movement it throws with, and None for the other things
+    done to a prop, whose clips are made afterwards (tools/handling.py)"""
+    if not HD.handles(x):
+        return x
+    return HD.throws_with(x) if x['do'] == 'throw' else None
+
+
 def wanted(script, cid):
     """the different actions a character does in the whole script"""
     got = {}
     for s in script.get('scenes', []):
         for c in s.get('cast', []):
             if c.get('id') == cid:
-                for x in c.get('actions') or []:
+                for x in filter(None, map(played, c.get('actions') or [])):
                     got.setdefault(key_of(x), x)
     return list(got.values())
 

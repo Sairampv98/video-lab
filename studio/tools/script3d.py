@@ -38,6 +38,7 @@ from paths import P  # noqa: E402
 import model_edit as ME  # noqa: E402
 import mesh_quality as MQ  # noqa: E402
 import clip_source as CS  # noqa: E402
+import handling as HD  # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -219,7 +220,7 @@ class Script:
             for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
                 if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
                     e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
-        e += CS.problems(d)
+        e += CS.problems(d) + HD.problems(d)
 
     def ok(self):
         return not self.errors
@@ -596,8 +597,9 @@ def glb_skinned(path):
 
 
 def spec_key(c):
-    """an asset's settings that change how it is built (its quality only changes the copy Godot loads, its animation the clips)"""
-    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation')}, sort_keys=True)
+    """an asset's settings that change how it is built (its quality only changes the copy Godot loads, its animation and a
+    prop's grip only the clips)"""
+    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation', 'grip')}, sort_keys=True)
 
 
 def cmd_models(s, a):
@@ -751,10 +753,12 @@ def cmd_models(s, a):
                     'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
                     'char_kind': c.get('kind'), 'attached': []}
         print(f'MODEL {cid}: {res[cid]["source"]} in {res[cid]["seconds"]} s')
-    # props a character wears or holds: fixed to its bone when the character has a skeleton (a sheet3d build)
+    # props a character wears or holds: fixed to its bone when the character has a skeleton (a sheet3d build). A prop with a
+    # `grip` is not fixed: it can change hands, and the arms go to it (tools/handling.py, after the clips)
+    fixed = {c['id']: [p for p in c.get('holds', []) if 'grip' not in s.props[p]] for c in s.characters.values()}
     for c in s.characters.values():
         r = res[c['id']]
-        for pid, bone in [(p, 'head') for p in c.get('wears', [])] + [(p, 'grip_r') for p in c.get('holds', [])]:
+        for pid, bone in [(p, 'head') for p in c.get('wears', [])] + [(p, 'grip_r') for p in fixed[c['id']]]:
             goes = s.props[pid].get('goes_on', '')
             if ',' in goes:
                 bone = goes.split(',', 1)[1].strip() or bone
@@ -779,7 +783,7 @@ def cmd_models(s, a):
         tmp = mdir / f'{c["id"]}__clips.glb'
         rep = work / f'{c["id"]}_clips.json'
         rep.parent.mkdir(parents=True, exist_ok=True)
-        grip = ['--grip', 'r'] if c.get('holds') and res[c['id']]['source'] == 'pictures' else []
+        grip = ['--grip', 'r'] if fixed[c['id']] and res[c['id']]['source'] == 'pictures' else []
         bspec = s.path.parent / 'bones' / f'{c["id"]}.json'
         if res[c['id']]['source'] == 'pictures' and bspec.exists() and jload(bspec).get('moves'):
             grip += ['--moves', bspec]
@@ -789,6 +793,7 @@ def cmd_models(s, a):
             res[c['id']]['clips'] = jload(rep)
             print(log.strip().splitlines()[-1])
             CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None))     # clips from Mesh2Motion or UniMate, when asked for
+            HD.add(c, s.d, res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
         else:
             res[c['id']].pop('clips', None)
             print(f'CLIPS {c["id"]}: none ({(log.strip().splitlines() or ["?"])[-1]})')
@@ -1485,7 +1490,8 @@ def cmd_shots(s, a):
         g = Ground.from_json(env['ground'])
         objs, tracks = [], []
         subjects, sources = [], set()
-        for c in sc.get('cast', []):
+        hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
+        for c in hands['cast'] if hands else sc.get('cast', []):
             info = models[c['id']]
             pos_k, rot_k = char_track(c, info, g, dur, head)
             obj = {'name': c['id'], 'parent': None, 'pos': pos_k[0][1], 'rot': rot_k[0][1], 'group': 'lead',
@@ -1502,6 +1508,11 @@ def cmd_shots(s, a):
                     + (['turn'] if 'turn' in (info['clips'].get('clips') or []) else [])
                 obj['clips'], obj['loop_clips'] = CS.tracks(info, names, ck)
                 sources |= set(CS.used(obj['clips'], ck))
+                if hands and c['id'] in hands['people']:
+                    mine = hands['people'][c['id']]
+                    sources |= set(HD.used(mine))
+                    ck = HD.clip_track(info, mine, ck, obj['clips'], obj['loop_clips'], total)
+                    obj['attach'] = HD.attach(c['id'], hands)
                 obj['xfade'] = 0.25
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': ck})
             if ft:
@@ -1517,6 +1528,9 @@ def cmd_shots(s, a):
                 tracks.append({'object': c['id'], 'prop': 'rot', 'keys': rot_k})
             hat = 0.1 * info['height_m'] if (info.get('attached') or info.get('loose')) else 0.0
             subjects.append({'id': c['id'], 'height': info['height_m'] + hat, 'keys': [[k[0], k[1]] for k in pos_k] if len(pos_k) > 1 else [[0.0, pos_k[0][1]]]})
+        if hands:
+            more = HD.objects(hands, models, g.at, fps, total)
+            objs += more[0]; tracks += more[1]; subjects += more[2]
         for o in env['objects']:
             if o['kind'] == 'set_piece':
                 subjects.append({'id': o['id'], 'height': 2.0, 'keys': [[0.0, o['pos']]], 'piece': True})

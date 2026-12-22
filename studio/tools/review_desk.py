@@ -1182,9 +1182,11 @@ class Desk:
             body = self.body_like(c)
             people[c['id']] = {'id': c['id'], 'name': c.get('name', c['id']), 'from': an.get('from', 'preset'), 'body': an.get('body', ''), 'style': an.get('style', ''),
                                'body_found': body or '', 'presets': sorted(info.get('clips') or CS.PRESETS)}
-        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or []} for c in s.get('cast', []) if c.get('id') in people]}
+        # what it has in its hands when the scene starts: '' as the character, '-' nothing, or a prop
+        has = lambda c: '' if 'holds' not in c else (c['holds'] or ['-'])[0]
+        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or [], 'holds': has(c)} for c in s.get('cast', []) if c.get('id') in people]}
                   for s in d.get('scenes', [])]
-        return {'ok': True, 'people': list(people.values()), 'scenes': [s for s in scenes if s['cast']],
+        return {'ok': True, 'people': list(people.values()), 'props': [{'id': p['id'], 'name': p.get('name', p['id'])} for p in d.get('props', [])], 'scenes': [s for s in scenes if s['cast']],
                 'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(), 'styles': CS.styles(),
                 'unimate': (U.model_dir() / 'denoiser.onnx').exists(), 'unimate_note': CS.NOT_COMMERCIAL}
 
@@ -1195,7 +1197,8 @@ class Desk:
         return body or (CS.body_of(rig_clips.read_glb(glb)[0].get('nodes', [])) if glb.exists() else None)
 
     def moves_save(self, d):
-        """one character's source ({character, from, body}) or its actions in one scene ({scene, character, actions})"""
+        """one character's source ({character, from, body}) or its actions in one scene ({scene, character, actions,
+        holds: what is in its hands at the start}). A prop somebody is to hold gets a `grip` if it has none"""
         import copy
         import clip_source as CS
         sp = self.here / 'script.json'
@@ -1203,6 +1206,7 @@ class Desk:
         doc = json.loads(raw)
         cid = str(d.get('character'))
         new = copy.deepcopy(doc)
+        grip = []
         if 'scene' in d:
             at = ['scenes', f'id={d["scene"]}', 'cast', f'id={cid}']
             acts = []
@@ -1215,8 +1219,16 @@ class Desk:
                 a['during'] = [round(float(v), 3) for v in x.get('during') or [0.2, 0.8]]
                 if x.get('loops') is not None:
                     a['loops'] = bool(x['loops'])
+                a.update({k: x[k] for k in ('prop', 'to', 'at', 'up_m', 'with') if x.get(k) is not None})     # what it does to a prop
                 acts.append(a)
             ch, what = {'actions': acts or None}, f'{cid} in {d["scene"]}'
+            if 'holds' in d:
+                ch['holds'] = None if not d['holds'] else [] if d['holds'] == '-' else [str(d['holds'])]
+            hold = {x['prop'] for x in acts if x.get('prop')} | set(ch.get('holds') or [])
+            grip = [p['id'] for p in new.get('props', []) if p.get('id') in hold and 'grip' not in p]
+            for p in new.get('props', []):
+                if p.get('id') in grip:
+                    p['grip'] = {}
             sc = next((s for s in new.get('scenes', []) if s.get('id') == d['scene']), {})
             item = next((c for c in sc.get('cast', []) if c.get('id') == cid), None)
         else:
@@ -1234,16 +1246,21 @@ class Desk:
             item.pop(k, None)
             if v is not None:
                 item[k] = v
-        wrong = [p for p in CS.problems(new) if p not in CS.problems(doc)]
+        import handling as HD
+        was = CS.problems(doc) + HD.problems(doc)
+        wrong = [p for p in CS.problems(new) + HD.problems(new) if p not in was]
         if ch.get('actions') and not wrong:
             c = next(c for c in new['characters'] if c['id'] == cid)
             usual, body = (c.get('animation') or {}).get('from', 'preset'), self.body_like(c)
             have = CS.available(body) if body else []
-            wrong = [f'there is no {body} clip "{x["do"]}"' for x in ch['actions']
+            wrong = [f'there is no {body} clip "{x["do"]}"' for x in filter(None, map(CS.played, ch['actions']))
                      if x.get('from', usual) == 'mesh2motion' and have and CS.plain(x['do']) not in have]
-            wrong += [CS.no_script(x['do']) for x in ch['actions'] if x.get('from', usual) == 'script' and CS.no_script(x['do'])]
+            wrong += [CS.no_script(x['do']) for x in filter(None, map(CS.played, ch['actions'])) if x.get('from', usual) == 'script' and CS.no_script(x['do'])]
         if wrong:
             raise ValueError('; '.join(wrong))
+        import json_patch
+        for pid in grip:
+            raw = json_patch.update(raw, ['props', f'id={pid}'], {'grip': {}})
         self.write_script(sp, raw, at, ch)
         self.mark_saved(f'{sp.as_posix()}#moves_{"_".join(at[1::2])}', 'models')
         return {'ok': True, 'out': f'{what}: saved; press Run on / re-render to see it'}

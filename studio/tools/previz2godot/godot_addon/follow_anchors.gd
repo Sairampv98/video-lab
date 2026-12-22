@@ -28,7 +28,7 @@ func update_now() -> void:
 		var a := get_node_or_null(anchors[i]) as Node3D
 		if a == null:
 			continue
-		var g := a.global_transform
+		var g := _place(a)
 		var qa := g.basis.orthonormalized().get_rotation_quaternion()
 		if first:
 			q0 = qa
@@ -43,3 +43,18 @@ func update_now() -> void:
 	var qq := Quaternion(q.x, q.y, q.z, q.w).normalized()
 	var off: Vector3 = get_meta("offset", Vector3.ZERO)
 	global_transform = Transform3D(Basis(qq), p / sw + off)
+
+
+## An anchor on a bone (a prop in a hand) is read from the pose the clips gave the skeleton for this very frame: the
+## BoneAttachment3D above it only gets there when the skeleton is advanced, after the followers, so it is one frame late.
+## A skeleton whose arms are solved to targets (hand_rig.gd) has no such pose yet, and there the late place is used.
+## Godot puts a PhysicalBoneSimulator3D of its own on every skeleton; that and a look-at leave the hands alone.
+func _place(a: Node3D) -> Transform3D:
+	var att := a.get_parent() as BoneAttachment3D
+	var sk := att.get_parent() as Skeleton3D if att != null else null
+	if sk == null:
+		return a.global_transform
+	for m in sk.find_children("*", "SkeletonModifier3D", false, false):
+		if not (m is PhysicalBoneSimulator3D or m is LookAtModifier3D):
+			return a.global_transform
+	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(att.bone_name)) * a.transform

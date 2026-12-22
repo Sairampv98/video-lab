@@ -13,13 +13,13 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | 2026-12-22 | Movements as text | A person's clip is read off its rig into a motion script (`tools/motion_script.py`): keys per joint, or another script plus changes (pace, stride, size, turn, borrow and so on). Mesh2Motion's 249 and our changed ones are in the repo (CC0). Scripts read from Mixamo (2,446) or UniMate stay in `<STUDIO_OUT>/motions`: that data may not be passed on or used commercially |
 | 2026-12-22 | Styles | 16 named lists of changes (`studio/motions/styles.json`) that go on any motion script as `name+style`, made when played: no file for each combination |
 | 2026-12-22 | Desktop app | The review desk's Movements page sets the source of each character's clips and the actions in each scene; it writes `script.json` |
+| 2026-12-22 | Props a person holds | Grip points: a prop's `grip` says where the hands go and how it is carried, and the arms are posed to it on top of any movement (`tools/hold.py`). It can be picked up, put down, given and thrown (`tools/handling.py`). A prop without a `grip` is fixed to a bone as before |
 
 ## To decide later
 
 | Choice | Options | Suggested |
 |---|---|---|
 | How the editor and the LLM share edits | One small edit file per character that both read and write; or edits inside the GLB | The edit file: it survives a rebuild of the model |
-| Props a character holds or wears | Fixed to a bone (exists for head and hand); grip points, with the arm posed to reach them | Grip points |
 | Contacts between models (a fish through water, a giant on a bouncy castle) | Contacts written in the script, with the motion and effects timed to them; or a full simulation | Contacts in the script, and simulate only the part that deforms |
 | Cloth and soft things (a bedsheet, a bouncy castle) | Blender simulates and Godot plays the result; or tinyNeDO | Blender first, tinyNeDO as a trial |
 

@@ -61,7 +61,8 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
   `clothes`, `hair_or_fur`, `tail`, `wears` and `holds` (prop ids), `notes`. These are the same fields the character
   sheet prompt uses, so keep the look concrete: colours, shapes, sizes. Keep manes and hair short and close; long loose
   hair and open arches build poorly.
-* **props**: `id`, `name`, `height_m`, `look`, `goes_on` ("lion, head" puts it on that character's head bone).
+* **props**: `id`, `name`, `height_m`, `look`, `goes_on` ("lion, head" puts it on that character's head bone), and `grip`
+  for one that a person holds: see "Things in people's hands" below.
 * **environments**: `biome` (`tropical`, `temperate`, `alpine_timberline`, `arid_oasis`), `terrain` (`gentle`,
   `hilly`, `mountain`), `water`, `tree_density` (0 to 2), `clearing_m` (radius kept free of trees), `time_of_day`
   (`morning`, `noon`, `golden_hour`, `dusk`, `night`), `sky` (`clear`, `fair`, `cloudy`, `overcast`), `look`, `seed`
@@ -101,6 +102,31 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
   * `transition`: the join into the next scene, as in `scenes.v1` (`cut`, `dissolve`, `fadeblack`, `whip`, `flash`,
     `wipe-left` and the rest) with `length_s`.
 * Scene length comes from the narration: the voice is made first, and each scene lasts its narration plus `hold_s`.
+
+## Things in people's hands
+
+A prop with a `grip` can be carried, picked up, put down, given and thrown. The arms are posed to its grip points on top of
+whatever the person does, so it works with every walk and style. Only people built by sheet3d have the hands for it.
+
+* On the prop: `"grip": {}` finds the hands from its size (two for a big one). Or say it: `at` is `top` (a handle), `middle`,
+  `low` or `sides`; `carry` is `low` (a bucket), `raised` (a lantern), `upright` (a torch) or `front` (a box); `side` is `r` or `l`.
+* Who has it when a scene starts: `"holds": ["lantern"]` on the cast entry, or on the character for every scene.
+* What happens to it, in `actions`:
+
+```json
+{"id": "sam", "at": [-1.4, 0], "move_to": [1.2, 0], "actions": [
+  {"do": "pick_up", "prop": "box", "during": [0.0, 0.3]},
+  {"do": "put_down", "prop": "box", "during": [0.7, 1.0]}]},
+{"id": "box", "at": [-1.1, 0]}
+```
+
+  Also `{"do": "give", "prop": "box", "to": "mia"}` and `{"do": "throw", "prop": "ball", "to": [2, 0]}` (`with` names another
+  throwing movement; one-handed props only). Any other clip done with it in the hand takes `prop` too:
+  `{"do": "sword_attack", "from": "script", "prop": "sword"}`.
+* A prop on a table: `"up_m": 0.4` on its cast entry, or on `put_down`.
+* `during` says when it begins; it then takes the time it needs, about 2.5 to 3 s for something on the ground. Give the
+  scene enough `hold_s`. A pick-up before a walk holds the walk back.
+* The person is moved and turned so that the prop is within reach; the shots step says so when that is far.
 
 ## Pages, layouts, cards and several voices
 

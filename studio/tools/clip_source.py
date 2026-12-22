@@ -283,7 +283,8 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__m2m.glb')
     try:
-        rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces)
+        rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces,
+                         stands=[usual[k] for k in ('idle', 'talk') if k in usual] if stand and body == 'human' else ())
         tmp.replace(glb)
     finally:
         tmp.unlink(missing_ok=True)
@@ -319,7 +320,7 @@ def scripted(glb, cid, body, stand, acts, info, say, style=None):
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__scr.glb')
     try:
-        rep = M.play_on(glb, tmp, need)
+        rep = M.play_on(glb, tmp, need, [own[n] for n in (SCRIPTED['idle'], SCRIPTED['talk']) if n in own])
         tmp.replace(glb)
     finally:
         tmp.unlink(missing_ok=True)

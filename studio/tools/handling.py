@@ -7,7 +7,7 @@ of whoever holds it, or flies.
 
 In the script:
     a prop       "grip": {}                       it can be held; {} finds the hands from its size (tools/hold.py)
-    a character  "holds": ["lantern"]             it has it from the start of every scene
+    a character  "holds": ["lantern"]             it has it from the start of every scene; ["sword", "shield"]: one in each hand
     in a cast    "holds": ["lantern"]             it has it from the start of this scene ([] for not)
     actions      {"do": "pick_up", "prop": "box", "during": [0.1, 0.3]}         the prop stands in the cast, with its `at`
                  {"do": "put_down", "prop": "box", "during": [0.8, 1.0]}        "at": [x, y] for a given place
@@ -16,6 +16,9 @@ In the script:
                  {"do": "sword_attack", "from": "script", "prop": "sword"}      any other action done with the prop in hand
 up_m on pick_up and put_down: how high the prop stands (a table). An action begins at the start of `during` and takes the
 time it needs. One that begins before the character's walk holds the walk back until it is done; any other comes after it.
+
+Somebody can have two props at a time, one in each hand. The first goes in the right hand and the other in the left, or as
+"side" in their grips says.
 
 A script may be a little off: the character is moved so that the prop is within reach, and the step says so when it is far.
 """
@@ -29,7 +32,7 @@ sys.path.insert(0, str(HERE))
 import hold as HO
 
 DO = ('pick_up', 'put_down', 'give', 'throw')
-THROW = 'overhandthrow'                                   # Mesh2Motion's (CC0), read as a motion script
+THROW = HO.THROW
 G = 9.81
 
 
@@ -43,9 +46,34 @@ def handles(x):
 
 
 def held_first(d, c):
-    """the prop in a cast entry's hands when its scene starts, or None"""
+    """the props in a cast entry's hands when its scene starts"""
     own = next((p.get('holds') for p in d.get('characters', []) if p.get('id') == c.get('id')), None)
-    return next((p for p in c.get('holds', own) or [] if p in grips(d)), None)
+    return [p for p in c.get('holds', own) or [] if p in grips(d)][:2]
+
+
+def both_hands(grip):
+    """does the script itself say that this takes two hands (its size may say so too: tools/hold.py)"""
+    return isinstance(grip, dict) and (grip.get('hands') == 2 or grip.get('at') == 'sides' or grip.get('carry') == 'front')
+
+
+def sides(d, cid):
+    """{prop: r or l} for what a character ever has in its hands together with something else, or None where that cannot be"""
+    can, pairs, out = grips(d), look_through(d)[1].get(cid, []), {}
+    for pid in [p for pair in pairs for p in pair]:
+        if can[pid]['grip'].get('side'):
+            out[pid] = can[pid]['grip']['side']
+    left = list(pairs)
+    while left:
+        a, b = next((p for p in left if p[0] in out or p[1] in out), left[0])
+        left.remove((a, b))
+        if a not in out and b not in out:
+            out[a] = 'r'
+        for x, y in ((a, b), (b, a)):
+            if x in out and y not in out:
+                out[y] = 'l' if out[x] == 'r' else 'r'
+        if out[a] == out[b]:
+            return None
+    return out
 
 
 def throws_with(x):
@@ -55,17 +83,42 @@ def throws_with(x):
 
 def problems(d):
     """mistakes, in the words script3d.py check prints"""
-    e, can, people = [], grips(d), {c.get('id') for c in d.get('characters', [])}
+    e, pairs = look_through(d)
+    for cid, two in pairs.items():
+        if not any(HO.problem(grips(d)[p]['grip']) for pair in two for p in pair) and sides(d, cid) is None:
+            e.append(f'character {cid}: {" and ".join(sorted({p for pair in two for p in pair}))} cannot be told apart into a right and a left hand; '
+                     'set "side" in their grips')
+    return e
+
+
+def look_through(d):
+    """(mistakes, {character: [(prop, prop) it has in its hands at the same time]})"""
+    e, can, people, pairs = [], grips(d), {c.get('id') for c in d.get('characters', [])}, {}
     for pid, p in can.items():
         if HO.problem(p['grip']):
             e.append(f'prop {pid}: {HO.problem(p["grip"])}')
     for c in d.get('characters', []):
-        if len([p for p in c.get('holds', []) if p in can]) > 1:
-            e.append(f'character {c.get("id")}: it can hold one prop with a grip at a time')
+        if len([p for p in c.get('holds', []) if p in can]) > 2:
+            e.append(f'character {c.get("id")}: it has two hands, so it can hold two props with a grip')
+
+    def takes(w, who, pid, has):
+        """one more prop in its hands"""
+        mine = has.setdefault(who, [])
+        full = next((p for p in [*mine, pid] if both_hands(can[p]['grip'])), None) if mine else None
+        if len(mine) > 1:
+            e.append(f'{w}: {who} already holds {" and ".join(mine)}')
+        elif full:
+            e.append(f'{w}: {who} already holds {mine[0]}, and {full} takes both hands')
+        elif mine and (mine[0], pid) not in pairs.setdefault(who, []) and (pid, mine[0]) not in pairs[who]:
+            pairs[who].append((mine[0], pid))
+        mine.append(pid)
     for sc in d.get('scenes', []):
         cast = [c for c in sc.get('cast') or [] if isinstance(c, dict)]
         ids = {c.get('id') for c in cast}
-        has, todo = {c.get('id'): held_first(d, c) for c in cast}, []
+        has, todo = {}, []
+        for c in cast:
+            for p in held_first(d, c):
+                takes(f'scene {sc.get("id")}', c.get('id'), p, has)
         stands = ids & set(can)
         for c in cast:
             for p in c.get('holds', []):
@@ -81,27 +134,24 @@ def problems(d):
             if who not in people:
                 continue
             if do == 'pick_up':
-                if has.get(who):
-                    e.append(f'{w}: it already holds {has[who]}')
-                elif pid not in stands:
+                if pid not in stands:
                     e.append(f'{w}: {pid} does not stand in this scene; put it in the cast with its `at`')
-                has[who] = pid; stands -= {pid}
+                takes(w, who, pid, has); stands -= {pid}
                 continue
-            if has.get(who) != pid:
+            if pid not in has.get(who, []):
                 e.append(f'{w}: it does not hold {pid} then'); continue
             if do == 'give':
                 to = x.get('to')
                 if to not in ids & people or to == who:
                     e.append(f'{w}: `to` must be another character of the scene'); continue
-                if has.get(to):
-                    e.append(f'{w}: {to} already holds {has[to]}')
-                has[who], has[to] = None, pid
+                has[who].remove(pid)
+                takes(w, to, pid, has)
             elif do in ('put_down', 'throw'):
-                has[who] = None; stands |= {pid}
+                has[who].remove(pid); stands |= {pid}
                 to = x.get('to') if do == 'throw' else x.get('at')
                 if to is not None and to not in list(ids) and not (isinstance(to, list) and len(to) == 2):
                     e.append(f'{w}: "{"to" if do == "throw" else "at"}" must be a place [x, y]' + (' or somebody in the scene' if do == 'throw' else ''))
-    return e
+    return e, pairs
 
 
 def start(x):
@@ -180,37 +230,45 @@ class Mover:
 def plan(d, sc, models, head, dur, total, say=print):
     """Works out one scene. Returns None when no prop with a grip is held in it, else {cast: the entries with their places
     and walks as they have to be, people: {id: {moves, spans}}, props: {id: {owners, rests, flights}}}.
-    models None: only what clips it needs, as {(character, prop): [move, ...]}"""
+    models None: only what clips it needs, as {(character, prop): [move, ...]}; a move made with something else in the other
+    hand says so in `beside`"""
     dry, can = models is None, grips(d)
     cast = [c for c in sc.get('cast') or []]
     tall = {c['id']: float(c.get('height_m', 1)) for c in d.get('characters', [])}
     who = {c['id']: Mover(c, head, dur) for c in cast if c['id'] in tall}
     where = {c['id']: {'at': list(c['at']), 'face': float(c.get('face_deg', 0)), 'up': float(c.get('up_m', 0))} for c in cast if c['id'] in can}
     has = {cid: held_first(d, m.c) for cid, m in who.items()}
-    for cid, p in has.items():
-        if p and not dry and p not in (models[cid].get('held') or {}):
+    for cid, mine in has.items():
+        for p in [p for p in mine if not dry and p not in (models[cid].get('held') or {})]:
             say(f'scene {sc["id"]}: WARN {cid} has no clips to hold {p} with (see the models step); {p} is left out')
-            has[cid] = None
+            mine.remove(p)
     todo = sorted(((head + start(x) * dur, cid, x) for cid, m in who.items() for x in m.c.get('actions') or [] if handles(x)), key=lambda k: k[0])
-    people = {cid: {'moves': [], 'spans': [[0.0, None, p]] if p else []} for cid, p in has.items()}
+    people = {cid: {'moves': [], 'spans': [[0.0, None, p] for p in mine]} for cid, mine in has.items()}
     props = {}
-    need = {(cid, p): [] for cid, p in has.items() if p}
+    need = {(cid, p): [] for cid, mine in has.items() for p in mine}
     use = lambda pid: props.setdefault(pid, {'owners': [], 'rests': [], 'flights': []})
-    for cid, p in has.items():
-        if p:
+    for cid, mine in has.items():
+        for p in mine:
             use(p)['owners'].append([0.0, cid])
+
+    def ends(cid, pid, t):
+        """it is no longer simply held from here on"""
+        next(s for s in people[cid]['spans'][::-1] if s[2] == pid)[1] = t
+        has[cid].remove(pid)
 
     def clip(cid, pid, do, up=0.0, yaw=0.0, name=None):
         """the finished clip for this moment, the one with the nearest turn; in a dry run a note that it is needed"""
         yaw = 5.0 * round(near(yaw) / 5)
         if dry:
-            m = {'do': do, **({'up_m': round(up, 3)} if up else {}), **({'yaw': yaw} if yaw else {}), **({'with': name} if name else {})}
+            m = {'do': do, **({'up_m': round(up, 3)} if up else {}), **({'yaw': yaw} if yaw else {}), **({'with': name} if name else {}),
+                 **({'beside': other} if (other := next((p for p in has[cid] if p != pid), None)) else {})}
             if m not in need.setdefault((cid, pid), []):
                 need[cid, pid].append(m)
             return {'length_s': 2.0, 'switch_s': 1.0, 'middle': [0.3 * tall[cid], 0.0, up], 'rest': [0.3 * tall[cid], 0.0, up], 'rest_yaw': 0.0, 'yaw': yaw, 'speed': [3, 0, 2]}
         there = [m for m in (models[cid].get('held') or {}).get(pid, {}).get('moves', []) if m['do'] == do
                  and abs(m.get('up_m', 0) - round(up, 3)) < 0.002 and m.get('with') == name]
-        return min(there, key=lambda m: abs(near(m.get('yaw', 0) - yaw)), default=None)
+        best = min(there, key=lambda m: abs(near(m.get('yaw', 0) - yaw)), default=None)
+        return best and {**best, 'prop': pid}
 
     def rest(pid, t, m, p, face, up):
         """where the prop stands after or before a move, from the one who makes it"""
@@ -231,8 +289,8 @@ def plan(d, sc, models, head, dur, total, say=print):
             if not k:
                 say(f'{label}: WARN it has no clip for this; run the models step again'); continue
             off = near(w['face'] - guess - 90 * round((w['face'] - guess) / 90))
-            if off and not m.fixed[late] and (dry or models[cid]['held'][pid]['grip']['hands'] == 2):
-                k = clip(cid, pid, do, up, w['face'] - guess - off)     # with two hands it is taken square on
+            if off and not m.fixed[late] and (dry or models[cid]['held'][pid]['grip']['carry'] == 'front'):
+                k = clip(cid, pid, do, up, w['face'] - guess - off)     # with a hand on each side it is taken square on
                 m.look(late, guess + off)
             far = m.stand(late, w['at'], k['middle'])
             if far > 0.6 * tall[cid] and not dry:
@@ -247,8 +305,8 @@ def plan(d, sc, models, head, dur, total, say=print):
                 rest(pid, 0.0, k, m.spot(late), m.face(late), up)
             props[pid]['owners'].append([on, cid])
             people[cid]['spans'].append([a + k['length_s'], None, pid])
-            has[cid] = pid
-        elif has.get(cid) != pid:
+            has[cid].append(pid)
+        elif pid not in has[cid]:
             say(f'{label}: WARN it does not hold it then; left out'); continue
         elif do == 'put_down':
             up = float(x.get('up_m', 0))
@@ -259,14 +317,13 @@ def plan(d, sc, models, head, dur, total, say=print):
                 m.stand(late, x['at'], k['middle'])
             a = m.book(t, k['length_s'], late)
             on = a + k['switch_s']
-            people[cid]['spans'][-1][1] = a
+            ends(cid, pid, a)
             use(pid)['owners'].append([on, None])
             rest(pid, on, k, m.spot(late), m.face(late), up)
-            has[cid] = None
         elif do == 'give':
             to = x['to']
             other = who[to]
-            up = round(0.60 * min(tall[cid], tall[to]) - 0.45 * float(can[pid].get('height_m', 0.1)), 3)
+            up = round(0.65 * min(tall[cid], tall[to]), 3)   # the hands at the smaller one's elbows: nobody has to bend for it
             k, r = clip(cid, pid, 'give', up), clip(to, pid, 'take', up)
             if not k or not r:
                 say(f'{label}: WARN there is no clip for this; run the models step again'); continue
@@ -280,11 +337,11 @@ def plan(d, sc, models, head, dur, total, say=print):
             lead = k['switch_s'] - r['switch_s']
             a = max(m.book(max(t, other.clock - lead, (other.t1 + 0.45 - lead) if late2 else 0), k['length_s'], late), 0)
             b = other.book(a + lead, r['length_s'], late2)
-            people[cid]['spans'][-1][1] = a
+            ends(cid, pid, a)
             use(pid)['owners'].append([a + k['switch_s'], to])
             people[to]['moves'].append([b, b + r['length_s'], r])
             people[to]['spans'].append([b + r['length_s'], None, pid])
-            has[cid], has[to] = None, pid
+            has[to].append(pid)
         else:                                               # throw
             k = clip(cid, pid, do, name=throws_with(x)['do'])
             if not k:
@@ -300,10 +357,9 @@ def plan(d, sc, models, head, dur, total, say=print):
                     m.c['face_deg'] = f
             a = m.book(t, k['length_s'], late)
             on = a + k['switch_s']
-            people[cid]['spans'][-1][1] = a
+            ends(cid, pid, a)
             use(pid)['owners'].append([on, None])
             props[pid]['flights'].append([on, k, m.spot(late), m.face(late), to])
-            has[cid] = None
         people[cid]['moves'].append([a, a + k['length_s'], k])
         if a + k['length_s'] > head + dur + 0.05 and not dry:
             say(f'{label}: WARN it ends {a + k["length_s"] - head - dur:.1f} s after the scene; give the scene more `hold_s` or start earlier')
@@ -340,28 +396,58 @@ def add(c, d, info, glb, prop_glb, say=print):
     usual = [real.get(n, n) for n in ('idle', 'talk', 'turn', *(cl.get('walk_speeds_mps') or {}))]
     acts = cl.get('actions') or {}
     import clip_source as CS
+    tmp = Path(glb).with_name(Path(glb).stem + '__held.glb')
+    hand, held, swung = sides(d, cid) or {}, {}, {}
+    beside = {pid: [m for m in moves if m.get('beside')] for pid, moves in need.items()}
     for pid, moves in need.items():
+        moves = [dict(t) for t in dict.fromkeys(tuple((k, v) for k, v in m.items() if k != 'beside') for m in moves)]
+        grip = dict(grips(d)[pid]['grip'])
+        if pid in hand and HO.settle(grip, HO.Prop(prop_glb(pid)).size, float(info.get('height_m', 1)))['hands'] == 1:
+            grip['side'] = hand[pid]
         with_it = {CS.key_of(x) for sc in d.get('scenes', []) for p in sc.get('cast') or [] if p.get('id') == cid
                    for x in p.get('actions') or [] if x.get('prop') == pid and not handles(x)}
-        swings = [acts[k]['clip'] for k in with_it if k in acts]
+        swings = swung[pid] = [acts[k]['clip'] for k in with_it if k in acts]
         thrown = {CS.key_of(throws_with(x)) for sc in d.get('scenes', []) for p in sc.get('cast') or [] for x in p.get('actions') or [] if handles(x) and x['do'] == 'throw'}
         clips = usual + [a['clip'] for k, a in acts.items() if k not in thrown]
         for m in moves:
             if m['do'] == 'throw':
                 m['clip'] = next((a['clip'] for k, a in acts.items() if k in thrown and k.split('|')[1] == m['with']), None)
-        tmp = Path(glb).with_name(Path(glb).stem + '__held.glb')
         try:
-            rep = HO.add(glb, tmp, prop_glb(pid), pid, grips(d)[pid]['grip'], clips, real.get('idle', 'idle'), moves, swings)
+            rep = HO.add(glb, tmp, prop_glb(pid), pid, grip, clips, real.get('idle', 'idle'), moves, swings)
         except ValueError as err:
             tmp.unlink(missing_ok=True)
             say(f'HOLD {cid} {pid}: WARN {err}; it is not in its hands'); continue
         tmp.replace(glb)
-        info.setdefault('held', {})[pid] = rep
+        held = info.setdefault('held', {})
+        held[pid] = rep
         g = rep['grip']
         say(f'HOLD {cid} {pid}: {g["hands"]} hand{"s" if g["hands"] == 2 else ""} at {g["at"] if isinstance(g["at"], str) else "its own point"}, '
             f'carried {g["carry"]}, {len(rep["clips"])} clips' + ''.join(f', {m["do"]}' for m in rep['moves']))
         for w in rep['warn']:
             say(f'HOLD {cid} {pid}: WARN {w}')
+    # two at a time: the clips with the one in its hand once more, with the other one in the other hand
+    for a, b in look_through(d)[1].get(cid, []):
+        if a not in held or b not in held:
+            continue
+        full = next((p for p in (a, b) if held[p]['grip']['hands'] == 2), None)
+        if full:
+            say(f'HOLD {cid} {a} and {b}: WARN {full} takes both hands, so the other one hangs in the air; give one of them to somebody else or set "hands": 1')
+            continue
+        for one, two in ((a, b), (b, a)):
+            # where the arm of `two` makes the movement itself, it comes first and `one` is put in the other hand
+            mine = {x: n for x, n in held[two]['clips'].items() if two == (b if x in swung[b] else a)}
+            moves = [m for m in held[two]['moves'] if any(n['beside'] == one and n['do'] == m['do'] and all(n.get(k) == m.get(k) for k in ('up_m', 'yaw', 'with'))
+                                                          for n in beside[two])]
+            if not mine and not moves:
+                continue
+            made = HO.also(glb, tmp, prop_glb(one), one, held[one]['grip'], [*mine.values(), *(m['hold_clip'] for m in moves)])
+            tmp.replace(glb)
+            for x, n in mine.items():
+                for p, q in ((a, b), (b, a)):
+                    held[p].setdefault('beside', {}).setdefault(q, {})[x] = made[n]
+            for m in moves:
+                m.setdefault('beside', {})[one] = made[m['hold_clip']]
+        say(f'HOLD {cid} {a} and {b}: one in each hand, {len(held[a].get("beside", {}).get(b, {}))} clips')
 
 
 # ---------------------------------------------------------------- the shots step
@@ -376,15 +462,18 @@ def clip_track(info, mine, keys, clips, loops, total):
         if t >= total:
             continue
         move = next((k for a, b, k in mine['moves'] if a - 1e-3 <= t < b - 1e-3), None)
+        has = [p for a, b, p in mine['spans'] if a - 1e-3 <= t and (b is None or t < b - 1e-3)]
         if move:
-            name = move['hold_clip']
+            other = next((p for p in has if p != move.get('prop')), None)
+            name = move.get('beside', {}).get(other) or move['hold_clip']
             clips[name] = name
         else:
             name = [n for at, n in keys if at <= t + 1e-6][-1]
-            pid = next((p for a, b, p in mine['spans'] if a - 1e-3 <= t and (b is None or t < b - 1e-3)), None)
-            got = held.get(pid, {}).get('clips', {}).get(clips.get(name, name)) if pid else None
+            own = clips.get(name, name)
+            one = held.get(has[0], {}) if has else {}
+            got = (one.get('beside', {}).get(has[1], {}).get(own) if len(has) > 1 else None) or one.get('clips', {}).get(own)
             if got:
-                new = f'{name}__{pid}'
+                new = '__'.join([name, *has])
                 clips[new] = got
                 if name in loops and new not in loops:
                     loops.append(new)

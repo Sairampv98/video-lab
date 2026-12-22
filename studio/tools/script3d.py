@@ -911,12 +911,37 @@ def flattest(xs, zs, h, half_cells, margin_cells):
     return xs[i], h[(xs[i], zs[k])], zs[k], var
 
 
+SUN_ENERGY = {'morning': 1.4, 'noon': 1.7, 'golden_hour': 1.5, 'dusk': 0.9, 'night': 0.8}
+# where the sun stands, in degrees to the left of the default camera as it looks at the stage: the camera's side lights the
+# faces, `back` puts them in shade with a bright rim
+SUN_FROM = {'front': 15.0, 'front_left': 42.0, 'front_right': -42.0, 'left': 85.0, 'right': -85.0, 'back': 140.0}
+# a scene at another time of day than its place was made for: sun, top of the sky, horizon
+TIMES = {'morning': ([1.0, 0.9, 0.76], [0.42, 0.55, 0.78], [0.86, 0.84, 0.8]), 'noon': ([0.95, 0.92, 0.86], [0.4, 0.53, 0.73], [0.76, 0.81, 0.85]),
+         'golden_hour': ([1.0, 0.78, 0.52], [0.4, 0.5, 0.7], [0.95, 0.78, 0.6]), 'dusk': ([1.0, 0.6, 0.4], [0.25, 0.28, 0.5], [0.85, 0.55, 0.45]),
+         'night': ([0.55, 0.65, 1.0], [0.05, 0.08, 0.19], [0.17, 0.23, 0.38])}     # moonlight, bright enough to follow the scene
+NIGHT_AMBIENT = 0.8
+
+
+def scene_light(e, pal, sc):
+    """a place's light as one scene has it. The sun stands where `sun_from` says, the same for every camera in that place, so
+    shadows do not jump at a cut; `fill` is a soft light without shadows that goes with the camera"""
+    pal, own = dict(pal), e.get('time_of_day', 'noon')
+    tod = sc.get('time_of_day', own)
+    if tod != own:
+        pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]
+        pal['fog_color'], pal['sun_energy'], pal['ambient_energy'] = pal['sky_horizon'], SUN_ENERGY[tod], NIGHT_AMBIENT if tod == 'night' else 0.55
+    el, az = math.radians(SUN_ELEV[tod]), math.radians(SUN_FROM[sc.get('sun_from', e.get('sun_from', 'front_left'))])
+    pal['sun_dir'] = [round(v, 4) for v in (math.cos(el) * math.sin(az), -math.sin(el), -math.cos(el) * math.cos(az))]      # Godot's axes
+    pal['fill'] = {'night': 0.25, 'dusk': 0.3}.get(tod, 0.4)
+    return pal
+
+
 def env_palette(e, sky, pic):
     tod = e.get('time_of_day', 'noon')
     sun = sky.get('sun', {})
     pal = {'sun_dir': sun.get('light_direction_target', [0.37, -0.82, 0.44]),
            'sun_color': sun.get('color_srgb', [1, 0.95, 0.88]),
-           'sun_energy': {'morning': 1.4, 'noon': 1.7, 'golden_hour': 1.5, 'dusk': 0.9, 'night': 0.25}.get(tod, 1.6),
+           'sun_energy': SUN_ENERGY.get(tod, 1.6),
            'sky_top': sun.get('sky_zenith_srgb', [0.25, 0.42, 0.7]), 'sky_horizon': sun.get('sky_horizon_srgb', [0.68, 0.75, 0.82]),
            'ground': [0.34, 0.44, 0.2], 'ambient_energy': 0.55, 'fog_density': 0.0025, 'exposure': 0.95, 'saturation': 1.25, 'shadow_distance': 70.0}
     # rootcause's sky is dim at its own exposure; lift it into a sky that reads as day in an AgX render
@@ -929,7 +954,7 @@ def env_palette(e, sky, pic):
     elif tod == 'dusk':
         pal['sun_color'] = [1.0, 0.6, 0.4]; pal['sky_horizon'] = [0.85, 0.55, 0.45]; pal['sky_top'] = [0.25, 0.28, 0.5]
     elif tod == 'night':
-        pal['sun_color'] = [0.55, 0.65, 1.0]; pal['sky_top'] = [0.02, 0.03, 0.08]; pal['sky_horizon'] = [0.08, 0.1, 0.18]; pal['ambient_energy'] = 0.35
+        pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]; pal['ambient_energy'] = NIGHT_AMBIENT
     if pic:
         try:
             from PIL import Image
@@ -1558,7 +1583,7 @@ def cmd_shots(s, a):
                 'source': {'script': s.path.name, 'scene': sc['id'], 'environment': sc['environment'], 'head_s': head, 'tail_s': tail, 'use_s': dur,
                            'trees_left_out': dropped},
                 'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
-                'palette': {'name': 'outdoor', 'outdoor': env['outdoor']}}
+                'palette': {'name': 'outdoor', 'outdoor': scene_light(s.envs[sc['environment']], env['outdoor'], sc)}}
         kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')
         jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
         scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': vo_text(sc),

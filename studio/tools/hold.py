@@ -14,15 +14,18 @@ The grip, all of it optional ({} finds everything from the prop's size):
     at      where it is held: top (a handle: it hangs), middle, low (a stick, a torch, a sword), sides (two hands), or a point
             [back to front, right to left, bottom to top], each 0 to 1 of the prop's size
     carry   low (the arm hangs, like a bucket), raised (held out in front, like a lantern), upright (in the fist, thumb
-            up, like a torch), front (two hands before the belly)
+            up, like a torch; a long one leans outwards, clear of the face), front (two hands before the belly)
+With two hands, sides and front mean flat hands on both sides (a box); top, middle, low and upright mean two fists on one
+handle (a big sword, a pole): `side` has it, the other hand helps.
 
     python -I tools/hold.py check OUT.glb PROP.glb R.json       how well the hands stay on it, and whether it cuts into the body
 
 --moves makes the clips in which the prop changes place, each with the prop's path in the character's own space:
     pick_up   from where it stands (up_m: how high that is, 0 is the ground) into the hands
     put_down  the other way
-    give      held out to somebody in front; take is the same moment seen by the one who gets it
-    throw     along with a clip that throws (clip: its name): the prop goes with the hand and is let go at its fastest
+    give      held out to somebody in front (up_m: how high the hands are); take is the same moment seen by the one who gets it
+    throw     along with a clip that throws (clip: its name): the prop goes with the hand and is let go at its fastest.
+              Without a clip a prop held at its sides is pushed off from the chest with both hands
 The report says for each: the clip, its length, when the prop changes hands (switch_s) and where it is then, as
 [forward, to the left, up] from the character: its middle at the bottom (middle) and its own origin (rest, rest_yaw).
 tools/handling.py puts these into the scenes of a video script.
@@ -43,6 +46,7 @@ X, Y, Z = np.eye(3)
 OUT = {'r': Z, 'l': -Z}                                     # away from the body on each side
 CARRY = ('low', 'raised', 'upright', 'front')
 SPOTS = ('top', 'middle', 'low', 'sides')
+THROW = 'overhandthrow'                                     # the throw of one hand: Mesh2Motion's (CC0), read as a motion script
 MOVES = ('pick_up', 'put_down', 'give', 'take', 'throw')
 FLAT = {'index': (8, 10, 6), 'middle': (8, 10, 6), 'ring': (8, 12, 6), 'pinky': (10, 12, 6), 'thumb': (2, 4, 4)}
 FIST = {'index': (62, 82, 48), 'middle': (66, 84, 48), 'ring': (68, 84, 48), 'pinky': (70, 84, 48), 'thumb': (18, 30, 25)}
@@ -146,8 +150,10 @@ def problem(grip):
         return f'grip has no "{sorted(odd)[0]}"; it has hands, side, at and carry'
     if grip.get('hands') == 1 and (at == 'sides' or grip.get('carry') == 'front'):
         return 'grip: the sides and carrying in front need two hands'
-    if grip.get('hands') == 2 and (at in ('top', 'middle', 'low') or grip.get('carry', 'front') != 'front'):
-        return 'grip: two hands hold a prop at its sides, in front'
+    if grip.get('hands') == 2 and grip.get('carry') in ('low', 'raised'):
+        return 'grip: two hands carry a prop in front (at its sides) or upright (by its handle)'
+    if (at == 'sides' and grip.get('carry', 'front') != 'front') or (at in ('top', 'middle', 'low') and grip.get('carry') == 'front'):
+        return 'grip: "front" is for a prop held at its sides, "upright" for one held by its handle'
     return None
 
 
@@ -156,12 +162,14 @@ def settle(grip, size, tall):
     g = dict(grip or {})
     two = g.get('at') == 'sides' or g.get('carry') == 'front'
     one = g.get('at') in ('top', 'middle', 'low') or g.get('carry') in ('low', 'raised', 'upright') or 'side' in g
+    long = size[1] > 2.5 * max(size[0], size[2])                # a sword or a torch has its handle at the bottom
     g.setdefault('hands', 2 if two else 1 if one else 2 if min(size[0], size[2]) > 0.09 * tall else 1)
-    if g['hands'] == 2:
+    if g['hands'] == 2 and not (one or (long and not two)):
         g.setdefault('at', 'sides'); g['carry'] = 'front'
+    elif g['hands'] == 2:
+        g.setdefault('side', 'r'); g.setdefault('at', 'low' if long else 'middle'); g['carry'] = 'upright'
     else:
         g.setdefault('side', 'r')
-        long = size[1] > 2.5 * max(size[0], size[2])            # a sword or a torch has its handle at the bottom
         g.setdefault('at', 'top' if g.get('carry') in ('low', 'raised') else 'low' if long else 'middle')
         g.setdefault('carry', 'low' if g['at'] == 'top' else 'upright')
     return g
@@ -179,7 +187,10 @@ class Holder:
             raise ValueError('it has no person\'s arms and legs, so it cannot hold anything')
         self.H, self.floor = self.rig.height, self.rig.floor
         self.grip = settle(grip, prop.size, self.H)
-        self.sides = ['r', 'l'] if self.grip['hands'] == 2 else [self.grip['side']]
+        self.flat = self.grip['carry'] == 'front'               # flat hands on its sides, not fists round a handle
+        s = self.grip.get('side', 'r')
+        self.sides = ['r', 'l'] if self.flat else [s, 'lr'['rl'.index(s)]][:self.grip['hands']]      # the first one has it
+        self.tilt = np.eye(3)
         self.chest, self.root = idx('spine_2'), idx('spine_1')
         hands = rc.find_hands(self.rig)
         self.fingers = {s: h['chains'] for s, h in hands.items()}
@@ -214,12 +225,12 @@ class Holder:
 
     def ready(self, keep=False):
         """the prop's bone in the skeleton, and nothing left of an earlier run. It hangs from the hand that has the prop, or
-        from the chest for two hands: while a player blends one clip into the next the prop then goes along with them"""
+        from the chest for two flat hands: while a player blends one clip into the next the prop then goes along with them"""
         d = self.doc
         d['animations'] = [a for a in d.get('animations', []) if keep or not str(a.get('name')).startswith(f'held_{self.pid}__')]
         self.anims = {a['name']: a for a in d['animations']}
         self.node = self.rig.idx(self.bone)
-        self.under = self.chest if self.grip['hands'] == 2 else self.rig.idx(f'hand_{self.sides[0]}')
+        self.under = self.chest if self.flat else self.rig.idx(f'hand_{self.sides[0]}')
         at = self.rig.pos(self.chest) + 0.2 * self.H * X if self.node is None else self.rig.pos(self.node)
         if self.node is None:
             self.node, skin = len(d['nodes']), d['skins'][0]
@@ -294,6 +305,18 @@ class Holder:
         self.holds = {s: pr.point([0.5, 0.5, up] if up is not None else g['at'])}
         # the wrist from the shoulder, in shares of the arm: forward, up, out
         f, u, o = {'low': (0.05, -0.97, 0.16), 'raised': (0.74, -0.36, 0.16), 'upright': (0.62, -0.62, 0.14)}[how]
+        if len(self.sides) == 2:                                # the other fist is on the same handle, a hand's width away
+            far = (0.18 if g['at'] == 'middle' else 0.075) * H
+            y = self.holds[s][1]
+            first, second = (y + far, y) if y - pr.lo[1] < far else (y, y - far)
+            if g['at'] == 'middle':
+                first, second = y - far / 2, y + far / 2
+            self.holds = {s: self.holds[s] * [1, 0, 1] + first * Y, self.sides[1]: self.holds[s] * [1, 0, 1] + second * Y}
+            f, u, o = 0.66, -0.55, -0.22
+        if how == 'upright':                                    # what goes up past the face leans outwards and forward
+            over = float(np.clip(((pr.hi[1] - self.holds[s][1]) / H - 0.14) / 0.16, 0, 1))
+            f, u, o = f - 0.10 * over, u - 0.14 * over, o + 0.16 * over
+            self.tilt = turn(X, 30 * over * OUT[s][2]) @ turn(Z, -16 * over)
         self.wrist = arm * (f * X + u * Y + o * OUT[s])
         if how == 'low':                                        # beside the leg, not in it
             wide = pr.size[2] / 2 + 0.075 * H
@@ -327,7 +350,11 @@ class Holder:
 
     def spot(self, s):
         """where in the hand, from the wrist, the prop's grip point lies"""
-        return self.hand[s]['flat' if self.grip['carry'] == 'front' else 'fist']
+        return self.hand[s]['flat' if self.flat else 'fist']
+
+    def level(self, Rp):
+        """the turns the hands go by: a fist round an upright handle leans with it, else only the way the prop faces"""
+        return Rp if self.grip['carry'] == 'upright' else turn(Y, np.degrees(np.unwrap(np.arctan2(-Rp[:, 2, 0], Rp[:, 0, 0]))))
 
     def heading(self, W, loops):
         """how far the chest is turned about the upright axis in each frame, in degrees, a little steadier than it is"""
@@ -350,9 +377,18 @@ class Holder:
             swing = np.einsum('tji,tj->ti', R, own)
             swing = (swing - swing.mean(0)) * np.array([0.35, 0.0, 0.0])
             hand = hand + np.einsum('tij,tj->ti', R, np.clip(swing, -0.1 * self.H, 0.1 * self.H))
-        at = hand + (R @ self.palm(s) @ self.spot(s))
-        Rp = R @ self.hang(at, R, loops) if self.grip['at'] == 'top' else R
-        return self.around(W, at - (Rp @ self.holds[s]), Rp, np.ones(len(at)), loops, 0.1 * self.H), Rp
+        at = hand + (R @ self.tilt @ self.palm(s) @ self.spot(s))
+        Rp = R @ self.hang(at, R, loops) if self.grip['at'] == 'top' and len(self.sides) == 1 else R @ self.tilt
+        at = self.around(W, at - (Rp @ self.holds[s]), Rp, np.ones(len(at)), loops, 0.1 * self.H)
+        if len(self.sides) == 2:
+            at = self.within(W, at, Rp, np.ones(len(at)))
+        # in a crouch it does not hang into the ground
+        lowest = at[:, 1] + (np.einsum('tij,cj->tci', Rp, self.corners())[:, :, 1]).min(1)
+        return at + np.maximum(0, self.floor + 0.004 * self.H - lowest)[:, None] * Y, Rp
+
+    def corners(self):
+        lo, hi = self.prop.lo, self.prop.hi
+        return np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
 
     def hang(self, at, R, loops):
         """a prop held by its top swings below the hand: small tilts, forward and sideways, from how the hand speeds up"""
@@ -387,7 +423,7 @@ class Holder:
         idx, pos = self.rig.idx, self.rig.pos
         for s in sides or self.sides:
             c, a1, a2, h = (idx(f'{b}_{s}') for b in ('clavicle', 'arm_1', 'arm_2', 'hand'))
-            level = turn(Y, np.degrees(np.unwrap(np.arctan2(-Rp[:, 2, 0], Rp[:, 0, 0]))))
+            level = self.level(Rp)
             chest = turn(Y, self.heading(W, False))
             pole = chest @ (-0.45 * X - 0.8 * Y + (0.55 if self.grip['carry'] == 'front' else 0.35) * OUT[s])
             aim, Rh = self.wrists(s, at, Rp, level, W[a1][:, :3, 3], pole)
@@ -492,9 +528,9 @@ class Holder:
         return self.write(name, ts, W, self.arms(W, at, Rp), self.curl(W, one), at, Rp, self.anims[name])
 
     # ------------------------------------------------ the body bending to it
-    def bend(self, W0, s):
+    def bend(self, W0, s, twist=0.0):
         """a standing pose (one frame per entry of s) crouched by s, 0 to 1: the feet stay, the back leans, the knees go
-        forward and out; without its arms"""
+        forward and out; without its arms. twist: how far the back has turned about the upright axis at s = 1, in degrees"""
         n, idx, pos = len(s), self.rig.idx, self.rig.pos
         W = {j: np.repeat(m[:1], n, 0).copy() for j, m in W0.items()}
         leg = np.linalg.norm(pos(idx('leg_1_r')) - pos(idx('leg_2_r'))) + np.linalg.norm(pos(idx('leg_2_r')) - pos(idx('leg_3_r')))
@@ -516,6 +552,8 @@ class Holder:
                 continue
             if j in lean:
                 W[j][:, :3, :3] = turn(Z, -lean[j]) @ W[j][:, :3, :3]
+            if twist and j in (self.root, self.chest):
+                W[j][:, :3, :3] = turn(Y, (0.3 if j == self.root else 0.7) * twist * s[:, 0]) @ W[j][:, :3, :3]
             done[j] = True
         for k in 'lr':
             a, b, c = (idx(f'leg_{i}_{k}') for i in (1, 2, 3))
@@ -537,9 +575,20 @@ class Holder:
                     W[j] = W[p] @ (np.linalg.inv(W0[p][:1]) @ W0[j][:1])
         return W
 
-    def toes(self, W0):
+    def before_toes(self, W0, R1):
+        """how far in front a prop turned by R1 has its middle when it stands right before the toes"""
+        pr, H = self.prop, self.H
         v = np.nonzero(self.body.share([j for s in 'lr' for j in self.body.under(self.rig.idx(f'leg_3_{s}'))]) > 0.5)[0]
-        return float(self.body.skin({k: m[:1] for k, m in W0.items()}, v)[0, :, 0].max())
+        P = self.body.skin({k: m[:1] for k, m in W0.items()}, v)[0]
+        deep = float(np.abs(R1 @ np.diag([pr.size[0], 0, pr.size[2]]) / 2)[0].sum())
+        plain = float(P[:, 0].max()) + 0.025 * H + deep
+        if deep < 0.51 * pr.size[0]:
+            return plain
+        # it stands at an angle: one foot may be beside its corner
+        c = np.array([R1 @ [x * pr.size[0] / 2, 0, z * pr.size[2] / 2] for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
+        edge = np.concatenate([a + (b - a) * np.linspace(0, 1, 60)[:, None] for a, b in zip(c, c[1:])])
+        near = [x - edge[np.abs(edge[:, 2] - z) < 0.02 * H, 0].min() for x, _, z in P if (np.abs(edge[:, 2] - z) < 0.02 * H).any()]
+        return max(max(near, default=plain) + 0.02 * H, plain - 0.5 * (deep - 0.5 * pr.size[0]) - 0.02 * H)
 
     def change(self, stand, do, up=0.0, yaw=0.0):
         """a clip in which the prop comes into the hands from a place in front (pick_up, take) or leaves them (put_down,
@@ -547,34 +596,49 @@ class Holder:
         _, W0, _ = self.clip(stand)
         W0 = {j: m[:1] for j, m in W0.items()}
         pr, H, s0 = self.prop, self.H, self.sides[0]
-        near = do in ('pick_up', 'put_down')
+        near, flat = do in ('pick_up', 'put_down'), self.flat
         square = 90 * round(yaw / 90)                           # it is carried square to the body
         carry_at, carry_R = self.carried({j: np.repeat(m, 8, 0) for j, m in W0.items()}, True)
         carry_at, carry_R = carry_at[0], carry_R[0]
         R1 = turn(Y, yaw - square)
         half = (pr.lo + pr.hi) / 2
         if near:
-            side = 0.0 if self.grip['hands'] == 2 else 0.9 * abs(self.rig.pos(self.rig.idx(f'arm_1_{s0}'))[2]) * OUT[s0][2]
-            deep = float(np.abs(R1 @ np.diag([pr.size[0], 0, pr.size[2]]) / 2)[0].sum())
-            mid = self.toes(W0) + (0.025 if deep < 0.51 * pr.size[0] else 0.01) * H + deep
-            place = np.array([mid, self.floor + up, side])
+            side = 0.0 if len(self.sides) == 2 else 0.9 * abs(self.rig.pos(self.rig.idx(f'arm_1_{s0}'))[2]) * OUT[s0][2]
+            place = np.array([self.before_toes(W0, R1), self.floor + up, side])
         else:
             arm = self.la[s0] + self.lb[s0]
             sh = W0[self.rig.idx(f'arm_1_{s0}')][0, :3, 3]
-            low = self.floor + up if up else sh[1] - 0.45 * arm - (self.holds[s0][1] - pr.lo[1])
-            place = np.array([sh[0] + 0.80 * arm + 0.5 * pr.size[0] * (self.grip['hands'] == 2), low, 0.0])
-        at1 = place - R1 @ np.array([half[0], pr.lo[1], half[2]])
+            low = (self.floor + up if up else sh[1] - 0.45 * arm) - (self.holds[s0][1] - pr.lo[1])
+            place = np.array([sh[0] + 0.80 * arm + 0.5 * pr.size[0] * flat, low, 0.0])
         # as deep a crouch as it takes: the shoulders come within the arms' reach of the grip points
-        levels = np.linspace(0, 1, 41)
-        B = self.bend(W0, levels)
-        n, far = len(levels), np.zeros(41)
-        for s in self.sides:
-            S = B[self.rig.idx(f'arm_1_{s}')][:, :3, 3]
-            many = np.repeat(R1[None], n, 0)
-            aim, _ = self.wrists(s, np.repeat(at1[None], n, 0), many, many, S, -0.45 * X - 0.8 * Y + 0.5 * OUT[s])
-            far = np.maximum(far, np.linalg.norm(aim - S, axis=1) / (self.la[s] + self.lb[s]))
-        ok = np.nonzero(far < 0.97)[0]
-        deepest = levels[ok[0]] if len(ok) else levels[int(np.argmin(far))]
+        levels = np.linspace(0, 1.15, 47)
+
+        def reach(place, twist=0.0):
+            B = self.bend(W0, levels, twist)
+            at1 = place - R1 @ np.array([half[0], pr.lo[1], half[2]])
+            n, far = len(levels), np.zeros(len(levels))
+            for s in self.sides:
+                S = B[self.rig.idx(f'arm_1_{s}')][:, :3, 3]
+                many = np.repeat(R1[None], n, 0)
+                aim, _ = self.wrists(s, np.repeat(at1[None], n, 0), many, many, S, -0.45 * X - 0.8 * Y + 0.5 * OUT[s])
+                far = np.maximum(far, np.linalg.norm(aim - S, axis=1) / (self.la[s] + self.lb[s]))
+            ok = np.nonzero(far < 0.97)[0]
+            return at1, far, ok, levels[ok[0]] if len(ok) else levels[int(np.argmin(far))]
+        at1, far, ok, deepest = reach(place)
+        twist = 0.0
+        if near and flat:                                       # the back turns until both hands reach their side: a box may stand at an
+            tried = {t: reach(place, t) for t in range(-60, 61, 10)}                                    # angle, or the one who takes it
+            best = lambda t: (0, tried[t][3] + 0.001 * abs(t)) if len(tried[t][2]) else (1, tried[t][1].min())
+            twist = min(tried, key=best)
+            at1, far, ok, deepest = tried[twist]
+        if not near:                                            # two people hand a thing over standing up: they rather stand closer
+            for step in np.linspace(0.72, 0.40, 5):
+                if len(ok) and deepest < 0.04:
+                    break
+                closer = place * [0, 1, 1] + (sh[0] + step * arm + 0.5 * pr.size[0] * flat) * X
+                new = reach(closer)
+                if new[3] < deepest or not len(ok):
+                    place, (at1, far, ok, deepest) = closer, new
         if not len(ok) and far.min() > 1.06:
             self.warn.append(f'{do}: the hands stay {100 * (far.min() - 1) * (self.la[s0] + self.lb[s0]) / H:.0f}% of its height away from the prop')
         big = self.grip['hands'] == 2
@@ -584,13 +648,13 @@ class Holder:
         ts = np.arange(int(round(t2 * FPS)) + 1) / FPS
         switch = round(FPS * (t1 + 0.5 * rest)) / FPS
         bow = deepest * (ease(ts, 0, t1) - ease(ts, t1 + rest, t2))
-        W = self.bend(W0, bow)
+        W = self.bend(W0, bow, twist)
         c_at, c_R = self.carried(W, False)
         w = ease(ts, switch, t2 - 0.05)
         at = at1 + (c_at - at1) * w[:, None]
         Rp = mix(np.broadcast_to(R1, c_R.shape), c_R, w)
-        for _ in range(1 if big or not near else 4):            # round the leg, and still within reach
-            if near and not big:
+        for _ in range(4 if near and not flat else 1):          # round the leg, and still within reach
+            if near and not flat:
                 at = self.around(W, at, Rp, ease(ts, switch, switch + 0.2))
             at = self.within(W, at, Rp, ease(ts, switch, switch + 0.25))
         grab = ease(ts, 0.12 * t1, t1)
@@ -616,7 +680,7 @@ class Holder:
     def within(self, W, at, Rp, when):
         """the prop's places, drawn towards the shoulders where the arms are too short to stay on it. when: 0 to 1, how much"""
         start = at
-        level = turn(Y, np.degrees(np.unwrap(np.arctan2(-Rp[:, 2, 0], Rp[:, 0, 0]))))
+        level = self.level(Rp)
         for _ in range(4):
             pull = np.zeros_like(at)
             for s in self.sides:
@@ -657,32 +721,95 @@ class Holder:
         out = {}
         for s in sides:
             lean = 60 * bow
-            for b in ('arm_1', 'arm_2', 'hand'):
-                j = self.rig.idx(f'{b}_{s}')
+            for j in self.body.under(self.rig.idx(f'arm_1_{s}')):       # fingers too
                 out[j] = turn(Z, 0.8 * lean) @ W[j][:, :3, :3]
         return out
 
     def swing(self, name, let_go=False):
         """a clip whose own arm movement matters (a sword blow, a throw): the prop goes with the hand as it is held in it.
-        let_go: it leaves the hand when it moves forward the fastest"""
-        if self.grip['hands'] == 2:
-            raise ValueError('it is held with two hands, and only a prop in one hand can be swung or thrown')
-        ts, W, _ = self.clip(name)
-        s = self.sides[0]
-        h = self.rig.idx(f'hand_{s}')
-        R = W[h][:, :3, :3]
-        Rp = R @ self.palm(s).T
-        at = W[h][:, :3, 3] + R @ self.spot(s) - Rp @ self.holds[s]
+        let_go: it leaves the hand when it moves forward the fastest. With two hands the second one follows on the handle as
+        far as it reaches; a prop held at its sides goes where the two hands of the clip are together"""
+        ts, W, loops = self.clip(name)
+        s, one, turns = self.sides[0], np.ones(len(ts)), {}
+        if self.flat:
+            at, Rp = self.between(W, loops)
+            turns = self.arms(W, at, Rp)
+        else:
+            h = self.rig.idx(f'hand_{s}')
+            R = W[h][:, :3, :3]
+            Rp = R @ self.palm(s).T
+            at = W[h][:, :3, 3] + R @ self.spot(s) - Rp @ self.holds[s]
+        for o in [] if self.flat else self.sides[1:]:           # the blow goes nearer to the other shoulder, so that both hands stay on
+            at = self.within(W, at, Rp, one)
+            S = W[self.rig.idx(f'arm_1_{o}')][:, :3, 3]
+            aim, _ = self.wrists(o, at, Rp, self.level(Rp), S, -0.45 * X - 0.8 * Y + 0.35 * OUT[o])
+            far = np.linalg.norm(aim - S, axis=1) / (self.la[o] + self.lb[o])
+            one = steady(np.clip((1.15 - far) / 0.1, 0, 1), 0.06, loops)
+            turns = {**self.arms(W, at, Rp, np.ones(len(ts)), [s]), **self.arms(W, at, Rp, one, [o])}
+        fingers = lambda shut: {**self.curl(W, shut, [s]), **self.curl(W, shut * one, self.sides[1:])}
         if not let_go:
-            return {'clip': self.write(name, ts, W, {}, self.curl(W, np.ones(len(ts))), at, Rp, self.anims[name])}
+            return {'clip': self.write(name, ts, W, turns, fingers(np.ones(len(ts))), at, Rp, self.anims[name])}
         mid = at + Rp @ ((self.prop.lo + self.prop.hi) / 2)
         v = np.gradient(steady(mid, 0.04, False), 1 / FPS, axis=0)
         k = int(np.argmax(np.linalg.norm(v, axis=1) * (v[:, 0] > 0)))
         shut = 1 - ease(ts, ts[k] - 0.05, ts[k] + 0.08)
-        clip = self.write(f'throw_{name}', ts, W, {}, self.curl(W, shut), at, Rp, self.anims[name])
+        clip = self.write(f'throw_{name}', ts, W, turns, fingers(shut), at, Rp, self.anims[name])
+        return self.let_go(clip, ts, k, at, Rp, mid[k], v[k])
+
+    def let_go(self, clip, ts, k, at, Rp, mid, v):
         return {'clip': clip, 'loops': False, 'length_s': round(float(ts[-1]), 3), 'switch_s': round(float(ts[k]), 3),
-                'middle': self.told(mid[k]), 'rest': self.told(at[k]), 'turn': [[round(float(x), 4) for x in r] for r in Rp[k]],
-                'speed': [round(float(x), 3) for x in (v[k, 0], -v[k, 2], v[k, 1])]}
+                'middle': self.told(mid), 'rest': self.told(at[k]), 'turn': [[round(float(x), 4) for x in r] for r in Rp[k]],
+                'speed': [round(float(x), 3) for x in (v[0], -v[2], v[1])]}
+
+    def between(self, W, loops):
+        """a box in a clip whose hands do something else: its path is that of the middle between the two hands, never closer to
+        the chest than it is carried, and within the arms' reach"""
+        R = turn(Y, self.heading(W, loops))
+        spots = []
+        for s in self.sides:
+            m = W[self.rig.idx(f'hand_{s}')]
+            spots.append(m[:, :3, 3] + m[:, :3, :3] @ self.spot(s))
+        mid = steady((spots[0] + spots[1]) / 2, 0.04, loops)
+        c = W[self.chest][:, :3, 3]
+        own = np.einsum('tji,tj->ti', R, mid - c)               # forward, up and sideways from the chest
+        lean = steady(np.clip(W[self.chest][:, :1, 1], 0, 1), 0.05, loops)      # bent over, it is further in front
+        near = self.carry + (self.holds['r'] + self.holds['l']) / 2 + 0.2 * self.H * lean * X
+        own[:, 0] = np.maximum(own[:, 0], near[:, 0])
+        own[:, 2] *= 0.6
+        up = np.degrees(np.arctan2(own[:, 1] - near[:, 1], np.maximum(own[:, 0], 0.1 * self.H)))
+        Rp, mids = R @ turn(Z, 0.5 * np.clip(up, -60, 80)), (self.holds['r'] + self.holds['l']) / 2
+        put = lambda k: c + np.einsum('tij,tj->ti', R, near + (own - near) * k) - Rp @ mids
+        k = np.zeros((len(mid), 1))                             # as much of the clip's own way as the arms are long enough for
+        for much in np.linspace(0, 1, 13)[1:]:
+            far = np.zeros(len(mid))
+            for s in self.sides:
+                S = W[self.rig.idx(f'arm_1_{s}')][:, :3, 3]
+                aim, _ = self.wrists(s, put(much), Rp, self.level(Rp), S, -0.45 * X - 0.8 * Y + 0.5 * OUT[s])
+                far = np.maximum(far, np.linalg.norm(aim - S, axis=1) / (self.la[s] + self.lb[s]))
+            k[far < 0.95] = much
+        return self.within(W, put(steady(k, 0.05, loops)), Rp, np.ones(len(mid))), Rp
+
+    def heave(self, stand):
+        """a prop held at its sides pushed off with both hands: down and close, then up and forward until the arms are long"""
+        _, W0, _ = self.clip(stand)
+        t1, t2, t3, t4 = 0.55, 0.75, 0.95, 1.65                 # drawn in, let go, the arms at their longest, standing again
+        ts = np.arange(int(round(t4 * FPS)) + 1) / FPS
+        W = self.bend({j: m[:1] for j, m in W0.items()}, 0.30 * (ease(ts, 0, t1) - ease(ts, t1 - 0.05, t2)) + 0.06 * (ease(ts, t1, t2) - ease(ts, t3, t4)))
+        at, Rp = self.carried(W, False)
+        arm, k = self.la['r'] + self.lb['r'], int(round(t2 * FPS))
+        mids = (self.holds['r'] + self.holds['l']) / 2
+        R = turn(Y, self.heading(W, False))
+        S = sum(W[self.rig.idx(f'arm_1_{s}')][:, :3, 3] for s in 'lr') / 2
+        far = (S + (R @ (arm * (0.93 * X - 0.16 * Y))) - (Rp @ mids))[k]     # the hands before the chest, the arms nearly straight
+        push = np.clip((ts - t1) / (t2 - t1), 0, None)
+        push = np.where(push < 1, push ** 2, 1 + 0.12 * (1 - np.exp(-16 * np.maximum(push - 1, 0))))     # at its fastest when it is let go
+        at = at - 0.10 * self.H * Y * ease(ts, 0, t1)[:, None]
+        at = at + (far - at) * push[:, None]
+        mid = at + Rp @ ((self.prop.lo + self.prop.hi) / 2)
+        v = 1.25 * np.linalg.norm(mid[k] - mid[k - 1]) * FPS * unit(X + 0.7 * Y)      # the last push of the wrists sends it forward
+        holds = 1 - ease(ts, t3, t4 - 0.1)
+        clip = self.write('throw', ts, W, self.arms(W, at, Rp, holds), self.curl(W, holds), at, Rp)
+        return self.let_go(clip, ts, k, at, Rp, mid[k], v)
 
 
 def steady(x, sigma, loops, wrap=False):
@@ -741,20 +868,27 @@ def add(glb, out, prop_glb, pid, grip=None, clips=(), stand=None, moves=(), swin
            'origin': [round(float(v), 4) for v in ((prop.lo[0] + prop.hi[0]) / 2, -(prop.lo[2] + prop.hi[2]) / 2, prop.lo[1])],
            'clips': {}, 'moves': []}
     for c in clips:
-        try:
-            rep['clips'][c] = p.swing(c)['clip'] if c in swings else p.hold(c)
-        except ValueError as err:
-            p.warn.append(f'{c}: {err}')
-            rep['clips'][c] = p.hold(c)
+        rep['clips'][c] = p.swing(c)['clip'] if c in swings else p.hold(c)
     for m in moves:
-        if m['do'] == 'throw' and (p.grip['hands'] == 2 or m.get('clip') not in p.anims):
-            p.warn.append('throw: ' + ('it is held with two hands, and only a prop in one hand can be thrown' if p.grip['hands'] == 2 else 'there is no clip that throws'))
+        push = m['do'] == 'throw' and p.flat and m.get('with', THROW) == THROW     # nobody throws a box over the shoulder
+        if m['do'] == 'throw' and not push and m.get('clip') not in p.anims:
+            p.warn.append('throw: there is no clip that throws')
             continue
-        got = p.swing(m['clip'], True) if m['do'] == 'throw' else p.change(stand, m['do'], float(m.get('up_m', 0)), float(m.get('yaw', 0)))
+        got = p.heave(stand) if push else p.swing(m['clip'], True) if m['do'] == 'throw' else p.change(stand, m['do'], float(m.get('up_m', 0)), float(m.get('yaw', 0)))
         rep['moves'].append({**m, **{('hold_clip' if k == 'clip' else k): v for k, v in got.items()}})
     rep['warn'] = list(dict.fromkeys(p.warn))
     rc.write_glb(out, p.doc, p.bin)
     return rep
+
+
+def also(glb, out, prop_glb, pid, grip, names):
+    """write `out`: the clips `names`, in which another prop is in one hand, once more with this one in the other hand (add()
+    has been run for both). Returns {name: the new clip}"""
+    p = Holder(glb, Prop(prop_glb), pid, grip, keep=True)
+    p.place([])
+    made = {c: p.hold(c) for c in dict.fromkeys(names) if c in p.anims}
+    rc.write_glb(out, p.doc, p.bin)
+    return made
 
 
 def show(glb, prop_glb, bone, out):

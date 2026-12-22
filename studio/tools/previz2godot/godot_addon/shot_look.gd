@@ -6,7 +6,7 @@ extends Node
 ##            a shadow-catcher floor that melts into the background, depth of field on the shot's target
 ##   outdoor: daylight for scenes built from a video script (tools/script3d.py): a procedural sky, a sun and fog whose
 ##            colours and direction come from the root's palette meta ("outdoor": sun_dir, sun_color, sun_energy,
-##            sky_top, sky_horizon, ground, ambient_energy, fog_color, fog_density, exposure), long shadows, no floor
+##            sky_top, sky_horizon, ground, ambient_energy, fill, fog_color, fog_density, exposure), long shadows, no floor
 ##   ids    : every stand-in shape unshaded in its previz group colour on black, labels and floor hidden.
 ##            It matches cpp-motion-guide's ID pass, so compare.py can measure how well the two renders agree.
 ## A look reads only what every built shot has: ShotCamera, ShotTarget, the Floor group and previz_group metas.
@@ -197,6 +197,16 @@ func _look_outdoor(scene: Node) -> void:
 	d = d.normalized()
 	var up := Vector3.UP if absf(d.y) < 0.99 else Vector3.FORWARD
 	sun.look_at_from_position(-d * 50.0, Vector3.ZERO, up)
+	# a soft light from beside the camera, so that a face in the shade can still be read; it goes with the camera
+	if float(o.get("fill", 0.0)) > 0.0 and _cam != null:
+		var fill := DirectionalLight3D.new()
+		fill.name = "LookFill"
+		fill.light_energy = float(o["fill"])
+		fill.light_color = sky_mat.sky_horizon_color.lerp(Color.WHITE, 0.6)
+		fill.light_specular = 0.0
+		fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		fill.rotation_degrees = Vector3(-12.0, 25.0, 0.0)
+		_cam.add_child(fill)
 	for f in get_tree().get_nodes_in_group("shotspec_floor"):
 		(f as Node3D).visible = false
 	# land marked {"surface": "land"} in the spec gets a grass colour from the palette, with world-space noise for variation

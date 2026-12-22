@@ -453,7 +453,7 @@ async function drawMoves(m) {
     <datalist id="scripts">${Object.entries(d.scripts).map(([n, about]) => `<option value="${esc(n)}">${esc(about)}</option>`).join('')}</datalist>
     <div class="help">Characters stand, walk and talk by themselves. Choose where those clips come from, and add actions that play over them.
       A clip played once holds its last pose until its time is up. To move about, use <code>move_to</code> in the script: an action stays on the spot.
-      People can also pick up, put down, give and throw a prop: choose <b>a thing in its hands</b>. A prop to pick up must stand in the scene.
+      People can also pick up, put down, give and throw a prop: choose <b>a thing in its hands</b>. Each hand can have one. A prop to pick up must stand in the scene.
       Press <b>Run on / re-render</b> after a change.</div>
     <h3>Characters</h3><table class="cues">${d.people.map(p => `<tr><td style="width:150px"><b>${esc(p.name)}</b></td>
       <td>Clips from <select data-from="${esc(p.id)}">${opts(p.from)}</select></td>
@@ -463,7 +463,8 @@ async function drawMoves(m) {
     ${Object.values(d.ready_made).some(x => x.length) ? '' : `<div class="dim">No Mesh2Motion clips in <span class="where">${esc(d.clips_folder)}</span> (MESH2MOTION_CLIPS).</div>`}
     ${d.unimate ? `<div class="dim">UniMate clips are ${esc(d.unimate_note)}. Each takes about half a minute to make.</div>` : '<div class="dim">UniMate\'s files are not here (UNIMATE_DIR).</div>'}
     ${d.scenes.map(s => `<h3>${esc(s.id)}</h3>${s.cast.map(c => `<div class="row"><b>${esc(who[c.id].name)}</b> <button data-add="${esc(key(s.id, c.id))}">Add an action</button>
-      ${props.length ? 'starts with ' + menu(`data-holds="${esc(key(s.id, c.id))}"`, [['-', 'empty hands'], ...props.map(([v, t]) => [v, t + ' in its hands'])], c.holds, 'what the character has') : ''}
+      ${props.length ? 'starts with ' + menu(`data-holds="${esc(key(s.id, c.id))}"`, [['-', 'empty hands'], ...props.map(([v, t]) => [v, t + ' in its hands'])], c.holds[0], 'what the character has') : ''}
+      ${props.length > 1 ? 'and ' + menu(`data-holds2="${esc(key(s.id, c.id))}"`, props.map(([v, t]) => [v, t + ' in the other hand']), c.holds[1], 'nothing else') : ''}
       <button data-asave="${esc(key(s.id, c.id))}">Save</button></div><table class="cues" data-table="${esc(key(s.id, c.id))}">${rows(s.id, c.id)}</table>`).join('')}`).join('')}</div>`;
   const redraw = k => { const [s, c] = k.split('|'); m.querySelector(`[data-table="${CSS.escape(k)}"]`).innerHTML = rows(s, c); };
   const read = k => { acts[k] = [...m.querySelectorAll(`[data-row="${CSS.escape(k)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`)?.value || '', was = acts[k][+r.dataset.i] || {};
@@ -479,9 +480,9 @@ async function drawMoves(m) {
   m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add; read(k); const last = Math.max(0, ...acts[k].map(a => a.during[1]));
     acts[k].push({do: '', during: last < 0.95 ? [last || 0.2, last ? 1 : 0.8] : [0.2, 0.8]}); redraw(k); });
   m.querySelectorAll('[data-asave]').forEach(b => b.onclick = async () => { const k = b.dataset.asave, [s, c] = k.split('|');
-    const has = m.querySelector(`[data-holds="${CSS.escape(k)}"]`);
+    const has = m.querySelector(`[data-holds="${CSS.escape(k)}"]`), too = m.querySelector(`[data-holds2="${CSS.escape(k)}"]`);
     // the source of a clip a prop is thrown with stays as the script has it; 'prop' is only this page's word
-    await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(a => a.from === 'prop' ? {...a, from: undefined, ...(a.source ? {from: a.source} : {})} : a), ...(has ? {holds: has.value} : {})}); });
+    await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(a => a.from === 'prop' ? {...a, from: undefined, ...(a.source ? {from: a.source} : {})} : a), ...(has ? {holds: [has.value, too?.value || '']} : {})}); });
   m.querySelectorAll('[data-table]').forEach(t => { const k = t.dataset.table;
     t.onclick = e => { if (e.target.dataset.del === undefined) return; read(k); acts[k].splice(+e.target.closest('tr').dataset.i, 1); redraw(k); };
     t.onchange = e => { const f = e.target.dataset.f; if (f === 'from' || (f === 'do' && e.target.closest('tr').querySelector('[data-f="from"]').value === 'prop')) { read(k); redraw(k); } }; });

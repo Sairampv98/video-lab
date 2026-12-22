@@ -16,7 +16,7 @@ How a clip is carried over, frame by frame:
   * the skin is then measured: a standing foot is set exactly on the floor, and nothing sinks through it.
 Speeds (m/s, for clips that walk or run on the spot) and lengths go in the GLB's extras (`clips`).
 """
-import argparse, json, re, sys
+import argparse, json, math, re, sys
 from pathlib import Path
 
 import numpy as np
@@ -590,6 +590,24 @@ def clear_wings(tg, turn, at, wings):
                 turn[j] = up @ turn[j]
 
 
+def stand_tall(clip, body, rest, knee=9.0):
+    """a clip that stands on straighter legs: Mesh2Motion's people wait with their knees bent by 20 to 40 degrees. All of the
+    body above the feet goes up by one height, until the straighter knee is bent by no more than this"""
+    up, legs = np.inf, []
+    for s in body['sides']:
+        hip, shin, foot = (n.format(s=s) for n in body['legs']['leg'][:3])
+        a, b = (np.linalg.norm(rest[y][1][0] - rest[x][1][0]) for x, y in ((hip, shin), (shin, foot)))
+        want = math.sqrt(a * a + b * b + 2 * a * b * math.cos(math.radians(knee)))
+        way = clip[hip][1] - clip[foot][1]
+        level = (way[:, [0, 2]] ** 2).sum(1)
+        up = min(up, float((np.sqrt(np.maximum(want ** 2 - level, 0)) - way[:, 1]).min()))
+        legs += [(shin, 0.5), (foot, 0.0)] + [(n.format(s=s), 0.0) for n in (*body['legs']['leg'][3:], *body['floor']['leg'])]
+    if up <= 0:
+        return clip
+    share = dict(legs)
+    return {n: (r, p + [0, up * share.get(n, 1.0), 0]) for n, (r, p) in clip.items()}
+
+
 def carry(tg, body, rest, clip, loops=False, grounded=True):
     """our joints' turns in the world {joint: (T, 3, 3)}, the hips' path (T, 3), the feet and the speed of a walk on the spot"""
     rig = tg.rig
@@ -872,9 +890,10 @@ def add_clip(doc, binc, tg, name, turn, move):
     doc['animations'].append(an)
 
 
-def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)', prefix='', paces=None):
+def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)', prefix='', paces=None, stands=()):
     """write `out`: the model with the clips added, each named `prefix` + its name; returns {name: length, loops, speed}.
-    `paces` {new name: (clip, pace)} adds a clip played slower or faster, its feet planted for that speed"""
+    `paces` {new name: (clip, pace)} adds a clip played slower or faster, its feet planted for that speed.
+    `stands`: clips in which it only stands, on straighter legs than the clips' own"""
     body = BODIES[body_name]
     files, rest = load_body(folder, body)
     paces = paces or {}
@@ -898,6 +917,8 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
         anim = src['animations'][0]
         length = max(float(rc.accessor(src, sbin, s['input'])[-1, 0]) for s in anim['samplers'])
         clip, length, loops, _ = whole(lambda ts: play(src, sbin, anim, ts), length, body, rest, pace)
+        if name in stands:
+            clip = stand_tall(clip, body, rest)
         n = len(clip[body['hips']][1]) - 1
         turn, move, feet, speed = carry(tg, body, rest, clip, loops, not AFLOAT.search(name))
         add_clip(doc, binc, tg, prefix + name, turn, move)

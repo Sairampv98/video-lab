@@ -1182,9 +1182,9 @@ class Desk:
             body = self.body_like(c)
             people[c['id']] = {'id': c['id'], 'name': c.get('name', c['id']), 'from': an.get('from', 'preset'), 'body': an.get('body', ''), 'style': an.get('style', ''),
                                'body_found': body or '', 'presets': sorted(info.get('clips') or CS.PRESETS)}
-        # what it has in its hands when the scene starts: '' as the character, '-' nothing, or a prop
-        has = lambda c: '' if 'holds' not in c else (c['holds'] or ['-'])[0]
-        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or [], 'holds': has(c)} for c in s.get('cast', []) if c.get('id') in people]}
+        # what it has in its hands when the scene starts: '' as the character, '-' nothing, or a prop; and a second prop
+        has = lambda c: ([''] if 'holds' not in c else [*(c['holds'] or ['-'])[:2]]) + ['']
+        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or [], 'holds': has(c)[:2]} for c in s.get('cast', []) if c.get('id') in people]}
                   for s in d.get('scenes', [])]
         return {'ok': True, 'people': list(people.values()), 'props': [{'id': p['id'], 'name': p.get('name', p['id'])} for p in d.get('props', [])], 'scenes': [s for s in scenes if s['cast']],
                 'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(), 'styles': CS.styles(),
@@ -1198,7 +1198,7 @@ class Desk:
 
     def moves_save(self, d):
         """one character's source ({character, from, body}) or its actions in one scene ({scene, character, actions,
-        holds: what is in its hands at the start}). A prop somebody is to hold gets a `grip` if it has none"""
+        holds: what is in its hands at the start, a prop or a list of two}). A prop somebody is to hold gets a `grip` if it has none"""
         import copy
         import clip_source as CS
         sp = self.here / 'script.json'
@@ -1223,7 +1223,8 @@ class Desk:
                 acts.append(a)
             ch, what = {'actions': acts or None}, f'{cid} in {d["scene"]}'
             if 'holds' in d:
-                ch['holds'] = None if not d['holds'] else [] if d['holds'] == '-' else [str(d['holds'])]
+                has = [str(x) for x in (d['holds'] if isinstance(d['holds'], list) else [d['holds']]) if x]
+                ch['holds'] = None if not has else list(dict.fromkeys(x for x in has if x != '-'))
             hold = {x['prop'] for x in acts if x.get('prop')} | set(ch.get('holds') or [])
             grip = [p['id'] for p in new.get('props', []) if p.get('id') in hold and 'grip' not in p]
             for p in new.get('props', []):

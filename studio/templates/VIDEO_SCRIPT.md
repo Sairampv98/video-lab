@@ -65,13 +65,15 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
   for one that a person holds: see "Things in people's hands" below.
 * **environments**: `biome` (`tropical`, `temperate`, `alpine_timberline`, `arid_oasis`), `terrain` (`gentle`,
   `hilly`, `mountain`), `water`, `tree_density` (0 to 2), `clearing_m` (radius kept free of trees), `time_of_day`
-  (`morning`, `noon`, `golden_hour`, `dusk`, `night`), `sky` (`clear`, `fair`, `cloudy`, `overcast`), `look`, `seed`
+  (`morning`, `noon`, `golden_hour`, `dusk`, `night`), `sun_from` (where the sun stands as the default camera sees it:
+  `front_left` by default, `front`, `front_right`, `left`, `right`, or `back` for people against the light), `sky`
+  (`clear`, `fair`, `cloudy`, `overcast`), `look`, `seed`
   (another seed gives another valley), and `set_pieces`: each has an `id`, `at` [x, y] in metres and one of
   `sculta` (a model written in sculta, Z up, standing on z = 0), `rock` (`granite`, `sandstone`, `limestone`,
   `basalt`, `slate`) with `size_m`, or `prop` (a prop id, built from its pictures).
 * **scenes**: `id`, `beat`, `environment`, `vo` (the narration; short sentences), `on_screen_text`, `hold_s` (seconds
-  after the narration), `cast`, `camera`, `transition`, `vfx`, and optionally `time_of_day`. `on_screen_text` is drawn
-  centred near the top of the shot, clear of the captions.
+  after the narration), `cast`, `camera`, `transition`, `vfx`, and optionally `time_of_day` and `sun_from`, which win over
+  the place's own. `on_screen_text` is drawn centred near the top of the shot, clear of the captions.
   * `vfx`: effects drawn over the rendered shot, each `{type, at, up_m, t, size_m, color, amount}`. `type`: `splash`,
     `ripples`, `dust`, `sparkle`, `glow`, `flash`, `rain`, `snow`. `at` is a cast id (the effect follows them), a set
     piece id or `[x, y]` in metres; `up_m` lifts it (the water in a well, a hand). `t` is a fraction of the scene: one
@@ -110,7 +112,10 @@ whatever the person does, so it works with every walk and style. Only people bui
 
 * On the prop: `"grip": {}` finds the hands from its size (two for a big one). Or say it: `at` is `top` (a handle), `middle`,
   `low` or `sides`; `carry` is `low` (a bucket), `raised` (a lantern), `upright` (a torch) or `front` (a box); `side` is `r` or `l`.
-* Who has it when a scene starts: `"holds": ["lantern"]` on the cast entry, or on the character for every scene.
+  `"hands": 2` on something long means both fists on its handle (a big sword, a pole).
+* Who has it when a scene starts: `"holds": ["lantern"]` on the cast entry, or on the character for every scene. Two things,
+  `"holds": ["sword", "lantern"]`, go one in each hand, the first in the right one unless `side` says otherwise. Something that
+  takes both hands leaves no room for a second one.
 * What happens to it, in `actions`:
 
 ```json
@@ -121,7 +126,7 @@ whatever the person does, so it works with every walk and style. Only people bui
 ```
 
   Also `{"do": "give", "prop": "box", "to": "mia"}` and `{"do": "throw", "prop": "ball", "to": [2, 0]}` (`with` names another
-  throwing movement; one-handed props only). Any other clip done with it in the hand takes `prop` too:
+  throwing movement; a box held at its sides is pushed off from the chest with both hands). Any other clip done with it in the hand takes `prop` too:
   `{"do": "sword_attack", "from": "script", "prop": "sword"}`.
 * A prop on a table: `"up_m": 0.4` on its cast entry, or on `put_down`.
 * `during` says when it begins; it then takes the time it needs, about 2.5 to 3 s for something on the ground. Give the

@@ -149,9 +149,62 @@ class Grip(Person):
         self.assertEqual([a['name'] for a in doc['animations'] if a['name'].startswith('held_lamp')], ['held_lamp__idle'])
         self.assertTrue(any(a['name'] == 'held_box__walk' for a in doc['animations']), 'the other prop keeps its clips')
 
-    def test_two_hands_cannot_throw_and_no_arms_cannot_hold(self):
-        rep = HO.add(self.body, self.tmp / 'x.glb', self.box, 'box', BOX, ['idle'], 'idle', [{'do': 'throw', 'clip': 'fling'}])
-        self.assertEqual(rep['moves'], []); self.assertIn('two hands', rep['warn'][0])
+    def test_two_hands_push_a_box_off_and_swing_it(self):
+        out = self.tmp / 'x.glb'
+        rep = HO.add(self.body, out, self.box, 'box', BOX, ['idle', 'fling'], 'idle', [{'do': 'throw', 'clip': 'fling'}], ['fling'])
+        self.assertEqual(rep['warn'], [])
+        push = rep['moves'][0]
+        self.assertGreater(push['speed'][0], 0.8 * 1.8, 'it goes forward'); self.assertGreater(push['speed'][2], 0, 'and up')
+        self.assertLess(abs(push['speed'][1]), 0.3 * push['speed'][0])
+        for name, r in HO.check(out, self.box, rep).items():
+            self.assertLess(r['gap'], 1.0, name)
+
+    def test_two_fists_on_one_handle(self):
+        out, pole = self.tmp / 'pole_held.glb', self.tmp / 'pole.glb'
+        block(pole, (0.04, 1.2, 0.04))
+        rep = HO.add(self.body, out, pole, 'pole', {'hands': 2}, ['idle', 'walk'], 'idle', [{'do': 'give', 'up_m': 1.1}])
+        self.assertEqual((rep['grip']['at'], rep['grip']['carry'], rep['warn']), ('low', 'upright', []))
+        for name, r in HO.check(out, pole, rep).items():
+            self.assertLess(r['gap'], 1.0, name)
+        p = HO.Holder(out, HO.Prop(pole), 'pole', rep['grip'], keep=True); p.place([])
+        self.assertGreater(abs(p.holds['r'][1] - p.holds['l'][1]), 0.05 * p.H, 'one hand above the other')
+
+    def test_a_long_prop_leans_clear_of_the_face(self):
+        out, pole = self.tmp / 'blade_held.glb', self.tmp / 'blade.glb'
+        block(pole, (0.03, 0.9, 0.06))
+        for side in 'rl':
+            rep = HO.add(self.body, out, pole, 'blade', {'side': side}, ['idle'], 'idle', [])
+            p = HO.Holder(out, HO.Prop(pole), 'blade', rep['grip'], keep=True)
+            _, W, _ = p.clip('held_blade__idle')
+            N, head = W[p.node], W[p.rig.idx('head')][:, 2, 3]
+            tip = N[:, :3, 3] + N[:, :3, :3] @ np.array([0, 0.9, 0])
+            self.assertGreater((HO.OUT[side][2] * (tip[:, 2] - head)).min(), 0.12 * p.H, f'{side}: seen from the front the tip is beside the head')
+
+    def test_it_does_not_hang_into_the_ground(self):
+        out = self.tmp / 'low.glb'
+        rep = HO.add(self.body, out, self.lamp, 'lamp', {'at': 'top', 'carry': 'low'}, ['idle'], 'idle', [{'do': 'pick_up'}])
+        p = HO.Holder(out, HO.Prop(self.lamp), 'pail', {'at': 'top', 'carry': 'low', 'side': 'l'})
+        p.place([p.clip('idle')])
+        _, W, _ = p.clip(rep['moves'][0]['hold_clip'])         # it bends down for one while the other hand has a second one
+        at, Rp = p.carried(W, False)
+        low = (at[:, None] + np.einsum('tij,cj->tci', Rp, p.corners()))[:, :, 1].min()
+        self.assertGreaterEqual(low, p.floor - 1e-6)
+
+    def test_a_box_at_an_angle_is_reached(self):
+        out = self.tmp / 'angled.glb'
+        rep = HO.add(self.body, out, self.box, 'box', BOX, [], 'idle', [{'do': 'pick_up', 'yaw': y} for y in (0, 20, -20, 45)])
+        self.assertEqual(rep['warn'], [])
+        for name, r in HO.check(out, self.box, rep).items():
+            self.assertLess(r['gap'], 1.0, name)
+
+    def test_a_thing_is_given_standing_up(self):
+        out = self.tmp / 'given.glb'
+        rep = HO.add(self.body, out, self.box, 'box', BOX, [], 'idle', [{'do': d, 'up_m': 0.65 * 1.8} for d in ('give', 'take')])
+        for m in rep['moves']:
+            self.assertLess(m['crouch'], 0.1, m['do'])
+        self.assertLess(np.abs(np.subtract(*(m['middle'] for m in rep['moves']))).max(), 0.01, 'both have it in the same place')
+
+    def test_no_arms_cannot_hold(self):
         legs = self.tmp / 'legs.glb'; RT.BODY.two_legs(legs)
         with self.assertRaises(ValueError):
             HO.add(legs, self.tmp / 'x.glb', self.box, 'box', BOX)
@@ -159,9 +212,21 @@ class Grip(Person):
 
 def script(sam=(), mia=(), box=True, **more):
     return {'characters': [{'id': 'sam', 'height_m': 1.8}, {'id': 'mia', 'height_m': 1.7}],
-            'props': [{'id': 'box', 'height_m': 0.3, 'grip': {}}, {'id': 'lamp', 'height_m': 0.24, 'grip': LAMP}, {'id': 'hat', 'height_m': 0.2}],
+            'props': [{'id': 'box', 'height_m': 0.3, 'grip': {}}, {'id': 'lamp', 'height_m': 0.24, 'grip': LAMP}, {'id': 'cup', 'height_m': 0.1, 'grip': {}}, {'id': 'hat', 'height_m': 0.2}],
             'scenes': [{'id': 's1', 'cast': [{'id': 'sam', 'at': [0, 0], 'face_deg': 90, 'actions': list(sam), **more},
                                              {'id': 'mia', 'at': [3, 0], 'actions': list(mia)}] + ([{'id': 'box', 'at': [0.5, 0]}] if box else [])}]}
+
+
+def boxed(d):
+    d['props'][0]['grip'] = {'at': 'sides'}
+    return d
+
+
+def sided(d):
+    for p in d['props']:
+        if 'grip' in p:
+            p['grip'] = {'side': 'r'}
+    return d
 
 
 def act(do, prop='box', at=0.1, **k):
@@ -178,6 +243,7 @@ class Handling(Person):
             for (who, pid), moves in need.items():
                 if who == cid:
                     moves = [dict(m, clip='fling') if m['do'] == 'throw' else m for m in copy.deepcopy(moves)]
+                    moves = [{k: v for k, v in m.items() if k != 'beside'} for m in moves]
                     held[pid] = HO.add(self.body, self.tmp / f'{cid}.glb', getattr(self, pid), pid, HD.grips(d)[pid]['grip'], ['idle', 'walk'], 'idle', moves)
             out[cid] = {'height_m': 1.8, 'held': held}
         return out
@@ -234,9 +300,35 @@ class Handling(Person):
         self.assertLess(np.hypot(first[0] - 4, first[1] - 1), 0.35, 'it comes down where it was thrown to')
         self.assertLess(max(abs(rot[-1][1][0]), abs(rot[-1][1][1])) % 360, 1.0, 'it stands')
 
+    def test_one_in_each_hand(self):
+        d = script([act('pick_up', 'cup', at=0.0), act('put_down', 'lamp', at=0.6)], box=False, holds=['lamp'])
+        d['scenes'][0]['cast'].append({'id': 'cup', 'at': [0.5, 0]})
+        self.assertEqual(HD.problems(d), []); self.assertEqual(HD.sides(d, 'sam'), {'lamp': 'r', 'cup': 'l'})
+        cup, glb = self.tmp / 'cup.glb', self.tmp / 'two.glb'
+        block(cup, (0.08, 0.1, 0.08)); glb.write_bytes(self.body.read_bytes())
+        info = {'height_m': 1.8, 'names': {'idle': 'idle', 'walk': 'walk'}}
+        said = []
+        HD.add(d['characters'][0], d, info, glb, lambda pid: {'cup': cup, 'lamp': self.lamp}[pid], said.append)
+        self.assertFalse([s for s in said if 'WARN' in s])
+        both = info['held']['lamp']['beside']['cup']['idle']
+        for pid, side in (('lamp', 'r'), ('cup', 'l')):
+            self.assertEqual(info['held'][pid]['grip']['side'], side)
+            p = HO.Holder(glb, HO.Prop(cup if pid == 'cup' else self.lamp), pid, info['held'][pid]['grip'], keep=True); p.place([])
+            _, W, _ = p.clip(both)
+            for f in (0, 10, 20):
+                self.assertLess(self.off(p, {j: m[f] for j, m in W.items()}), 0.01, f'{pid} stays in its hand while the other one is held')
+        m = {'sam': info, 'mia': {'height_m': 1.7}, **{pid: {'height_m': 0.2, 'glb': f'{pid}.glb'} for pid in ('cup', 'lamp')}}
+        p = HD.plan(d, d['scenes'][0], m, 0.5, 10.0, 11.0, say=said.append)
+        clips = {'idle': 'idle'}
+        track = [clips[n] for _, n in HD.clip_track(info, p['people']['sam'], [[0.0, 'idle']], clips, ['idle'], 11.0)]
+        took = p['people']['sam']['moves'][0][2]
+        self.assertEqual(track[:3], ['held_lamp__idle', took['beside']['lamp'], both])
+        self.assertEqual(track[-1], 'held_cup__idle', 'only the cup is left')
+
     def test_mistakes_are_named(self):
         bad = {'no prop with a grip': script([act('pick_up', 'hat')]), 'does not hold box': script([act('put_down')]), 'does not stand': script([act('pick_up')], box=False),
-               'must be another character': script([act('pick_up', at=0), act('give', at=0.5, to='sam')]), 'already holds': script([act('pick_up')], holds=['lamp']),
+               'must be another character': script([act('pick_up', at=0), act('give', at=0.5, to='sam')]), 'already holds': script([act('pick_up')], holds=['lamp', 'cup']),
+               'takes both hands': boxed(script([act('pick_up')], holds=['lamp'])), 'a right and a left hand': sided(script(box=False, holds=['lamp', 'cup'])),
                'must be a place': script([act('throw', 'lamp', to='nobody')], holds=['lamp'])}
         for words, d in bad.items():
             self.assertTrue(any(words in e for e in HD.problems(d)), f'{words}: {HD.problems(d)}')
@@ -249,7 +341,7 @@ class Handling(Person):
         (here / 'job.json').write_text(json.dumps({'format': 'pipeline_job.v1', 'name': 't', 'out': (here / 'out').as_posix(), 'stages': [{'id': 'models', 'cmd': ['x'], 'outputs': []}]}))
         d = script(); d['props'][0].pop('grip'); (here / 'script.json').write_text(json.dumps(d, indent=1))
         desk, read = D.Desk(here / 'job.json'), lambda: json.loads((here / 'script.json').read_text())
-        self.assertEqual([p['id'] for p in desk.moves_data()['props']], ['box', 'lamp', 'hat'])
+        self.assertEqual([p['id'] for p in desk.moves_data()['props']], ['box', 'lamp', 'cup', 'hat'])
         two = [act('pick_up', at=0.05), act('put_down', at=0.6)]
         desk.moves_save({'scene': 's1', 'character': 'sam', 'actions': two, 'holds': ''})
         self.assertEqual(read()['scenes'][0]['cast'][0]['actions'], two); self.assertEqual(read()['props'][0]['grip'], {}, 'now it can be held')

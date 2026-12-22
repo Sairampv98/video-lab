@@ -568,8 +568,9 @@ def clip_name(name, rig):
         + '__'.join(plain(x) for x in str(name).rpartition('/')[2].split('+'))
 
 
-def play_on(model, out, names):
-    """add scripts to a character as clips; returns {name: {clip, length_s, loops, speed_mps, licence}}"""
+def play_on(model, out, names, stands=()):
+    """add scripts to a character as clips; returns {name: {clip, length_s, loops, speed_mps, licence}}. `stands`: those in
+    which it only stands, on straighter legs than the clip's own"""
     got = {n: motion(n) for n in names}
     doc, binc = rc.read_glb(model)
     new = {n: clip_name(n, m.rig) for n, m in got.items()}
@@ -580,7 +581,10 @@ def play_on(model, out, names):
     tg, report = R.Target(doc, binc), {}
     info = doc.setdefault('extras', {}).setdefault('clips', {})
     for n, m in got.items():
-        turn, move, _, speed = R.carry(tg, body_for(m.rig), m.rest(), m.world(), m.loops, not m.in_air)
+        body, W = body_for(m.rig), m.world()
+        if n in stands:
+            W = R.stand_tall(W, body, m.rest())
+        turn, move, _, speed = R.carry(tg, body, m.rest(), W, m.loops, not m.in_air)
         R.add_clip(doc, binc, tg, new[n], turn, move)
         report[n] = {'clip': new[n], 'length_s': round((len(move) - 1) / FPS, 3), 'loops': m.loops, 'speed_mps': round(float(speed), 3), 'licence': m.licence, 'rig': m.rig}
         info.setdefault('lengths_s', {})[new[n]] = report[n]['length_s']

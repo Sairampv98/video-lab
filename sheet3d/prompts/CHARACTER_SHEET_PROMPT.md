@@ -426,6 +426,21 @@ Edit picture 1. It is a photograph of a rough 3D model of a {thing}: {about}. Pi
 Give back picture 1 with its surface cleaned. Keep the outline exactly: the same position, size, pose, direction and camera, every leg where it is. The camera is level with the middle of the body and far away: never show the subject from above, never move the far feet up. Replace smeared patches, stains and jagged edges with the clean, smooth surface of the design. Flat, even light, no shadows, no floor, no highlights, plain white background, no text.
 ```
 
+### By hand, without an API key
+
+1. `sheet_pictures.py repaint MODEL.glb --pictures DIR --out DIR2 --dry-run` makes the files and sends nothing.
+2. Open a new chat with an image model that can edit a picture. Attach `rough_sheet.jpg` first, then `design_front.jpg`.
+   Paste the text of `prompt.txt`. Ask for the largest size it can give; 2K scored as well as 4K, smaller was not tried.
+3. Save the answer and run `sheet_pictures.py cut ANSWER.png --out DIR2`. It names every view whose outline moved.
+4. Look at the sheet yourself for what the check can't see:
+   - nine cells in the same order, black lines between them, nothing written in them
+   - the face only where the rough sheet has it: none on the BACK or TOP view
+   - the same eyes, markings and colour borders in every cell that shows them
+   - whole hands with the right number of fingers, whole sleeves, no leg missing or added
+   - the same colour on every side, no shadow, no floor
+5. If one or two views are wrong, tell the same chat which cell and what is wrong. If more are wrong, start a new chat. If the
+   shape itself is wrong, the rough model is: take another one, because painting never repairs a shape.
+
 ## Round 11 notes (Dec 21): grey clay pictures and long ears
 
 - A plain grey or white clay render (no colours, no clothes) on a pure white background now builds: the models step
@@ -720,3 +735,16 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - The new pictures keep the rough model's faults: the octopus's raised arms became flat, and one spider foot has a spike.
   Look at `rough_sheet.jpg` first (`--dry-run` makes it and costs nothing).
 - Give sheet3d the 45 degree pictures of such a set for four-legged animals too: the fox's colour went from 91.6 to 93.5%.
+- All results, outline / colour in %, mean of nine views, `--detail 1`:
+
+  | | Against the new pictures | Against the first drawings | Old model against the first drawings |
+  |---|---|---|---|
+  | Fox (rough model: TRELLIS, 4 pictures) | 91.3 / 93.5 | 81.6 / 78.8 | 87.8 / 82.3 |
+  | Spider (rough model: sheet3d) | 93.4 / 85.5 | 71.7 / 71.9 | 73.1 / 71.0 |
+  | Octopus (rough model: sheet3d) | 94.1 / 90.1 | 82.6 / 66.4 | 82.0 / 66.9 |
+  | Person (rough model: TRELLIS, 4 pictures) | 91.9 / 90.7 | 85.7 / 82.5 | 85.4 / 83.2 |
+
+- The person's torn sleeves came from the 45 degree drawings, which disagree with the straight ones. With the new pictures the
+  big holes are gone; the underside is still ragged. The check named the person's FRONT view (94.2% kept, the limit is 95%); it was good enough to build from.
+- Without an API key the same step works by hand in an image chat: see "By hand" in section 10. A test covers the checking;
+  no real chat was tried.

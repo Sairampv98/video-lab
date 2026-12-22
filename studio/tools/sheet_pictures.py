@@ -11,6 +11,9 @@ cameras and has the picture model paint over that sheet. It then compares every 
 the ones whose outline moved; `redo VIEW --out DIR2` paints one of them again. The new pictures keep the rough model's
 shape, faults included, so take a model whose legs are right from 45 degrees too. Build from DIR2 as from any pictures.
 
+Without a Gemini key: `repaint ... --dry-run` makes the two pictures and the prompt and says what to do with them in any
+image chat; `cut ANSWER --out DIR2` then cuts the chat's answer and checks it the same way.
+
 make, redo and repaint cost money: they call the Gemini API with the key in GEMINI_API_KEY. One 4K sheet cost $0.13 on 22 Dec
 2026 and gives nine views of 1360 px; the same nine as separate 1K pictures cost about $0.45 (gemini-nano-banana-3) or
 $0.30 (gemini-3.1-flash-lite-image). DIR gets front.jpg, back.jpg ... top.jpg, the sheet and prompt.txt.
@@ -231,6 +234,12 @@ def report(out):
           + (f'; WARN: the outline moved, look at it and redo it: {", ".join(g["moved"])}' if g['moved'] else ''))
 
 
+def by_hand(out):
+    """what a person does with a dry run's files in an image chat, and what to look for in the answer (section 10)"""
+    t = re.search(r'(?s)\n### By hand, without an API key\n(.*?)(?=\n### |\Z)', section(10))[1].strip()
+    return t.replace('DIR2', str(out))
+
+
 def over_words(i, about):
     t = re.findall(r'(?s)```\n(.*?)```', section(10))[i].strip()
     return t.replace('{thing}', 'object' if about['prop'] else 'character').replace('{about}', about['about'])
@@ -252,7 +261,7 @@ def repaint(a, out):
     (out / 'about.json').write_text(json.dumps(about, indent=1), encoding='utf-8')
     (out / 'prompt.txt').write_text(text, encoding='utf-8')
     if a.dry_run:
-        print(f'{text}\n\nDRY RUN: {out / "rough_sheet.jpg"} is what would be sent')
+        print(f'{text}\n\n{by_hand(out)}\n\nDRY RUN: nothing was sent; {out / "rough_sheet.jpg"} is picture 1')
         return 0
     (out / 'sheet.jpg').write_bytes(ask(a.model, [part(out / 'rough_sheet.jpg', 4096), part(out / 'design_front.jpg', 1024), {'text': text}], '4K'))
     warn = cut(out / 'sheet.jpg', out)
@@ -323,6 +332,11 @@ def main():
         sheet = Path(a.sheet)
     warn = cut(sheet, out)
     print(f'SHEET {len(VIEWS)} views in {out}' + (f'; WARN: touches the edge of its cell, look at it and redo it: {", ".join(warn)}' if warn else ''))
+    if a.cmd == 'cut' and (out / 'renders').is_dir():         # the answer of an image chat to a repaint --dry-run
+        report(out)
+        kind = json.loads((out / 'about.json').read_text(encoding='utf-8')).get('kind')
+        if kind:
+            print('BUILD ' + build_command(kind, out))
     if a.cmd == 'make' and a.kind:
         print('BUILD ' + build_command(a.kind, out))
     return 0

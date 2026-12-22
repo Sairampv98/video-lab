@@ -87,6 +87,20 @@ class Repaint(unittest.TestCase):
         self.run_tool('repaint', 'm.glb', '--pictures', self.pics, '--out', self.out, '--dry-run')
         self.assertEqual(self.sent, [])
         self.assertTrue((self.out / 'rough_sheet.jpg').exists())
+
+    def test_the_answer_of_an_image_chat_is_checked_too(self):
+        text = self.run_tool('repaint', 'm.glb', '--pictures', self.pics, '--out', self.out, '--dry-run')
+        self.assertIn('design_front.jpg', text)               # what to attach
+        self.assertIn('fingers', text)                        # what to look for
+        self.assertIn(f'--out {self.out}', text)              # the next command, with this folder
+        answer = Path(self.t.name) / 'answer.png'
+        Image.open(self.out / 'rough_sheet.jpg').resize((2048, 2048)).save(answer)
+        text = self.run_tool('cut', answer, '--out', self.out)
+        self.assertIn('AGREE', text)
+        self.assertNotIn('WARN', text)
+        self.assertIn('BUILD', text)
+
+    def test_the_first_drawings_are_safe(self):
         with self.assertRaises(SystemExit):
             self.run_tool('repaint', 'm.glb', '--pictures', self.pics, '--out', self.pics)
 

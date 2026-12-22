@@ -478,24 +478,11 @@ fn row_spans(m: &Mask, row: i64) -> Vec<(usize, usize)> {
     out
 }
 
-/// Where a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) sits against the
-/// straight front and side pictures, and how well it agrees with them. Row by row the straight pictures' hull has the
-/// front span times the side span as its cross-section, so its outline from the angle is the sum of the two spans
-/// turned by the angle, centred on the model. The picture is cut to its subject, and its centre is not the model's
-/// centre (from 45 degrees one arm reaches further out than the other): placed by its centre, the CC0 sample's 45s sat
-/// 5 cm off and carved the back of the head into a point. Returns (the share of the picture's outline inside the
-/// predicted one at the best sideways shift, that shift in the picture's pixels, + to the right). (1.0, 0) when there
-/// is no front or back picture to compare with.
-pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
+/// Row by row, the outline the straight front and side pictures' hull has from `deg` degrees round (in model units
+/// along the picture's right axis), and its whole extent (lo, hi). See `angled_agreement`.
+fn predicted_rows(v: &Views, fr: &Cut, mirrored: bool, deg: f64, a: &Mask) -> (Vec<Vec<(f64, f64)>>, f64, f64) {
     let [l, w, h] = v.size;
-    let (fr, mirrored) = match (&v.front, &v.back) {
-        (Some(f), _) => (f, false),
-        (None, Some(b)) => (b, true),
-        _ => return (1.0, 0),
-    };
     let (sn, cs) = deg.to_radians().sin_cos();
-    let a = &c.mask;
-    let px = h / a.h as f64;
     // predicted rows first
     let mut rows: Vec<Vec<(f64, f64)>> = Vec::with_capacity(a.h);
     let (mut lo, mut hi) = (f64::MAX, f64::MIN);
@@ -527,6 +514,27 @@ pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
         }
         rows.push(spans);
     }
+    (rows, lo, hi)
+}
+
+/// Where a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) sits against the
+/// straight front and side pictures, and how well it agrees with them. Row by row the straight pictures' hull has the
+/// front span times the side span as its cross-section, so its outline from the angle is the sum of the two spans
+/// turned by the angle, centred on the model. The picture is cut to its subject, and its centre is not the model's
+/// centre (from 45 degrees one arm reaches further out than the other): placed by its centre, the CC0 sample's 45s sat
+/// 5 cm off and carved the back of the head into a point. Returns (the share of the picture's outline inside the
+/// predicted one at the best sideways shift, that shift in the picture's pixels, + to the right). (1.0, 0) when there
+/// is no front or back picture to compare with.
+pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
+    let h = v.size[2];
+    let (fr, mirrored) = match (&v.front, &v.back) {
+        (Some(f), _) => (f, false),
+        (None, Some(b)) => (b, true),
+        _ => return (1.0, 0),
+    };
+    let a = &c.mask;
+    let px = h / a.h as f64;
+    let (rows, lo, hi) = predicted_rows(v, fr, mirrored, deg, a);
     if lo > hi || !a.m.iter().any(|&b| b) {
         return (if lo > hi { 0.0 } else { 1.0 }, 0);
     }
@@ -572,4 +580,44 @@ fn pad_x(c: &Cut, shift: i64) -> Cut {
         }
     }
     Cut { img, mask: Mask { w, h, m } }
+}
+
+/// How far forward (model x) an arm lies at the point (y, z), read from a picture taken at `deg` degrees round and placed
+/// with its `shift` (see `angled_agreement`). The arm's run in that picture's row, nearest to where an arm at `x_guess`
+/// would be, gives the arm's middle s along the picture's right axis; with s = -x sin + y cos, x follows. The side
+/// picture can't tell: in an A pose the arms lie over the body there. None when the picture is too close to the front or
+/// back, or no run lies near enough.
+pub fn angled_depth(v: &Views, deg: f64, c: &Cut, shift: i64, y: f64, z: f64, x_guess: f64) -> Option<f64> {
+    let h = v.size[2];
+    let (sn, cs) = deg.to_radians().sin_cos();
+    if sn.abs() < 0.5 {
+        return None;
+    }
+    let (fr, mirrored) = match (&v.front, &v.back) {
+        (Some(f), _) => (f, false),
+        (None, Some(b)) => (b, true),
+        _ => return None,
+    };
+    let a = &c.mask;
+    let px = h / a.h as f64;
+    let (_, lo, hi) = predicted_rows(v, fr, mirrored, deg, a);
+    if lo > hi {
+        return None;
+    }
+    let mid = 0.5 * (lo + hi);
+    let j = ((1.0 - z / h) * a.h as f64).floor() as i64;
+    let want = -x_guess * sn + y * cs;
+    let mut best: Option<(f64, f64)> = None;
+    for (i0, i1) in row_spans(a, j) {
+        let (s0, s1) = (mid + (i0 as f64 - 0.5 * a.w as f64 + shift as f64) * px, mid + (i1 as f64 - 0.5 * a.w as f64 + shift as f64) * px);
+        // a run as wide as the body is not an arm
+        if s1 - s0 > 0.12 * h {
+            continue;
+        }
+        let gap = if want < s0 { s0 - want } else if want > s1 { want - s1 } else { 0.0 };
+        if gap < 0.06 * h && best.map_or(true, |b| gap < b.0) {
+            best = Some((gap, 0.5 * (s0 + s1)));
+        }
+    }
+    best.map(|(_, sc)| (y * cs - sc) / sn)
 }

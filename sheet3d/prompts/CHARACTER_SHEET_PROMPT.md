@@ -756,3 +756,10 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   outline's own hand is cut away whole. See DECISIONS row 15b-20.
 - Keep asking for the A pose with the arms 40 degrees out and the hands hanging open: the arm's middle is found row by
   row in the front picture, which needs white space between the arm and the body.
+
+## Round 29 notes (Dec 22, 2026): the arms' depth from the 45 degree pictures
+
+- Nothing in the prompt changes. sheet3d now reads how far forward each arm hangs from the pictures taken part way
+  round, where two or more agree within 3% of the height (CC0 walker: its 45 degree views match 90% instead of 79%).
+- This is one more reason for 45 degree pictures that really are 45 degrees and agree with each other (section 10,
+  `repaint`): the sample person's drawn 45s read the arms 15 cm apart, so they are not used for this.

@@ -111,6 +111,59 @@ fn arm_radius(v: &Views, el: P3, wr: P3, h: f64) -> f64 {
     r.clamp(0.008 * h, 0.04 * h)
 }
 
+/// The arm's depth (model x) at each point of its line, from the pictures taken part way round: the median of their
+/// readings where at least two read it and they agree within 3% of the height, smoothed along the arm and kept within
+/// 8% of the height of where the skeleton put it. Points nobody reads take the depth of their nearest read neighbour.
+/// None when fewer than half the points are read.
+fn arm_depths(v: &Views, line: &[P3], views: &[(f64, &crate::sheet::Cut, i64)], h: f64) -> Option<Vec<f64>> {
+    if views.len() < 2 || line.is_empty() {
+        return None;
+    }
+    let mut got: Vec<Option<f64>> = line
+        .iter()
+        .map(|q| {
+            let mut xs: Vec<f64> = views.iter().filter_map(|(d, c, sh)| crate::prep::angled_depth(v, *d, c, *sh, q[1], q[2], q[0])).collect();
+            if xs.len() < 2 {
+                return None;
+            }
+            xs.sort_by(|a, b| a.total_cmp(b));
+            if xs[xs.len() - 1] - xs[0] > 0.03 * h {
+                return None;
+            }
+            let x = xs[xs.len() / 2];
+            ((x - q[0]).abs() <= 0.08 * h).then_some(x)
+        })
+        .collect();
+    if got.iter().filter(|x| x.is_some()).count() * 2 < got.len() {
+        return None;
+    }
+    // fill the gaps from the nearest reading
+    for i in 0..got.len() {
+        if got[i].is_none() {
+            let near = (1..got.len()).find_map(|d| {
+                let a = i.checked_sub(d).and_then(|k| got[k]);
+                let b = got.get(i + d).copied().flatten();
+                a.or(b)
+            });
+            got[i] = near;
+        }
+    }
+    let x: Vec<f64> = got.into_iter().map(|g| g.unwrap_or(0.0)).collect();
+    // a running median of five, then a running mean of three
+    let n = x.len();
+    let med: Vec<f64> = (0..n)
+        .map(|i| {
+            let mut w: Vec<f64> = x[i.saturating_sub(2)..(i + 3).min(n)].to_vec();
+            w.sort_by(|a, b| a.total_cmp(b));
+            w[w.len() / 2]
+        })
+        .collect();
+    Some((0..n).map(|i| {
+        let w = &med[i.saturating_sub(1)..(i + 2).min(n)];
+        w.iter().sum::<f64>() / w.len() as f64
+    }).collect())
+}
+
 /// A hand's frame: d from the wrist to the fingertips, b across the knuckles (front to back for a
 /// hanging arm), c toward the palm (the body's middle).
 struct HandFrame {
@@ -547,6 +600,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     let mut limbs = Vec::new();
     // the elbows moved to the arm's middle (the bones follow, so their flesh stays inside the arm)
+    let depth_views: Vec<(f64, &crate::sheet::Cut, i64)> = v.angled.iter().map(|(d, c)| (*d, c, crate::prep::angled_agreement(v, *d, c).1)).collect();
     let mut elbows: Vec<(String, P3)> = Vec::new();
     let mut hands: Vec<Hand> = Vec::new();
     if o.wrist > 0.0 {
@@ -576,9 +630,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                     None => q,
                 }
             };
-            let wr = mid(wr0);
-            let el_mid = mid(el);
-            elbows.push((c.name.clone(), el_mid));
+            let mut wr = mid(wr0);
+            let mut el_mid = mid(el);
+            let mut tip = tip;
             let mut line = vec![sh];
             for (a, b) in [(sh, el_mid), (el_mid, wr)] {
                 let n = (((a[2] - b[2]).abs() / (0.02 * h)).ceil() as usize).clamp(1, 40);
@@ -588,6 +642,20 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 }
             }
             line.push(tip);
+            // How far forward the arm hangs: the side picture can't tell (the arm lies over the body there), and the
+            // skeleton puts it at the body's middle. The pictures taken part way round can: where they agree, the line
+            // takes their depth (on the CC0 walker the arms hung 5 to 8 cm behind where they were put).
+            if let Some(depths) = arm_depths(v, &line[1..], &depth_views, h) {
+                for (q, x) in line[1..].iter_mut().zip(depths) {
+                    q[0] = x;
+                }
+                let n = line.len();
+                let at = |p: P3, line: &[P3]| line.iter().min_by(|a, b| (a[2] - p[2]).abs().total_cmp(&(b[2] - p[2]).abs())).map_or(p[0], |q| q[0]);
+                el_mid[0] = at(el_mid, &line);
+                wr[0] = line[n - 2][0];
+                tip[0] = line[n - 1][0];
+            }
+            elbows.push((c.name.clone(), el_mid));
             let line: Vec<String> = line.iter().map(|q| pt(*q)).collect();
             limbs.push(format!("[{}]", line.join(", ")));
             if o.hands {

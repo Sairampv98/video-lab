@@ -1,7 +1,8 @@
 """Row 15b-20: the arm's line runs through the middle of the arm in the front picture, and the hull's own hand is cut
 away whole. A straight line from the shoulder to the fingertips ran along the lower edge of an arm in an A pose: rows
 where it left the arm got no round section and were cut into strips by the angled pictures, and the cut for the built
-hand, centred on that line, left a lump of the hull's hand over it. Uses the CC0 walker's pictures and sheet3d with
+hand, centred on that line, left a lump of the hull's hand over it. Its depth comes from the pictures taken part way
+round where they agree (row 15b-16, step 2): the side picture can't see it. Uses the CC0 walker's pictures and sheet3d with
 --no-run (a few seconds; skipped without sheet3d).
 
 Run: <venv python> -m unittest tests.test_arm_middle
@@ -66,6 +67,11 @@ class T(unittest.TestCase):
                     off.append(abs(y - 0.5 * (lo + hi)) / (0.5 * (hi - lo)))
                 self.assertGreater(len(off), 5)
                 self.assertLess(max(off), 0.2, off)
+            # the walker's pictures are exact renders, so the 45 degree views agree on how far back the arms hang: the
+            # line takes that depth (behind the shoulder joint, which stays where the skeleton put it)
+            for arm in arms:
+                behind = [x for (x, _, _) in arm[1:-1] if x < arm[0][0] - 0.02]
+                self.assertGreater(len(behind), len(arm) // 2, arm)
             # the hull's own hand is cut away by a box past the wrist, wide front to back
             cuts = re.findall(rf'carve\(loft\(\[\(({NUM}), ({NUM}), ({NUM})\), .*?\[\(0, ({NUM}), ({NUM}), 8\)', sc)
             self.assertEqual(len(cuts), 2)

@@ -8,6 +8,23 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 29 (22 Dec 2026): the arms' depth from the 45 degree pictures, DECISIONS row 15b-16 step 2 (first part)
+
+Commit: `sheet3d: read the arms' depth from the 45 degree pictures (row 15b-16, step 2)`.
+
+- What changed: `sheet3d/src/prep.rs` (`angled_depth`, and `predicted_rows` taken out of `angled_agreement`, which
+  works as before), `sheet3d/src/script.rs` (`arm_depths`: each point of the arm's line, the wrist, the fingertip and the
+  elbow bone take the depth the angled pictures agree on), `studio/tests/test_arm_middle.py` (the walker's arms hang
+  behind the shoulder), DECISIONS, the round 29 notes.
+- Programs: `sheet3d/bin/windows/sheet3d.exe` and `sheet3d/bin/linux/sheet3d` rebuilt, in git.
+- For the desktop to do: nothing required. Characters whose 45 degree pictures disagree (all of SAI's drawn ones so far)
+  build exactly as before. To see the change: build `projects/cc0_sample` and look from 45 degrees, or rebuild a
+  character from repainted pictures (`sheet_pictures.py repaint`) and compare with `match_views.py`.
+- Files outside git: none. `arms_depth_round_29.zip` (SAI's project files) has the before and after numbers and
+  pictures, for reference.
+- Left open: the back of the shoulder where the arm meets the body, and the legs below the knees, still miss at 45
+  degrees; a small step can show at the top of the arm where its depth changes from the body's.
+
 ## Round 28 (22 Dec 2026): hands and sleeves, DECISIONS row 15b-20
 
 Commit: `sheet3d: arms follow their middle; the outline's own hand is cut away whole (row 15b-20)`.

@@ -748,3 +748,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   big holes are gone; the underside is still ragged. The check named the person's FRONT view (94.2% kept, the limit is 95%); it was good enough to build from.
 - Without an API key the same step works by hand in an image chat: see "By hand" in section 10. A test covers the checking;
   no real chat was tried.
+
+## Round 28 notes (Dec 22, 2026): hands and sleeves
+
+- Nothing in the prompt changes. The lump over the built hands and the torn sleeves were sheet3d's, not the pictures': the
+  arm's line ran along the arm's lower edge in an A pose. It now follows the arm's middle in the front picture, and the
+  outline's own hand is cut away whole. See DECISIONS row 15b-20.
+- Keep asking for the A pose with the arms 40 degrees out and the hands hanging open: the arm's middle is found row by
+  row in the front picture, which needs white space between the arm and the body.

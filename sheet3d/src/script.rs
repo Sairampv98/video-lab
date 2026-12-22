@@ -546,6 +546,8 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         hull_views.push(format!("angled=[{}]", l.join(", ")));
     }
     let mut limbs = Vec::new();
+    // the elbows moved to the arm's middle (the bones follow, so their flesh stays inside the arm)
+    let mut elbows: Vec<(String, P3)> = Vec::new();
     let mut hands: Vec<Hand> = Vec::new();
     if o.wrist > 0.0 {
         // Arms: shoulder, elbow, wrist, fingertip. Pictures taken at an angle rarely hold the
@@ -562,12 +564,36 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             let d = [el[0] - tip[0], el[1] - tip[1], el[2] - tip[2]];
             let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-9);
             let t = (o.wrist / len).min(0.75);
-            let wr = [tip[0] + d[0] * t, tip[1] + d[1] * t, tip[2] + d[2] * t];
+            let wr0 = [tip[0] + d[0] * t, tip[1] + d[1] * t, tip[2] + d[2] * t];
             let pt = |q: [f64; 3]| format!("({}, {}, {})", f(q[0]), f(q[1]), f(q[2]));
-            limbs.push(format!("[{}, {}, {}, {}]", pt(sh), pt(el), pt(wr), pt(tip)));
+            // The limb's round sections are centred on these points, row by row, and a row whose point lies outside the
+            // arm gets none (the angled pictures then cut it thin). So the line follows the arm's middle in the front
+            // picture: the wrist is moved there, and points every 2% of the height are put in between.
+            let mid = |q: [f64; 3]| -> [f64; 3] {
+                // each arm in its own place in the picture (the skeleton's right arm is a copy of the left)
+                match v.front.as_ref().and_then(|c| crate::skel::arm_mid(&c.mask, v.size[1], h, q[1], q[2], 0.03 * h)) {
+                    Some(y) => [q[0], y, q[2]],
+                    None => q,
+                }
+            };
+            let wr = mid(wr0);
+            let el_mid = mid(el);
+            elbows.push((c.name.clone(), el_mid));
+            let mut line = vec![sh];
+            for (a, b) in [(sh, el_mid), (el_mid, wr)] {
+                let n = (((a[2] - b[2]).abs() / (0.02 * h)).ceil() as usize).clamp(1, 40);
+                for k in 1..=n {
+                    let q = [a[0] + (b[0] - a[0]) * k as f64 / n as f64, a[1] + (b[1] - a[1]) * k as f64 / n as f64, a[2] + (b[2] - a[2]) * k as f64 / n as f64];
+                    line.push(if k == n && b == wr { wr } else { mid(q) });
+                }
+            }
+            line.push(tip);
+            let line: Vec<String> = line.iter().map(|q| pt(*q)).collect();
+            limbs.push(format!("[{}]", line.join(", ")));
             if o.hands {
                 let side = if c.name.ends_with("_l") { "_l" } else { "_r" };
-                let r_arm = arm_radius(v, el, wr, h);
+                // measured as before the wrist was moved to the arm's middle, so the same characters get built hands
+                let r_arm = arm_radius(v, el, wr0, h);
                 // only slim, human-like arms get built hands: chunky cartoon arms (mitten hands,
                 // paws) keep the hand shape the pictures give
                 if r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h) {
@@ -595,7 +621,14 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     let _ = writeln!(s, "\nbody = blend(0,");
     let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}){keep},", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
     for c in chains {
-        let pts: Vec<String> = c.joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
+        // A straight line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose; the elbow's
+        // flesh then stood out under the arm as a thin rod. It goes to the arm's middle, as the limb line above does.
+        let mut joints = c.joints.clone();
+        if let Some((_, e)) = elbows.iter().find(|(n, _)| *n == c.name) {
+            let k = joints.len() - 2;
+            joints[k] = [e[0], e[1], e[2], joints[k][3]];
+        }
+        let pts: Vec<String> = joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
         let par = c.parent.as_ref().map(|p| format!(", parent=\"{p}\"")).unwrap_or_default();
         let own = if wing(c) { ", bones=0" } else { "" };
         let _ = writeln!(s, "    chain([{}], name=\"{}\"{}{own}),", pts.join(", "), c.name, par);
@@ -656,17 +689,27 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     };
     let _ = writeln!(s, "  | paint_views(size=(L, W, H), {}, power={}, edge={}{}{}{})", paint.join(", "), f(o.power), f(o.edge), if o.hidden > 0.0 { format!(", hidden={}", f(o.hidden)) } else { String::new() }, if o.texture { ", texture=1" } else { "" }, face);
     for hd in &hands {
-        // after the colours are painted, so the side pictures still see the hand drawn over the body
+        // after the colours are painted, so the side pictures still see the hand drawn over the body.
+        // The hull's own hand is as deep front to back as the side pictures allow, and the side pictures see it over the
+        // body, so it can be far deeper than the arm (on the sample person, 14 cm). A round cut that starts thin at the
+        // wrist left that lump over the built hand. So everything past the end of the body's wrist goes, in a box that is
+        // wide front to back, reaches past the fingertips and leans toward the body's middle, where a hanging hand bends.
         let fr = hd.frame();
-        let far = add(hd.tip, scale(fr.d, 0.25 * fr.len));
-        let mid = add(fr.w, scale(sub(far, fr.w), 0.26));
+        let far = add(hd.tip, scale(fr.d, 0.35 * fr.len));
+        let across = (2.1 * hd.r_arm).max(0.02375 * h);
+        let deep = (4.0 * hd.r_arm).max(0.06 * h);
         let _ = writeln!(
             s,
-            "  | carve(chain([{}, {}, {}]), k={})",
-            p4(fr.at(0.025 * h, 0.0, 0.0), 0.6 * hd.r_arm),
-            p4(mid, (1.6 * hd.r_arm).max(0.02375 * h)),
-            p4(far, (2.1 * hd.r_arm).max(0.02375 * h)),
-            f(0.00375 * h)
+            "  | carve(loft([{}, {}], [(0, {}, {}, 8), (1, {}, {}, 8, {})], up={}, cap=0.1), k={})",
+            p3(fr.at(0.0, 0.0, 0.0)),
+            p3(far),
+            f(deep),
+            f(across),
+            f(deep),
+            f(2.0 * across),
+            f(0.5 * across),
+            p3(fr.c),
+            f(0.004 * h)
         );
     }
     if !hands.is_empty() {

@@ -61,7 +61,7 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
     `studio/projects/cc0_zoo/README.md`.
   Build with `python -I tools\script3d.py models <script.json> --out <folder> --pictures <pictures>`, then compare a build
   with its source model: `node tools\model_views.mjs BUILT.glb --out built.png` and
-  `node tools\model_views.mjs SOURCE.glb --out source.png --facing z` (add `--head` for faces,
+  `node tools\model_views.mjs SOURCE.glb --out source.png --facing z` (add `--head` for faces, `--hand` for the left hand,
   `--clip talk --at 0.5` to see the mouth open). Look at both, side by side, before calling a row done.
 
 ## What the last rounds changed (22 Dec), and where

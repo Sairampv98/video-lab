@@ -102,6 +102,40 @@ fn front_leg_y(front: Option<&Mask>, w: f64, h: f64, z: f64) -> Option<(f64, f64
     Some((0.5 * (yb - ya), 0.5 * ((a.1 - a.0) + (b.1 - b.0)) * 0.5))
 }
 
+/// The middle of the arm across one row of the front outline: the run at height `z` that holds `y` (or the nearest one
+/// within `reach` of it), as long as that run stands apart from the body (it does not hold the centre line). A straight
+/// line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose, since the hand hangs down;
+/// the bones and the arm's round sections need the middle (found on the sample person, 22 Dec: the elbow sat on the
+/// outline, and the rows where the line left the arm got no round section and were cut thin by the angled pictures).
+pub fn arm_mid(m: &Mask, w: f64, h: f64, y: f64, z: f64, reach: f64) -> Option<f64> {
+    if !(0.0..h).contains(&z) {
+        return None;
+    }
+    let j = (((1.0 - z / h) * m.h as f64).floor() as usize).min(m.h - 1);
+    let fy = |i: usize| w * ((i as f64 + 0.5) / m.w as f64 - 0.5);
+    let mut best: Option<(f64, f64)> = None;
+    let mut start: Option<usize> = None;
+    for i in 0..=m.w {
+        let on = i < m.w && m.m[j * m.w + i];
+        match (on, start) {
+            (true, None) => start = Some(i),
+            (false, Some(a)) => {
+                let (lo, hi) = (fy(a), fy(i - 1));
+                start = None;
+                if lo <= 0.0 && hi >= 0.0 {
+                    continue;
+                }
+                let gap = if y < lo { lo - y } else if y > hi { y - hi } else { 0.0 };
+                if gap <= reach && best.map_or(true, |b| gap < b.0) {
+                    best = Some((gap, 0.5 * (lo + hi)));
+                }
+            }
+            _ => {}
+        }
+    }
+    best.map(|b| b.1)
+}
+
 fn lerp(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }

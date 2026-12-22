@@ -92,11 +92,53 @@ class Contacts(unittest.TestCase):
         hips = W[b.rig.idx('leg_1_l')][:, 1, 3]
         self.assertLess(hips[1], hips[0] - 0.25 * b.rig.height, 'it does sit')
 
+    def test_a_dent_slopes_to_what_makes_it(self):
+        s = CT.Sheet([-2, -2], [2, 2], 40, 1, 0, 1, lambda x, y: np.ones(np.broadcast(x, y).shape))
+        low = np.full(tuple(s.n), np.inf); c = s.n // 2
+        low[c[0] - 1:c[0] + 2, c[1] - 1:c[1] + 2] = -0.4
+        h = CT.stretched(s, low, 1.0)
+        line = h[c[0]:, c[1]]
+        self.assertAlmostEqual(float(line[0]), -0.4, delta=0.02)
+        self.assertTrue((np.diff(line) >= -1e-9).all(), 'it only rises on the way out')
+        self.assertLess(line[int(0.4 / s.dx)], -0.05, 'and is still down 0.4 m away'); self.assertEqual(float(line[-1]), 0)
+
+    def test_what_stands_round_the_bed_leans_in(self):
+        W, B = CT.shapes(np.zeros((3, 4)))[:2]; self.assertEqual(np.abs(W @ B).max(), 0)
+        tall = self.tmp / 'tall.glb'; d, b = RC.read_glb(self.tmp / 'bed.glb')
+        d['nodes'].append({'name': 'tower', 'mesh': 0, 'translation': [1.9, 1.0, 1.9], 'scale': [0.05, 1.5, 0.05]}); d['scenes'][0]['nodes'].append(1)
+        RC.write_glb(tall, d, b)
+        s = CT.Soft(tall, [0, 0]); sheet = CT.Sheet(s.lo[:2], s.hi[:2], 40, 1, 0, 1, s.free)
+        H = np.zeros((20, int(np.prod(sheet.n)))); H[5:] = -0.3
+        s.write(self.tmp / 'leans.glb', sheet, H, np.arange(20) / FPS)
+        d, b = RC.read_glb(self.tmp / 'leans.glb'); world = RC.Rig(d).world[1]
+        pr = d['meshes'][d['nodes'][1]['mesh']]['primitives'][0]
+        P = RC.accessor(d, b, pr['attributes']['POSITION']) @ world[:3, :3].T + world[:3, 3]
+        shift = RC.accessor(d, b, pr['targets'][-1]['POSITION']) @ world[:3, :3].T
+        top = P[:, 1] > P[:, 1].max() - 0.01
+        self.assertLess(shift[top][:, 0].max(), -0.02); self.assertLess(shift[top][:, 2].max(), -0.02)
+
+    def test_seams_on_a_plain_bed(self):
+        glb = self.tmp / 'seams.glb'; glb.write_bytes((self.tmp / 'bed.glb').read_bytes())
+        d, b = RC.read_glb(glb); pr = d['meshes'][0]['primitives'][0]; b = bytearray(b)
+        P = RC.accessor(d, b, pr['attributes']['POSITION'])
+        pr['attributes'] = {'POSITION': pr['attributes']['POSITION'], 'NORMAL': RC.add_accessor(d, b, np.tile([0, 1.0, 0], (len(P), 1)), 'VEC3')}
+        RC.write_glb(glb, d, b)
+        self.assertTrue(CT.quilt(glb))
+        d, b = RC.read_glb(glb); at = d['meshes'][0]['primitives'][0]['attributes']
+        Q, C = RC.accessor(d, b, at['POSITION']), RC.accessor(d, b, at['COLOR_0'])
+        self.assertAlmostEqual(float(Q[:, 1].max()), float(P[:, 1].max()), delta=0.01, msg='the tubes stay as high as the bed')
+        self.assertLess(C[:, 0].min(), 0.7, 'darker along a seam'); self.assertGreater(len(Q), 200)
+        self.assertFalse(CT.quilt(glb), 'once is enough')
+
     def test_the_light_does_not_turn_over(self):
-        # Godot mixes base * (1 - sum of weights) + shapes and keeps only the direction of a normal
+        # Godot adds one shape after the other to base * (1 - sum of weights) and keeps only the direction of a normal
         for name in [self.plan(script())['pieces']['pond']]:
             W, _, _ = self.moved(name)
-            self.assertLess(np.abs(W.sum(1)).max(), 1e-3)
+            self.assertGreaterEqual(W.min(), 0); self.assertLess(W.sum(1).max(), 1 + 1e-5)
+
+    def test_a_bed_of_two_large_triangles_is_a_bed_all_over(self):
+        s = CT.Soft(self.tmp / 'bed.glb', [0, 0])
+        self.assertGreater(s.there.mean(), 0.97)
 
     def test_two_nodes_with_one_mesh(self):
         d, b = RC.read_glb(self.tmp / 'bed.glb')

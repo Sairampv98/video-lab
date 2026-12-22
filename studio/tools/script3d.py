@@ -1039,6 +1039,11 @@ def cmd_env(s, a):
                 entry['glb'] = f'models/{p["prop"]}.glb'
             elif 'sculta' in p:
                 sculta_glb(p['sculta'], edir / f'{p["id"]}.glb', edir / 'work')
+                if p.get('soft'):
+                    try:
+                        CT.quilt(edir / f'{p["id"]}.glb')
+                    except ValueError as err:
+                        print(f'ENV set piece {p["id"]} WARN: no bed found on it ({err})')
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'loverocks' in p and loverocks_rock(p, edir / f'{p["id"]}.glb', edir / 'work'):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'

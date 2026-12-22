@@ -162,19 +162,28 @@ class Sheet:
 
 
 # ------------------------------------------------ baking
-def shapes(H, most=24, close=0.004):
-    """the main shapes of a movement: H (frames, points) as weights (frames, k) @ shapes (k, points)"""
-    scale = np.abs(H).max()
-    if scale < 1e-9:
-        return np.zeros((len(H), 1)), np.zeros((1, H.shape[1])), 0.0
-    val, vec = np.linalg.eigh(H @ H.T)
-    vec = vec[:, ::-1][:, :min(most, len(H))]
-    B = vec.T @ H
-    for k in range(1, B.shape[0] + 1):                         # as few as it takes
-        off = float(np.sqrt(((H - vec[:, :k] @ B[:k]) ** 2).mean(1)).max() / scale)
-        if off < close:
-            break
-    return vec[:, :k], B[:k], off
+def shapes(H, close=0.04):
+    """a movement H (frames, points) as poses of it and how much of each a frame has: weights (frames, k) @ poses (k, points).
+    A frame lies between two poses that follow each other, so the weights are 0 to 1 and add up to 1 at most: Godot keeps
+    only the direction of a normal after each shape it adds, and large weights would turn the light over on the way"""
+    n, most = len(H), np.abs(H).max()
+    if most < 1e-9:
+        return np.zeros((n, 1)), np.zeros((1, H.shape[1])), 0.0
+    keys, off = [0], 0.0
+    while keys[-1] < n - 1:
+        a, good = keys[-1], keys[-1] + 1
+        for b in range(a + 2, n):                               # as far as a straight way between two poses is good enough
+            u = (np.arange(a + 1, b) - a)[:, None] / (b - a)
+            miss = np.abs(H[a + 1:b] - H[a] * (1 - u) - H[b] * u).max() / most
+            if miss > close:
+                break
+            good, last = b, miss
+            off = max(off, float(last))
+        keys.append(good)
+    W = np.stack([np.interp(np.arange(n), keys, np.eye(len(keys))[k]) for k in range(len(keys))], 1)
+    B = H[keys]
+    some = np.abs(B).max(1) > 1e-4 * most                       # at rest it is the mesh itself
+    return W[:, some], B[some], off
 
 
 def index_accessor(d, b, F):
@@ -194,11 +203,7 @@ def positions(d, b, P):
 
 def add_morphs(d, b, node, parts, W, ts):
     """the movement on a mesh: parts [(primitive, [(shape's shift, shape's turn of the normals), ...])], W the weights"""
-    # Godot takes a mesh as base * (1 - sum of the weights) + the shapes, and stores normals only by their direction: a large
-    # sum turns the light over. A last shape without any shift takes the sum back to 0
-    W = np.concatenate([W, -W.sum(1, keepdims=True)], 1)
     for pr, deltas in parts:
-        deltas = [*deltas, (np.zeros_like(deltas[0][0]), np.zeros_like(deltas[0][1]))]
         pr['targets'] = [{'POSITION': positions(d, b, p), 'NORMAL': rc.add_accessor(d, b, n, 'VEC3')} for p, n in deltas]
     d['meshes'][d['nodes'][node]['mesh']]['weights'] = [0.0] * W.shape[1]
     an = next((a for a in d.setdefault('animations', []) if a['name'] == CLIP), None)
@@ -213,12 +218,6 @@ def slopes(sheet, B):
     """how steep each shape is along x and y"""
     B = B.reshape(-1, *sheet.n)
     return np.gradient(B, sheet.dx, axis=1), np.gradient(B, sheet.dx, axis=2)
-
-
-def sized(sheet, W, B):
-    """shapes no steeper than 0.15, so that the turned normals stay right however a player stores them"""
-    k = np.maximum(1e-9, np.max([np.abs(g).max((1, 2)) for g in slopes(sheet, B)], axis=0) / 0.15)
-    return W * k, B / k[:, None]
 
 
 def ellipse(a, b, soft):
@@ -275,10 +274,9 @@ def write_pond(out, piece, seed, sheet=None, H=None, ts=None):
     off = 0.0
     if H is not None:
         W, B, off = shapes(H)
-        W, B = sized(sheet, W, B)
         gx, gy = (g.reshape(len(B), -1)[:, used] for g in slopes(sheet, B))
         zero = np.zeros(len(used))
-        add_morphs(d, bb, 0, [(water, [(np.stack([zero, B[j, used], zero], 1), np.stack([-gx[j], zero, gy[j]], 1)) for j in range(len(B))])], W, ts)
+        add_morphs(d, bb, 0, [(water, [(np.stack([zero, B[j, used], zero], 1), HO.unit(np.stack([-gx[j], zero + 1, gy[j]], 1)) - [0, 1.0, 0]) for j in range(len(B))])], W, ts)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     rc.write_glb(out, d, bb)
     return off
@@ -635,10 +633,11 @@ def put_hands(act, local, place, ts, share, where, bed):
 
 
 # ------------------------------------------------ something soft
-def finer(P, attrs, F, inside, edge):
-    """triangles split until those inside have no edge longer than `edge`; attrs: arrays with a row per point"""
+def finer(P, attrs, F, inside, edge, count=(1.0, 1.0, 1.0)):
+    """triangles split until those inside have no edge longer than `edge`; attrs: arrays with a row per point. count: how
+    much a length counts along x, y and z"""
     for _ in range(7):
-        long = np.stack([np.linalg.norm((P[F[:, i]] - P[F[:, (i + 1) % 3]]), axis=1) for i in range(3)], 1)
+        long = np.stack([np.linalg.norm((P[F[:, i]] - P[F[:, (i + 1) % 3]]) * count, axis=1) for i in range(3)], 1)
         hit = inside(P[F].reshape(-1, 3)).reshape(-1, 3).any(1) | inside(P[F].mean(1))
         for k in np.nonzero(~hit & (long.max(1) > 3 * edge))[0]:   # a large face with its corners outside: look all over it
             n = int(min(60, np.ceil(long[k].max() / (2 * edge)))) + 1
@@ -704,14 +703,19 @@ class Soft:
         self.top = np.full(n, -np.inf)
         for _, _, P, F, _ in self.parts:
             tri = (P @ M.T)[F]
-            k = int(min(60, max(2, np.ceil(np.linalg.norm(tri - np.roll(tri, 1, 1), axis=2).max() / self.dx))))
-            for a in range(k + 1):
-                for b in range(k + 1 - a):
-                    q = (tri[:, 0] * a + tri[:, 1] * b + tri[:, 2] * (k - a - b)) / k
+            need = np.linalg.norm((tri - np.roll(tri, 1, 1))[..., :2], axis=2).max(1) / self.dx
+            steps = np.array([2, 4, 8, 16, 32, 64, 130])        # each triangle as closely as its own size asks: no cell is left out
+            size = steps[np.minimum(np.searchsorted(steps, need), len(steps) - 1)]
+            for k in np.unique(size):
+                a, c = (x.ravel() for x in np.meshgrid(np.arange(k + 1), np.arange(k + 1)))
+                share = np.stack([a, c, k - a - c], 1)[a + c <= k] / k
+                some = max(1, 400000 // len(share))
+                for T in (tri[size == k][s:s + some] for s in range(0, (size == k).sum(), some)):
+                    q = np.einsum('mc,tcd->mtd', share, T).reshape(-1, 3)
                     i = np.clip(np.round((q[:, :2] - self.lo[:2]) / self.dx).astype(int), 0, n - 1)
                     np.maximum.at(self.top, (i[:, 0], i[:, 1]), q[:, 2])
         c = np.clip(np.round((np.asarray(at) - self.lo[:2]) / self.dx).astype(int), 3, n - 4)
-        self.bed = float(np.median(self.top[c[0] - 3:c[0] + 4, c[1] - 3:c[1] + 4]))
+        self.bed = float(np.max(self.top[c[0] - 3:c[0] + 4, c[1] - 3:c[1] + 4]))
         if not np.isfinite(self.bed) or self.bed <= self.lo[2] + 1e-3:
             raise ValueError('there is nothing to stand on where the character is')
         # the part joined to that place at about that height; its edge is held by the walls
@@ -733,10 +737,68 @@ class Soft:
         far = np.minimum(blur(out, 6) * out * 2 - 0.9, 1)
         return np.clip(far, 0, 1)
 
+    def quilt(self, out):
+        """the model with its bed made of tubes side by side, as bouncy castles are: on a plain colour a dent is hard to see.
+        A bed with a picture on it is left as it is"""
+        d, b = self.doc, self.bin
+        wide = float((self.hi - self.lo)[0])
+        tube = wide / max(4, round(wide / (0.6 * (self.bed - self.lo[2])))) if self.bed > self.lo[2] else wide
+        deep = min(0.16 * tube, 0.055 * (self.bed - self.lo[2]))      # what lies under the bed does not show through
+
+        def on_bed(P):
+            q = P @ M.T
+            i = [np.clip(np.round((q[:, k] - self.lo[k]) / self.dx).astype(int), 0, self.there.shape[k] - 1) for k in (0, 1)]
+            return (np.abs(q[:, 2] - self.bed) < 0.02 * (self.bed - self.lo[2])) & (self.there[i[0], i[1]] > 0)
+        done = False
+        for i, pr, P, F, R in self.parts:
+            at_ = pr['attributes']
+            mat = d.get('materials', [{}])[pr['material']] if 'material' in pr else {}
+            if 'baseColorTexture' in mat.get('pbrMetallicRoughness', {}) or 'COLOR_0' in at_ or 'NORMAL' not in at_:
+                continue
+            names = [k for k in at_ if k != 'POSITION']
+            attrs = [rc.accessor(d, b, at_[k]).astype(float) for k in names]
+            if any(d['accessors'][at_[k]]['componentType'] != 5126 for k in names):
+                continue
+            P, attrs, F = finer(P, attrs, F, on_bed, tube / 7, (1.0, 1.0, 0.25))       # a tube is straight along z
+            x, bed = (P[:, 0] - self.lo[0]) / tube, on_bed(P)
+            if not bed.any():
+                continue
+            u = 2 * (x - np.floor(x)) - 1                       # -1 and 1 at the seams, 0 on top of a tube
+            drop, slope = deep * u ** 4, deep * 4 * u ** 3 * 2 / tube
+            N = attrs[names.index('NORMAL')]
+            Nw = HO.unit(N @ np.linalg.inv(R))
+            up = bed & (Nw[:, 1] > 0.7)
+            Nw[up, 0] += slope[up]
+            N = np.where(up[:, None], HO.unit(HO.unit(Nw) @ R), N)
+            P = P - (drop * bed)[:, None] * [0, 1.0, 0]
+            world = np.linalg.inv(self.rig.world[i])
+            new = {'POSITION': positions(d, b, P @ world[:3, :3].T + world[:3, 3]), 'NORMAL': rc.add_accessor(d, b, N, 'VEC3')}
+            new.update({k: rc.add_accessor(d, b, a, d['accessors'][at_[k]]['type']) for k, a in zip(names, attrs) if k != 'NORMAL'})
+            new['COLOR_0'] = rc.add_accessor(d, b, np.concatenate([np.repeat((1 - 0.6 * up * u ** 8)[:, None], 3, 1), np.ones((len(P), 1))], 1), 'VEC4')
+            pr['attributes'], pr['indices'] = new, index_accessor(d, b, F)
+            done = True
+        if done:
+            rc.write_glb(out, d, b)
+        return done
+
     def write(self, out, sheet, H, ts):
-        """the same model with the movement on it; the bottom stays where it is"""
-        W, B, off = shapes(H)
-        W, B = sized(sheet, W, B)
+        """the same model with the movement on it; the bottom stays where it is. What stands round the bed leans in when the
+        bed goes down, and the sides below it swell: the air goes there"""
+        thick, tall = self.bed - self.lo[2], self.hi[2] - self.bed
+        mid, half = (self.lo + self.hi)[:2] / 2, (self.hi - self.lo)[:2] / 2
+        sunk = np.clip(np.percentile(-H, 97, axis=1) / (0.35 * thick), 0, 1.2)
+        lean, v, L = float(sunk[0]), 0.0, []
+        for f in range(len(ts)):                                # it follows a little late, and swings
+            for _ in range(8):
+                s = (ts[1] - ts[0]) / 8
+                v += s * ((2 * math.pi * 2.2) ** 2 * (sunk[f] - lean) - 2 * 0.3 * 2 * math.pi * 2.2 * v)
+                lean += s * v
+            L.append(lean)
+        L = np.array(L)
+        self.leans = float(0.17 * max(tall, 0) * L.max())
+        much = 0.5 * np.abs(H).max()                            # the lean is one more number of each pose
+        W, B, off = shapes(np.concatenate([H, much * L[:, None]], 1))
+        B, lean_at = B[:, :-1], B[:, -1] / max(much, 1e-9)
         gx, gy = slopes(sheet, B)
         B = B.reshape(len(B), *sheet.n)
         moved = np.abs(H).max(0).reshape(sheet.n) > 0.002 * np.abs(H).max()
@@ -752,7 +814,10 @@ class Soft:
 
         def inside(P):
             i, _ = grid(P)
-            return moved[i[:, 0], i[:, 1]] & (P[:, 1] > self.lo[2] + 0.3 * (self.bed - self.lo[2]))
+            q = P @ M.T
+            # what stands round the bed bends at the height of the bed: it needs points there
+            side = (np.abs(q[:, :2] - mid) > 0.65 * half).any(1) & (q[:, 2] < self.bed + 0.15 * thick) & (q[:, 2] > self.lo[2] + 0.02 * thick)
+            return (moved[i[:, 0], i[:, 1]] & (q[:, 2] > self.lo[2] + 0.3 * thick)) | side
         d, b = self.doc, self.bin
         d['animations'] = []
         nodes = {}
@@ -763,7 +828,7 @@ class Soft:
             types = {k: d['accessors'][at_[k]]['type'] for k in names}
             whole = {k: d['accessors'][at_[k]].get('normalized') for k in names}
             attrs = [a / np.iinfo(CC_INT[d['accessors'][at_[k]]['componentType']]).max if whole[k] and a.max() > 1.5 else a for k, a in zip(names, attrs)]
-            P, attrs, F = finer(P, attrs, F, inside, 1.6 * sheet.dx)
+            P, attrs, F = finer(P, attrs, F, inside, 2.6 * sheet.dx)
             back = np.linalg.inv(R)
             world = np.linalg.inv(self.rig.world[i])
             N = attrs[names.index('NORMAL')] if 'NORMAL' in names else None
@@ -782,18 +847,42 @@ class Soft:
             share = np.clip((P[:, 1] - self.lo[2]) / (self.bed - self.lo[2]), 0, 1)
             Nw = N @ back                                       # normals go by the inverse transpose
             Nw /= np.maximum(np.linalg.norm(Nw, axis=1, keepdims=True), 1e-9)
-            deltas = []
+            q, Nq, deltas = P @ M.T, Nw @ M.T, []
+            out_ = (q[:, :2] - mid) / half
+            low = np.clip((q[:, 2] - self.lo[2]) / thick, 0, 1)
+            lean = -0.17 * np.maximum(q[:, 2] - self.bed, 0) + 0.16 * thick * 4 * low * (1 - low)         # outwards, by height
+            tilt = np.where(q[:, 2] > self.bed, -0.17, 0.16 * 4 * (1 - 2 * low))
+            flat = np.concatenate([lean[:, None] * out_, np.zeros((len(P), 1))], 1) @ M
+            turned = np.concatenate([(lean[:, None] / half) * Nq[:, :2], (tilt * (out_ * Nq[:, :2]).sum(1))[:, None]], 1) @ M
             for k in range(len(B)):
                 h, sx, sy = (at(A[k], i2, f) * share for A in (B, gx, gy))
                 shift, bent = np.zeros_like(P), np.zeros_like(P)
                 shift[:, 1] = h
                 bent[:, 0], bent[:, 2] = -sx * Nw[:, 1], sy * Nw[:, 1]
-                deltas.append((shift @ back.T, bent @ R))
+                deltas.append(((shift + flat * lean_at[k]) @ back.T, HO.unit((Nw + bent - turned * lean_at[k]) @ R) - N))
             nodes.setdefault(i, []).append((pr, deltas))
         for i, parts in nodes.items():
             add_morphs(d, b, i, parts, W, ts)
         rc.write_glb(out, d, b)
         return off
+
+
+def stretched(sheet, low, reach):
+    """the heights a cloth takes over what presses it down: it slopes towards it over `reach`"""
+    down = np.where(np.isfinite(low), np.minimum(low, 0), 0) * (sheet.free > 0)
+    deep = -float(down.min())
+    if deep < 1e-4:
+        return np.zeros(sheet.n)
+    i, j = np.nonzero(down < -0.15 * deep)
+    k = max(1, len(i) // 160)
+    i, j = i[::k], j[::k]
+    n, m = sheet.n
+    X, Y = np.meshgrid(np.arange(-n, n + 1), np.arange(-m, m + 1), indexing='ij')
+    slope = np.clip(1 - np.hypot(X, Y) * sheet.dx / reach, 0, 1) ** 2      # round one point; each point takes its window of it
+    out = np.zeros((n, m))
+    for a, c in zip(i, j):
+        np.minimum(out, down[a, c] * slope[n - a:2 * n - a, m - c:2 * m - c], out=out)
+    return out * sheet.free
 
 
 CC_INT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32}
@@ -878,6 +967,12 @@ def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, 
     return facts
 
 
+def quilt(glb):
+    """a soft set piece gets its tubes when the place is built, so that it looks the same in every scene"""
+    s = Soft(glb, [0, 0])
+    return s.quilt(glb)
+
+
 def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say):
     pos, a = np.array(obj['pos'], float), math.radians(obj.get('rot', [0, 0, 0])[2])
     back = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])     # the script's space to the piece's
@@ -933,10 +1028,11 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
     H, cut = np.zeros((len(ts), sheet.h.size)), 0.0
     for f in range(len(ts)):
         low = np.min([sheet.lowest(V[f]) for V in bodies], 0)
+        wide = stretched(sheet, low, 0.22 * size)
         for _ in range(1 if f else 30):                         # it has been standing there for a while
             h = sheet.step(1 / fps, below=low)
         lost = -h[h < 0].sum() / max((sheet.free > 0).sum(), 1)
-        H[f] = np.maximum(np.minimum(h + 0.5 * lost * sheet.free, low), -0.92 * thick).ravel()       # the air goes somewhere: the rest swells
+        H[f] = np.maximum(np.minimum(h + 0.5 * lost * sheet.free, np.minimum(low, np.where(wide < 0, wide, np.inf))), -0.92 * thick).ravel()       # the air goes somewhere: the rest swells
         seen = np.isfinite(low) & (sheet.free > 0.9)
         cut = max(cut, float((H[f].reshape(sheet.n) - low)[seen].max(initial=0)))
     # the bed has its shape now: the hands are put on it
@@ -953,5 +1049,5 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
     off = soft.write(folder / f'{tag}.glb', sheet, H, ts)
     got['pieces'][piece['id']] = f'contacts/{tag}.glb'
     for f in facts:
-        f.update(sinks_m=round(float(-H.min()), 3), cuts_in_m=round(cut, 3), off=round(off, 4))
+        f.update(sinks_m=round(float(-H.min()), 3), leans_m=round(soft.leans, 3), cuts_in_m=round(cut, 3), off=round(off, 4))
     return facts

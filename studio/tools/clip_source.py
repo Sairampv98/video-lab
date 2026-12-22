@@ -24,6 +24,7 @@ from paths import P, STUDIO
 HERE = Path(__file__).resolve().parent
 SOURCES = ('preset', 'mesh2motion', 'unimate')
 MARK = {'mesh2motion': 'm2m_', 'unimate': 'uni_'}        # how a clip's name in the GLB starts
+PRESETS = ('idle', 'walk_slow', 'walk', 'walk_fast', 'turn', 'talk', 'point', 'blink')
 NOT_COMMERCIAL = 'made with UniMate weights, CC BY-NC 4.0: not for commercial use'
 # Mesh2Motion's clips for standing, talking and walking; the walk is picked by the speed of the move
 STAND = {'human': {'idle': 'idle_subtle', 'talk': 'idle_talking',
@@ -119,9 +120,18 @@ def wanted(script, cid):
     return list(got.values())
 
 
+def caption(words):
+    """the words as UniMate was taught them: every caption it learned from starts with "An object" and tells one movement"""
+    w = ' '.join(str(words).split()).rstrip('.')
+    if not re.match(r'an object\b', w, re.I):
+        who = re.match(r'(?:an?|the)\s+\w+\s+(?=\w+s\b)', w, re.I)        # "a person walks": who it is does not matter to it
+        w = 'An object ' + (w[who.end():] if who else w[:1].lower() + w[1:])
+    return w[:1].upper() + w[1:] + '.'
+
+
 def unimate_name(act):
-    words = str(act['do']).strip()
-    return f'uni_{plain(words)[:24].strip("_")}_{hashlib.sha1((words + str(bool(act.get("loops")))).encode()).hexdigest()[:6]}'
+    words = caption(act['do'])
+    return f'uni_{plain(words[10:])[:24].strip("_")}_{hashlib.sha1((words + str(bool(act.get("loops")))).encode()).hexdigest()[:6]}'
 
 
 def drop_old(glb, keep=()):
@@ -165,7 +175,7 @@ def add(glb, char, script, info, option=None, say=print):
             tmp = Path(glb).with_name(Path(glb).stem + '__uni.glb')
             cmd = [sys.executable, '-I', str(HERE / 'unimate_cpu.py'), 'make', str(glb), '--out', str(tmp)]
             for n in new:
-                cmd += ['--clip', f'{n}={str(names[n]["do"]).strip()}']
+                cmd += ['--clip', f'{n}={caption(names[n]["do"])}']
             loop = [n for n in new if names[n].get('loops')]
             r = sp.run(cmd + (['--loop', ','.join(loop)] if loop else []), capture_output=True, text=True, encoding='utf-8', errors='replace')
             if r.returncode == 0 and tmp.exists():

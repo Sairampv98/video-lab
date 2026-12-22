@@ -1168,6 +1168,85 @@ class Desk:
         self.mark_saved(f'{sp.as_posix()}#model_{aid}', 'models')
         return {'ok': True, 'out': f'{aid}: saved; press Run on / re-render to build it again'}
 
+    # ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
+    def moves_data(self):
+        import clip_source as CS, unimate_cpu as U
+        d = self.script()
+        if not d:
+            return {'ok': False, 'error': 'No script.json next to the job.'}
+        mj = self.out / 'models.json'
+        built = json.loads(mj.read_text(encoding='utf-8')) if mj.exists() else {}
+        people = {}
+        for c in d.get('characters', []):
+            info, an = (built.get(c['id']) or {}).get('clips') or {}, c.get('animation') or {}
+            body = self.body_like(c)
+            people[c['id']] = {'id': c['id'], 'name': c.get('name', c['id']), 'from': an.get('from', 'preset'), 'body': an.get('body', ''),
+                               'body_found': body or '', 'presets': sorted(info.get('clips') or CS.PRESETS)}
+        scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or []} for c in s.get('cast', []) if c.get('id') in people]}
+                  for s in d.get('scenes', [])]
+        return {'ok': True, 'people': list(people.values()), 'scenes': [s for s in scenes if s['cast']],
+                'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()),
+                'unimate': (U.model_dir() / 'denoiser.onnx').exists(), 'unimate_note': CS.NOT_COMMERCIAL}
+
+    def body_like(self, c):
+        """which of Mesh2Motion's bodies a character is built like: as the script says, else found from its built model"""
+        import clip_source as CS, rig_clips
+        glb, body = self.out / 'models' / f'{c["id"]}.glb', (c.get('animation') or {}).get('body')
+        return body or (CS.body_of(rig_clips.read_glb(glb)[0].get('nodes', [])) if glb.exists() else None)
+
+    def moves_save(self, d):
+        """one character's source ({character, from, body}) or its actions in one scene ({scene, character, actions})"""
+        import copy
+        import clip_source as CS
+        sp = self.here / 'script.json'
+        raw = sp.read_text(encoding='utf-8')
+        doc = json.loads(raw)
+        cid = str(d.get('character'))
+        new = copy.deepcopy(doc)
+        if 'scene' in d:
+            at = ['scenes', f'id={d["scene"]}', 'cast', f'id={cid}']
+            acts = []
+            for x in d.get('actions') or []:
+                a = {'do': ' '.join(str(x.get('do') or '').split())[:200]}
+                if not a['do']:
+                    raise ValueError('an action needs a clip name or, for UniMate, words')
+                if x.get('from'):
+                    a['from'] = str(x['from'])
+                a['during'] = [round(float(v), 3) for v in x.get('during') or [0.2, 0.8]]
+                if x.get('loops') is not None:
+                    a['loops'] = bool(x['loops'])
+                acts.append(a)
+            ch, what = {'actions': acts or None}, f'{cid} in {d["scene"]}'
+            sc = next((s for s in new.get('scenes', []) if s.get('id') == d['scene']), {})
+            item = next((c for c in sc.get('cast', []) if c.get('id') == cid), None)
+        else:
+            at = ['characters', f'id={cid}']
+            an = {k: str(d[k]) for k in ('from', 'body') if d.get(k)}
+            if an.get('from') == 'preset':
+                an.pop('from')
+            ch, what = {'animation': an or None}, cid
+            item = next((c for c in new.get('characters', []) if c.get('id') == cid), None)
+        if item is None:
+            raise KeyError(f'{what} is not in the script')
+        if all(item.get(k) == v for k, v in ch.items()):
+            return {'ok': True, 'out': f'{what}: nothing changed'}
+        for k, v in ch.items():
+            item.pop(k, None)
+            if v is not None:
+                item[k] = v
+        wrong = [p for p in CS.problems(new) if p not in CS.problems(doc)]
+        if ch.get('actions') and not wrong:
+            c = next(c for c in new['characters'] if c['id'] == cid)
+            usual, body = (c.get('animation') or {}).get('from', 'preset'), self.body_like(c)
+            have = CS.available(body) if body else []
+            wrong = [f'there is no {body} clip "{x["do"]}"' for x in ch['actions']
+                     if x.get('from', usual) == 'mesh2motion' and have and CS.plain(x['do']) not in have]
+        if wrong:
+            raise ValueError('; '.join(wrong))
+        self.write_script(sp, raw, at, ch)
+        self.mark_saved(f'{sp.as_posix()}#moves_{"_".join(at[1::2])}', 'models')
+        return {'ok': True, 'out': f'{what}: saved; press Run on / re-render to see it'}
+
     def model_unupload(self, aid):
         """Stop using an uploaded model: it moves to models_edit/_old/<time>/, and the model is built as before."""
         d = self.here / 'models_edit'
@@ -1419,6 +1498,10 @@ def make_handler(desk, key):
                     return self.send(200, desk.models_data())
                 if u.path == '/api/models_save':
                     return self.send(200, desk.models_save(d['group'], d['id'], d['fields']))
+                if u.path == '/api/moves':
+                    return self.send(200, desk.moves_data())
+                if u.path == '/api/moves_save':
+                    return self.send(200, desk.moves_save(d))
                 if u.path == '/api/model_unupload':
                     return self.send(200, desk.model_unupload(d['id']))
                 if u.path == '/api/driver':

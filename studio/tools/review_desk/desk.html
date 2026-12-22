@@ -80,6 +80,7 @@ function pageSig() {
   if (cur === '__captions') return 'captions';
   if (cur === '__choices') return 'choices';
   if (cur === '__models') return 'models';
+  if (cur === '__moves') return 'moves';
   if (cur === '__driver') return 'driver';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
@@ -109,6 +110,7 @@ async function load() {
   if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
   if (cur === '__choices' && $('#choices')) return;        // so does the Choices page
   if (cur === '__models' && $('#models')) return;          // and the Models page
+  if (cur === '__moves' && $('#moves')) return;            // and the Movements page
   if (cur === '__driver' && $('#driver')) return;          // and the Driver page
   keepUI(draw); SIG = pageSig();
 }
@@ -121,6 +123,7 @@ function drawNav() {
   if (S.captions) mk('__captions', 'Captions', '', '★');
   mk('__choices', 'Choices: thumbnail, voices, pacing', '', '★');
   mk('__models', 'Models: pictures, generators, words', '', '★');
+  mk('__moves', 'Movements: clips for each character', '', '★');
   mk('__driver', 'Driver: an LLM at the review stops', '', '★');
 }
 function draw() {
@@ -129,6 +132,7 @@ function draw() {
   if (cur === '__captions') return drawCaptions(m);
   if (cur === '__choices') return drawChoices(m);
   if (cur === '__models') return drawModels(m);
+  if (cur === '__moves') return drawMoves(m);
   if (cur === '__driver') return drawDriver(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
@@ -411,6 +415,52 @@ async function drawModels(m) {
   m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const a = d.assets[+inp.dataset.up], f = inp.files[0]; if (!f) return;
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
 }
+// ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
+const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['unimate', 'UniMate (from words, not for commercial use)']];
+async function drawMoves(m) {
+  const d = await post('/api/moves', {});
+  if (!d.ok) { m.innerHTML = `<div id="moves"><h2>Movements</h2><p>${esc(d.error)}</p></div>`; return; }
+  const who = Object.fromEntries(d.people.map(p => [p.id, p])), key = (s, c) => `${s}|${c}`;
+  const acts = {}; d.scenes.forEach(s => s.cast.forEach(c => { acts[key(s.id, c.id)] = c.actions.map(a => ({...a})); }));
+  const opts = (cur, first) => (first ? `<option value="">${first}</option>` : '') + SOURCES.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const usual = c => $(`[data-from="${CSS.escape(c)}"]`)?.value || who[c].from;
+  const names = (c, from) => from === 'mesh2motion' ? (d.ready_made[$(`[data-body="${CSS.escape(c)}"]`)?.value || who[c].body_found] || []) : from === 'preset' ? who[c].presets : [];
+  const row = (k, c, a, i) => { const from = a.from || usual(c), list = names(c, from), du = a.during || [0.2, 0.8];
+    return `<tr data-row="${esc(k)}" data-i="${i}"><td><select data-f="from">${opts(a.from, 'as the character')}</select></td>
+      <td>${list.length ? `<select data-f="do">${list.includes(a.do.replace(/[^a-z0-9]+/gi, '_').toLowerCase()) ? '' : `<option value="${esc(a.do)}">${esc(a.do || 'choose a clip')}</option>`}${list.map(n => `<option value="${esc(n)}" ${n === a.do.replace(/[^a-z0-9]+/gi, '_').toLowerCase() ? 'selected' : ''}>${esc(n.replaceAll('_', ' '))}</option>`).join('')}</select>`
+        : `<input type="text" data-f="do" size="34" value="${esc(a.do)}" placeholder="${from === 'unimate' ? 'one movement, e.g. shakes its head' : 'the clip\'s name'}">`}</td>
+      <td>from <input type="number" data-f="a" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[0] * 100)}">% to
+        <input type="number" data-f="b" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[1] * 100)}">% of the scene</td>
+      <td><select data-f="loops"><option value="">as made</option><option value="1" ${a.loops === true ? 'selected' : ''}>again and again</option><option value="0" ${a.loops === false ? 'selected' : ''}>once</option></select></td>
+      <td><button data-del>Remove</button></td></tr>`; };
+  const rows = (s, c) => { const k = key(s, c); return acts[k].map((a, i) => row(k, c, a, i)).join('') || '<tr><td class="dim">stands, walks and talks only</td></tr>'; };
+  m.innerHTML = `<div id="moves"><h2>Movements <small class="dim">where each clip comes from</small></h2>
+    <div class="help">Characters stand, walk and talk by themselves. Choose where those clips come from, and add actions that play over them.
+      A clip played once holds its last pose until its time is up. To move about, use <code>move_to</code> in the script: an action stays on the spot.
+      Press <b>Run on / re-render</b> after a change.</div>
+    <h3>Characters</h3><table class="cues">${d.people.map(p => `<tr><td style="width:150px"><b>${esc(p.name)}</b></td>
+      <td>Clips from <select data-from="${esc(p.id)}">${opts(p.from)}</select></td>
+      <td>built like <select data-body="${esc(p.id)}"><option value="">${p.body_found && !p.body ? `found: ${esc(p.body_found)}` : 'find it from the bones'}</option>${Object.keys(d.ready_made).map(b => `<option ${b === p.body ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></td>
+      <td><button data-csave="${esc(p.id)}">Save</button></td></tr>`).join('')}</table>
+    ${Object.values(d.ready_made).some(x => x.length) ? '' : `<div class="dim">No Mesh2Motion clips in <span class="where">${esc(d.clips_folder)}</span> (MESH2MOTION_CLIPS).</div>`}
+    ${d.unimate ? `<div class="dim">UniMate clips are ${esc(d.unimate_note)}. Each takes about half a minute to make.</div>` : '<div class="dim">UniMate\'s files are not here (UNIMATE_DIR).</div>'}
+    ${d.scenes.map(s => `<h3>${esc(s.id)}</h3>${s.cast.map(c => `<div class="row"><b>${esc(who[c.id].name)}</b> <button data-add="${esc(key(s.id, c.id))}">Add an action</button>
+      <button data-asave="${esc(key(s.id, c.id))}">Save</button></div><table class="cues" data-table="${esc(key(s.id, c.id))}">${rows(s.id, c.id)}</table>`).join('')}`).join('')}</div>`;
+  const redraw = k => { const [s, c] = k.split('|'); m.querySelector(`[data-table="${CSS.escape(k)}"]`).innerHTML = rows(s, c); };
+  const read = k => { acts[k] = [...m.querySelectorAll(`[data-row="${CSS.escape(k)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`).value;
+    return {do: f('do'), ...(f('from') ? {from: f('from')} : {}), during: [+f('a') / 100, +f('b') / 100], ...(f('loops') ? {loops: f('loops') === '1'} : {})}; }); return acts[k]; };
+  const all = () => Object.keys(acts).forEach(k => { read(k); redraw(k); });
+  m.querySelectorAll('[data-from],[data-body]').forEach(x => x.onchange = all);
+  m.querySelectorAll('[data-csave]').forEach(b => b.onclick = async () => { const c = b.dataset.csave;
+    await api('/api/moves_save', {character: c, from: usual(c), body: m.querySelector(`[data-body="${CSS.escape(c)}"]`).value}); });
+  m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add; read(k); const last = Math.max(0, ...acts[k].map(a => a.during[1]));
+    acts[k].push({do: '', during: last < 0.95 ? [last || 0.2, last ? 1 : 0.8] : [0.2, 0.8]}); redraw(k); });
+  m.querySelectorAll('[data-asave]').forEach(b => b.onclick = async () => { const k = b.dataset.asave, [s, c] = k.split('|');
+    await api('/api/moves_save', {scene: s, character: c, actions: read(k)}); });
+  m.querySelectorAll('[data-table]').forEach(t => { const k = t.dataset.table;
+    t.onclick = e => { if (e.target.dataset.del === undefined) return; read(k); acts[k].splice(+e.target.closest('tr').dataset.i, 1); redraw(k); };
+    t.onchange = e => { if (e.target.dataset.f === 'from') { read(k); redraw(k); } }; });
+}
 // the LLM driver (studio/DRIVING.md): the same actions a coding CLI takes in a git clone, logged the same way
 async function drawDriver(m) {
   const d = await (await fetch('/api/driver', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
@@ -482,7 +532,7 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // changed, and not while you are typing in it
 async function load_light() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
-  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__driver') return;
+  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__moves' || cur === '__driver') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

@@ -5,6 +5,14 @@
     python -I tools/unimate_cpu.py bench --joints 28     seconds for one step on this computer
     python -I tools/unimate_cpu.py make MODEL.glb --out MODEL_ANIM.glb --clip "flap=An eagle flaps its wings." [--loop flap]
         [--clip ...] [--seed 1]                          2-second clips for a sheet3d character, added to its GLB
+    python -I tools/unimate_cpu.py human FOLDER          make the human model ready from the authors' files (once)
+
+The authors publish several models. Two are used here, and `make` picks one by the character's bones (--weights overrides):
+  * general, unimate_uniml3d_f60_v3: any skeleton. Used for animals, dragons, birds. On people it often barely moves.
+  * human, unimate_mixamo_f60_v2: people only, on one fixed skeleton of 22 joints. Its clips are carried over to the
+    character by tools/retarget_clips.py, which also plants the feet. Used for a character with two arms, two legs and
+    no tail or wings, when it is there (<UNIMATE_DIR>/human); FOLDER holds checkpoint_step_120000.pt and
+    dataset_stats.npy of Linzhan/UniMate, and cond.npy of the dataset Linzhan/UniML3D (features/mixamo).
 
 UniMate (Mou et al., SIGGRAPH Asia 2026, https://github.com/Friedrich-M/UniMate, code MIT) is a flow-matching transformer
 of 74.5 million parameters. The weights come from https://huggingface.co/BasinShapers/unimate-webgpu, which repacks
@@ -117,7 +125,7 @@ class Graph:
         self.o.save(m, str(path))
 
 
-def build_denoiser(pack, path):
+def build_denoiser(pack, path, layers=LAYERS):
     """x (1, F, J, 12), tpos_emb (J, 512), tokens (J, 512), cos/sin (J, 64), bias (layers, heads, J, J), mods -> v (B, F, J, 12)"""
     g = Graph(pack)
     F1 = FRAMES + 1
@@ -159,7 +167,7 @@ def build_denoiser(pack, path):
     full = g.op('Concat', B, ax(F1), J, ax(D), axis=0)
     turned = g.op('Concat', B, J, ax(F1, D), axis=0)
     flat_t = ax(-1, F1, D)
-    for i in range(LAYERS):
+    for i in range(layers):
         b = f'transformer_blocks.{i}.'
         m = g.op('Split', g.op('Unsqueeze', g.op('Gather', 'mods', g.const(i, np.int64), axis=1), ax(1, 2)), outs=9, axis=-1)
         mod = lambda h, sh, sc: g.op('Add', g.op('Mul', h, sc), sh)              # mods holds 1 + scale
@@ -190,7 +198,7 @@ def build_denoiser(pack, path):
     out = g.op('Concat', mlp2(root, 'final_layer.root_out'), mlp2(rest, 'final_layer.joint_out'), axis=2)
     g.nodes.append(g.o.helper.make_node('Identity', [out], ['v']))
     g.save(path, [('x', [1, FRAMES, 'J', FEAT]), ('tpos_emb', ['J', D]), ('tokens', ['J', D]), ('cos', ['J', HD]), ('sin', ['J', HD]),
-                  ('bias', [LAYERS, HEADS, 'J', 'J']), ('mods', ['B', LAYERS, 9 * D]), ('final_mods', ['B', 2 * D])],
+                  ('bias', [layers, HEADS, 'J', 'J']), ('mods', ['B', layers, 9 * D]), ('final_mods', ['B', 2 * D])],
            [('v', ['B', FRAMES, 'J', FEAT])])
 
 
@@ -343,14 +351,14 @@ def spectral(parents):
     return np.pad(vec, ((0, 0), (0, 8 - vec.shape[1]))).astype(np.float32)
 
 
-def rest_features(rest, parents):
+def rest_features(rest, parents, mean=MEAN, std=STD):
     """the rest pose as normalised motion features, and each joint's parent's"""
     J = len(parents)
     raw = np.zeros((J, FEAT), np.float32)
     raw[:, :3] = rest; raw[:, 1] -= rest[:, 1].min()
     raw[:, 3] = raw[:, 7] = 1
     row = np.minimum(np.arange(J), 1)
-    t = (raw - MEAN[row]) / STD[row]
+    t = (raw - mean[row]) / std[row]
     return t, t[[p if p >= 0 else j for j, p in enumerate(parents)]]
 
 
@@ -363,18 +371,22 @@ def silu(x):
 
 
 class UniMate:
-    def __init__(self, folder=None, threads=0):
+    def __init__(self, folder=None, threads=0, weights='general'):
         self.dir = Path(folder or model_dir())
-        man = self.dir / 'unimate-fp16' / 'manifest.json'
+        human = weights == 'human'
+        man = self.dir / ('human' if human else 'unimate-fp16') / 'manifest.json'
         if not man.exists():
             raise FileNotFoundError(f'no UniMate weights in {self.dir} (see references/huggingface/unimate-webgpu.md)')
         self.w = Pack(man)
-        if not (self.dir / 'denoiser.onnx').exists() or not (self.dir / 't5.onnx').exists():
-            build(self.dir)
-        self.net = session(self.dir / 'denoiser.onnx', threads)
+        self.layers = self.w.m.get('layers', LAYERS)
+        self.mean, self.std = (np.array(self.w.m[k], np.float32) if human else v for k, v in (('mean', MEAN), ('std', STD)))
+        net = man.with_name('denoiser.onnx') if human else self.dir / 'denoiser.onnx'
+        if not net.exists() or not (self.dir / 't5.onnx').exists():
+            build(self.dir, weights)
+        self.net = session(net, threads)
         self.threads, self._t5, self._emb = threads, None, {}
         self.mod = [(self.w(f'transformer_blocks.{i}.adaLN_modulation.1.weight'), self.w(f'transformer_blocks.{i}.adaLN_modulation.1.bias'))
-                    for i in range(LAYERS)] + [(self.w('final_layer.adaLN_modulation.1.weight'), self.w('final_layer.adaLN_modulation.1.bias'))]
+                    for i in range(self.layers)] + [(self.w('final_layer.adaLN_modulation.1.weight'), self.w('final_layer.adaLN_modulation.1.bias'))]
         self.evals = 0
 
     def lin(self, x, name):
@@ -405,7 +417,7 @@ class UniMate:
         J = len(parents)
         if not 5 <= J <= MAX_JOINTS:
             raise ValueError(f'UniMate animates skeletons of 5 to {MAX_JOINTS} joints, this one has {J}')
-        t, tp = rest_features(np.asarray(rest, np.float32), parents)
+        t, tp = rest_features(np.asarray(rest, np.float32), parents, self.mean, self.std)
         i = 'input_layer.'
         joints = self.mlp2(np.concatenate([self.mlp2(t[1:], i + 'joint_tpos_embedder'), self.mlp2(tp[1:], i + 'parent_tpos_embedder')], 1), i + 'tpos_fuse')
         emb = np.concatenate([self.mlp2(t[:1], i + 'root_tpos_embedder'), joints])
@@ -431,7 +443,7 @@ class UniMate:
         ang = self.lin(gelu(self.lin((phi(s) + phi(-s)).reshape(J, -1), r + 'rho.0')), r + 'rho.2')
         ang = np.concatenate([ang, ang], 1)
         bias = []
-        for k in range(LAYERS):
+        for k in range(self.layers):
             g = f'transformer_blocks.{k}.s_attn.graph_'
             bias.append(sum(self.lin(self.w(g + f'{e}_embedding.weight')[ix], g + f'{e}_proj') * self.w(g + f'{e}_scale')
                             for e, ix in (('dist', dist), ('rel', rel))).transpose(2, 0, 1))
@@ -449,11 +461,11 @@ class UniMate:
             guided = scale != 1.0 and t <= guide_until
             e = self.mlp2(np.concatenate([np.cos(t * freq), np.sin(t * freq)]).astype(np.float32), 'time_embedder.mlp') + sk['pooled'] + c0
             y = silu(np.stack([e + c1, e]) if guided else (e + c1)[None])
-            m = np.stack([y @ w.T + b for w, b in self.mod[:-1]], 1).reshape(len(y), LAYERS, 9, D)
+            m = np.stack([y @ w.T + b for w, b in self.mod[:-1]], 1).reshape(len(y), self.layers, 9, D)
             m[:, :, [1, 4, 7]] += 1
             fm = (y @ self.mod[-1][0].T + self.mod[-1][1]).reshape(len(y), 2, D)
             fm[:, 1] += 1
-            out = self.net.run(None, {**sk['feeds'], 'x': x[None].astype(np.float32), 'mods': m.reshape(len(y), LAYERS, -1).astype(np.float32),
+            out = self.net.run(None, {**sk['feeds'], 'x': x[None].astype(np.float32), 'mods': m.reshape(len(y), self.layers, -1).astype(np.float32),
                                       'final_mods': fm.reshape(len(y), -1).astype(np.float32)})[0]
             return out[1] + scale * (out[0] - out[1]) if guided else out[0]
         return v
@@ -471,7 +483,7 @@ class UniMate:
                 k1 = v(t, x)
                 x = x + h * (k1 if solver == 'euler' else v(t + h / 2, x + h / 2 * k1))
         row = np.minimum(np.arange(sk['J']), 1)
-        return x * STD[row] + MEAN[row]
+        return x * self.std[row] + self.mean[row]
 
 
 def dopri5(v, y, rtol=1e-3, atol=1e-6):
@@ -523,11 +535,16 @@ def decode(feat, parents, rest):
 
 
 # ---------------------------------------------------------------- commands
-def build(folder):
+def build(folder, weights='general'):
     t = time.time()
-    build_denoiser(Pack(folder / 'unimate-fp16' / 'manifest.json'), folder / 'denoiser.onnx')
-    build_t5(Pack(folder / 't5-fp16' / 't5-manifest.json'), folder / 't5.onnx')
-    print(f'UNIMATE built denoiser.onnx and t5.onnx in {folder} ({time.time() - t:.0f} s)')
+    if weights == 'human':
+        pack = Pack(folder / 'human' / 'manifest.json')
+        build_denoiser(pack, folder / 'human' / 'denoiser.onnx', pack.m['layers'])
+    else:
+        build_denoiser(Pack(folder / 'unimate-fp16' / 'manifest.json'), folder / 'denoiser.onnx')
+    if weights == 'general' or not (folder / 't5.onnx').exists():
+        build_t5(Pack(folder / 't5-fp16' / 't5-manifest.json'), folder / 't5.onnx')
+    print(f'UNIMATE built the {weights} model in {folder} ({time.time() - t:.0f} s)')
 
 
 def browser_noise(seed, n):
@@ -572,6 +589,164 @@ def check(um, clip, bundle, **kw):
     e = np.linalg.norm(pos - want, axis=-1)
     print(f'CHECK {kw}: {um.evals} evaluations, {time.time() - t0:.1f} s; joints off by {e.mean():.4f} mean, {e.max():.4f} most '
           f'(the skeleton is 2 long; the clip moves joints up to {move:.2f})')
+
+
+# ---------------------------------------------------------------- the human model
+STORAGE = {'FloatStorage': '<f4', 'HalfStorage': '<f2', 'DoubleStorage': '<f8', 'LongStorage': '<i8', 'IntStorage': '<i4', 'BoolStorage': '?', 'ByteStorage': 'u1'}
+
+
+def read_npy(path):
+    """a .npy file that holds a dictionary, read without running anything in it: only numpy arrays may be rebuilt"""
+    import importlib
+    import pickle
+
+    class Safe(pickle.Unpickler):
+        def find_class(self, module, name):
+            m = module.replace('numpy.core', 'numpy._core')
+            if (m, name) in (('numpy._core.multiarray', '_reconstruct'), ('numpy._core.multiarray', 'scalar'), ('numpy', 'ndarray'), ('numpy', 'dtype')):
+                try:
+                    return getattr(importlib.import_module(m), name)
+                except ImportError:                       # numpy before 2
+                    return getattr(importlib.import_module(module.replace('numpy._core', 'numpy.core')), name)
+            raise pickle.UnpicklingError(f'{path}: {module}.{name} is not allowed')
+    with open(path, 'rb') as f:
+        v = np.lib.format.read_magic(f)
+        (np.lib.format.read_array_header_1_0 if v == (1, 0) else np.lib.format.read_array_header_2_0)(f)
+        return Safe(f).load().item()
+
+
+def read_checkpoint(path):
+    """a torch checkpoint as numpy arrays, without torch and without running anything in it"""
+    import collections
+    import pickle
+    import zipfile
+    z = zipfile.ZipFile(path)
+    top = z.namelist()[0].split('/')[0]
+
+    def tensor(storage, offset, size, stride, *_):
+        raw = np.frombuffer(z.read(f'{top}/data/{storage[1]}'), STORAGE[storage[0]])
+        if not size:
+            return raw[offset].copy()
+        return np.lib.stride_tricks.as_strided(raw[offset:], size, [k * raw.itemsize for k in stride]).copy()
+
+    class Nothing:
+        def __init__(self, *a, **k):
+            pass
+
+        def __setstate__(self, state):
+            pass
+
+    class Safe(pickle.Unpickler):
+        def find_class(self, module, name):
+            if (module, name) == ('torch._utils', '_rebuild_tensor_v2'):
+                return tensor
+            if (module, name) == ('torch._utils', '_rebuild_parameter'):
+                return lambda data, *a: data
+            if module == 'torch' and name in STORAGE:
+                return name
+            return collections.OrderedDict if (module, name) == ('collections', 'OrderedDict') else Nothing
+
+        def persistent_load(self, pid):
+            return pid[1], pid[2]
+    return Safe(z.open(f'{top}/data.pkl')).load()
+
+
+def averaged(state, shadow):
+    """the weights with their running averages put in, as the authors sample; the averages come as a list without names,
+    in the order of the weights. The spectral encoder is one part that every block shares: it is in the list once"""
+    out, left, shared = {}, list(shadow), {}
+    for name, v in state.items():
+        part = name.split('spectral_encoder.')[-1] if 'spectral_encoder.' in name else None
+        out[name] = shared[part] if part in shared else left.pop(0) if left else v
+        if part:
+            shared[part] = out[name]
+        if np.shape(out[name]) != np.shape(v):
+            raise ValueError(f'the averaged weights do not line up at {name}')
+    if left:
+        raise ValueError(f'{len(left)} averaged weights are left over')
+    return out
+
+
+def prepare_human(src, folder):
+    """the authors' files for people -> <folder>/human: the weights, and the one skeleton they were taught on"""
+    src, dst = Path(src), Path(folder) / 'human'
+    st, sk = read_npy(src / 'dataset_stats.npy')['mixamo'], read_npy(src / 'cond.npy')['mixamo']
+    ck = read_checkpoint(src / 'checkpoint_step_120000.pt')
+    w = averaged(ck['model_state_dict'], ck['ema_state_dict']['shadow_params'])
+    rows = lambda kind: [np.asarray(st[f'{kind}_root'], float).tolist(),
+                         np.asarray(next(v for k, v in st.items() if k.startswith(kind) and k != f'{kind}_root'), float).tolist()]
+    rest = np.asarray(sk['tpos_first_frame'], float)
+    rest[:, 1] -= rest[:, 1].min()
+    dst.mkdir(parents=True, exist_ok=True)
+    tensors, at = [], 0
+    with open(dst / 'denoiser.bin', 'wb') as f:
+        for name, v in w.items():
+            v = np.ascontiguousarray(v, np.float32)
+            f.write(b'\0' * (-at % 256)); at += -at % 256
+            tensors.append({'name': name, 'shape': list(v.shape), 'dtype': 'float32', 'offset': at, 'byteLength': v.nbytes})
+            f.write(v.tobytes()); at += v.nbytes
+    man = {'file': 'denoiser.bin', 'source': 'Linzhan/UniMate unimate_mixamo_f60_v2, CC BY-NC 4.0: not for commercial use',
+           'layers': len({k.split('.')[1] for k in w if k.startswith('transformer_blocks.')}), 'mean': rows('mean'),
+           'std': np.maximum(rows('std'), 1e-8).tolist(), 'parents': [int(p) for p in sk['parents']], 'rest': rest.tolist(),
+           'labels': [str(n) for n in sk['clean_joint_names']], 'tensors': tensors}
+    (dst / 'manifest.json').write_text(json.dumps(man), encoding='utf-8')
+    (dst / 'denoiser.onnx').unlink(missing_ok=True)
+    build(Path(folder), 'human')
+
+
+HUMAN = ['hips', 'spine_a', 'thigh_r', 'thigh_l', 'spine_b', 'calf_r', 'calf_l', 'chest', 'foot_r', 'foot_l', 'collar_l', 'collar_r', 'neck',
+         'toe_r', 'toe_l', 'upper_l', 'upper_r', 'head', 'fore_l', 'fore_r', 'hand_l', 'hand_r']        # its joints, in its order
+
+
+def human_clip(turn, pos, rest):
+    """{joint: (turns, places)} in our axes, as retarget_clips.play gives a ready-made clip; the hand gets a tip to point with"""
+    ours = lambda t, p: (np.einsum('ji,tjk,kl->til', TO_MODEL, t, TO_MODEL), p @ TO_MODEL)
+    out = {n: ours(turn[:, i], pos[:, i]) for i, n in enumerate(HUMAN)}
+    for s in 'lr':
+        h, f = HUMAN.index(f'hand_{s}'), HUMAN.index(f'fore_{s}')
+        out[f'tip_{s}'] = ours(turn[:, h], pos[:, h] + turn[:, h] @ ((rest[h] - rest[f]) * 0.35))
+    return out
+
+
+def weights_for(nodes, folder=None):
+    """which model suits a character: the human one for two arms, two legs and no tail or wings, when it is there"""
+    names = {n.get('name') for n in nodes}
+    person = {'arm_1_l', 'arm_1_r', 'leg_1_l', 'leg_1_r'} <= names and not names & {'tail_1', 'wing_1_l', 'fleg_1_l'}
+    return 'human' if person and (Path(folder or model_dir()) / 'human' / 'manifest.json').exists() else 'general'
+
+
+def make_human(um, model, out, clips, loops=(), seed=1, steps=8, stay=True):
+    import retarget_clips as R
+    import rig_clips as rc
+    doc, binc = rc.read_glb(model)
+    tg, man = R.Target(doc, binc), um.w.m
+    par, rest = man['parents'], np.array(man['rest'])
+    body = {'hips': 'hips', 'chest': 'chest', 'neck': ['neck'], 'head': 'head', 'sides': 'lr', 'knees': True, 'collar': 'collar_{s}',
+            'legs': R._legs(leg=['thigh_{s}', 'calf_{s}', 'foot_{s}', 'toe_{s}']), 'floor': {'leg': ['toe_{s}']},
+            'arm': ['upper_{s}', 'fore_{s}', 'hand_{s}', 'tip_{s}']}
+    sk = um.skeleton(rest, par, np.stack([um.text(x) for x in man['labels']]))
+    still = human_clip(np.repeat(np.eye(3)[None, None], len(par), 1), rest[None], rest)
+    if any(a.get('name') in clips for a in doc.get('animations', [])):
+        doc['animations'] = [a for a in doc['animations'] if a.get('name') not in clips]
+        binc = bytearray(rc.compact(doc, binc))
+    doc.setdefault('animations', [])
+    for name, prompt in clips.items():
+        t0, again = time.time(), name in loops
+        noise = np.random.default_rng(seed).standard_normal((FRAMES, len(par), FEAT)).astype(np.float32)
+        turn, root, pos = decode(um.sample(sk, prompt, noise, steps=steps), par, rest)
+        local = np.stack([turn[:, j] if p < 0 else np.swapaxes(turn[:, p], 1, 2) @ turn[:, j] for j, p in enumerate(par)], 1)
+        i, j = best_loop(local, root) if again else (0, FRAMES - 1)
+        pos = pos[i:j + 1] - root[i] * [1, 0, 1]
+        if stay or again:                                 # in place: take the steady travel out, the shot moves the character
+            pos = pos - np.linspace(0, 1, len(pos))[:, None, None] * ((root[j] - root[i]) * [1, 0, 1])
+        t, move, _, speed = R.carry(tg, body, still, human_clip(turn[i:j + 1], pos, rest), again, not R.AFLOAT.search(prompt.lower()))
+        R.add_clip(doc, binc, tg, name, t, move)
+        doc.setdefault('extras', {}).setdefault('unimate', {})[name] = {
+            'prompt': prompt, 'seed': seed, 'weights': 'human', 'length_s': round((len(move) - 1) / FPS, 3), 'loops': again, 'speed_mps': round(float(speed), 3),
+            'licence': 'made with UniMate weights, CC BY-NC 4.0: not for commercial use'}
+        print(f'UNIMATE {Path(out).name}: {name}, {(len(move) - 1) / FPS:.2f} s{", loops" if again else ""}, human model, made in {time.time() - t0:.0f} s '
+              '(CC BY-NC: not for commercial use)')
+    rc.write_glb(out, doc, binc)
 
 
 # ---------------------------------------------------------------- our own characters
@@ -691,10 +866,11 @@ def make(um, model, out, clips, loops=(), seed=1, steps=8, stay=True):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('build', 'check', 'bench', 'make')); ap.add_argument('model', nargs='?'); ap.add_argument('--dir')
+    ap.add_argument('what', choices=('build', 'check', 'bench', 'make', 'human')); ap.add_argument('model', nargs='?'); ap.add_argument('--dir')
     ap.add_argument('--out'); ap.add_argument('--loop', default='', help='make: names of the clips that should loop'); ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--travel', action='store_true', help='make: keep the way the character moves over the ground')
     ap.add_argument('--clip', action='append', default=[], help='make: name=what happens; check: a published clip (.json) of the WebGPU port'); ap.add_argument('--threads', type=int, default=0)
+    ap.add_argument('--weights', default='auto', choices=('auto', 'general', 'human'), help='make: which model (auto: human for people, when it is there)')
     ap.add_argument('--skeleton', help='check: its skeleton bundle folder')
     ap.add_argument('--joints', type=int, default=28); ap.add_argument('--steps', type=int, default=8)
     ap.add_argument('--solver', default='midpoint', choices=('midpoint', 'euler', 'dopri5')); ap.add_argument('--guide-until', type=float, default=1.0)
@@ -702,7 +878,15 @@ def main():
     folder = Path(a.dir or model_dir())
     if a.what == 'build':
         build(folder); return 0
-    um = UniMate(folder, a.threads)
+    if a.what == 'human':
+        if not a.model:
+            ap.error('human needs the folder with the downloaded files')
+        prepare_human(a.model, folder); return 0
+    weights = 'general' if a.weights == 'auto' else a.weights
+    if a.what == 'make' and a.weights == 'auto' and a.model:
+        import rig_clips
+        weights = weights_for(rig_clips.read_glb(a.model)[0].get('nodes', []), folder)
+    um = UniMate(folder, a.threads, weights)
     if a.what == 'check':
         check(um, a.clip[0] if a.clip else folder / 'check' / 'go2-an-object-jumps-forward-s2.json', a.skeleton or folder / 'skeletons' / 'go2',
               steps=a.steps, solver=a.solver, guide_until=a.guide_until)
@@ -710,7 +894,7 @@ def main():
     if a.what == 'make':
         if not a.model or not a.out or not a.clip or any('=' not in c for c in a.clip):
             ap.error('make needs MODEL.glb, --out and at least one --clip "name=what happens"')
-        make(um, a.model, a.out, dict(c.split('=', 1) for c in a.clip), set(filter(None, a.loop.split(','))), a.seed, a.steps, not a.travel)
+        (make_human if weights == 'human' else make)(um, a.model, a.out, dict(c.split('=', 1) for c in a.clip), set(filter(None, a.loop.split(','))), a.seed, a.steps, not a.travel)
         return 0
     par = [-1] + [max(0, j - 3) for j in range(1, a.joints)]
     sk = um.skeleton(np.random.default_rng(0).normal(size=(a.joints, 3)), par, np.zeros((a.joints, 768)))

@@ -88,7 +88,8 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     end, so a fall may last to the end of the scene. A walking clip only fits the ground at its own speed: for moving
     about, use `move_to`. On the character, `"animation": {"from": "mesh2motion"}` also takes its standing, walking and
     talking clips from there. To choose when running: `script3d.py models SCRIPT --out OUT --animation mesh2motion`,
-    then `shots` as usual; an action's own `from` still wins.
+    then `shots` as usual; an action's own `from` still wins. For `unimate`, tell one movement in plain words ("waves with
+    one hand"). All of this can also be set in the review desk, on its Movements page.
   * `camera.shot`: `establishing` (the place, wide and high), `wide` (everyone, whole bodies), `two_shot`, `medium`
     (one character from the knees up, follows a walk), `close` (head and shoulders), `over_shoulder` (needs `from`:
     whose shoulder, and `on`: who we look at), `orbit` (circles the subjects), or `keys` (your own camera keys:

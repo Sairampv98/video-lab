@@ -12,4 +12,18 @@
   `unimate-fp16/` and `t5-fp16/` (about 370 MB). `python -I tools/unimate_cpu.py build` then makes the ONNX files.
   `check` also needs `skeletons/go2/` and Kaminos's clip `go2-an-object-jumps-forward-s2.json` in `check/`.
 
+The human model
+- Pages: https://huggingface.co/Linzhan/UniMate (the authors' own weights, CC BY-NC 4.0: not for commercial use) and
+  https://huggingface.co/datasets/Linzhan/UniML3D (their dataset; only its human skeleton is used).
+- The authors publish seven checkpoints. `unimate_uniml3d_f60_v3` is the one they recommend for any skeleton;
+  `unimate_mixamo_f60_v2` (47.8 million parameters, one human skeleton of 22 joints) is the one they recommend for Mixamo,
+  that is people; `unimate_truebones_f60_v2` is for the Truebones animals. The others are variants or older.
+- We use v3 for animals and the Mixamo one for people. Of 18 walks and runs made with each on our person (the same words,
+  seeds and foot planting), 5 of v3's got a walking speed and 1 slid under 15% of a stride; all 18 of the human model's
+  got a walking speed and 16 slid under 15%. The Truebones model is not used: the authors call the origin of that training
+  data unclear. v3 was taught on that data too.
+- Files, never in the repo: `unimate_mixamo_f60_v2/checkpoints/checkpoint_step_120000.pt` and `dataset_stats.npy` from
+  Linzhan/UniMate, `features/mixamo/cond.npy` from the dataset. `python -I tools/unimate_cpu.py human FOLDER` then makes
+  `<UNIMATE_DIR>/human`. The files are read without torch and without running any code in them.
+
 Credit line: Motion model weights: UniMate (Mou et al.), CC BY-NC 4.0, packed by BasinShapers.

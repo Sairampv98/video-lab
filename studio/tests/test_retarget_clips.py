@@ -111,6 +111,19 @@ def pack(rows):
     return bytes(out) + rows[0].tobytes()
 
 
+def person_glb(path):
+    """two legs and two arms held out to the sides"""
+    joints = {'spine_1': (None, (0, 1.0, 0)), 'spine_2': ('spine_1', (0, 1.3, 0)), 'head': ('spine_2', (0, 1.6, 0))}
+    boxes = [('spine_1', (-.1, .95, -.15), (.1, 1.3, .15)), ('spine_2', (-.1, 1.3, -.15), (.1, 1.55, .15)), ('head', (-.1, 1.6, -.1), (.1, 1.8, .1))]
+    for s, d in (('l', -1), ('r', 1)):
+        box = lambda n, a, b: boxes.append((n, (a[0], a[1], min(a[2] * d, b[2] * d)), (b[0], b[1], max(a[2] * d, b[2] * d))))
+        joints.update({f'leg_1_{s}': ('spine_1', (0, .95, .1 * d)), f'leg_2_{s}': (f'leg_1_{s}', (.01, .5, .1 * d)), f'leg_3_{s}': (f'leg_2_{s}', (0, .08, .1 * d)),
+                       f'arm_1_{s}': ('spine_2', (0, 1.45, .2 * d)), f'arm_2_{s}': (f'arm_1_{s}', (0, 1.45, .45 * d)), f'hand_{s}': (f'arm_2_{s}', (0, 1.45, .7 * d))})
+        box(f'leg_1_{s}', (-.05, .5, .05), (.05, .95, .15)); box(f'leg_2_{s}', (-.04, .08, .06), (.04, .5, .14)); box(f'leg_3_{s}', (-.07, 0, .05), (.18, .08, .15))
+        box(f'arm_1_{s}', (-.04, 1.41, .2), (.04, 1.49, .45)); box(f'arm_2_{s}', (-.04, 1.41, .45), (.04, 1.49, .7)); box(f'hand_{s}', (-.04, 1.42, .7), (.04, 1.48, .85))
+    BODY.body_glb(path, joints, boxes)
+
+
 class Files(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -287,6 +300,96 @@ class Source(Files):
         with mock.patch.object(CS.sp, 'run', lambda cmd, **_: sp.CompletedProcess(cmd, 1, '', 'no weights')):
             self.add([{'do': 'something else', 'from': 'unimate'}])
         self.assertNotIn('actions', self.info); self.assertIn('no weights', self.said[-1])
+
+    def test_words_for_unimate_are_put_as_it_learned_them(self):
+        for said, want in (('A person walks briskly forward.', 'An object walks briskly forward.'), ('shakes its head', 'An object shakes its head.'),
+                           ('an animal shakes its head', 'An object shakes its head.'), ('An object jogs forward', 'An object jogs forward.')):
+            self.assertEqual(CS.caption(said), want)
+
+    def test_people_get_the_human_model_when_it_is_there(self):
+        import unimate_cpu as U
+        person_glb(self.tmp / 'person.glb'); nodes = RC.read_glb(self.tmp / 'person.glb')[0]['nodes']; folder = self.tmp / 'uni'
+        self.assertEqual(U.weights_for(nodes, folder), 'general')
+        (folder / 'human').mkdir(parents=True, exist_ok=True); (folder / 'human' / 'manifest.json').write_text('{}')
+        self.assertEqual(U.weights_for(nodes, folder), 'human')
+        self.assertEqual(U.weights_for(nodes + [{'name': 'tail_1'}], folder), 'general')
+        self.assertEqual(U.weights_for([{'name': 'fleg_1_l'}, {'name': 'hleg_1_l'}], folder), 'general')
+
+    def test_a_clip_of_the_human_model_lands_on_our_character(self):
+        import types
+        import unimate_cpu as U
+        par = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 8, 9, 10, 11, 12, 15, 16, 18, 19]
+        at = {'hips': (0, 1, 0), 'spine_a': (0, 1.1, 0), 'spine_b': (0, 1.2, 0), 'chest': (0, 1.3, 0), 'neck': (0, 1.5, 0), 'head': (0, 1.6, 0)}
+        for s, x in (('l', 1), ('r', -1)):                # it faces +Z, its left is +X
+            at.update({f'thigh_{s}': (.1 * x, .95, 0), f'calf_{s}': (.1 * x, .5, .01), f'foot_{s}': (.1 * x, .08, 0), f'toe_{s}': (.1 * x, 0, .12),
+                       f'collar_{s}': (.05 * x, 1.45, 0), f'upper_{s}': (.2 * x, 1.45, 0), f'fore_{s}': (.45 * x, 1.45, 0), f'hand_{s}': (.7 * x, 1.45, 0)})
+        rest = np.array([at[n] for n in U.HUMAN], float)
+        feat = np.zeros((U.FRAMES, 22, U.FEAT)); feat[..., 3] = feat[..., 7] = 1; feat[:, 0, 1] = rest[0, 1]
+        a = np.radians(80) * np.sin(np.linspace(0, np.pi, U.FRAMES))            # the left forearm lifts and comes back
+        k = U.HUMAN.index('hand_l')                       # a joint's turn is written in the joint below it
+        feat[:, k, 3], feat[:, k, 4], feat[:, k, 6], feat[:, k, 7] = np.cos(a), np.sin(a), -np.sin(a), np.cos(a)
+        um = types.SimpleNamespace(w=types.SimpleNamespace(m={'parents': par, 'rest': rest.tolist(), 'labels': ['x'] * 22}), text=lambda s: np.zeros(4),
+                                   skeleton=lambda *x: {}, sample=lambda *x, **k: feat)
+        out, who = self.tmp / 'human_clip.glb', self.tmp / 'person2.glb'; person_glb(who)
+        U.make_human(um, who, out, {'uni_wave': 'An object waves.'})
+        doc, _ = RC.read_glb(out)
+        self.assertIn('uni_wave', [x['name'] for x in doc['animations']])
+        self.assertEqual((doc['extras']['unimate']['uni_wave']['weights'], doc['extras']['unimate']['uni_wave']['loops']), ('human', False))
+        self.assertIn('not for commercial use', doc['extras']['unimate']['uni_wave']['licence'])
+        body = CC.Body(out); an = next(x for x in body.doc['animations'] if x['name'] == 'uni_wave')
+        W = body.worlds(an, np.linspace(0, (U.FRAMES - 1) / 30, 5)); ix = {n.get('name'): i for i, n in enumerate(body.doc['nodes'])}
+        y = {s: np.asarray(W[ix[f'hand_{s}']])[:, 1, 3] for s in 'lr'}
+        self.assertGreater(np.ptp(y['l']), 0.05); self.assertLess(np.ptp(y['r']), 0.02)
+
+    def test_downloaded_weights_cannot_run_anything(self):
+        import pickle
+        import zipfile
+        import unimate_cpu as U
+
+        class Bad:
+            def __reduce__(self):
+                return os.mkdir, (str(Source.tmp / 'ran'),)
+        f = self.tmp / 'bad.npy'
+        with open(f, 'wb') as h:
+            np.lib.format.write_array_header_1_0(h, {'descr': '|O', 'fortran_order': False, 'shape': ()}); pickle.dump(Bad(), h)
+        with self.assertRaises(pickle.UnpicklingError):
+            U.read_npy(f)
+        z = self.tmp / 'bad.pt'
+        with zipfile.ZipFile(z, 'w') as h:
+            h.writestr('a/data.pkl', pickle.dumps({'x': Bad()}))
+        U.read_checkpoint(z)
+        self.assertFalse((self.tmp / 'ran').exists())
+        got = U.averaged({'r.spectral_encoder.b': np.zeros(3), 'a': np.zeros(2), 'k.0.r.spectral_encoder.b': np.zeros(3), 'c': np.zeros((1, 2))},
+                         [np.ones(3), np.ones(2), np.ones((1, 2))])
+        self.assertEqual([float(v.sum()) for v in got.values()], [3, 2, 3, 2])
+        with self.assertRaises(ValueError):
+            U.averaged({'a': np.zeros(2)}, [np.ones(3)])
+
+    def test_the_desk_page_reads_and_saves_the_choices(self):
+        import review_desk as D
+        here = self.tmp / 'job'; (here / 'out' / 'models').mkdir(parents=True, exist_ok=True)
+        (here / 'out' / 'models' / 'sam.glb').write_bytes(self.body.read_bytes())
+        (here / 'job.json').write_text(json.dumps({'format': 'pipeline_job.v1', 'name': 't', 'out': (here / 'out').as_posix(), 'stages': [{'id': 'models', 'cmd': ['x'], 'outputs': []}]}))
+        text = '{\n "id": "t",\n "characters": [{"id": "sam", "name": "Sam"}],\n "scenes": [{"id": "s01", "cast": [{"id": "sam", "at": [0, 0]}]}]\n}\n'
+        script = here / 'script.json'; script.write_text(text)
+        desk = D.Desk(here / 'job.json')
+        got = desk.moves_data()
+        self.assertEqual((got['people'][0]['from'], got['people'][0]['body_found']), ('preset', 'human'))
+        self.assertIn('bow', got['ready_made']['human']); self.assertEqual(got['scenes'], [{'id': 's01', 'cast': [{'id': 'sam', 'actions': []}]}])
+        act = {'do': 'bow', 'from': 'mesh2motion', 'during': [0.1, 0.4]}
+        desk.moves_save({'character': 'sam', 'from': 'mesh2motion', 'body': ''}); desk.moves_save({'scene': 's01', 'character': 'sam', 'actions': [act]})
+        doc = json.loads(script.read_text())
+        self.assertEqual(doc['characters'][0]['animation'], {'from': 'mesh2motion'}); self.assertEqual(doc['scenes'][0]['cast'][0]['actions'], [act])
+        self.assertEqual({v['rerun'] for v in desk.load()['edits'].values()}, {'models'}, 'the next run starts at the models')
+        before = script.read_text()
+        for bad in ([dict(act, do='dance')], [act, dict(act, during=[0.3, 0.6])], [{'do': ' '}], [dict(act, **{'from': 'mixamo'})]):
+            with self.assertRaises(ValueError):
+                desk.moves_save({'scene': 's01', 'character': 'sam', 'actions': bad})
+        with self.assertRaises(KeyError):
+            desk.moves_save({'scene': 's09', 'character': 'sam', 'actions': [act]})
+        self.assertEqual(script.read_text(), before, 'a refused change is not written')
+        desk.moves_save({'character': 'sam', 'from': 'preset'}); desk.moves_save({'scene': 's01', 'character': 'sam', 'actions': []})
+        self.assertEqual(json.loads(script.read_text()), json.loads(text))
 
     def test_mistakes_in_the_script_are_named(self):
         cast = lambda *a, who='sam': {'id': who, 'at': [0, 0], 'actions': list(a)}

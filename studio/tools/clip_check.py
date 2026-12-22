@@ -320,7 +320,8 @@ def main():
         print(f'CHECK wrote {a.out}: {a.frames} frames of {a.strip}')
         return 0
     made = body.doc.get('extras', {}).get('clips') or {}
-    speeds = {**made.get('walk_speeds_mps', {}), **{k: v['speed_mps'] for k, v in made.get('retargeted', {}).items()}}
+    speeds = {**made.get('walk_speeds_mps', {}), **{k: v['speed_mps'] for k, v in made.get('retargeted', {}).items()},
+              **{k: v['speed_mps'] for k, v in (body.doc.get('extras') or {}).get('unimate', {}).items() if 'speed_mps' in v}}
     rows = []
     for name, an in anims.items():
         if a.clips and name not in a.clips.split(','):

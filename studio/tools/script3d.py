@@ -1532,7 +1532,7 @@ def cmd_shots(s, a):
         objs, tracks = [], []
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
-        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps)
+        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at)
         for f in met['facts'] if met else []:
             print(f'CONTACT {sc["id"]}: ' + ', '.join(f'{k} {v}' for k, v in f.items()))
         for c in hands['cast'] if hands else sc.get('cast', []):
@@ -1542,7 +1542,8 @@ def cmd_shots(s, a):
                 objs.append({'name': c['id'], 'parent': None, 'pos': m['pos'], 'rot': [0, 0, m['deg'] - 90], 'group': 'lead', 'shapes': [],
                              'model': {'glb': f'assets/{m["glb"]}'}, 'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
-                subjects.append({'id': c['id'], 'height': m['height'], 'keys': [[0.0, m['look']]]})
+                subjects.append({'id': c['id'], 'height': m['height'], 'keys': m.get('keys') or [[0.0, m['look']]]})    # the camera follows its walk
+                sources |= set(m.get('sources', []))
                 continue
             pos_k, rot_k = char_track(c, info, g, dur, head)
             obj = {'name': c['id'], 'parent': None, 'pos': pos_k[0][1], 'rot': rot_k[0][1], 'group': 'lead',

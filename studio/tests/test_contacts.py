@@ -186,6 +186,121 @@ class Contacts(unittest.TestCase):
             self.assertTrue(any(words in p for p in CT.problems(d)), f'{words}: {CT.problems(d)}')
 
 
+def castle(path, bed=(3.0, 0.6, 3.0), wall=0.45, tower=0.9):
+    """a bed with a wall round it and a tower at each corner, as boxes with faces; glTF axes, the bed's middle at 0"""
+    a, h, b = bed
+    boxes = [((0, 0, 0), bed)] + [((x, h, z), (w, wall, l)) for x, z, w, l in
+                                   ((0, -b / 2 + .05, a, .1), (0, b / 2 - .05, a, .1), (-a / 2 + .05, 0, .1, b), (a / 2 - .05, 0, .1, b))] \
+        + [((x, h, z), (.35, tower, .35)) for x in (-a / 2 + .1, a / 2 - .1) for z in (-b / 2 + .1, b / 2 - .1)]
+    P, F = [], []
+    for (cx, cy, cz), (w, t, l) in boxes:
+        F.append(np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]) + 8 * len(P))
+        P.append([[cx + x * w / 2, cy + y * t, cz + z * l / 2] for x in (-1, 1) for y in (0, 1) for z in (-1, 1)])
+    d, b_ = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': 'castle', 'mesh': 0}]}, bytearray()
+    d['meshes'] = [{'primitives': [{'attributes': {'POSITION': RC.add_accessor(d, b_, np.array(P, np.float32).reshape(-1, 3), 'VEC3')},
+                                    'indices': CT.index_accessor(d, b_, np.concatenate(F))}]}]
+    RC.write_glb(path, d, b_)
+    return [((x - w / 2, -z - l / 2, y), (x + w / 2, -z + l / 2, y + t)) for (x, y, z), (w, t, l) in boxes[1:]]     # the script's axes
+
+
+class BeforeAndAfter(unittest.TestCase):
+    """the walk to a bouncy castle, the jump onto it from the ground, and actions before and after the bounce"""
+
+    @classmethod
+    def setUpClass(cls):
+        import subprocess as sp
+        cls.keep = tempfile.TemporaryDirectory(); cls.tmp = Path(cls.keep.name)
+        (cls.tmp / 'models').mkdir()
+        RT.person_glb(cls.tmp / 'plain.glb')
+        r = sp.run([sys.executable, '-I', str(Path(CT.__file__).with_name('rig_clips.py')), str(cls.tmp / 'plain.glb'), '--out', str(cls.tmp / 'models' / 'sam.glb')],
+                   capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        d, _ = RC.read_glb(cls.tmp / 'models' / 'sam.glb')
+        cls.clips = d['extras']['clips']
+        cls.models = {'sam': {'glb': 'models/sam.glb', 'height_m': 1.8, 'clips': {
+            'walk_speeds_mps': cls.clips['walk_speeds_mps'], 'names': {},
+            'actions': {'|point|': {'clip': 'point', 'loops': False, 'from': 'preset'}, '|talk|': {'clip': 'talk', 'loops': True, 'from': 'preset'}}}}}
+        cls.walls = castle(cls.tmp / 'castle.glb')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.keep.cleanup()
+
+    def script(self, cast=None, **k):
+        x = {'do': 'bounce', 'who': 'sam', 'on': 'castle', 'at': [0.3, 0.0], 'during': [0.4, 0.7], 'times': 2, 'up_m': 0.35, **k}
+        return {'characters': [{'id': 'sam'}], 'environments': [{'id': 'yard', 'set_pieces': [{'id': 'castle', 'at': [0, 0], 'soft': True}]}],
+                'scenes': [{'id': 's1', 'environment': 'yard', 'cast': [{'id': 'sam', 'at': [-4.0, -1.0], 'face_deg': 0, **(cast or {})}], 'contacts': [x]}]}
+
+    def plan(self, d, total=9.0):
+        self.said = []
+        got = CT.plan(d, d['scenes'][0], self.models, {'castle': {'id': 'castle', 'pos': [0, 0, 0], 'glb': 'castle.glb'}}, self.tmp, 0.0, total - 0.5, total, FPS,
+                      say=self.said.append)
+        m = got['who']['sam']
+        b = CT.CC.Body(self.tmp / m['glb']); an = b.doc['animations'][0]
+        ts = RC.accessor(b.doc, b.bin, an['samplers'][0]['input'])[:, 0]
+        V = CT.stage(b.skin(b.worlds(an, ts), np.arange(len(b.P))), m['pos'][:2], m['deg'], m['pos'][2])
+        return got, ts, V
+
+    def test_actions_go_before_or_after_the_contact(self):
+        good = self.script(cast={'actions': [{'do': 'point', 'during': [0.0, 0.3]}, {'do': 'talk', 'during': [0.75, 1.0]}]})
+        self.assertEqual(CT.problems(good), [])
+        wrong = {}
+        wrong['is during the contact'] = self.script(cast={'actions': [{'do': 'point', 'during': [0.5, 0.8]}]})
+        wrong['it holds nothing'] = self.script(cast={'actions': [{'do': 'pick_up', 'prop': 'box', 'during': [0.0, 0.2]}]})
+        wrong['`at` is for a bounce'] = self.script(at=[1, 'x'])
+        for words, d in wrong.items():
+            self.assertTrue(any(words in p for p in CT.problems(d)), f'{words}: {CT.problems(d)}')
+        leap = script(); leap['scenes'][0]['cast'][0]['actions'] = [{'do': 'point', 'during': [0.8, 1.0]}]
+        self.assertTrue(any('under water before and after' in p for p in CT.problems(leap)))
+        leap = script(at=[0, 0])
+        self.assertTrue(any('a leap starts where it stands' in p for p in CT.problems(leap)))
+
+    def test_it_walks_round_and_jumps_over_the_wall_without_touching_it(self):
+        got, ts, V = self.plan(self.script())
+        f = got['facts'][0]
+        self.assertGreater(f['walk_m'], 1.0); self.assertAlmostEqual(f['jump_from_m'], 0.6, delta=0.01, msg='from the ground, as deep as the bed is high')
+        self.assertGreater(f['jump_over_m'], 0.45, 'higher than the walls stand over the bed')
+        self.assertEqual(f['into_walls_m'], 0.0); self.assertFalse([s for s in self.said if 'into the walls' in s], self.said)
+        low = V[..., 2].min(1)
+        before = ts < f['walk_s'][0]
+        self.assertLess(np.abs(low[before]).max(), 0.02, 'it stands on the ground first')
+        np.testing.assert_allclose(V[0].mean(0)[:2], [-4.0, -1.0], atol=0.3, err_msg='where the cast puts it')
+        np.testing.assert_allclose(V[-1].mean(0)[:2], [0.3, 0.0], atol=0.3, err_msg='and it ends where the contact puts it')
+        self.assertGreater(low[-1], 0.6 - 0.3, 'on the bed, not under it')
+        for lo, hi in self.walls:
+            inside = ((V > np.array(lo) + 0.01) & (V < np.array(hi) - 0.01)).all(-1)
+            self.assertFalse(inside.any(), f'no part of it goes through the wall or tower at {lo}: frames {np.nonzero(inside.any(1))[0][:5]}')
+        w0, w1 = (np.searchsorted(ts, t) for t in f['walk_s'])
+        moved = np.linalg.norm(V[w1].mean(0)[:2] - V[w0].mean(0)[:2])
+        self.assertAlmostEqual(moved / (ts[w1] - ts[w0]), min(self.clips['walk_speeds_mps'].values(), key=lambda v: abs(np.log(v / 1.2))), delta=0.15,
+                               msg='as fast as its walk clip goes: the feet do not slide')
+        keys = got['who']['sam']['keys']
+        self.assertGreater(len(keys), 10); self.assertLess(np.linalg.norm(np.array(keys[0][1][:2]) - [-4.0, -1.0]), 0.05, 'the camera follows it from the start')
+
+    def test_without_room_for_the_walk_the_jump_waits(self):
+        d = self.script(during=[0.05, 0.4])
+        got, ts, V = self.plan(d)
+        self.assertTrue(any('so it jumps at' in s for s in self.said), self.said)
+        self.assertGreater(got['facts'][0]['walk_s'][0], 0.0)
+
+    def test_after_sitting_an_action_lifts_only_the_arm_it_uses(self):
+        d = self.script(cast={'actions': [{'do': 'point', 'during': [0.8, 1.0]}]}, then='sit', during=[0.35, 0.6])
+        got, ts, V = self.plan(d, 10.0)
+        f = got['facts'][0]
+        self.assertEqual(f['actions'][0]['moves'], 'arms, chest and head')
+        self.assertIn(f.get('hands_up'), ('l', 'r'), f'one arm points, the other stays on the bed: {f}')
+
+    def test_a_body_too_big_for_its_place_is_named(self):
+        d = self.script(at=[1.1, 0.0])                         # the arms held out reach over the wall
+        got, ts, V = self.plan(d)
+        self.assertGreater(got['facts'][0]['into_walls_m'], 0.05)
+        self.assertTrue(any('too big for its place' in s for s in self.said), self.said)
+
+    def test_an_action_before_the_walk_moves_the_whole_body(self):
+        got, ts, V = self.plan(self.script(cast={'actions': [{'do': 'point', 'during': [0.0, 0.08]}]}))
+        self.assertEqual(got['facts'][0]['actions'][0]['moves'], 'whole body')
+
+
 class Size(unittest.TestCase):
     def test_a_model_with_bones_grows_whole(self):
         with tempfile.TemporaryDirectory() as t:

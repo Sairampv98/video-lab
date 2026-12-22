@@ -195,10 +195,11 @@
         "cast": {"type": "array", "items": {"$ref": "#/$defs/placement"}, "default": []},
         "contacts": {"type": "array", "description": "what touches what and when; the movement, the splash and the dent are timed to it (tools/contacts.py)", "items": {"type": "object", "required": ["do", "who", "on"], "properties": {
           "do": {"enum": ["leap", "bounce"], "description": "leap: out of the water and in again; bounce: jumps on something soft, then stands or sits"},
-          "who": {"$ref": "#/$defs/id", "description": "a character of the cast; this is all it does in the scene"},
+          "who": {"$ref": "#/$defs/id", "description": "a character of the cast; besides the contact it does only its actions before and after it (bounce)"},
           "on": {"$ref": "#/$defs/id", "description": "a set piece with water (leap) or soft (bounce)"},
           "during": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2, "default": [0.2, 0.6]},
           "to": {"$ref": "#/$defs/xy", "description": "leap: where it goes in again"},
+          "at": {"$ref": "#/$defs/xy", "description": "bounce: where on the set piece it lands; from its place in the cast it walks round to the piece and jumps on from the ground"},
           "up_m": {"type": "number", "exclusiveMinimum": 0}, "dent_m": {"type": "number", "exclusiveMinimum": 0, "description": "bounce: how deep it sinks when it lands"},
           "times": {"type": "integer", "minimum": 1, "maximum": 10, "default": 2}, "then": {"enum": ["stand", "sit"], "default": "stand"}}, "additionalProperties": false}},
         "camera": {

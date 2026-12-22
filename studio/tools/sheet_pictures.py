@@ -1,13 +1,14 @@
 """Reference pictures for sheet3d from an image model: all nine views on one sheet, cut into one picture per view.
 
-  python -I tools/sheet_pictures.py make --about "a red fox ..." --tail "bushy, straight back" --out DIR [--size 4K]
+  python -I tools/sheet_pictures.py make --kind four_legs --about "a red fox ..." --tail "bushy" --out DIR [--size 4K]
   python -I tools/sheet_pictures.py cut SHEET.jpg --out DIR            a sheet made anywhere (a chat works too)
   python -I tools/sheet_pictures.py redo a135 --out DIR                one bad view again, as its own 1K picture
 
 make and redo cost money: they call the Gemini API with the key in GEMINI_API_KEY. One 4K sheet cost $0.13 on 22 Dec
 2026 and gives nine views of 1360 px; the same nine as separate 1K pictures cost about $0.45 (gemini-nano-banana-3) or
 $0.30 (gemini-3.1-flash-lite-image). DIR gets front.jpg, back.jpg ... top.jpg, the sheet and prompt.txt.
-The words come from sheet3d/prompts/CHARACTER_SHEET_PROMPT.md, so a change there counts here too.
+The words come from sheet3d/prompts/CHARACTER_SHEET_PROMPT.md, so a change there counts here too; --kind adds the words of
+its section 9 for that kind of subject. --dry-run shows the prompt and costs nothing.
 """
 import argparse, base64, json, os, re, sys, urllib.error, urllib.request
 from pathlib import Path
@@ -27,13 +28,50 @@ VIEWS = {      # in the order they stand on the sheet, left to right and top to 
     'a-135': ('BACK-RIGHT 45', 'seen from behind and from its own right; it faces away to the right'),
     'top': ('TOP', 'seen from straight above like a map, no perspective; its front points to the TOP edge of its cell'),
 }
+ANGLED = ('a45', 'a-45', 'a135', 'a-135')
+BUILD = {      # how sheet3d builds each kind: its flags, and whether it is given the 45 degree pictures; None = it can't yet
+    'person': ('--character --kind biped', True),
+    'two_legs_tail': ('--character --kind biped', False),       # 45s cost a T-rex 3 points of outline, a kaiju 2 (22 Dec)
+    'four_legs': ('--character --kind quadruped', True),
+    'bird': ('--character --kind biped', True),
+    'winged_four_legs': ('--character --kind quadruped', True),
+    'prop': ('--prop', False),
+    'fish': None, 'snake': None, 'many_legs': None,
+}
 
 
 def section(n):
     return re.search(rf'(?s)\n## {n}\. .*?(?=\n## )', PROMPTS.read_text(encoding='utf-8'))[0]
 
 
-def base(about, tail, style, prop):
+def words(kind):
+    """section 9's words for one kind: the pose, the extra rules, and what to add to each view"""
+    if not kind:
+        return '', [], {}
+    m = re.search(rf'(?s)\n### {kind}\n.*?```\n(.*?)```', section(9))
+    if not m:
+        raise SystemExit(f'{PROMPTS.name}: section 9 has no words for {kind}')
+    pose, rules, views = '', [], {}
+    names = {a: v for v, (a, _) in VIEWS.items()}
+    for line in m[1].strip().splitlines():
+        head, _, text = line.partition(': ')
+        if head == 'Pose':
+            pose = text
+        elif head == 'Rule':
+            rules.append(text)
+        elif head in names:
+            views[names[head]] = text
+        else:
+            raise SystemExit(f'{PROMPTS.name}, section 9, {kind}: a line starts with Pose, Rule or a view\'s name, not "{head}"')
+    return pose, rules, views
+
+
+def view_words(v, thing, kind):
+    what, more = VIEWS[v][1].format(thing=thing), words(kind)[2].get(v)
+    return what + (f'; {more}' if more else '')
+
+
+def base(about, tail, style, prop, kind=None):
     """the main prompt of the prompt file with this subject filled in, without its 'one view per message' parts"""
     t = re.findall(r'(?s)```\n(.*?)```', section(5 if prop else 1))[0]
     t, n = re.subn(r'(?m)^(Object|Character): \[.*\]$', lambda m: f'{m[1]}: {about}', t)
@@ -41,20 +79,39 @@ def base(about, tail, style, prop):
         raise SystemExit(f'{PROMPTS.name}: the subject line was not found')
     t = re.sub(r'(?m)^Tail \(if any\): \[.*\]$', lambda m: f'Tail: {tail}', t)
     t = re.sub(r'(?m)^Style: .*$', lambda m: f'Style: {style}', t)
-    return t.rsplit('Now draw', 1)[0]
+    t = t.rsplit('Now draw', 1)[0]
+    pose, rules, _ = words(kind)
+    if pose:
+        t, n = re.subn(r'(?m)^5\. Always the same pose.*$', lambda m: f'5. Always the same pose in every picture, the side views included. {pose}', t)
+        if n != 1:
+            raise SystemExit(f'{PROMPTS.name}: the pose rule was not found')
+    if rules:
+        last = int(re.findall(r'(?m)^(\d+)\. ', t)[-1])
+        t = t.rstrip() + '\n' + '\n'.join(f'{i}. {x}' for i, x in enumerate(rules, last + 1)) + '\n\n'
+    return t
 
 
-def sheet_prompt(about, tail='none', style=STYLE, prop=False):
+def sheet_prompt(about, tail='none', style=STYLE, prop=False, kind=None):
     thing = 'object' if prop else 'character'
-    t = base(about, tail, style, prop)
+    t = base(about, tail, style, prop, kind)
     t = t.replace('In this chat I will ask for one view per message. Start with the FRONT view.', f'Draw all nine views in ONE picture, as a {thing} sheet.')
     t = re.sub(r'(?m)^1\. One view only.*$', f'1. Nine views of one {thing} on one sheet, one view in each cell. No labels, no text.', t)
     t = re.sub(r'(?m)^2\. Square picture, at least 1024 x 1024 pixels\. ', '2. Square picture. ', t)
-    cells = '\n'.join(f'{i}. {a}: {b.format(thing=thing)}.' for i, (a, b) in enumerate(VIEWS.values(), 1))
+    cells = '\n'.join(f'{i}. {VIEWS[v][0]}: {view_words(v, thing, kind)}.' for i, v in enumerate(VIEWS, 1))
     return (t.rstrip() + f'\n\nThe picture is a square sheet: a grid of 3 columns and 3 rows of equal square cells, separated by thin straight black '
             f'lines. Each cell holds exactly one view of the SAME {thing}, standing still in the same pose; only the camera moves round it. It is the '
             f'same size in every cell, centred, with a white margin all round, and never touches or crosses a line.\n'
             f'The cells, left to right and top to bottom:\n{cells}')
+
+
+def build_command(kind, out):
+    """the sheet3d command for this kind, with the pictures that help it"""
+    if not BUILD.get(kind):
+        return f"sheet3d can't build {kind} yet (docs/DECISIONS.md, rows 15b-10 and 15b-11)"
+    flags, angled = BUILD[kind]
+    d = Path(out).as_posix()
+    pics = [f'--{v} "{d}/{v}.jpg"' for v in ('front', 'back', 'left', 'right', 'top')] + [f'--angled "{d}/{v}.jpg:{v[1:]}"' for v in ANGLED if angled]
+    return f'sheet3d build {flags} --height METRES {" ".join(pics)} --out "{d}/model"'
 
 
 def ask(model, parts, size):
@@ -106,7 +163,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('make'); p.add_argument('--about', required=True); p.add_argument('--tail', default='none'); p.add_argument('--style', default=STYLE)
-    p.add_argument('--prop', action='store_true'); p.add_argument('--size', choices=['2K', '4K', '8K'], default='4K')
+    p.add_argument('--prop', action='store_true'); p.add_argument('--kind', choices=list(BUILD), help='adds the words for this kind of subject')
+    p.add_argument('--dry-run', action='store_true', help='show the prompt, make nothing'); p.add_argument('--size', choices=['2K', '4K', '8K'], default='4K')
     c = sub.add_parser('cut'); c.add_argument('sheet')
     r = sub.add_parser('redo'); r.add_argument('view', choices=list(VIEWS))
     for q in (p, c, r):
@@ -116,9 +174,9 @@ def main():
     if a.cmd == 'redo':
         about = json.loads((out / 'about.json').read_text(encoding='utf-8'))
         thing = 'object' if about['prop'] else 'character'
-        name, what = VIEWS[a.view]
+        name, what = VIEWS[a.view][0], view_words(a.view, thing, about.get('kind'))
         text = base(**about) + (f'\nThe pictures above show this {thing} from the front and from the side. Draw the same {thing}, in the same pose, size, colours and light, '
-                                f'from one other side. {name}: {what.format(thing=thing).replace("its cell", "the picture")}.')
+                                f'from one other side. {name}: {what.replace("its cell", "the picture")}.')
         pics = [v for v in ('front', 'left', 'back') if v != a.view and (out / f'{v}.jpg').exists()][:2]
         parts = [{'inlineData': {'mimeType': 'image/jpeg', 'data': base64.b64encode((out / f'{v}.jpg').read_bytes()).decode()}} for v in pics]
         data = ask(a.model, parts + [{'text': text}], '1K')
@@ -129,8 +187,13 @@ def main():
         print(f'REDO {a.view}: {old} (the old one is {a.view}_before.jpg)')
         return 0
     if a.cmd == 'make':
-        about = {'about': a.about, 'tail': a.tail, 'style': a.style, 'prop': a.prop}
+        about = {'about': a.about, 'tail': a.tail, 'style': a.style, 'prop': a.prop or a.kind == 'prop', 'kind': a.kind}
+        if a.prop and a.kind not in (None, 'prop'):
+            raise SystemExit(f'--prop and --kind {a.kind} do not go together')
         text = sheet_prompt(**about)
+        if a.dry_run:
+            print(text)
+            return 0
         data = ask(a.model, [{'text': text}], a.size)
         out.mkdir(parents=True, exist_ok=True)
         (out / 'about.json').write_text(json.dumps(about, indent=1), encoding='utf-8')
@@ -141,6 +204,8 @@ def main():
         sheet = Path(a.sheet)
     warn = cut(sheet, out)
     print(f'SHEET {len(VIEWS)} views in {out}' + (f'; WARN: touches the edge of its cell, look at it and redo it: {", ".join(warn)}' if warn else ''))
+    if a.cmd == 'make' and a.kind:
+        print('BUILD ' + build_command(a.kind, out))
     return 0
 
 

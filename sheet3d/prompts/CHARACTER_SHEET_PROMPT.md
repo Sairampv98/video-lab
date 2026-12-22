@@ -264,6 +264,122 @@ with the normal pictures. For the cyclops, the references are `front.jpg` for me
 If the model refuses or changes the body, say "a grey mannequin version of this exact character"
 instead of "take off the clothes". A naked figure isn't needed, and many image models refuse one.
 
+## 9. Words for each kind of subject
+
+The main prompt asks for the same things of everything. These words are added for one kind, because each kind goes wrong
+in its own way. `studio/tools/sheet_pictures.py make --kind NAME` puts them in; in a chat, paste them under the rules of
+section 1 (or 5 for a prop). `Pose` replaces the pose in rule 5, each `Rule` is added at the end, and a line that starts
+with a view's name is added to that view.
+
+The first six kinds can be built today. The last three are drafts for DECISIONS rows 15b-10 and 15b-11: sheet3d can't
+build those bodies yet. The words come from what went wrong in our own builds; they have not been compared with the
+general prompt on new sheets yet.
+
+### person
+
+```
+Pose: Standing straight in an A-pose: arms straight and held about 40 degrees out from the body, with clear white space between each arm and the body. Hands open, fingers together, palms facing the legs. Feet flat, about shoulder width apart, with a clear gap between the legs. Head level, looking straight ahead, mouth closed, neutral face.
+Rule: The head and the arms keep exactly the same direction from the body in every view. They never turn toward the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+LEFT SIDE: the profile of the nose, lips and chin is clear, and the near arm does not cover the chest's outline
+RIGHT SIDE: the profile of the nose, lips and chin is clear, and the near arm does not cover the chest's outline
+```
+
+### two_legs_tail
+
+A dinosaur, a kaiju, a lizard that walks upright.
+
+```
+Pose: Standing on two legs, body leaning as it naturally does. Both arms are held straight out to the sides, level, clear of the chest and of the hips. The legs are straight under the hips, side by side, with a clear gap between them. The tail points straight back in line with the body, without a bend to either side, off the ground and clear of the legs. Head level, looking straight ahead, mouth closed.
+Rule: The head, arms and tail keep exactly the same direction from the body in every view. They never turn toward the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+LEFT SIDE: the whole tail is visible to its tip, and both legs stand at the same place, so the near leg hides the far one
+RIGHT SIDE: the whole tail is visible to its tip, and both legs stand at the same place, so the near leg hides the far one
+TOP: the tail's real width and both arms are visible
+```
+
+### four_legs
+
+```
+Pose: Standing square on all four straight legs, each leg vertical under the body, with clear gaps between the legs. Head level, looking straight ahead along the body, mouth closed. The tail points straight back, clear of the legs, and does not hide the rump.
+Rule: The head points exactly the same way as the body in every view. It never turns toward the camera, not even a little.
+Rule: Thin parts such as ears, antlers and horns are complete to their tips in every view.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+FRONT: the sides of the chest are visible beside the head and between the legs
+BACK: the camera is directly behind the tail, and the sides of the rump are visible on both sides of it
+LEFT SIDE: the front legs stand at the same place, and so do the back legs, so each near leg hides the far one
+RIGHT SIDE: the front legs stand at the same place, and so do the back legs, so each near leg hides the far one
+```
+
+### bird
+
+```
+Pose: Standing on two straight legs with a gap between them. Both wings are fully open and held straight out to the sides, flat and level, at the height of the back, not raised, not drooping and not folded. The body is level, the tail feathers point straight back. Head level, looking straight ahead, beak closed.
+Rule: The feathers of a wing form one closed surface with a clean edge, without gaps between single feathers.
+Rule: Both wings are complete to their tips in every view, inside the white margin.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+LEFT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+RIGHT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+TOP: the full shape of both open wings is visible
+```
+
+### winged_four_legs
+
+A dragon, a griffin, a winged horse.
+
+```
+Pose: Standing square on all four straight legs, each leg vertical under the body, with clear gaps between the legs. Both wings are fully open and held straight out to the sides, flat and level, at the height of the back, not raised and not folded. Head level, looking straight ahead along the body, mouth closed. The tail points straight back, clear of the legs.
+Rule: Each wing is one closed surface with a clean edge, complete to its tip in every view, inside the white margin.
+Rule: The head points exactly the same way as the body in every view. It never turns toward the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+FRONT: the body and the legs are visible below the wings
+LEFT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+RIGHT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+TOP: the full shape of both open wings is visible, and the horns are at the TOP edge
+```
+
+### prop
+
+```
+Rule: Doors, lids and drawers are closed, and loose parts such as handles, rings and chains hang still in the same place in every view.
+FRONT-LEFT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+FRONT-RIGHT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+BACK-LEFT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+BACK-RIGHT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+```
+
+### fish
+
+Draft: a fish, a shark, a whale.
+
+```
+Pose: Level, as if it hangs still in the air, with nothing under it. The body is perfectly straight from nose to tail. The side fins are held straight out to the sides, flat, clear of the body. The back fin stands straight up. Mouth closed.
+Rule: Every fin is a closed surface with a clean edge, complete to its tip in every view.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+TOP: both side fins are visible at their full length
+```
+
+### snake
+
+Draft: a snake, a worm, an eel.
+
+```
+Pose: Stretched out in one perfectly straight line, lying flat, not coiled, not curved and with the head not raised. Head level, looking straight ahead, mouth closed, tongue in.
+Rule: The body is a little thicker and shorter than in nature, about twelve times as long as it is thick, so that it is not a thin line in the picture.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+```
+
+### many_legs
+
+Draft: a spider, a crab, an insect, an octopus.
+
+```
+Pose: Standing level with every leg spread straight out from the body like the spokes of a wheel, with clear white space between each leg and the next. No leg crosses or touches another one. The body is held clear of the ground.
+Rule: The legs are a little thicker than in nature, and each one is complete to its tip in every view. The number of legs is the same in every view.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+TOP: every leg is visible at its full length, with white space between them
+```
+
 ## Round 11 notes (Dec 21): grey clay pictures and long ears
 
 - A plain grey or white clay render (no colours, no clothes) on a pure white background now builds: the models step
@@ -520,3 +636,8 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - `python -I studio/tools/match_views.py model.glb --pictures DIR` says how closely the model matches each picture.
 - **Tail on two legs** (a dinosaur, a kaiju): the side view must show the whole tail, straight out behind the legs. The TOP
   view is not required, but it places the arms and shows the tail's real width.
+- **Each kind has its own words** (section 9): `sheet_pictures.py make --kind bird` and so on. It also prints the build
+  command with the pictures that kind needs. On our samples the two front 45 degree pictures did not improve the outline: a
+  T-rex went from 92.3 to 88.9%, a kaiju from 91.5 to 89.9%, a person from 85.7 to 84.9%, and a fox, a dragon and a
+  seagull stayed the same. So `two_legs_tail` leaves them out of the build; the others keep them, for the colours and a
+  person's head. The sheet still has all nine views, to measure the model with.

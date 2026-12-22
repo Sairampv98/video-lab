@@ -5,7 +5,7 @@ body alone loses them.
 
 Run: <venv python> -m unittest tests.test_wings
 """
-import subprocess as sp, sys, tempfile, unittest
+import json, re, subprocess as sp, sys, tempfile, unittest
 from pathlib import Path
 
 import numpy as np
@@ -96,6 +96,35 @@ class Sheet(unittest.TestCase):
             self.assertIn('9. TOP', t)
             self.assertNotIn('One view only', t)
             self.assertNotIn('[', t)
+
+    def test_each_kind_has_its_own_words(self):
+        seen = set()
+        for kind in P.BUILD:
+            prop = kind == 'prop'
+            t = P.sheet_prompt('a test thing', prop=prop, kind=kind)
+            pose, rules, views = P.words(kind)
+            self.assertTrue(rules or views, kind)
+            self.assertEqual(bool(pose), not prop, kind)
+            for x in [pose, *rules, *views.values()]:
+                self.assertIn(x, t)
+            self.assertEqual(len(re.findall(r'(?m)^5\. ', t.split('The cells')[0])), 1, kind)
+            rule_numbers = [int(n) for n in re.findall(r'(?m)^(\d+)\. ', t.split('The picture is a square sheet')[0])]
+            self.assertEqual(rule_numbers, list(range(1, len(rule_numbers) + 1)), kind)
+            seen.add(t)
+            if not prop:
+                self.assertNotIn('Four legs: standing', t)        # the general pose is gone, only this kind's is left
+        self.assertEqual(len(seen), len(P.BUILD))
+
+    def test_the_build_command_takes_the_pictures_that_help(self):
+        self.assertIn('--angled "D/a-45.jpg:-45"', P.build_command('four_legs', 'D'))
+        self.assertNotIn('--angled', P.build_command('two_legs_tail', 'D'))
+        self.assertIn('--top "D/top.jpg"', P.build_command('bird', 'D'))
+        self.assertIn("can't build snake yet", P.build_command('snake', 'D'))
+
+    def test_without_a_kind_the_prompt_is_the_old_one(self):
+        for d in sorted((HERE.parent / 'samples' / 'sheet3d').glob('*/pictures')):
+            about = json.loads((d / 'about.json').read_text(encoding='utf-8'))
+            self.assertEqual(P.sheet_prompt(**about), (d / 'prompt.txt').read_text(encoding='utf-8'), d.parent.name)
 
 
 if __name__ == '__main__':

@@ -112,5 +112,28 @@ class Gap(unittest.TestCase):
             self.assertIn('opened in: left', (t / 'out' / 'report.txt').read_text(encoding='utf-8'))
 
 
+class LowBelly(unittest.TestCase):
+    """the knee was put at the belly's height; under a round body that is almost the ground, and the leg could not fold"""
+
+    def test_the_knee_stays_off_the_ground(self):
+        exe = S.prog('SHEET3D', S.BIN / f'sheet3d{S.EXE}')
+        if not Path(exe).exists() or not (Path(exe).parent / f'sculpta{S.EXE}').exists():
+            self.skipTest('no sheet3d with its engines')
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            draw(t / 'left.png', (520, 440), [('ellipse', (20, 60, 150, 190)), ('rectangle', (90, 120, 440, 380)),
+                                              ('rectangle', (90, 300, 150, 400)), ('rectangle', (380, 300, 440, 400))])
+            draw(t / 'front.png', (300, 440), [('ellipse', (80, 60, 220, 380)), ('rectangle', (85, 300, 125, 400)), ('rectangle', (175, 300, 215, 400))])
+            cmd = [str(exe), 'build', '--character', '--kind', 'quadruped', '--height', '1', '--detail', '0.3',
+                   '--front', str(t / 'front.png'), '--left', str(t / 'left.png'), '--out', str(t / 'out')]
+            r = sp.run(cmd, capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+            rig = R.Rig(B.read_glb(t / 'out' / 'model.glb')[0])
+            for leg in ('fleg', 'hleg'):
+                hip, knee, ankle = (rig.pos(rig.idx(f'{leg}_{k}_l'))[1] for k in (1, 2, 3))
+                self.assertGreater(knee, 0.3 * hip)
+                self.assertGreater(knee - ankle, 0.1 * hip)
+
+
 if __name__ == '__main__':
     unittest.main()

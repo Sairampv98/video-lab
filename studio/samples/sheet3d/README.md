@@ -8,7 +8,7 @@ Each `pictures/` folder has `prompt.txt` (the exact words sent), `about.json`, t
 |---|---|---|---|
 | `two_legs` | person | `sheet_pictures.py make`, `sheet3d build --character --kind biped --height 1.75` | 85% / 83% |
 | `four_legs` | fox | `--kind quadruped --height 0.6`, with the top picture | 88% / 82% |
-| `wings` | small dragon | `--kind quadruped --height 0.9`, with the top picture | 89% / 79% |
+| `wings` | small dragon | `--kind quadruped --height 0.9`, with the top picture | 89% / 78% |
 | `two_legs_tail` | dinosaur | `--kind biped --height 2.5`, with the top picture | 89% / 83% |
 | `bird` | hawk | `make --kind bird`, then `--kind biped --height 0.5`; its two rear 45 degree views came swapped and were renamed | 86% / 72% |
 | `prop_chest` | prop | `sheet3d build --prop --height 0.55`, with the top picture | 91% / 89% |

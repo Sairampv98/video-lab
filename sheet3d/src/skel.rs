@@ -344,8 +344,11 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     }
     for (name, x, y, par) in [("fleg_l", xf, yf, "spine_2"), ("hleg_l", xh, yh, "spine_1")].into_iter().filter(|_| !bird) {
         let top = [x, y * 0.6, spine_z];
-        let knee = [x, y, belly];
-        let ankle = [x, y, 0.45 * belly];
+        // The knee is at the belly's height, but a round body can hang almost to the ground (a chubby dragon: the knee
+        // came 3 cm above the ankle, so the leg could not fold and the feet slid in a walk).
+        let kz = belly.max(0.35 * spine_z);
+        let knee = [x, y, kz];
+        let ankle = [x, y, 0.45 * kz];
         let foot = [x, y, 0.03 * h];
         c.push(Chain { name: name.into(), parent: Some(par.into()), joints: vec![j(top, r_leg * 1.2), j(knee, r_leg), j(ankle, r_leg * 0.9), j(foot, r_leg * 0.8)] });
     }

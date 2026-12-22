@@ -81,6 +81,17 @@ class Contacts(unittest.TestCase):
         air = int((f['lands_s'][1] - 0.3) * FPS)
         self.assertGreater(H[air].min(), 0.5 * H.min(), 'it comes back while nobody is on it')
 
+    def test_who_sits_has_both_hands_on_something(self):
+        d = script(do='bounce', on='bed', during=[0.1, 0.6], times=1, up_m=0.4, then='sit'); d['scenes'][0]['contacts'][0].pop('to')
+        got = self.plan(d); f = got['facts'][0]
+        self.assertFalse([s for s in self.said if 'WARN' in s], self.said)
+        self.assertIn(f.get('hands'), ('bed', 'thigh')); self.assertLess(f['hands_off_m'], 0.02)
+        import clip_check
+        b = clip_check.Body(self.tmp / got['who']['sam']['glb'])
+        W = b.worlds(b.doc['animations'][-1], np.array([0.0, 6.0]))
+        hips = W[b.rig.idx('leg_1_l')][:, 1, 3]
+        self.assertLess(hips[1], hips[0] - 0.25 * b.rig.height, 'it does sit')
+
     def test_the_light_does_not_turn_over(self):
         # Godot mixes base * (1 - sum of weights) + shapes and keeps only the direction of a normal
         for name in [self.plan(script())['pieces']['pond']]:

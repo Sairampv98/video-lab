@@ -739,13 +739,16 @@ class Holder:
             R = W[h][:, :3, :3]
             Rp = R @ self.palm(s).T
             at = W[h][:, :3, 3] + R @ self.spot(s) - Rp @ self.holds[s]
-        for o in [] if self.flat else self.sides[1:]:           # the blow goes nearer to the other shoulder, so that both hands stay on
-            at = self.within(W, at, Rp, one)
+        for o in [] if self.flat else self.sides[1:]:           # both hands stay on: the chest goes along, and the blow gets smaller
+            W, turned = self.chest_along(W, at, Rp, loops)
+            at = self.both_reach(W, at, Rp, loops)
             S = W[self.rig.idx(f'arm_1_{o}')][:, :3, 3]
             aim, _ = self.wrists(o, at, Rp, self.level(Rp), S, -0.45 * X - 0.8 * Y + 0.35 * OUT[o])
             far = np.linalg.norm(aim - S, axis=1) / (self.la[o] + self.lb[o])
             one = steady(np.clip((1.15 - far) / 0.1, 0, 1), 0.06, loops)
-            turns = {**self.arms(W, at, Rp, np.ones(len(ts)), [s]), **self.arms(W, at, Rp, one, [o])}
+            turns = {**turned, **self.arms(W, at, Rp, np.ones(len(ts)), [s]), **self.arms(W, at, Rp, one, [o])}
+            if (one < 0.5).any():
+                self.warn.append(f'{name}: the second hand leaves the handle for {(one < 0.5).sum() / FPS:.1f} s, the blow is too wide for these arms; choose another movement')
         fingers = lambda shut: {**self.curl(W, shut, [s]), **self.curl(W, shut * one, self.sides[1:])}
         if not let_go:
             return {'clip': self.write(name, ts, W, turns, fingers(np.ones(len(ts))), at, Rp, self.anims[name])}
@@ -755,6 +758,50 @@ class Holder:
         shut = 1 - ease(ts, ts[k] - 0.05, ts[k] + 0.08)
         clip = self.write(f'throw_{name}', ts, W, turns, fingers(shut), at, Rp, self.anims[name])
         return self.let_go(clip, ts, k, at, Rp, mid[k], v[k])
+
+    def too_far(self, W, at, Rp):
+        """{side: (from the wrist's place to the shoulder, how much of that the arm cannot bridge)}"""
+        out, level = {}, self.level(Rp)
+        for s in self.sides:
+            S = W[self.rig.idx(f'arm_1_{s}')][:, :3, 3]
+            aim, _ = self.wrists(s, at, Rp, level, S, -0.45 * X - 0.8 * Y + 0.35 * OUT[s])
+            L = np.linalg.norm(S - aim, axis=1, keepdims=True)
+            out[s] = (unit(S - aim), np.maximum(0, L - 0.95 * (self.la[s] + self.lb[s])))
+        return out
+
+    def chest_along(self, W, at, Rp, loops, most=40):
+        """(worlds, turns) with the chest turned about the upright axis, no more than it takes for both arms to reach the
+        handle; the head goes on looking where it looked"""
+        up = [j for j in self.body.under(self.chest) if j in W]
+        pivot = W[self.chest][:, :3, 3]
+
+        def turned(deg):
+            T, new = turn(Y, deg), dict(W)
+            for j in up:
+                new[j] = W[j].copy()
+                new[j][:, :3, :3] = T @ W[j][:, :3, :3]
+                new[j][:, :3, 3] = pivot + np.einsum('tij,tj->ti', T, W[j][:, :3, 3] - pivot)
+            return new
+        angles = np.arange(-most, most + 1, 8)
+        cost = np.stack([sum(m[:, 0] for _, m in self.too_far(turned(np.full(len(at), float(a))), at, Rp).values()) / self.H + 0.0008 * abs(a) for a in angles])
+        W1 = turned(steady(angles[cost.argmin(0)].astype(float)[:, None], 0.09, loops)[:, 0])
+        turns = {self.chest: W1[self.chest][:, :3, :3]}
+        head = self.rig.idx('neck') if self.rig.idx('neck') is not None else self.rig.idx('head')
+        if head is not None:
+            turns[head] = W[head][:, :3, :3]
+        return W1, turns
+
+    def both_reach(self, W, at, Rp, loops):
+        """the handle's path, drawn in until each arm is long enough for its place on it"""
+        start = at
+        for lap in range(5):
+            for _ in range(12):
+                for s in self.sides:
+                    way, miss = self.too_far(W, at, Rp)[s]
+                    at = at + way * miss
+            if lap < 4:
+                at = start + steady(at - start, 0.04, loops)
+        return at
 
     def let_go(self, clip, ts, k, at, Rp, mid, v):
         return {'clip': clip, 'loops': False, 'length_s': round(float(ts[-1]), 3), 'switch_s': round(float(ts[k]), 3),

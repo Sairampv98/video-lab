@@ -27,6 +27,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import clip_check as CC    # noqa: E402
+import hold as HO          # noqa: E402
 import rig_clips as rc     # noqa: E402
 
 DO = ('leap', 'bounce')
@@ -370,8 +371,39 @@ class Actor:
     def rest(self):
         return self.body.worlds(None, np.zeros(1))
 
+    def worlds(self, ts, local, place):
+        """{node: (frames, 4, 4)} for local {joint: turns} and place (frames, 4, 4): the whole body moved in the model's own space"""
+        W = {}
+        for j in self.body.order:
+            up = self.rig.parent.get(j)
+            L = np.repeat(np.asarray(rc.local_matrix(self.doc['nodes'][j]), float)[None], len(ts), 0)
+            if j in local:
+                L[:, :3, :3] = local[j] * np.asarray(self.doc['nodes'][j].get('scale', [1, 1, 1]), float)
+            if j == self.top:
+                L[:, :3, 3] = local.get('move', self.rig.rest_trans(j))
+                P = np.eye(4) if up is None else W[up][0]
+                L = np.linalg.inv(P) @ place @ P @ L
+            W[j] = L if up is None else W[up] @ L
+        return W
+
+    def turned(self, W, local, turns):
+        """the pose `local`, whose worlds are W, with the joints in `turns` turned to these ways in the model's space"""
+        new, G = dict(local), {}
+        for j in self.body.order:
+            up = self.rig.parent.get(j)
+            if up is None:
+                G[j] = turns.get(j, W[j][:, :3, :3])
+                continue
+            own = np.swapaxes(W[up][:, :3, :3], 1, 2) @ W[j][:, :3, :3]
+            G[j] = turns.get(j, G[up] @ own)
+            if j in turns:
+                new[j] = np.swapaxes(G[up], 1, 2) @ turns[j]
+        return new
+
     def write(self, out, ts, local, place):
-        """its clip: local {joint: turns}, place (frames, 4, 4): the whole body moved in the model's own space"""
+        """its clip, see worlds()"""
+        if not out:
+            return self.body.skin(self.worlds(ts, local, place), self.few)
         d, b = self.doc, self.bin
         for a in d.get('animations', []):
             a['name'] = 'old_' + a['name']
@@ -392,8 +424,7 @@ class Actor:
             if j not in ('move', self.top):
                 add(j, 'rotation', quats(R))
         d['animations'].append(an)
-        if out:
-            rc.write_glb(out, d, b)
+        rc.write_glb(out, d, b)
         return self.body.skin(self.body.worlds(an, ts), self.few)
 
 
@@ -504,6 +535,103 @@ def mix(a, b, w):
         m = np.where(near, p * (1 - u) + q * u, (np.sin((1 - u) * th) * p + np.sin(u * th) * q) / np.where(near, 1, s))
         out[j] = CC.quat_mats(m / np.linalg.norm(m, axis=1, keepdims=True))
     return out
+
+
+# ------------------------------------------------ the hands of somebody who sits
+def hand_points(act, s, most=1200):
+    v = np.nonzero(act.body.share(act.body.under(act.rig.idx(f'hand_{s}'))) > 0.6)[0]
+    return v[::max(1, len(v) // most)]
+
+
+def on_thigh(act, W, s):
+    """where the wrist is and how the hand is turned when the palm lies on the thigh"""
+    r, i = act.rig, act.rig.idx
+    hip, knee = W[i(f'leg_1_{s}')][:, :3, 3], W[i(f'leg_2_{s}')][:, :3, 3]
+    way = HO.unit(knee - hip)
+    up = HO.square_to(np.broadcast_to([0, 1.0, 0], way.shape), way)
+    v = np.nonzero(act.body.share({i(f'leg_1_{s}')}) > 0.6)[0]
+    v = v[::max(1, len(v) // 1200)]
+    far = act.body.skin(W, v) - (hip + 0.6 * (knee - hip))[:, None]
+    thick = np.percentile(np.einsum('tvi,ti->tv', far, up), 96, axis=1)[:, None]
+    h = r.pos(i(f'hand_{s}'))
+    tip = next((r.pos(i(f'{n}_{s}')) for n in ('middle_1', 'grip') if i(f'{n}_{s}') is not None), h + (h - r.pos(i(f'arm_2_{s}'))))
+    f = HO.unit(tip - h)
+    n = HO.square_to(np.cross(f, [1.0, 0, 0]) * (-1 if s == 'r' else 1), f)      # the way the palm looks
+    R = np.stack([way, -up, np.cross(way, -up)], -1) @ HO.frame(f, n).T
+    P = act.body.P[hand_points(act, s)] - h
+    palm = float(np.percentile(P @ n, 97))
+    return hip + 0.6 * (knee - hip) + up * (thick + palm) - way * float(np.linalg.norm(tip - h)), R
+
+
+def lean_to_hands(act, sit, ts, sunk):
+    """the sitting pose with the back turned as little as it takes for both hands to reach the bed, or else the thighs: a
+    clip's hands stand on the ground, but a body with shorter arms than the clip's does not get down to it. sunk: how deep it
+    sits in the bed. Returns (pose, 'bed', 'thigh' or None)"""
+    r, i = act.rig, act.rig.idx
+    if any(i(f'{n}_{s}') is None for n in ('arm_1', 'arm_2', 'hand', 'leg_1', 'leg_2') for s in 'lr') or i('spine_1') is None:
+        return sit, None
+    full = act.worlds(ts, sit, np.repeat(np.eye(4)[None], len(ts), 0))
+    some = np.unique(np.linspace(0, len(ts) - 1, 12).astype(int))        # it hardly moves: a few frames tell enough
+    W = {j: m[some] for j, m in full.items()}
+    low = act.body.skin(W, act.few)[..., 1].min(1)
+    keep = {i(f'leg_1_{s}'): full[i(f'leg_1_{s}')][:, :3, :3] for s in 'lr'}
+    hip, best = W[i('spine_1')][:, :3, 3], None
+    long = {s: np.linalg.norm(r.pos(i(f'arm_1_{s}')) - r.pos(i(f'arm_2_{s}'))) + np.linalg.norm(r.pos(i(f'arm_2_{s}')) - r.pos(i(f'hand_{s}'))) for s in 'lr'}
+    for where in ('bed', 'thigh'):
+        aims = {}
+        for s in 'lr':
+            hand = W[i(f'hand_{s}')][:, :3, 3]
+            under = hand[:, 1] - act.body.skin(W, hand_points(act, s))[..., 1].min(1)
+            aims[s] = np.stack([hand[:, 0], low + sunk + under, hand[:, 2]], 1) if where == 'bed' else on_thigh(act, W, s)[0]
+        for a in sorted(range(-30, 31, 2), key=abs):             # degrees, forward is less than 0
+            T = turn([0, 0, 1], math.radians(a))
+            far = max(float(np.percentile(np.linalg.norm(hip + (W[i(f'arm_1_{s}')][:, :3, 3] - hip) @ T.T - aims[s], axis=1), 95)) / long[s] for s in 'lr')
+            if far < 0.95:
+                best = (where, T)
+                break
+        if best:
+            break
+    if not best:
+        return sit, None
+    where, T = best
+    W = full
+    turns = {i('spine_1'): T @ W[i('spine_1')][:, :3, :3], **keep}
+    head = i('neck') if i('neck') is not None else i('head')
+    if head is not None:                                         # it goes on looking where it looked
+        turns[head] = W[head][:, :3, :3]
+    return act.turned(W, sit, turns), where
+
+
+def put_hands(act, local, place, ts, share, where, bed):
+    """the pose with the palms on the bed (bed(points) tells its height under them) or on the thighs. share: 0 to 1 per frame.
+    Returns (pose, how far the hands stay off at most)"""
+    i = act.rig.idx
+    W, turns, off = act.worlds(ts, local, place), {}, 0.0
+    for s in 'lr':
+        a, e, h = (i(f'{n}_{s}') for n in ('arm_1', 'arm_2', 'hand'))
+        A, E, wrist, Rh = W[a][:, :3, 3], W[e][:, :3, 3], W[h][:, :3, 3], W[h][:, :3, :3]
+        if where == 'bed':
+            V = act.body.skin(W, hand_points(act, s))
+            k = V[..., 1].argmin(1)
+            low = V[np.arange(len(ts)), k]
+            aim = wrist + (bed(low) - low[:, 1])[:, None] * [0, 1.0, 0]
+        else:
+            aim, R = on_thigh(act, W, s)
+            Rh = HO.mix(Rh, R, share)
+        aim = wrist + (aim - wrist) * share[:, None]
+        la, lb = np.linalg.norm(E - A, axis=1).mean(), np.linalg.norm(wrist - E, axis=1).mean()
+        line = HO.unit(aim - A)
+        side = np.array([-0.6, 0, 0.8 if s == 'r' else -0.8])    # elbows go back and out
+        pole = HO.square_to(E - A, line) * np.linalg.norm(np.cross(E - A, line), axis=1, keepdims=True) + 0.15 * la * side
+        E1, T1, _ = HO.two_bone(A, aim, la, lb, pole)
+        for j, old, new in ((a, E - A, E1 - A), (e, wrist - E, T1 - E1)):
+            ax, ang = np.cross(old, new), np.degrees(np.arctan2(np.linalg.norm(np.cross(old, new), axis=1), (old * new).sum(1)))
+            turns[j] = HO.along(np.where(np.linalg.norm(ax, axis=1, keepdims=True) < 1e-9, [0, 1.0, 0], ax), ang * (share > 0)) @ W[j][:, :3, :3]
+        turns[h] = Rh
+        done = share > 0.99
+        if done.any():
+            off = max(off, float(np.linalg.norm(T1 - aim, axis=1)[done].max()))
+    return act.turned(W, local, turns), off
 
 
 # ------------------------------------------------ something soft
@@ -753,7 +881,7 @@ def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, 
 def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say):
     pos, a = np.array(obj['pos'], float), math.radians(obj.get('rot', [0, 0, 0])[2])
     back = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])     # the script's space to the piece's
-    tag, facts, bodies = f'{sc["id"]}__{piece["id"]}', [], []
+    tag, facts, bodies, sits = f'{sc["id"]}__{piece["id"]}', [], [], []
     home = lambda p: (back @ (np.array([*p, 0.0]) - [pos[0], pos[1], 0]))[:2]
     soft = Soft(out / obj['glb'], home(cast[mine[0]['who']].get('at', [0, 0])))
     thick = soft.bed - soft.lo[2]
@@ -766,7 +894,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         z, crouch, air, lands, settle, flight = bounce_path(ts, head + x.get('during', [0.2, 0.6])[0] * dur, times, up, dent, rest)
         if settle > head + dur:
             say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it lands {settle - head - dur:.1f} s after the scene; fewer `times`, less `up_m` or more `hold_s`')
-        local = None
+        local, hands = None, None
         try:
             import motion_script as MS
             tmp = folder / f'{sc["id"]}__{x["who"]}__poses.glb'
@@ -776,6 +904,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             p = {k: pose(act, rep[n]['clip'], ts if k in ('stand', 'sit') else 0 * ts + 0.3) for k, n in want.items()}
             local = mix(mix(p['stand'], p['crouch'], 0.75 * crouch), p['air'], 0.8 * air)
             if 'sit' in p:                                      # it draws its legs in during the last flight
+                p['sit'], hands = lean_to_hands(act, p['sit'], ts, rest)
                 local = mix(local, p['sit'], ease(ts, settle - 0.75 * flight, settle - 0.02))
         except (ValueError, KeyError, StopIteration) as err:
             tmp.unlink(missing_ok=True)
@@ -791,8 +920,9 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         still[:, [0, 2], 3] = -(spine - spine[:1])               # and it comes down where it jumped off
         deg, at = float(c.get('face_deg', 0)), np.array(c.get('at', [0, 0]), float)
         glb = folder / f'{sc["id"]}__{x["who"]}.glb'
-        V = stage(act.write(glb, ts, local, still), at, deg, 0.0)
+        V = stage(act.write(None, ts, local, still), at, deg, 0.0)
         bodies.append((V - [pos[0], pos[1], 0]) @ back.T)
+        sits.append((act, glb, local, still, at, deg, hands, ease(ts, settle + 0.1, settle + 0.6)))
         got['who'][x['who']] = {'glb': f'contacts/{glb.name}', 'pos': [float(at[0]), float(at[1]), float(pos[2]) + soft.bed], 'deg': deg,
                                 'look': [float(at[0]), float(at[1]), float(pos[2]) + soft.bed], 'height': tall + 0.5 * up}
         facts.append({'who': x['who'], 'do': 'bounce', 'on': piece['id'], 'lands_s': [round(float(t), 3) for t in lands], 'dent_m': round(dent, 3), 'bed_m': round(soft.bed, 3)})
@@ -809,6 +939,17 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         H[f] = np.maximum(np.minimum(h + 0.5 * lost * sheet.free, low), -0.92 * thick).ravel()       # the air goes somewhere: the rest swells
         seen = np.isfinite(low) & (sheet.free > 0.9)
         cut = max(cut, float((H[f].reshape(sheet.n) - low)[seen].max(initial=0)))
+    # the bed has its shape now: the hands are put on it
+    for (act, glb, local, still, at, deg, hands, share), f in zip(sits, facts):
+        if hands:
+            def bed(P):
+                q = (stage(P[:, None], at, deg, 0.0)[:, 0] - [pos[0], pos[1], 0]) @ back.T
+                n, ok = sheet.cell(q[:, :2])
+                n = np.clip(n, 0, sheet.n - 1)
+                return np.where(ok, H.reshape(len(ts), *sheet.n)[np.arange(len(ts)), n[:, 0], n[:, 1]], 0)
+            local, far = put_hands(act, local, still, ts, share, hands, bed)
+            f.update(hands=hands, hands_off_m=round(far, 3))
+        act.write(glb, ts, local, still)
     off = soft.write(folder / f'{tag}.glb', sheet, H, ts)
     got['pieces'][piece['id']] = f'contacts/{tag}.glb'
     for f in facts:

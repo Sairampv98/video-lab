@@ -169,6 +169,18 @@ class Grip(Person):
         p = HO.Holder(out, HO.Prop(pole), 'pole', rep['grip'], keep=True); p.place([])
         self.assertGreater(abs(p.holds['r'][1] - p.holds['l'][1]), 0.05 * p.H, 'one hand above the other')
 
+    def test_both_fists_stay_on_in_a_wide_blow(self):
+        out, pole = self.tmp / 'blow.glb', self.tmp / 'pole2.glb'
+        block(pole, (0.04, 1.2, 0.04))
+        rep = HO.add(self.body, out, pole, 'pole', {'hands': 2}, ['fling'], 'idle', [], ['fling'])
+        self.assertEqual(rep['warn'], [])
+        p = HO.Holder(out, HO.Prop(pole), 'pole', rep['grip'], keep=True); p.place([])
+        _, W, _ = p.clip(rep['clips']['fling'])
+        for s in 'rl':
+            h, N = W[p.rig.idx(f'hand_{s}')], W[p.node]
+            off = h[:, :3, 3] + h[:, :3, :3] @ p.spot(s) - N[:, :3, 3] - N[:, :3, :3] @ p.holds[s]
+            self.assertLess(np.linalg.norm(off, axis=1).max(), 0.01 * p.H, s)
+
     def test_a_long_prop_leans_clear_of_the_face(self):
         out, pole = self.tmp / 'blade_held.glb', self.tmp / 'blade.glb'
         block(pole, (0.03, 0.9, 0.06))

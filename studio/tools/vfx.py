@@ -30,7 +30,7 @@ Cue fields (scene.vfx[]):
 Program: EFFECTCRAFT_CLI (studio.env or the environment).
 """
 import argparse, hashlib, json, math, subprocess as sp, sys, tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / 'previz2godot'))
@@ -283,6 +283,12 @@ def layer_hash(layer):
     return hashlib.sha256(json.dumps(strip(layer), sort_keys=True).encode()).hexdigest()[:16]
 
 
+def file_name(path):
+    """The file's name in a path saved on Windows or on Linux: a project can come from the other one, and Linux doesn't
+    split D:\\clips\\s02.mp4 (Windows rules split both)."""
+    return PureWindowsPath(path).name
+
+
 def comp_of(doc, name):
     for it in doc['items'].values():
         if it['name'] == name and it['kind']['type'] == 'Comp':
@@ -483,14 +489,14 @@ def build_scene(ec, shot, sc, vfx_dir, clip, reset=(), log=print, cards=(), layo
         steps.append(cmd('comp.open', comp=comp))
         steps.append(cmd('comp.settings', comp=comp, duration=round(shot.duration, 4)))
         for it in foot:                                # the clip may have been rendered again (new length, new path)
-            if Path(it['kind']['path']).name.startswith(sid) and it['kind']['path'] != str(clip):
+            if file_name(it['kind']['path']).startswith(sid) and it['kind']['path'] != str(clip):
                 steps.append(cmd('file.replaceFootage', path=str(clip), item=it['id']))
             elif it['kind']['path'] == str(clip):
                 steps.append(cmd('file.reloadFootage', items=[it['id']]))
         # a longer clip (a longer narration line) needs the shot's layer to run to the new end too, or the last part
         # of the scene is black (found by the expert reviews, Dec 21)
         shot_layers = [L['name'] for L in c['kind']['layers'] if L.get('source', {}).get('type') == 'Footage'
-                       and Path(doc['items'][str(L['source']['item'])]['kind']['path']).name.startswith(sid)
+                       and file_name(doc['items'][str(L['source']['item'])]['kind']['path']).startswith(sid)
                        and Path(doc['items'][str(L['source']['item'])]['kind']['path']).suffix.lower() in ('.mp4', '.mov', '.mkv')]
         if shot_layers:
             steps.append(cmd('layer.timing', layers=shot_layers, out=round(shot.duration, 4)))

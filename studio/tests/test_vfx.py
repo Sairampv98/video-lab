@@ -2,7 +2,7 @@
 
 Covers: the screen position of a 3D point agrees with the Godot camera basis (shotspec.look_basis_yup), roll included,
 and a metre is the right number of pixels; a splash cue keys its emitter every frame and stops emitting; the layer hash
-ignores ids; with EffectCraft present: its particle units still match the constants vfx.py uses, and a scene built, then
+ignores ids; a project saved on the other system (Windows or Linux) gets this machine's clip; with EffectCraft present: its particle units still match the constants vfx.py uses, and a scene built, then
 edited (one auto_ layer changed, one deleted, one layer added), then built again keeps all three edits, and --reset
 brings the script's layers back; a card lands at its time and place, and a split screen shows two clips, each revealed on its word. Needs ffmpeg for the test clip and EFFECTCRAFT_CLI for the EffectCraft tests.
 """
@@ -113,6 +113,28 @@ class Cues(unittest.TestCase):
         self.assertEqual(V.layer_hash(a), V.layer_hash(b))
         b['props']['value'] = 2
         self.assertNotEqual(V.layer_hash(a), V.layer_hash(b))
+
+
+class SavedOnAnotherSystem(unittest.TestCase):
+    """No EffectCraft needed: a stand-in notes the commands it is given."""
+    def test_the_clip_is_found_by_its_name(self):
+        class Notes:
+            def run(self, steps, project=None, save_as=None):
+                self.steps = steps
+        for saved in (r'D:\video-studio-out\projects\p\clips\s02.mp4', '/home/user/studio-out/projects/p/clips/s02.mp4'):
+            with self.subTest(saved=saved), tempfile.TemporaryDirectory() as td:
+                td = Path(td)
+                layer = {'name': 's02.mp4', 'source': {'type': 'Footage', 'item': 2}}
+                V.jsave(td / 's02.ecproj', {'items': {
+                    '1': {'id': 1, 'name': 's02_vfx', 'kind': {'type': 'Comp', 'layers': [layer]}},
+                    '2': {'id': 2, 'name': 's02.mp4', 'kind': {'type': 'Footage', 'path': saved}}}})
+                clip = td / 'clips' / 's02.mp4'
+                shot = V.Clock({'path': str(clip), 'in_s': 0.0, 'dur_s': 2.0, 'media_dur_s': 2.0}, 24)
+                ec = Notes()
+                V.build_scene(ec, shot, {'id': 's02'}, td, clip, log=lambda *_: None)
+                params = {s['command']: s['params'] for s in ec.steps}
+                self.assertEqual(params.get('file.replaceFootage'), {'path': str(clip), 'item': 2})
+                self.assertEqual(params.get('layer.timing', {}).get('layers'), ['s02.mp4'])
 
 
 @unittest.skipUnless(EC and FF, 'needs EFFECTCRAFT_CLI and ffmpeg')

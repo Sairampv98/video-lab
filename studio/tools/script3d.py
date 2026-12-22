@@ -1612,7 +1612,7 @@ def cmd_shots(s, a):
                          'group': 'ground' if o['kind'] == 'land' else 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}'},
                          'meta': {'surface': o['kind']}})
         for o in met['more'] if met else []:
-            objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': [0, 0, 0], 'group': 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}'},
+            objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': [0, 0, 0], 'group': 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}', 'clear': True},
                          'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
             tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
         spec = {'format': 'shotspec/1', 'id': sc['id'], 'title': sc.get('beat', sc['id']), 'fps': fps, 'duration_s': total, 'up': 'z', 'units': 'm',

@@ -214,6 +214,14 @@ def add_morphs(d, b, node, parts, W, ts):
     an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': node, 'path': 'weights'}})
 
 
+def on_sheet(sheet, h, P):
+    """the height of a surface under points"""
+    q = np.clip((P[:, :2] - sheet.lo) / sheet.dx, 0, sheet.n - 1.001)
+    i, h = q.astype(int), h.reshape(sheet.n)
+    u, v = (q - i).T
+    return (h[i[:, 0], i[:, 1]] * (1 - u) + h[i[:, 0] + 1, i[:, 1]] * u) * (1 - v) + (h[i[:, 0], i[:, 1] + 1] * (1 - u) + h[i[:, 0] + 1, i[:, 1] + 1] * u) * v
+
+
 def slopes(sheet, B):
     """how steep each shape is along x and y"""
     B = B.reshape(-1, *sheet.n)
@@ -274,6 +282,7 @@ def write_pond(out, piece, seed, sheet=None, H=None, ts=None):
     off = 0.0
     if H is not None:
         W, B, off = shapes(H)
+        H[:] = W @ B                                            # what lies on the water lies on what is shown
         gx, gy = (g.reshape(len(B), -1)[:, used] for g in slopes(sheet, B))
         zero = np.zeros(len(used))
         add_morphs(d, bb, 0, [(water, [(np.stack([zero, B[j, used], zero], 1), HO.unit(np.stack([-gx[j], zero + 1, gy[j]], 1)) - [0, 1.0, 0]) for j in range(len(B))])], W, ts)
@@ -282,75 +291,180 @@ def write_pond(out, piece, seed, sheet=None, H=None, ts=None):
     return off
 
 
-def ball():
-    """a small ball of 42 points"""
-    g = (1 + 5 ** 0.5) / 2
-    P = [(-1, g, 0), (1, g, 0), (-1, -g, 0), (1, -g, 0), (0, -1, g), (0, 1, g), (0, -1, -g), (0, 1, -g), (g, 0, -1), (g, 0, 1), (-g, 0, -1), (-g, 0, 1)]
-    F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
-    P, mid, G2 = [np.array(p, float) for p in P], {}, []
-
-    def half(i, j):
-        k = (min(i, j), max(i, j))
-        if k not in mid:
-            mid[k] = len(P); P.append((P[i] + P[j]) / 2)
-        return mid[k]
-    for i, j, k in F:
-        x, y, z = half(i, j), half(j, k), half(k, i)
-        G2 += [(i, x, z), (j, y, x), (k, z, y), (x, y, z)]
-    P = np.array(P)
-    return P / np.linalg.norm(P, axis=1, keepdims=True), np.array(G2)
+# ------------------------------------------------ a splash
+# The way of AnyWater's breaking wave (interactions/physics.mjs by Apekshik Panigrahi, MIT), written again with numpy: points
+# thrown up row after row make a sheet of water that tears, drops with drag fly along, and foam stays where they land.
+SHUTTER = 0.5 / 24                                              # seconds: a drop is drawn as long as it flies in that time
 
 
-def throw_drops(rng, n, at, t, speed, way, size, spread):
-    """[(time, place, speed, radius)]: a crown of drops thrown up and outwards round a place"""
-    out = []
-    for _ in range(n):
-        a = rng.uniform(0, 2 * math.pi)
-        o = np.array([math.cos(a), math.sin(a)])
-        up = speed * rng.uniform(0.25, 0.8) * (0.6 + 0.4 * rng.random())
-        v = np.array([*(o * speed * rng.uniform(0.08, 0.3) + 0.22 * way), up])
-        out.append((t + rng.uniform(0, 0.07), np.array([*(at + o * spread * rng.uniform(0.5, 1.1)), 0.0]), v, size * rng.uniform(0.35, 1.0) ** 2.6))
-    return out
+def flown(p, v, k, t):
+    """place and speed of what is thrown from p with speed v after t seconds; the air takes the share k of its speed a second"""
+    s, down = (1 - np.exp(-k * t)) / k, np.array([0, 0, G])
+    return p + v * s - down * (t - s) / k, v * np.exp(-k * t) - down * s
 
 
-def fly(drops, ts):
-    """places (frames, drops, 3) and sizes (frames, drops); and where and when each comes down on the water"""
-    P, S, down = np.zeros((len(ts), len(drops), 3)), np.zeros((len(ts), len(drops))), []
-    for i, (t0, p, v, r) in enumerate(drops):
-        t = ts - t0
-        T = (v[2] + math.sqrt(v[2] ** 2 + 2 * G * max(p[2], 0))) / G
-        u = np.clip(t, 0, T)[:, None]
-        P[:, i] = p + v * u - 0.5 * G * u ** 2 * [0, 0, 1]
-        S[:, i] = r * ((t >= 0) & (t < T))
-        down.append((t0 + T, p + v * T, r))
-    return P, S, down
+def drop_shape(rings):
+    """a drop along x as (points, faces): two ends, and two rings round it for one that is large enough to be looked at"""
+    if not rings:
+        return (np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1.0]]),
+                np.array([[0, 2, 4], [0, 4, 3], [0, 3, 5], [0, 5, 2], [1, 4, 2], [1, 3, 4], [1, 5, 3], [1, 2, 5]]))
+    a, n = np.linspace(0, 2 * math.pi, 7)[:-1], 6
+    ring = np.stack([0 * a, 0.88 * np.cos(a), 0.88 * np.sin(a)], 1)
+    i, j = np.arange(n), (np.arange(n) + 1) % n
+    return (np.concatenate([[[1, 0, 0], [-1, 0, 0]], ring + [0.5, 0, 0], ring - [0.6, 0, 0]]),
+            np.concatenate([np.stack([0 * i, 2 + i, 2 + j], 1), np.stack([2 + i, 8 + i, 8 + j], 1), np.stack([2 + i, 8 + j, 2 + j], 1), np.stack([0 * i + 1, 8 + j, 8 + i], 1)]))
 
 
-def write_drops(out, P, S, ts):
-    """the drops as one skinned mesh: a ball for each, on its own bone"""
-    d, b = {'asset': {'version': '2.0', 'generator': 'video-lab contacts.py'}, 'scene': 0,
-            'materials': [{'name': 'drops', 'pbrMetallicRoughness': {'baseColorFactor': [0.2, 0.42, 0.5, 1], 'metallicFactor': 0.0, 'roughnessFactor': 0.08}}]}, bytearray()
-    V, F = ball()
-    n, k = P.shape[1], len(V)
-    d['nodes'] = [{'name': 'drops', 'mesh': 0, 'skin': 0}, {'name': 'drop_root', 'children': list(range(2, 2 + n))}] + [{'name': f'drop_{i}'} for i in range(n)]
-    d['scenes'] = [{'nodes': [0, 1]}]
-    J = np.zeros((n * k, 4), np.uint16); J[:, 0] = np.repeat(np.arange(n), k)
-    b.extend(J.tobytes())
-    d['bufferViews'] = [{'buffer': 0, 'byteOffset': 0, 'byteLength': J.nbytes}]
-    d['accessors'] = [{'bufferView': 0, 'componentType': 5123, 'count': len(J), 'type': 'VEC4'}]
-    pr = {'attributes': {'POSITION': positions(d, b, np.tile(V, (n, 1))), 'NORMAL': rc.add_accessor(d, b, np.tile(V, (n, 1)), 'VEC3'), 'JOINTS_0': 0,
-                         'WEIGHTS_0': rc.add_accessor(d, b, np.tile([1.0, 0, 0, 0], (n * k, 1)), 'VEC4')},
-          'indices': index_accessor(d, b, (F[None] + k * np.arange(n)[:, None, None]).reshape(-1, 3)), 'material': 0}
-    d['meshes'] = [{'name': 'drops', 'primitives': [pr]}]
-    d['skins'] = [{'skeleton': 1, 'joints': list(range(2, 2 + n)), 'inverseBindMatrices': rc.add_accessor(d, b, np.tile(np.eye(4).ravel(), (n, 1)), 'MAT4')}]
-    an, tin = {'name': CLIP, 'samplers': [], 'channels': []}, rc.add_accessor(d, b, ts, 'SCALAR')
-    for i in range(n):
-        size = np.maximum(S[:, i], 1e-5)
-        for path, v in (('translation', P[:, i] @ M), ('scale', np.repeat(size[:, None], 3, 1))):
-            an['samplers'].append({'input': tin, 'output': rc.add_accessor(d, b, v, 'VEC3'), 'interpolation': 'STEP' if path == 'scale' else 'LINEAR'})
-            an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': 2 + i, 'path': path}})
-    d['animations'] = [an]
+class Splash:
+    """the water one body throws up where it goes through the surface. at: (x, y) in the pond, t0: when, speed: of the body,
+    way: (x, y) its speed along the water, around: how far from its middle the water rises, size: of the largest drops"""
+    ROWS, ROUND = 10, 96
+
+    def __init__(self, rng, at, t0, speed, way, around, size, drops, lasts, power=1.0, more=()):
+        R, K = self.ROWS, self.ROUND
+        a, i = np.linspace(0, 2 * math.pi, K, endpoint=False), np.arange(R)[:, None] / (R - 1)
+        self.t0, self.at, self.around, self.first, self.frames = t0, np.asarray(at, float), around, None, []
+        p1, p2, p3, p4, p5 = rng.uniform(0, 2 * math.pi, 5)
+        ripple = (np.sin(5 * a + p1) + 0.6 * np.cos(11 * a + p2) + 0.3 * np.cos(23 * a + p3)) / 1.9
+        out = np.stack([np.cos(a), np.sin(a)], 1)
+        share = power * (1 - i) ** 0.8                          # each row is thrown less than the one before
+        front = 1 + 0.35 * np.clip(out @ np.asarray(way, float) / max(speed, 1e-6), -1, 1)
+        self.born = np.repeat(t0 + lasts * i, K, 1)
+        self.p = np.concatenate([self.at + out * (around * (0.9 + 0.3 * i))[..., None], np.zeros((R, K, 1))], 2)
+        self.v = np.concatenate([out * (speed * (0.2 + 0.07 * ripple) * share * front)[..., None] + 0.12 * share[..., None] * np.asarray(way, float),
+                                 (speed * (0.5 + 0.13 * ripple) * share)[..., None]], 2)
+        loose = rng.uniform(-1, 1, (R, K, 2)) * [0.42 * 2 * math.pi / K, 0.05]      # no even net: its holes would be square
+        self.v *= 1 + loose[..., 1:]
+        c, s = np.cos(loose[..., 0]), np.sin(loose[..., 0])
+        q = self.p[..., :2] - self.at
+        self.p[..., :2] = self.at + np.stack([c * q[..., 0] - s * q[..., 1], s * q[..., 0] + c * q[..., 1]], -1)
+        self.up = np.zeros((R, K), bool)
+        n = np.arange(R - 1)[:, None]
+        rough = (np.sin(7 * a + p4 + 0.6 * n) + 0.6 * np.sin(13 * a + p5 - 0.9 * n) + 0.5 * np.sin(29 * a + p1 + 2 * n)) / 4.2 + 0.5
+        self.tears = self.born[:-1] + np.maximum(0.05, 2 * self.v[:-1, :, 2] / G * (0.18 + 0.36 * rough + rng.uniform(-0.05, 0.05, (R - 1, K))))
+        self.apart = rng.uniform(-0.03, 0.03, (R - 1, K, 2))    # the two halves of a piece do not go at the same time
+        # drops thrown with the rows, drops the sheet breaks into, and those that run off the body (more: time, place, speed, size)
+        chance = np.repeat(share ** 1.65, K, 1) * (1 + 0.5 * ripple)
+        c = rng.choice(R * K, drops, p=chance.ravel() / chance.sum())
+        torn = rng.choice((R - 1) * K, int(0.4 * drops), p=(chance[:-1] / chance[:-1].sum()).ravel())
+        m = drops + len(torn) + len(more)
+        fine = rng.random(m)
+        self.dr = size * np.where(fine < 0.06, rng.uniform(0.6, 1, m), 0.13 + 0.5 * fine ** 4)
+        self.large = self.dr > 0.35 * size
+        self.dk = (0.13 + 0.68 * (1 - fine))[:, None]
+        self.dq = np.concatenate([np.full(drops, -1), torn, np.full(len(more), -1)])
+        self.db = np.concatenate([self.born.ravel()[c] + rng.uniform(0, lasts / R, drops), self.tears.ravel()[torn], [x[0] for x in more]])
+        v = self.v.reshape(-1, 3)[c]
+        v = v * np.stack([*[rng.uniform(0.25, 2.2, drops)] * 2, rng.uniform(0.25, 1.25, drops)], 1) + rng.normal(0, 0.05 * speed * power, (drops, 3)) * [1, 1, 0.3]
+        self.dp = np.concatenate([self.p.reshape(-1, 3)[c], np.zeros((len(torn), 3)), np.reshape([x[1] for x in more], (-1, 3))])
+        self.dv = np.concatenate([v, rng.normal(0, 0.05 * speed * power, (len(torn), 3)), np.reshape([x[2] for x in more], (-1, 3))])
+        self.dr[drops + len(torn):] = [x[3] for x in more]
+        self.free = np.arange(m) >= drops + len(torn)           # it starts where it is told, not on the water
+        self.going, self.done = np.zeros(m, bool), np.zeros(m, bool)
+
+    def step(self, t, water):
+        """one frame at the time t; water(P) tells the height under points. Returns [(x, y, size)] of the drops that come down"""
+        if t < self.t0 and not (self.db <= t).any():
+            return np.zeros((0, 3))
+        new = (self.born <= t) & ~self.up
+        self.p[new, 2] = water(self.p[new])
+        self.up |= new
+        P, v = flown(self.p, self.v, 0.3, np.maximum(t - self.born, 0)[..., None])
+        P[..., 2] = np.maximum(np.where(self.up, P[..., 2], -9), water(P.reshape(-1, 3)).reshape(P.shape[:2]) - 0.01)
+        around, up = np.roll(P, -1, 1) - np.roll(P, 1, 1), np.gradient(P, axis=0)
+        N = HO.unit(np.cross(around, -up) + 1e-12)
+        at = lambda A: np.stack([A[:-1], A[1:], np.roll(A, -1, 1)[1:], np.roll(A, -1, 1)[:-1]], 2)      # the four corners of each piece
+        C, Cn = at(P), at(N)
+        mid = C.mean(2, keepdims=True)
+        half = [0, 1, 2, 0, 2, 3]
+        C, Cn = (A[:, :, half].reshape(*A.shape[:2], 2, 3, 3) for A in (C, Cn))
+        Cn = HO.unit(np.where(Cn[..., 2:] < 0, -Cn, Cn) + [0, 0, 0.8])      # light goes through it: no side of it is dark
+        whole = np.clip(1 - (t - self.tears[..., None] - self.apart) / 0.06, 0, 1) * self.up[:-1, :, None]
+        inner = C.mean(3, keepdims=True)
+        C = inner + (C - inner) * whole[..., None, None]
+        # the drops
+        go = (self.db <= t) & ~self.going
+        q = go & (self.dq >= 0)
+        self.dp[q] = mid.reshape(-1, 3)[self.dq[q]]
+        self.dv[q] += v[:-1].reshape(-1, 3)[self.dq[q]]
+        q = go & (self.dq < 0) & ~self.free
+        self.dp[q, 2] = water(self.dp[q])
+        self.going |= go
+        X, V = flown(self.dp, self.dv, self.dk, np.maximum(t - self.db, 0)[:, None])
+        falls = self.going & ~self.done & (V[:, 2] < 0) & (X[:, 2] < water(X))
+        self.done |= falls
+        fast = np.linalg.norm(V, axis=1)
+        a = V / np.maximum(fast, 1e-9)[:, None]
+        b = HO.unit(np.cross(a, [0.31, 0.95, 0.02])); c = np.cross(a, b)
+        long = self.dr + 0.5 * SHUTTER * fast
+        wide = self.dr * (self.dr / long) ** 0.25
+        there = (self.going & ~self.done)[:, None]
+        drops = []
+        for q, shape in ((~self.large, drop_shape(False)[0]), (self.large, drop_shape(True)[0])):
+            axes = np.stack([a[q], b[q], c[q]], 1)
+            stretch = np.stack([long[q], wide[q], wide[q]], 1) * there[q]
+            drops += [X[q][:, None] + np.einsum('kc,ic,icd->ikd', shape, stretch, axes), HO.unit(np.einsum('kc,icd->ikd', shape / [2, 1, 1], axes))]
+        if self.first is None:
+            self.first = t
+        self.frames.append((t, C.reshape(-1, 3), Cn.reshape(-1, 3), *[x.reshape(-1, 3) for x in drops]))
+        return np.concatenate([X[falls][:, :2], self.dr[falls][:, None]], 1)
+
+    def over(self, t):
+        return bool(self.done.all()) and t > self.tears.max() + 0.1
+
+    def parts(self):
+        """[(material, points of one piece, faces, points per frame, normals per frame)]"""
+        out = [(1, 3, np.arange(len(self.frames[0][1])).reshape(-1, 3), 1)]
+        for at, some, (V, F) in ((3, ~self.large, drop_shape(False)), (5, self.large, drop_shape(True))):
+            if some.any():
+                out.append((0, len(V), (np.arange(some.sum())[:, None, None] * len(V) + F).reshape(-1, 3), at))
+        return [(mat, k, F, [f[at] for f in self.frames], [f[at + 1] for f in self.frames]) for mat, k, F, at in out]
+
+
+def froth(rng, flecks, water, ts, most=800):
+    """foam: small ragged patches that lie on the water and get smaller. flecks: [(x, y, time, size, drift)], water(frame, P)"""
+    pick = flecks if len(flecks) <= most else [flecks[i] for i in rng.choice(len(flecks), most, replace=False)]
+    at, born, size, drift = (np.array([x[i] for x in pick], float) for i in range(4))
+    life, a = rng.uniform(0.9, 1.9, len(pick)), np.linspace(0, 2 * math.pi, 8)[:-1]
+    rim = np.stack([np.cos(a), np.sin(a)], 1) * rng.uniform(0.45, 1, (len(pick), 7, 1))
+    frames = []
+    for f in np.nonzero((ts >= born.min()) & (ts <= (born + life).max() + 0.05))[0]:
+        age = np.maximum(ts[f] - born, 0)
+        r = size * np.minimum(1, age / 0.12) * np.clip(1 - (age / life) ** 2, 0, 1)
+        mid = at + drift * age[:, None]
+        P = mid[:, None] + np.concatenate([np.zeros((len(pick), 1, 2)), rim], 1) * r[:, None, None]
+        P = P.reshape(-1, 2)
+        z = water(f, P) + 0.006
+        frames.append((ts[f], np.concatenate([P, z[:, None]], 1), np.tile([0, 0, 1.0], (len(P), 1))))
+    k = np.arange(len(pick))[:, None, None] * 8
+    F = (k + np.stack([np.zeros(7, int), 1 + np.arange(7), 1 + (np.arange(7) + 1) % 7], 1)).reshape(-1, 3)
+    return frames[0][0], [(2, 8, F, [f[1] for f in frames], [f[2] for f in frames])]
+
+
+def write_splash(out, things, ts):
+    """things: [(time of the first frame, parts)]: each a mesh that has one pose for every frame of its life, and is nowhere else"""
+    look = lambda name, c, rough, **k: {'name': name, 'pbrMetallicRoughness': {'baseColorFactor': c, 'metallicFactor': 0.0, 'roughnessFactor': rough}, **k}
+    d, b = {'asset': {'version': '2.0', 'generator': 'video-lab contacts.py'}, 'scene': 0, 'nodes': [], 'meshes': [],
+            'materials': [look('drops', [0.8, 0.91, 0.94, 0.75], 0.1, alphaMode='BLEND'), look('sheet', [0.6, 0.81, 0.87, 0.5], 0.08, alphaMode='BLEND'),
+                          look('foam', [0.86, 0.95, 0.97, 0.55], 0.9, alphaMode='BLEND')]}, bytearray()
+    for t0, parts in things:
+        node, n = len(d['nodes']), len(parts[0][3])
+        d['nodes'].append({'name': f'splash_{node}', 'mesh': node})
+        made = []
+        for mat, k, F, P, N in parts:
+            size = F.max() + 1                                  # before and after, each piece is one point
+            if mat:                                             # thin: each side is a face, as Godot turns the normal of a
+                F = np.concatenate([F, F[:, ::-1]])             # double-sided one over when it is seen from behind
+            rest = np.repeat(P[0].reshape(-1, k, 3).mean(1), k, 0) @ M
+            up = np.tile([0, 1.0, 0], (size, 1))
+            pr = {'attributes': {'POSITION': positions(d, b, rest), 'NORMAL': rc.add_accessor(d, b, up, 'VEC3'), 'TEXCOORD_0': rc.add_accessor(d, b, rest[:, [0, 2]], 'VEC2')},
+                  'indices': index_accessor(d, b, F), 'material': mat}
+            made.append((pr, [(p @ M - rest, m @ M - up) for p, m in zip(P, N)]))
+        d['meshes'].append({'name': f'splash_{node}', 'primitives': [pr for pr, _ in made]})
+        W, f0 = np.zeros((len(ts), n)), int(np.argmin(np.abs(ts - t0)))
+        W[f0 + np.arange(n), np.arange(n)] = 1
+        add_morphs(d, b, node, made, W, ts)
+    d['scenes'] = [{'nodes': list(range(len(d['nodes'])))}]
     rc.write_glb(out, d, b)
 
 
@@ -916,7 +1030,7 @@ def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, 
     a, b, level = pond(piece)
     pos, tag = np.array(obj['pos'], float), f'{sc["id"]}__{piece["id"]}'
     sheet = Sheet([-a / 2, -b / 2], [a / 2, b / 2], 110, 0.75 * math.sqrt(G * 0.06 * min(a, b)), 0, 0.9, ellipse(a / 2 * 1.03, b / 2 * 1.03, 0.12))
-    rng, drops, bodies, facts = np.random.default_rng(7), [], [], []
+    rng, splashes, bodies, facts = np.random.default_rng(7), [], [], []
     for x in mine:
         c, act = cast[x['who']], actor_of(models, out, x['who'])
         local, place, (t0, t1), deg, f = leap(act, x, c, ts, head + x.get('during', [0.2, 0.6])[0] * dur, dur, 0.0)
@@ -929,20 +1043,21 @@ def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, 
         bodies.append(V)
         long = float(np.ptp(act.body.P, 0).max())
         w = (np.array(x['to'], float) - at) / max(t1 - t0, 1e-6)
-        size = min(0.034 * long, 0.02)
-        drops += throw_drops(rng, 130, at - pos[:2], t0, f['speed'], w, size, 0.16 * long)
-        drops += throw_drops(rng, 280, np.array(x['to'], float) - pos[:2], t1, 1.15 * f['speed'], 0.6 * w, 1.15 * size, 0.2 * long)
-        for k in range(36):                                     # water runs off it in the air
+        size = min(0.022 * long, 0.011)
+        runs = []
+        for k in range(60):                                     # water runs off it in the air
             s = t0 + (t1 - t0) * rng.uniform(0.02, 0.75)
             i = min(int(s * fps), len(ts) - 2)
             p = V[i, rng.integers(V.shape[1])]
             if p[2] > 0.02:
-                drops.append((s, p, (V[i + 1].mean(0) - V[i].mean(0)) * fps * 0.75 + rng.normal(0, 0.12, 3), size * rng.uniform(0.2, 0.55)))
+                runs.append((s, p, (V[i + 1].mean(0) - V[i].mean(0)) * fps * 0.75 + rng.normal(0, 0.12, 3), size * rng.uniform(0.12, 0.4)))
+        thick, lasts = 0.4 * float(np.sort(np.ptp(act.body.P, 0))[1]), float(np.clip(long / f['speed'], 0.06, 0.2))
+        splashes += [Splash(rng, at - pos[:2], t0, f['speed'], w, thick, size, 420, lasts, 0.6, runs),
+                     Splash(rng, np.array(x['to'], float) - pos[:2], t1, 1.1 * f['speed'], 0.6 * w, 1.15 * thick, 1.1 * size, 1200, lasts)]
         got['who'][x['who']] = {'glb': f'contacts/{glb.name}', 'pos': [float(at[0]), float(at[1]), z], 'deg': deg,
                                 'look': [float((at[0] + x['to'][0]) / 2), float((at[1] + x['to'][1]) / 2), z], 'height': f['up_m'] + long / 2}
         facts.append({'who': x['who'], 'do': 'leap', 'on': piece['id'], **{k: v for k, v in f.items() if k != 'speed'}})
-    P, S, down = fly(drops, ts)
-    H, X = np.zeros((len(ts), sheet.h.size)), np.stack(np.meshgrid(sheet.x, sheet.y, indexing='ij'), -1)
+    H, down, flecks = np.zeros((len(ts), sheet.h.size)), np.zeros((0, 3)), []
     for f in range(len(ts)):
         share, speed = np.zeros(sheet.n), np.zeros(sheet.n)
         for V in bodies:                                       # where a body goes through the surface it takes the water along
@@ -952,18 +1067,32 @@ def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, 
             through = blur(((hi > -0.01) & (lo < 0.02)).astype(float), 2)
             v = (V[min(f + 1, len(ts) - 1), :, 2] - V[max(f - 1, 0), :, 2]).mean() * fps / 2
             share = np.maximum(share, np.clip(1.6 * through, 0, 1)); speed = np.where(through > 0, 0.42 * v, speed)
-        for t, p, r in down:                                   # rings where the drops fall
-            if f and ts[f - 1] <= t < ts[f]:
-                sheet.v -= 0.5 * np.exp(-((X - p[:2]) ** 2).sum(-1) / (2 * (1.6 * sheet.dx) ** 2)) * min(1.0, r / 0.02)
+        if len(down):                                          # rings where the drops fall
+            i, ok = sheet.cell(down[:, :2])
+            hit = np.zeros(sheet.n); np.add.at(hit, (i[ok, 0], i[ok, 1]), 6 * np.minimum(1, down[ok, 2] / 0.02))
+            sheet.v -= blur(hit, 3)
         h = sheet.step(1 / fps, taken=(share, speed) if share.any() else None)
         most = 0.95 * level
         H[f] = np.where(h < 0, most * np.tanh(h / most), 2.2 * most * np.tanh(h / (2.2 * most))).ravel()     # no hole deeper than the pond
+        now = [s.step(ts[f], lambda P: on_sheet(sheet, H[f], P)) for s in splashes if not s.over(ts[f])]
+        down = np.concatenate([*now, np.zeros((0, 3))])
+        for x, y, r in down[rng.random(len(down)) < 0.3]:
+            flecks.append(((x, y), ts[f], rng.uniform(0.6, 2.0) * min(size, 0.02), rng.normal(0, 0.03, 2)))
+    for s in splashes:                                          # and where the body went through
+        for _ in range(260):
+            a, r = rng.uniform(0, 2 * math.pi), s.around * 1.7 * math.sqrt(rng.random())
+            o = np.array([math.cos(a), math.sin(a)])
+            flecks.append((s.at + o * r, s.t0 + rng.uniform(0.06, 0.4), (0.04 + 0.12 * rng.random() ** 3) * s.around, o * rng.uniform(0.02, 0.12)))
     off = write_pond(folder / f'{tag}.glb', piece, 11, sheet, H, ts)
-    write_drops(folder / f'{tag}__drops.glb', P, S, ts)
+    flecks = [x for x in flecks if sheet.free[tuple(np.clip(sheet.cell(np.array(x[0]))[0], 0, sheet.n - 1))] > 0.3 and x[1] < ts[-1] - 0.1]
+    things = [(s.first, s.parts()) for s in splashes if s.frames]
+    if flecks:
+        things.append(froth(rng, flecks, lambda f, P: on_sheet(sheet, H[f], P), ts))
+    write_splash(folder / f'{tag}__splash.glb', things, ts)
     got['pieces'][piece['id']] = f'contacts/{tag}.glb'
-    got['more'].append({'name': f'Drops_{piece["id"]}', 'glb': f'contacts/{tag}__drops.glb', 'pos': [pos[0], pos[1], pos[2] + level]})
+    got['more'].append({'name': f'Splash_{piece["id"]}', 'glb': f'contacts/{tag}__splash.glb', 'pos': [pos[0], pos[1], pos[2] + level]})
     for f in facts:
-        f.update(drops=len(drops), wave_m=round(float(np.abs(H).max()), 3), off=round(off, 4))
+        f.update(drops=sum(len(s.dr) for s in splashes), foam=len(flecks), wave_m=round(float(np.abs(H).max()), 3), off=round(off, 4))
     return facts
 
 

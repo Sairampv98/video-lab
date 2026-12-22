@@ -252,6 +252,10 @@ func _attach_model(node: Node3D, m: Dictionary, n: Dictionary) -> bool:
 			mm.roughness = float(m["material"].get("roughness", 0.7))
 			for mi in inst.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = mm
+		if bool(m.get("clear", false)):
+			# water in the air: Godot would give a see-through surface the shadow of a solid one
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if n.get("clips") != null:
 			_character(node, inst, n)
 	stats.models += 1

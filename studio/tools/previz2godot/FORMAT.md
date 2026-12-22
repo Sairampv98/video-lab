@@ -41,6 +41,7 @@ is one example that writes a spec from a scene in an episode script.
 | `objects[].model` `{"glb"}` (no node) | ignored | the whole GLB scene instanced as child `Model` |
 | `objects[].model` `{"glb", "scale"}` | ignored | the instanced `Model` scaled uniformly (a stock character resized to the height the shot was staged for) |
 | `objects[].model` `{"glb", "material": {"color", "roughness"}}` | ignored | one StandardMaterial3D override on every mesh of the model (plain clay instead of its texture) |
+| `objects[].model` `{"glb", "clear": true}` | ignored | its meshes throw no shadow (a splash: see-through surfaces would throw the shadow of a solid one) |
 | `objects[].clips` `{"key": "AnimationName"}`, `xfade`, `loop_clips` | ignored (stand-in arms carry the motion instead) | `AnimationTree` beside `Model`: a blend tree with one `AnimationNodeTransition` called `Clips`, one input per key, cross-fade `xfade` s; looping inputs for `loop_clips` |
 | `objects[].stand_in_for` | drawn | hidden when the named object has a model (the model replaces it); shown again by the `ids` look |
 | `objects[].hidden_in_previz` | not drawn | drawn |

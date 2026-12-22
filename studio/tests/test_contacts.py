@@ -69,7 +69,35 @@ class Contacts(unittest.TestCase):
         near = np.linalg.norm(P[:, [0, 2]] - [1.0, 0], axis=1) < 0.4
         after = slice(int(f['in_s'] * FPS), int((f['in_s'] + 0.6) * FPS))
         self.assertGreater(np.abs(H[after][:, near]).max(), 0.03, 'and it is stirred where it falls in')
-        self.assertEqual(len(got['more']), 1, 'the drops')
+        self.assertEqual(len(got['more']), 1, 'the splash')
+
+    def test_a_splash_is_there_only_while_it_lasts(self):
+        got = self.plan(script()); f = got['facts'][0]
+        d, b = RC.read_glb(self.tmp / got['more'][0]['glb'])
+        an = d['animations'][0]; seen = []
+        for ch in an['channels']:
+            pr = d['meshes'][d['nodes'][ch['target']['node']]['mesh']]['primitives']
+            t = RC.accessor(d, b, an['samplers'][ch['sampler']]['input'])[:, 0]
+            W = RC.accessor(d, b, an['samplers'][ch['sampler']]['output']).reshape(len(t), -1)
+            self.assertTrue(((W == 0) | (W == 1)).all()); self.assertLessEqual(W.sum(1).max(), 1, 'one pose at a time')
+            for p in pr:
+                rest, F = RC.accessor(d, b, p['attributes']['POSITION']), RC.accessor(d, b, p['indices']).reshape(-1, 3)
+                self.assertLess(np.abs(rest[F] - rest[F[:, :1]]).max(), 1e-5, 'nothing to be seen before and after')
+            on = np.nonzero(W.sum(1))[0]; seen.append((t[on[0]], t[on[-1]]))
+        self.assertAlmostEqual(min(a for a, _ in seen), f['out_s'], delta=0.1)
+        self.assertLess(max(z for _, z in seen), f['in_s'] + 3.2)
+
+    def test_drops_fall_as_things_fall(self):
+        s = CT.Splash(np.random.default_rng(1), [0, 0], 0.0, 4.0, [1, 0], 0.15, 0.01, 200, 0.1)
+        n, down, t = len(s.dr), 0, 0.0
+        top = 0
+        while not s.over(t) and t < 5:
+            down += len(s.step(t, lambda P: np.zeros(len(P)))); t += 1 / FPS
+            top = max(top, s.frames[-1][1][:, 2].max())
+        self.assertEqual(down, n, 'each comes down once'); self.assertLess(t, 2)
+        self.assertGreater(top, 0.1); self.assertLess(top, 4.0 ** 2 / (2 * 9.81), 'no higher than what throws it')
+        p, v = CT.flown(np.array([[0, 0, 0.0]]), np.array([[1, 0, 3.0]]), 0.001, np.array([[0.5]]))
+        self.assertAlmostEqual(float(p[0, 2]), 3 * 0.5 - 0.5 * 9.81 * 0.25, places=2); self.assertAlmostEqual(float(v[0, 2]), 3 - 9.81 * 0.5, places=2)
 
     def test_the_bed_gives_way_under_the_feet_and_comes_back(self):
         d = script(do='bounce', on='bed', during=[0.1, 0.6], times=2, up_m=0.5, dent_m=0.25); d['scenes'][0]['contacts'][0].pop('to')

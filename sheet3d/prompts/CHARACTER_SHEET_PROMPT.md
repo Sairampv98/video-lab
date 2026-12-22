@@ -490,3 +490,10 @@ Ask for a clean profile with the face turned exactly sideways, not three-quarter
 in front of the nose or mouth. The report says what it found ("face template: a nose 5.1 cm long standing out 1.8
 cm"). A snout or a beak is left as the outlines make it. If the nose comes out wrong, delete the two "face template"
 lines in `model.sculpta` and put `left="left_mask.png"` back in the hull line.
+
+## Round 23 notes (Dec 22): four-legged characters from above
+
+Nothing changes in the prompts. For a four-legged character the BACK view now matters as much as the FRONT: sheet3d
+works out the body's outline from above from them, taking the rump's and tail's width from the back picture and the
+head's and chest's from the front one. A straight back view (row 4b for the forest deer) makes the rear of the body
+much better. A real TOP view, when there is one, is used instead.

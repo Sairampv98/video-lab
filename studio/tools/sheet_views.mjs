@@ -50,7 +50,10 @@ g.scene.traverse(o => { if (!o.isBone || !DROP) return; const n = o.name.toLower
   o.quaternion.copy(pw.invert().multiply(nw)); o.updateMatrixWorld(true); });
 g.scene.updateMatrixWorld(true);
 const box = new THREE.Box3().setFromObject(g.scene, true), h = box.max.y - box.min.y, c = box.getCenter(new THREE.Vector3());
-const half = h / 0.85 / 2, dist = h * 4;          // the character fills 85% of the height
+// the character fills 85% of the picture: of its height, or of the widest it can look from any side (a long animal, a
+// bird with its wings out), whichever is more
+const wide = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z);
+const half = Math.max(h, wide) / 0.85 / 2, dist = Math.max(h, wide) * 4;
 const key = new THREE.DirectionalLight(0xffffff, 0.8); sc.add(key);
 window.shoot = (az) => { const a = az * Math.PI / 180;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, dist * 3);

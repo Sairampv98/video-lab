@@ -11,6 +11,7 @@ mod json;
 mod png;
 mod prep;
 mod prompts;
+mod quad;
 mod regions;
 mod preview;
 mod script;

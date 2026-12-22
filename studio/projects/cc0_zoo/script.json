@@ -1,0 +1,75 @@
+{
+ "format": "video_script.v1",
+ "id": "cc0_zoo",
+ "title": "CC0 test models: four-legged animals, a bird and people of different builds, to check sheet3d on",
+ "characters": [
+  {
+   "id": "cat",
+   "kind": "quadruped",
+   "height_m": 0.32,
+   "description": "an orange tabby cartoon cat"
+  },
+  {
+   "id": "dog",
+   "kind": "quadruped",
+   "height_m": 0.6,
+   "description": "an orange and white fox-like dog"
+  },
+  {
+   "id": "pony",
+   "kind": "quadruped",
+   "height_m": 1.5,
+   "description": "an orange cartoon horse"
+  },
+  {
+   "id": "horse",
+   "kind": "quadruped",
+   "height_m": 1.7,
+   "description": "a brown horse with a black mane"
+  },
+  {
+   "id": "eagle",
+   "kind": "biped",
+   "height_m": 0.5,
+   "description": "a dark red eagle with a white head, wings spread"
+  },
+  {
+   "id": "mannequin",
+   "kind": "biped",
+   "height_m": 1.75,
+   "description": "a purple female mannequin"
+  },
+  {
+   "id": "police",
+   "kind": "biped",
+   "height_m": 1.75,
+   "description": "a woman police officer in a dark uniform"
+  },
+  {
+   "id": "doctor",
+   "kind": "biped",
+   "height_m": 1.8,
+   "description": "a grey-haired doctor in a white coat"
+  },
+  {
+   "id": "woman",
+   "kind": "biped",
+   "height_m": 1.7,
+   "description": "a woman with long dark hair in a black dress"
+  },
+  {
+   "id": "bunny",
+   "kind": "biped",
+   "height_m": 1.6,
+   "description": "a big round white bunny"
+  },
+  {
+   "id": "monster",
+   "kind": "biped",
+   "height_m": 2.2,
+   "description": "a thin grey monster"
+  }
+ ],
+ "props": [],
+ "scenes": []
+}

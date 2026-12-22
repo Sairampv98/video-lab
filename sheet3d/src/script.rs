@@ -495,6 +495,8 @@ pub struct CharOpts {
     pub finger_spread: f64,
     /// a nose found in the side outline: the hull uses left_hull_mask.png (without it) and the nose is added back
     pub nose: Option<crate::face::Nose>,
+    /// a four-legged character's outline from above, worked out from the other pictures (top_hull_mask.png)
+    pub top_hull: bool,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -518,6 +520,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 hull_views.push(format!("{name}=\"{name}_mask.png\""));
             }
         }
+    }
+    if o.top_hull {
+        hull_views.push("top=\"top_hull_mask.png\"".into());
     }
     if !views.contains(&"front") && views.contains(&"back") {
         hull_views.push("back=\"back_mask.png\"".into());

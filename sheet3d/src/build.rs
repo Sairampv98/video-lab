@@ -1,6 +1,7 @@
 //! One build: sheet (or separate view pictures) in, engine script + model out.
 
 use crate::face;
+use crate::quad;
 use crate::img::{Img, Mask};
 use crate::prep::{self, Inputs, Kind};
 use crate::sheet::{self, Cut, SegParams};
@@ -217,6 +218,17 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         } else if v.kind == prep::Kind::Biped {
             notes.push("face template: no human nose found in the side outline (a snout, a beak or a flat profile), so the face is left as the outlines make it".into());
         }
+        // Four-legged characters without a top picture: a top outline from the front, back and side pictures, so the
+        // body is no wider anywhere than the picture nearest to it shows (a big head no longer widens the whole body).
+        let top_hull = match quad::top_outline(&v) {
+            Some(m) => {
+                let s = ((640.0 / m.w.max(m.h) as f32).ceil() as usize).max(1);
+                crate::img::soft_mask(&m, m.w * s, m.h * s).save(o.out.join("top_hull_mask.png").to_str().unwrap())?;
+                notes.push("no top picture, so the body's outline from above was worked out from the front, back and side pictures (top_hull_mask.png)".into());
+                true
+            }
+            None => false,
+        };
         let res = l.max(w).max(h) / (200.0 * detail);
         // The view pictures are enlarged to at least 640 px; blur the outlines by about one
         // pixel of the original sheet, so its pixel steps don't become ridges on the body.
@@ -227,7 +239,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
         let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.012 * h) };
-        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone() };
+        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -247,7 +259,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false };
         let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;

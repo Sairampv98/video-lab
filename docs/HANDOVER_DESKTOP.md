@@ -22,6 +22,8 @@ Your own character pictures (the lion, the hare, the deer, the cyclops) are not 
 `studio\projects\<project>\pictures\<character>\` (for example `projects\lion_and_rabbit\pictures\forest_deer\`),
 where git ignores them.
 
+After a round that ran in the cloud, read `docs/HANDOVER_CLOUD_ROUNDS.md` (newest section first) as well.
+
 ## The first message to give the session
 
 > We're carrying on video-lab on the linux-validation branch. Read docs/HANDOVER_DESKTOP.md, then docs/DECISIONS.md,

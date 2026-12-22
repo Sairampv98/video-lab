@@ -12,6 +12,8 @@ use crate::sheet::Cut;
 pub enum Kind {
     Prop,
     Quadruped,
+    /// no legs: fish, snakes
+    Legless,
     Biped,
 }
 
@@ -20,6 +22,7 @@ impl Kind {
         match self {
             Kind::Prop => "prop",
             Kind::Quadruped => "quadruped",
+            Kind::Legless => "legless",
             Kind::Biped => "biped",
         }
     }
@@ -92,6 +95,8 @@ fn front_is_left(m: &Mask, kind: Kind) -> bool {
         Kind::Prop => true,
         // The head (and ears) sit higher than the tail.
         Kind::Quadruped => mass(m, 0.0, 0.5, 0.0, 0.35) >= mass(m, 0.5, 1.0, 0.0, 0.35),
+        // The body is heavier toward the head than toward the tail (a tail fin can stand higher than the head).
+        Kind::Legless => mass(m, 0.0, 0.5, 0.0, 1.0) >= mass(m, 0.5, 1.0, 0.0, 1.0),
         // Toes point forward of the shins.
         Kind::Biped => match (row_centroid(m, 0.95, 1.0), row_centroid(m, 0.72, 0.85)) {
             (Some(toe), Some(shin)) => toe <= shin,

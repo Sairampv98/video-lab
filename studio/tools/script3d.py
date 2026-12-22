@@ -157,8 +157,8 @@ class Script:
                     e.append(f'id "{i}" is used twice ({ids[i]} and {kind})')
                 ids[i] = kind
         for c in d.get('characters', []):
-            if c.get('kind') not in ('biped', 'quadruped'):
-                e.append(f'character {c.get("id")}: kind must be biped or quadruped')
+            if c.get('kind') not in ('biped', 'quadruped', 'legless'):
+                e.append(f'character {c.get("id")}: kind must be biped, quadruped or legless (fish, snakes)')
             if not c.get('height_m', 0) > 0:
                 e.append(f'character {c.get("id")}: height_m must be above 0')
             for p in c.get('wears', []) + c.get('holds', []):
@@ -374,7 +374,9 @@ def standin_sculta(c, kind):
 
     def piv(x, y, z):
         return f'pivot(({x*h:.3f},{y*h:.3f},{z*h:.3f}))'
-    if kind == 'quadruped':
+    if kind == 'legless':
+        L += [f'body = sphere({0.5*h:.3f}) | scale(2.2,0.6,1) | move(0,0,{0.5*h:.3f}) | {m("fur", fur)}']
+    elif kind == 'quadruped':
         neck = piv(0.40, 0, 0.74)
         L += [f'body = box({0.9*h:.3f}, {0.32*h:.3f}, {0.32*h:.3f}, z0={0.48*h:.3f}) | bevel(all, {0.06*h:.3f}) | {m("fur", fur)}',
               f'head_neck = cyl({0.07*h:.3f}, {0.34*h:.3f}, rot=(0,35,0)) | move({0.47*h:.3f},0,{0.84*h:.3f}) | {m("fur", fur)} | {neck}',

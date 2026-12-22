@@ -113,6 +113,7 @@ fn j(p: [f64; 3], r: f64) -> [f64; 4] {
 pub fn build(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let mut c = match v.kind {
         Kind::Quadruped => quadruped(v, notes),
+        Kind::Legless => crate::legless::skeleton(v, notes),
         Kind::Biped => biped(v, notes),
         Kind::Prop => Vec::new(),
     };

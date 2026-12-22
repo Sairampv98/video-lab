@@ -271,9 +271,8 @@ in its own way. `studio/tools/sheet_pictures.py make --kind NAME` puts them in; 
 section 1 (or 5 for a prop). `Pose` replaces the pose in rule 5, each `Rule` is added at the end, and a line that starts
 with a view's name is added to that view.
 
-The first six kinds can be built today. The last three are drafts for DECISIONS rows 15b-10 and 15b-11: sheet3d can't
-build those bodies yet. The words come from what went wrong in our own builds. Compared with the
-general prompt (six subjects, one sheet each, 22 Dec) the poses were better but the models did not match more closely.
+The first six kinds, `fish` and `snake` can be built today. `many_legs` is a draft for DECISIONS row 15b-11:
+sheet3d can't build it well yet.
 
 ### person
 
@@ -350,7 +349,7 @@ BACK-RIGHT 45: the camera stays level with the object's middle, so its top surfa
 
 ### fish
 
-Draft: a fish, a shark, a whale.
+A fish, a shark, a whale.
 
 ```
 Pose: Level, as if it hangs still in the air, with nothing under it. The body is perfectly straight from nose to tail. The side fins are held straight out to the sides, flat, clear of the body. The back fin stands straight up. Mouth closed.
@@ -361,12 +360,18 @@ TOP: both side fins are visible at their full length
 
 ### snake
 
-Draft: a snake, a worm, an eel.
+A snake, a worm, an eel.
 
 ```
-Pose: Stretched out in one perfectly straight line, lying flat, not coiled, not curved and with the head not raised. Head level, looking straight ahead, mouth closed, tongue in.
+Pose: Lying flat on its belly along the ground, like a straight stick on a table: the body is level from the head to the tip of the tail, never upright, not coiled, not curved, and the head is not raised. Head level, looking straight ahead along the body's line, mouth closed, tongue in.
 Rule: The body is a little thicker and shorter than in nature, about twelve times as long as it is thick, so that it is not a thin line in the picture.
+Rule: Because it lies down, it fills the picture's WIDTH in the side views, not its height.
 Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+FRONT: only the face and the round front of the body are seen, because the body lies straight behind the head
+BACK: only the tip of the tail and the round end of the body are seen, with the head behind them
+LEFT SIDE: the body runs level across the whole cell, the head at the left edge and the tail at the right edge
+RIGHT SIDE: the body runs level across the whole cell, the head at the right edge and the tail at the left edge
+TOP: the back is seen, a straight body with the head at the top edge and the tail at the bottom edge
 ```
 
 ### many_legs
@@ -645,3 +650,8 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   swapped back by hand; the outline alone can't show it), and two came out as cartoons with black lines.
 - The space between legs that meet at the feet, or that a shadow on the ground joins, is opened by itself now. It must be
   exactly the background's colour: a grey shadow between the legs still becomes part of the model.
+- **Snakes:** the first words gave a snake standing upright like a post. "Lying flat" alone was not enough; saying where the
+  head and the tail are in each cell fixed it. Its 45 degree views are still drawn from above, so the build leaves them out.
+- **Fish:** always give the picture from above, or sheet3d can't find the side fins. The 45 degree views are left out: on the
+  fish they gave hard seams and no closer match. Don't ask for a clownfish: the sheet came out close to a well-known film
+  character. Describe your own colours and markings instead.

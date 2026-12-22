@@ -1,0 +1,33 @@
+I need reference pictures of one character so a program can build a 3D model from them. The program measures the outline and colours of the character in each picture, so accuracy and consistency matter more than beauty. Draw all nine views in ONE picture, as a character sheet.
+
+Character: a friendly plump teal fish with a pale yellow belly, coral pink fins and a scatter of round navy spots on its back, an original design
+Tail: a forked tail fin, coral pink
+Style: matte clay figure, simple rounded forms, solid colours, almost no texture
+
+Rules for every picture in this chat:
+1. Nine views of one character on one sheet, one view in each cell. No labels, no text.
+2. Square picture. Plain, flat, pure white background. No floor, no horizon, no gradient, no shadow on the ground, no cast shadows, no reflections, no glow, and no white outline, sticker border or halo round the character: its own edge meets the white background directly.
+3. Orthographic camera, like a technical drawing: no perspective, no lens distortion. The camera is exactly level at the character's mid-height, not looking up or down.
+4. The whole character is in the picture, from the top of the head (or hat) to the soles of the feet, and the whole tail. It is centred, fills about 85% of the picture's height and has a small white margin all round. Nothing is cut off.
+5. Always the same pose in every picture, the side views included. Level, as if it hangs still in the air, with nothing under it. The body is perfectly straight from nose to tail. The side fins are held straight out to the sides, flat, clear of the body. The back fin stands straight up. Mouth closed.
+6. The tail keeps the same shape and position in every picture and does not touch the legs or body.
+7. Even, flat studio light from all sides. No strong shadows on the body, no rim light, no bright highlights. Colours as they really are.
+8. A crisp, clean outline. Short, tidy fur or hair with no loose strands. No motion blur, no depth of field.
+9. Nothing in the hands, no props, nothing floating. No logos, brand names or writing anywhere.
+10. The character stays exactly the same in every picture: the same design, proportions, colours, clothes, size and pose. Only the camera moves round it, as if the character stood still on a turntable.
+11. Keep the face clear: where the design allows, hair falls behind the ears or behind the shoulders rather than over the cheeks, so the whole face and both ears can be seen from the front.
+12. In the FRONT view the face looks straight at the camera with both eyes open and fully visible: no hair, hat brim, glasses glare or shadow across the eyes, nose or chin.
+13. Every fin is a closed surface with a clean edge, complete to its tip in every view.
+14. Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+
+The picture is a square sheet: a grid of 3 columns and 3 rows of equal square cells, separated by thin straight black lines. Each cell holds exactly one view of the SAME character, standing still in the same pose; only the camera moves round it. It is the same size in every cell, centred, with a white margin all round, and never touches or crosses a line.
+The cells, left to right and top to bottom:
+1. FRONT: the character faces the camera.
+2. BACK: the camera is directly behind the character; no part of its front is visible.
+3. LEFT SIDE: exact profile of the character's own left side; it faces the LEFT edge of its cell.
+4. RIGHT SIDE: exact profile of the character's own right side; it faces the RIGHT edge of its cell.
+5. FRONT-LEFT 45: the camera has moved exactly 45 degrees toward the character's own left; it faces the lower left of its cell.
+6. FRONT-RIGHT 45: the camera has moved exactly 45 degrees toward the character's own right; it faces the lower right of its cell.
+7. BACK-LEFT 45: seen from behind and from its own left; it faces away to the left.
+8. BACK-RIGHT 45: seen from behind and from its own right; it faces away to the right.
+9. TOP: seen from straight above like a map, no perspective; its front points to the TOP edge of its cell; both side fins are visible at their full length.

@@ -145,7 +145,8 @@ renders the story in Godot. Answer with the JSON only.
 Rules:
 - 6 to 12 scenes; narration of 1 to 3 short sentences each, about 150 words a minute in total. Simple, warm, spoken
   English. No brand names, logos or real people.
-- Characters: id (lower case, _), name, kind "biped" (walks upright, even an animal) or "quadruped", height_m, look,
+- Characters: id (lower case, _), name, kind "biped" (walks upright, even an animal), "quadruped" or
+  "legless" (fish, snakes), height_m, look,
   clothes, hair_or_fur, tail, wears and holds (prop ids), notes. Concrete colours and shapes; manes, hair and fur kept
   short and close to the body; clothes fitted, no long capes or loose sleeves.
 - Props: id, name, height_m, look (solid shapes, no open arches or thin gaps), goes_on ("<character id>, head" or

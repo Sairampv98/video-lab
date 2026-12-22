@@ -78,13 +78,16 @@ fn measure(v: &Views) -> Option<(f64, bool)> {
         fill.push(n as f64 / (b - a) as f64);
     }
     // legs of a spider spread out like wings do, but leave gaps between them
-    if median(chord)? <= 0.1 * l || median(fill)? <= 0.7 {
+    // a fish's side fins are shorter along the body than wings
+    let least = if v.kind == Kind::Legless { 0.03 } else { 0.1 };
+    if median(chord)? <= least * l || median(fill)? <= 0.7 {
         return None;
     }
     let ratio = median(ratio)?;
     let low = (0..f.w).filter(|&u| y_f(u).abs() > root + 0.05 * w).filter_map(|u| ends((0..f.h).map(|j| f.m[j * f.w + u]))).map(|e| h * (1.0 - e.1 as f64 / f.h as f64)).fold(f64::MAX, f64::min);
     let tilted = ratio <= 2.5;
-    (!tilted || (v.kind == Kind::Quadruped && ratio > 0.5 && low > 0.2 * h)).then_some((root, tilted))
+    // a body without legs has no arms either: whatever stands out to the sides is a fin
+    (!tilted || v.kind == Kind::Legless || (v.kind == Kind::Quadruped && ratio > 0.5 && low > 0.2 * h)).then_some((root, tilted))
 }
 
 /// The wings' outlines and bones; `cell` is the size of the model grid's cells.
@@ -100,12 +103,15 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
     let mut front = Mask { w: f.w, h: f.h, m: vec![false; f.m.len()] };
     let mut top = Mask { w: t.w, h: t.h, m: vec![false; t.m.len()] };
     let mut chains = Vec::new();
+    // a fish's side fins often hang down, and start further in than the body's widest point
+    let fish = v.kind == Kind::Legless;
     for (sign, side) in [(1.0, "l"), (-1.0, "r")] {
         // each column of the front outline, from the root outward: its middle and its thickness, at least the grid's
         let mut us: Vec<usize> = (0..f.w).filter(|&u| y_f(u) * sign > root).collect();
         us.sort_by(|&a, &b| y_f(a).abs().total_cmp(&y_f(b).abs()));
         let mut spans: Vec<(usize, f64, f64)> = Vec::new();
-        for &u in &us {
+        let mut cut: Vec<(usize, usize, usize)> = Vec::new();
+        for &u in us.iter().filter(|_| !fish) {
             // the topmost run of the column is the wing; a hip or a foot below it stays with the body
             let Some(a) = (0..f.h).find(|&j| f.m[j * f.w + u]) else { continue };
             let b = (a..f.h).find(|&j| !f.m[j * f.w + u]).unwrap_or(f.h);
@@ -113,13 +119,65 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
                 continue;
             }
             spans.push((u, 0.5 * (a + b) as f64, 0.5 * ((b - a) as f64).max(least)));
+            cut.push((u, a, b));
+        }
+        if fish {
+            // from the tip inward, always the run that goes on from the one before: a bulge of the body's side can lie
+            // above the fin in the same column
+            let mut last: Option<(usize, usize)> = None;
+            for &u in us.iter().rev() {
+                let mut best: Option<(usize, usize)> = None;
+                let mut j = 0;
+                while j < f.h {
+                    if !f.m[j * f.w + u] {
+                        j += 1;
+                        continue;
+                    }
+                    let a = j;
+                    while j < f.h && f.m[j * f.w + u] {
+                        j += 1;
+                    }
+                    let near = last.is_none_or(|(p, q)| a <= q + 2 && j + 2 >= p);
+                    if near && best.is_none_or(|(p, q)| j - a > q - p) {
+                        best = Some((a, j));
+                    }
+                }
+                match best {
+                    Some((a, b)) => {
+                        spans.push((u, 0.5 * (a + b) as f64, 0.5 * ((b - a) as f64).max(least)));
+                        cut.push((u, a, b));
+                        last = best;
+                    }
+                    None if last.is_some() => break,
+                    None => {}
+                }
+            }
+            spans.reverse();
+            cut.reverse();
+            // the first columns can still be the body's side: they are much thicker than the fin
+            let typical = median(spans.iter().map(|q| q.2).collect())?;
+            let body = spans.iter().take_while(|q| q.2 > 1.6 * typical).count();
+            spans.drain(..body);
+            cut.drain(..body);
+        }
+        for (u, a, b) in cut {
             (a..b).for_each(|j| body_front.m[j * f.w + u] = false);
         }
         let mut rs: Vec<usize> = (0..t.h).filter(|&r| y_t(r) * sign > root && ends((0..t.w).map(|u| t.m[r * t.w + u])).is_some()).collect();
         rs.sort_by(|&a, &b| y_t(a).abs().total_cmp(&y_t(b).abs()));
         let (&(_, m0, n0), &r0) = (spans.first()?, rs.first()?);
-        // the wing goes on into the body with the shape it has at its root
-        spans.extend((0..f.w).filter(|&u| y_f(u) * sign <= root && y_f(u) * sign > 0.5 * root).map(|u| (u, m0, n0)));
+        // the wing goes on into the body with the shape it has at its root; a fish's fin with its slope there too
+        let (y0, slope) = if fish {
+            // a line through the inner two thirds of the fin; its first columns still curve into the body
+            let part = &spans[spans.len() / 10..(2 * spans.len() / 3).max(spans.len() / 10 + 1)];
+            let n = part.len() as f64;
+            let (cy, cm) = (part.iter().map(|q| y_f(q.0).abs()).sum::<f64>() / n, part.iter().map(|q| q.1).sum::<f64>() / n);
+            let (a, b) = part.iter().fold((0.0, 0.0), |s, q| (s.0 + (y_f(q.0).abs() - cy) * (q.1 - cm), s.1 + (y_f(q.0).abs() - cy).powi(2)));
+            (y_f(spans[0].0).abs(), if b > 0.0 { a / b } else { 0.0 })
+        } else {
+            (root, 0.0)
+        };
+        spans.extend((0..f.w).filter(|&u| y_f(u) * sign <= y0 && y_f(u) * sign > 0.5 * root && !spans.iter().any(|q| q.0 == u)).map(|u| (u, m0 - slope * (y0 - y_f(u).abs()), n0)).collect::<Vec<_>>());
         for &(u, m, n) in &spans {
             for j in (m - n).round().max(0.0) as usize..((m + n).round() as usize).min(f.h) {
                 front.m[j * f.w + u] = true;
@@ -128,7 +186,21 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
         for r in 0..t.h {
             let y = y_t(r) * sign;
             let from = if y > root { r } else if y > 0.5 * root { r0 } else { continue };
-            for u in 0..t.w {
+            // of a fish only the longest piece of the row: the head can be as wide as the fin's root
+            let (mut a, mut b) = (0, t.w);
+            if fish {
+                (a, b) = (0, 0);
+                let mut s = 0;
+                for u in 0..=t.w {
+                    if u == t.w || !t.m[from * t.w + u] {
+                        if u - s > b - a {
+                            (a, b) = (s, u);
+                        }
+                        s = u + 1;
+                    }
+                }
+            }
+            for u in a..b {
                 top.m[r * t.w + u] = t.m[from * t.w + u];
             }
         }

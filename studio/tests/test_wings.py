@@ -119,7 +119,8 @@ class Sheet(unittest.TestCase):
         self.assertIn('--angled "D/a-45.jpg:-45"', P.build_command('four_legs', 'D'))
         self.assertNotIn('--angled', P.build_command('two_legs_tail', 'D'))
         self.assertIn('--top "D/top.jpg"', P.build_command('bird', 'D'))
-        self.assertIn("can't build snake yet", P.build_command('snake', 'D'))
+        self.assertIn('--kind legless', P.build_command('snake', 'D'))
+        self.assertIn("can't build many_legs yet", P.build_command('many_legs', 'D'))
 
     def test_without_a_kind_the_prompt_is_the_old_one(self):
         for d in sorted((HERE.parent / 'samples' / 'sheet3d').glob('*/pictures')):

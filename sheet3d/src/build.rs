@@ -203,6 +203,9 @@ pub fn build(o: &Opts) -> Result<Report, String> {
                 // grew a stick under its snout). Its body is long and simple, so front and side shape it well.
                 notes.push(format!("the {deg}° picture colours the model but does not shape it (four legs; it agrees {:.0}% with the front and side outlines{moved})", 100.0 * fit));
                 colour_only.push(name.clone());
+            } else if v.kind == prep::Kind::Legless {
+                notes.push(format!("the {deg}° picture colours the model but does not shape it (no legs; it agrees {:.0}% with the front and side outlines{moved})", 100.0 * fit));
+                colour_only.push(name.clone());
             } else if fit < AGREE {
                 notes.push(format!("the {deg}° picture agrees with the front and side outlines only {:.0}% (under {:.0}%){moved}: used for colour, not shape", 100.0 * fit, 100.0 * AGREE));
                 colour_only.push(name.clone());
@@ -220,14 +223,20 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let mut chains = skel::build(&v, &mut notes);
         // wings are thin: the grid follows the body's size, not the wingspan, and they get a hull of their own
         let span = v.wing_root.map_or(w, |r| 2.0 * r);
-        let wings = crate::wings::find(&v, l.max(span).max(h) / (200.0 * detail)).filter(|_| v.kind == prep::Kind::Quadruped);
+        // a body without legs can be long and thin (a snake): the grid follows its thickness, as far as its length allows
+        let legless = crate::legless::thickness(&v).map(|t| (t, (t / 48.0).clamp(l / 600.0, l.max(span).max(h) / 200.0) / detail));
+        let cell = legless.map_or(l.max(span).max(h) / (200.0 * detail), |g| g.1);
+        let mut wings = crate::wings::find(&v, cell).filter(|_| v.kind == prep::Kind::Quadruped || legless.is_some());
+        if let (Some(g), Some(_)) = (&mut wings, legless) {
+            g.chains.iter_mut().for_each(|c| c.name = c.name.replace("wing", "fin"));
+        }
         if let Some(g) = &wings {
             for (m, name) in [(&g.body_front, "front_hull_mask.png"), (&g.front, "wing_front_mask.png"), (&g.top, "wing_top_mask.png")] {
                 let s = ((640.0 / m.w.max(m.h) as f32).ceil() as usize).max(1);
                 crate::img::soft_mask(m, m.w * s, m.h * s).save(o.out.join(name).to_str().unwrap())?;
             }
             chains.extend(g.chains.iter().map(|c| skel::Chain { name: c.name.clone(), parent: c.parent.clone(), joints: c.joints.clone() }));
-            notes.push(format!("wings found: {:.2} m from tip to tip on a body {:.2} m wide; shaped from the top and front pictures, four bones each", w, 2.0 * g.root));
+            notes.push(format!("{} found: {:.2} m from tip to tip on a body {:.2} m wide; shaped from the top and front pictures, four bones each", if legless.is_some() { "side fins" } else { "wings" }, w, 2.0 * g.root));
         } else if v.wing_root.is_some() {
             notes.push("wings found, but on an upright character they are not shaped yet".into());
         }
@@ -258,8 +267,32 @@ pub fn build(o: &Opts) -> Result<Report, String> {
             let (mw, mh) = ((l * px).round() as usize, (h * px).round() as usize);
             crate::img::soft_mask(&v.left.mask, mw, mh).save(o.out.join("left_hull_mask.png").to_str().unwrap())?;
         }
-        let barrel = quad::barrel(&v, &chains, wings.as_ref().map(|g| &g.body_front));
-        if barrel.is_some() {
+        // A body without legs: all three outlines at one scale too, but no longer than 2400 pixels (the snake's were
+        // 11310 long and the build never ended), without the side fins, and with thin fins as wide as the grid can hold.
+        let mut own_masks = false;
+        let mut barrel = quad::barrel(&v, &chains, wings.as_ref().map(|g| &g.body_front));
+        let mut legless_px = None;
+        if let Some((_, cell)) = legless {
+            let front = wings.as_ref().map(|g| Mask { w: g.body_front.w, h: g.body_front.h, m: g.body_front.m.clone() }).or_else(|| v.front.as_ref().map(|c| c.mask.clone())).or_else(|| v.back.as_ref().map(|c| c.mask.flip_x()));
+            let top = v.top.as_ref().filter(|_| v.top_shape_ok).map(|c| c.mask.clone()).or_else(|| crate::legless::top_guess(&v));
+            if v.top.is_none() {
+                notes.push("no top picture: the body's outline from above was worked out from the other pictures, and side fins are not found (give a picture from above for a fish)".into());
+            }
+            barrel = crate::legless::barrel(&v, front.as_ref(), top.as_ref(), wings.as_ref().map(|g| g.root), cell);
+            let px = (2400.0 / l).min(front.as_ref().map_or(f64::MAX, |m| m.h as f64 * (640.0 / m.w.max(m.h) as f64).ceil().max(1.0) / h));
+            let save = |m: &Mask, a: f64, b: f64, name: &str| crate::img::soft_mask(m, (a * px).round().max(8.0) as usize, (b * px).round().max(8.0) as usize).save(o.out.join(name).to_str().unwrap());
+            let least = |a: f64, n: usize| (3.4 * cell / a * n as f64).ceil() as usize;
+            if let Some(m) = &front {
+                save(&crate::legless::thicken(m, least(w, m.w), false), w, h, "front_hull_mask.png")?;
+            }
+            if let Some(m) = &top {
+                save(&crate::legless::thicken(m, least(w, m.h), true), l, w, "top_hull_mask.png")?;
+            }
+            save(&crate::legless::blunt(&v.left.mask, 0.7 * cell * v.left.mask.w as f64 / l), l, h, "left_hull_mask.png")?;
+            legless_px = Some((px, top.is_some()));
+            own_masks = true;
+            notes.push("a body without legs: round in section along its whole length, with its fins as thin sheets".into());
+        } else if barrel.is_some() {
             notes.push("four-legged body: round in section (a barrel along the body, as wide as fits inside the front and back outlines)".into());
         } else if v.kind == prep::Kind::Quadruped {
             notes.push("four-legged body: the body between the legs could not be measured, so its sections stay as the outlines make them (squarish)".into());
@@ -267,7 +300,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // Four-legged characters without a top picture: a top outline from the front, back and side pictures, so the
         // body is no wider anywhere than the picture nearest to it shows (a big head no longer widens the whole body).
         let tail = crate::tail::find(&v).filter(|_| v.top.is_none());
-        let top_hull = match quad::top_outline(&v).or_else(|| tail.as_ref().map(|t| crate::tail::top_outline(&v, t))) {
+        let top_hull = match quad::top_outline(&v).filter(|_| legless.is_none()).or_else(|| tail.as_ref().map(|t| crate::tail::top_outline(&v, t))) {
             Some(m) => {
                 let s = hull_px.unwrap_or(0.0);
                 let (tw, th) = ((l * s).round() as usize, (w * s).round() as usize);
@@ -275,13 +308,13 @@ pub fn build(o: &Opts) -> Result<Report, String> {
                 notes.push("no top picture, so the body's outline from above was worked out from the front, back and side pictures (top_hull_mask.png)".into());
                 true
             }
-            None => false,
+            None => legless_px.is_some_and(|p| p.1),
         };
-        let res = l.max(if wings.is_some() { span } else { w }).max(h) / (200.0 * detail);
+        let res = legless.map_or(l.max(if wings.is_some() { span } else { w }).max(h) / (200.0 * detail), |g| g.1);
         // The view pictures are enlarged to at least 640 px; blur the outlines by about one
         // pixel of the original sheet, so its pixel steps don't become ridges on the body.
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
-        let soften = match hull_px {
+        let soften = match hull_px.or(legless_px.map(|p| p.0)) {
             Some(px) => (0.005 * h * px).clamp(1.5, 12.0),
             None => (1.5 * up).clamp(1.5, 8.0),
         };
@@ -289,8 +322,15 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // body runs along X, which horizontal sections don't fit, so it keeps the rounded hull.
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
-        let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.012 * h) };
-        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || hull_px.is_some(), barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)) };
+        let (section, oval, round) = if v.kind == prep::Kind::Biped {
+            (2.0, 0.0, 0.003 * h)
+        } else if let Some((_, cell)) = legless {
+            // the body is round already; rounding by thickness ate the tips of thin fins
+            (0.0, 0.0, 0.3 * cell)
+        } else {
+            (0.0, 1.5, 0.012 * h)
+        };
+        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -310,7 +350,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
         let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;

@@ -36,7 +36,8 @@ BUILD = {      # how sheet3d builds each kind: its flags, and whether it is give
     'bird': ('--character --kind biped', False),                # they put a hawk's beak on the back of its head
     'winged_four_legs': ('--character --kind quadruped', True),
     'prop': ('--prop', False),
-    'fish': None, 'snake': None, 'many_legs': None,
+    'fish': ('--character --kind legless', False), 'snake': ('--character --kind legless', False),     # their 45s only gave hard seams
+    'many_legs': None,
 }
 
 
@@ -107,7 +108,7 @@ def sheet_prompt(about, tail='none', style=STYLE, prop=False, kind=None):
 def build_command(kind, out):
     """the sheet3d command for this kind, with the pictures that help it"""
     if not BUILD.get(kind):
-        return f"sheet3d can't build {kind} yet (docs/DECISIONS.md, rows 15b-10 and 15b-11)"
+        return f"sheet3d can't build {kind} yet (docs/DECISIONS.md, row 15b-11)"
     flags, angled = BUILD[kind]
     d = Path(out).as_posix()
     pics = [f'--{v} "{d}/{v}.jpg"' for v in ('front', 'back', 'left', 'right', 'top')] + [f'--angled "{d}/{v}.jpg:{v[1:]}"' for v in ANGLED if angled]

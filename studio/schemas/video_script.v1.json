@@ -38,7 +38,7 @@
       "description": "The same fields as SCENARIO_TO_SHEETS.md's cast list, so sheet3d prompts can write its picture prompts.",
       "properties": {
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
-        "kind": {"enum": ["biped", "quadruped"]},
+        "kind": {"enum": ["biped", "quadruped", "legless"]},
         "height_m": {"type": "number", "exclusiveMinimum": 0},
         "quality": {"enum": ["high", "medium", "low"], "description": "its quality in the shots (default: the script's model_quality); low is for far away only"},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},

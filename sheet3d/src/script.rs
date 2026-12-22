@@ -505,6 +505,8 @@ pub struct CharOpts {
     pub barrel: Option<(String, f64)>,
     /// wings as a hull of their own (wing_front_mask.png, wing_top_mask.png), blended into the body over this distance
     pub wings: Option<(f64, bool)>,
+    /// the hull takes all three outlines from *_hull_mask.png (a body without legs: one scale, thin fins widened)
+    pub own_masks: bool,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -518,13 +520,13 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     let _ = writeln!(s, "L = {}\nW = {}\nH = {}", f(l), f(w), f(h));
     let mut hull_views = Vec::new();
     for name in ["front", "left", "top"] {
-        if name == "top" && !v.top_shape_ok {
+        if name == "top" && (!v.top_shape_ok || o.own_masks) {
             continue;
         }
         if views.contains(&name) {
             if name == "left" && o.left_hull {
                 hull_views.push("left=\"left_hull_mask.png\"".into());
-            } else if name == "front" && o.wings.is_some() {
+            } else if name == "front" && (o.wings.is_some() || o.own_masks) {
                 hull_views.push("front=\"front_hull_mask.png\"".into());
             } else {
                 hull_views.push(format!("{name}=\"{name}_mask.png\""));
@@ -684,6 +686,13 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 "\npose(\"walk\", fleg_1_l=(0, -25, 0), fleg_2_l=(0, 20, 0), fleg_1_r=(0, 18, 0), hleg_1_l=(0, 20, 0), hleg_1_r=(0, -22, 0), hleg_2_r=(0, -20, 0), tail_1=(0, 0, 25))"
             );
             let _ = writeln!(s, "pose(\"look\", neck_1=(0, -15, 20), neck_2=(0, -10, 10))");
+        }
+        Kind::Legless => {
+            let n = chains.iter().find(|c| c.name == "tail").map_or(0, |c| c.joints.len() - 1);
+            let bend = |k: f64| (1..=n).map(|i| format!("tail_{i}=(0, 0, {})", f(k * (std::f64::consts::TAU * i as f64 / n as f64).cos()))).collect::<Vec<_>>().join(", ");
+            if n > 0 {
+                let _ = writeln!(s, "\npose(\"swim_left\", {})\npose(\"swim_right\", {})", bend(18.0), bend(-18.0));
+            }
         }
         Kind::Biped => {
             let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=(-65, 0, 0), arm_1_r=(65, 0, 0))");

@@ -219,6 +219,7 @@ def detect_uses(scenes_doc, has_voice):
             uses.add('stable-audio')
         if isinstance(s.get('sfx'), list) and any(isinstance(e, dict) and e.get('prompt') for e in s['sfx']):
             uses.add('stable-audio')
+        uses.update(s.get('animation') or [])              # mesh2motion, unimate (tools/clip_source.py)
         mid = (s.get('method') or {}).get('id')
         if mid in ('M01', 'M02'):
             uses.add('godot')

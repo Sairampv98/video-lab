@@ -37,6 +37,7 @@ sys.path.insert(0, str(HERE))
 from paths import P  # noqa: E402
 import model_edit as ME  # noqa: E402
 import mesh_quality as MQ  # noqa: E402
+import clip_source as CS  # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -218,6 +219,7 @@ class Script:
             for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
                 if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
                     e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
+        e += CS.problems(d)
 
     def ok(self):
         return not self.errors
@@ -594,8 +596,8 @@ def glb_skinned(path):
 
 
 def spec_key(c):
-    """an asset's settings that change how it is built (its quality only changes the copy Godot loads)"""
-    return json.dumps({k: v for k, v in c.items() if k != 'quality'}, sort_keys=True)
+    """an asset's settings that change how it is built (its quality only changes the copy Godot loads, its animation the clips)"""
+    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation')}, sort_keys=True)
 
 
 def cmd_models(s, a):
@@ -786,6 +788,7 @@ def cmd_models(s, a):
             os.replace(tmp, glb)
             res[c['id']]['clips'] = jload(rep)
             print(log.strip().splitlines()[-1])
+            CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None))     # clips from Mesh2Motion or UniMate, when asked for
         else:
             res[c['id']].pop('clips', None)
             print(f'CLIPS {c["id"]}: none ({(log.strip().splitlines() or ["?"])[-1]})')
@@ -1268,7 +1271,7 @@ def face_track(s, sc, c, out, head, lead, total):
 
 def clip_keys(c, info, dur, head, total):
     """The clip track of a character with clips: idle, the walk whose speed is nearest the move's, idle; 'talk' while
-    the cast entry's `talks` [start, end] (fractions of the scene) lasts."""
+    the cast entry's `talks` [start, end] (fractions of the scene) lasts; its `actions` over all of that."""
     cl = info.get('clips')
     if not cl:
         return None
@@ -1304,7 +1307,7 @@ def clip_keys(c, info, dur, head, total):
             keys[-1] = [t, name]
         elif not keys or keys[-1][1] != name:
             keys.append([t, name])
-    return keys
+    return CS.place(keys, c, info, dur, head, total) if c.get('actions') else keys
 
 
 def key_at(keys, t):
@@ -1477,7 +1480,7 @@ def cmd_shots(s, a):
         env = jload(out / 'env' / sc['environment'] / 'env.json')
         g = Ground.from_json(env['ground'])
         objs, tracks = [], []
-        subjects = []
+        subjects, sources = [], set()
         for c in sc.get('cast', []):
             info = models[c['id']]
             pos_k, rot_k = char_track(c, info, g, dur, head)
@@ -1493,8 +1496,8 @@ def cmd_shots(s, a):
             if ck:
                 names = ['idle', 'talk'] + list(info['clips'].get('walk_speeds_mps', {'walk': 1})) \
                     + (['turn'] if 'turn' in (info['clips'].get('clips') or []) else [])
-                obj['clips'] = {n: n for n in names}
-                obj['loop_clips'] = names
+                obj['clips'], obj['loop_clips'] = CS.tracks(info, names, ck)
+                sources |= set(CS.used(obj['clips'], ck))
                 obj['xfade'] = 0.25
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': ck})
             if ft:
@@ -1542,7 +1545,9 @@ def cmd_shots(s, a):
         jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
         scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': vo_text(sc),
                        'vo_lead_s': lead, 'vo_trail_s': 0.3, 'on_screen_text': sc.get('on_screen_text', ''),
-                       'handles_s': {'head_s': head, 'tail_s': tail}})
+                       'handles_s': {'head_s': head, 'tail_s': tail}, **({'animation': sorted(sources)} if sources else {})})
+        if 'unimate' in sources:
+            print(f'SHOT {sc["id"]}: WARN it has UniMate clips ({CS.NOT_COMMERCIAL})')
         clips[sc['id']] = {'path': (out / 'clips' / f'{sc["id"]}.mp4').as_posix(), 'in_s': head, 'dur_s': dur, 'media_dur_s': total}
         total_s += dur
         print(f'SHOT {sc["id"]}: {dur:.2f} s (+{head}/{tail} handles), {len(sc.get("cast", []))} cast, {len(objs)} objects, '
@@ -1849,6 +1854,8 @@ def main():
     ap.add_argument('--renderer', choices=sorted(RENDERERS), default=None,
                     help='Godot renderer (default: the script\'s "renderer", else compatibility)')
     ap.add_argument('--quality', choices=list(MQ.LEVELS), help='godot: one model quality for everything (default: the script\'s "quality" and "model_quality")')
+    ap.add_argument('--animation', choices=CS.SOURCES,
+                    help='models: where clips come from when an action names no source (default: the character\'s "animation", else preset)')
     a = ap.parse_args()
     s = Script(a.script)
     if s.errors:

@@ -8,6 +8,7 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 |---|---|---|
 | 2026-12-22 | Rig editor for people | Reuse Mesh2Motion's web editor (code MIT, clips CC0). It is the last step, after the clips are right |
 | 2026-12-22 | What comes first | The fox clips, then the other bodies |
+| 2026-12-22 | Where clips come from | Chosen per action, per character, or with `script3d.py models --animation`: our presets (the default), Mesh2Motion or UniMate. UniMate clips are marked not for commercial use |
 
 ## To decide later
 

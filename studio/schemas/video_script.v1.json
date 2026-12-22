@@ -42,6 +42,7 @@
         "height_m": {"type": "number", "exclusiveMinimum": 0},
         "quality": {"enum": ["high", "medium", "low"], "description": "its quality in the shots (default: the script's model_quality); low is for far away only"},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},
+        "animation": {"type": "object", "properties": {"from": {"enum": ["preset", "mesh2motion", "unimate"], "default": "preset"}, "body": {"enum": ["human", "fox", "horse", "bird", "dragon", "kaiju"]}}, "description": "where its clips come from when an action names no source: preset (tools/rig_clips.py, the default), mesh2motion (CC0 clips, also for its standing, walking and talking) or unimate (made from words, not for commercial use). body: which of Mesh2Motion's bodies it is built like (default: found from its bones)"},
         "finger_spread": {"type": "number", "minimum": 0, "maximum": 4, "description": "two-legged characters: how far apart the built fingers fan, 1 = the usual (about 9 degrees for the outer fingers), 2 = twice as far, so they read as fingers and not a mitten"},
         "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
         "model_prompt": {"type": "string", "description": "the words for a text-to-3D generator"},
@@ -111,7 +112,8 @@
         "move_to": {"$ref": "#/$defs/xy", "description": "walks here during the scene"},
         "move": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "[start, end] of the walk as fractions of the scene, default [0.2, 0.8]"},
         "turn_to_deg": {"type": "number"},
-        "talks": {"type": ["boolean", "array"], "items": {"type": "number"}, "description": "plays the talk clip: true for most of the scene, or [start, end] as fractions of it"}
+        "talks": {"type": ["boolean", "array"], "items": {"type": "number"}, "description": "plays the talk clip: true for most of the scene, or [start, end] as fractions of it"},
+        "actions": {"type": "array", "description": "clips played over standing, walking and talking (tools/clip_source.py)", "items": {"type": "object", "required": ["do"], "properties": {"do": {"type": "string", "minLength": 1, "description": "the clip's name (roar, sneak, sitting_idle), or for unimate what happens, in words"}, "from": {"enum": ["preset", "mesh2motion", "unimate"], "description": "default: --animation, then the character's animation.from, then preset"}, "during": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2, "default": [0.2, 0.8], "description": "[start, end] as fractions of the scene; a clip that does not loop holds its last pose until the end"}, "loops": {"type": "boolean", "description": "play it again and again (default: what the clip was made for)"}}}}
       }
     },
     "scene": {

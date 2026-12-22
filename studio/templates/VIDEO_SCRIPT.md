@@ -81,6 +81,14 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     talk clip (head nods, a hand gesture): `true`, or `[start, end]` as fractions of the scene. The stage is metres with
     the default camera at -Y looking toward +Y; +X is the camera's right. `face_deg` 0 faces the camera, 90 faces +X
     (right), -90 faces -X (left), 180 faces away. `move` gives the walk's start and end as fractions of the scene.
+  * `actions` on a cast entry plays a clip over its standing, walking and talking:
+    `[{"do": "roar", "from": "mesh2motion", "during": [0.3, 0.6]}]`. `from` is `preset` (our own clips, the default),
+    `mesh2motion` (ready-made CC0 clips by name) or `unimate` (made from the words in `do`; slow, and not for commercial
+    use). `during` is `[start, end]` as fractions of the scene. A clip that does not loop holds its last pose until the
+    end, so a fall may last to the end of the scene. A walking clip only fits the ground at its own speed: for moving
+    about, use `move_to`. On the character, `"animation": {"from": "mesh2motion"}` also takes its standing, walking and
+    talking clips from there. To choose when running: `script3d.py models SCRIPT --out OUT --animation mesh2motion`,
+    then `shots` as usual; an action's own `from` still wins.
   * `camera.shot`: `establishing` (the place, wide and high), `wide` (everyone, whole bodies), `two_shot`, `medium`
     (one character from the knees up, follows a walk), `close` (head and shoulders), `over_shoulder` (needs `from`:
     whose shoulder, and `on`: who we look at), `orbit` (circles the subjects), or `keys` (your own camera keys:

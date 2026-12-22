@@ -295,6 +295,18 @@ def within(limit):
     return share
 
 
+def comes_back(clip, body, tall):
+    """does the clip end as it begins, so that it can repeat? A hand or foot on the move may be a frame or two short of it"""
+    limbs = [c[-1].format(s=s) for c in body['legs'].values() for s in body['sides']] + [body['arm'][2].format(s=s) for s in body['sides'] if 'arm' in body]
+    for n in [body['hips'], body['head']] + limbs:
+        if n in clip:
+            p = clip[n][1]
+            step = np.linalg.norm(np.diff(p, axis=0), axis=1).max() if n in limbs else 0.0
+            if np.linalg.norm(p[-1] - p[0]) >= max(0.05 * tall, 2 * step):
+                return False
+    return True
+
+
 def close_loop(clip):
     """share the little that is left between the last frame and the first out over the clip"""
     out = {}
@@ -810,7 +822,8 @@ def add_clip(doc, binc, tg, name, turn, move):
     doc['animations'].append(an)
 
 
-def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)'):
+def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)', prefix=''):
+    """write `out`: the model with the clips added, each named `prefix` + its name; returns {name: length, loops, speed}"""
     body = BODIES[body_name]
     files, rest = load_body(folder, body)
     names = names or [n for n in files]
@@ -818,8 +831,9 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
     if missing:
         raise ValueError(f'no clip {", ".join(missing)} in {folder}; it has {", ".join(files)}')
     doc, binc = rc.read_glb(model)
-    if any(a.get('name') in names for a in doc.get('animations', [])):
-        doc['animations'] = [a for a in doc['animations'] if a.get('name') not in names]
+    new = [prefix + n for n in names]
+    if any(a.get('name') in new for a in doc.get('animations', [])):
+        doc['animations'] = [a for a in doc['animations'] if a.get('name') not in new]
         binc = rc.compact(doc, binc)
     doc.setdefault('animations', [])
     tg = Target(doc, binc)
@@ -831,13 +845,12 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
         length = max(float(rc.accessor(src, sbin, s['input'])[-1, 0]) for s in anim['samplers'])
         n = max(2, int(round(length * FPS)))
         clip = play(src, sbin, anim, np.linspace(0, length, n + 1))
-        gap = max(np.linalg.norm(clip[b][1][-1] - clip[b][1][0]) for b in (body['hips'], body['head']))
-        loops = bool(gap < 0.05 * rest[body['head']][1][0, 1])
+        loops = comes_back(clip, body, rest[body['head']][1][0, 1])
         turn, move, feet, speed = carry(tg, body, rest, close_loop(clip) if loops else clip, loops, not AFLOAT.search(name))
-        add_clip(doc, binc, tg, name, turn, move)
+        add_clip(doc, binc, tg, prefix + name, turn, move)
         report[name] = {'length_s': round(n / FPS, 3), 'loops': loops, 'speed_mps': round(speed, 3)}
-        info.setdefault('lengths_s', {})[name] = report[name]['length_s']
-        info.setdefault('retargeted', {})[name] = dict(report[name], source=f'{body_name}/{files[name].name}', credit=credit)
+        info.setdefault('lengths_s', {})[prefix + name] = report[name]['length_s']
+        info.setdefault('retargeted', {})[prefix + name] = dict(report[name], source=f'{body_name}/{files[name].name}', credit=credit)
     rc.write_glb(out, doc, binc)
     return report
 

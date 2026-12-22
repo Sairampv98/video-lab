@@ -763,3 +763,12 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   round, where two or more agree within 3% of the height (CC0 walker: its 45 degree views match 90% instead of 79%).
 - This is one more reason for 45 degree pictures that really are 45 degrees and agree with each other (section 10,
   `repaint`): the sample person's drawn 45s read the arms 15 cm apart, so they are not used for this.
+
+## Round 30 notes (Dec 22, 2026): how square the trunk is, from the 45 degree pictures
+
+- Nothing in the prompt changes. sheet3d now reads how square a standing body is in section from the widths the 45
+  degree pictures show, and uses it from the crotch to the base of the neck; the head and the legs stay round. The
+  report says so ("the 45 degree pictures agree that the body is squarer than an ellipse in section: exponent ...").
+  CC0 walker 93.1 to 94.4% outline, doctor 92.5 to 94.7%.
+- It needs at least two pictures taken part way round, nearer 45 than 30 or 60 degrees, that agree on the body's width
+  within 4%. Drawn 45s that disagree more than that leave the sections as ellipses, as before.

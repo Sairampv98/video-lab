@@ -8,6 +8,26 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 30 (22 Dec 2026): how square the trunk is, from the 45 degree pictures, DECISIONS row 15b-16 step 2 (second part)
+
+Commit: `sheet3d + Sculpta: the trunk's squareness from the 45 degree pictures (row 15b-16, step 2)`.
+
+- What changed: `sheet3d/src/prep.rs` (`fit_section`: the superellipse exponent, 2 to 4, that fits the body's width
+  in each 45 degree picture between 40 and 72% of the height), `sheet3d/src/build.rs` (standing figures use it when two
+  or more pictures agree within 4%; otherwise 2, as before), `sheet3d/src/script.rs` (writes `section_band=(crotch, neck)`
+  with it), the Sculpta engine (`views.rs`, `lang/builtins.rs`: the hull takes `section_band=(lo, hi)`, shares of the
+  height where `section` applies, ellipses elsewhere, blended over 8%; `decimate.rs`: a build could hang when the
+  mesh, shrunk to its triangle limit, ended one triangle over it), `studio/tests/test_body_section.py`,
+  GET_EVERYTHING's test list, DECISIONS, the round 30 notes.
+- Programs: `sheet3d/bin/windows/sculpta.exe`, `sheet3d.exe` and `sheet3d/bin/linux/sculpta`, `sheet3d` rebuilt, in
+  git. `sheet3d/engine-source/sculpta-src.tar.gz` and `sheet3d/engine-patches/sculpta-changes.patch` carry the engine
+  change. The new sheet3d writes `section_band`, which only the new sculpta knows, so keep the two together.
+- For the desktop to do: nothing required. Rebuild a two-legged character to get the change; its report names the
+  exponent when one was used. Old `.sculpta` files still evaluate the same.
+- Files outside git: none. `trunk_section_round_30.zip` (SAI's project files) has the before and after numbers and
+  pictures, for reference.
+- Left open: the back of the shoulder where the arm meets the body still misses at 45 degrees.
+
 ## Round 29 (22 Dec 2026): the arms' depth from the 45 degree pictures, DECISIONS row 15b-16 step 2 (first part)
 
 Commit: `sheet3d: read the arms' depth from the 45 degree pictures (row 15b-16, step 2)`.

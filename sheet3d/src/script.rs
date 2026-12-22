@@ -676,6 +676,16 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if v.kind == Kind::Biped && hull_views.iter().any(|x| x.starts_with("angled=")) {
         limbs.push_str(", angled_above=0.35");
     }
+    // a squarer section is fitted on the trunk, from the crotch up to the base of the neck: the head
+    // and the legs stay round (the 45 degree pictures cut a squarer thigh back in, leaving a step)
+    if o.section > 2.0 {
+        let top = chains.iter().find(|c| c.name == "neck").and_then(|n| n.joints.first()).map(|j| j[2] / h).unwrap_or(0.8);
+        // the pelvis joint sits 4% of the height above the crotch
+        let bottom = chains.iter().find(|c| c.name == "spine").and_then(|n| n.joints.first()).map(|j| j[2] / h - 0.04).unwrap_or(0.47).max(0.35);
+        if top > bottom + 0.1 && top < 1.0 {
+            limbs.push_str(&format!(", section_band=({}, {})", f(bottom), f(top)));
+        }
+    }
     let mut keep = String::new();
     if let Some((shape, k)) = &o.barrel {
         let _ = writeln!(s, "\n# The body is round in section: the hull is kept inside this barrel (and the boxes that let the legs, neck, head");

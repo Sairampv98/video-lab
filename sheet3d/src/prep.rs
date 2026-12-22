@@ -621,3 +621,69 @@ pub fn angled_depth(v: &Views, deg: f64, c: &Cut, shift: i64, y: f64, z: f64, x_
     }
     best.map(|(_, sc)| (y * cs - sc) / sn)
 }
+
+/// How square a standing figure's body is in section, read from the pictures taken part way round. The hull rounds the
+/// body into a superellipse |x/a|^n + |y/b|^n = 1 fitted into the box of the front and side outlines; n = 2 (an ellipse)
+/// cut the corners off a chest, hips and thighs, which the 45 degree pictures show (the CC0 walker's legs and sides).
+/// Row by row through the trunk, from 40 to 72% of the height, the width the section would have from each angle is
+/// compared with the run in that picture's row. Returns the exponent that fits best and how well it fits, when at least
+/// two pictures each pick nearly the same one and the fit is close; drawn pictures that disagree keep the ellipse.
+pub fn fit_section(v: &Views) -> Option<(f64, f64)> {
+    let [l, w, h] = v.size;
+    let fr = v.front.as_ref()?;
+    let ns = [2.0f64, 2.5, 3.0, 3.5, 4.0];
+    let mut picks: Vec<(f64, f64)> = Vec::new();
+    for (deg, c) in &v.angled {
+        let (sn, cs) = deg.to_radians().sin_cos();
+        if sn.abs() < 0.5 || cs.abs() < 0.5 {
+            continue;
+        }
+        let a = &c.mask;
+        let px = h / a.h as f64;
+        let shift = angled_agreement(v, *deg, c).1;
+        let (_, lo, hi) = predicted_rows(v, fr, false, *deg, a);
+        if lo > hi {
+            continue;
+        }
+        let mid = 0.5 * (lo + hi);
+        // (front half width, side half depth, measured half width from this angle) for each trunk row
+        let mut rows: Vec<(f64, f64, f64)> = Vec::new();
+        let mut z = 0.40 * h;
+        while z < 0.72 * h {
+            z += 0.01 * h;
+            let rf = ((1.0 - z / h) * fr.mask.h as f64).floor() as i64;
+            let rl = ((1.0 - z / h) * v.left.mask.h as f64).floor() as i64;
+            let ra = ((1.0 - z / h) * a.h as f64).floor() as i64;
+            let Some((y0, y1)) = row_spans(&fr.mask, rf).iter().map(|&(b0, b1)| (w * (b0 as f64 / fr.mask.w as f64 - 0.5), w * (b1 as f64 / fr.mask.w as f64 - 0.5))).find(|s| s.0 <= 0.0 && s.1 >= 0.0) else { continue };
+            let side: Vec<(f64, f64)> = row_spans(&v.left.mask, rl).iter().map(|&(a0, a1)| (l * (0.5 - a1 as f64 / v.left.mask.w as f64), l * (0.5 - a0 as f64 / v.left.mask.w as f64))).collect();
+            let Some(&(x0, x1)) = side.iter().max_by(|p, q| (p.1 - p.0).total_cmp(&(q.1 - q.0))) else { continue };
+            let sc = -0.5 * (x0 + x1) * sn + 0.5 * (y0 + y1) * cs;
+            let spans: Vec<(f64, f64)> = row_spans(a, ra).iter().map(|&(i0, i1)| (mid + (i0 as f64 - 0.5 * a.w as f64 + shift as f64) * px, mid + (i1 as f64 - 0.5 * a.w as f64 + shift as f64) * px)).collect();
+            let Some(&(s0, s1)) = spans.iter().find(|s| s.0 <= sc && s.1 >= sc) else { continue };
+            rows.push((0.5 * (y1 - y0), 0.5 * (x1 - x0), 0.5 * (s1 - s0)));
+        }
+        if rows.len() < 8 {
+            continue;
+        }
+        // the median relative error of each exponent
+        let err = |n: f64| -> f64 {
+            let m = n / (n - 1.0);
+            let mut e: Vec<f64> = rows.iter().map(|&(b, a, got)| (((a * sn).abs().powf(m) + (b * cs).abs().powf(m)).powf(1.0 / m) - got) / got).collect();
+            e.sort_by(|p, q| p.total_cmp(q));
+            e[e.len() / 2]
+        };
+        let best = ns.iter().map(|&n| (err(n).abs(), n)).min_by(|p, q| p.0.total_cmp(&q.0)).unwrap();
+        picks.push((best.1, best.0));
+    }
+    if picks.len() < 2 {
+        return None;
+    }
+    let (nmin, nmax) = picks.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
+    let fit = picks.iter().map(|p| p.1).fold(0.0f64, f64::max);
+    if nmax - nmin > 0.5 || fit > 0.04 {
+        return None;
+    }
+    let mut n: Vec<f64> = picks.iter().map(|p| p.0).collect();
+    n.sort_by(|p, q| p.total_cmp(q));
+    Some((n[n.len() / 2], fit))
+}

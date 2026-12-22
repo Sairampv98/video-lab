@@ -1,3 +1,18 @@
+diff --git a/crates/sculpta/src/decimate.rs b/crates/sculpta/src/decimate.rs
+index 63b4f5d..7e61274 100644
+--- a/crates/sculpta/src/decimate.rs
++++ b/crates/sculpta/src/decimate.rs
+@@ -502,7 +502,9 @@ fn decimate_impl(m: &mut Mesh, target_tris: usize, passes_first: bool) {
+     let mut ps = PassScratch::default();
+     let (mut passes, mut wide) = (0, false);
+     while passes_first && count > target_tris {
+-        let need = (count - target_tris) / 2;
++        // at least 1: with one face over the target, need was 0 and a pass that could do nothing
++        // never counted as stalled, so the loop never ended
++        let need = ((count - target_tris) / 2).max(1);
+         let want = if wide { usize::MAX } else { need.saturating_mul(6) };
+         let done = d.pass(target_tris, &mut count, want, &mut ps);
+         passes += 1;
 diff --git a/crates/sculpta/src/export.rs b/crates/sculpta/src/export.rs
 index 47b0474..922c531 100644
 --- a/crates/sculpta/src/export.rs
@@ -272,7 +287,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..5146552 100644
+index bb92f82..58fffa1 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -303,7 +318,7 @@ index bb92f82..5146552 100644
      if let Some(v) = a.named("tris") {
          out.tris = Some(v.num()?.max(100.0) as usize);
      }
-@@ -896,3 +903,175 @@ pub fn show(v: &Val) -> String {
+@@ -896,3 +903,190 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -387,6 +402,21 @@ index bb92f82..5146552 100644
 +            limbs.push(pts);
 +        }
 +    }
++    // section_band=(lo, hi): shares of the height where 'section' applies; ellipses elsewhere
++    let section_band = match a.named("section_band") {
++        None => (0.0, 1.0),
++        Some(v) => {
++            let l = v.list()?;
++            if l.len() != 2 {
++                return Err("section_band is (lo, hi), shares of the height".into());
++            }
++            let (b0, b1) = (l[0].num()?, l[1].num()?);
++            if !(0.0..=1.0).contains(&b0) || !(0.0..=1.0).contains(&b1) || b0 >= b1 {
++                return Err("section_band is (lo, hi) with 0 <= lo < hi <= 1".into());
++            }
++            (b0, b1)
++        }
++    };
 +    // angled_above=F: pictures taken at an angle shape only the part above F of the height (generated
 +    // angled views rarely agree on where the feet stand, and would cut thin strips off the legs)
 +    let angled_above = a.num_or("angled_above", 99, 0.0)?;
@@ -409,7 +439,7 @@ index bb92f82..5146552 100644
 +            }
 +        }
 +    }
-+    let hull = crate::views::Hull { views, round, oval, section, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
++    let hull = crate::views::Hull { views, round, oval, section, section_band, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
 +
@@ -781,10 +811,10 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..c8bfe8e
+index 0000000..29ef9bf
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,1357 @@
+@@ -0,0 +1,1374 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1422,6 +1452,10 @@ index 0000000..c8bfe8e
 +    /// the box that the front/back and side outlines give at each height (2 = ellipse, larger =
 +    /// boxier). The outlines themselves are kept, as the ellipse touches each side of its box.
 +    pub section: f64,
++    /// Shares of the height (lo, hi) where `section` applies; outside them the sections are
++    /// ellipses (exponent 2), blended over 8% of the height. (0, 1) = everywhere. Lets a squarer
++    /// trunk keep a round head and round lower legs.
++    pub section_band: (f64, f64),
 +    /// Arms (or other limbs that hang beside the body), each as bone points from the shoulder to
 +    /// the fingertip, the second-last point being the wrist. Where the front outline shows the
 +    /// limb apart from the body, its cross-section is an ellipse as deep as the outline is wide
@@ -1573,6 +1607,19 @@ index 0000000..c8bfe8e
 +        d
 +    }
 +
++    /// The section exponent at height `z` (see `section_band`).
++    fn section_at(&self, z: f64) -> f64 {
++        let n = self.section.max(1.0);
++        let (b0, b1) = self.section_band;
++        if b0 <= 0.0 && b1 >= 1.0 {
++            return n;
++        }
++        let t = (z - self.lo.z) / (self.hi.z - self.lo.z);
++        let ramp = 0.08;
++        let w = ((t - b0) / ramp + 0.5).clamp(0.0, 1.0).min(((b1 - t) / ramp + 0.5).clamp(0.0, 1.0));
++        2.0 + (n - 2.0) * w
++    }
++
 +    /// Distance-like value of a superellipse section through `p`. Each straight side view
 +    /// (front/back across Y, left/right across X) gives how far `p` is from its outline as a
 +    /// fraction of the half thickness there (0 at the middle, 1 on the outline); the two fractions
@@ -1593,7 +1640,7 @@ index 0000000..c8bfe8e
 +            });
 +        }
 +        let ((fx, hx), (fy, hy)) = (ax?, ay?);
-+        let n = self.section.max(1.0);
++        let n = self.section_at(p.z);
 +        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
 +        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
 +        // widths change fast along the height in places (a hand leaving the body), where this is

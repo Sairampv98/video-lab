@@ -336,7 +336,15 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
         let (section, oval, round) = if v.kind == prep::Kind::Biped {
-            (2.0, 0.0, 0.003 * h)
+            // squarer sections where the 45 degree pictures agree that the body is (row 15b-16, step 2)
+            let n = match prep::fit_section(&v) {
+                Some((n, fit)) if n > 2.0 => {
+                    notes.push(format!("the 45 degree pictures agree that the body is squarer than an ellipse in section: exponent {n} (their widths fit within {:.1}%)", 100.0 * fit));
+                    n
+                }
+                _ => 2.0,
+            };
+            (n, 0.0, 0.003 * h)
         } else if let Some((_, cell)) = legless {
             // the body is round already; rounding by thickness ate the tips of thin fins
             (0.0, 0.0, 0.3 * cell)

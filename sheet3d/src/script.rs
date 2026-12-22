@@ -597,7 +597,8 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     for c in chains {
         let pts: Vec<String> = c.joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
         let par = c.parent.as_ref().map(|p| format!(", parent=\"{p}\"")).unwrap_or_default();
-        let _ = writeln!(s, "    chain([{}], name=\"{}\"{}),", pts.join(", "), c.name, par);
+        let own = if wing(c) { ", bones=0" } else { "" };
+        let _ = writeln!(s, "    chain([{}], name=\"{}\"{}{own}),", pts.join(", "), c.name, par);
     }
     let mc = mean_color(v);
     let _ = writeln!(s, ")");
@@ -671,6 +672,18 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             s.push_str(&hand_part(hd, h, skin, o.hand_shape.as_ref(), o.finger_spread));
         }
     }
+    // Wings and fins are thin, and the engine gives a bone the reach of its own thickness: the thick spine beside them took
+    // all their skin, and no clip could move them. So their bones are written apart, with a quarter of their length as
+    // reach; the first one starts inside the body, and gets less there.
+    for c in chains.iter().filter(|c| wing(c)) {
+        let (stem, side) = c.name.split_once('_').unwrap_or((&c.name, "l"));
+        for (i, q) in c.joints.windows(2).enumerate() {
+            let len = (0..3).map(|k| (q[1][k] - q[0][k]).powi(2)).sum::<f64>().sqrt();
+            let par = if i == 0 { c.parent.clone().unwrap_or_default() } else { format!("{stem}_{i}_{side}") };
+            let p = |j: &[f64; 4]| format!("({}, {}, {})", f(j[0]), f(j[1]), f(j[2]));
+            let _ = writeln!(s, "bone(\"{stem}_{}_{side}\", {}, {}, parent=\"{par}\", r={})", i + 1, p(&q[0]), p(&q[1]), f(if i == 0 { 0.1 } else { 0.25 } * len));
+        }
+    }
     match v.kind {
         Kind::Quadruped => {
             if o.wings.is_some() {
@@ -704,6 +717,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         Kind::Prop => {}
     }
     s
+}
+
+/// A chain of bones in a wing or a side fin.
+fn wing(c: &Chain) -> bool {
+    c.name.starts_with("wing_") || c.name.starts_with("fin_")
 }
 
 /// Build the 3 x 2 texture atlas (front, back, left / right, top, bottom) for sculta's project_views.

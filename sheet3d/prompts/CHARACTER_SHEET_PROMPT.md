@@ -655,3 +655,6 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - **Fish:** always give the picture from above, or sheet3d can't find the side fins. The 45 degree views are left out: on the
   fish they gave hard seams and no closer match. Don't ask for a clownfish: the sheet came out close to a well-known film
   character. Describe your own colours and markings instead.
+- **Wings on a chubby character:** a head wider than the body hides, from the front, where the wings start. sheet3d now
+  follows each wing inward from its tip in the front and top pictures, so the wings are joined to the body. A picture
+  from above with clear space between the head and the wings helps. Wings that sweep back past the body lose that tip in the side view.

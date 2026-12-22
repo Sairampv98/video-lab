@@ -160,6 +160,13 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
             spans.drain(..body);
             cut.drain(..body);
         }
+        // Near the root the topmost run can be a wide head instead of the wing (a chubby dragon's cheeks: the wing's root
+        // was put beside the head, and the wing touched the body nowhere). From the tip inward the wing's run goes on
+        // from column to column; what lies inside the first jump is not the wing.
+        let jump = (1..cut.len()).rev().find(|&i| cut[i - 1].1 > cut[i].2 || cut[i].1 > cut[i - 1].2).unwrap_or(0);
+        spans.drain(..jump);
+        cut.drain(..jump);
+        let hidden = jump > 0;
         for (u, a, b) in cut {
             (a..b).for_each(|j| body_front.m[j * f.w + u] = false);
         }
@@ -175,7 +182,7 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
             let (a, b) = part.iter().fold((0.0, 0.0), |s, q| (s.0 + (y_f(q.0).abs() - cy) * (q.1 - cm), s.1 + (y_f(q.0).abs() - cy).powi(2)));
             (y_f(spans[0].0).abs(), if b > 0.0 { a / b } else { 0.0 })
         } else {
-            (root, 0.0)
+            (if hidden { y_f(spans[0].0).abs() } else { root }, 0.0)
         };
         spans.extend((0..f.w).filter(|&u| y_f(u) * sign <= y0 && y_f(u) * sign > 0.5 * root && !spans.iter().any(|q| q.0 == u)).map(|u| (u, m0 - slope * (y0 - y_f(u).abs()), n0)).collect::<Vec<_>>());
         for &(u, m, n) in &spans {
@@ -183,23 +190,41 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
                 front.m[j * f.w + u] = true;
             }
         }
-        for r in 0..t.h {
-            let y = y_t(r) * sign;
-            let from = if y > root { r } else if y > 0.5 * root { r0 } else { continue };
-            // of a fish only the longest piece of the row: the head can be as wide as the fin's root
-            let (mut a, mut b) = (0, t.w);
-            if fish {
-                (a, b) = (0, 0);
+        // of a fish only the longest piece of the row: the head can be as wide as the fin's root. Where the head hides the
+        // root, from the tip inward the piece that goes on from the row before: a wide head is the longest piece there.
+        let mut keep: Vec<(usize, usize)> = vec![(0, t.w); t.h];
+        if fish || hidden {
+            let mut last: Option<(usize, usize)> = None;
+            for &r in rs.iter().rev() {
+                let mut pieces = Vec::new();
                 let mut s = 0;
                 for u in 0..=t.w {
-                    if u == t.w || !t.m[from * t.w + u] {
-                        if u - s > b - a {
-                            (a, b) = (s, u);
+                    if u == t.w || !t.m[r * t.w + u] {
+                        if u > s {
+                            pieces.push((s, u));
                         }
                         s = u + 1;
                     }
                 }
+                let shared = |q: &(usize, usize)| match last {
+                    Some((a, b)) if !fish => q.1.min(b).saturating_sub(q.0.max(a)),
+                    _ => q.1 - q.0,
+                };
+                // the first of equals, as before
+                let mut best = (0, 0);
+                for q in pieces {
+                    if best == (0, 0) || shared(&q) > shared(&best) {
+                        best = q;
+                    }
+                }
+                keep[r] = best;
+                last = Some(best);
             }
+        }
+        for r in 0..t.h {
+            let y = y_t(r) * sign;
+            let from = if y > root { r } else if y > 0.5 * root { r0 } else { continue };
+            let (a, b) = keep[from];
             for u in a..b {
                 top.m[r * t.w + u] = t.m[from * t.w + u];
             }
@@ -209,7 +234,7 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
         let joint = |k: f64| -> [f64; 4] {
             let r = rs[((rs.len() - 1) as f64 * k) as usize];
             let y = y_t(r);
-            let (a, b, _) = ends((0..t.w).map(|u| t.m[r * t.w + u])).unwrap_or((0, t.w, 0));
+            let (a, b, _) = ends((0..t.w).map(|u| top.m[r * t.w + u])).unwrap_or((0, t.w, 0));
             let x = l * (0.5 * (a + b) as f64 / t.w as f64 - 0.5);
             let &(_, m, n) = spans.iter().min_by(|p, q| (y_f(p.0) - y).abs().total_cmp(&(y_f(q.0) - y).abs())).unwrap();
             [x, y, h * (1.0 - m / f.h as f64), (0.1 * n * px).min(0.1 * cell).max(0.0005 * h)]
@@ -230,4 +255,33 @@ pub fn find(v: &Views, cell: f64) -> Option<Wings> {
         }
     }
     Some(Wings { root, body_front, front, top, chains, tilted })
+}
+
+/// The side outline for the body's hull, without the wing tip that stands clear above the back: the body's hull made a
+/// loose piece of it on the middle line, which stayed where it was when the wings moved. None when there is no such tip.
+pub fn side_body(side: &Mask, g: &Wings, l: f64) -> Option<Mask> {
+    let root = g.chains.first()?.joints.first()?[0];
+    // the wings' heights in the front outline, as rows of the side outline
+    let row = |j: usize| j * side.h / g.front.h;
+    let filled = |j: &usize| (0..g.front.w).any(|u| g.front.m[j * g.front.w + u]);
+    let (a, b) = (row((0..g.front.h).find(filled)?), row((0..g.front.h).rfind(filled)? + 1));
+    let mut out = Mask { w: side.w, h: side.h, m: side.m.clone() };
+    let mut any = false;
+    for u in (0..side.w).filter(|&u| l * (0.5 - (u as f64 + 0.5) / side.w as f64) < root) {
+        let mut runs: Vec<(usize, usize)> = Vec::new();
+        for j in 0..side.h {
+            if side.m[j * side.w + u] {
+                match runs.last_mut() {
+                    Some(r) if r.1 == j => r.1 = j + 1,
+                    _ => runs.push((j, j + 1)),
+                }
+            }
+        }
+        let Some(&(top, _)) = runs.iter().max_by_key(|r| r.1 - r.0) else { continue };
+        for &(p, q) in runs.iter().filter(|r| r.1 <= top && r.0 < b && r.1 > a) {
+            (p..q).for_each(|j| out.m[j * side.w + u] = false);
+            any = true;
+        }
+    }
+    any.then_some(out)
 }

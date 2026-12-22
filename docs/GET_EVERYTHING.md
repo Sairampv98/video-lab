@@ -99,7 +99,7 @@ cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts tests.test_floorplan tests.test_quad_body tests.test_mesh_quality tests.test_wings tests.test_tail
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts tests.test_floorplan tests.test_quad_body tests.test_mesh_quality tests.test_wings tests.test_tail tests.test_legless
 python -I tests/test_vector_bridge.py    # a plain script: unittest finds no tests in it
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft

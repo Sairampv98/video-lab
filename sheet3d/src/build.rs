@@ -265,7 +265,8 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         });
         if let (Some(px), None) = (hull_px, &nose) {
             let (mw, mh) = ((l * px).round() as usize, (h * px).round() as usize);
-            crate::img::soft_mask(&v.left.mask, mw, mh).save(o.out.join("left_hull_mask.png").to_str().unwrap())?;
+            let side = wings.as_ref().and_then(|g| crate::wings::side_body(&v.left.mask, g, l));
+            crate::img::soft_mask(side.as_ref().unwrap_or(&v.left.mask), mw, mh).save(o.out.join("left_hull_mask.png").to_str().unwrap())?;
         }
         // A body without legs: all three outlines at one scale too, but no longer than 2400 pixels (the snake's were
         // 11310 long and the build never ended), without the side fins, and with thin fins as wide as the grid can hold.

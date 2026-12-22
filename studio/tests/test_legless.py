@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parent / 'tools'))
 import bones as B  # noqa: E402
 import match_views as M  # noqa: E402
 import script3d as S  # noqa: E402
+from tests.test_wings import outer_bones  # noqa: E402
 
 
 def draw(path, size, shapes):
@@ -55,6 +56,8 @@ class Legless(unittest.TestCase):
             self.assertIn('side fins found', report)
             self.assertLessEqual({'spine_1', 'head', 'tail_1', 'tail_5', 'fin_1_l', 'fin_1_r'}, names)
             self.assertNotIn('tail_6', names)
+            outer = outer_bones(t / 'out' / 'model.glb', 0.25)                  # the fins move with their own bones
+            self.assertTrue(outer and all(k.startswith('fin_') for k in outer), outer)
             left = M.score(t / 'out' / 'model.glb', {'left': t / 'left.png'})
             self.assertGreater(left['left']['outline'], 93)
 

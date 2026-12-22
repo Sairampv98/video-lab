@@ -38,7 +38,54 @@ def bird(td):
                                       ('polygon', [(430, 120), (30, 180), (30, 240), (430, 260), (830, 240), (830, 180)])])
 
 
+def dragon(td):
+    """a chubby dragon: from the front its head hides where the wings start"""
+    wing = [(430, 300), (430, 245), (530, 140), (690, 220), (600, 290), (520, 270)]
+    front = [('ellipse', (250, 220, 450, 450)), ('ellipse', (220, 20, 480, 230)), ('rectangle', (260, 380, 320, 480)), ('rectangle', (380, 380, 440, 480)),
+             ('polygon', wing), ('polygon', [(700 - x, y) for x, y in wing])]
+    draw(td / 'front.png', (700, 500), front)
+    draw(td / 'back.png', (700, 500), front)
+    draw(td / 'left.png', (700, 500), [('ellipse', (20, 20, 260, 230)), ('ellipse', (130, 220, 520, 430)), ('rectangle', (130, 120, 240, 330)),
+                                       ('polygon', [(480, 280), (680, 350), (480, 370)]), ('rectangle', (160, 330, 230, 480)), ('rectangle', (420, 330, 490, 480)),
+                                       ('polygon', [(270, 300), (280, 145), (430, 200), (400, 290)])])
+    top = [(420, 270), (690, 400), (600, 420), (430, 400)]
+    draw(td / 'top.png', (700, 700), [('ellipse', (250, 130, 450, 520)), ('ellipse', (220, 20, 480, 260)), ('polygon', [(300, 480), (350, 680), (400, 480)]),
+                                      ('polygon', top), ('polygon', [(700 - x, y) for x, y in top])])
+
+
+def outer_bones(glb, part=0.3):
+    """the bones that the skin beyond `part` of the span, on both sides, follows most: {name: how many points}"""
+    doc, binc = B.read_glb(glb)
+    names = [doc['nodes'][j].get('name') for j in doc['skins'][0]['joints']]
+    ps, js = [], []
+    for m in doc['meshes']:
+        for q in m['primitives']:
+            a = q['attributes']
+            j, w = (np.asarray(B.read_acc(doc, binc, a[k])) for k in ('JOINTS_0', 'WEIGHTS_0'))
+            ps.append(np.asarray(B.read_acc(doc, binc, a['POSITION']), float))
+            js.append(j[np.arange(len(j)), w.argmax(1)].astype(int))
+    p, j = np.concatenate(ps), np.concatenate(js)
+    u, n = np.unique(j[np.abs(p[:, 2]) > part * np.ptp(p[:, 2])], return_counts=True)
+    return {names[a]: int(b) for a, b in zip(u, n)}
+
+
 class Wings(unittest.TestCase):
+    def test_a_chubby_dragons_wings_are_joined_and_follow_their_bones(self):
+        exe = S.prog('SHEET3D', S.BIN / f'sheet3d{S.EXE}')
+        if not Path(exe).exists() or not (Path(exe).parent / f'sculpta{S.EXE}').exists():
+            self.skipTest('no sheet3d with its engines')
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            dragon(td)
+            cmd = [str(exe), 'build', '--character', '--kind', 'quadruped', '--height', '0.9', '--detail', '0.5', '--out', str(td / 'out')]
+            for v in ('front', 'back', 'left', 'top'):
+                cmd += [f'--{v}', str(td / f'{v}.png')]
+            r = sp.run(cmd, capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+            self.assertIn('pieces=1', (td / 'out' / 'report.txt').read_text(encoding='utf-8'))
+            got = outer_bones(td / 'out' / 'model.glb')
+            self.assertTrue(got and all(k.startswith('wing_') for k in got), got)
+
     def test_wings_reach_their_tips_and_have_bones(self):
         exe = S.prog('SHEET3D', S.BIN / f'sheet3d{S.EXE}')
         if not Path(exe).exists() or not (Path(exe).parent / f'sculpta{S.EXE}').exists():

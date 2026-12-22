@@ -163,7 +163,13 @@ pub fn build(o: &Opts) -> Result<Report, String> {
             a
         },
     };
-    let v = prep::prepare(inp, o.kind, o.character, o.height, o.keep_gaps)?;
+    let mut v = prep::prepare(inp, o.kind, o.character, o.height, o.keep_gaps)?;
+    v.wing_root = crate::wings::root(&v);
+    if v.wing_root.is_some() && v.kind == prep::Kind::Biped && v.size[0] > v.size[2] {
+        v.notes.push("a bird: its body lies along its length, so it is shaped like a four-legged one, with two legs".into());
+        v.kind = prep::Kind::Quadruped;
+    }
+    let v = v;
     notes.extend(v.notes.iter().cloned());
     prep::contact(&v).save(o.out.join("views_used.png").to_str().unwrap())?;
     let [l, w, h] = v.size;
@@ -203,7 +209,20 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         if v.right.is_none() {
             notes.push("no usable RIGHT view, so the right side is painted from the LEFT view, mirrored".into());
         }
-        let chains = skel::build(&v, &mut notes);
+        let mut chains = skel::build(&v, &mut notes);
+        // wings are thin: the grid follows the body's size, not the wingspan, and they get a hull of their own
+        let span = v.wing_root.map_or(w, |r| 2.0 * r);
+        let wings = crate::wings::find(&v, l.max(span).max(h) / (200.0 * detail)).filter(|_| v.kind == prep::Kind::Quadruped);
+        if let Some(g) = &wings {
+            for (m, name) in [(&g.body_front, "front_hull_mask.png"), (&g.front, "wing_front_mask.png"), (&g.top, "wing_top_mask.png")] {
+                let s = ((640.0 / m.w.max(m.h) as f32).ceil() as usize).max(1);
+                crate::img::soft_mask(m, m.w * s, m.h * s).save(o.out.join(name).to_str().unwrap())?;
+            }
+            chains.extend(g.chains.iter().map(|c| skel::Chain { name: c.name.clone(), parent: c.parent.clone(), joints: c.joints.clone() }));
+            notes.push(format!("wings found: {:.2} m from tip to tip on a body {:.2} m wide; shaped from the top and front pictures, four bones each", w, 2.0 * g.root));
+        } else if v.wing_root.is_some() {
+            notes.push("wings found, but on an upright character they are not shaped yet".into());
+        }
         // Face template: the nose is taken out of the side outline the hull uses and added back narrow.
         let nose = chains.iter().find(|c| c.name == "head").and_then(|c| face::find_nose(&v, c.joints[0][2]));
         if let Some(n) = &nose {
@@ -231,7 +250,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
             let (mw, mh) = ((l * px).round() as usize, (h * px).round() as usize);
             crate::img::soft_mask(&v.left.mask, mw, mh).save(o.out.join("left_hull_mask.png").to_str().unwrap())?;
         }
-        let barrel = quad::barrel(&v, &chains);
+        let barrel = quad::barrel(&v, &chains, wings.as_ref().map(|g| &g.body_front));
         if barrel.is_some() {
             notes.push("four-legged body: round in section (a barrel along the body, as wide as fits inside the front and back outlines)".into());
         } else if v.kind == prep::Kind::Quadruped {
@@ -249,7 +268,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
             }
             None => false,
         };
-        let res = l.max(w).max(h) / (200.0 * detail);
+        let res = l.max(if wings.is_some() { span } else { w }).max(h) / (200.0 * detail);
         // The view pictures are enlarged to at least 640 px; blur the outlines by about one
         // pixel of the original sheet, so its pixel steps don't become ridges on the body.
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
@@ -262,7 +281,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
         let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.012 * h) };
-        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, left_hull: nose.is_some() || hull_px.is_some(), barrel };
+        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, left_hull: nose.is_some() || hull_px.is_some(), barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)) };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -282,7 +301,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, left_hull: false, barrel: None };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, left_hull: false, barrel: None, wings: None };
         let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;

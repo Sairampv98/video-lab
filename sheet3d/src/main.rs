@@ -18,6 +18,7 @@ mod script;
 mod sheet;
 mod skel;
 mod trace;
+mod wings;
 
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;

@@ -76,3 +76,7 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
   on a drawn animal. The first part: `quad.rs` `top_outline` writes `top_hull_mask.png`, the outline from above,
   from the front, back and side pictures.
 - `studio/tools/sheet_views.mjs` frames by the widest view, so long animals and wings are not cut off.
+- 22 Dec, later: wings (row 15b-5) are built in `sheet3d/src/wings.rs`, with `studio/tests/test_wings.py`. New tools:
+  `studio/tools/sheet_pictures.py` (nine views on one sheet; it calls the paid Gemini API with `GEMINI_API_KEY`),
+  `studio/tools/match_views.py` (how closely a model matches its pictures; the goal is 90 to 95%) and
+  `studio/tools/mesh_quality.py` (lighter models). The next row is 15b-9.

@@ -41,6 +41,8 @@ pub struct Views {
     /// false when the top view's proportions disagree with the side and front views (a different
     /// pose or a perspective camera); then it only gives colour, not shape
     pub top_shape_ok: bool,
+    /// half the body's width when the character holds wings out to its sides (wings.rs)
+    pub wing_root: Option<f64>,
 }
 
 fn flip(c: &Cut) -> Cut {
@@ -161,6 +163,12 @@ fn orient_plan(c: &Cut, side_front_right: &Cut, lw: f64, kind: Kind, label: &str
         if (a0 >= 1.0) == (lw >= 1.0) || (lw - 1.0).abs() < 0.15 {
             best.1 = if costs[2] + 0.02 < costs[0] { 2 } else { 0 };
         }
+    }
+    if kind != Kind::Prop && label == "top" && best.1 == 3 {
+        // The prompts put the head at the TOP edge. Which end is the head can't be told from the outlines: a round body
+        // and a thin neck look much like a round head and a thin tail, and a deer and a dragon came out back to front.
+        best.1 = 1;
+        notes.push("the top view's head is taken to be at the picture's top edge, as the prompts ask".into());
     }
     if best.1 != 0 {
         notes.push(format!("{label} view turned {} degrees to line up with the side view", best.1 * 90));
@@ -285,7 +293,7 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
         }
         Vec::new()
     };
-    Ok(Views { kind, front: inp.front, back: inp.back, left: side, right, top, bottom, angled, size: [l, w, h], notes, top_shape_ok })
+    Ok(Views { kind, front: inp.front, back: inp.back, left: side, right, top, bottom, angled, size: [l, w, h], notes, top_shape_ok, wing_root: None })
 }
 
 /// Write the view pictures a build needs: `<name>.png` (colour, bled past the edge) and `<name>_mask.png`.

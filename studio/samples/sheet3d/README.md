@@ -1,0 +1,17 @@
+# One sample of each kind sheet3d and the env step can build (22 Dec 2026)
+
+The pictures and models (72 MB) stay on SAI's computer; git keeps the prompts, the scores and this page.
+Each `pictures/` folder has `prompt.txt` (the exact words sent), `about.json`, the whole `sheet.jpg` (4K, made with
+`gemini-nano-banana-3`) and the nine views cut from it. `match.json` is the score from `tools/match_views.py`.
+
+| Sample | Kind | Made by | Outline / colour match, mean of 9 views |
+|---|---|---|---|
+| `two_legs` | person | `sheet_pictures.py make`, `sheet3d build --character --kind biped --height 1.75` | 85% / 83% |
+| `four_legs` | fox | `--kind quadruped --height 0.6`, with the top picture | 88% / 82% |
+| `wings` | small dragon | `--kind quadruped --height 0.9`, with the top picture | 89% / 79% |
+| `prop_chest` | prop | `sheet3d build --prop --height 0.55`, with the top picture | 91% / 89% |
+| `env_floor_plan` | room | `prompt.txt` to `plan.jpg`, then `tools/floorplan.py plan.jpg --width 8 --height 2.8` | - |
+| `env_land` | outdoor place | words only: `place.json` through the `env` step (rootcause land and trees, a sculta well) | - |
+
+Not here yet, because sheet3d can't build them well: two legs with a tail, no legs (fish, snakes), many legs and
+tentacles. Each gets a sample when its row in `docs/DECISIONS.md` is built.

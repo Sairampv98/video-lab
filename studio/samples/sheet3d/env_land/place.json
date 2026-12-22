@@ -1,0 +1,27 @@
+{
+ "id": "old_well",
+ "name": "The old well",
+ "biome": "tropical",
+ "terrain": "gentle",
+ "water": false,
+ "tree_density": 0.7,
+ "clearing_m": 12,
+ "time_of_day": "golden_hour",
+ "sky": "fair",
+ "look": "A quiet corner of the same forest in late-afternoon light, with an old round stone well under a wooden beam, dry grass and long shadows.",
+ "set_pieces": [
+  {
+   "id": "well",
+   "name": "old stone well",
+   "at": [
+    0.0,
+    1.5
+   ],
+   "face_deg": 0,
+   "sculta": "units(\"m\")\nwall = pipe(0.8, 0.58, 0.85, z0=0) | bevel(top_rim, 0.03) | mat(\"stone\", color=(0.55,0.52,0.47), roughness=0.9)\nwater = cyl(0.58, 0.05, z0=0.55) | mat(\"water\", color=(0.12,0.28,0.32), roughness=0.05)\npost_l = box(0.1, 0.1, 1.9, z0=0, at=(-0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\npost_r = box(0.1, 0.1, 1.9, z0=0, at=(0.7,0,0)) | mat(\"wood\", color=(0.36,0.24,0.14))\nbeam = cyl(0.05, 1.6, axis=x, at=(0,0,1.8)) | mat(\"wood\", color=(0.36,0.24,0.14))\n",
+   "prop": "old_well_prop",
+   "size_m": 2.2
+  }
+ ],
+ "seed": 11
+}

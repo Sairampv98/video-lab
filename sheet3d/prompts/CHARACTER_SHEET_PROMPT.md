@@ -507,3 +507,14 @@ rump. A head wider than the body no longer widens it.
 
 To get the plain hull back, take `| keep(barrel, ...)` off the hull line in `model.sculpta`. `report.txt` says when the
 body could not be measured (its sections then stay squarish). Heads and tails are not rounded yet.
+
+## Round 25 notes (Dec 22, 2026)
+
+- **One sheet instead of nine pictures.** `python -I studio/tools/sheet_pictures.py make --about "..." --out DIR` asks for
+  all nine views in one 4K picture and cuts it up. It fills in the prompts of sections 1 and 5 above. `cut` takes a sheet
+  made in a chat; `redo a135` makes one bad view again. It costs money (about $0.13 a sheet).
+- **Style:** "matte clay figure, simple rounded forms, solid colours, almost no texture" gave the best models.
+- **Wings:** spread them flat and straight out to the sides, and always give the TOP view: without it no wings are made.
+- **TOP view:** the head must point to the TOP edge. sheet3d now relies on that; before, it guessed and could turn the
+  picture back to front.
+- `python -I studio/tools/match_views.py model.glb --pictures DIR` says how closely the model matches each picture.

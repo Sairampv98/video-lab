@@ -160,18 +160,23 @@ const STATIONS: usize = 15;
 /// height. A big head in front of the chest makes the outline wider, never narrower, so it no longer widens the body.
 /// The barrel only shapes the body: the legs (up to the middle of the body), the neck, the head and the tail are let
 /// through as the hull makes them.
-pub fn barrel(v: &Views, chains: &[Chain]) -> Option<(String, f64)> {
+/// `wingless` is the front outline without the wings, for a character that has them.
+pub fn barrel(v: &Views, chains: &[Chain], wingless: Option<&Mask>) -> Option<(String, f64)> {
     if v.kind != Kind::Quadruped {
         return None;
     }
     let [l, w, h] = v.size;
     let side = &v.left.mask;
     let mut fronts = Vec::new();
-    if let Some(c) = &v.front {
-        fronts.push(extents(&c.mask, w, false));
-    }
-    if let Some(c) = &v.back {
-        fronts.push(extents(&c.mask, w, true));
+    if let Some(m) = wingless {
+        fronts.push(extents(m, w, false));
+    } else {
+        if let Some(c) = &v.front {
+            fronts.push(extents(&c.mask, w, false));
+        }
+        if let Some(c) = &v.back {
+            fronts.push(extents(&c.mask, w, true));
+        }
     }
     if fronts.is_empty() {
         return None;

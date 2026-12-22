@@ -1,0 +1,27 @@
+I need reference pictures of one object so a program can build a 3D model from them. The program measures the object's outline and colours in each picture, so accuracy and consistency matter more than beauty. Draw all nine views in ONE picture, as a object sheet.
+
+Object: a wooden treasure chest, 0.8 m wide, 0.5 m deep, 0.55 m tall, rounded lid closed, dark oak planks, bronze bands and corner pieces, a bronze lock plate at the front, one ring handle on each side
+
+Rules for every picture in this chat:
+1. Nine views of one object on one sheet, one view in each cell. No labels, no text.
+2. Square picture. Plain, flat, pure white background. No floor, no table, no shadow on the ground, no reflections, no glow, no white outline round the object.
+3. Orthographic camera, like a technical drawing: no perspective. Side views are exactly level with the object's middle; the top view looks straight down.
+4. The whole object is in the picture, centred, filling about 85% of the picture, with a small white margin all round.
+5. Even, flat light from all sides. No strong shadows, no shiny highlights, no mirror-like reflections.
+6. Every surface is opaque: draw glass as frosted or tinted, never clear, so the background can't be seen through the object.
+7. Where the object has a real hole through it (a handle, a ring, the gap between a chair's back and seat), the plain white background shows through the hole, with no shadow inside it.
+8. Avoid pure white parts on the object itself; draw them off-white or light grey, so they aren't mistaken for background.
+9. No logos, brand names or writing anywhere.
+10. The object stays exactly the same in every picture. Only the camera moves round it, as if the object stood still on a turntable.
+
+The picture is a square sheet: a grid of 3 columns and 3 rows of equal square cells, separated by thin straight black lines. Each cell holds exactly one view of the SAME object, standing still in the same pose; only the camera moves round it. It is the same size in every cell, centred, with a white margin all round, and never touches or crosses a line.
+The cells, left to right and top to bottom:
+1. FRONT: the object faces the camera.
+2. BACK: the camera is directly behind the object; no part of its front is visible.
+3. LEFT SIDE: exact profile of the object's own left side; it faces the LEFT edge of its cell.
+4. RIGHT SIDE: exact profile of the object's own right side; it faces the RIGHT edge of its cell.
+5. FRONT-LEFT 45: the camera has moved exactly 45 degrees toward the object's own left; it faces the lower left of its cell.
+6. FRONT-RIGHT 45: the camera has moved exactly 45 degrees toward the object's own right; it faces the lower right of its cell.
+7. BACK-LEFT 45: seen from behind and from its own left; it faces away to the left.
+8. BACK-RIGHT 45: seen from behind and from its own right; it faces away to the right.
+9. TOP: seen from straight above like a map, no perspective; its front points to the TOP edge of its cell.

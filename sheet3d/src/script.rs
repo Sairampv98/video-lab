@@ -501,6 +501,8 @@ pub struct CharOpts {
     pub left_hull: bool,
     /// a four-legged character's body as a round barrel the hull is kept inside, and the rounding of the cut
     pub barrel: Option<(String, f64)>,
+    /// wings as a hull of their own (wing_front_mask.png, wing_top_mask.png), blended into the body over this distance
+    pub wings: Option<(f64, bool)>,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -520,6 +522,8 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         if views.contains(&name) {
             if name == "left" && o.left_hull {
                 hull_views.push("left=\"left_hull_mask.png\"".into());
+            } else if name == "front" && o.wings.is_some() {
+                hull_views.push("front=\"front_hull_mask.png\"".into());
             } else {
                 hull_views.push(format!("{name}=\"{name}_mask.png\""));
             }
@@ -589,7 +593,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         let _ = writeln!(s, "    chain([{}], name=\"{}\"{}),", pts.join(", "), c.name, par);
     }
     let mc = mean_color(v);
-    let _ = writeln!(s, ")\n  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
+    let _ = writeln!(s, ")");
+    if let Some((k, tilted)) = o.wings {
+        let _ = writeln!(s, "  | add(hull(size=(L, W, H), front=\"wing_front_mask.png\", top=\"wing_top_mask.png\"{}, round=0, soften=1), k={})  # the wings", if tilted { ", left=\"left_mask.png\"" } else { "" }, f(k));
+    }
+    let _ = writeln!(s, "  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
     if let Some(n) = &o.nose {
         s.push_str(&crate::face::nose_strokes(n, &f));
     }
@@ -658,6 +666,14 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     match v.kind {
         Kind::Quadruped => {
+            if o.wings.is_some() {
+                let _ = writeln!(s, "\npose(\"wings_up\", wing_1_l=(20, 0, 0), wing_2_l=(12, 0, 0), wing_1_r=(-20, 0, 0), wing_2_r=(-12, 0, 0))");
+            }
+            if chains.iter().any(|c| c.name == "leg_l") {
+                let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -25, 0), leg_2_l=(0, 20, 0), leg_1_r=(0, 20, 0))");
+                let _ = writeln!(s, "pose(\"look\", neck_1=(0, -15, 20), neck_2=(0, -10, 10))");
+                return s;
+            }
             let _ = writeln!(
                 s,
                 "\npose(\"walk\", fleg_1_l=(0, -25, 0), fleg_2_l=(0, 20, 0), fleg_1_r=(0, 18, 0), hleg_1_l=(0, 20, 0), hleg_1_r=(0, -22, 0), hleg_2_r=(0, -20, 0), tail_1=(0, 0, 25))"

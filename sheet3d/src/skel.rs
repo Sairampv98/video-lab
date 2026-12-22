@@ -91,7 +91,7 @@ fn front_leg_y(front: Option<&Mask>, w: f64, h: f64, z: f64) -> Option<(f64, f64
         }
     }
     let rs = runs(&ys, &filled);
-    let mut r: Vec<(f64, f64)> = rs.into_iter().filter(|(a, b)| b - a > w * 0.02).collect();
+    let mut r: Vec<(f64, f64)> = rs.into_iter().filter(|(a, b)| b - a > w.min(h) * 0.02).collect();
     if r.len() < 2 {
         return None;
     }
@@ -117,6 +117,10 @@ pub fn build(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         Kind::Prop => Vec::new(),
     };
     fit_inside(v, &mut c, notes);
+    // a bird's legs are often thinner than the grid's cells, and the hull loses them: their bones keep them whole
+    for q in c.iter_mut().filter(|c| v.wing_root.is_some() && c.name.starts_with("leg_")).flat_map(|c| c.joints.iter_mut()) {
+        q[3] = q[3].max(0.0065 * v.size[0].max(v.size[2]));
+    }
     c
 }
 
@@ -218,7 +222,12 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         }
         merged.push(r);
     }
-    let (xh, xf, legw) = if merged.len() >= 2 {
+    // a bird stands on one pair of legs
+    let bird = v.wing_root.is_some() && merged.len() == 1;
+    let (xh, xf, legw) = if bird {
+        let c = 0.5 * (merged[0].0 + merged[0].1);
+        (c, (c + 0.25 * l).min(0.3 * l), 0.25 * (merged[0].1 - merged[0].0))
+    } else if merged.len() >= 2 {
         let hind = merged[0];
         let fore = merged[merged.len() - 1];
         let lw = 0.5 * ((hind.1 - hind.0) + (fore.1 - fore.0)) * 0.5;
@@ -239,6 +248,11 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     }
     bel.sort_by(|a, b| a.partial_cmp(b).unwrap());
     top.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    if bird {
+        // the toes reach under the body, so its underside is looked for higher up
+        bel = xs.iter().filter(|x| x.abs() < 0.25 * l).filter_map(|&x| s.span(x)).map(|p| p.0).filter(|&z| z > 0.15 * h).collect();
+        bel.sort_by(|a, b| a.total_cmp(b));
+    }
     let belly = bel.get(bel.len() / 2).cloned().unwrap_or(0.4 * h);
     let back = top.get(top.len() / 2).cloned().unwrap_or(0.7 * h);
     let thick = (back - belly).max(0.05 * h);
@@ -256,7 +270,8 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
             (None, Some(b)) => (b, b),
             _ => {
                 notes.push("left and right legs not separated in the front view; leg spacing guessed".into());
-                (0.25 * w, 0.25 * w)
+                let half = v.wing_root.unwrap_or(0.5 * w);
+                (0.5 * half, 0.5 * half)
             }
         }
     };
@@ -314,7 +329,20 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         let tt = lerp(t2, tail, 0.85);
         c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_body * 0.7), j(t1, r_body * 0.5), j(t2, r_body * 0.4), j(tt, r_body * 0.3)] });
     }
-    for (name, x, y, par) in [("fleg_l", xf, yf, "spine_2"), ("hleg_l", xh, yh, "spine_1")] {
+    if bird {
+        // its one pair of legs, thin and bent: the joints follow the leg in the side picture
+        let mut x = xh;
+        let mut joints = vec![j([xh, 0.6 * yh, spine_z], r_leg)];
+        for z in [0.95 * belly, 0.6 * belly, 0.15 * belly, 0.03 * h] {
+            let row: Vec<bool> = cx.iter().map(|&q| s.at(q, z)).collect();
+            if let Some(r) = runs(&cx, &row).into_iter().min_by(|a, b| (0.5 * (a.0 + a.1) - x).abs().total_cmp(&(0.5 * (b.0 + b.1) - x).abs())) {
+                x = 0.5 * (r.0 + r.1);
+            }
+            joints.push(j([x, yh, z], r_leg));
+        }
+        c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints });
+    }
+    for (name, x, y, par) in [("fleg_l", xf, yf, "spine_2"), ("hleg_l", xh, yh, "spine_1")].into_iter().filter(|_| !bird) {
         let top = [x, y * 0.6, spine_z];
         let knee = [x, y, belly];
         let ankle = [x, y, 0.45 * belly];

@@ -1,0 +1,12 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_proud",
+ "about": "walks with the chest out and the chin up",
+ "from": "walk_relaxed",
+ "changes": [
+  {"turn": "back", "by": [7, 0, 0]},
+  {"turn": "head", "by": [5, 0, 0]},
+  {"size": "arms", "by": 1.3},
+  {"stride": 1.08}
+ ]
+}

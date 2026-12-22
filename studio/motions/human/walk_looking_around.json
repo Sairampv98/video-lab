@@ -1,0 +1,13 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_looking_around",
+ "about": "walks and looks to the left, then to the right",
+ "from": "walk_relaxed",
+ "changes": [
+  {"repeat": 4},
+  {"turn": "head", "by": [0, 45, 0], "during": [0.08, 0.42]},
+  {"turn": "back", "by": [0, 12, 0], "during": [0.08, 0.42]},
+  {"turn": "head", "by": [0, -45, 0], "during": [0.55, 0.9]},
+  {"turn": "back", "by": [0, -12, 0], "during": [0.55, 0.9]}
+ ]
+}

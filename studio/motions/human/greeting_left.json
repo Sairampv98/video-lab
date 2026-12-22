@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "greeting_left",
+ "about": "greets with the other hand",
+ "from": "greeting",
+ "changes": [
+  {"mirror": true}
+ ]
+}

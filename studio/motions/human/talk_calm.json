@@ -1,0 +1,10 @@
+{
+ "format": "motion_script.v1",
+ "name": "talk_calm",
+ "about": "talks quietly, with small gestures",
+ "from": "idle_talking",
+ "changes": [
+  {"size": "arms", "by": 0.55},
+  {"pace": 0.85}
+ ]
+}

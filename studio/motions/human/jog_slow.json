@@ -1,0 +1,10 @@
+{
+ "format": "motion_script.v1",
+ "name": "jog_slow",
+ "about": "jogs at an easy pace",
+ "from": "jog",
+ "changes": [
+  {"stride": 0.85},
+  {"pace": 0.88}
+ ]
+}

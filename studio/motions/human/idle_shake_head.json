@@ -1,0 +1,11 @@
+{
+ "format": "motion_script.v1",
+ "name": "idle_shake_head",
+ "about": "stands and shakes the head, no",
+ "from": "idle_subtle",
+ "changes": [
+  {"turn": "head", "by": [0, 26, 0], "during": [0.25, 0.4], "times": 1},
+  {"turn": "head", "by": [0, -26, 0], "during": [0.38, 0.53], "times": 1},
+  {"turn": "head", "by": [0, 22, 0], "during": [0.51, 0.66], "times": 1}
+ ]
+}

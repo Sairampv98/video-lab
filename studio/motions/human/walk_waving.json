@@ -1,0 +1,11 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_waving",
+ "about": "walks and waves with one hand",
+ "from": "walk_relaxed",
+ "changes": [
+  {"repeat": 4},
+  {"borrow": "arms_r", "from": "greeting", "during": [0.15, 0.85]},
+  {"borrow": "hands_r", "from": "greeting", "during": [0.15, 0.85]}
+ ]
+}

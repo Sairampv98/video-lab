@@ -1,0 +1,12 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_brisk",
+ "about": "walks briskly, a longer and quicker step",
+ "from": "walk_relaxed",
+ "changes": [
+  {"stride": 1.2},
+  {"pace": 1.2},
+  {"turn": "back", "by": [-5, 0, 0]},
+  {"size": "arms", "by": 1.2}
+ ]
+}

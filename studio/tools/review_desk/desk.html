@@ -416,7 +416,7 @@ async function drawModels(m) {
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
 }
 // ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
-const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['unimate', 'UniMate (from words, not for commercial use)']];
+const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['script', 'motion scripts (people only)'], ['unimate', 'UniMate (from words, not for commercial use)']];
 async function drawMoves(m) {
   const d = await post('/api/moves', {});
   if (!d.ok) { m.innerHTML = `<div id="moves"><h2>Movements</h2><p>${esc(d.error)}</p></div>`; return; }
@@ -428,13 +428,14 @@ async function drawMoves(m) {
   const row = (k, c, a, i) => { const from = a.from || usual(c), list = names(c, from), du = a.during || [0.2, 0.8];
     return `<tr data-row="${esc(k)}" data-i="${i}"><td><select data-f="from">${opts(a.from, 'as the character')}</select></td>
       <td>${list.length ? `<select data-f="do">${list.includes(a.do.replace(/[^a-z0-9]+/gi, '_').toLowerCase()) ? '' : `<option value="${esc(a.do)}">${esc(a.do || 'choose a clip')}</option>`}${list.map(n => `<option value="${esc(n)}" ${n === a.do.replace(/[^a-z0-9]+/gi, '_').toLowerCase() ? 'selected' : ''}>${esc(n.replaceAll('_', ' '))}</option>`).join('')}</select>`
-        : `<input type="text" data-f="do" size="34" value="${esc(a.do)}" placeholder="${from === 'unimate' ? 'one movement, e.g. shakes its head' : 'the clip\'s name'}">`}</td>
+        : `<input type="text" data-f="do" size="34" ${from === 'script' ? 'list="scripts"' : ''} value="${esc(a.do)}" placeholder="${from === 'unimate' ? 'one movement, e.g. shakes its head' : from === 'script' ? 'type a word: walk, nod, sit' : 'the clip\'s name'}">`}</td>
       <td>from <input type="number" data-f="a" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[0] * 100)}">% to
         <input type="number" data-f="b" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[1] * 100)}">% of the scene</td>
       <td><select data-f="loops"><option value="">as made</option><option value="1" ${a.loops === true ? 'selected' : ''}>again and again</option><option value="0" ${a.loops === false ? 'selected' : ''}>once</option></select></td>
       <td><button data-del>Remove</button></td></tr>`; };
   const rows = (s, c) => { const k = key(s, c); return acts[k].map((a, i) => row(k, c, a, i)).join('') || '<tr><td class="dim">stands, walks and talks only</td></tr>'; };
   m.innerHTML = `<div id="moves"><h2>Movements <small class="dim">where each clip comes from</small></h2>
+    <datalist id="scripts">${Object.entries(d.scripts).map(([n, about]) => `<option value="${esc(n)}">${esc(about)}</option>`).join('')}</datalist>
     <div class="help">Characters stand, walk and talk by themselves. Choose where those clips come from, and add actions that play over them.
       A clip played once holds its last pose until its time is up. To move about, use <code>move_to</code> in the script: an action stays on the spot.
       Press <b>Run on / re-render</b> after a change.</div>

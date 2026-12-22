@@ -4,6 +4,7 @@
   "kokoro": {"line": "Voice: Kokoro-82M (Apache-2.0).", "required": false},
   "godot": {"line": "3D engine: Godot (MIT).", "required": false},
   "mesh2motion": {"line": "Some character animations: Mesh2Motion (CC0 1.0).", "required": false},
+  "mixamo": {"line": "Some character animations: Mixamo (Adobe).", "required": false},
   "unimate": {"line": "Some character animations: UniMate (weights CC BY-NC 4.0, not for commercial use).", "required": true},
   "natron": {"line": "Compositing: Natron (GPL-2.0, used as a tool).", "required": false},
   "procedural-sfx": {"line": "Transition sounds: synthesised in numpy (no credit needed).", "required": false}

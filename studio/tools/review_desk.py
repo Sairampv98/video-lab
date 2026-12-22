@@ -1185,7 +1185,7 @@ class Desk:
         scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or []} for c in s.get('cast', []) if c.get('id') in people]}
                   for s in d.get('scenes', [])]
         return {'ok': True, 'people': list(people.values()), 'scenes': [s for s in scenes if s['cast']],
-                'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()),
+                'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(),
                 'unimate': (U.model_dir() / 'denoiser.onnx').exists(), 'unimate_note': CS.NOT_COMMERCIAL}
 
     def body_like(self, c):
@@ -1241,6 +1241,7 @@ class Desk:
             have = CS.available(body) if body else []
             wrong = [f'there is no {body} clip "{x["do"]}"' for x in ch['actions']
                      if x.get('from', usual) == 'mesh2motion' and have and CS.plain(x['do']) not in have]
+            wrong += [CS.no_script(x['do']) for x in ch['actions'] if x.get('from', usual) == 'script' and CS.no_script(x['do'])]
         if wrong:
             raise ValueError('; '.join(wrong))
         self.write_script(sp, raw, at, ch)

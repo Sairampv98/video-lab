@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "talk_other_hand",
+ "about": "talks, the gestures on the other side",
+ "from": "idle_talking",
+ "changes": [
+  {"mirror": true}
+ ]
+}

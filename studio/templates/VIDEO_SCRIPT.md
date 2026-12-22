@@ -83,7 +83,8 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     (right), -90 faces -X (left), 180 faces away. `move` gives the walk's start and end as fractions of the scene.
   * `actions` on a cast entry plays a clip over its standing, walking and talking:
     `[{"do": "roar", "from": "mesh2motion", "during": [0.3, 0.6]}]`. `from` is `preset` (our own clips, the default),
-    `mesh2motion` (ready-made CC0 clips by name) or `unimate` (made from the words in `do`; slow, and not for commercial
+    `mesh2motion` (ready-made CC0 clips by name), `script` (a person's movement kept as text in `studio/motions/human`, such
+    as `walk_brisk` or `idle_nod`; find one with `tools/motion_script.py find WORDS`) or `unimate` (made from the words in `do`; slow, and not for commercial
     use). `during` is `[start, end]` as fractions of the scene. A clip that does not loop holds its last pose until the
     end, so a fall may last to the end of the scene. A walking clip only fits the ground at its own speed: for moving
     about, use `move_to`. On the character, `"animation": {"from": "mesh2motion"}` also takes its standing, walking and

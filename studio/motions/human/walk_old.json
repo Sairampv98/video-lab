@@ -1,0 +1,13 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_old",
+ "about": "shuffles along, hunched, in short steps",
+ "from": "walk",
+ "changes": [
+  {"stride": 0.6},
+  {"pace": 0.85},
+  {"turn": "back", "by": [-26, 0, 0]},
+  {"turn": "head", "by": [16, 0, 0]},
+  {"size": "arms", "by": 0.4}
+ ]
+}

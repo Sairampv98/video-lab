@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "talk_nodding",
+ "about": "talks and nods along",
+ "from": "idle_talking",
+ "changes": [
+  {"turn": "head", "by": [-11, 0, 0], "during": [0.1, 0.9], "times": 5}
+ ]
+}

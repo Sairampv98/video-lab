@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "sitting_nod",
+ "about": "sits and nods",
+ "from": "sitting_idle",
+ "changes": [
+  {"turn": "head", "by": [-16, 0, 0], "during": [0.2, 0.6], "times": 3}
+ ]
+}

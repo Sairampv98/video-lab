@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "bow_deep",
+ "about": "bows deeply",
+ "from": "bow",
+ "changes": [
+  {"turn": "back", "by": [-22, 0, 0], "during": [0.2, 0.8]}
+ ]
+}

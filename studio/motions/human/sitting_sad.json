@@ -1,0 +1,11 @@
+{
+ "format": "motion_script.v1",
+ "name": "sitting_sad",
+ "about": "sits slumped, head hanging",
+ "from": "sitting_idle",
+ "changes": [
+  {"turn": "back", "by": [-18, 0, 0]},
+  {"turn": "neck", "by": [-10, 0, 0]},
+  {"turn": "head", "by": [-12, 0, 0]}
+ ]
+}

@@ -304,7 +304,55 @@ def comes_back(clip, body, tall):
             step = np.linalg.norm(np.diff(p, axis=0), axis=1).max() if n in limbs else 0.0
             if np.linalg.norm(p[-1] - p[0]) >= max(0.05 * tall, 2 * step):
                 return False
-    return True
+    gap, step = seam(clip, body)
+    return not (gap > 20 and gap > SEAM * step)           # the limbs would jump: a throw that ends with the arm out
+
+
+SEAM = 2.8                                                 # frames that a clip which repeats may be short of its beginning
+
+
+def seam(clip, body):
+    """how far the limbs' joints turn from the last frame to the first, and in one frame around there (degrees, all joints together)"""
+    turned = lambda a, b: np.degrees(np.arccos(np.clip((np.einsum('...ij,...ij->...', a, b) - 1) / 2, -1, 1)))
+    chains = [[j.format(s=s) for j in c] for c in [*body['legs'].values(), *([body['arm'][:3]] if 'arm' in body else [])] for s in body['sides']]
+    gap = step = 0.0
+    for a, b in ((a, b) for c in chains for a, b in zip(c, c[1:]) if a in clip and b in clip):
+        r = np.swapaxes(clip[a][0], 1, 2) @ clip[b][0]
+        t = turned(r[:-1], r[1:])
+        gap, step = gap + float(turned(r[-1], r[0])), step + float(t[0] + t[-1]) / 2
+    return gap, step
+
+
+def whole(play_at, length, body, rest, pace=1.0, travels=False):
+    """(clip, its seconds before `pace`, does it repeat, the way it goes). `play_at(times)` gives the clip at those times.
+    Many clips that repeat stop a frame short of their beginning: that frame is added, so that the last step is as long as the others.
+    With `travels`, a clip that moves along evenly counts as one on the spot, and the way it goes is returned"""
+    n = max(2, int(round(length * FPS)))
+    ts = np.linspace(0, length, n + 1)
+    clip, go = play_at(ts), np.zeros(3)
+    if travels:
+        hip = clip[body['hips']][1] * [1, 0, 1]
+        way, k = hip[-1] - hip[0], max(1, n // 8)
+        even = min(((hip[k] - hip[0]) @ way), ((hip[-1] - hip[-1 - k]) @ way)) * n / k
+        if even > 0.3 * way @ way and np.linalg.norm(way) > 0.05 * rest[body['hips']][1][0, 1]:
+            go = way
+    spot = lambda c, t: {b: (r, p - (t / length)[:, None] * go) for b, (r, p) in c.items()}
+    clip = spot(clip, ts)
+    if not comes_back(clip, body, rest[body['head']][1][0, 1]):
+        out = play_at(np.linspace(0, length, max(2, int(round(length / pace * FPS))) + 1))
+        return out, length, False, np.zeros(3)
+    gap, step = seam(clip, body)
+    short = gap / step if step > 0 and gap <= SEAM * step else 0.0
+    more = short * length / n if short > 0.3 else 0.0
+    ts = np.linspace(0, length + more, max(2, int(round((length + more) / pace * FPS))) + 1)
+    out = spot(play_at(np.minimum(ts, length)), np.minimum(ts, length))
+    if not more:
+        return close_loop(out), length, True, go
+    f = np.clip((ts - length) / more, 0, 1)
+    for b, (r, p) in out.items():
+        r0, p0, r1, p1 = clip[b][0][0], clip[b][1][0], clip[b][0][-1], clip[b][1][-1]
+        out[b] = turn_part(np.repeat((r0 @ r1.T)[None], len(ts), 0), lambda a: f) @ r, p + f[:, None] * (p0 - p1)
+    return out, length + more, True, go * (length + more) / length
 
 
 def close_loop(clip):
@@ -847,10 +895,9 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
         src, sbin = read_clip(files[file])
         anim = src['animations'][0]
         length = max(float(rc.accessor(src, sbin, s['input'])[-1, 0]) for s in anim['samplers'])
-        n = max(2, int(round(length / pace * FPS)))
-        clip = play(src, sbin, anim, np.linspace(0, length, n + 1))
-        loops = comes_back(clip, body, rest[body['head']][1][0, 1])
-        turn, move, feet, speed = carry(tg, body, rest, close_loop(clip) if loops else clip, loops, not AFLOAT.search(name))
+        clip, length, loops, _ = whole(lambda ts: play(src, sbin, anim, ts), length, body, rest, pace)
+        n = len(clip[body['hips']][1]) - 1
+        turn, move, feet, speed = carry(tg, body, rest, clip, loops, not AFLOAT.search(name))
         add_clip(doc, binc, tg, prefix + name, turn, move)
         report[name] = {'length_s': round(n / FPS, 3), 'loops': loops, 'speed_mps': round(speed, 3)}
         info.setdefault('lengths_s', {})[prefix + name] = report[name]['length_s']

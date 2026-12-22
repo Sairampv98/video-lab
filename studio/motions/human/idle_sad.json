@@ -1,0 +1,12 @@
+{
+ "format": "motion_script.v1",
+ "name": "idle_sad",
+ "about": "stands with the head hanging and the shoulders dropped",
+ "from": "idle_subtle",
+ "changes": [
+  {"turn": "back", "by": [-12, 0, 0]},
+  {"turn": "neck", "by": [-12, 0, 0]},
+  {"turn": "head", "by": [-14, 0, 0]},
+  {"pace": 0.85}
+ ]
+}

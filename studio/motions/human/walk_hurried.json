@@ -1,0 +1,11 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_hurried",
+ "about": "walks in a hurry, leaning into it",
+ "from": "walk_happy",
+ "changes": [
+  {"stride": 1.12},
+  {"pace": 1.25},
+  {"turn": "back", "by": [-8, 0, 0]}
+ ]
+}

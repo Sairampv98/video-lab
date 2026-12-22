@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "kick_front_left",
+ "about": "kicks forward with the other leg",
+ "from": "kick_front",
+ "changes": [
+  {"mirror": true}
+ ]
+}

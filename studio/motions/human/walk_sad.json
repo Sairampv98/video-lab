@@ -1,0 +1,14 @@
+{
+ "format": "motion_script.v1",
+ "name": "walk_sad",
+ "about": "walks slowly with the head hanging",
+ "from": "walk_relaxed",
+ "changes": [
+  {"stride": 0.8},
+  {"pace": 0.78},
+  {"turn": "back", "by": [-10, 0, 0]},
+  {"turn": "neck", "by": [-12, 0, 0]},
+  {"turn": "head", "by": [-14, 0, 0]},
+  {"size": "arms", "by": 0.45}
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "clapping_slow",
+ "about": "claps slowly",
+ "from": "clapping",
+ "changes": [
+  {"pace": 0.6}
+ ]
+}

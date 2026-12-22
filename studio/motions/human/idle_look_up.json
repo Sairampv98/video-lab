@@ -1,0 +1,10 @@
+{
+ "format": "motion_script.v1",
+ "name": "idle_look_up",
+ "about": "stands and looks up at something tall",
+ "from": "idle_subtle",
+ "changes": [
+  {"turn": "head", "by": [24, 0, 0], "during": [0.15, 0.85]},
+  {"turn": "back", "by": [10, 0, 0], "during": [0.15, 0.85]}
+ ]
+}

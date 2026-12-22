@@ -1,0 +1,9 @@
+{
+ "format": "motion_script.v1",
+ "name": "idle_nod",
+ "about": "stands and nods yes",
+ "from": "idle_subtle",
+ "changes": [
+  {"turn": "head", "by": [-16, 0, 0], "during": [0.25, 0.6], "times": 3}
+ ]
+}

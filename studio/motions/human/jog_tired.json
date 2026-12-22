@@ -1,0 +1,13 @@
+{
+ "format": "motion_script.v1",
+ "name": "jog_tired",
+ "about": "jogs worn out, head down",
+ "from": "jog",
+ "changes": [
+  {"stride": 0.75},
+  {"pace": 0.85},
+  {"turn": "back", "by": [-10, 0, 0]},
+  {"turn": "head", "by": [-12, 0, 0]},
+  {"size": "arms", "by": 0.7}
+ ]
+}

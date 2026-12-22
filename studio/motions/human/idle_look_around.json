@@ -1,0 +1,12 @@
+{
+ "format": "motion_script.v1",
+ "name": "idle_look_around",
+ "about": "stands and looks to the left, then to the right",
+ "from": "idle_subtle",
+ "changes": [
+  {"turn": "head", "by": [0, 45, 0], "during": [0.08, 0.44]},
+  {"turn": "back", "by": [0, 16, 0], "during": [0.08, 0.44]},
+  {"turn": "head", "by": [0, -45, 0], "during": [0.54, 0.92]},
+  {"turn": "back", "by": [0, -16, 0], "during": [0.54, 0.92]}
+ ]
+}

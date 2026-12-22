@@ -1,0 +1,10 @@
+{
+ "format": "motion_script.v1",
+ "name": "idle_proud",
+ "about": "stands tall, chest out, chin up",
+ "from": "idle_subtle",
+ "changes": [
+  {"turn": "back", "by": [8, 0, 0]},
+  {"turn": "head", "by": [5, 0, 0]}
+ ]
+}

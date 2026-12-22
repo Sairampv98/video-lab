@@ -1,0 +1,278 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "motion_script.v1",
+ "description": "a person's movement as text (tools/motion_script.py)",
+ "type": "object",
+ "required": [
+  "format",
+  "name"
+ ],
+ "properties": {
+  "format": {
+   "const": "motion_script.v1"
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z0-9_]+$"
+  },
+  "about": {
+   "type": "string"
+  },
+  "rig": {
+   "enum": [
+    "mesh2motion",
+    "mixamo",
+    "unimate"
+   ]
+  },
+  "source": {
+   "type": "string"
+  },
+  "licence": {
+   "type": "string"
+  },
+  "length_s": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "loops": {
+   "type": "boolean"
+  },
+  "in_air": {
+   "type": "boolean"
+  },
+  "travel": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 2,
+   "maxItems": 2,
+   "description": "forward, right: the way one round goes, in hundredths of the hips' height"
+  },
+  "hips": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 4,
+    "maxItems": 4
+   },
+   "minItems": 1,
+   "description": "[second, forward, up, right] in hundredths of the hips' height"
+  },
+  "joints": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "minItems": 1
+   },
+   "description": "[second, bend, turn, tilt] in degrees from the rest pose"
+  },
+  "from": {
+   "type": "string",
+   "description": "the script this one changes"
+  },
+  "changes": {
+   "type": "array",
+   "items": {
+    "oneOf": [
+     {
+      "type": "object",
+      "required": [
+       "pace"
+      ],
+      "properties": {
+       "pace": {
+        "type": "number",
+        "minimum": 0.2,
+        "maximum": 5
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "stride"
+      ],
+      "properties": {
+       "stride": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "size",
+       "by"
+      ],
+      "properties": {
+       "size": {
+        "type": "string"
+       },
+       "by": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "turn",
+       "by"
+      ],
+      "properties": {
+       "turn": {
+        "type": "string"
+       },
+       "by": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "during": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "times": {
+        "type": "integer",
+        "minimum": 1
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "hips"
+      ],
+      "properties": {
+       "hips": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "mirror"
+      ],
+      "properties": {
+       "mirror": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "trim"
+      ],
+      "properties": {
+       "trim": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "repeat"
+      ],
+      "properties": {
+       "repeat": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "borrow",
+       "from"
+      ],
+      "properties": {
+       "borrow": {
+        "type": "string"
+       },
+       "from": {
+        "type": "string"
+       },
+       "during": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      "additionalProperties": false
+     }
+    ]
+   }
+  }
+ },
+ "oneOf": [
+  {
+   "required": [
+    "from"
+   ]
+  },
+  {
+   "required": [
+    "rig",
+    "length_s",
+    "loops",
+    "hips",
+    "joints",
+    "licence"
+   ]
+  }
+ ],
+ "additionalProperties": false
+}

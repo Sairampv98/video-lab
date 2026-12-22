@@ -1,0 +1,11 @@
+{
+ "format": "motion_script.v1",
+ "name": "talk_excited",
+ "about": "talks fast, with big gestures",
+ "from": "idle_talking",
+ "changes": [
+  {"size": "arms", "by": 1.3},
+  {"size": "back", "by": 1.4},
+  {"pace": 1.25}
+ ]
+}

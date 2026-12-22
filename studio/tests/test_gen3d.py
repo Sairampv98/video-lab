@@ -98,6 +98,21 @@ class T(unittest.TestCase):
         with self.assertRaises(SystemExit):                       # wrong input for the task
             self.G.run('gpu_only', image='x.png', out=self.tmp / 'm.glb')
 
+    def test_several_pictures_reach_a_generator_that_takes_them(self):
+        reg = json.loads((self.tmp / 'extra.json').read_text())
+        reg['backends']['many'] = {'name': 'Many', 'tasks': ['image_to_3d'], 'licence': 'test', 'repo': '-', 'devices': ['cpu'], 'needs': ['run.py'],
+                                   'cmd': ['{py}', '{dir}/run.py', '{work}/x.glb', '{images}'], 'output': '{work}/x.glb'}
+        reg['backends']['one'] = {**reg['backends']['many'], 'cmd': ['{py}', '{dir}/run.py', '{work}/x.glb', '{image}']}
+        (self.tmp / 'extra.json').write_text(json.dumps(reg))
+        pics = [self.tmp / f'{n}.png' for n in ('front', 'left', 'back')]
+        for i in ('many', 'one'):
+            (self.tmp / 'gen3d' / i).mkdir(parents=True)
+            (self.tmp / 'gen3d' / i / 'run.py').write_text('import sys; open(sys.argv[1], "w").write("|".join(sys.argv[2:]))')
+        for i, want in (('many', pics), ('one', pics[:1])):
+            info = self.G.run(i, image=pics, out=self.tmp / f'{i}.glb', device='cpu', log=lambda *_: None)
+            self.assertEqual((self.tmp / f'{i}.glb').read_text(), '|'.join(str(p.resolve()) for p in want))
+            self.assertEqual(info['image'], [str(p.resolve()) for p in want] if len(want) > 1 else str(want[0].resolve()))
+
     def test_best_device_order(self):
         import accel
         self.assertEqual(accel.best({'devices': [{'device': 'xpu'}, {'device': 'cuda'}]}), 'cuda')

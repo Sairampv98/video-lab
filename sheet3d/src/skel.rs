@@ -359,6 +359,7 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
 fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let [l, w, h] = v.size;
     let s = Side { m: &v.left.mask, l, h };
+    let tail = crate::tail::find(v);
     let Some(front) = v.front.as_ref().or(v.back.as_ref()) else {
         notes.push("no front view, so no skeleton was made".into());
         return Vec::new();
@@ -501,7 +502,15 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     // Shoulder joint: inside the torso just below the neck (arms hanging at the sides widen
     // the waist run, so it alone can put the shoulders outside the body).
     let (sa, sb) = center_run(sh_z);
-    let sh_y = (waist * 1.25).min(0.4 * w).min((0.5 * (sb - sa) * 0.8).max(0.05 * w));
+    let mut sh_y = (waist * 1.25).min(0.4 * w).min((0.5 * (sb - sa) * 0.8).max(0.05 * w));
+    // Hips wider than the chest (a dinosaur) put it out on the arm, and the arm's root stayed as deep as the body: a
+    // fin behind each shoulder. It is never further out than where the arm meets the body.
+    if let Some((_, ty)) = trace_shoulder(f, w, h).filter(|_| tail.is_some()) {
+        if sh_y > 1.1 * ty && ty > 0.04 * w {
+            notes.push(format!("shoulders moved in to where the arm meets the body (y=±{ty:.3} instead of ±{sh_y:.3})"));
+            sh_y = ty;
+        }
+    }
     // Hands: the outermost filled point on the left (+Y) side.
     let mut hand = [0.0, sh_y + 0.2 * w, sh_z - 0.3 * h];
     'hand: for i in (0..f.w).rev() {
@@ -521,8 +530,10 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         notes.push("arms are not clear of the body in the front view (use a T or A pose); arm bones may sit inside the torso".into());
     }
     // Depth (x) from the side view at each height.
+    // a tail is not part of the body: with it, the hips and the thigh bones land behind the legs
+    let body_from = tail.as_ref().map_or(f64::MIN, |t| t.root);
     let xc = |z: f64| -> f64 {
-        let xs = s.xs();
+        let xs: Vec<f64> = s.xs().into_iter().filter(|&x| x >= body_from).collect();
         let f: Vec<f64> = xs.iter().cloned().filter(|&x| s.at(x, z)).collect();
         if f.is_empty() {
             0.0
@@ -556,8 +567,37 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neckb, r_body * 0.5), j(head_b, r_body * 0.5)] },
         Chain { name: "head".into(), parent: Some("neck".into()), joints: vec![j(head_b, r_body * 0.5), j(head_t, r_body * 0.4)] },
     ];
-    let sh = [xc(sh_z), sh_y, sh_z];
-    let hand_p = [xc(hand[2]).min(sh[0] + 0.1 * l), hand[1], hand[2]];
+    let mut sh = [xc(sh_z), sh_y, sh_z];
+    let mut hand_p = [xc(hand[2]).min(sh[0] + 0.1 * l), hand[1], hand[2]];
+    // A top picture shows how far forward the arms are; the side picture has them in front of the body. Used only when
+    // the middle of the body is clearly the wrong place (a long body that leans forward).
+    if let Some(t) = v.top.as_ref().filter(|_| tail.is_some()).map(|c| &c.mask) {
+        let arm_x = |y: f64| -> Option<f64> {
+            let r = ((0.5 - y / w) * t.h as f64).clamp(0.0, t.h as f64 - 1.0) as usize;
+            let (mut best, mut start): (Option<f64>, Option<usize>) = (None, None);
+            for c in 0..=t.w {
+                match (c < t.w && t.m[r * t.w + c], start) {
+                    (true, None) => start = Some(c),
+                    (false, Some(a)) => {
+                        let x = l * (0.5 * (a + c) as f64 / t.w as f64 - 0.5);
+                        if best.map_or(true, |b| (x - neckb[0]).abs() < (b - neckb[0]).abs()) {
+                            best = Some(x);
+                        }
+                        start = None;
+                    }
+                    _ => {}
+                }
+            }
+            best
+        };
+        if let (Some(a), Some(b)) = (arm_x(0.5 * (sh_y + hand[1])), arm_x(sh_y + 0.9 * (hand[1] - sh_y))) {
+            if (a - sh[0]).abs() > 0.05 * h {
+                notes.push(format!("arms moved to where the top picture shows them (x={a:.3} instead of {:.3})", sh[0]));
+                sh[0] = a;
+                hand_p[0] = b;
+            }
+        }
+    }
     let elbow = lerp(sh, hand_p, 0.5);
     let r_arm = (0.3 * r_body).max(0.004 * h);
     c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
@@ -570,6 +610,18 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let toe = [toe_x - 0.02 * l - r_leg * 0.6, yfoot, (0.03 * h).max(r_leg * 0.6)];
     c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_leg), j(knee, r_leg), j(ankle, r_leg * 0.8), j(toe, r_leg * 0.6)] });
     mirror(&mut c);
+    if let Some(t) = &tail {
+        // Four bones along the tail's middle, thin enough to stay inside it. Towards the tip they fill most of it: the
+        // hull loses what is thinner than its grid, and a thin bone would stick out there like a needle.
+        let n = t.line.len() - 1;
+        let mut joints = vec![j(pelvis, r_body * 0.5)];
+        joints.extend([(0.1, 0.15), (0.35, 0.15), (0.65, 0.3), (0.96, 0.45)].map(|(k, fill)| {
+            let (x, z, d) = t.line[(k * n as f64) as usize];
+            j([x, 0.0, z], (fill * d).min(r_body * 0.5))
+        }));
+        c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints });
+        notes.push(format!("a tail found behind the legs, {:.2} m long: four bones", t.line[0].0 - t.line[n].0));
+    }
     notes.push(format!(
         "skeleton (biped): crotch z={crotch:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
         hand_p[1], hand_p[2]

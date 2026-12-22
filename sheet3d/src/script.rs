@@ -497,6 +497,8 @@ pub struct CharOpts {
     pub nose: Option<crate::face::Nose>,
     /// a four-legged character's outline from above, worked out from the other pictures (top_hull_mask.png)
     pub top_hull: bool,
+    /// shapes cut out of the hull: the arms' outline carried through the depth of a long body
+    pub cuts: Vec<String>,
     /// the hull uses left_hull_mask.png for the side outline (without the nose, or at the front mask's scale)
     pub left_hull: bool,
     /// a four-legged character's body as a round barrel the hull is kept inside, and the rounding of the cut
@@ -584,6 +586,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         let _ = writeln!(s, "# and tail through). Take \"| keep(barrel, ...)\" away to get the plain hull back.");
         let _ = writeln!(s, "barrel = {shape}");
         keep = format!(" | keep(barrel, k={})", f(*k));
+    }
+    for c in &o.cuts {
+        keep.push_str(&format!(" | carve({c}, k={})", f(0.01 * h)));
     }
     let _ = writeln!(s, "\nbody = blend(0,");
     let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}){keep},", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
@@ -683,6 +688,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         Kind::Biped => {
             let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=(-65, 0, 0), arm_1_r=(65, 0, 0))");
             let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=(-60, 0, 0), arm_1_r=(60, 0, 0))");
+            if chains.iter().any(|c| c.name == "tail") {
+                let _ = writeln!(s, "pose(\"tail_side\", tail_1=(0, 0, 10), tail_2=(0, 0, 15), tail_3=(0, 0, 15))");
+            }
         }
         Kind::Prop => {}
     }

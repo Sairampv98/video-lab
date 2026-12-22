@@ -17,6 +17,7 @@ mod preview;
 mod script;
 mod sheet;
 mod skel;
+mod tail;
 mod trace;
 mod wings;
 

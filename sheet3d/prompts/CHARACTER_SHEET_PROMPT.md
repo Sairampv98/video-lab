@@ -518,3 +518,5 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - **TOP view:** the head must point to the TOP edge. sheet3d now relies on that; before, it guessed and could turn the
   picture back to front.
 - `python -I studio/tools/match_views.py model.glb --pictures DIR` says how closely the model matches each picture.
+- **Tail on two legs** (a dinosaur, a kaiju): the side view must show the whole tail, straight out behind the legs. The TOP
+  view is not required, but it places the arms and shows the tail's real width.

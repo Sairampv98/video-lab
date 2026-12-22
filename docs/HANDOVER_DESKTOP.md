@@ -79,4 +79,5 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
 - 22 Dec, later: wings (row 15b-5) are built in `sheet3d/src/wings.rs`, with `studio/tests/test_wings.py`. New tools:
   `studio/tools/sheet_pictures.py` (nine views on one sheet; it calls the paid Gemini API with `GEMINI_API_KEY`),
   `studio/tools/match_views.py` (how closely a model matches its pictures; the goal is 90 to 95%) and
-  `studio/tools/mesh_quality.py` (lighter models). The next row is 15b-9.
+  `studio/tools/mesh_quality.py` (lighter models). Tails on two-legged characters
+  (row 15b-9) are in `sheet3d/src/tail.rs`, with `studio/tests/test_tail.py`. The next row is 15b-4.

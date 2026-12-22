@@ -258,7 +258,8 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         }
         // Four-legged characters without a top picture: a top outline from the front, back and side pictures, so the
         // body is no wider anywhere than the picture nearest to it shows (a big head no longer widens the whole body).
-        let top_hull = match quad::top_outline(&v) {
+        let tail = crate::tail::find(&v).filter(|_| v.top.is_none());
+        let top_hull = match quad::top_outline(&v).or_else(|| tail.as_ref().map(|t| crate::tail::top_outline(&v, t))) {
             Some(m) => {
                 let s = hull_px.unwrap_or(0.0);
                 let (tw, th) = ((l * s).round() as usize, (w * s).round() as usize);
@@ -281,7 +282,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         // The sections already round the body, so the hull's own fillet stays small: a wide smooth
         // join shrinks every outline, and more so with each extra (angled) picture.
         let (section, oval, round) = if v.kind == prep::Kind::Biped { (2.0, 0.0, 0.003 * h) } else { (0.0, 1.5, 0.012 * h) };
-        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, left_hull: nose.is_some() || hull_px.is_some(), barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)) };
+        let opts = script::CharOpts { resolution: res, round, section, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || hull_px.is_some(), barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)) };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -301,7 +302,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, left_hull: false, barrel: None, wings: None };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None };
         let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;

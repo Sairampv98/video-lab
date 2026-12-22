@@ -30,7 +30,7 @@ TO_SOURCE = np.array([[0.0, 0, -1], [0, 1, 0], [1, 0, 0]])      # ours (+X forwa
 
 # how far a joint may turn against the one before it (degrees): a character has one or two joints where the clips' own
 # skeletons have five, and the skin wrings when one joint takes the bend of them all
-AFLOAT = re.compile(r'swim|fly|glide|flap|fall')                  # clips in which no foot stands on the floor
+AFLOAT = re.compile(r'swim|fly|glide|flap|fall|climb|ladder|ledge|levitate|rope_(hang|swing)|wall_run|mount_idle')                  # clips in which no foot stands on the floor
 LIMITS = {'spine': 42, 'neck': 45, 'head': 50, 'tail': 55, 'clavicle': 30}
 
 
@@ -42,7 +42,7 @@ def _legs(**kinds):
 BODIES = {
     'human': {'hips': 'pelvis', 'chest': 'spine_03', 'neck': ['neck_01'], 'head': 'head', 'sides': 'lr',
               'legs': _legs(leg=['thigh_{s}', 'calf_{s}', 'foot_{s}', 'ball_{s}']), 'floor': {'leg': ['ball_{s}', 'ball_leaf_{s}']},
-              'collar': 'clavicle_{s}', 'arm': ['upperarm_{s}', 'lowerarm_{s}', 'hand_{s}', 'middle_01_{s}'], 'finger': '{f}_0{k}_{s}'},
+              'knees': True, 'collar': 'clavicle_{s}', 'arm': ['upperarm_{s}', 'lowerarm_{s}', 'hand_{s}', 'middle_01_{s}'], 'finger': '{f}_0{k}_{s}'},
     'fox': {'hips': 'hips', 'chest': 'spine_3', 'neck': ['spine_4', 'spine_5'], 'head': 'head', 'sides': 'lr',
             'tail': ['tail_1', 'tail_2', 'tail_3', 'tail_4'],
             'legs': _legs(hleg=['back_leg_upper_{s}', 'back_leg_lower_{s}', 'back_leg_ankle_{s}', 'back_leg_foot_{s}'],
@@ -543,7 +543,11 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
     floor0 = min(rest[n][1][0, 1] for _, _, fl, _ in jobs for n in fl)
     high = lambda n: (clip[n][1][:, 1] - floor0) / (rest[n][1][0, 1] - floor0)
     tall = np.maximum(high(body['hips']), high(body['chest']))
-    lying = ease((0.45 - (high(body['hips']) + high(body['chest'])) / 2) / 0.15) * grounded
+    person = bool(body.get('knees'))                                 # built like the clips' own: straight legs, a head that needs no help
+    longest = 0.997 if person else 0.985                             # share of a leg's length to use: 0.985 is a knee bent by 20 degrees
+    lying = ease((0.45 - tall) / 0.15) * (grounded and not person)   # hips and chest are both down: a body that sits is not lying
+    flat = ease((0.45 - (high(body['hips']) + high(body['chest'])) / 2) / 0.15) * grounded
+    rolled = ease((0.45 - since(body['hips'])[:, 1, 1]) / 0.35) * (grounded and not person)        # 1: on its side or its back
     turn = {}
     for j, s, nxt in match(rig, body):
         D = since(s)
@@ -552,20 +556,21 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
             if np.linalg.norm(ours) > 1e-6 and np.linalg.norm(theirs) > 1e-6:
                 D = D @ rc.q_mat(rc.arc(ours, theirs))
         turn[j] = D
-    if lying.any() and 'arm' in body:                                # a body that leans forward at rest and one that stands up do not
+    if flat.any() and 'arm' in body:                                 # a body that leans forward at rest and one that stands up do not
         back = [(j, s) for j, s, _ in match(rig, body)               # lie down by the same turn: lying, the back points as theirs does
                 if re.fullmatch(r'spine_\d|neck(_\d)?|head', rig.doc['nodes'][j].get('name', ''))]
         for (j, s), (j2, s2) in zip(back, back[1:]):
             theirs = clip[s2][1] - clip[s][1]
             far = np.linalg.norm(theirs, axis=1)
-            if far.min() < 1e-6:
-                continue
+            if far.min() < 1e-6 or np.linalg.norm(rig.pos(j2) - rig.pos(j)) < 0.04 * rig.height:
+                continue                                             # a bone too short to say where it points
             ours = turn[j] @ (rig.pos(j2) - rig.pos(j))
             ours, theirs = ours / np.linalg.norm(ours, axis=1)[:, None], theirs / far[:, None]
             q = np.concatenate([np.cross(ours, theirs), 1 + (ours * theirs).sum(1)[:, None]], 1)
-            turn[j] = turn_part(quats_mats(q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]), lambda a: lying) @ turn[j]
+            turn[j] = turn_part(quats_mats(q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]), lambda a: flat) @ turn[j]
     for j in tg.joints:                                              # parents first: each keeps within reach of the one before
-        limit = LIMITS.get(re.sub(r'(_\d+)?(_[lr])?$', '', rig.doc['nodes'][j].get('name', '')))
+        name = rig.doc['nodes'][j].get('name', '')
+        limit = 110 if name.startswith('wing_1_') else LIMITS.get(re.sub(r'(_\d+)?(_[lr])?$', '', name))
         p = tg.par[j]
         if limit and p in turn and j in turn:
             turn[j] = turn[p] @ turn_part(np.swapaxes(turn[p], 1, 2) @ turn[j], within(limit))
@@ -592,7 +597,7 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         Df = since(fl[0]) if len(fl) > 1 else since(b[-1])
         goal = rig.pos(c[-1]) + under_toe + size * (toe - toe0)
         low_is = 0.035 * leg['length']
-        feet.append({'leg': leg, 'turn': Df, 'goal': goal, 'off': under_toe, 'bones': b, 'front': not main, 'low': low_is, 'down': (up < low_is) & grounded,
+        feet.append({'leg': leg, 'turn': Df, 'goal': goal, 'off': under_toe, 'bones': b, 'front': not main, 'low': low_is, 'down': (up < low_is) & grounded & (rolled < 0.5),
                      'up': np.maximum(up, 0) * ease(up / (2 * low_is)), 'clear': np.zeros(T)})
     speed = plant(feet, loops, rig.height, tall) if grounded else 0.0
 
@@ -610,6 +615,20 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         a foot's whole path towards its hip by the least that puts its standing part within reach. A walk that is still too
         long takes shorter steps, all feet alike. Returns the share of the speed that is left."""
         at = tg.places(turn, move)
+        if not speed:
+            for f in feet:                                           # each contact on its own: the least that suits all its frames
+                way, most = ways(f, at)
+                room = np.sqrt(np.maximum((longest * most) ** 2 - np.maximum(-way[:, 1] - 0.12 * most, 0) ** 2 - way[:, 2] ** 2, (0.2 * most) ** 2))
+                fix = np.full((T, 2), np.nan)
+                every = np.concatenate(f['held']) if f['held'] else np.zeros(0, int)
+                one = len(every) and (-room - way[:, 0])[every].max() <= (room - way[:, 0])[every].min()      # one shift suits them all
+                for r in [every] if one else f['held']:
+                    least, top = (-room - way[:, 0])[r].max(), (room - way[:, 0])[r].min()
+                    fix[r] = (min(max(0.0, least), top) if least <= top else (least + top) / 2), 0.0
+                fix = fill_between(fix, loops)
+                if fix is not None:
+                    f['goal'][:, [0, 2]] += fix
+            return 1.0
         plan, share = [], 1.0
         for f in feet:
             way, most = ways(f, at)
@@ -619,8 +638,7 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
             high_up = max(float(np.percentile(-way[d, 1], 90)) - 0.12 * most, 0.0)      # crouch() gives the rest
             room = np.sqrt(max((0.985 * most) ** 2 - high_up ** 2 - float(np.abs(way[d, 2]).mean()) ** 2, (0.2 * most) ** 2))
             plan.append((f, way[d, 0].min(), way[d, 0].max(), room))
-            if speed:
-                share = min(share, 2 * room / max(np.ptp(way[d, 0]), 1e-9))
+            share = min(share, 2 * room / max(np.ptp(way[d, 0]), 1e-9))
         for f, a, b, room in plan:
             if share < 1:
                 mid = f['goal'][:, 0].mean()
@@ -637,7 +655,7 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         need = np.zeros(T)
         for f in feet:
             way, most = ways(f, at)
-            room = np.sqrt(np.maximum((0.99 * most) ** 2 - (way[:, [0, 2]] ** 2).sum(1), 0))
+            room = np.sqrt(np.maximum((longest * most) ** 2 - (way[:, [0, 2]] ** 2).sum(1), 0))
             need = np.maximum(need, np.where(f['down'], np.clip(-way[:, 1] - room, 0, 0.2 * most), 0))
         if need.max() > 1e-4 * rig.height:
             if loops:                                                # the same at both ends of the loop
@@ -672,6 +690,21 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
                 q1, q2 = rc.bend_leg(b[0], b[1], Rp[t].T @ (to[t] - at[c[0]][t]), 1.0 if f['front'] else -1.0)
                 turn[c[0]][t] = Rp[t] @ rc.q_mat(q1)
                 turn[c[1]][t] = turn[c[0]][t] @ rc.q_mat(q2)
+            if person:                                               # the knee goes to the side theirs goes to, as far as theirs bends
+                n = f['bones']
+                unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]
+                line, knee = unit(clip[n[2]][1] - clip[n[0]][1]), clip[n[1]][1] - clip[n[0]][1]
+                out = knee - (knee * line).sum(1)[:, None] * line
+                much = ease((np.linalg.norm(out, axis=1) / np.linalg.norm(knee, axis=1) - 0.12) / 0.25)
+                line = unit(to - at[c[0]])
+                ours = turn[c[0]] @ b[0]
+                ours, out = (unit(v - (v * line).sum(1)[:, None] * line) for v in (ours, out))
+                half = np.arctan2((np.cross(ours, out) * line).sum(1), (ours * out).sum(1)) * much / 2
+                about = quats_mats(np.concatenate([line * np.sin(half)[:, None], np.cos(half)[:, None]], 1))
+                turn[c[0]], turn[c[1]] = about @ turn[c[0]], about @ turn[c[1]]
+            if rolled.any():                                         # a body that has rolled over does not stand: its legs turn as theirs do
+                for j, n in zip(c, f['bones']):
+                    turn[j] = turn[j] @ turn_part(np.swapaxes(turn[j], 1, 2) @ since(n), lambda a: rolled)
         for j in tg.joints:                                          # toes and the like, below a solved foot
             if any(j in rc.under(rig, f['leg']['chain'][-1])[1:] for f in feet):
                 turn[j] = turn[tg.par[j]]
@@ -699,6 +732,8 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
                 wings.append((j, tuple(x[mine] for x in tg.skin)))
                 wing_skin |= mine
     rest_of_it = tuple(x[~feet_skin & ~wing_skin] for x in tg.skin)
+    legs_too = tuple(x[feet_skin] for x in tg.skin)
+    settled = rolled * ease((0.6 - tall) / 0.2)
     for f in feet:
         P, J, W = f['leg']['skin']
         spot = rig.pos(f['leg']['chain'][-1]) + f['off']
@@ -711,6 +746,10 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         need = rig.floor - tg.heights(rest_of_it, turn, at).min(1)   # the belly of a lying body on the floor, not in it
         if need.max() > 1e-4 * rig.height:
             move[:, 1] += smooth_max(np.maximum(need, 0), 3)
+        if settled.any():                                            # rolled over and down: it lies on whatever is lowest, legs and all
+            at = tg.places(turn, move)
+            move[:, 1] += settled * (rig.floor - np.minimum(tg.heights(rest_of_it, turn, at).min(1), tg.heights(legs_too, turn, at).min(1)))
+            at = tg.places(turn, move)
         for f in feet:
             y = tg.heights(f['leg']['skin'], turn, at).min(1) - rig.floor
             for axis in (0, 2):                                      # the sole's own skin goes to the spot: a folded shin drags it off

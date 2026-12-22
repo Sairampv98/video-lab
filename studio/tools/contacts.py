@@ -18,9 +18,13 @@ head, and while it sits the arm the action uses leaves the bed. A leap has none:
 
 This is no full simulation. The body follows a written path: free fall in the air, a spring on the ground. Only the surface is
 calculated, as one sheet of heights (Sheet) that the body's own vertices push; water and a bouncy castle differ in four
-numbers. The drops are thrown and fall, no more. The result is baked into plain glTF, one file per surface and scene in
-OUT/contacts: a surface is a mesh with a few morph targets (the main shapes of its movement), the drops are a skinned mesh.
-Any program that plays glTF plays them. Only numpy; a scene takes a few seconds on the CPU.
+numbers. A splash is thrown, not simulated: points thrown up row after row make a sheet of water that tears, drops with
+drag fly along it, drawn out along their way, and foam stays where they land (after AnyWater's breaking wave, MIT). On a
+bouncy castle the dent slopes, the towers lean in and the sides swell. The result is baked into plain glTF, one file per
+surface and scene in OUT/contacts, with no skin and no bones: a surface is a mesh with a few morph targets (the main
+shapes of its movement), and the splash, the drops and the foam are meshes with one morph target for each frame of their
+life. Weights stay 0 to 1 and add up to at most 1, as Godot needs. Any program that plays glTF plays them. Only numpy; a
+scene takes a few seconds on the CPU.
 """
 import copy
 import math

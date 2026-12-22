@@ -523,5 +523,20 @@
    "optional": true
   }
  ],
+ "clips": [
+  {
+   "id": "mesh2motion",
+   "what": "Mesh2Motion's ready-made clips, one folder per body (tools/clip_source.py)",
+   "source": "https://github.com/Mesh2Motion/mesh2motion-app",
+   "commit": "342da14956893dab0d2a4687588c2ce09f423e01",
+   "licence": "CC0 1.0 (art); code MIT",
+   "env": "MESH2MOTION_CLIPS",
+   "list_file": "pins/mesh2motion-clips.sha256.txt",
+   "path": "C:/Users/user/work/video-lab/dl/anim/cc0_clips",
+   "files": 343,
+   "list_sha256": "8147bc4550c6ae1316696a795b2de179e7944cef284b2f8021ba27865fd37019",
+   "optional": true
+  }
+ ],
  "planned": []
 }

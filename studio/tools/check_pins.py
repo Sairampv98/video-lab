@@ -7,6 +7,7 @@ the golden tests, so this script is run before a round and fails on any drift.
 Usage:
   <venv python> -I tools/check_pins.py              # verify the machine against the lock; exit 1 on drift
   <venv python> -I tools/check_pins.py --deep       # also sha256 the model files (slow)
+  (Mesh2Motion's clips in MESH2MOTION_CLIPS are always hashed against pins/mesh2motion-clips.sha256.txt: 21 MB)
   <venv python> -I tools/check_pins.py --json       # machine-readable
   <venv python> -I tools/check_pins.py --update     # deliberately re-pin: rewrite the lock + pins/*.lock.txt
 
@@ -209,6 +210,62 @@ def models_section():
     return entries
 
 
+# Mesh2Motion's CC0 clips: not in the repo (dl/ is ignored), so their names and hashes are; an optional extra
+M2M = dict(id='mesh2motion', what="Mesh2Motion's ready-made clips, one folder per body (tools/clip_source.py)",
+           source='https://github.com/Mesh2Motion/mesh2motion-app', commit='342da14956893dab0d2a4687588c2ce09f423e01',
+           licence='CC0 1.0 (art); code MIT', env='MESH2MOTION_CLIPS', list_file='pins/mesh2motion-clips.sha256.txt')
+
+
+def clips_dir():
+    return Path(P('MESH2MOTION_CLIPS', str(STUDIO.parent / 'dl' / 'anim' / 'cc0_clips')))
+
+
+def clip_hashes(folder):
+    """{body/file: sha256} of every file under the folder"""
+    return {f.relative_to(folder).as_posix(): sha256(f) for f in sorted(folder.rglob('*')) if f.is_file()}
+
+
+def clips_section():
+    folder = clips_dir()
+    if not folder.is_dir():
+        return []
+    got = clip_hashes(folder)
+    (STUDIO / M2M['list_file']).write_text(''.join(f'{h}  {n}\n' for n, h in got.items()), encoding='utf-8', newline='\r\n')     # as on Windows
+    return [dict(M2M, path=folder.as_posix(), files=len(got), list_sha256=sha256(STUDIO / M2M['list_file']), optional=True)]
+
+
+def read_list(path):
+    rows = (line.split('  ', 1) for line in path.read_text(encoding='utf-8').splitlines() if line.strip())
+    return {n: h for h, n in rows}
+
+
+def verify_clips(lock):
+    """problems and one row per pinned set of clips; a machine without them still matches"""
+    problems, rows = [], []
+    for c in lock.get('clips', []):
+        folder, lst = clips_dir(), STUDIO / c['list_file']
+        if not folder.is_dir() and c.get('optional'):
+            rows.append(dict(id=c['id'], ok=True, skipped=True, version=f"{c['files']} files", detail=f'not here ({folder.as_posix()})'))
+            continue
+        bad = []
+        if not lst.exists():
+            bad.append(f"{c['list_file']} is missing")
+        elif sha256(lst) != c.get('list_sha256'):
+            bad.append(f"{c['list_file']} changed since the pin")
+        if not folder.is_dir():
+            bad.append(f'missing folder {folder.as_posix()}')
+        elif lst.exists():
+            want, have = read_list(lst), clip_hashes(folder)
+            gone, extra = sorted(set(want) - set(have)), sorted(set(have) - set(want))
+            changed = sorted(n for n in set(want) & set(have) if want[n] != have[n])
+            for what, names in (('missing', gone), ('not pinned', extra), ('changed', changed)):
+                if names:
+                    bad.append(f"{len(names)} {what}: {', '.join(names[:4])}{' ...' if len(names) > 4 else ''}")
+        problems += [f"{c['id']} clips: {b}" for b in bad]
+        rows.append(dict(id=c['id'], ok=not bad, version=f"{c['files']} files", detail='; '.join(bad)))
+    return problems, rows
+
+
 def build_lock():
     PINS.mkdir(exist_ok=True)
     entries = []
@@ -236,6 +293,7 @@ def build_lock():
         format='video_lab_versions.v1', updated=date.today().isoformat(),
         about='Pinned toolchain for the video-lab pipeline. Nothing here is updated casually: run tools/check_pins.py before a round. Policy: PINS.md.',
         entries=entries, python_envs=envs, node=node_section(), chrome=chrome_section(), models=models_section(),
+        clips=clips_section(),
         planned=[],
     )
     LOCK.write_text(json.dumps(lock, indent=1) + '\n', encoding='utf-8')
@@ -342,7 +400,8 @@ def verify(lock, deep=False):
         elif deep and sha256(p3) != m.get('sha256'):
             problems.append(f"{m['id']}: sha256 changed"); m_ok = False
     rows.append(dict(id='models', ok=m_ok, version=f"{len(lock.get('models', []))} files", detail='' if m_ok else 'drift'))
-    return problems, rows
+    more, crows = verify_clips(lock)
+    return problems + more, rows + crows
 
 
 def main():
@@ -354,7 +413,7 @@ def main():
     if a.update:
         lock = build_lock()
         print(f'PINS UPDATED {LOCK.name}: {len(lock["entries"])} tools, {len(lock["python_envs"])} venvs, '
-              f'{len(lock["models"])} model files')
+              f'{len(lock["models"])} model files, {sum(c["files"] for c in lock["clips"])} clip files')
         return 0
     if not LOCK.exists():
         print('VERSIONS.lock.json is missing: run tools/check_pins.py --update')

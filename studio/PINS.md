@@ -21,7 +21,9 @@ lock, version probe matches (`godot --version`, `blender --version`, `melt --ver
 `npm -v`, `g++ --version`, `clang --version`, `cmake --version`, `ninja --version`). Per Python venv: python version
 and `pip freeze` against `pins/requirements-<env>.lock.txt`. Node: node/npm versions, `package.json` and
 `package-lock.json` hashes, the dependency map and the installed versions in `node_modules`. Chrome: its
-`ProductVersion` (it updates itself silently). Models: size (and sha256 with `--deep`).
+`ProductVersion` (it updates itself silently). Models: size (and sha256 with `--deep`). Mesh2Motion's clips (in
+`MESH2MOTION_CLIPS`, default `dl/anim/cc0_clips`, which git ignores): every file's sha256 against
+`pins/mesh2motion-clips.sha256.txt`, always (21 MB, under a second); a machine without them passes.
 
 `PIN OK: VERSIONS.lock.json (2026-12-19) matches this machine.` is the expected line.
 
@@ -38,6 +40,7 @@ and `pip freeze` against `pins/requirements-<env>.lock.txt`. Node: node/npm vers
 | Compilers | MinGW g++ 16.1.0, clang 19.1.7, cmake 4.3.3, ninja 1.13.2 (only to rebuild cpp-motion-guide) |
 | Browser | Chrome 159.0.8154.58 - **the one silent auto-updater**; the check flags it, re-test `tools/capture.mjs` if it moves |
 | Models | `models/kokoro/kokoro-v1.0.onnx`, `voices-v1.0.bin`; UniMate's files in `models/unimate`, optional (size + sha256) |
+| Clips | Mesh2Motion's 343 files (9 bodies, commit 342da149, CC0), optional; the list of names and hashes is in the repo, the clips are not (added 22 Dec 2026) |
 | Wired in round 6 | Effectcraft 0.26.0 (portable zip sha256 f644a1b6..., matched SHA256SUMS), VectorCraft 0.26.0, AniCraft 0.3.0 |
 
 Portable tools live under `D:/video-studio-out/tools/<name>-<version>/` (no installers that update themselves).

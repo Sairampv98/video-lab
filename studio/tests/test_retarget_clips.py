@@ -247,6 +247,17 @@ class Source(Files):
         self.assertAlmostEqual(self.info['walk_speeds_mps']['walk'], 0.8, delta=0.12)
         self.assertEqual(self.info['names']['idle'], 'm2m_idle_subtle')
 
+    def test_the_gap_between_walk_and_jog_is_filled(self):
+        write_walk(self.clips / 'human' / 'jog.glb', frames=15)
+        self.addCleanup((self.clips / 'human' / 'jog.glb').unlink)
+        self.info['walk_speeds_mps']['walk_fast'] = 1.2
+        self.add(option='mesh2motion')
+        speeds, names = self.info['walk_speeds_mps'], self.info['names']
+        self.assertEqual(set(speeds), {'walk', 'walk_fast', 'jog_slow', 'jog'})
+        self.assertAlmostEqual(speeds['jog_slow'] / speeds['jog'], 0.75, delta=0.06)
+        self.assertEqual(names['jog_slow'], 'm2m_jog_slow'); self.assertNotIn('walk_fast', names, 'our own clip, under its own name')
+        self.assertEqual(speeds['walk_fast'], 1.2)
+
     def test_what_cannot_be_made_is_said_and_left_out(self):
         self.add([{'do': 'dance', 'from': 'mesh2motion'}, {'do': 'dance'}])
         self.assertNotIn('actions', self.info); self.assertEqual(sum('WARN' in s for s in self.said), 2)

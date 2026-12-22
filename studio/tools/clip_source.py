@@ -27,7 +27,8 @@ MARK = {'mesh2motion': 'm2m_', 'unimate': 'uni_'}        # how a clip's name in 
 NOT_COMMERCIAL = 'made with UniMate weights, CC BY-NC 4.0: not for commercial use'
 # Mesh2Motion's clips for standing, talking and walking; the walk is picked by the speed of the move
 STAND = {'human': {'idle': 'idle_subtle', 'talk': 'idle_talking',
-                   'walks': ('walk', 'walk_relaxed', 'walk_happy', 'jog', 'sprint')},
+                   'walks': ('walk', 'walk_relaxed', 'walk_happy', 'jog_slow', 'jog', 'sprint'),
+                   'paces': {'jog_slow': ('jog', 0.75)}, 'ours': ('walk_fast',)},     # to fill the gap between a walk and a jog
          'fox': {'idle': 'idle', 'walks': ('walk', 'trot', 'run')},
          'horse': {'idle': 'idle', 'walks': ('walk', 'trot', 'run')},
          'bird': {'idle': 'idle', 'walks': ('walk',)},
@@ -202,6 +203,7 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         raise ValueError(f'no clips in {clips_dir() / body}: set MESH2MOTION_CLIPS')
     usual = STAND[body]
     need = [n for n in ([usual['idle']] + ([usual['talk']] if 'talk' in usual else []) + list(usual['walks']) if stand else []) if n in have]
+    paces = {n: v for n, v in usual.get('paces', {}).items() if stand and v[0] in have}
     good = []
     for x in acts:
         if plain(x['do']) in have:
@@ -209,11 +211,11 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         else:
             say(f'ACTION {cid} "{x["do"]}": WARN Mesh2Motion has no such {body} clip ({", ".join(have)}); left out')
     need = list(dict.fromkeys(need + [plain(x['do']) for x in good]))
-    if not need:
+    if not need and not paces:
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__m2m.glb')
     try:
-        rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'])
+        rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces)
         tmp.replace(glb)
     finally:
         tmp.unlink(missing_ok=True)
@@ -221,10 +223,11 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         names = {k: 'm2m_' + usual[k] for k in ('idle', 'talk') if usual.get(k) in rep}
         walks = {n: rep[n]['speed_mps'] for n in usual['walks'] if n in rep and rep[n]['speed_mps'] > 0}
         if walks:
-            info['walk_speeds_mps'] = walks
             names.update({n: 'm2m_' + n for n in walks})
+            walks.update({n: v for n, v in (info.get('walk_speeds_mps') or {}).items() if n in usual.get('ours', ())})
+            info['walk_speeds_mps'] = walks
         info['names'] = names
-    say(f'ACTION {cid}: Mesh2Motion {body} clips {", ".join(need)}')
+    say(f'ACTION {cid}: Mesh2Motion {body} clips {", ".join(need + list(paces))}')
     return {key_of(x): {'clip': 'm2m_' + plain(x['do']), 'loops': bool(rep[plain(x['do'])]['loops'] if x.get('loops') is None else x['loops']),
                         'from': 'mesh2motion'} for x in good}
 

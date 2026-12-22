@@ -822,12 +822,15 @@ def add_clip(doc, binc, tg, name, turn, move):
     doc['animations'].append(an)
 
 
-def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)', prefix=''):
-    """write `out`: the model with the clips added, each named `prefix` + its name; returns {name: length, loops, speed}"""
+def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)', prefix='', paces=None):
+    """write `out`: the model with the clips added, each named `prefix` + its name; returns {name: length, loops, speed}.
+    `paces` {new name: (clip, pace)} adds a clip played slower or faster, its feet planted for that speed"""
     body = BODIES[body_name]
     files, rest = load_body(folder, body)
-    names = names or [n for n in files]
-    missing = [n for n in names if n not in files]
+    paces = paces or {}
+    names = [n for n in names or files if n not in paces] + list(paces)
+    origin = {n: paces.get(n, (n, 1.0)) for n in names}
+    missing = [f for f, _ in origin.values() if f not in files]
     if missing:
         raise ValueError(f'no clip {", ".join(missing)} in {folder}; it has {", ".join(files)}')
     doc, binc = rc.read_glb(model)
@@ -840,17 +843,18 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
     info = doc.setdefault('extras', {}).setdefault('clips', {})
     report = {}
     for name in names:
-        src, sbin = read_clip(files[name])
+        file, pace = origin[name]
+        src, sbin = read_clip(files[file])
         anim = src['animations'][0]
         length = max(float(rc.accessor(src, sbin, s['input'])[-1, 0]) for s in anim['samplers'])
-        n = max(2, int(round(length * FPS)))
+        n = max(2, int(round(length / pace * FPS)))
         clip = play(src, sbin, anim, np.linspace(0, length, n + 1))
         loops = comes_back(clip, body, rest[body['head']][1][0, 1])
         turn, move, feet, speed = carry(tg, body, rest, close_loop(clip) if loops else clip, loops, not AFLOAT.search(name))
         add_clip(doc, binc, tg, prefix + name, turn, move)
         report[name] = {'length_s': round(n / FPS, 3), 'loops': loops, 'speed_mps': round(speed, 3)}
         info.setdefault('lengths_s', {})[prefix + name] = report[name]['length_s']
-        info.setdefault('retargeted', {})[prefix + name] = dict(report[name], source=f'{body_name}/{files[name].name}', credit=credit)
+        info.setdefault('retargeted', {})[prefix + name] = dict(report[name], source=f'{body_name}/{files[file].name}', credit=credit, **({'pace': pace} if pace != 1 else {}))
     rc.write_glb(out, doc, binc)
     return report
 

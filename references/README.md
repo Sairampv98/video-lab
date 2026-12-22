@@ -12,7 +12,7 @@ lives. These are notes and links: no third-party code, weights or clips are copi
 | [Kaminos](github/kaminos.md) | github | npm package MIT; no licence file at the repo's root | used: its published clips check our port |
 | [Mesh2Motion](github/mesh2motion.md) | github | code MIT, models, rigs and animations CC0 1.0 | fox, bird, dragon and kaiju clips retargeted, and 30 of the 249 human ones |
 | [BoneDry](github/bonedry.md) | github | MIT (its README says MIT or Apache-2.0) | read |
-| [AnyWater](github/anywater.md) | github | MIT | read: fits, not wired in yet |
+| [AnyWater](github/anywater.md) | github | MIT | its splash method is used in `contacts.py`; the ocean fits, not wired in yet |
 | [tinyNeDO](github/tinynedo.md) | github | Apache-2.0 | read: candidate for cloth and soft things |
 | [Mixamo character animations](datasets/mixamo-character-animations.md) | datasets | Adobe's Mixamo terms | local reference only, never in this repo |
 

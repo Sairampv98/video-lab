@@ -16,6 +16,11 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | 2026-12-22 | Props a person holds | Grip points: a prop's `grip` says where the hands go and how it is carried, and the arms are posed to it on top of any movement (`tools/hold.py`). It can be picked up, put down, given and thrown (`tools/handling.py`). A prop without a `grip` is fixed to a bone as before. One in each hand, or two hands on one |
 | 2026-12-22 | Contacts between models | Written in the script (`contacts` of a scene): what touches what, and when. The movement, the splash and the dent are timed to it, only the surface that gives way is worked out (a sheet of heights), and the result is baked into plain glTF (`tools/contacts.py`). No physics engine, no full simulation, seconds on the CPU. First two: `leap` (water) and `bounce` (something soft) |
 | 2026-12-22 | Versions | Everything stays at the versions in `studio/VERSIONS.lock.json` until the release candidate. We maintain our scripts and plugins, not the programs |
+| 2026-12-22 | What still looks wrong, in this order | 1. Sitting: each palm is put on the bed, or on the thigh when the bed is out of reach. 2. A two-handed blow: the chest turns and the swing gets smaller until both hands stay on the handle; a clip that is too wide even then gives a warning. 3. The castle's dent: wider, the towers and walls lean in on a landing, seams on the bed. 4. The splash: a torn sheet of water, drops drawn out along their way, foam |
+| 2026-12-22 | How the splash is made | The method of AnyWater's `interactions/physics.mjs` and `shoreline/impact` (MIT), written again in numpy and baked into glTF: a sheet of triangles that tears where neighbours part, drops with drag that are drawn out along their speed, foam where they land. Its shaders are not used: they need Three.js, and our shots are rendered by Godot |
+| 2026-12-22 | A character with a contact | Other actions may be played before and after the contact, blended at the joins. Not during it, for now |
+| 2026-12-22 | Contacts on the desk page | One row per contact on the Movements page, saved into the same script with the same checks. Made last, when the options are settled |
+| 2026-12-22 | The new light on older scenes | It stays the default. `"sun_from": "original"` gives a scene its former light |
 
 ## To decide later
 

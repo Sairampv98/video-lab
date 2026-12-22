@@ -3,11 +3,11 @@
 Every choice Claude has put to SAI that is not settled yet, so none is forgotten. When one is settled, move it to
 "Settled" at the end with the date and the answer. Keep this file up to date at the end of every round.
 
-Last updated: 2026-12-21 (round 18).
+Last updated: 2026-12-22 (round 23).
 
 ## Now
 
-Row 15b-1 (head shape) is built and waits for SAI's test on Windows. Row 15b-2 (face template) is next when SAI says so. The rest below is SAI's to test or read.
+Rows 15b-1 (head shape) and 15b-2 (face template) and the first part of 15b-3 (four-legged bodies from above) are built and wait for SAI's test on Windows. The CC0 test models (`studio/projects/cc0_zoo`) are built and checked; what they showed is fixed or listed as rows 15b-3 to 15b-7. Next, one row at a time in table order, starting with the rest of 15b-3. `docs/HANDOVER_DESKTOP.md` says how a session on SAI's computer carries on from here. The rest below is SAI's to test or read.
 
 ## Parked: specific to one video, not to video-lab
 
@@ -23,7 +23,7 @@ Row 15b-1 (head shape) is built and waits for SAI's test on Windows. Row 15b-2 (
 
 ## Being built (SAI said yes on 21 Dec), in this order
 
-SAI chose the order's first row on 22 Dec; the other three wait their turn.
+SAI chose the order's first row on 22 Dec. Rows 15b-5 to 15b-7 come from the CC0 test models (22 Dec). The rest wait their turn, in this order.
 
 | # | What | Notes |
 |---|---|---|
@@ -31,6 +31,9 @@ SAI chose the order's first row on 22 Dec; the other three wait their turn.
 | 15b-2 | Face template: faces are painted, with no nose or brow shape, because outlines can't see shapes that face the camera | Built 22 Dec, for SAI to test. The side picture does show the nose, but the hull took it across the whole face, so the face came out flat and pushed forward. sheet3d now finds the nose in the side outline (where the profile falls back steeply between the brow and the lip), takes it out of the outline the hull uses (`left_hull_mask.png`) and adds it back narrow, as two tapered capsules sized from the nose's length in human proportions (two lines in `model.sculpta`, easy to delete). On the CC0 walker, 1 to 3 cm either side of the nose, the face now falls 2.1, 2.8 and 3.5 cm back from the nose tip, against the true model's 1.7, 2.7 and 3.1 cm (before: 0.3, 1.2 and 2.1 cm). A snout or a beak is not a nose, so the lion, the hare and the deer are left as they were; the cyclops gets one. The eye dents now find faces in shade or with stubble too. Found and fixed on the way: the rig put the walker's mouth on the nostrils and left the lips open in a jagged slot at rest (now on the lips, closed until the jaw opens), and dark hair the colour of the shirt floated off the face as clothes strips. Test: build a person and look at the nose and mouth from the side and at 45 degrees, and play the talk clip |
 | 15b-3 | Rounder four-legged bodies: animal bodies are boxy from above (the deer) | Partly built 22 Dec, from the CC0 test models: the front picture's widest outline ran the whole length of the body, so a big-headed cat came out a box as wide as its head with a plank for a tail. sheet3d now works out the outline from above (`top_hull_mask.png`) when there is no top picture: each slice along the body takes the width that the picture nearest it shows (the front for the head and chest, the back for the rump and tail), no more than 1.6 times its own height (a muzzle in front of a wide face), and a slice that neither picture sees is no wider than it is tall. The cat, the dog, both horses and the forest deer now match their source models from above far better. Still waiting: round sections across the body (it is still squarish in section), and a fine horizontal banding on four-legged bodies |
 | 15b-4 | Colour from grazing views: where a picture sees a surface edge-on, its colour smears | Waiting |
+| 15b-5 | Birds with their wings out: neither of the two kinds sheet3d knows (two legs, four legs), so the CC0 eagle comes out as a block | Waiting: a third kind (wings as limbs, a thin body), or pictures with the wings folded |
+| 15b-6 | A white character on a white background: the outline finder keeps only near-white as background, so thin parts are lost (the CC0 bunny's ears) | Waiting: a coloured or grey background in the picture prompt, or a finder that tells the subject's white from the background's |
+| 15b-7 | Small mouth and jaw marks seen on the CC0 tests: with the mouth open, one corner shows through at 3/4; a dog's open lower jaw stands out as a flat shelf | Waiting |
 
 ## Not in this repo
 

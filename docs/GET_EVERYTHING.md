@@ -13,6 +13,9 @@ SAI starts a new task with this message (also kept in the project files as `phas
 Carry on video-lab from the task "Build a character-sheet to 3D model tool on sculta and Sculpta". Read, in order: that task's working notes (in the project files, the .task-notes folder of that task, working-notes.md), then on GitHub Sairampv98/video-lab, branch linux-validation: docs/GET_EVERYTHING.md, docs/DECISIONS.md and docs/review/reports/2026-12-21/merged.md. Set up the Linux toolchain the way GET_EVERYTHING.md says, copy my pictures from the project files' pictures folder into studio/projects/<project>/pictures/, run the tests and one draft run of how_it_travelled, and tell me if anything fails. Then do choice 1 in DECISIONS.md. Rules: CPU only, open-source tools, every fix on linux-validation (never main), my pictures stay out of git, zip each round into the project files, and keep CHARACTER_SHEET_PROMPT.md, DECISIONS.md and GET_EVERYTHING.md up to date.
 ```
 
+A session on SAI's own computer (the desktop app) starts from `docs/HANDOVER_DESKTOP.md` instead: it has the first
+message to give it and the rules.
+
 ## 1. The three repos
 
 | Repo | Visibility | Branch to use | What it holds |

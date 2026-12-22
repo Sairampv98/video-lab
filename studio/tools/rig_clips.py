@@ -15,7 +15,9 @@ a clip turns a joint by a small rotation in the axes of its rest pose:
   * walk, walk_slow, walk_fast (one stride cycle each, loops; the same stride at three cadences): legs swing about the hips with the knee bending on the forward swing, arms swing
     against the legs, the body bobs twice per cycle and the chest turns a little. On two legs the knee also gives as the
     foot takes the weight, the foot strikes with the heel and pushes off the toes, the body sways over the standing foot
-    and the hips turn against the shoulders (less on a small figure). Four legs move in diagonal pairs;
+    and the hips turn against the shoulders (less on a small figure). Four legs move in diagonal pairs. A leg with a
+    knee and an ankle is then solved so its foot keeps still on the floor while it stands, rolls from heel to toe, and
+    clears the floor while it swings (plant_feet); in the other clips the feet stay where they stand;
   * turn (one cycle, loops): stepping on the spot, played while a shot turns the character round, so the feet don't slide;
     The stride length and the cycle time come from the leg length, so script3d can match the walk to the move's speed;
   * talk (2 s loop): idle plus head nods and one forearm gesturing, with the jaw moving about 4.5 times a second;
@@ -73,6 +75,28 @@ def add_accessor(doc, binc, arr, typ):
         acc['min'] = [float(arr.min())]; acc['max'] = [float(arr.max())]
     doc.setdefault('accessors', []).append(acc)
     return len(doc['accessors']) - 1
+
+
+TYPES = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+COMPS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+
+
+def accessor(doc, binc, i):
+    """the values of accessor i, one row per element"""
+    a = doc['accessors'][i]
+    dt = np.dtype(COMPS[a['componentType']])
+    n = TYPES[a['type']]
+    if 'bufferView' not in a:
+        return np.zeros((a['count'], n))
+    bv = doc['bufferViews'][a['bufferView']]
+    off = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+    step = bv.get('byteStride') or dt.itemsize * n
+    raw = np.frombuffer(bytes(binc[off:off + step * (a['count'] - 1) + dt.itemsize * n]), np.uint8)
+    idx = np.arange(a['count'])[:, None] * step + np.arange(dt.itemsize * n)[None]
+    v = raw[idx].reshape(-1).view(dt).reshape(a['count'], n)
+    if a.get('normalized'):
+        v = np.maximum(v.astype(np.float64) / np.iinfo(dt).max, -1.0)
+    return v
 
 
 def compact(doc, binc):
@@ -281,6 +305,256 @@ def find_limbs(rig):
     return limbs
 
 
+# ---------------------------------------------------------------- feet on the floor
+def skin_points(doc, binc):
+    """(points, joint nodes, weights) of the skinned meshes in the rest pose; None when there are none"""
+    P, J, W = [], [], []
+    for n in doc['nodes']:
+        if 'mesh' not in n or 'skin' not in n:
+            continue
+        joints = np.asarray(doc['skins'][n['skin']]['joints'])
+        for pr in doc['meshes'][n['mesh']]['primitives']:
+            at = pr['attributes']
+            if 'JOINTS_0' not in at or 'WEIGHTS_0' not in at:
+                continue
+            P.append(accessor(doc, binc, at['POSITION']).astype(float))
+            J.append(joints[accessor(doc, binc, at['JOINTS_0']).astype(int)])
+            w = accessor(doc, binc, at['WEIGHTS_0']).astype(float)
+            W.append(w / np.maximum(w.sum(1, keepdims=True), 1e-9))
+    return (np.concatenate(P), np.concatenate(J), np.concatenate(W)) if P else None
+
+
+def under(rig, i):
+    """joint i and every joint below it"""
+    out, todo = [], [i]
+    while todo:
+        k = todo.pop()
+        out.append(k)
+        todo += rig.doc['nodes'][k].get('children', [])
+    return out
+
+
+def find_soles(rig, limbs, skin):
+    """Give each leg with a knee and an ankle its `sole`: the points (forward, up) round the ankle joint that can touch
+    the floor when the foot tips. Only for a skeleton whose joints rest unturned, as sheet3d makes them."""
+    if skin is None:
+        return
+    P, J, W = skin
+    for leg in limbs['legs']:
+        c = leg['chain']
+        if len(c) >= 3 and np.linalg.norm(rig.pos(c[2]) - rig.pos(c[1])) < 0.2 * np.linalg.norm(rig.pos(c[1]) - rig.pos(c[0])):
+            print(f'CLIPS note: {rig.doc["nodes"][c[1]].get("name")} sits too near the floor to fold the leg, so its feet will slide')
+            continue
+        if len(c) < 3 or any(np.abs(rig.world[j][:3, :3] - np.eye(3)).max() > 1e-3 for j in c):
+            continue
+        foot = P[(W * np.isin(J, under(rig, c[-1]))).sum(1) > 0.5]
+        if len(foot) < 8:
+            continue
+        p = foot[:, :2] - rig.pos(c[-1])[:2]
+        tips = {int(np.argmin(p[:, 0] * math.sin(a) + p[:, 1] * math.cos(a))) for a in np.radians(np.arange(-70, 71, 5))}
+        leg['sole'] = p[sorted(tips)]
+        low = np.nonzero(((W * np.isin(J, under(rig, c[0]))).sum(1) > 0.5) & (P[:, 1] < foot[:, 1].min() + 0.05 * rig.height))[0]
+        low = low[::max(1, len(low) // 300)]
+        leg['skin'] = P[low], J[low], W[low]
+
+
+def clear_arms(rig, limbs, skin, downs):
+    """Lower a thick body's arms only as far as they stay outside it (a kaiju's belly is wider than its shoulders)."""
+    if skin is None:
+        return
+    P, J, W = skin
+    arms = [j for a in limbs['arms'] for j in under(rig, a['chain'][0])]
+    body = P[(W * np.isin(J, arms)).sum(1) < 0.1]
+    cell = 0.03 * rig.height
+    wide = {}
+    for x, y, z in body:
+        k = (int(x // cell), int(y // cell), z > 0)
+        wide[k] = max(wide.get(k, 0.0), abs(z))
+    for arm in limbs['arms']:
+        q, deg = downs[id(arm)]
+        at = rig.pos(arm['chain'][0])
+        pts = P[(W * np.isin(J, under(rig, arm['chain'][0]))).sum(1) > 0.9]
+        pts = pts[np.linalg.norm(pts - at, axis=1) > 0.3 * np.linalg.norm(pts - at, axis=1).max()] if len(pts) else pts
+        if deg <= 0 or len(pts) < 20:
+            continue
+        pts = pts[::max(1, len(pts) // 300)]
+        axis = q[:3] / np.linalg.norm(q[:3])
+
+        def inside(a):
+            v = (pts - at) @ q_mat(q_axis(axis, a)).T + at
+            return np.mean([abs(z) < wide.get((int(x // cell), int(y // cell), z > 0), 0.0) for x, y, z in v])
+        most, a = inside(0.0) + 0.04, deg
+        while a > 0 and inside(a) > most:
+            a -= 3.0
+        downs[id(arm)] = (q_axis(axis, max(0.0, a)), max(0.0, a))
+
+
+def ease(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def tip(sole, deg):
+    """the sole's points with the foot tipped by deg (toes up is positive)"""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return np.stack([sole[:, 0] * c - sole[:, 1] * s, sole[:, 0] * s + sole[:, 1] * c], 1)
+
+
+def step_path(leg, u, duty, reach, lift, heel, toe):
+    """Where a walking foot is at u (0..1, its swing centred on 0): (ankle forward of its rest place, height of the sole
+    above the floor, pitch, how far forward the floor under it is, None in the air). On the floor the foot rolls from heel to toe about a point that keeps the floor's speed."""
+    sole = leg['sole']
+    back, front = sole[np.argmin(tip(sole, max(heel, 1) / 2)[:, 1])], sole[np.argmin(tip(sole, -max(toe, 1) / 2)[:, 1])]
+
+    def standing(s):
+        pitch = heel * (1 - ease(s / 0.18)) if s < 0.18 else -toe * ease((s - 0.5) / 0.5) if s > 0.5 else 0.0
+        pivot = back if pitch > 0 else front
+        return reach * (0.5 - s) + pivot[0] - tip(pivot[None], pitch)[0, 0], pitch
+    u = (u + 0.5) % 1.0 - 0.5
+    air = 1.0 - duty
+    if abs(u) >= air / 2:
+        s = ((u % 1.0) - air / 2) / duty
+        x, pitch = standing(s)
+        return x, 0.0, pitch, reach * (0.5 - s)
+    k = u / air + 0.5
+    (x0, _), (x1, _) = standing(1.0), standing(0.0)
+    v = -reach / duty * air                                   # leave and meet the floor at the floor's own speed
+    x = (2 * k ** 3 - 3 * k ** 2 + 1) * x0 + (k ** 3 - 2 * k ** 2 + k) * v + (3 * k ** 2 - 2 * k ** 3) * x1 + (k ** 3 - k ** 2) * v
+    return x, lift * math.sin(math.pi * k) ** 1.3, -toe * (1 - ease(k / 0.55)) + heel * ease((k - 0.5) / 0.5), None
+
+
+def arc(a, b):
+    """the shortest rotation that turns direction a to b"""
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    q = np.array([*np.cross(a, b), 1.0 + float(a @ b)])
+    return q / np.linalg.norm(q)
+
+
+def bend_leg(u, v, d, side):
+    """Turns (hip, knee) that bring the end of thigh u and shin v to d from the hip. The knee keeps the way it bends in
+    the rest pose, or `side` (-1: the knee points forward) when the leg rests almost straight."""
+    a, b = np.linalg.norm(u), np.linalg.norm(v)
+    D = min(max(np.linalg.norm(d), abs(a - b) * 1.02 + 1e-6), 0.9995 * (a + b))
+    C, S = u[0] * v[0] + u[1] * v[1], u[1] * v[0] - u[0] * v[1]
+    phi, R = math.atan2(S, C), math.hypot(C, S)
+    if abs(phi) > math.radians(15):
+        side = -1.0 if phi > 0 else 1.0
+    knee = phi + side * math.acos(max(-1.0, min(1.0, ((D * D - a * a - b * b) / 2 - u[2] * v[2]) / max(R, 1e-12))))
+    qk = q_axis(LATERAL, math.degrees(knee))
+    return arc(u + q_mat(qk) @ v, d), qk
+
+
+def plant_feet(rig, legs, clip, times, frames, root, cycle, stride, leg_len, quad, roll):
+    """Set the legs that have a sole so that a standing foot stays where it is on the floor (or moves back with it under
+    a walk) and a swinging foot clears it, and lower the body as far as the legs need to reach."""
+    legs = [l for l in legs if 'sole' in l]
+    if not legs:
+        return
+    duty = 0.56 if quad else 0.62
+    walk, L = clip.startswith('walk'), times[-1]
+    animal = quad or len(legs[0]['chain']) > 3 or rig.idx('tail_1') is not None       # walks on its toes, and lifts them more
+    heel, toe = (0.0, 24.0) if animal else (6 + 10 * roll, 24 + 14 * roll)
+    lift = (0.12 if animal else 0.06 + 0.03 * (1 - roll)) * leg_len
+
+    def world(i, rot, off, memo):
+        if i not in memo:
+            m = local_matrix(rig.doc['nodes'][i])
+            if i in rot:
+                m[:3, :3] = m[:3, :3] @ q_mat(rot[i])
+            if i == root:
+                m[:3, 3] = m[:3, 3] + off
+            p = rig.parent.get(i)
+            memo[i] = m if p is None else world(p, rot, off, memo) @ m
+        return memo[i]
+
+    def job(leg, t, rot, off, memo, centre):
+        """where the leg's foot has to be at time t, and how far the body must come down for the leg to reach it"""
+        c = leg['chain']
+        ph = (0.0 if leg['side'] == 'l' else 0.5) + (0.5 if quad and not leg['front'] else 0.0)
+        x, up, pitch, ground = 0.0, 0.0, 0.0, 0.0
+        if walk:
+            x, up, pitch, ground = step_path(leg, t / L + ph, duty, duty * stride, lift, heel, toe)
+            x, ground = x + centre, None if ground is None else ground + centre
+        elif clip == 'turn':
+            k = max(0.0, math.sin(2 * math.pi * (t / L + ph)))
+            up, pitch = lift * k ** 2, 6 * k ** 2
+            ground = None if k > 0 else 0.0
+        low0, low = leg['sole'][:, 1].min(), tip(leg['sole'], pitch)[:, 1].min()
+        to = rig.pos(c[-1]) + np.array([x, up + low0 - low, 0.0])
+        Mp = world(rig.parent[c[0]], rot, off, memo)
+        hip = (Mp @ np.array([*rig.rest_trans(c[0]), 1.0]))[:3]
+        bones = [rig.pos(b) - rig.pos(a) for a, b in zip(c, c[1:])]
+        # a bird's third bone leans a little with the leg; the thigh and shin do the rest
+        lean = 0.0 if len(bones) < 3 else math.degrees(math.atan2(x, leg_len)) * 0.4 + 14 * up / max(lift, 1e-9)
+        for b in bones[2:]:
+            to = to - q_mat(q_axis(LATERAL, lean)) @ b
+        far = (0.997 if walk else 0.992) * (np.linalg.norm(bones[0]) + np.linalg.norm(bones[1]))
+        if not walk and clip != 'turn':
+            far = max(far, np.linalg.norm(bones[0] + bones[1]))
+        flat = far ** 2 - (to[0] - hip[0]) ** 2 - (to[2] - hip[2]) ** 2
+        return (leg, bones, to, hip, Mp[:3, :3], pitch, lean, up, ground), hip[1] - to[1] - math.sqrt(max(flat, 0.0))
+
+    for leg in legs:
+        for rot, _, _ in frames:
+            for j in leg['chain']:
+                rot.pop(j, None)
+    memos = [{} for _ in frames]
+    plan, drop = [[] for _ in frames], 0.0
+    for leg in legs:
+        best = None
+        for k in ((0, -1, 1, -2, 2, -3, 3, -4, 4) if walk else (0,)):      # stand a little further back or forward if that keeps the body up
+            jobs = [job(leg, t, rot, off, memo, 0.025 * k * leg_len) for t, (rot, off, _), memo in zip(times, frames, memos)]
+            need = max(0.0, max(n for _, n in jobs))
+            if best is None or need < best[0] - 0.002 * leg_len:
+                best = need, jobs
+        drop = max(drop, best[0])
+        for row, (jb, _) in zip(plan, best[1]):
+            row.append(jb)
+
+    def solve(rot, off, job, shift):
+        """turn the leg's joints so the foot is where it should be, moved forward by `shift`; returns the shift that
+        would keep the skin that touches the floor still on it"""
+        leg, bones, to, hip, Rp, pitch, lean, up, ground = job
+        c, (P, J, W) = leg['chain'], leg['skin']
+        to = to + np.array([shift, 0.0, 0.0])
+        for again in range(3):
+            q1, q2 = bend_leg(bones[0], bones[1], Rp.T @ (to - hip + np.array([0.0, drop, 0.0])), 1.0 if quad and leg['front'] else -1.0)
+            rot[c[0]], rot[c[1]] = q1, q2
+            R = Rp @ q_mat(q1) @ q_mat(q2)
+            for j in c[2:-1]:
+                want = q_mat(q_axis(LATERAL, lean))
+                rot[j] = mat_quat(R.T @ want)
+                R = want
+            rot[c[-1]] = mat_quat(R.T @ q_mat(q_axis(LATERAL, pitch)))
+            # skin that follows two bones does not go quite where the foot does: measure it, and move the foot by the error
+            memo, v = {}, np.zeros((len(P), 2))
+            for j in np.unique(J[W > 0]):
+                m = world(int(j), rot, off, memo)
+                v += (W * (J == j)).sum(1)[:, None] * ((P - rig.pos(j)) @ m[:2, :3].T + m[:2, 3])
+            to = to + np.array([0.0, up - (v[:, 1].min() - P[:, 1].min()), 0.0])
+            if ground is not None:
+                down = v[:, 1] < v[:, 1].min() + 0.004 * rig.height
+                err = float(np.mean(P[down, 0] + ground - v[down, 0]))
+                to[0] += err
+                shift += err
+        return shift
+
+    for rot, off, _ in frames:
+        off[1] -= drop
+    for k in range(len(legs)):
+        jobs = [row[k] for row in plan]
+        shifts = [solve(rot, off, job, 0.0) if job[8] is not None else None for (rot, off, _), job in zip(frames, jobs)]
+        n = len(frames) - 1                                     # the last frame is the first one again
+        held = [i for i in range(n) if shifts[i] is not None]
+        for i in range(n + 1):
+            if shifts[i] is None and held:                      # in the air: ease from the last shift to the next
+                a, b = max((h for h in held if h < i % n), default=held[-1] - n), min((h for h in held if h > i % n), default=held[0] + n)
+                f = ease((i % n - a) / (b - a))
+                solve(frames[i][0], frames[i][1], jobs[i], shifts[a % n] * (1 - f) + shifts[b % n] * f)
+            elif shifts[i] is None:
+                solve(frames[i][0], frames[i][1], jobs[i], 0.0)
+
+
 # ---------------------------------------------------------------- fingers and face
 FINGERS = ('index', 'middle', 'ring', 'pinky', 'thumb')
 # relaxed curl per joint (degrees), fist, and the grip round a held prop's handle
@@ -407,7 +681,7 @@ def arm_down(rig, arm):
     return q_axis(axis, ang - 8.0), ang - 8.0
 
 
-def build_clips(rig, limbs, which, grip=(), moves=()):
+def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
     H = rig.height
     legs, arms = limbs['legs'], limbs['arms']
     quad = len(legs) >= 4
@@ -416,6 +690,8 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
     swing = 24.0 if not quad else 20.0
     stride = 2 * 2 * leg_len * math.sin(math.radians(swing)) * 0.9      # metres per cycle (two steps)
     downs = {id(a): arm_down(rig, a) for a in arms}
+    find_soles(rig, limbs, skin)
+    clear_arms(rig, limbs, skin, downs)
     root = rig.idx('spine_1') if rig.idx('spine_1') is not None else rig.idx('rig_root')
     chest = rig.idx('spine_2')
     head = rig.idx('head')
@@ -577,6 +853,7 @@ def build_clips(rig, limbs, which, grip=(), moves=()):
         n = max(2, int(round(L * FPS)))
         ts = np.linspace(0.0, L, n + 1)
         frames = [pose(c, float(t)) for t in ts]
+        plant_feet(rig, legs, c, ts, frames, root, cycle, stride, leg_len, quad, roll)
         clips[c] = {'times': ts, 'frames': frames}
     meta = {'moves': sum(1 for m in moves if m['node'] is not None), 'fingers': sorted(hands), 'grip': sorted(set(grip) & set(hands)), 'jaw': bool(jaw), 'eyes': len(eyes), 'cycle_s': cycle, 'stride_m': round(stride, 4),
             'walk_speeds_mps': {w: round(stride / lengths[w], 3) for w in WALKS}, 'leg_m': round(leg_len, 4), 'height_m': round(H, 4),
@@ -617,7 +894,7 @@ def main():
     if a.moves:
         mj = json.loads(Path(a.moves).read_text(encoding='utf-8'))
         moves = mj if isinstance(mj, list) else mj.get('moves', [])
-    clips, root, meta = build_clips(rig, limbs, a.clips.split(','), grip=tuple(a.grip), moves=moves)
+    clips, root, meta = build_clips(rig, limbs, a.clips.split(','), grip=tuple(a.grip), moves=moves, skin=skin_points(doc, binc))
     anims = doc.setdefault('animations', [])
     for name, c in clips.items():
         tin = add_accessor(doc, binc, c['times'], 'SCALAR')

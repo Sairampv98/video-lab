@@ -13,6 +13,7 @@ STUDIO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDIO / 'tools'))
 import clip_source as CS       # noqa: E402
 import motion_script as M      # noqa: E402
+import retarget_clips as R      # noqa: E402
 
 LICENSED = {'format': M.FORMAT, 'name': 'secret', 'about': 'x', 'rig': 'mixamo', 'licence': M.LICENCE['mixamo'], 'length_s': 1, 'loops': False,
             'hips': [[0, 0, 0, 0]], 'joints': {}}
@@ -82,6 +83,51 @@ class Scripts(unittest.TestCase):
         self.assertGreater(angle(np.swapaxes(a.turn['forearm_r'], 1, 2) @ b.turn['forearm_r']).max(), 30)
 
 
+class Styles(unittest.TestCase):
+    def test_every_style_goes_on_a_walk_a_pose_and_a_fall(self):
+        for s in M.styles():
+            for base in ('walk', 'sleeping', 'death_a'):
+                w = M.motion(f'{base}+{s}').world()
+                self.assertTrue(all(np.isfinite(p).all() for _, p in w.values()), f'{base}+{s}')
+
+    def test_a_styled_walk_still_repeats(self):
+        for base in ('walk', 'jog', 'sprint'):
+            for s in M.styles():
+                m = M.motion(f'{base}+{s}')
+                self.assertTrue(m.loops)
+                self.assertLess(max(np.linalg.norm(p[0] - p[-1]) for _, p in m.world().values()), 0.04 * m.tall, f'{base}+{s}')
+
+    def test_tired_bends_who_stands_and_not_who_lies(self):
+        lean = lambda n: angle(np.swapaxes(M.motion(n + '+tired').turn['head'], 1, 2)[:1] @ M.motion(n).turn['head'][:1])[0]
+        self.assertGreater(lean('idle_subtle'), 10)
+        self.assertLess(lean('sleeping'), 1)
+
+    def test_stride_only_changes_walks(self):
+        self.assertTrue(M.motion('walk').steps())
+        self.assertFalse(M.motion('sitting_idle').steps())
+
+    def test_two_styles_and_names(self):
+        self.assertEqual(M.load('walk+old+waving')['name'], 'walk__old__waving')
+        self.assertNotEqual(M.clip_name('walk+tired', 'mesh2motion'), M.clip_name('walk_tired', 'mesh2motion'))
+        self.assertIn('no style "tirred"', CS.no_script('walk+tirred'))
+        self.assertIn('too short', CS.no_script('dodge_left+looking_around'))
+        self.assertIsNone(CS.no_script('walk+tired'))
+        d = {'characters': [{'id': 'p', 'animation': {'from': 'script', 'style': 'tirred'}}], 'scenes': []}
+        self.assertIn('tirred', CS.problems(d)[0])
+
+
+class Planting(unittest.TestCase):
+    def test_a_step_across_the_end_of_the_loop(self):
+        """both feet swing low in the last three frames: the search for the foot that lands next once looked one frame too early"""
+        n = 20
+        feet = []
+        for back in (range(0, 9), range(7, 16)):
+            go = np.array([-0.05 if t in back else 0.05 * 9 / 11 for t in range(n)])
+            x = np.concatenate([[0], np.cumsum(go)])
+            feet.append({'goal': np.stack([x, 0 * x, 0 * x], 1), 'up': np.zeros(n + 1), 'low': 0.01})
+        self.assertGreater(R.stride(feet, 1.0), 0)
+
+
 class Licences(unittest.TestCase):
     def test_licensed_scripts_stay_out_of_git(self):
         with self.assertRaises(ValueError):
@@ -106,6 +152,27 @@ class InAScript(unittest.TestCase):
         self.assertIn('walk_brisk', CS.problems(d)[0])
         d['scenes'][0]['cast'][0]['actions'][0]['do'] = 'walk_brisk'
         self.assertEqual(CS.problems(d), [])
+
+
+    def test_a_gesture_that_is_cut_off_is_reported(self):
+        self.assertTrue(M.is_gesture('walk+old+waving'))
+        self.assertFalse(M.is_gesture('walk+old'))
+        act, said = {'do': 'idle_subtle+waving', 'from': 'script', 'during': [0.2, 0.4]}, []
+        info = {'clips': {'actions': {CS.key_of(act): {'clip': 'm2m_scr_x', 'loops': True, 'needs_s': 5.0}}}}
+        CS.place([[0, 'idle']], {'id': 'p', 'actions': [act]}, info, 10, 0, 10, said.append)
+        self.assertIn('cut off', said[0])
+        CS.place([[0, 'idle']], {'id': 'p', 'actions': [{**act, 'during': [0.2, 0.8]}]}, info, 10, 0, 10, said.append)
+        self.assertEqual(len(said), 1)
+
+    def test_a_style_does_not_turn_a_walk_into_a_run(self):
+        import script3d
+        c = {'id': 'p', 'at': [0, 0], 'move_to': [3, 0], 'move': [0, 1]}
+        info = {'clips': {'walk_speeds_mps': {'walk': 0.4, 'jog': 1.5}}}
+        takes = lambda: {n for _, n in script3d.clip_keys(c, info, 4, 0, 4)}
+        self.assertIn('jog', takes())
+        info['clips']['walk_pick_mps'] = {'walk': 0.7, 'jog': 2.3}
+        self.assertIn('walk', takes())
+        self.assertNotIn('jog', takes())
 
 
 if __name__ == '__main__':

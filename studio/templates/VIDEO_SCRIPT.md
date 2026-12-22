@@ -84,11 +84,12 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
   * `actions` on a cast entry plays a clip over its standing, walking and talking:
     `[{"do": "roar", "from": "mesh2motion", "during": [0.3, 0.6]}]`. `from` is `preset` (our own clips, the default),
     `mesh2motion` (ready-made CC0 clips by name), `script` (a person's movement kept as text in `studio/motions/human`, such
-    as `walk_brisk` or `idle_nod`; find one with `tools/motion_script.py find WORDS`) or `unimate` (made from the words in `do`; slow, and not for commercial
+    as `walk_brisk` or `idle_nod`; find one with `tools/motion_script.py find WORDS`; any of them takes a
+    style, as in `walk+tired` or `mixamo/jab_cross+old`, listed by `tools/motion_script.py styles`) or `unimate` (made from the words in `do`; slow, and not for commercial
     use). `during` is `[start, end]` as fractions of the scene. A clip that does not loop holds its last pose until the
     end, so a fall may last to the end of the scene. A walking clip only fits the ground at its own speed: for moving
     about, use `move_to`. On the character, `"animation": {"from": "mesh2motion"}` also takes its standing, walking and
-    talking clips from there. To choose when running: `script3d.py models SCRIPT --out OUT --animation mesh2motion`,
+    talking clips from there; `{"from": "script", "style": "tired"}` does so for a person, in that style. To choose when running: `script3d.py models SCRIPT --out OUT --animation mesh2motion`,
     then `shots` as usual; an action's own `from` still wins. For `unimate`, tell one movement in plain words ("waves with
     one hand"). All of this can also be set in the review desk, on its Movements page.
   * `camera.shot`: `establishing` (the place, wide and high), `wide` (everyone, whole bodies), `two_shot`, `medium`

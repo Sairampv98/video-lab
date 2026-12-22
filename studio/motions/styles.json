@@ -1,0 +1,87 @@
+{
+ "brisk": {"about": "longer, quicker steps, leaning in", "changes": [
+   {"stride": 1.2, "walks": true},
+   {"pace": 1.2},
+   {"turn": "back", "by": [-5, 0, 0], "upright": true},
+   {"size": "arms", "by": 1.2}
+ ]},
+ "hurried": {"about": "in a hurry, leaning well forward", "changes": [
+   {"stride": 1.12, "walks": true},
+   {"pace": 1.3},
+   {"turn": "back", "by": [-8, 0, 0], "upright": true}
+ ]},
+ "easy": {"about": "at an easy pace, shorter steps", "changes": [
+   {"stride": 0.85, "walks": true},
+   {"pace": 0.88}
+ ]},
+ "slow": {"about": "the same, slowly", "changes": [
+   {"pace": 0.6}
+ ]},
+ "tired": {"about": "worn out: slow, back bent, head down, small arm movements", "changes": [
+   {"stride": 0.85, "walks": true},
+   {"pace": 0.8},
+   {"turn": "back", "by": [-16, 0, 0], "upright": true},
+   {"turn": "head", "by": [-14, 0, 0], "upright": true},
+   {"size": "arms", "by": 0.6}
+ ]},
+ "sad": {"about": "slowly, the head hanging", "changes": [
+   {"stride": 0.8, "walks": true},
+   {"pace": 0.8},
+   {"turn": "back", "by": [-10, 0, 0], "upright": true},
+   {"turn": "neck", "by": [-12, 0, 0], "upright": true},
+   {"turn": "head", "by": [-14, 0, 0], "upright": true},
+   {"size": "arms", "by": 0.5}
+ ]},
+ "proud": {"about": "chest out, chin up", "changes": [
+   {"stride": 1.08, "walks": true},
+   {"turn": "back", "by": [7, 0, 0], "upright": true},
+   {"turn": "head", "by": [5, 0, 0], "upright": true},
+   {"size": "arms", "by": 1.2}
+ ]},
+ "old": {"about": "hunched and slow, in short steps", "changes": [
+   {"stride": 0.6, "walks": true},
+   {"pace": 0.8},
+   {"turn": "back", "by": [-26, 0, 0], "upright": true},
+   {"turn": "head", "by": [16, 0, 0], "upright": true},
+   {"size": "arms", "by": 0.6}
+ ]},
+ "calm": {"about": "quietly, with small arm movements", "changes": [
+   {"size": "arms", "by": 0.55},
+   {"pace": 0.85}
+ ]},
+ "excited": {"about": "fast, with big movements", "changes": [
+   {"size": "arms", "by": 1.3},
+   {"size": "back", "by": 1.4},
+   {"pace": 1.25}
+ ]},
+ "mirrored": {"about": "left and right the other way round", "changes": [
+   {"mirror": true}
+ ]},
+ "nodding": {"about": "nodding yes", "changes": [
+   {"at_least": 2.4},
+   {"turn": "head", "by": [-14, 0, 0], "during": [0.15, 0.85], "every": 0.6}
+ ]},
+ "shaking_head": {"about": "shaking the head, no", "changes": [
+   {"at_least": 2.4},
+   {"turn": "head", "by": [0, 24, 0], "during": [0.2, 0.44], "times": 1},
+   {"turn": "head", "by": [0, -24, 0], "during": [0.38, 0.62], "times": 1},
+   {"turn": "head", "by": [0, 20, 0], "during": [0.56, 0.8], "times": 1}
+ ]},
+ "looking_around": {"about": "looking to the left, then to the right", "changes": [
+   {"at_least": 4},
+   {"turn": "head", "by": [0, 42, 0], "during": [0.08, 0.46]},
+   {"turn": "back", "by": [0, 12, 0], "during": [0.08, 0.46]},
+   {"turn": "head", "by": [0, -42, 0], "during": [0.54, 0.92]},
+   {"turn": "back", "by": [0, -12, 0], "during": [0.54, 0.92]}
+ ]},
+ "looking_up": {"about": "looking up at something tall", "changes": [
+   {"at_least": 2.4},
+   {"turn": "head", "by": [24, 0, 0], "during": [0.12, 0.88], "upright": true},
+   {"turn": "back", "by": [10, 0, 0], "during": [0.12, 0.88], "upright": true}
+ ]},
+ "waving": {"about": "waving with one hand", "changes": [
+   {"at_least": 3},
+   {"borrow": "arms_r", "from": {"mesh2motion": "greeting", "mixamo": "mixamo/waving"}, "during": [0.1, 0.9], "upright": true},
+   {"borrow": "hands_r", "from": {"mesh2motion": "greeting", "mixamo": "mixamo/waving"}, "during": [0.1, 0.9], "upright": true}
+ ]}
+}

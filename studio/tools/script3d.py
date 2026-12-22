@@ -1285,7 +1285,11 @@ def clip_keys(c, info, dur, head, total):
         dist = math.hypot(c['move_to'][0] - c['at'][0], c['move_to'][1] - c['at'][1])
         speed = dist / max(0.1, t1 - t0) * 1.15          # the eased move runs a little faster than its average in the middle
         speeds = cl.get('walk_speeds_mps', {'walk': 1.0})
-        walk = min(speeds, key=lambda w: abs(math.log(max(1e-3, speed) / speeds[w])))
+        pick = cl.get('walk_pick_mps') or speeds         # a character with a style (tools/clip_source.py)
+        walk = min(pick, key=lambda w: abs(math.log(max(1e-3, speed) / pick[w])))
+        if pick is not speeds and speed > 1.5 * speeds[walk]:
+            print(f'ACTION {c["id"]}: WARN it has to go {speed:.2f} m/s here and walks {speeds[walk]:.2f} m/s in its style, so its feet slide; '
+                  'give `move` more time or `move_to` less distance')
         ev += [(t0, walk), (t1, 'idle')]
         wdir = unwrap(f0, heading(c['move_to'][0] - c['at'][0], c['move_to'][1] - c['at'][1]))
         if 'turn_to_deg' in c and abs(unwrap(wdir, float(c['turn_to_deg'])) - wdir) > 20:

@@ -81,7 +81,7 @@
   },
   "from": {
    "type": "string",
-   "description": "the script this one changes"
+   "description": "the script this one changes; it may have styles, like walk+tired"
   },
   "changes": {
    "type": "array",
@@ -110,6 +110,9 @@
        "stride": {
         "type": "number",
         "exclusiveMinimum": 0
+       },
+       "walks": {
+        "type": "boolean"
        }
       },
       "additionalProperties": false
@@ -161,6 +164,13 @@
        "times": {
         "type": "integer",
         "minimum": 1
+       },
+       "every": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "upright": {
+        "type": "boolean"
        }
       },
       "additionalProperties": false
@@ -249,6 +259,23 @@
         },
         "minItems": 2,
         "maxItems": 2
+       },
+       "upright": {
+        "type": "boolean"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "required": [
+       "at_least"
+      ],
+      "properties": {
+       "at_least": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 30
        }
       },
       "additionalProperties": false

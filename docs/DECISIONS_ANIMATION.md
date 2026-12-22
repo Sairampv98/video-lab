@@ -11,6 +11,7 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | 2026-12-22 | Where clips come from | Chosen per action, per character, or with `script3d.py models --animation`: our presets (the default), Mesh2Motion or UniMate. UniMate clips are marked not for commercial use |
 | 2026-12-22 | Which UniMate model | The authors' human model (`unimate_mixamo_f60_v2`) for people, the general one (`unimate_uniml3d_f60_v3`) for everything else |
 | 2026-12-22 | Movements as text | A person's clip is read off its rig into a motion script (`tools/motion_script.py`): keys per joint, or another script plus changes (pace, stride, size, turn, borrow and so on). Mesh2Motion's 249 and our changed ones are in the repo (CC0). Scripts read from Mixamo (2,446) or UniMate stay in `<STUDIO_OUT>/motions`: that data may not be passed on or used commercially |
+| 2026-12-22 | Styles | 16 named lists of changes (`studio/motions/styles.json`) that go on any motion script as `name+style`, made when played: no file for each combination |
 | 2026-12-22 | Desktop app | The review desk's Movements page sets the source of each character's clips and the actions in each scene; it writes `script.json` |
 
 ## To decide later

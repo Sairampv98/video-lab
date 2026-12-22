@@ -5,7 +5,11 @@
     python -I tools/motion_script.py read --unimate "An object jogs forward." --name jog_uni [--seed 2] [--loop]
     python -I tools/motion_script.py find walk tired                           the scripts whose name or description has these words
     python -I tools/motion_script.py show walk_brisk                           where it comes from and what is changed in it
-    python -I tools/motion_script.py play MODEL.glb --out X.glb --scripts walk_brisk,nod
+    python -I tools/motion_script.py play MODEL.glb --out X.glb --scripts walk_brisk,mixamo/jab_cross+tired
+    python -I tools/motion_script.py styles                                    the styles that can be put on any of them
+
+A style (studio/motions/styles.json) is a list of changes with a name. `jab_cross+tired` is jab_cross in that style, and
+`walk+old+waving` has two, done in order. Nothing is written for it: it is made when it is played.
 
 A script (schemas/motion_script.v1.json) holds the clip itself, or takes another script and changes it:
     {"format": "motion_script.v1", "name": "walk_tired", "from": "walk", "changes": [{"pace": 0.8}, {"turn": "back", "by": [-14, 0, 0]}]}
@@ -15,13 +19,15 @@ turn goes to the left; tilt leans an upright part to the right. Between two keys
 
 Changes, done in order:
     {"pace": 1.2}                         faster (or slower, under 1)
-    {"stride": 1.15}                      longer or shorter steps, the feet at the same height
+    {"stride": 1.15}                      longer or shorter steps, the feet at the same height ("walks": true: only if it is a walk or a run)
     {"size": "arms", "by": 1.4}           a part's movement larger or smaller around its middle pose
     {"turn": "head", "by": [b, t, t]}     turn a part further, for the whole clip or "during": [0.2, 0.8] of it; "times": 2 does it
-                                          that often and comes back in between (a nod). `back` shares the turn over the spine; a
+                                          that often and comes back in between (a nod), "every": 0.6 once in so many
+                                          seconds; "upright": true only as far as the chest is upright, so not lying down. `back` shares the turn over the spine; a
                                           part without a side (arm, thigh) is turned on both sides, the right one mirrored
     {"hips": [forward, up, right]}        shift the hips, in hundredths of their height
     {"repeat": 3}                         a clip that repeats, this many times over: room for a wave during a walk
+    {"at_least": 4}                       a clip that repeats, as many times over as it takes to last so many seconds
     {"borrow": "upper", "from": "greeting", "during": [0.2, 0.8]}
                                           take a part's movement from another script of the same rig, stretched to fit
     {"mirror": true}                      left becomes right
@@ -139,7 +145,49 @@ def available():
     return out
 
 
+def styles():
+    """{name: {about, changes}}"""
+    return json.loads((STUDIO / 'motions' / 'styles.json').read_text(encoding='utf-8'))
+
+
+def split(name):
+    """`walk+tired` -> ('walk', ['tired'])"""
+    base, *more = (x.strip() for x in str(name).split('+'))
+    return base, [plain(x) for x in more]
+
+
+def problem(name):
+    """why this name, with its styles, can not be played, or None"""
+    try:
+        path_of(split(name)[0])
+        if '+' in str(name):
+            motion(name)
+    except ValueError as err:
+        return str(err)
+    return None
+
+
+def styled(name):
+    """a script made of another one and the changes of its styles"""
+    base, wanted = split(name)
+    known, d = styles(), load(base)
+    rig, changes = resolve(d)[0]['rig'], []
+    for s in wanted:
+        if s not in known:
+            raise ValueError(f'no style "{s}" ({", ".join(known)})')
+        for c in known[s]['changes']:
+            if isinstance(c.get('from'), dict):            # one script for each rig
+                if rig not in c['from']:
+                    raise ValueError(f'the style {s} can not be put on a script read from {rig}')
+                c = {**c, 'from': c['from'][rig]}
+            changes.append(c)
+    return {'format': FORMAT, 'name': '__'.join([d['name'], *wanted]), 'about': ', '.join([d.get('about', ''), *(known[s]['about'] for s in wanted)]),
+            'from': base, 'changes': changes, **({'in_air': True} if d.get('in_air') else {})}
+
+
 def load(name):
+    if '+' in str(name):
+        return styled(name)
     f = path_of(name)
     d = json.loads(f.read_text(encoding='utf-8'))
     if d.get('format') != FORMAT:
@@ -272,7 +320,7 @@ def dump(d):
     return '{\n' + ',\n'.join(lines) + '\n}\n'
 
 
-KINDS = ('pace', 'stride', 'size', 'turn', 'hips', 'mirror', 'trim', 'repeat', 'borrow')
+KINDS = ('pace', 'stride', 'size', 'turn', 'hips', 'mirror', 'trim', 'repeat', 'at_least', 'borrow')
 
 
 def share(x, c, soft_ends=False):
@@ -351,7 +399,7 @@ class Motion:
     # -------- the changes
     def change(self, c):
         kinds = [k for k in KINDS if k in c]
-        if len(kinds) != 1 or set(c) - {kinds[0], 'by', 'during', 'times', 'from'}:
+        if len(kinds) != 1 or set(c) - {kinds[0], 'by', 'during', 'times', 'every', 'upright', 'walks', 'from'}:
             raise ValueError(f'a change is one of {", ".join(KINDS)}: {json.dumps(c)}')
         getattr(self, 'do_' + kinds[0])(c)
 
@@ -391,16 +439,37 @@ class Motion:
             self.turn[j] = mid @ turn_by(to_vec(mid.T @ self.turn[j]) * x)
 
     def do_turn(self, c):
+        if c.get('every'):
+            a, b = c.get('during', (0, 1))
+            c = {**c, 'times': max(1, round((b - a) * self.seconds / float(c['every'])))}
         much = share(np.linspace(0, 1, self.frames()), c)
+        if c.get('upright'):
+            much = much * self.upright()
         word = {'arms': 'arm', 'legs': 'thigh', 'hands': 'hand'}.get(c['turn'], c['turn'])
         for j, part, other in self.parts(word):
             by = np.array(c['by'], float) * part * ([1, -1, -1] if other else [1, 1, 1])
             self.turn[j] = turn_by(much[:, None] * by) @ self.turn[j]
 
+    def upright(self):
+        """for each frame: 1 with the chest upright, 0 from about 65 degrees off it"""
+        return np.clip((self.world()['spine_3'][0][:, 1, 1] - 0.4) / 0.4, 0, 1)
+
     def do_repeat(self, c):
         n = int(c['repeat'])
         if not self.loops or not 1 <= n <= 20:
             raise ValueError('repeat is 1 to 20, for a clip that repeats')
+        self.again(n)
+
+    def do_at_least(self, c):
+        s = float(c['at_least'])
+        if not 0 < s <= 30:
+            raise ValueError('at_least is up to 30 seconds')
+        if self.seconds < s and self.loops:
+            self.again(int(np.ceil(s / self.seconds - 1e-6)))
+        elif self.seconds < 0.6 * s:
+            raise ValueError(f'too short for this: it plays once, in {self.seconds:.1f} s, and {s:g} s are needed')
+
+    def again(self, n):
         again = lambda v: np.concatenate([v[:-1]] * n + [v[-1:]])
         self.hip, self.seconds = again(self.hip), self.seconds * n
         self.turn = {j: again(m) for j, m in self.turn.items()}
@@ -411,7 +480,7 @@ class Motion:
             raise ValueError(f'{c["from"]} was read from {other.rig}, this one from {self.rig}: their bones rest differently')
         x = np.linspace(0, 1, self.frames())
         a, b = c.get('during', (0, 1))
-        much = share(x, c, soft_ends=self.loops and not other.loops)
+        much = share(x, c, soft_ends=self.loops and not other.loops) * (self.upright() if c.get('upright') else 1)
         times = max(1, round((b - a) * self.seconds / other.seconds)) if other.loops else 1
         at = np.clip((x - a) / (b - a), 0, 1) * times
         at = np.where(at >= times, 1.0, at % 1.0) * (other.frames() - 1)
@@ -423,8 +492,17 @@ class Motion:
             q = q * (1 - much[:, None]) + p * much[:, None]
             self.turn[j] = R.quats_mats(q / np.linalg.norm(q, axis=1, keepdims=True))
 
+    def steps(self):
+        """is it a walk or a run: on its feet, and one foot goes forward while the other goes back"""
+        W = self.world()
+        a, b = (W[f'foot_{s}'][1][:, 0] - W['hips'][1][:, 0] for s in 'lr')
+        up = W['hips'][1][:, 1].min() > 0.55 * self.tall and W['spine_3'][0][:, 1, 1].min() > 0.4
+        return bool(self.loops and up and min(np.ptp(a), np.ptp(b)) > 0.2 * self.tall and np.corrcoef(a, b)[0, 1] < -0.3)
+
     def do_stride(self, c):
         """the feet go further before and behind the hips; the hips come down where the legs would be too short"""
+        if c.get('walks') and not self.steps():
+            return
         x, W, goal = float(c['stride']), self.world(), {}
         drop = np.zeros(self.frames())
         for s in 'lr':
@@ -434,7 +512,8 @@ class Motion:
             v = goal[s] - h
             drop = np.maximum(drop, -v[:, 1] - np.sqrt(np.maximum(leg ** 2 - v[:, 0] ** 2 - v[:, 2] ** 2, 0)))
         if drop.max() > 0:
-            drop = R.smooth_max(np.maximum(drop, 0), 3)
+            drop, n = np.maximum(drop, 0), len(drop) - 1
+            drop = R.smooth_max(np.concatenate([drop[:-1], drop[:-1], drop]), 3)[n:2 * n + 1] if self.loops else R.smooth_max(drop, 3)
         self.hip[:, 1] -= drop
         unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
         dot = lambda a, b: (a * b).sum(1, keepdims=True)
@@ -485,7 +564,8 @@ def body_for(rig):
 
 def clip_name(name, rig):
     """starts with the mark of where the movement was read from (clip_source.MARK), so that it is reported and credited like it"""
-    return {'mesh2motion': 'm2m_scr_', 'unimate': 'uni_scr_', 'mixamo': 'mix_scr_'}[rig] + plain(str(name).rpartition('/')[2])
+    return {'mesh2motion': 'm2m_scr_', 'unimate': 'uni_scr_', 'mixamo': 'mix_scr_'}[rig] \
+        + '__'.join(plain(x) for x in str(name).rpartition('/')[2].split('+'))
 
 
 def play_on(model, out, names):
@@ -507,6 +587,21 @@ def play_on(model, out, names):
         info.setdefault('retargeted', {})[new[n]] = {k: report[n][k] for k in ('length_s', 'loops', 'speed_mps')} | {'source': f'motion script {n}', 'credit': m.licence}
     rc.write_glb(out, doc, binc)
     return report
+
+
+def speeds(model, names):
+    """{name: m/s} of scripts on this character, without adding them to it"""
+    tg, out = R.Target(*rc.read_glb(model)), {}
+    for n in names:
+        m = motion(n)
+        out[n] = round(float(R.carry(tg, body_for(m.rig), m.rest(), m.world(), m.loops, not m.in_air)[3]), 3)
+    return out
+
+
+def is_gesture(name):
+    """does one of its styles do something once in the clip (look around, wave), which a short action would cut off?"""
+    known = styles()
+    return any('at_least' in c for s in split(name)[1] for c in known[s]['changes'])
 
 
 # ---------------------------------------------------------------- reading
@@ -600,7 +695,7 @@ def read_unimate(words, name, seed=1, loop=False, to=None, um=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('read', 'find', 'show', 'play', 'index')); ap.add_argument('words', nargs='*')
+    ap.add_argument('what', choices=('read', 'find', 'show', 'play', 'styles', 'index')); ap.add_argument('words', nargs='*')
     ap.add_argument('--mesh2motion'); ap.add_argument('--mixamo'); ap.add_argument('--unimate'); ap.add_argument('--name'); ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--loop', action='store_true'); ap.add_argument('--jobs', type=int, default=1); ap.add_argument('--limit', type=int); ap.add_argument('--new', action='store_true', help='read --mixamo: only what is not there yet')
     ap.add_argument('--to', help='read: another folder'); ap.add_argument('--out'); ap.add_argument('--scripts')
@@ -622,6 +717,9 @@ def main():
         for d in folders():
             if d.is_dir():
                 print(f'MOTION {len(write_index(d))} scripts in {d}')
+    elif a.what == 'styles':
+        for k, v in styles().items():
+            print(f'{k:<16} {v["about"]}')
     elif a.what == 'find':
         for d in folders():
             for k, v in index(d).items():

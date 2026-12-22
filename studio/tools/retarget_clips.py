@@ -272,7 +272,9 @@ class Target:
             k = j
             while k not in at:
                 k = self.rig.parent[k]
-            y += (W * (J == j)).sum(1) * (turn[k][:, axis] @ (P - self.rig.pos(k)).T + at[k][:, axis:axis + 1])
+            w = (W * (J == j)).sum(1)
+            i = np.flatnonzero(w)                                    # a point follows a few joints, the others add nothing
+            y[:, i] += w[i] * (turn[k][:, axis] @ (P[i] - self.rig.pos(k)).T + at[k][:, axis:axis + 1])
         return y
 
 
@@ -425,7 +427,7 @@ def stride(feet, height):
             d[(t + 1) % n if f['up'][(t + 1) % n] <= f['up'][t - 1] else t - 1] = True
         downs.append(d)
     gap = ~np.any(downs, 0)
-    for r in contacts(gap, True) if gap.any() else []:               # the clip has a foot low all the time between two steps, so
+    for r in contacts(np.append(gap, gap[0]), True) if gap.any() else []:    # the clip has a foot low all the time between two steps, so
         r = r % n                                                    # the body does not fly: the one foot stays, the other lands early
         if np.any(low, 0)[r].all():
             left = next(d for d in downs if d[r[0] - 1])

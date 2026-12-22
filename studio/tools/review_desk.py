@@ -1180,12 +1180,12 @@ class Desk:
         for c in d.get('characters', []):
             info, an = (built.get(c['id']) or {}).get('clips') or {}, c.get('animation') or {}
             body = self.body_like(c)
-            people[c['id']] = {'id': c['id'], 'name': c.get('name', c['id']), 'from': an.get('from', 'preset'), 'body': an.get('body', ''),
+            people[c['id']] = {'id': c['id'], 'name': c.get('name', c['id']), 'from': an.get('from', 'preset'), 'body': an.get('body', ''), 'style': an.get('style', ''),
                                'body_found': body or '', 'presets': sorted(info.get('clips') or CS.PRESETS)}
         scenes = [{'id': s['id'], 'cast': [{'id': c['id'], 'actions': c.get('actions') or []} for c in s.get('cast', []) if c.get('id') in people]}
                   for s in d.get('scenes', [])]
         return {'ok': True, 'people': list(people.values()), 'scenes': [s for s in scenes if s['cast']],
-                'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(),
+                'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(), 'styles': CS.styles(),
                 'unimate': (U.model_dir() / 'denoiser.onnx').exists(), 'unimate_note': CS.NOT_COMMERCIAL}
 
     def body_like(self, c):
@@ -1221,7 +1221,7 @@ class Desk:
             item = next((c for c in sc.get('cast', []) if c.get('id') == cid), None)
         else:
             at = ['characters', f'id={cid}']
-            an = {k: str(d[k]) for k in ('from', 'body') if d.get(k)}
+            an = {k: str(d[k]) for k in ('from', 'body', 'style') if d.get(k)}
             if an.get('from') == 'preset':
                 an.pop('from')
             ch, what = {'animation': an or None}, cid

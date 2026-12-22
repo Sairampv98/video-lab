@@ -4,12 +4,14 @@
     mesh2motion   tools/retarget_clips.py: a ready-made clip by name ("roar", "sneak", "sitting_idle"). CC0.
     script        tools/motion_script.py: a movement of a person kept as text ("walk_brisk", "idle_nod"). Those in
                   studio/motions/human are CC0 and need no download; "mixamo/walking" is one of your own Mixamo scripts.
+                  Any of them may have a style: "walk+tired", "mixamo/jab_cross+old" (tools/motion_script.py styles).
     unimate       tools/unimate_cpu.py: a clip made from words. Its weights are CC BY-NC 4.0: not for commercial use.
 
 In the script, a cast entry picks a clip for part of a scene:
     "actions": [{"do": "roar", "from": "mesh2motion", "during": [0.3, 0.6]}]
 and a character may take its standing, walking and talking clips from Mesh2Motion (or, a person, from scripts) too:
     "animation": {"from": "mesh2motion", "body": "dragon"}
+    "animation": {"from": "script", "style": "tired"}
 When running, `script3d.py models SCRIPT --animation SOURCE` sets the source of everything that names none itself.
 Order: the action's own "from", then --animation, then the character's "animation", then preset.
 
@@ -62,16 +64,24 @@ def scripts():
     return motion_script.available()
 
 
+def styles():
+    """{name: description} of what can be put on a motion script"""
+    import motion_script
+    return {k: v['about'] for k, v in motion_script.styles().items()}
+
+
 def no_script(name):
     """what is wrong with a motion script's name, or None"""
     import difflib
     import motion_script
+    base, wanted = motion_script.split(name)
     try:
-        motion_script.path_of(name)
+        motion_script.path_of(base)
+        wrong = motion_script.problem(name) if wanted else None
+        return f'"{name}": {wrong}' if wrong else None
     except ValueError:
-        near = difflib.get_close_matches(plain(name), scripts(), 5, 0.5)
-        return f'there is no motion script "{name}"' + (f'; near it: {", ".join(near)}' if near else '') + ' (tools/motion_script.py find WORDS)'
-    return None
+        near = difflib.get_close_matches(plain(base), scripts(), 5, 0.5)
+        return f'there is no motion script "{base}"' + (f'; near it: {", ".join(near)}' if near else '') + ' (tools/motion_script.py find WORDS)'
 
 
 def key_of(act):
@@ -104,6 +114,8 @@ def problems(d):
             e.append(f'character {cid}: animation.from must be one of {", ".join(SOURCES)}')
         if an.get('body') is not None and an['body'] not in STAND:
             e.append(f'character {cid}: animation.body must be one of {", ".join(sorted(STAND))}')
+        if an.get('style') and no_script(f'{SCRIPTED["idle"]}+{an["style"]}'):
+            e.append(f'character {cid}: animation.style: {no_script(SCRIPTED["idle"] + "+" + str(an["style"]))}')
     for s in d.get('scenes', []):
         for c in s.get('cast', []):
             acts = c.get('actions')
@@ -225,9 +237,11 @@ def add(glb, char, script, info, option=None, say=print):
         made.update(got)
     # motion scripts
     stand = usual == 'script'
+    if an.get('style') and not stand:
+        say(f'ACTION {cid}: WARN animation.style "{an["style"]}" is only for clips from scripts; not used')
     if stand or by['script']:
         try:
-            made.update(scripted(glb, cid, an.get('body'), stand, by['script'], info, say))
+            made.update(scripted(glb, cid, an.get('body'), stand, by['script'], info, say, an.get('style')))
         except Exception as err:
             say(f'ACTION {cid}: WARN no motion scripts, the presets are used ({err})')
     if made:
@@ -275,7 +289,7 @@ def ready_made(glb, cid, body, stand, acts, info, say):
                         'from': 'mesh2motion'} for x in good}
 
 
-def scripted(glb, cid, body, stand, acts, info, say):
+def scripted(glb, cid, body, stand, acts, info, say, style=None):
     import motion_script as M
     import rig_clips as rc
     body = body or body_of(rc.read_glb(glb)[0]['nodes'])
@@ -287,8 +301,9 @@ def scripted(glb, cid, body, stand, acts, info, say):
             say(f'ACTION {cid} "{x["do"]}": WARN {no_script(x["do"])}; left out')
         else:
             good.append(x)
-    usual = [n for n in (SCRIPTED['idle'], SCRIPTED['talk'], *SCRIPTED['walks']) if not no_script(n)] if stand else []
-    need = list(dict.fromkeys(usual + [x['do'] for x in good]))
+    own = {n: f'{n}+{style}' if style else n for n in (SCRIPTED['idle'], SCRIPTED['talk'], *SCRIPTED['walks'])} if stand else {}
+    own = {n: v for n, v in own.items() if not no_script(v)}
+    need = list(dict.fromkeys(list(own.values()) + [x['do'] for x in good]))
     if not need:
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__scr.glb')
@@ -298,15 +313,19 @@ def scripted(glb, cid, body, stand, acts, info, say):
     finally:
         tmp.unlink(missing_ok=True)
     if stand:
-        walks = {n: rep[n]['speed_mps'] for n in SCRIPTED['walks'] if n in rep and rep[n]['speed_mps'] > 0}
-        names = {k: rep[SCRIPTED[k]]['clip'] for k in ('idle', 'talk') if SCRIPTED[k] in rep}
+        walks = {n: rep[own[n]]['speed_mps'] for n in SCRIPTED['walks'] if n in own and rep[own[n]]['speed_mps'] > 0}
+        names = {k: rep[own[SCRIPTED[k]]]['clip'] for k in ('idle', 'talk') if SCRIPTED[k] in own}
         if walks:
-            names.update({n: rep[n]['clip'] for n in walks})
+            names.update({n: rep[own[n]]['clip'] for n in walks})
             info['walk_speeds_mps'] = walks
+            info.pop('walk_pick_mps', None)
+            if style:                                      # which walk it takes is decided as without the style: a tired walk is slow,
+                info['walk_pick_mps'] = M.speeds(glb, walks)               # and going by that it would jog to be there in time
         info['names'] = names
     limits = sorted({rep[x['do']]['licence'] for x in good if rep[x['do']]['rig'] != 'mesh2motion'})
     say(f'ACTION {cid}: motion scripts {", ".join(need)}' + (f' ({"; ".join(limits)})' if limits else ''))
     return {key_of(x): {'clip': rep[x['do']]['clip'], 'loops': bool(rep[x['do']]['loops'] if x.get('loops') is None else x['loops']), 'from': 'script',
+                        **({'needs_s': rep[x['do']]['length_s']} if M.is_gesture(x['do']) else {}),
                         **({'licence': rep[x['do']]['licence']} if rep[x['do']]['rig'] != 'mesh2motion' else {})} for x in good}
 
 
@@ -321,6 +340,8 @@ def place(keys, c, info, dur, head, total, say=print):
         a, b = (round(min(max(head + f * dur, 0.0), total), 3) for f in x.get('during', [0.2, 0.8]))
         if b >= round(head + dur, 3):
             b = round(total, 3)                           # to the end of the scene: also through the cut to the next one
+        if b - a < 0.9 * got.get('needs_s', 0):
+            say(f'ACTION {c["id"]} "{x["do"]}": WARN it takes {got["needs_s"]:.1f} s and has {b - a:.1f} s here, so it is cut off; give it a longer `during`')
         after = [n for t, n in keys if t <= b][-1]
         keys = [k for k in keys if k[0] < a] + [[a, got['clip']]] + ([[b, after]] if b < total else []) + [k for k in keys if k[0] > b]
     out = []

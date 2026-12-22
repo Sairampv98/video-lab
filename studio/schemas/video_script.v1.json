@@ -12,6 +12,7 @@
     "style": {"type": "string", "description": "one line for every picture prompt, for example 'stylised 3D render, like a 3D animated film'"},
     "fps": {"type": "integer", "default": 24},
     "renderer": {"enum": ["compatibility", "forward_plus", "mobile"], "default": "compatibility", "description": "Godot renderer for 3D scenes. compatibility (OpenGL) is about 25% faster and needs about half the memory on a CPU; it has no SSAO and no depth of field. forward_plus gives the full look."},
+    "model_quality": {"enum": ["high", "medium", "low"], "default": "high", "description": "how many triangles the models have in the shots: high = as built, medium = about a quarter, low = about a tenth (background only). A character or prop can set its own quality. The full models are kept"},
     "voice": {"type": "string", "default": "am_michael", "description": "Kokoro voice of the narrator"},
     "wpm": {"type": "number", "default": 150},
     "hold_s": {"type": "number", "default": 1.0, "description": "pacing: seconds after each scene's narration, for every scene without its own hold_s (the review desk's Choices page sets it)"},
@@ -39,6 +40,7 @@
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
         "kind": {"enum": ["biped", "quadruped"]},
         "height_m": {"type": "number", "exclusiveMinimum": 0},
+        "quality": {"enum": ["high", "medium", "low"], "description": "its quality in the shots (default: the script's model_quality); low is for far away only"},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},
         "finger_spread": {"type": "number", "minimum": 0, "maximum": 4, "description": "two-legged characters: how far apart the built fingers fan, 1 = the usual (about 9 degrees for the outer fingers), 2 = twice as far, so they read as fingers and not a mitten"},
         "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
@@ -60,6 +62,7 @@
       "properties": {
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"}, "height_m": {"type": "number", "exclusiveMinimum": 0},
         "look": {"type": "string"}, "holes": {"type": "boolean"},
+        "quality": {"enum": ["high", "medium", "low"], "description": "its quality in the shots (default: the script's model_quality); low is for far away only"},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 80000)"},
         "model_from": {"type": "string", "description": "how its model is made: pictures (sheet3d, the default) or a generator from studio/gen3d/backends.json (triposr, sf3d from the front picture; trellis_text from model_prompt). A generator that is not set up falls back to the pictures"},
         "model_prompt": {"type": "string", "description": "the words for a text-to-3D generator"},

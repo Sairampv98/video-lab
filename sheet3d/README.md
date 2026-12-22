@@ -13,9 +13,9 @@ Everything runs on the CPU. A model takes about 0.3 to 3 seconds.
 
 | Folder or file | What it is |
 |---|---|
-| `bin/windows/` | `sheet3d.exe`, `sculta.exe`, `sculpta.exe`, plus `rootcause.exe` (land, trees and rocks for `studio/tools/script3d.py`). Keep them in one folder. No install. |
-| `bin/linux/` | The same four programs for Linux (x86_64). |
-| `bin/licences/` | Licences of the engines: Sculpta (MIT or Apache-2.0), sculta (GPL-3.0), rootcause (MIT, wrong-nebula/rootcause at 3c993c5, 2026-12-11). |
+| `bin/windows/` | `sheet3d.exe`, `sculta.exe`, `sculpta.exe`, plus `rootcause.exe` (land, trees and rocks for `studio/tools/script3d.py`) and `gltfpack.exe` (lighter copies of models, for `studio/tools/mesh_quality.py`). Keep them in one folder. No install. |
+| `bin/linux/` | The same five programs for Linux (x86_64). |
+| `bin/licences/` | Licences of the engines: Sculpta (MIT or Apache-2.0), sculta (GPL-3.0), rootcause (MIT, wrong-nebula/rootcause at 3c993c5, 2026-12-11), gltfpack (MIT, meshoptimizer v1.3 at 9e1f07b, 2026-09-25). |
 | `src/`, `Cargo.toml` | sheet3d's own source (`cargo build --release`). |
 | `engine-patches/`, `engine-source/` | The changes made to the two engines, and their full source (sculta's GPL needs the source next to its binary). |
 | `prompts/CHARACTER_SHEET_PROMPT.md` | System prompt for image models, to get sheets this tool reads well. |

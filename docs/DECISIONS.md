@@ -69,6 +69,7 @@ SAI chose the order's first row on 22 Dec. Rows 15b-5 to 15b-8 come from the CC0
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-22 | Lighter models: meshoptimizer or MeshLib | meshoptimizer (MIT). MeshLib's licence is non-commercial, and it drops skeletons, weights and clips. Its simplifier followed the surface closer than `gltfpack` (police model at 25%: 0.025 mm off on average against 0.108 mm), but most of that gap is `gltfpack` also protecting colours, UVs and weights: on the bare shape meshoptimizer gets 0.038 mm. The setting is `model_quality` in `script.json`, or `quality` on one character or prop: `high` (as built, the default), `medium` (about 25% of the triangles), `low` (about 10%, far away only). Only the copy Godot loads is lighter (`studio/tools/mesh_quality.py`); places and trees are not covered |
 | 2026-12-21 | Forest deer pictures (row 4) | Received; the model is built from them (front, both sides, both front 45s) with walk clips. A back view would help (4b) |
 | 2026-12-21 | `google-genai` for the reviewers | Fine to stay: the reviewers used it as a tool that helped them judge video-lab. The reviewer prompt now allows such a tool in a reviewer's scratch folder, and asks them to say what they used it for |
 | 2026-12-21 | Hare's green vest and sash (row 5) | Not wanted |

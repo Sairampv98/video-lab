@@ -36,6 +36,7 @@ REPO = STUDIO.parent
 sys.path.insert(0, str(HERE))
 from paths import P  # noqa: E402
 import model_edit as ME  # noqa: E402
+import mesh_quality as MQ  # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -134,6 +135,9 @@ class Script:
 
     def _check(self):
         d, e = self.d, self.errors
+        for x in [{'id': 'model_quality', 'quality': d.get('model_quality')}, *d.get('characters', []), *d.get('props', [])]:
+            if x.get('quality') not in (None, *MQ.LEVELS):
+                e.append(f'{x.get("id")}: quality must be one of {", ".join(MQ.LEVELS)}')
         if d.get('format') != 'video_script.v1':
             e.append('format must be "video_script.v1"')
         for k in ('id', 'title', 'scenes'):
@@ -589,6 +593,11 @@ def glb_skinned(path):
         return False
 
 
+def spec_key(c):
+    """an asset's settings that change how it is built (its quality only changes the copy Godot loads)"""
+    return json.dumps({k: v for k, v in c.items() if k != 'quality'}, sort_keys=True)
+
+
 def cmd_models(s, a):
     out = Path(a.out)
     mdir, work = out / 'models', out / 'work' / 'models'
@@ -604,7 +613,7 @@ def cmd_models(s, a):
         build = can_build(kind, views)
         edited = ME.edited_model(s.path, cid)     # a hand edit in Blender, or a model uploaded in the review desk, wins
         if edited and not (kind == 'character' and glb_skinned(edited)):
-            key = sha([edited], json.dumps(c, sort_keys=True) + mats_key(c, s) + 'U')
+            key = sha([edited], spec_key(c) + mats_key(c, s) + 'U')
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
                 res[cid] = old[cid]
                 print(f'MODEL {cid}: unchanged (your model)')
@@ -620,7 +629,7 @@ def cmd_models(s, a):
                   + (' WARN: it has no bones, so it does not walk or talk' if kind == 'character' else ''))
             continue
         if edited:
-            key = sha([edited], json.dumps(c, sort_keys=True) + 'E')
+            key = sha([edited], spec_key(c) + 'E')
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
                 res[cid] = old[cid]
                 print(f'MODEL {cid}: unchanged (hand edit)')
@@ -637,7 +646,7 @@ def cmd_models(s, a):
         bspec = s.path.parent / 'bones' / f'{cid}.json'          # the character's bone edits (tools/bones.py), kept with the project
         limit = int(c.get('max_triangles', MAX_TRIS[kind]))
         painted = sorted((s.path.parent / 'models_paint' / cid / 'textures').glob('*.png'))    # TextureCraft paint
-        key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, json.dumps(c, sort_keys=True) + mats_key(c, s) + ('B' if build else 'S') + f'T{limit}'
+        key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, spec_key(c) + mats_key(c, s) + ('B' if build else 'S') + f'T{limit}'
                   + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
@@ -708,7 +717,7 @@ def cmd_models(s, a):
                     face = bone_edits(c, glb, bspec, work)
                     layer_split(c, glb, bdir, pdir, sheet3d, det)  # clothes and hair as their own pieces (tools/layers.py)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
-                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, json.dumps(c, sort_keys=True) + mats_key(c, s) + 'B' + f'T{limit}'
+                    key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, spec_key(c) + mats_key(c, s) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
         if not build and not gen:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
@@ -1590,11 +1599,26 @@ enabled=PackedStringArray("res://addons/previz2godot/plugin.cfg")
 """
 
 
-def sync_tree(src, dst, exts=('.glb',)):
+def light_models(s, out, quality=None):
+    """the lighter copy of each model whose quality is medium or low -> {its full model: the copy}; the full one is kept"""
+    swap = {}
+    for c in [*s.props.values(), *s.characters.values()]:
+        q, glb = quality or c.get('quality') or s.d.get('model_quality') or 'high', out / 'models' / f'{c["id"]}.glb'
+        if q == 'high' or not glb.exists():
+            continue
+        copy = out / 'work' / 'quality' / f'{c["id"]}.{q}.glb'
+        used, before, after, notes = MQ.cached(glb, copy, q)
+        swap[glb] = copy
+        print(f'QUALITY {c["id"]}: {used}, {before:,} -> {after:,} triangles' + ''.join(f'; {x}' for x in notes))
+    return swap
+
+
+def sync_tree(src, dst, exts=('.glb',), swap=None):
     n = 0
     for f in src.rglob('*'):
         if f.is_file() and f.suffix.lower() in exts and 'work' not in f.relative_to(src).parts and 'rc' not in f.relative_to(src).parts:
             t = dst / f.relative_to(src)
+            f = (swap or {}).get(f, f)
             if not t.exists() or t.stat().st_size != f.stat().st_size or t.read_bytes() != f.read_bytes():
                 t.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, t); n += 1
@@ -1611,7 +1635,7 @@ def cmd_godot(s, a):
     fonts = STUDIO / 'round3' / 'pilot' / 'fonts'
     if fonts.exists() and not (proj / 'fonts').exists():
         shutil.copytree(fonts, proj / 'fonts', ignore=shutil.ignore_patterns('*.import'))
-    n = sync_tree(out / 'models', proj / 'assets' / 'models') + sync_tree(out / 'env', proj / 'assets' / 'env')
+    n = sync_tree(out / 'models', proj / 'assets' / 'models', swap=light_models(s, out, a.quality)) + sync_tree(out / 'env', proj / 'assets' / 'env')
     godot = P('GODOT')
     t0 = time.time()
     rc, log, dt = run([godot, '--headless', '--path', proj, '--import'], timeout=3600)
@@ -1824,6 +1848,7 @@ def main():
     ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')
     ap.add_argument('--renderer', choices=sorted(RENDERERS), default=None,
                     help='Godot renderer (default: the script\'s "renderer", else compatibility)')
+    ap.add_argument('--quality', choices=list(MQ.LEVELS), help='godot: one model quality for everything (default: the script\'s "quality" and "model_quality")')
     a = ap.parse_args()
     s = Script(a.script)
     if s.errors:

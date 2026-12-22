@@ -23,6 +23,8 @@ __pycache__/
 /skills/
 /finn-maps-test/
 /studio/inputs/
+# Mixamo animations and characters (Hugging Face: Linzhan/Mixamo-Animations-Characters)
+/studio/character_animations/
 
 # Media and model files (renders live in D:/video-studio-out)
 *.mp4

@@ -94,3 +94,17 @@ model lands. If the project has no command line of its own, write a small adapte
 
 Not tested here: this computer cannot download the weights (huggingface.co is closed to it), so only the wiring is
 tested, with a stand-in generator (`tests/test_gen3d.py`, and the Models page in Chrome). The first real run is yours.
+
+## Test against sheet3d (22 Dec)
+
+Mean match over nine pictures, outline / colour in %, measured with `tools/match_views.py` after turning each model to face the same way. Each generator model is one try with one seed.
+
+| Made with | Person | Fox | Spider | Time per model |
+|---|---|---|---|---|
+| sheet3d | 85.4 / 83.2 | 87.8 / 82.3 | not built yet | not timed |
+| TRELLIS, 8 pictures | 85.9 / 83.4 | 84.9 / 82.1 | 66.9 / 64.4 | 143 to 168 s, Colab T4 |
+| TRELLIS, 4 pictures | 85.5 / 84.4 | 82.9 / 77.3 | 70.4 / 71.4 | 77 to 91 s, Colab T4 |
+| Stable Fast 3D, 1 picture (front) | 84.6 / 65.6 | 73.4 / 67.2 | 64.3 / 1.5 | 136 to 206 s, 4 CPU cores |
+| TripoSR, 1 picture (better of two) | 77.3 / 71.3 | 72.6 / 64.6 | 60.5 / 68.7 | 80 to 100 s, 4 CPU cores |
+
+TRELLIS is the only one close to sheet3d. Its models have no bones. The mesh decoder with vertex colours needs neither nvdiffrast nor the Gaussian renderer. Stable Fast 3D made the spider black, because it took it for metal. TRELLIS.2 was not tested: it needs DINOv3, which we have no access to.

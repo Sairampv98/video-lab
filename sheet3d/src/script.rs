@@ -605,6 +605,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if let Some((k, tilted)) = o.wings {
         let _ = writeln!(s, "  | add(hull(size=(L, W, H), front=\"wing_front_mask.png\", top=\"wing_top_mask.png\"{}, round=0, soften=1), k={})  # the wings", if tilted { ", left=\"left_mask.png\"" } else { "" }, f(k));
     }
+    // where outlines cross, the hull can leave specks beside the hands, horns or legs: anything under 1% of the body goes.
+    // Where the hands are replaced, what is left of the old ones can be larger, up to about a hand's 4%
+    let _ = writeln!(s, "  | mesh(crumbs={})", if hands.is_empty() { "0.01" } else { "0.04" });
     let _ = writeln!(s, "  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
     if let Some(n) = &o.nose {
         s.push_str(&crate::face::nose_strokes(n, &f));

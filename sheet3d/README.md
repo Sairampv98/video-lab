@@ -149,6 +149,9 @@ small hollows the outlines miss, like the dip between a mane and the chest. Step
 
 Both are in our own copies of the engines only. Nothing was sent to the original projects.
 
+**Loose specks:** `mesh(crumbs=0.01)` in Sculpta leaves out loose pieces with less than that share of the largest
+piece's surface. sheet3d writes it for every character.
+
 **Multi-view reference fitting**
 - Sculpta: `hull(size=..., front=..., left=..., top=...)` builds a body that fits every outline, and
   `paint_views` colours it from the pictures. sheet3d writes these scripts for you.

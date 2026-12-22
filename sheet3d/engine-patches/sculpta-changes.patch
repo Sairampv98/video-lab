@@ -1,15 +1,3 @@
-diff --git a/crates/sculpta-cli/src/main.rs b/crates/sculpta-cli/src/main.rs
-index 6149595..ef5e50a 100644
---- a/crates/sculpta-cli/src/main.rs
-+++ b/crates/sculpta-cli/src/main.rs
-@@ -96,6 +96,7 @@ fn eval(args: &[String]) -> i32 {
-         },
-     };
-     let base_dir = file.as_deref().and_then(|f| std::path::Path::new(f).parent().map(|p| p.to_path_buf())).unwrap_or_default();
-+    sculpta::views::set_asset_dir(&base_dir);
-     let t0 = Instant::now();
-     let opts = sculpta::BuildOpts { strict, voxel_scale: coarse, ..Default::default() };
-     let scene = match sculpta::eval(&src, &opts) {
 diff --git a/crates/sculpta/src/export.rs b/crates/sculpta/src/export.rs
 index 47b0474..922c531 100644
 --- a/crates/sculpta/src/export.rs
@@ -284,7 +272,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..08a5d57 100644
+index bb92f82..5146552 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -297,7 +285,25 @@ index bb92f82..08a5d57 100644
          ("print", f_print),
          // rigging settings and skeleton templates
          ("rig", f_rig),
-@@ -896,3 +899,175 @@ pub fn show(v: &Val) -> String {
+@@ -537,6 +540,7 @@ fn combine_meta(shapes: &[Rc<Shape>], node: field::NodeRef) -> Shape {
+         };
+         s.smooth = s.smooth.or(sh.smooth);
+         s.tris = s.tris.or(sh.tris);
++        s.crumbs = s.crumbs.or(sh.crumbs);
+         s.mesh_strokes.extend(sh.mesh_strokes.iter().cloned());
+         s.weights = s.weights.or(sh.weights);
+     }
+@@ -785,6 +789,9 @@ b!(f_mesh, |_i, a| {
+     if let Some(v) = a.named("smooth") {
+         out.smooth = Some(v.num()?.max(0.0) as usize);
+     }
++    if let Some(v) = a.named("crumbs") {
++        out.crumbs = Some(v.num()?.clamp(0.0, 1.0));
++    }
+     if let Some(v) = a.named("tris") {
+         out.tris = Some(v.num()?.max(100.0) as usize);
+     }
+@@ -896,3 +903,175 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -473,6 +479,28 @@ index bb92f82..08a5d57 100644
 +    let proj = crate::views::Projection { views, power, edge, hidden, texture, face };
 +    Ok(Val::Shape(Rc::new(s.with_node(Node::new(Kind::Project { proj: Box::new(proj), kid: s.node.clone() })))))
 +});
+diff --git a/crates/sculpta/src/lang/interp.rs b/crates/sculpta/src/lang/interp.rs
+index 76c4832..c2fd0b0 100644
+--- a/crates/sculpta/src/lang/interp.rs
++++ b/crates/sculpta/src/lang/interp.rs
+@@ -34,6 +34,8 @@ pub struct Shape {
+     pub voxel: Option<f64>,
+     pub smooth: Option<usize>,
+     pub tris: Option<usize>,
++    /// Leave out loose pieces with less than this share of the largest piece's surface.
++    pub crumbs: Option<f64>,
+     pub mesh_strokes: Vec<MeshStroke>,
+     pub attach: Option<String>,
+     /// skin weight method for this part (`rig(weights=...)`); None = scene default
+@@ -42,7 +44,7 @@ pub struct Shape {
+ 
+ impl Shape {
+     pub fn of(node: NodeRef) -> Shape {
+-        Shape { node, bones: vec![], mat: None, voxel: None, smooth: None, tris: None, mesh_strokes: vec![], attach: None, weights: None }
++        Shape { node, bones: vec![], mat: None, voxel: None, smooth: None, tris: None, crumbs: None, mesh_strokes: vec![], attach: None, weights: None }
+     }
+     pub fn with_node(&self, node: NodeRef) -> Shape {
+         let mut s = self.clone();
 diff --git a/crates/sculpta/src/lib.rs b/crates/sculpta/src/lib.rs
 index 62e0f29..e706c2f 100644
 --- a/crates/sculpta/src/lib.rs
@@ -486,7 +514,7 @@ index 62e0f29..e706c2f 100644
  pub use scene::{BuildOpts, Scene};
  
 diff --git a/crates/sculpta/src/mesh.rs b/crates/sculpta/src/mesh.rs
-index 5f2ceec..96bbb39 100644
+index 5f2ceec..9e8cd6c 100644
 --- a/crates/sculpta/src/mesh.rs
 +++ b/crates/sculpta/src/mesh.rs
 @@ -58,6 +58,13 @@ type EdgeMap = HashMap<u64, u32, std::hash::BuildHasherDefault<EdgeHasher>>;
@@ -518,8 +546,67 @@ index 5f2ceec..96bbb39 100644
      let lim = 2.0 * h;
      let side = bs + 1;
      let vi = |a: usize, b: usize, c: usize| a + b * side + c * side * side;
+@@ -524,6 +531,38 @@ impl Mesh {
+         self.tri.extend(o.tri.iter().map(|t| [t[0] + off, t[1] + off, t[2] + off]));
+     }
+ 
++    /// Take out the loose pieces whose surface is smaller than `share` of the largest piece's.
++    pub fn drop_crumbs(&mut self, share: f64) {
++        let mut uf: Vec<u32> = (0..self.pos.len() as u32).collect();
++        fn find(uf: &mut [u32], mut x: u32) -> u32 {
++            while uf[x as usize] != x {
++                uf[x as usize] = uf[uf[x as usize] as usize];
++                x = uf[x as usize];
++            }
++            x
++        }
++        for t in &self.tri {
++            let a = find(&mut uf, t[0]);
++            for &v in &t[1..] {
++                let b = find(&mut uf, v);
++                uf[b as usize] = a;
++            }
++        }
++        let mut area = vec![0.0f64; self.pos.len()];
++        for t in &self.tri {
++            let (a, b, c) = (self.pos[t[0] as usize], self.pos[t[1] as usize], self.pos[t[2] as usize]);
++            area[find(&mut uf, t[0]) as usize] += (b - a).cross(c - a).len() * 0.5;
++        }
++        let least = share * area.iter().cloned().fold(0.0, f64::max);
++        let n = self.tri.len();
++        let mut tri = std::mem::take(&mut self.tri);
++        tri.retain(|t| area[find(&mut uf, t[0]) as usize] >= least);
++        self.tri = tri;
++        if self.tri.len() < n {
++            self.compact();
++        }
++    }
++
+     pub fn invariants(&self) -> Invariants {
+         let mut degenerate = 0;
+         let mut area = 0.0;
+@@ -647,6 +686,19 @@ mod tests {
+     use super::*;
+     use crate::field::*;
+ 
++    #[test]
++    fn drop_crumbs_keeps_the_large_pieces() {
++        let mut m = polygonize(&sphere(V3::ZERO, 1.0), 0.05);
++        m.append(&polygonize(&sphere(v3(3.0, 0.0, 0.0), 0.5), 0.05));
++        m.append(&polygonize(&sphere(v3(0.0, 3.0, 0.0), 0.06), 0.02));
++        m.compact();
++        assert_eq!(m.invariants().components, 3);
++        m.drop_crumbs(0.01);
++        let inv = m.invariants();
++        assert_eq!(inv.components, 2);
++        assert!(inv.watertight, "{inv:?}");
++    }
++
+     #[test]
+     fn sphere_is_watertight_and_close_in_volume() {
+         let s = sphere(V3::ZERO, 1.0);
 diff --git a/crates/sculpta/src/scene.rs b/crates/sculpta/src/scene.rs
-index 9168920..b41b5da 100644
+index 9168920..3b543fe 100644
 --- a/crates/sculpta/src/scene.rs
 +++ b/crates/sculpta/src/scene.rs
 @@ -17,6 +17,139 @@ pub struct Part {
@@ -662,7 +749,7 @@ index 9168920..b41b5da 100644
  }
  
  pub struct Scene {
-@@ -78,6 +211,15 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
+@@ -78,6 +211,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
      };
      let mut m = mesh::polygonize(node, voxel);
      m.compact();
@@ -675,10 +762,13 @@ index 9168920..b41b5da 100644
 +        m = mesh::polygonize_with(node, voxel, slack);
 +        m.compact();
 +    }
++    if let Some(share) = shape.crumbs {
++        m.drop_crumbs(share);
++    }
      lap("polygonize");
      // marching tetrahedra oversamples; decimate first (by default to a third), then even out and re-project
      let target = shape.tris.unwrap_or(m.tri.len() / 3);
-@@ -144,8 +286,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
+@@ -144,8 +289,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
              warnings.push(format!("part '{name}' has {} separate pieces; blend them or give each its own name", inv.components));
          }
          let nrm = m.vertex_normals();
@@ -2052,3 +2142,15 @@ index 0000000..c8bfe8e
 +        Some(v.clamp(-c, c))
 +    }
 +}
+diff --git a/crates/sculpta-cli/src/main.rs b/crates/sculpta-cli/src/main.rs
+index 6149595..ef5e50a 100644
+--- a/crates/sculpta-cli/src/main.rs
++++ b/crates/sculpta-cli/src/main.rs
+@@ -96,6 +96,7 @@ fn eval(args: &[String]) -> i32 {
+         },
+     };
+     let base_dir = file.as_deref().and_then(|f| std::path::Path::new(f).parent().map(|p| p.to_path_buf())).unwrap_or_default();
++    sculpta::views::set_asset_dir(&base_dir);
+     let t0 = Instant::now();
+     let opts = sculpta::BuildOpts { strict, voxel_scale: coarse, ..Default::default() };
+     let scene = match sculpta::eval(&src, &opts) {

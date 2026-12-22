@@ -322,6 +322,16 @@ def cut_mouth(model, op):
         ys = P[I][:, :, 1]
         cross = slot[I].all(1) & (ys.min(1) < my) & (ys.max(1) >= my)
         if cross.any():
+            # the lips' edges: the points of the cut row move onto the mouth line (a hair above or below it), so the
+            # lips meet at rest instead of leaving a jagged open slot, and part only when the jaw opens
+            edge = np.unique(I[cross])
+            eps = 0.00005 * H
+            P[edge, 1] = np.where(P[edge, 1] >= my, my + eps, my - eps)
+            P32 = P.astype(np.float32)
+            acc = add_acc(model.doc, model.binc, P32, 'VEC3')
+            model.doc['accessors'][acc]['min'] = [float(x) for x in P32.min(0)]
+            model.doc['accessors'][acc]['max'] = [float(x) for x in P32.max(0)]
+            p['attributes']['POSITION'] = acc
             I = I[~cross]
             p['indices'] = add_acc(model.doc, model.binc, I.reshape(-1, 1).astype(np.uint32), 'SCALAR', 5125)
             cut += int(cross.sum())
@@ -341,7 +351,7 @@ def cut_mouth(model, op):
         w[idx, 1] = 1.0 - share[idx]
     # the mouth inside: a dark closed shape just behind the lips, its upper half on the head, lower half on the jaw
     ry = float(op.get('height', 0.009 * H))
-    rx = 0.55 * lip
+    rx = 0.9 * lip
     c = np.array([fx - 1.05 * lip, my, 0.0])
     nu, nv = 24, 14
     V, N = [], []
@@ -350,7 +360,7 @@ def cut_mouth(model, op):
         for k in range(nu):
             ph = 2 * math.pi * k / nu
             n = np.array([math.sin(th) * math.cos(ph), math.cos(th), math.sin(th) * math.sin(ph)])
-            V.append(c + n * [rx, ry, 0.9 * hw])
+            V.append(c + n * [rx, ry, 1.35 * hw])
             N.append(n)
     V, N = np.array(V), np.array(N)
     # keep the front of the shape behind the skin: under each point, the skin's front, less a quarter of the lip depth
@@ -681,11 +691,29 @@ def find_face(model, eyes=None, mouth=None):
     line = ndi.gaussian_filter1d(sm, 0.8 * e) - sm
     hs = max(top - ny, 0.1 * H)                    # head size, top to neck joint
     rows = (yy < eye_y - 0.1 * hs) & (yy > eye_y - 0.6 * hs)
+    # a nose that stands out of the face (sheet3d's face template) casts the darkest line under it: when the middle of
+    # the face is furthest forward in the upper part of the search rows, the mouth is well below that tip
+    colm = dep[:, mid]
+    dmid = np.array([np.nanmax(colm[r]) if np.isfinite(colm[r]).any() else np.nan for r in range(S)])
+    win = np.nonzero(rows & np.isfinite(dmid))[0]
+    below_nose = False
+    if len(win) > 4:
+        tip = win[int(np.nanargmax(dmid[win]))]
+        lowest = np.nanmin(dmid[win])
+        if tip < win[0] + 0.5 * (win[-1] - win[0]) and dmid[tip] - lowest > 0.006 * H:
+            rows = rows & (yy < yy[tip] - 0.45 * (eye_y - yy[tip]))
+            below_nose = True
     if mouth is not None:
         mouth_y = float(mouth)
     else:
         score = np.where(rows, line, -1)
         mouth_y = float(yy[int(np.argmax(score))])
+        if below_nose and score.max() > 0:
+            # under a nose the chin and the shadow below it make lines as dark as the lips: the mouth is the highest
+            # line nearly as strong as the strongest (rows run from the top down)
+            peaks = [r for r in range(1, S - 1) if score[r] >= 0.75 * score.max() and score[r] >= score[r - 1] and score[r] >= score[r + 1]]
+            if peaks:
+                mouth_y = float(yy[peaks[0]])
         if float(score.max()) <= 0:
             missing.append('no dark mouth line below the eyes (give --mouth Y)')
     my = int(round((top - mouth_y) * sc))
@@ -700,6 +728,9 @@ def find_face(model, eyes=None, mouth=None):
         b_ += 1
     run = (b_ - a_) / S * 2 * v['hw'] if dk[c0 - 2:c0 + 3].any() else 0.0
     mouth_hw = float(np.clip(0.8 * run, 0.012 * H, 0.03 * H))
+    if len(found) == 2:
+        # a mouth is about as wide as the eyes are apart (a beard or a shadow can stretch the dark run)
+        mouth_hw = min(mouth_hw, 0.85 * abs(found[1][1]))
     # the front of the face and the head's depth at the mouth
     col = dep[:, mid]
     front_at = lambda r: float(np.nanmax(col[max(0, r - 2):r + 3])) if np.isfinite(col[max(0, r - 2):r + 3]).any() else model.pos(model.need('head'))[0]

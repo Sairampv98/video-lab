@@ -284,6 +284,12 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::H
 /// chin (where the skin narrows into the neck) and the eye line (the row with the most non-skin
 /// inside the face: eyes, lashes). Returns (eye z, eye y offset, chin z) in model units.
 fn find_face(v: &Views) -> Option<(f64, f64, f64)> {
+    // the strict skin test first (bright skin, and fur such as a lion's, which the loose one would take for skin all
+    // over); the loose one only when that finds no face (skin in shade, a stubbled face)
+    find_face_with(v, false).or_else(|| find_face_with(v, true))
+}
+
+fn find_face_with(v: &Views, loose: bool) -> Option<(f64, f64, f64)> {
     let c = v.front.as_ref()?;
     let (w, h) = (v.size[1], v.size[2]);
     let (mw, mh) = (c.mask.w, c.mask.h);
@@ -293,7 +299,12 @@ fn find_face(v: &Views) -> Option<(f64, f64, f64)> {
         }
         let [r, g, b] = c.img.get(x * c.img.w / mw, y * c.img.h / mh);
         let (r, g, b) = (r as i32, g as i32, b as i32);
-        r > 150 && r > g + 8 && g > b && r - b < 110 && r - b > 15
+        if loose {
+            // skin in shade too (a stubbled or shaded face reads darker): warm, red above green above blue
+            r > 95 && r > g + 8 && g >= b && r - b < 120 && r - b > 15
+        } else {
+            r > 150 && r > g + 8 && g > b && r - b < 110 && r - b > 15
+        }
     };
     let z_of = |j: usize| h * (1.0 - (j as f64 + 0.5) / mh as f64);
     let y_of = |i: f64| w * ((i + 0.5) / mw as f64 - 0.5);
@@ -310,7 +321,8 @@ fn find_face(v: &Views) -> Option<(f64, f64, f64)> {
     let mut best: (usize, usize) = (0, 0);
     let mut start = *rows.first()?;
     for k in 1..=rows.len() {
-        if k == rows.len() || rows[k] > rows[k - 1] + 2 {
+        // rows broken by a beard, a shadow or lines drawn on the face are stepped over (up to 3% of the picture)
+        if k == rows.len() || rows[k] > rows[k - 1] + 2 + if loose { mh / 33 } else { 0 } {
             if rows[k - 1] - start > best.1.saturating_sub(best.0) || best == (0, 0) {
                 best = (start, rows[k - 1]);
             }
@@ -326,19 +338,48 @@ fn find_face(v: &Views) -> Option<(f64, f64, f64)> {
     let span = |j: usize| -> (usize, usize) {
         // grow outwards over skin, stepping over gaps of up to 4 pixels (lines drawn on the face)
         let (mut a, mut b) = (ic, ic);
-        while a > 0 && (a.saturating_sub(5)..a).any(|k| skin(k, j)) {
+        let gap = if loose { (mw / 60).max(5) } else { 5 };
+        while a > 0 && (a.saturating_sub(gap)..a).any(|k| skin(k, j)) {
             a -= 1;
         }
-        while b + 1 < mw && (b + 1..=(b + 5).min(mw - 1)).any(|k| skin(k, j)) {
+        while b + 1 < mw && (b + 1..=(b + gap).min(mw - 1)).any(|k| skin(k, j)) {
             b += 1;
         }
         (a, b)
     };
     let spans: Vec<(usize, usize)> = (fa..=fb).map(span).collect();
-    let wid: Vec<usize> = spans.iter().map(|(a, b)| b - a).collect();
+    // widths, with a median over five rows (eyes, brows and a beard break single rows)
+    let raw: Vec<usize> = spans.iter().map(|(a, b)| b - a).collect();
+    let wid: Vec<usize> = if !loose {
+        raw.clone()
+    } else {
+        (0..raw.len())
+        .map(|k| {
+            let mut w: Vec<usize> = raw[k.saturating_sub(2)..(k + 3).min(raw.len())].to_vec();
+            w.sort();
+            w[w.len() / 2]
+        })
+        .collect()
+    };
     let wmax = *wid.iter().max()?;
     let jmax = wid.iter().position(|&x| x == wmax)?;
-    let chin = (jmax..wid.len()).find(|&k| (wid[k] as f64) < 0.5 * wmax as f64).map_or(fb, |k| fa + k);
+    // the chin: where the skin narrows under half the face, or else where it is narrowest before it widens again
+    // into the shoulders (a neck as wide as half the face)
+    let chin = match (jmax..wid.len()).find(|&k| (wid[k] as f64) < 0.5 * wmax as f64) {
+        Some(k) => fa + k,
+        None if !loose => fb,
+        None => {
+            let mut kmin = jmax;
+            for k in jmax..wid.len() {
+                if wid[k] < wid[kmin] {
+                    kmin = k;
+                } else if wid[k] as f64 > wid[kmin] as f64 * 1.15 {
+                    break;
+                }
+            }
+            if (wid[kmin] as f64) < 0.8 * wmax as f64 { fa + kmin } else { fb }
+        }
+    };
     if chin < fa + 8 {
         return None;
     }
@@ -367,7 +408,14 @@ fn find_face(v: &Views) -> Option<(f64, f64, f64)> {
     let l = med(holes.iter().cloned().filter(|&i| i < mid).collect())?;
     let r = med(holes.iter().cloned().filter(|&i| i >= mid).collect())?;
     let ye = 0.5 * (y_of(r) - y_of(l));
-    let (ze, zc) = (z_of(je), z_of(chin));
+    let (ze, mut zc) = (z_of(je), z_of(chin));
+    // the chin is rarely further below the eyes than 1.3 times the top of the head is above them (a neck as wide as
+    // the face can pull the found chin down onto it)
+    if loose {
+        if let Some(top) = top_of(v) {
+            zc = zc.max(ze - 1.3 * (top - ze));
+        }
+    }
     // sanity: eyes apart by a fifth to two thirds of the face width, above the chin
     let fw = w * wmax as f64 / mw as f64;
     if !(ye > 0.1 * fw && ye < 0.34 * fw && ze > zc) {
@@ -400,7 +448,7 @@ fn front_x(v: &Views, y: f64, z: f64) -> Option<f64> {
 /// A light face relief: the outlines can't show shapes that face the camera, so the eye sockets
 /// are pressed in a little and a nose ridge runs down from between the eyes, placed from the eyes
 /// and chin found in the front picture. Strokes, so they can be edited or deleted in the script.
-fn face_strokes(v: &Views) -> Option<String> {
+fn face_strokes(v: &Views, ridge: bool) -> Option<String> {
     let (ze, s, zc) = find_face(v)?;
     let zn = ze - 0.5 * (ze - zc);
     let mut out = String::from("  # face relief, placed from the eyes and chin in the front picture (delete these lines to leave the face flat)\n");
@@ -408,6 +456,10 @@ fn face_strokes(v: &Views) -> Option<String> {
         let z = ze + 0.15 * s;
         let x = front_x(v, sy * s, z)?;
         let _ = writeln!(out, "  | deflate(({}, {}, {}), {}, {})", f(x), f(sy * s), f(z), f(0.8 * s), f(0.16 * s));
+    }
+    if !ridge {
+        // the face template has added the nose already
+        return Some(out);
     }
     let za = ze - 0.15 * s;
     let _ = writeln!(out, "  | ridge([({}, 0, {}), ({}, 0, {})], {}, {})", f(front_x(v, 0.0, za)?), f(za), f(front_x(v, 0.0, zn)?), f(zn), f(0.22 * s), f(0.10 * s));
@@ -441,6 +493,8 @@ pub struct CharOpts {
     pub colour_only: Vec<String>,
     /// how far apart the built fingers fan (1 = the usual, about 9 degrees for the outer ones)
     pub finger_spread: f64,
+    /// a nose found in the side outline: the hull uses left_hull_mask.png (without it) and the nose is added back
+    pub nose: Option<crate::face::Nose>,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -458,7 +512,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             continue;
         }
         if views.contains(&name) {
-            hull_views.push(format!("{name}=\"{name}_mask.png\""));
+            if name == "left" && o.nose.is_some() {
+                hull_views.push("left=\"left_hull_mask.png\"".into());
+            } else {
+                hull_views.push(format!("{name}=\"{name}_mask.png\""));
+            }
         }
     }
     if !views.contains(&"front") && views.contains(&"back") {
@@ -516,8 +574,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     let mc = mean_color(v);
     let _ = writeln!(s, ")\n  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
+    if let Some(n) = &o.nose {
+        s.push_str(&crate::face::nose_strokes(n, &f));
+    }
     if v.kind == Kind::Biped {
-        if let Some(face) = face_strokes(v) {
+        if let Some(face) = face_strokes(v, o.nose.is_none()) {
             s.push_str(&face);
         }
     }

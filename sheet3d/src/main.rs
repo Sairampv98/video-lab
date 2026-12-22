@@ -1,6 +1,7 @@
 //! sheet3d: character sheet -> 3D model, using sculta (props) and Sculpta (characters).
 
 mod build;
+mod face;
 mod font;
 mod attach;
 mod gui;

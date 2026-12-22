@@ -482,3 +482,11 @@ outlines best before they shape the model (`report.txt`: "moved 4.9 cm sideways 
 guess of where they sit could be a few centimetres off, and that carved the head flat at the front or pointed at the
 back. A move of more than a few centimetres is normal for a figure whose feet or face reach well forward; a move
 close to a sixth of the picture's width (the most it looks) means that picture shows another pose.
+
+## Round 22 notes (Dec 22): face template
+
+Nothing changes in the prompts, but the side views matter more now: the nose is taken from the LEFT picture's profile.
+Ask for a clean profile with the face turned exactly sideways, not three-quarters, and nothing (hair, a hand, a scarf)
+in front of the nose or mouth. The report says what it found ("face template: a nose 5.1 cm long standing out 1.8
+cm"). A snout or a beak is left as the outlines make it. If the nose comes out wrong, delete the two "face template"
+lines in `model.sculpta` and put `left="left_mask.png"` back in the hull line.

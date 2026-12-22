@@ -24,7 +24,7 @@ listed in the GLB's extras ("layers") for the cloth and hair steps.
 
 Axes as everywhere in the studio: glTF, Y up, the character faces +X.
 """
-import argparse, json, struct, sys
+import argparse, json, re, struct, sys
 from pathlib import Path
 
 import numpy as np
@@ -382,8 +382,22 @@ def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=
         _, nn = cKDTree(cl['POSITION']).query(ra['POSITION'], workers=-1)
         ra = dict(ra, JOINTS_0=cl['JOINTS_0'][nn], WEIGHTS_0=cl['WEIGHTS_0'][nn])     # the bones as in the finished model
         pieces = {'body': (cl, tris)}
+        # Clothes don't sit on the head: hair or a shadow under the nose as dark as a shirt falls in its colour part,
+        # and would float off the face as strips. Above the head bone's start (the chin) only headwear stays clothes.
+        head = joints.get('head')
+        above = np.zeros(len(rtri), bool)
+        if head is not None:
+            above = ra['POSITION'][rtri].mean(1)[:, 1] > head[1]
+        headwear = re.compile(r'hat|cap|helmet|hood|crown|turban|band|scarf|veil|mask|glass', re.I)
         for name, want in (('clothes', clothes), ('hair', hair)):
-            a, t, _ = submesh(ra, rtri, np.isin(part, list(want)))
+            sel = np.isin(part, list(want))
+            if name == 'clothes':
+                keep = np.isin(part, [x for x in set(part.tolist()) if headwear.search(str(x))])
+                off = sel & above & ~keep
+                if off.any():
+                    rep['clothes_triangles_on_the_head_left_out'] = int(off.sum())
+                sel = sel & ~off
+            a, t, _ = submesh(ra, rtri, sel)
             if len(t):
                 a = lift(a, lift_m)
             pieces[name] = (a, t)

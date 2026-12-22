@@ -201,6 +201,11 @@ def models_section():
     for p in sorted((so / 'models' / 'kokoro').glob('*')) if (so / 'models' / 'kokoro').exists() else []:
         if p.is_file():
             entries.append(dict(id='kokoro/' + p.name, path=p.as_posix(), size=p.stat().st_size, sha256=sha256(p)))
+    # an extra the pipeline runs without: a machine that does not have it still matches the lock
+    uni = Path(os.environ.get('UNIMATE_DIR') or so / 'models' / 'unimate')
+    for p in sorted(uni.rglob('*')) if uni.exists() else []:
+        if p.is_file() and p.suffix in ('.onnx', '.bin', '.json', '.pt', '.npy') and 'check' not in p.relative_to(uni).parts:
+            entries.append(dict(id='unimate/' + p.relative_to(uni).as_posix(), path=p.as_posix(), size=p.stat().st_size, sha256=sha256(p), optional=True))
     return entries
 
 
@@ -328,6 +333,8 @@ def verify(lock, deep=False):
     m_ok = True
     for m in lock.get('models', []):
         p3 = Path(m['path'])
+        if not p3.exists() and m.get('optional'):
+            continue
         if not p3.exists():
             problems.append(f"{m['id']}: missing {p3}"); m_ok = False
         elif p3.stat().st_size != m.get('size'):

@@ -39,6 +39,7 @@ import model_edit as ME  # noqa: E402
 import mesh_quality as MQ  # noqa: E402
 import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
+import contacts as CT      # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -169,8 +170,8 @@ class Script:
         envs = {x['id']: x for x in d.get('environments', []) if 'id' in x}
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
-                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan')):
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock, loverocks or floor_plan')
+                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'water')):
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock, loverocks, floor_plan or water')
                 if 'floor_plan' in sp_ and not (isinstance(sp_['floor_plan'], dict) and sp_['floor_plan'].get('picture')
                                                 and float(sp_['floor_plan'].get('width_m', 0) or 0) > 0):
                     e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: floor_plan needs a picture and width_m')
@@ -220,7 +221,7 @@ class Script:
             for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
                 if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
                     e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
-        e += CS.problems(d) + HD.problems(d)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d)
 
     def ok(self):
         return not self.errors
@@ -633,13 +634,20 @@ def cmd_models(s, a):
                   + (' WARN: it has no bones, so it does not walk or talk' if kind == 'character' else ''))
             continue
         if edited:
-            key = sha([edited], spec_key(c) + 'E')
+            key = sha([edited], spec_key(c) + ('E' if build else 'E2'))
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
                 res[cid] = old[cid]
                 print(f'MODEL {cid}: unchanged (hand edit)')
                 continue
             t0 = time.time()
             shutil.copyfile(edited, glb)
+            if not build:                                 # a model with bones of your own, not an edit of a build: as tall as the script says
+                import rig_clips as RC
+                doc_, bin_ = RC.read_glb(glb)
+                k_ = float(c['height_m']) / max(RC.Rig(doc_).height, 1e-6)
+                if abs(k_ - 1) > 0.01:
+                    RC.scale(doc_, bin_, k_); RC.write_glb(glb, doc_, bin_)
+                    print(f'MODEL {cid}: scaled to {float(c["height_m"]):.2f} m')
             (work / cid).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(edited, work / cid / 'rigged.glb')
             res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'pictures',
@@ -1041,7 +1049,10 @@ def cmd_env(s, a):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'prop' in p:
                 entry['glb'] = f'models/{p["prop"]}.glb'
-            entry['radius'] = float(p.get('size_m', 2.0)) / 2 + 0.5
+            elif 'water' in p:
+                CT.write_pond(edir / f'{p["id"]}.glb', p, 11)
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            entry['radius'] = float(max(p['water']['size_m']) if 'water' in p else p.get('size_m', 2.0)) / 2 + 0.5
             pieces.append(entry)
         # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped
         inst = jload(edir / 'rc' / 'forest_instances.json')['instances']
@@ -1516,8 +1527,18 @@ def cmd_shots(s, a):
         objs, tracks = [], []
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
+        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps)
+        for f in met['facts'] if met else []:
+            print(f'CONTACT {sc["id"]}: ' + ', '.join(f'{k} {v}' for k, v in f.items()))
         for c in hands['cast'] if hands else sc.get('cast', []):
             info = models[c['id']]
+            if met and c['id'] in met['who']:                    # its whole scene is one clip, made with the surface it touches
+                m = met['who'][c['id']]
+                objs.append({'name': c['id'], 'parent': None, 'pos': m['pos'], 'rot': [0, 0, m['deg'] - 90], 'group': 'lead', 'shapes': [],
+                             'model': {'glb': f'assets/{m["glb"]}'}, 'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
+                tracks.append({'object': c['id'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
+                subjects.append({'id': c['id'], 'height': m['height'], 'keys': [[0.0, m['look']]]})
+                continue
             pos_k, rot_k = char_track(c, info, g, dur, head)
             obj = {'name': c['id'], 'parent': None, 'pos': pos_k[0][1], 'rot': rot_k[0][1], 'group': 'lead',
                    'shapes': [{'prim': 'cyl', 'size': [0.4 * info['height_m'], 0.4 * info['height_m'], info['height_m']],
@@ -1576,9 +1597,19 @@ def cmd_shots(s, a):
                     continue
             if o['kind'] == 'set_piece' and 'glb' not in o:
                 continue
-            objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': o.get('rot', [0, 0, 0]), 'scale': o.get('scale', [1, 1, 1]),
+            if met and o.get('id') in met['pieces']:
+                o = dict(o, glb=met['pieces'][o['id']])
+                moving = {'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0}
+                tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
+            else:
+                moving = {}
+            objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': o.get('rot', [0, 0, 0]), 'scale': o.get('scale', [1, 1, 1]), **moving,
                          'group': 'ground' if o['kind'] == 'land' else 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}'},
                          'meta': {'surface': o['kind']}})
+        for o in met['more'] if met else []:
+            objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': [0, 0, 0], 'group': 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}'},
+                         'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
+            tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
         spec = {'format': 'shotspec/1', 'id': sc['id'], 'title': sc.get('beat', sc['id']), 'fps': fps, 'duration_s': total, 'up': 'z', 'units': 'm',
                 'source': {'script': s.path.name, 'scene': sc['id'], 'environment': sc['environment'], 'head_s': head, 'tail_s': tail, 'use_s': dur,
                            'trees_left_out': dropped},
@@ -1683,13 +1714,19 @@ def cmd_godot(s, a):
     fonts = STUDIO / 'round3' / 'pilot' / 'fonts'
     if fonts.exists() and not (proj / 'fonts').exists():
         shutil.copytree(fonts, proj / 'fonts', ignore=shutil.ignore_patterns('*.import'))
-    n = sync_tree(out / 'models', proj / 'assets' / 'models', swap=light_models(s, out, a.quality)) + sync_tree(out / 'env', proj / 'assets' / 'env')
+    n = sync_tree(out / 'models', proj / 'assets' / 'models', swap=light_models(s, out, a.quality)) + sync_tree(out / 'env', proj / 'assets' / 'env') + sync_tree(out / 'contacts', proj / 'assets' / 'contacts')
+    for f in (proj / 'assets').rglob('*.glb.import'):       # Godot never tries a file again that it once could not read, not even a new one
+        if 'valid=false' in f.read_text(encoding='utf-8', errors='replace'):
+            f.unlink()
     godot = P('GODOT')
     t0 = time.time()
     rc, log, dt = run([godot, '--headless', '--path', proj, '--import'], timeout=3600)
     print(f'IMPORT {n} new or changed GLBs in {dt:.1f} s (rc {rc})')
     if rc != 0:
         print(log[-1500:]); return rc
+    bad = [f.name[:-7] for f in (proj / 'assets').rglob('*.glb.import') if 'valid=false' in f.read_text(encoding='utf-8', errors='replace')]
+    if bad:
+        print(f'IMPORT FAILED: Godot cannot read {", ".join(bad)}'); return 1
     p2g = STUDIO / 'tools' / 'previz2godot' / 'previz2godot.py'
     for sc in s.scenes3d:
         if a.only and sc['id'] not in a.only.split(','):

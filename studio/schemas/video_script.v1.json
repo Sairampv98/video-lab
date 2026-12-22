@@ -102,6 +102,8 @@
         "rock": {"enum": ["granite", "sandstone", "limestone", "basalt", "slate"], "description": "or a rootcause rock"},
         "loverocks": {"type": "object", "properties": {"form": {"type": "integer", "minimum": 0, "maximum": 3}, "seed": {"type": "string"}, "weather": {"enum": ["snow"]}}, "additionalProperties": false, "description": "a hero rock from loverocks (tools/loverocks_export.mjs, LOVEROCKS_SITE); without it, a rootcause rock"},
         "floor_plan": {"type": "object", "required": ["picture", "width_m"], "properties": {"picture": {"type": "string", "description": "a top-down plan in the pictures folder: dark walls on white, gaps for doors, grey for windows"}, "width_m": {"type": "number", "exclusiveMinimum": 0, "description": "the picture's width in metres"}, "wall_height_m": {"type": "number", "default": 2.8}, "wall_thickness_m": {"type": "number"}, "floor": {"type": "boolean", "default": true}}, "additionalProperties": false, "description": "or a room's walls from a floor plan picture (tools/floorplan.py)"},
+        "water": {"type": "object", "required": ["size_m"], "properties": {"size_m": {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}, "minItems": 2, "maxItems": 2}, "level_m": {"type": "number", "exclusiveMinimum": 0, "description": "how high the water stands over the ground, behind its bank"}}, "additionalProperties": false, "description": "or a pond, made by tools/contacts.py"},
+        "soft": {"type": "boolean", "description": "it gives way under somebody who bounces or sits on it (contacts)"},
         "size_m": {"type": "number", "default": 2.0}
       }
     },
@@ -114,7 +116,7 @@
         "move_to": {"$ref": "#/$defs/xy", "description": "walks here during the scene"},
         "move": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "[start, end] of the walk as fractions of the scene, default [0.2, 0.8]"},
         "turn_to_deg": {"type": "number"},
-        "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}, "maxItems": 1, "description": "the prop with a grip it has in its hands when this scene starts ([]: none; default: the character's holds)"},
+        "holds": {"type": "array", "items": {"$ref": "#/$defs/id"}, "maxItems": 2, "description": "the props with a grip it has in its hands when this scene starts ([]: none; default: the character's holds)"},
         "up_m": {"type": "number", "minimum": 0, "description": "for a prop with a grip that somebody picks up: how high it stands, as on a table"},
         "talks": {"type": ["boolean", "array"], "items": {"type": "number"}, "description": "plays the talk clip: true for most of the scene, or [start, end] as fractions of it"},
         "actions": {"type": "array", "description": "clips played over standing, walking and talking (tools/clip_source.py)", "items": {"type": "object", "required": ["do"], "properties": {"do": {"type": "string", "minLength": 1, "description": "the clip's name (roar, sneak, sitting_idle, for script walk_brisk, mixamo/walking or walk+tired), or for unimate what happens, in words"}, "from": {"enum": ["preset", "mesh2motion", "script", "unimate"], "description": "default: --animation, then the character's animation.from, then preset"}, "during": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2, "default": [0.2, 0.8], "description": "[start, end] as fractions of the scene; a clip that does not loop holds its last pose until the end"}, "loops": {"type": "boolean", "description": "play it again and again (default: what the clip was made for)"}, "prop": {"$ref": "#/$defs/id", "description": "a prop with a grip: do is then pick_up, put_down, give or throw, or any clip done with the prop in the hand (sword_attack)"}, "to": {"description": "give: the character who gets it; throw: a character or a place [x, y]", "oneOf": [{"$ref": "#/$defs/id"}, {"$ref": "#/$defs/xy"}]}, "at": {"$ref": "#/$defs/xy", "description": "put_down: where"}, "up_m": {"type": "number", "minimum": 0, "description": "pick_up, put_down: how high it stands there (default 0, the ground)"}, "with": {"type": "string", "description": "throw: the movement, default overhandthrow"}}}}
@@ -191,6 +193,14 @@
         }},
         "hold_s": {"type": "number", "default": 1.0, "description": "seconds added after the narration"},
         "cast": {"type": "array", "items": {"$ref": "#/$defs/placement"}, "default": []},
+        "contacts": {"type": "array", "description": "what touches what and when; the movement, the splash and the dent are timed to it (tools/contacts.py)", "items": {"type": "object", "required": ["do", "who", "on"], "properties": {
+          "do": {"enum": ["leap", "bounce"], "description": "leap: out of the water and in again; bounce: jumps on something soft, then stands or sits"},
+          "who": {"$ref": "#/$defs/id", "description": "a character of the cast; this is all it does in the scene"},
+          "on": {"$ref": "#/$defs/id", "description": "a set piece with water (leap) or soft (bounce)"},
+          "during": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2, "default": [0.2, 0.6]},
+          "to": {"$ref": "#/$defs/xy", "description": "leap: where it goes in again"},
+          "up_m": {"type": "number", "exclusiveMinimum": 0}, "dent_m": {"type": "number", "exclusiveMinimum": 0, "description": "bounce: how deep it sinks when it lands"},
+          "times": {"type": "integer", "minimum": 1, "maximum": 10, "default": 2}, "then": {"enum": ["stand", "sit"], "default": "stand"}}, "additionalProperties": false}},
         "camera": {
           "type": "object",
           "required": ["shot"],

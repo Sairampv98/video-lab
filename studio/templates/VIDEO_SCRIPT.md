@@ -70,10 +70,18 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
   (`clear`, `fair`, `cloudy`, `overcast`), `look`, `seed`
   (another seed gives another valley), and `set_pieces`: each has an `id`, `at` [x, y] in metres and one of
   `sculta` (a model written in sculta, Z up, standing on z = 0), `rock` (`granite`, `sandstone`, `limestone`,
-  `basalt`, `slate`) with `size_m`, or `prop` (a prop id, built from its pictures).
+  `basalt`, `slate`) with `size_m`, `prop` (a prop id, built from its pictures), or `water` (a pond:
+  `{"size_m": [5, 3]}`). `"soft": true` on one with a model lets it give way under somebody (see **Contacts**).
 * **scenes**: `id`, `beat`, `environment`, `vo` (the narration; short sentences), `on_screen_text`, `hold_s` (seconds
   after the narration), `cast`, `camera`, `transition`, `vfx`, and optionally `time_of_day` and `sun_from`, which win over
   the place's own. `on_screen_text` is drawn centred near the top of the shot, clear of the captions.
+* **Contacts**: a scene's `contacts` say what touches what and when, and the movement, the splash and the dent are timed to
+  it. They are made on the CPU in a few seconds, with no physics engine: only the surface that gives way is worked out
+  (`tools/contacts.py`). A contact is all its character does in that scene.
+  * `{"do": "leap", "who": "fish", "on": "pond", "during": [0.25, 0.6], "to": [1, 0], "up_m": 0.9}`: out of the water where
+    the character stands in the cast, and in again at `to`. How long it is in the air follows from `up_m`.
+  * `{"do": "bounce", "who": "giant", "on": "castle", "during": [0.1, 0.8], "times": 3, "up_m": 0.6, "then": "sit"}`: jumps
+    on a `soft` set piece, then stands or sits on it. `dent_m` is how deep it sinks when it lands.
   * `vfx`: effects drawn over the rendered shot, each `{type, at, up_m, t, size_m, color, amount}`. `type`: `splash`,
     `ripples`, `dust`, `sparkle`, `glow`, `flash`, `rain`, `snow`. `at` is a cast id (the effect follows them), a set
     piece id or `[x, y]` in metres; `up_m` lifts it (the water in a well, a hand). `t` is a fraction of the scene: one

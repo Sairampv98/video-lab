@@ -63,6 +63,37 @@ def write_glb(path, doc, binc):
         f.write(struct.pack('<I4s', len(binc), b'BIN\x00')); f.write(bytes(binc))
 
 
+def scale(doc, binc, k):
+    """a model made k times as large, bones and clips included, without a scale on any node"""
+    done = {}
+
+    def grown(i, cols=slice(None)):
+        if (i, str(cols)) not in done:
+            v = np.array(accessor(doc, binc, i), np.float32)
+            v[:, cols] *= k
+            j = done[(i, str(cols))] = add_accessor(doc, binc, v, doc['accessors'][i]['type'])
+            if doc['accessors'][i]['type'] == 'VEC3':
+                doc['accessors'][j].update(min=[float(x) for x in v.min(0)], max=[float(x) for x in v.max(0)])
+        return done[(i, str(cols))]
+    for m in doc.get('meshes', []):
+        for p in m['primitives']:
+            for a in (p['attributes'], *p.get('targets', [])):
+                if 'POSITION' in a:
+                    a['POSITION'] = grown(a['POSITION'])
+    for n in doc['nodes']:
+        if 'translation' in n:
+            n['translation'] = [float(v) * k for v in n['translation']]
+        if 'matrix' in n:
+            n['matrix'] = [float(v) * (k if 12 <= i < 15 else 1) for i, v in enumerate(n['matrix'])]
+    for s in doc.get('skins', []):
+        if 'inverseBindMatrices' in s:
+            s['inverseBindMatrices'] = grown(s['inverseBindMatrices'], slice(12, 15))
+    for a in doc.get('animations', []):
+        for c in a['channels']:
+            if c['target']['path'] == 'translation':
+                a['samplers'][c['sampler']]['output'] = grown(a['samplers'][c['sampler']]['output'])
+
+
 def add_accessor(doc, binc, arr, typ):
     arr = np.ascontiguousarray(arr, dtype=np.float32)
     while len(binc) % 4:

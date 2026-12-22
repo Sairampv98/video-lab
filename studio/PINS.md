@@ -4,6 +4,10 @@ Rule: **every program, Python package, npm package and model the pipeline uses i
 sha256 in `VERSIONS.lock.json`.** An automatic update that changes a build silently breaks measured timings, golden
 frames and the render outputs, so an upgrade is a deliberate, reviewed event (and re-runs the checks below).
 
+**Locked until the release candidate** (decided 2026-12-22): no version moves before the video-lab release candidate is
+ready. We do not maintain, patch or fork the programs themselves. What is ours are the scripts and plugins round them, and
+they hand data over in standard files (glTF, JSON, SVG, video), so that a later upgrade needs small changes on our side only.
+
 ## The check
 
 ```bash
@@ -33,7 +37,7 @@ and `pip freeze` against `pins/requirements-<env>.lock.txt`. Node: node/npm vers
 | Runtimes | Node.js 24.22.1 / npm 11.19.1 + `package.json` + `package-lock.json`; Python 3.12.10 x3 venvs with freeze files (`pins/requirements-*.lock.txt`) |
 | Compilers | MinGW g++ 16.1.0, clang 19.1.7, cmake 4.3.3, ninja 1.13.2 (only to rebuild cpp-motion-guide) |
 | Browser | Chrome 159.0.8154.58 - **the one silent auto-updater**; the check flags it, re-test `tools/capture.mjs` if it moves |
-| Models | `models/kokoro/kokoro-v1.0.onnx`, `voices-v1.0.bin` (size + sha256) |
+| Models | `models/kokoro/kokoro-v1.0.onnx`, `voices-v1.0.bin`; UniMate's files in `models/unimate`, optional (size + sha256) |
 | Wired in round 6 | Effectcraft 0.26.0 (portable zip sha256 f644a1b6..., matched SHA256SUMS), VectorCraft 0.26.0, AniCraft 0.3.0 |
 
 Portable tools live under `D:/video-studio-out/tools/<name>-<version>/` (no installers that update themselves).

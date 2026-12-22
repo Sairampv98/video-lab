@@ -13,7 +13,9 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | 2026-12-22 | Movements as text | A person's clip is read off its rig into a motion script (`tools/motion_script.py`): keys per joint, or another script plus changes (pace, stride, size, turn, borrow and so on). Mesh2Motion's 249 and our changed ones are in the repo (CC0). Scripts read from Mixamo (2,446) or UniMate stay in `<STUDIO_OUT>/motions`: that data may not be passed on or used commercially |
 | 2026-12-22 | Styles | 16 named lists of changes (`studio/motions/styles.json`) that go on any motion script as `name+style`, made when played: no file for each combination |
 | 2026-12-22 | Desktop app | The review desk's Movements page sets the source of each character's clips and the actions in each scene; it writes `script.json` |
-| 2026-12-22 | Props a person holds | Grip points: a prop's `grip` says where the hands go and how it is carried, and the arms are posed to it on top of any movement (`tools/hold.py`). It can be picked up, put down, given and thrown (`tools/handling.py`). A prop without a `grip` is fixed to a bone as before |
+| 2026-12-22 | Props a person holds | Grip points: a prop's `grip` says where the hands go and how it is carried, and the arms are posed to it on top of any movement (`tools/hold.py`). It can be picked up, put down, given and thrown (`tools/handling.py`). A prop without a `grip` is fixed to a bone as before. One in each hand, or two hands on one |
+| 2026-12-22 | Contacts between models | Written in the script (`contacts` of a scene): what touches what, and when. The movement, the splash and the dent are timed to it, only the surface that gives way is worked out (a sheet of heights), and the result is baked into plain glTF (`tools/contacts.py`). No physics engine, no full simulation, seconds on the CPU. First two: `leap` (water) and `bounce` (something soft) |
+| 2026-12-22 | Versions | Everything stays at the versions in `studio/VERSIONS.lock.json` until the release candidate. We maintain our scripts and plugins, not the programs |
 
 ## To decide later
 

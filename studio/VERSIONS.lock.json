@@ -374,6 +374,153 @@
    "path": "D:/video-studio-out/models/kokoro/voices-v1.0.bin",
    "size": 28214398,
    "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+  },
+  {
+   "id": "unimate/denoiser.onnx",
+   "path": "D:/video-studio-out/models/unimate/denoiser.onnx",
+   "size": 90161278,
+   "sha256": "1a31170d3ac7fbe992608aa35fa6b063a9039bf07ff1a58bdcb39f00298c919c",
+   "optional": true
+  },
+  {
+   "id": "unimate/human/denoiser.bin",
+   "path": "D:/video-studio-out/models/unimate/human/denoiser.bin",
+   "size": 192106240,
+   "sha256": "bd30998bbf0a1c58c17b040e15b2fbe80b366b3fde1152609167e8ec353729b0",
+   "optional": true
+  },
+  {
+   "id": "unimate/human/denoiser.onnx",
+   "path": "D:/video-studio-out/models/unimate/human/denoiser.onnx",
+   "size": 109442432,
+   "sha256": "1011147d2ac2a59d0a6254cce16bd339fa1235894602771472140435c6836cda",
+   "optional": true
+  },
+  {
+   "id": "unimate/human/manifest.json",
+   "path": "D:/video-studio-out/models/unimate/human/manifest.json",
+   "size": 42458,
+   "sha256": "8acc16ee81e4cbc31311310a28a9c94e296cda4027f631448cae9ba2d614f917",
+   "optional": true
+  },
+  {
+   "id": "unimate/labeler/unimate-labeler.json",
+   "path": "D:/video-studio-out/models/unimate/labeler/unimate-labeler.json",
+   "size": 3007,
+   "sha256": "7239de16ea9de34b3af1399e2945412b8c2cfcf33c9c4eba3c8f172acb34c41c",
+   "optional": true
+  },
+  {
+   "id": "unimate/mixamo_f60_v2/checkpoint_step_120000.pt",
+   "path": "D:/video-studio-out/models/unimate/mixamo_f60_v2/checkpoint_step_120000.pt",
+   "size": 765031504,
+   "sha256": "0b9f0708a850be4a8f160d11872e26158f576d0bb43137114c5b390fe0e620b3",
+   "optional": true
+  },
+  {
+   "id": "unimate/mixamo_f60_v2/clean_joint_names.json",
+   "path": "D:/video-studio-out/models/unimate/mixamo_f60_v2/clean_joint_names.json",
+   "size": 1476,
+   "sha256": "547cf17104d55603db187be7c17b281683c252136987f1993aed37f1ee8b1149",
+   "optional": true
+  },
+  {
+   "id": "unimate/mixamo_f60_v2/cond.npy",
+   "path": "D:/video-studio-out/models/unimate/mixamo_f60_v2/cond.npy",
+   "size": 167410,
+   "sha256": "d60b38a2a94f8fa746f17f2d7317a62a9d845c64979882b55377e79e3d4d4bb2",
+   "optional": true
+  },
+  {
+   "id": "unimate/mixamo_f60_v2/config.json",
+   "path": "D:/video-studio-out/models/unimate/mixamo_f60_v2/config.json",
+   "size": 3168,
+   "sha256": "8cf007b37b9a841b60b1eb9adaa0ab28d52b2a17c36a58c9db9faef1ce0a7ea9",
+   "optional": true
+  },
+  {
+   "id": "unimate/mixamo_f60_v2/dataset_stats.npy",
+   "path": "D:/video-studio-out/models/unimate/mixamo_f60_v2/dataset_stats.npy",
+   "size": 877,
+   "sha256": "9a3d946da35da85866d828dacbccc4d587503e103882f18364547a3f3765f675",
+   "optional": true
+  },
+  {
+   "id": "unimate/skeletons/go2/demo.bin",
+   "path": "D:/video-studio-out/models/unimate/skeletons/go2/demo.bin",
+   "size": 199840,
+   "sha256": "c3fc5b5aff8fb09d783dd946a5db8219dc5ecf72cfee453b79ffb54e62969bb0",
+   "optional": true
+  },
+  {
+   "id": "unimate/skeletons/go2/demo.json",
+   "path": "D:/video-studio-out/models/unimate/skeletons/go2/demo.json",
+   "size": 4761,
+   "sha256": "e02bd0c9900d083cfecf97b53825feb378ded5c3bf258cf8b4325e10be85c474",
+   "optional": true
+  },
+  {
+   "id": "unimate/skeletons/index.json",
+   "path": "D:/video-studio-out/models/unimate/skeletons/index.json",
+   "size": 1412,
+   "sha256": "90ce4dadb63cdd5260d297fc16218153dfc4006f2599ac4246d98a219014c2a7",
+   "optional": true
+  },
+  {
+   "id": "unimate/skeletons/trex/demo.bin",
+   "path": "D:/video-studio-out/models/unimate/skeletons/trex/demo.bin",
+   "size": 404736,
+   "sha256": "3edcb95f0eb3ffcca4187cda2b4d6167bc386907693c5c0449ecb55db0c553e7",
+   "optional": true
+  },
+  {
+   "id": "unimate/skeletons/trex/demo.json",
+   "path": "D:/video-studio-out/models/unimate/skeletons/trex/demo.json",
+   "size": 5077,
+   "sha256": "af0392d3ab17c273484c1eaa0caaf890bc639d0771546d0a5db534c000613290",
+   "optional": true
+  },
+  {
+   "id": "unimate/t5-fp16/t5-encoder-fp16.bin",
+   "path": "D:/video-studio-out/models/unimate/t5-fp16/t5-encoder-fp16.bin",
+   "size": 219296256,
+   "sha256": "bb2e4abe0ae9bf7ab864f7aee7b09a6d4d59fbdf165a03da28e9c544273eb823",
+   "optional": true
+  },
+  {
+   "id": "unimate/t5-fp16/t5-manifest.json",
+   "path": "D:/video-studio-out/models/unimate/t5-fp16/t5-manifest.json",
+   "size": 18553,
+   "sha256": "bd458ef088494e900265444e280480b56488b2192e16cc515dc3532ec83e20e6",
+   "optional": true
+  },
+  {
+   "id": "unimate/t5-fp16/t5-tokenizer.json",
+   "path": "D:/video-studio-out/models/unimate/t5-fp16/t5-tokenizer.json",
+   "size": 1453390,
+   "sha256": "a9f738a07101643804e1b576116db0b632e7e035c7373f176e4f229bba7f2592",
+   "optional": true
+  },
+  {
+   "id": "unimate/t5.onnx",
+   "path": "D:/video-studio-out/models/unimate/t5.onnx",
+   "size": 219310944,
+   "sha256": "98838dc0c09ba9435cfd4ee2f0881b9f1bfbc17fb1a6920e03e9eb7f1e619693",
+   "optional": true
+  },
+  {
+   "id": "unimate/unimate-fp16/manifest.json",
+   "path": "D:/video-studio-out/models/unimate/unimate-fp16/manifest.json",
+   "size": 75827,
+   "sha256": "5b269c71cf2b80d819adc8ba3d4ddf606aba98c2514f519dabf40353f5f620fa",
+   "optional": true
+  },
+  {
+   "id": "unimate/unimate-fp16/unimate-denoiser-fp16.bin",
+   "path": "D:/video-studio-out/models/unimate/unimate-fp16/unimate-denoiser-fp16.bin",
+   "size": 149304064,
+   "sha256": "9672a6414249b3f5767eb88def444682d04f83054d13b2f1f8fdc2206af6e085",
+   "optional": true
   }
  ],
  "planned": []

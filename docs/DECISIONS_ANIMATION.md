@@ -30,6 +30,40 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | Contacts between models (a fish through water, a giant on a bouncy castle) | Contacts written in the script, with the motion and effects timed to them; or a full simulation | Contacts in the script, and simulate only the part that deforms |
 | Cloth and soft things (a bedsheet, a bouncy castle) | Blender simulates and Godot plays the result; or tinyNeDO | Blender first, tinyNeDO as a trial |
 
+## What still looks wrong (open faults, 2026-12-22)
+
+For the next session to work on, nearest first. Each line says what was seen, where, and how it was seen. Nothing here is
+decided by the user; ask before changing a decided row above. Strike a line through when it is fixed, with the commit.
+
+From item 1, actions before and after a contact (`da5fd76`), seen on the Linux cloud machine with a box castle
+(bed 3 x 0.6 x 3 m, walls 0.45 m, towers 0.9 m over the bed) and drawn without Godot (release `anim-clips-item1-da5fd76`):
+1. No Godot render yet of a walk to the castle, a jump on from the ground and actions around a bounce. Render the giant's
+   scene q02 with an `at` and actions (HANDOVER-ANIMATION-ITEM1.md, step 6) and look at every point below in it.
+2. Sitting, a wave is low: the hand comes up only to the chest, because the body leans back while it sits (`lean_to_hands`)
+   and the action moves only the chest, arms and head. (`contacts.py`, `on_soft`)
+3. To clear 0.45 m walls a 1.8 m person jumps about 0.8 m over the bed (`jump_over_m`), a big leap. The clearance is
+   worked out from the rest pose (`way_on`, `apex_over`), which keeps the arms out; the air pose draws them in.
+4. It turns on the spot, without a turn clip, before the walk, before the jump and after landing (`look` in `on_soft`).
+5. The kaiju (2.2 m tall, 4.1 m long with its tail) does not fit the 3 m castle: its tail goes 0.69 m into the walls.
+   The bake now says so (`into_walls_m`, a WARN); a body that does not fit is not made to fit.
+6. Choices made by Claude, not by the user: the take-off place (where the jump is lowest, then the nearest), the walk
+   nearest 1.2 m/s, an arm counts as used when it moves more than 25 degrees in the action or stays 50 degrees from standing,
+   the run-up of half the body's width plus 0.3 m, the feet window of a fifth of the height.
+
+From item 2, the Contacts row on the Movements page (`cf00171`), seen only by running the page's own code without a
+browser (release `anim-clips-item2-cf00171`):
+7. Not seen in a real browser: the row's layout on a narrow window and the number boxes on Windows.
+8. `at` and `to` are typed as x and y in metres; there is no way to pick the place on a map of the scene.
+9. An empty height or sink box means "auto", and the page does not say what auto comes to (25 % and 13 % of the height).
+
+Older, from HANDOVER-ANIMATION.md:
+10. The castle GLB is 60 MB and the splash 29 MB for one short scene.
+11. The castle's front edge folds sharply under the giant's foot.
+12. In `sword_regular_combo` the blade seems to pass close to the neck; not measured.
+13. Some tears in the water sheet still show small triangles close up.
+14. A character in a contact has no moving mouth and holds nothing.
+15. `crawl` slides 61.6 %, `sprint` 10.5 %, the dragon's `death` 65 % and `attack` 15.6 %; the T. rex's arms are too short for props.
+
 ## tinyNeDO, as read on 2026-12-22 (commit `4add69b`, Apache-2.0)
 
 Nothing was run; this comes from its code and its README.

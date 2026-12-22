@@ -1,6 +1,6 @@
 # One sample of each kind sheet3d and the env step can build (22 Dec 2026)
 
-The pictures and models (about 100 MB) stay on SAI's computer; git keeps the prompts, the scores and this page.
+The pictures and models (133 MB) stay on SAI's computer; git keeps the prompts, the scores and this page.
 Each `pictures/` folder has `prompt.txt` (the exact words sent), `about.json`, the whole `sheet.jpg` (4K, made with
 `gemini-nano-banana-3`) and the nine views cut from it. `match.json` is the score from `tools/match_views.py`.
 

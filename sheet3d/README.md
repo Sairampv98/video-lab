@@ -62,8 +62,9 @@ sheet3d preview model.glb
 
 Pictures can be PNG or JPG. Leave out `--prop` and `--character` and it asks you. Other options:
 
-- `--kind auto|biped|quadruped|legless` to set the body plan yourself. `legless` is for fish and snakes: `auto` does not
-  pick it, and a fish needs the picture from above for its side fins.
+- `--kind auto|biped|quadruped|legless|many-legs` to set the body plan yourself. `legless` is for fish and snakes: `auto` does not
+  pick it, and a fish needs the picture from above for its side fins. `many-legs` is for spiders, crabs, insects and
+  octopuses: `auto` does not pick it either, and it needs the picture from above, where every leg shows on its own.
 - `--engine sculta|sculpta` for props: sculta cuts straight outlines through each other (boxy
   props such as tables and crates), Sculpta gives smooth round sections and a picture texture (vases,
   lamps, bottles). Without it, sheet3d picks from how round the top view is.

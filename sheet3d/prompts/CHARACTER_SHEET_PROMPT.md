@@ -271,8 +271,7 @@ in its own way. `studio/tools/sheet_pictures.py make --kind NAME` puts them in; 
 section 1 (or 5 for a prop). `Pose` replaces the pose in rule 5, each `Rule` is added at the end, and a line that starts
 with a view's name is added to that view.
 
-The first six kinds, `fish` and `snake` can be built today. `many_legs` is a draft for DECISIONS row 15b-11:
-sheet3d can't build it well yet.
+All kinds below can be built. `many_legs` and `tentacles` both use `sheet3d build --kind many-legs` and need the TOP picture.
 
 ### person
 
@@ -376,13 +375,25 @@ TOP: the back is seen, a straight body with the head at the top edge and the tai
 
 ### many_legs
 
-Draft: a spider, a crab, an insect, an octopus.
+A spider, a crab, an insect. Only a spider has been tried.
 
 ```
 Pose: Standing level with every leg spread straight out from the body like the spokes of a wheel, with clear white space between each leg and the next. No leg crosses or touches another one. The body is held clear of the ground.
 Rule: The legs are a little thicker than in nature, and each one is complete to its tip in every view. The number of legs is the same in every view.
 Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
 TOP: every leg is visible at its full length, with white space between them
+```
+
+### tentacles
+
+An octopus, a squid, a sea monster that stands on its arms.
+
+```
+Pose: The body stands upright in the middle. All its arms lie along the ground and spread straight out from under the body like the spokes of a wheel, evenly spaced and equally long, each one thick at the body and tapering to a point, with clear white space between each arm and the next. No arm is curled, raised, crossed or bent back, and none touches another one.
+Rule: The arms are a little thicker than in nature, and each one is complete to its tip in every view. The number of arms is the same in every view.
+Rule: The arms are held in exactly the same place in every view: nothing moves except the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+TOP: every arm is visible at its full length, with white space between them
 ```
 
 ## Round 11 notes (Dec 21): grey clay pictures and long ears
@@ -658,3 +669,14 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - **Wings on a chubby character:** a head wider than the body hides, from the front, where the wings start. sheet3d now
   follows each wing inward from its tip in the front and top pictures, so the wings are joined to the body. A picture
   from above with clear space between the head and the wings helps. Wings that sweep back past the body lose that tip in the side view.
+
+## Round 26 notes (Dec 22, 2026): many legs and tentacles
+
+- **The TOP picture decides.** Only there does each leg show on its own, so sheet3d traces the legs in it and stops with a
+  message when it is missing or shows fewer than three legs. White space between the legs matters more than detail.
+- **Picture models look down on these animals**, by 16 to 24 degrees, even when the prompt asks for a level camera, and may
+  turn them: the octopus was drawn 23 degrees off, so that no arm points at the camera. sheet3d measures this and corrects it
+  (see "pictures not taken by a level camera" in report.txt). The 45 degree pictures help it, so give all four.
+- `report.txt` says how well the leg heights fit the pictures: about 0.2 to 0.4 on our three animals.
+- Compare such a model with `match_views.py --look-down` as well, which also tries cameras from above.
+- Look at the model, not only at the score: a spider in five loose pieces scored as high as a whole one.

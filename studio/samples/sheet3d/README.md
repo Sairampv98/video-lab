@@ -13,9 +13,11 @@ Each `pictures/` folder has `prompt.txt` (the exact words sent), `about.json`, t
 | `bird` | hawk | `make --kind bird`, then `--kind biped --height 0.5`; its two rear 45 degree views came swapped and were renamed | 86% / 72% |
 | `fish` | fish | `make --kind fish`, then `--kind legless --height 0.3`, with the top picture | 93% / 73% |
 | `snake` | snake | `make --kind snake`, then `--kind legless --height 0.1`, with the top picture; its 45 degree views are drawn from above, without them it is 92% / 84% | 65% / 75% |
+| `many_legs` | spider | `make --kind many_legs`, then `--kind many-legs --height 0.3`, with the top picture and all four 45 degree views | 73% / 71% |
+| `tentacles` | octopus | `make --kind tentacles`, then `--kind many-legs --height 0.4`, with the same pictures | 82% / 67% |
 | `prop_chest` | prop | `sheet3d build --prop --height 0.55`, with the top picture | 91% / 89% |
 | `env_floor_plan` | room | `prompt.txt` to `plan.jpg`, then `tools/floorplan.py plan.jpg --width 8 --height 2.8` | - |
 | `env_land` | outdoor place | words only: `place.json` through the `env` step (rootcause land and trees, a sculta well) | - |
 
-Not here yet, because sheet3d can't build them well: many legs and tentacles. The hawk is rough:
+The spider and the octopus have the right parts but patchy colours on the legs. The hawk is rough:
 the wings of an upright bird are not found yet. Each gets a sample when its row in `docs/DECISIONS.md` is built.

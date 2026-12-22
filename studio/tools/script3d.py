@@ -157,8 +157,8 @@ class Script:
                     e.append(f'id "{i}" is used twice ({ids[i]} and {kind})')
                 ids[i] = kind
         for c in d.get('characters', []):
-            if c.get('kind') not in ('biped', 'quadruped', 'legless'):
-                e.append(f'character {c.get("id")}: kind must be biped, quadruped or legless (fish, snakes)')
+            if c.get('kind') not in ('biped', 'quadruped', 'legless', 'many-legs'):
+                e.append(f'character {c.get("id")}: kind must be biped, quadruped, legless (fish, snakes) or many-legs (spiders, crabs, octopuses)')
             if not c.get('height_m', 0) > 0:
                 e.append(f'character {c.get("id")}: height_m must be above 0')
             for p in c.get('wears', []) + c.get('holds', []):
@@ -376,6 +376,8 @@ def standin_sculta(c, kind):
         return f'pivot(({x*h:.3f},{y*h:.3f},{z*h:.3f}))'
     if kind == 'legless':
         L += [f'body = sphere({0.5*h:.3f}) | scale(2.2,0.6,1) | move(0,0,{0.5*h:.3f}) | {m("fur", fur)}']
+    elif kind == 'many-legs':
+        L += [f'body = sphere({0.5*h:.3f}) | scale(1.8,1.8,1) | move(0,0,{0.5*h:.3f}) | {m("fur", fur)}']
     elif kind == 'quadruped':
         neck = piv(0.40, 0, 0.74)
         L += [f'body = box({0.9*h:.3f}, {0.32*h:.3f}, {0.32*h:.3f}, z0={0.48*h:.3f}) | bevel(all, {0.06*h:.3f}) | {m("fur", fur)}',

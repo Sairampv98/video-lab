@@ -14,6 +14,8 @@ pub enum Kind {
     Quadruped,
     /// no legs: fish, snakes
     Legless,
+    /// more than four legs, or arms spread on the ground: spiders, crabs, insects, octopuses (legs.rs)
+    ManyLegs,
     Biped,
 }
 
@@ -23,6 +25,7 @@ impl Kind {
             Kind::Prop => "prop",
             Kind::Quadruped => "quadruped",
             Kind::Legless => "legless",
+            Kind::ManyLegs => "many-legs",
             Kind::Biped => "biped",
         }
     }
@@ -92,7 +95,8 @@ fn row_centroid(m: &Mask, y0: f32, y1: f32) -> Option<f32> {
 /// True when the model's front is at the left of this side picture.
 fn front_is_left(m: &Mask, kind: Kind) -> bool {
     match kind {
-        Kind::Prop => true,
+        // a spider's heavy end is its rear and an octopus has none, so the picture's label counts
+        Kind::Prop | Kind::ManyLegs => true,
         // The head (and ears) sit higher than the tail.
         Kind::Quadruped => mass(m, 0.0, 0.5, 0.0, 0.35) >= mass(m, 0.5, 1.0, 0.0, 0.35),
         // The body is heavier toward the head than toward the tail (a tail fin can stand higher than the head).
@@ -169,7 +173,7 @@ fn orient_plan(c: &Cut, side_front_right: &Cut, lw: f64, kind: Kind, label: &str
             best.1 = if costs[2] + 0.02 < costs[0] { 2 } else { 0 };
         }
     }
-    if kind != Kind::Prop && label == "top" && best.1 == 3 {
+    if kind != Kind::Prop && label == "top" && (best.1 == 3 || (kind == Kind::ManyLegs && best.1 != 1)) {
         // The prompts put the head at the TOP edge. Which end is the head can't be told from the outlines: a round body
         // and a thin neck look much like a round head and a thin tail, and a deer and a dragon came out back to front.
         best.1 = 1;
@@ -332,7 +336,7 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
         // A character's top view that far off (more than 1.6 times) is a perspective shot from
         // close above: stretched to fit, it would cut the head and shoulders into spikes. The
         // front, side and angled pictures shape the body better without it.
-        if character && (lw / want).ln().abs() > 1.6f64.ln() && (inp.front.is_some() || inp.back.is_some()) {
+        if character && kind != Kind::ManyLegs && (lw / want).ln().abs() > 1.6f64.ln() && (inp.front.is_some() || inp.back.is_some()) {
             notes.push("so the top view was left out of the shape: it looks taken from close above with a perspective camera (ask for a straight-down view from far away, arms in the same pose)".into());
             top = None;
         }

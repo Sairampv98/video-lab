@@ -37,7 +37,7 @@ BUILD = {      # how sheet3d builds each kind: its flags, and whether it is give
     'winged_four_legs': ('--character --kind quadruped', True),
     'prop': ('--prop', False),
     'fish': ('--character --kind legless', False), 'snake': ('--character --kind legless', False),     # their 45s only gave hard seams
-    'many_legs': None,
+    'many_legs': ('--character --kind many-legs', True), 'tentacles': ('--character --kind many-legs', True),   # the 45s place the legs
 }
 
 

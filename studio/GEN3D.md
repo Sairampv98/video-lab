@@ -128,7 +128,7 @@ Mean match over nine pictures, outline / colour in %, measured with `tools/match
 
 | Made with | Person | Fox | Spider | Time per model |
 |---|---|---|---|---|
-| sheet3d | 85.4 / 83.2 | 87.8 / 82.3 | not built yet | not timed |
+| sheet3d | 85.4 / 83.2 | 87.8 / 82.3 | 73.1 / 71.0 (`--kind many-legs`, built later on 22 Dec) | about 30 s for the spider on SAI's laptop; the others not timed |
 | TRELLIS, 8 pictures | 85.9 / 83.4 | 84.9 / 82.1 | 66.9 / 64.4 | 143 to 168 s, Colab T4 |
 | TRELLIS.2 at 1024, 1 picture (angled) | 85.8 / 80.6 | 85.0 / 74.4 | not tried | 168 to 192 s, Colab T4 |
 | TRELLIS.2 at 512, 1 picture (angled) | 85.9 / 82.9 | 85.0 / 69.0 | 66.5 / 30.9 | 52 to 70 s, Colab T4 |

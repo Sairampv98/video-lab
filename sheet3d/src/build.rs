@@ -164,12 +164,15 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         },
     };
     let mut v = prep::prepare(inp, o.kind, o.character, o.height, o.keep_gaps)?;
-    v.wing_root = crate::wings::root(&v);
+    let detail = |k: prep::Kind| if o.detail > 0.0 { o.detail } else if o.character && k == prep::Kind::Biped { 2.0 } else { 1.0 };
+    // Many legs: the legs are found first, and the pictures are drawn again as a level camera sees them
+    let many = if v.kind == prep::Kind::ManyLegs { Some(crate::legs::shape(&mut v, 1.3 / (200.0 * detail(prep::Kind::ManyLegs)))?) } else { None };
+    v.wing_root = crate::wings::root(&v).filter(|_| many.is_none());
     // A long tail or open wings on two legs: the 45 degree pictures made the outline 1 to 3 points worse, and the
     // colours too even when they did not shape the model (a dinosaur's mouth on its cheek, a hawk's beak on the back of
     // its head). Measured on 22 Dec. An upright bird's wings are not found here; its build command has no such pictures.
     let two_wings = v.wing_root.is_some() && v.kind == prep::Kind::Biped;
-    if !v.angled.is_empty() && (two_wings || crate::tail::find(&v).is_some()) {
+    if !v.angled.is_empty() && many.is_none() && (two_wings || crate::tail::find(&v).is_some()) {
         v.notes.push(format!("the {} picture(s) taken at an angle were left out: with {} on two legs they make the model worse", v.angled.len(), if two_wings { "wings" } else { "a tail" }));
         v.angled.clear();
     }
@@ -182,10 +185,19 @@ pub fn build(o: &Opts) -> Result<Report, String> {
     prep::contact(&v).save(o.out.join("views_used.png").to_str().unwrap())?;
     let [l, w, h] = v.size;
     // 0 = automatic: two-legged characters get the finer mesh, so the face relief and the fingers keep their shape
-    let detail = if o.detail > 0.0 { o.detail } else if o.character && v.kind == prep::Kind::Biped { 2.0 } else { 1.0 };
+    let detail = detail(v.kind);
     notes.push(format!("model box: length {l:.3} m, width {w:.3} m, height {h:.3} m ({})", v.kind.name()));
     let (script_path, engine, args): (PathBuf, &str, Vec<String>);
-    if o.character {
+    if let Some(shape) = &many {
+        let names = prep::write_views(&v, &o.out, 640)?;
+        let angled = prep::write_angled(&v, &o.out, 640, &vec![0; v.angled.len()])?;
+        let bones: usize = shape.legs.iter().map(|g| g.joints.len() - 1).sum();
+        notes.push(format!("{} legs with {bones} bones; the body {}", shape.legs.len(), if shape.upright { "stands upright" } else { "lies along its length" }));
+        let text = crate::legs::script(&v, shape, &names, &angled, l.max(w).max(h) / (200.0 * detail), script::mean_color(&v), &source);
+        script_path = o.out.join("model.sculpta");
+        std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
+        (engine, args) = engine_args(true);
+    } else if o.character {
         let names = prep::write_views(&v, &o.out, 640)?;
         // Each angled picture is first placed where it fits the front and side outlines best, then scored there.
         let fits: Vec<(f64, i64)> = v.angled.iter().map(|(deg, cut)| prep::angled_agreement(&v, *deg, cut)).collect();

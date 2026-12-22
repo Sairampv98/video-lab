@@ -80,4 +80,5 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
   `studio/tools/sheet_pictures.py` (nine views on one sheet; it calls the paid Gemini API with `GEMINI_API_KEY`),
   `studio/tools/match_views.py` (how closely a model matches its pictures; the goal is 90 to 95%) and
   `studio/tools/mesh_quality.py` (lighter models). Tails on two-legged characters
-  (row 15b-9) are in `sheet3d/src/tail.rs`, with `studio/tests/test_tail.py`. The next row is 15b-4.
+  (row 15b-9) are in `sheet3d/src/tail.rs`, with `studio/tests/test_tail.py`. Many legs and
+  tentacles (row 15b-11) are in `sheet3d/src/legs.rs`, with `studio/tests/test_many_legs.py`. The next row is 15b-12.

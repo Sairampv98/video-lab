@@ -114,6 +114,8 @@ pub fn build(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let mut c = match v.kind {
         Kind::Quadruped => quadruped(v, notes),
         Kind::Legless => crate::legless::skeleton(v, notes),
+        // its bones come with its shape (legs.rs)
+        Kind::ManyLegs => Vec::new(),
         Kind::Biped => biped(v, notes),
         Kind::Prop => Vec::new(),
     };

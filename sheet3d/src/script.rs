@@ -16,7 +16,7 @@ fn f(x: f64) -> String {
     }
 }
 
-fn mean_color(v: &Views) -> [f64; 3] {
+pub fn mean_color(v: &Views) -> [f64; 3] {
     let c = v.front.as_ref().unwrap_or(&v.left);
     let (mut s, mut n) = ([0.0; 3], 0.0);
     for i in 0..c.mask.m.len() {
@@ -710,6 +710,8 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 let _ = writeln!(s, "\npose(\"swim_left\", {})\npose(\"swim_right\", {})", bend(18.0), bend(-18.0));
             }
         }
+        // written by legs.rs
+        Kind::ManyLegs => {}
         Kind::Biped => {
             let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=(-65, 0, 0), arm_1_r=(65, 0, 0))");
             let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=(-60, 0, 0), arm_1_r=(60, 0, 0))");

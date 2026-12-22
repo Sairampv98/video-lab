@@ -9,6 +9,7 @@ mod handref;
 mod img;
 mod json;
 mod legless;
+mod legs;
 mod png;
 mod prep;
 mod prompts;
@@ -58,7 +59,8 @@ USAGE
 
 BUILD OPTIONS
   --prop | --character    what the sheet shows
-  --kind auto|quadruped|biped|legless   body plan for characters (default auto; legless = fish, snakes)
+  --kind auto|quadruped|biped|legless|many-legs   body plan for characters (default auto; legless = fish, snakes;
+                          many-legs = spiders, crabs, insects, octopuses: needs a TOP picture)
   --height H              model height in metres (default 1.0)
   --views front=1,back=2,left=3,right=4,top=5,bottom=6
                           which panel (numbered by 'sheet3d panels') shows which view.
@@ -290,7 +292,8 @@ fn run() -> Result<(), String> {
                 Some("quadruped") | Some("animal") => Some(prep::Kind::Quadruped),
                 Some("biped") | Some("human") => Some(prep::Kind::Biped),
                 Some("legless") | Some("fish") | Some("snake") => Some(prep::Kind::Legless),
-                Some(k) => return Err(format!("--kind: '{k}' is not auto, quadruped, biped or legless")),
+                Some("many-legs") | Some("many_legs") | Some("spider") | Some("tentacles") => Some(prep::Kind::ManyLegs),
+                Some(k) => return Err(format!("--kind: '{k}' is not auto, quadruped, biped, legless or many-legs")),
             };
             let stem = sheet
                 .as_ref()

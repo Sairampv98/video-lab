@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 41: thirteen places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 42: fourteen places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -15,6 +15,8 @@
 - a picture on a white page: its outermost pixels are half white and made pale patches on the arms;
 - a bright front picture and a dark back one: a hard, jagged change of light down the outside of the arms;
 - the built hand's upper end: it lay on the arm like a tongue, and fur ended in a hard edge there.
+- a drawn hand whose fingertips lean in, away from the end of the arm's line: it was cut thin like a thumb, or ended in
+  a flat cut with a nub under it (round 42).
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -394,6 +396,22 @@ class T(unittest.TestCase):
             at = (uv[f[on]].mean(1) * (image.shape[1], image.shape[0])).astype(int)
             colour = np.median(image[at[:, 1], at[:, 0]], axis=0)
             self.assertLess(np.abs(colour - end).max(), 8, f'the arm ends in {colour}, not in {end}')
+
+    def test_a_drawn_hand_that_leans_in_is_a_hand_with_round_fingertips(self):
+        # a mitten on a thick arm that bends in toward the leg below the arm's end, with no thumb: the arm's line ends at
+        # its outer edge, and the fingertips lie away from it
+        hand = [(57, 235), (85, 250), (90, 300), (86, 325), (78, 335), (70, 330), (56, 300), (48, 262)]
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                add(td / f'{v}.png', [f(hand) for f in (list, mirrored)])
+            p, script = model(td)
+        self.assertNotIn('hand_l = ', script, 'a thick arm keeps the hand of the pictures')
+        for side in (1, -1):
+            h = p[(side * p[:, 1] > 105) & (p[:, 2] > 255)]
+            d = {y: np.ptp(h[abs(h[:, 2] - y) < 1.5, 0]) for y in (300, 329)}
+            self.assertGreater(d[300], 24, f'as deep as a palm, not as thin as a thumb: {d}')
+            self.assertLess(d[329], 0.8 * d[300], f'the fingertips are round seen from the side: {d}')
 
 
 if __name__ == '__main__':

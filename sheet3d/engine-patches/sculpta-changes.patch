@@ -299,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..121e5cd 100644
+index bb92f82..a74775b 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -492,7 +492,7 @@ index bb92f82..121e5cd 100644
 +            }
 +        }
 +    }
-+    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new(), wrists: Vec::new(), forks: Vec::new(), hanging: None };
++    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new(), wrists: Vec::new(), forks: Vec::new(), hands: Vec::new(), hanging: None };
 +    hull.find_armpits();
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
@@ -985,10 +985,10 @@ index 9168920..a236cca 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..beac4d1
+index 0000000..126a29b
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,2100 @@
+@@ -0,0 +1,2181 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1875,6 +1875,8 @@ index 0000000..beac4d1
 +    pub wrists: Vec<Option<f64>>,
 +    /// where the thumb parts from the fingers in each hand, found by `find_armpits`
 +    pub forks: Vec<Option<Fork>>,
++    /// each hand's outline in the front picture, followed from the wrist down to its end
++    pub hands: Vec<Option<HandTrack>>,
 +    /// a tail that hangs behind the legs, found from the front and side pictures by `find_hanging`
 +    pub hanging: Option<Hanging>,
 +}
@@ -1968,6 +1970,33 @@ index 0000000..beac4d1
 +    thumb: (f64, f64),
 +}
 +
++/// A hand's run in the front picture, row by row from the wrist (`top`) down to the last row that
++/// still has one (the fingertips), each row overlapping the one above. A drawn hand's line ends at
++/// the hand's outer edge, and the fingertips narrow away from it, so below that line's end only
++/// the outline says which run belongs to the hand.
++#[derive(Clone, Debug)]
++pub struct HandTrack {
++    top: f64,
++    step: f64,
++    rows: Vec<(f64, f64)>,
++}
++
++impl HandTrack {
++    /// height of the last row: where the fingertips end in the front picture
++    fn end(&self) -> f64 {
++        self.top - self.step * (self.rows.len() as f64 - 1.0)
++    }
++
++    /// the hand's run at the height `z`, if the outline reaches there
++    fn row(&self, z: f64) -> Option<(f64, f64)> {
++        let k = ((self.top - z) / self.step).round();
++        if k < 0.0 {
++            return None;
++        }
++        self.rows.get(k as usize).copied()
++    }
++}
++
 +/// Where an arm meets the body in the front picture (see `Hull::find_armpits`).
 +#[derive(Debug, Clone, Copy)]
 +pub struct Armpit {
@@ -2023,6 +2052,8 @@ index 0000000..beac4d1
 +        self.wrists = wrists;
 +        let forks = self.limbs.iter().map(|pts| front.and_then(|s| self.fork_of(s, pts))).collect();
 +        self.forks = forks;
++        let hands = self.limbs.iter().map(|pts| front.and_then(|s| self.hand_of(s, pts))).collect();
++        self.hands = hands;
 +        self.hanging = self.find_hanging();
 +    }
 +
@@ -2042,6 +2073,35 @@ index 0000000..beac4d1
 +            last = Some((lo, hi));
 +        }
 +        None
++    }
++
++    /// See `HandTrack`: from the wrist (the limb's last point but one) down, the run that overlaps
++    /// the one above most, until there is none.
++    fn hand_of(&self, front: &Silhouette, pts: &[V3]) -> Option<HandTrack> {
++        let a = *pts.get(pts.len().checked_sub(2)?)?;
++        let h = self.hi.z - self.lo.z;
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        let step = 0.002 * h;
++        let (1, lo, hi) = front.run(a, true)? else { return None };
++        if lo <= mid && hi >= mid {
++            return None;
++        }
++        let mut rows = vec![(lo, hi)];
++        let mut z = a.z;
++        while z - step > self.lo.z && rows.len() < 2000 {
++            z -= step;
++            let (l0, h0) = *rows.last()?;
++            let w = h0 - l0;
++            let next = Self::runs_at(front, 1, z, l0 - w, h0 + w)
++                .into_iter()
++                .filter(|r| r.0 < h0 && l0 < r.1 && !(r.0 <= mid && r.1 >= mid))
++                .max_by(|p, q| (p.1.min(h0) - p.0.max(l0)).total_cmp(&(q.1.min(h0) - q.0.max(l0))));
++            match next {
++                Some(r) => rows.push(r),
++                None => break,
++            }
++        }
++        Some(HandTrack { top: a.z, step, rows })
 +    }
 +
 +    /// The separate runs of a view at the height `z`, along `axis` (0: X, 1: Y), rising.
@@ -2316,10 +2376,21 @@ index 0000000..beac4d1
 +                }
 +                let t = ((p.z - a.z) / (b.z - a.z)).clamp(0.0, 1.0);
 +                let bone = a + (b - a) * t;
-+                if bone.y < lo - 0.02 * (hi - lo) || bone.y > hi + 0.02 * (hi - lo) {
-+                    // a thumb or finger that stands apart from the rest of the hand: round
++                // The hand's own outline, followed down from the wrist: a run that overlaps it is
++                // the hand, also where the line has ended at the hand's outer edge.
++                let track = if last { self.hands.get(l).and_then(|t| t.as_ref()) } else { None };
++                let on_hand = track.and_then(|t| t.row(p.z)).is_some_and(|r| r.0 < hi && lo < r.1);
++                if !on_hand && last && track.is_some_and(|t| p.z < t.end() - 0.5 * t.step) {
++                    continue; // below the fingertips
++                }
++                if !on_hand && (bone.y < lo - 0.02 * (hi - lo) || bone.y > hi + 0.02 * (hi - lo)) {
++                    // A thumb that stands apart from the rest of the hand: round and thin. Only
++                    // where the outline really parts below a fork: elsewhere the fingertips
++                    // narrowing away from the line's end were taken for one, and the hand ended in
++                    // a flat cut with a nub under it.
 +                    let (hw, h) = (0.5 * (hi - lo), self.hi.z - self.lo.z);
-+                    if last && hw > 0.0 && (lo - bone.y).max(bone.y - hi) < 0.06 * h {
++                    let fork = self.forks.get(l).copied().flatten().filter(|k| p.z <= k.z);
++                    if last && fork.is_some() && hw > 0.0 && (lo - bone.y).max(bone.y - hi) < 0.06 * h {
 +                        let hd = hw.min(0.02 * h);
 +                        let (yc, c) = (0.5 * (lo + hi), 0.02 * h);
 +                        let e = (((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt();
@@ -2345,7 +2416,17 @@ index 0000000..beac4d1
 +                    // parts from the fingers, and the hand stepped in there like a torn cuff.
 +                    let wrist = self.wrists.get(l).copied().flatten().unwrap_or(hw);
 +                    let tip = 1.0 - 0.75 * (t - 0.8).max(0.0);
-+                    (wrist * tip).max(palm.min(hw * 8.0))
++                    let hd = (wrist * tip).max(palm.min(hw * 8.0));
++                    // The fingertips are round seen from the side: the depth ends in a quarter
++                    // ellipse as long as the half depth, down to the end of the front outline.
++                    // It ends a little above the outline's last rows, which are ragged.
++                    match track {
++                        Some(tr) if p.z < tr.end() + 2.0 * tr.step + hd => {
++                            let s = ((tr.end() + 2.0 * tr.step + hd - p.z) / hd).min(1.0);
++                            (hd * (1.0 - s * s).max(0.0).sqrt()).max(1e-6 * (self.hi.z - self.lo.z))
++                        }
++                        _ => hd,
++                    }
 +                } else {
 +                    hw
 +                };

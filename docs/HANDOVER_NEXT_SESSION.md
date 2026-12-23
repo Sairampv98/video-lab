@@ -1,13 +1,13 @@
 # Next session: the faults still seen in the models
 
-Last updated 23 Dec 2026, after round 41 (faults 1 to 7 done, 8 looked at, 9 to 11 not started). Written so that a Claude session on
+Last updated 23 Dec 2026, after round 42 (faults 1 to 8 done, 9 to 11 not started). Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
 ## The prompt to paste
 
 > We're carrying on video-lab on this Linux machine, branch linux-validation. Read docs/HANDOVER_NEXT_SESSION.md first and set the
 > machine up as it says, then read the top three sections of docs/HANDOVER_CLOUD_ROUNDS.md and docs/DECISIONS.md. Go on with
-> the fault list in HANDOVER_NEXT_SESSION.md at fault 8, in its order. For each fault: find the cause, fix it as a rule for the whole
+> the fault list in HANDOVER_NEXT_SESSION.md at fault 9, in its order. For each fault: find the cause, fix it as a rule for the whole
 > category and not for one model, build all nine characters before and after, look at them, add a test that fails with the
 > old programs, run all tests, update the docs and commit to linux-validation. Tell me the result after each fault. Ask before you push.
 
@@ -15,11 +15,11 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 
 ## Where things stand
 
-- Faults 1 to 7 are fixed or better (rounds 35 to 41). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
+- Faults 1 to 8 are fixed or better (rounds 35 to 42; round 42 was made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: Windows is round 41. On Linux `sculpta` is current, `sheet3d` is still round 40.** On Linux run `mk.sh` first
-  (below), or the two tests of round 41 fail.
+- **Programs in git: Linux is round 42, Windows is still round 41** (not built on the cloud machine). On Windows run `mk.sh` first, or
+  the test of round 42 fails.
 - Open question to SAI: number 24 in `docs/DECISIONS.md`, drawn or built hands. Until SAI answers, drawn hands stay.
 - What can still be seen after the first seven faults: the table in `docs/DECISIONS.md`. Decisions about animation:
   `docs/DECISIONS_ANIMATION.md`.
@@ -53,15 +53,15 @@ Then once:
 bash sheet3d/devtools/setup.sh                       # pictures, programs, engine source; must end with "ready"
 bash sheet3d/devtools/mk.sh                          # builds both programs into $W/newbin, under a minute
 cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs before your change
-cp $W/newbin/sheet3d sheet3d/bin/linux/              # commit it: this brings the Linux program to round 41
 $PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
 ```
 
-The scores should be these, within 0.01 or so (mean outline / colour match, round 41 on Windows):
+The scores should be these, within 0.01 or so (mean outline / colour match, round 42 on Linux; round 41 on Windows gave the same, except the sample 86.89 / 83.32 and
+the second person 85.53 / 81.40):
 
 | walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
 |---|---|---|---|---|---|---|---|---|
-| 94.23 / 98.87 | 93.64 / 96.22 | 94.35 / 91.11 | 93.82 / 97.26 | 94.22 / 95.64 | 86.89 / 83.32 | 85.53 / 81.40 | 83.62 / 66.66 | 87.29 / 99.38 |
+| 94.23 / 98.87 | 93.64 / 96.22 | 94.35 / 91.11 | 93.82 / 97.26 | 94.22 / 95.65 | 86.90 / 83.41 | 85.53 / 81.49 | 83.62 / 66.66 | 87.29 / 99.38 |
 
 Traps:
 
@@ -84,6 +84,8 @@ Traps:
    `test_vector_bridge` always says "NO TESTS RAN"). 16 test files that came with `anim-clips` are not in that list. In `studio/`, on Windows
    all 149 pass, on Linux nobody has tried yet:
    `$PY -m unittest tests.test_{bends,clip_check,contacts,flinch,hold,join_golden,light,motion_script,pins,rebuild_check,render_size,retarget_clips,shotcut_mcp,tinynedo,tree_wind,trellis_cpu}`
+   On the cloud machine (round 42) 137 of these 138 pass; `test_tinynedo.OnTheGpu` times out after 110 s, because software Vulkan
+   is far too slow for the hair test. It needs a real GPU.
 6. If Sculpta changed: `pack_engine.sh --write`. Write the docs (see SAI's rules), commit, copy `newbin` to `oldbin`, tell SAI the result.
 
 The Windows programs have to follow, too. Earlier rounds built them on Linux like this (not tried since the tools moved into the repo):
@@ -118,12 +120,15 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    evened out at the seam. Open: on the lion the line itself is still jagged from close by.
 7. **The lion's wrist. Fixed in round 41**, on all built hands. The hand's upper end lay on the arm like a tongue; it is an even
    ring now, and fur or skin runs into the hand's colour. A sleeve keeps its edge.
-8. **Fingertips of the drawn hands (sample and second person). Next; cause found, nothing changed yet.** Seen from the side the
+8. **Fingertips of the drawn hands (sample and second person). Fixed in round 42.** The hand's outline is now followed down from the
+   wrist (`HandTrack`), so the part past the line's end still counts as hand, and only a real thumb below a fork is made thin. The
+   palm's depth ends in a quarter ellipse at the fingertips. Open: a tiny point at the very tip of the sample's fingers. What was
+   known before: Seen from the side the
    fingers end in a flat, torn cut with a small round nub under it. `limb_section` in Sculpta's `views.rs` makes the hand as deep as a palm while the arm's
    middle line lies inside the hand's outline, and a thin round finger where it does not (meant for a thumb that stands apart). The line ends at the outer edge of the
    hand, and the fingertips narrow away from it, so the last bit counts as a thumb. Measured in the front outline: person, line's end y 0.5473, outside from height
    0.6637 down to the end of the outline at 0.6577; sample, y 0.5536, outside from 0.6908 to 0.6747. The sample's nub is the longer one,
-   as it should be. Idea, not tried: only a real thumb (`forks`) may take that branch, and the palm's depth gets round towards the
+   as it should be. Round 42 did what was suggested: only a real thumb (`forks`) may take that branch, and the palm's depth gets round towards the
    end of the outline. See it with `tips.py OUT person,sample TAG`.
 9. **The hare's ears and tail (not started).** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
    ragged edge between the legs. The ears are clean and smooth in its back picture, so the tab is made by the program.

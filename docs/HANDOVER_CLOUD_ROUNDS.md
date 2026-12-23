@@ -8,6 +8,29 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 42 (23 Dec 2026, on a cloud machine): fingertips of the drawn hands, DECISIONS row 15b-16
+
+Commit: `sheet3d + Sculpta: drawn fingertips end round, no thin cut like a thumb (row 15b-16)`. Fault 8 of
+`docs/HANDOVER_NEXT_SESSION.md`. Only Sculpta is changed; `sheet3d` is rebuilt for Linux with it (it was still round 40 there).
+**The Windows programs are still those of round 41**: build them with `mk.sh` on SAI's computer, or the new test fails there.
+
+- Set up from scratch as `HANDOVER_NEXT_SESSION.md` says (Ubuntu, 4 CPUs, no GPU). The "before" scores of all nine were exactly
+  those of round 41 on Windows.
+- Cause, as measured in round 41: the drawn hand's line ends at its outer edge, and the fingertips narrow away from it, so
+  `limb_section` (Sculpta `views.rs`) took the last bit for a thumb that stands apart and made it thin and round: a flat cut with a
+  nub under it. A test hand that leans in toward the leg was cut 16 px deep from the wrist down, half a palm.
+- `Hull::hand_of` follows each hand's run in the front picture from the wrist down to where it ends (`HandTrack`). A run that
+  overlaps it is the hand, also past the line's end. The thin branch is only taken by a thumb below a real fork (`forks`), and
+  below the fingertips nothing is taken for the hand. The palm's depth ends in a quarter ellipse as long as the half depth,
+  two rows above the outline's last rows, which are ragged.
+- Scores (outline / colour): sample 86.89 / 83.32 to 86.90 / 83.41, second person 85.53 / 81.40 to 85.53 / 81.49. The other seven
+  have built hands: their models are the same byte for byte, the hare's but for one vertex.
+- Left over: a tiny point at the very tip of the sample's fingers, seen from the side.
+- Test in `studio/tests/test_body_parts.py`, fails with the old programs: `test_a_drawn_hand_that_leans_in_is_a_hand_with_round_fingertips`.
+- All tests: the list of `run_tests.py` 217, all pass (`test_vector_bridge` has no unittest cases). The 16 test files of `anim-clips`,
+  first run on Linux: 137 of 138 pass; `test_tinynedo.OnTheGpu` times out, as software Vulkan is too slow for its hair test.
+- `pack_engine.sh --write` was run: the engine source and the patch in git hold the change.
+
 ## Hand-over to a cloud machine (23 Dec 2026, on SAI's computer)
 
 No program changed. `docs/HANDOVER_NEXT_SESSION.md` now holds the whole way for a new Linux machine: the prompt, the setup, the scores to

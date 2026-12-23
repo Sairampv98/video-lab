@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 42 notes (Dec 23, 2026): fingertips
+
+- Nothing to change in the prompt. Hands drawn as one piece (fingers together, no thumb apart) whose fingertips curl in
+  toward the leg now end round, seen from the side. Build such a character again to lose the flat cut and the nub under it.
+
 ## Round 41 notes (Dec 23, 2026): wrists
 
 - Nothing to change in the prompt. Where fur or bare skin runs into the hand, the model now does the same; a sleeve that ends at the

@@ -1,0 +1,155 @@
+extends "soft_node.gd"
+## Strands of hair, fur tufts, grass or a fringe, grown from the surface of another mesh and drawn as thin ribbons that
+## face the camera. Give it a material (material_override) with cull_mode "disabled".
+
+## The mesh the strands grow from, and the node they are held by (a BoneAttachment3D on the head). Without the second,
+## they are held by the first.
+@export var grow_on: NodePath
+@export var held_by: NodePath
+## Where they grow, as a box in the coordinates of `grow_on`. A box without size means everywhere.
+@export var part := AABB()
+@export var strands := 400
+## Points per strand. More bend more softly.
+@export var points_each := 16
+@export var length := 0.3
+## Half the width of a strand at its root, in metres.
+@export var half_width := 0.0025
+## 0 stands straight out from the surface, 1 hangs straight down before anything moves.
+@export_range(0.0, 1.0) var hang := 0.7
+## How hard a strand is to stretch. Below 400 it gets visibly longer when the head moves.
+@export var stretch := 400.0
+## How hard a strand is to bend. 0.018 is soft hair.
+@export var bend := 0.018
+@export var wind_drag := 0.22
+@export var seed_ := 1
+
+const MOST := 1.05                 # a strand's piece never gets longer than this times its length
+var limited := 0                   # how often that had to be enforced
+var _before := PackedFloat32Array()
+
+
+func _build() -> Dictionary:
+	var skin := get_node_or_null(grow_on) as MeshInstance3D
+	if skin == null or skin.mesh == null:
+		error = "grow_on is not a MeshInstance3D with a mesh"
+		return {}
+	var welded := Builder.weld(skin.mesh, _place(skin))
+	var own := _place(skin).affine_inverse()
+	var areas := PackedFloat32Array()
+	var tris := []
+	var total := 0.0
+	for t in welded.tris.size() / 3:
+		var c := [welded.points[welded.tris[t * 3]], welded.points[welded.tris[t * 3 + 1]], welded.points[welded.tris[t * 3 + 2]]]
+		if part.size == Vector3.ZERO or part.has_point(own * ((c[0] + c[1] + c[2]) / 3.0)):
+			total += 0.5 * (c[1] - c[0]).cross(c[2] - c[0]).length()
+			areas.append(total)
+			tris.append(c)
+	if tris.is_empty():
+		error = "no triangle of grow_on is inside `part`"
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var points := PackedVector3Array()
+	var follow: Node3D = get_node_or_null(held_by) if held_by != NodePath() else skin
+	var step := length / (points_each - 1)
+	var around := _capsules()
+	_hold.clear()
+	for s in strands:
+		var c: Array = tris[mini(areas.bsearch(rng.randf() * total), tris.size() - 1)]
+		var u := sqrt(rng.randf())
+		var v := rng.randf()
+		var root: Vector3 = c[0] * (1.0 - u) + c[1] * (u * (1.0 - v)) + c[2] * (u * v)
+		var out: Vector3 = (c[2] - c[0]).cross(c[1] - c[0]).normalized()
+		var p := root + out * 0.002
+		var long := step * rng.randf_range(0.85, 1.0)
+		_hold_by(points.size(), follow, p)
+		for k in points_each:
+			points.append(p)
+			var to := p + out.lerp(Vector3.DOWN, hang * minf(1.0, (k + 1) / 4.0)).normalized() * long
+			for again in 3:            # around the head, not through it
+				to = p + (_outside(to, around) - p).normalized() * long
+			p = to
+	_params = {"mu": 24.0, "ka": 36.0, "sdf_k": 7000.0, "contact_r": 0.011, "self_contact": false, "rod_drag": wind_drag}
+	_to_world()
+	return Builder.strands(points, points_each, 0.0018, stretch, bend)
+
+
+func _restarted() -> void:
+	_before = _data.positions
+
+
+## The nearest place that is not inside a collider.
+func _outside(p: Vector3, rows: PackedFloat32Array) -> Vector3:
+	for i in range(0, rows.size(), 12):
+		var a := Vector3(rows[i], rows[i + 1], rows[i + 2])
+		var b := Vector3(rows[i + 4], rows[i + 5], rows[i + 6])
+		var q := Geometry3D.get_closest_point_to_segment(p, a, b) if a != b else a
+		var room := rows[i + 3] + 0.004
+		if p.distance_to(q) < room:
+			p = q + (p - q).normalized() * room
+	return p
+
+
+## On stiff strands the network's step size keeps growing from frame to frame, until after a second the hair stands on
+## end (500 strands, seen at 24 frames a second). So it starts afresh with every frame.
+func _step_frame() -> void:
+	_solver.forget()
+	super()
+
+
+## The network sizes its step by all points together, so one strand that runs away disturbs all the others. From root to
+## tip, no piece may get longer than MOST; what is moved gets the speed that belongs to the way it really went.
+func _after_step(dt: float) -> void:
+	var x := _solver.positions()
+	var rest: PackedFloat32Array = _data.rod_seg_meta
+	var v := PackedFloat32Array()
+	var s := 0
+	for i in range(1, _solver.n):
+		if i % points_each == 0:
+			continue
+		var a := Vector3(x[i * 4 - 4], x[i * 4 - 3], x[i * 4 - 2])
+		var d := Vector3(x[i * 4], x[i * 4 + 1], x[i * 4 + 2]) - a
+		var most := rest[s * 4] * MOST
+		s += 1
+		var l := d.length()
+		if l <= most:
+			continue
+		if v.is_empty():
+			v = _solver.read("vel")
+		limited += 1
+		var p := a + (d * (most / l) if is_finite(l) else Vector3(0, -most, 0))
+		for k in 3:
+			x[i * 4 + k] = p[k]
+			v[i * 4 + k] = (p[k] - _before[i * 4 + k]) / dt
+	if not v.is_empty():
+		_solver.move(x, v)
+	_before = x
+
+
+func _show() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var got := _solver.ribbons(camera.global_position if camera != null else Vector3(0, 1.6, 100), half_width)
+	var count: int = strands * points_each * 2
+	var v := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var index := PackedInt32Array()
+	v.resize(count)
+	nrm.resize(count)
+	uv.resize(count)
+	for i in count:
+		v[i] = Vector3(got[0][i * 4], got[0][i * 4 + 1], got[0][i * 4 + 2])
+		nrm[i] = Vector3(got[1][i * 4], got[1][i * 4 + 1], got[1][i * 4 + 2])
+		uv[i] = Vector2(i & 1, (i / 2 % points_each) / float(points_each - 1))      # along the strand from root to tip
+	for i in count / 2 - 1:
+		if i % points_each < points_each - 1:
+			index.append_array([i * 2, i * 2 + 2, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = nrm
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = index
+	var drawn := ArrayMesh.new()
+	drawn.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh = drawn

@@ -91,15 +91,19 @@ Still open from the same renders:
 - In a small body's way over the wall, a tower hides it from a camera in front.
 - The goblin and the child stand so close when a lantern is given that it overlaps the child.
 
-## tinyNeDO, as read on 2026-12-22 (commit `4add69b`, Apache-2.0)
+## tinyNeDO in Godot (commit `4add69b`, Apache-2.0)
 
-Nothing was run; this comes from its code and its README.
+Chosen by the user on 2026-12-23 for cloth, hair and bouncy materials. Our plugin is in `studio/tools/tinynedo`; its README says
+how to use it, what was checked and what it cannot do.
 
-- It simulates cloth, soft bodies, hair and rigid boxes that push back on cloth, on the graphics chip. It does not do water.
-- Its WebGPU version collides cloth with up to 32 capsules, which can follow a character's bones. That suits the bedsheet.
-- Its Godot add-on is not usable as it stands: `tiny_nedo_cloth.gd` loads the mesh and the shader and never runs a
-  simulation step. It also needs the Forward+ or Mobile renderer, and our projects use Compatibility by default.
-- It could therefore be used in a Three.js page, or to work out the motion first and save it for Godot. The saving part
-  would be ours to write.
-- Its authors report the same result on every run on an Apple M1. This computer's AMD Radeon chip is untested.
-- A fair trial: one bedsheet over the standing person, in tinyNeDO and in Blender, comparing look, time and repeatability.
+- Its own Godot add-on loads the mesh and the shader and never runs a simulation step, so ours has its own solver loop
+  around tinyNeDO's unmodified shaders and weights.
+- It passes tinyNeDO's own test suite on this computer's AMD Radeon chip (92 of 92 checks), and gives the same result on
+  every run there.
+- It needs a window and the Forward+ or Mobile renderer. Our shots are rendered with Forward+.
+- Tried in a shot: a cape on the giant, held by the chest bone, with the body and limbs as capsules.
+
+Still to do:
+- `script.json` cannot ask for cloth or hair yet.
+- Cloth, hair and soft bodies do not touch each other. The bouncy castle's bed is not a collider for them.
+- A steady wind does not make a flag flutter.

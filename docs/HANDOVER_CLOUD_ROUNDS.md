@@ -8,6 +8,18 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Linux programs of round 40, and a setup from scratch (23 Dec 2026, on the build VM)
+
+Commit: `sheet3d: Linux programs of round 40, system libraries in setup_linux.sh`. This replaces the notes "still those of round
+32" in the sections of rounds 33 to 40 below.
+
+- A new clone, the release files, `setup_linux.sh`, `sheet3d/devtools/setup.sh` and `mk.sh` give a working setup on Ubuntu 24.04.
+- `setup_linux.sh` did not install the system libraries that Chrome and Shotcut's `melt` need on a server without a desktop:
+  `test_pages`, `test_legless` and `test_editor_bridge` failed. It installs them now, and the three pass.
+- Tests there with the new programs: 214, all pass (`test_vector_bridge` has no unittest cases, as before). With the round 32 programs the
+  two tests of round 40 fail.
+- All nine characters, built there: the scripts are the same as on Windows, and every score is within 0.01 points.
+
 ## Round 40 (23 Dec 2026, on SAI's computer): the seam on the arms, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d + Sculpta: softer seams where two pictures meet on an arm (row 15b-16)`. Fault 6 of

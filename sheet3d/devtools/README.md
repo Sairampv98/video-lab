@@ -9,7 +9,7 @@ folder `dl/sheet3d_tests/tools`, which is not in git (`SHEET3D_WORK` sets anothe
 2. Set up the studio: `docs/GET_EVERYTHING.md`, section 6 (Linux) or 7 (Windows). On Linux also its `export STUDIO_ENV=...` line.
 3. Install Rust if you want to change the programs.
 4. `bash sheet3d/devtools/setup.sh` puts the pictures, programs and engine source in place and names what is missing.
-5. On Linux run `bash sheet3d/devtools/mk.sh` first: `sheet3d/bin/linux` is older than the source (round 32), so newer tests fail with it.
+5. If the source in `sheet3d/src` or `engine-source` is newer than the programs in `sheet3d/bin`, run `bash sheet3d/devtools/mk.sh`.
 
 ## Use
 

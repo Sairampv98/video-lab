@@ -13,12 +13,11 @@ Newest details: `docs/HANDOVER_CLOUD_ROUNDS.md`, rounds 32 to 34.
 
 ## Where things stand
 
-- Pushed to `linux-validation` up to `a60709a`: the script checker and `script3d.py new` (row 23, steps 1 and 2), and the
+- Rounds 35 to 40 (faults 1 to 6) are on `linux-validation` too. Before them, up to `a60709a`: the script checker and `script3d.py new` (row 23, steps 1 and 2), and the
   chest, cuff, tail and hand colour rules (row 15b-16).
-- **The Linux programs in `sheet3d/bin/linux` are still those of round 32.** The Windows ones are current. The command that
-  would have rebuilt them on the VM was blocked by the permission check, and nothing was run in its place.
-  `tests/test_body_parts.py` fails on Linux until `sheet3d` and `sculpta` are both rebuilt.
-- The build VM is stopped. It has Node.js but no Chrome, which `test_legless` needs.
+- The Linux and Windows programs are both those of round 40. After the next change both have to be rebuilt:
+  `sheet3d/devtools/mk.sh` does it on either system.
+- The build VM has a complete setup in `~/fresh` (studio, Chrome, pictures, tools); all tests can run there.
 
 ## The faults, in the suggested order
 

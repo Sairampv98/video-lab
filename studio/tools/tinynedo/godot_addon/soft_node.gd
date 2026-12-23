@@ -278,6 +278,8 @@ func _step_frame() -> void:
 	var held := _targets()
 	_choose_near(held)
 	var steps := _steps_for(held)
+	if steps >= MOST_STEPS:            # at the limit a spot can snag; with the step size learnt from that it never comes loose
+		_solver.forget()
 	var p := _params.merged({"dt": 1.0 / (fps * steps), "iterations": iterations, "substeps": substeps, "floor_y": floor_y,
 		"friction": friction, "damping": damping}, true)
 	for s in range(1, steps + 1):

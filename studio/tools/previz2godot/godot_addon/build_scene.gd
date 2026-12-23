@@ -514,6 +514,7 @@ func _bend(node: Node3D, b: Dictionary) -> MeshInstance3D:
 		bone.add_child(it)
 		var rest := sk.get_bone_global_rest(bone.bone_idx).affine_inverse()
 		if kind == "cape":
+			it.careful_folds = false           # with it a cape that is whipped about can snag for good
 			it.wind_drag = 0.15                # else it wraps the face when the body drops
 			it.mesh.orientation = PlaneMesh.FACE_X
 			it.held = [AABB(Vector3(-1, 0.5 * b["size"][1] - 0.001, -9), Vector3(2, 0.002, 18))] as Array[AABB]

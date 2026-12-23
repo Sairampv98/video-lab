@@ -99,6 +99,32 @@ class Grip(Person):
             for name, r in HO.check(self.out, getattr(self, pid), rep).items():
                 self.assertLess(r['gap'], 1.0, f'{name}: percent of the height between palm and prop')
 
+    def test_bending_far_over_does_not_turn_it_round(self):
+        # past a right angle the chest looks behind itself, and the hand and the prop once swung round there and back
+        p = self.holder('lamp')
+        for yaw in (0, 70, -150):
+            for lean in (np.linspace(0, -130, 40), np.linspace(0, 60, 40)):         # forward and down, and backward
+                W = np.tile(np.eye(4), (40, 1, 1)); W[:, :3, :3] = HO.turn(HO.Y, yaw) @ HO.turn(HO.Z, lean)
+                got = p.heading({p.chest: W}, False)
+                self.assertLess(np.abs((got - yaw + 180) % 360 - 180).max(), 1.0, f'turned {yaw}, leaning to {lean[-1]:.0f}')
+        W = np.tile(np.eye(4), (40, 1, 1)); W[:, :3, :3] = HO.turn(HO.Y, 30) @ HO.turn(HO.X, np.linspace(0, 90, 40))
+        self.assertLess(np.abs(p.heading({p.chest: W}, False) - 30).max(), 1.0, 'and lying down on its side')
+
+    def test_a_bucket_in_a_deep_crouch_does_not_break_the_wrist(self):
+        # it stands on the ground while the other hand puts something down, so the arm is folded and the forearm lies flat
+        pail, out = self.tmp / 'pail.glb', self.tmp / 'pail_held.glb'; block(pail, (0.26, 0.42, 0.26))
+        rep = HO.add(self.body, out, pail, 'pail', {'at': 'top', 'carry': 'low', 'side': 'l'}, ['idle'], 'idle', [{'do': 'pick_up'}])
+        p = HO.Holder(out, HO.Prop(pail), 'pail', rep['grip'], keep=True); p.place([])
+        _, W0, _ = p.clip('idle')
+        W = p.bend({j: m[:1] for j, m in W0.items()}, HO.ease(np.arange(60) / 30, 0, 1.5))
+        at, Rp = p.carried(W, False)
+        S = W[p.rig.idx('arm_1_l')][:, :3, 3]
+        aim, R3 = p.wrists('l', at, Rp, p.level(Rp), S, -0.45 * HO.X - 0.8 * HO.Y + 0.35 * HO.OUT['l'])
+        E, T, _ = HO.two_bone(S, aim, p.la['l'], p.lb['l'], -0.45 * HO.X - 0.8 * HO.Y + 0.35 * HO.OUT['l'])
+        fold = np.degrees(np.arccos(np.clip(HO.dot(HO.unit(R3 @ p.hand['l']['frame'][:, 0]), HO.unit(T - E))[:, 0], -1, 1)))
+        self.assertLess(fold.max(), 70, 'as far as a wrist goes')
+        self.assertLess(np.abs(np.diff(fold)).max(), 15, 'and it does not jump')
+
     def test_and_while_one_clip_blends_into_the_next(self):
         # what a player does between two clips: every joint's own turn and place mixed, not the finished pose
         for pid, a, b in (('box', 'idle', 'walk'), ('lamp', 'idle', 'walk'), ('lamp', 'idle', 'throw_fling')):
@@ -308,9 +334,31 @@ class Handling(Person):
         pos, rot, end = HD.flight(t0, k, foot, face, to, lambda x, y: 0.0, 24, 11.0, 0)
         z = np.array([q[1][2] for q in pos])
         self.assertGreaterEqual(z.min(), 0); self.assertAlmostEqual(z[-1], 0, places=6)
-        first = pos[int(np.argmax(z[3:] <= 1e-6)) + 3][1]
+        self.assertEqual(len(k['box']), 2, 'the throw tells how big the prop is')
+        top = int(z.argmax())
+        first = pos[top + int(np.argmax(np.diff(z[top:]) >= 0))][1]            # where it stops coming down
         self.assertLess(np.hypot(first[0] - 4, first[1] - 1), 0.35, 'it comes down where it was thrown to')
         self.assertLess(max(abs(rot[-1][1][0]), abs(rot[-1][1][1])) % 360, 1.0, 'it stands')
+
+    def test_a_thrown_box_never_goes_into_the_ground(self):
+        lo, hi = [-0.17, 0.0, -0.21], [0.17, 0.3, 0.21]
+        C = np.array([[a, -c, b] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])])        # Y up to Z up
+        hill = lambda x, y: 0.1 * x
+        for tilt in (0, 40, -70):
+            for to in ([2.1, -0.2], [5, 1], None):
+                for ground in (lambda x, y: 0.0, hill):
+                    k = {'rest': [0.4, 0, 0.8], 'turn': HO.turn(HO.Z, tilt).tolist(), 'speed': [2.0, 0, 1.5], 'box': [lo, hi]}
+                    pos, rot, end = HD.flight(1.0, k, [0, 0], 90, to, ground, 24, 11.0, 0)
+                    x, R3 = np.array([q[1] for q in pos]), np.array([self.euler(*q[1]) for q in rot])
+                    low = np.einsum('tij,cj->tci', R3, C)[:, :, 2].min(1) + x[:, 2] - [ground(*q[:2]) for q in x]
+                    self.assertGreater(low.min(), -0.003, f'tilt {tilt}, to {to}: a corner is under the ground')
+                    self.assertAlmostEqual(low[-1], 0, delta=0.003); self.assertGreater(R3[-1][2, 2], 0.9999, 'it stands')
+                    step = np.degrees(np.arccos(np.clip((np.einsum('tji,tji->t', R3[1:], R3[:-1]) - 1) / 2, -1, 1)))
+                    self.assertLess(step.max(), 30, f'tilt {tilt}, to {to}: it does not jump from one turn to another')
+
+    @staticmethod
+    def euler(x, y, z):
+        return HO.turn([0, 0, 1], z) @ HO.turn([0, 1, 0], y) @ HO.turn([1, 0, 0], x)
 
     def test_one_in_each_hand(self):
         d = script([act('pick_up', 'cup', at=0.0), act('put_down', 'lamp', at=0.6)], box=False, holds=['lamp'])

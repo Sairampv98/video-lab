@@ -76,6 +76,18 @@ Older, from HANDOVER-ANIMATION.md:
 14. A character in a contact has no moving mouth and holds nothing.
 15. `crawl` slides 61.6 %, `sprint` 10.5 %, the dragon's `death` 65 % and `attack` 15.6 %; the T. rex's arms are too short for props.
 
+Found and fixed on 2026-12-23, seen in Godot renders on the user's computer:
+- A hand with a bucket swung round while the other hand put something down: bent far over, the chest's forward axis points
+  behind it. `hold.py` now tells the way from the chest's side axis there, and a wrist folds to about 50 degrees at most.
+- A thrown box went into the ground: only its origin was kept above it. Now its lowest corner touches (`handling.flight`).
+- Somebody 1 m tall ran to the castle: the walk was the clip nearest 1.2 m/s, whatever the height. Runs are now left out.
+- A render refused for too little free memory did not say so (`previz2godot/render.py`).
+
+Still open from the same renders:
+- In a small body's way over the wall, a tower hides it from a camera in front.
+- After a sit, a wave with `greeting` lifts both hands off the bed.
+- The goblin and the child stand so close when a lantern is given that it overlaps the child.
+
 ## tinyNeDO, as read on 2026-12-22 (commit `4add69b`, Apache-2.0)
 
 Nothing was run; this comes from its code and its README.

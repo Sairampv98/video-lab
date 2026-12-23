@@ -277,6 +277,16 @@ class BeforeAndAfter(unittest.TestCase):
         keys = got['who']['sam']['keys']
         self.assertGreater(len(keys), 10); self.assertLess(np.linalg.norm(np.array(keys[0][1][:2]) - [-4.0, -1.0]), 0.05, 'the camera follows it from the start')
 
+    def test_a_small_body_walks_to_it_and_does_not_run(self):
+        was = self.models['sam']
+        slow = dict(zip(sorted(self.clips['walk_speeds_mps'], key=self.clips['walk_speeds_mps'].get), (0.36, 0.61, 2.32, 3.12)))
+        self.models['sam'] = {**was, 'height_m': 1.0, 'clips': {**was['clips'], 'walk_speeds_mps': slow}}
+        try:
+            f = self.plan(self.script(during=[0.7, 0.9]), 20.0)[0]['facts'][0]
+        finally:
+            self.models['sam'] = was
+        self.assertAlmostEqual(f['walk_m'] / (f['walk_s'][1] - f['walk_s'][0]), 0.61, delta=0.05, msg='2.32 m/s is a run for somebody 1 m tall')
+
     def test_without_room_for_the_walk_the_jump_waits(self):
         d = self.script(during=[0.05, 0.4])
         got, ts, V = self.plan(d)

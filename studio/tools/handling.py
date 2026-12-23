@@ -504,7 +504,8 @@ def euler(R):
 
 
 def flight(t0, k, p, face, to, ground, fps, total, size):
-    """(place keys, turn keys, where it ends) of a thrown prop: a throw's arc, two small bounces, then it lies still"""
+    """(place keys, turn keys, where it ends) of a thrown prop: a throw's arc, two small bounces, then it lies still. It touches the
+    ground with the lowest corner of its box, never deeper, and is turned in the air so that it lands nearly upright"""
     a = math.radians(face)
     F, L = np.array([math.sin(a), -math.cos(a), 0]), np.array([math.cos(a), math.sin(a), 0])
     U = np.array([0, 0, 1.0])
@@ -520,10 +521,15 @@ def flight(t0, k, p, face, to, ground, fps, total, size):
     M = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0.0]])      # a model's axes (Y up) to the script's (Z up)
     base = HO.turn(U, face - 90) @ (M @ np.array(k['turn']) @ M.T)
     side = np.cross(U, v / max(np.linalg.norm(v[:2]), 1e-6))
-    pos, rot, t, bounces, spin, ang = [], [], t0, 0, 300.0, 0.0
+    lo, hi = k.get('box') or ([0, 0, 0], [0, 0, 0])
+    C = np.array([[a, b, c] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])], float) @ M.T
+    deep = lambda R: -float((C @ R.T)[:, 2].min())          # how far its lowest corner is under its own origin
+    fall = (v[2] + math.sqrt(max(v[2] ** 2 + 2 * G * (x[2] - ground(*(to or p))), 0.01))) / G
+    stands = max(range(-180, 180, 5), key=lambda a: (HO.turn(side, a) @ base)[2, 2])        # the turn after which it is upright
+    full = stands + 335 if stands + 335 <= 520 * fall else stands + 25      # once round and 25 degrees short, or only tipped
+    pos, rot, t, bounces, spin, ang = [], [], t0, 0, full / fall, 0.0
     dt = 1 / fps
-    R1 = HO.turn(U, face - 90)
-    R, last = base, None
+    R, last, landed, w = base, None, None, 0.0
     while t < total + dt:
         e = euler(R)
         if last:
@@ -531,22 +537,30 @@ def flight(t0, k, p, face, to, ground, fps, total, size):
         last = e
         pos.append([round(t, 4), [round(float(c), 4) for c in x], 'linear'])
         rot.append([round(t, 4), [round(c, 2) for c in e], 'linear'])
-        if bounces > 2:
+        if bounces > 2 and w >= 1:
             break
         x, v, t = x + v * dt - 0.5 * G * dt * dt * U, v - G * dt * U, t + dt
-        ang += spin * dt
-        low = ground(float(x[0]), float(x[1]))
-        if x[2] < low:
+        if landed is None:
+            ang += spin * dt
+            R = HO.turn(side, ang) @ base
+        else:                                               # it comes to stand while it bounces, by the shortest way
+            t1, Ra, Rb, long = landed
+            w = float(HO.ease(t, t1, t1 + long))
+            R = HO.mix(Ra[None], Rb[None], np.array([w]))[0]
+        low = ground(float(x[0]), float(x[1])) + deep(R)
+        if x[2] < low or bounces > 2:
             x[2] = low
-            bounces += 1
-            v = np.array([0.45 * v[0], 0.45 * v[1], -0.32 * v[2]])
-            spin *= 0.3
-            if bounces == 1:
-                R1 = HO.turn(U, face - 90)
-        w = 0.0 if bounces == 0 else min(1.0, 0.45 * bounces)
-        R = HO.turn(side, ang) @ base
-        if bounces:                                         # it comes to stand as it lands
-            R = HO.mix(np.array(R)[None], R1[None], np.array([1.0 if bounces > 2 else w]))[0]
+            if landed is None:
+                u = R[:, 2]
+                tip = math.degrees(math.acos(max(-1.0, min(1.0, u[2]))))
+                axis = np.cross(u, U)
+                Rb = (HO.turn(axis, tip) if np.linalg.norm(axis) > 1e-6 else np.eye(3)) @ R
+                landed = (t, R, Rb, max(0.3, tip / 200))
+            if bounces > 2:
+                v = np.zeros(3) + G * dt * U                # it only settles
+            elif v[2] < 0:
+                bounces += 1
+                v = np.array([0.45 * v[0], 0.45 * v[1], -0.32 * v[2]])
     return pos, rot, [float(x[0]), float(x[1])]
 
 

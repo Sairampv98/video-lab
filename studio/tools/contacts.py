@@ -1325,7 +1325,9 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             if far > 0.2:
                 speeds = info.get('walk_speeds_mps') or {}
                 if speeds:
-                    name = min(speeds, key=lambda w: abs(math.log(max(speeds[w], 1e-3) / 1.2)))     # an easy walk
+                    runs = 1.6 * math.sqrt(float(info.get('height_m') or 1.7))      # a body of this height cannot walk faster than this
+                    walks = [w for w in speeds if speeds[w] <= runs] or [min(speeds, key=speeds.get)]
+                    name = min(walks, key=lambda w: abs(math.log(max(speeds[w], 1e-3) / 1.2)))      # an easy walk
                     walk = {'clip': (info.get('names') or {}).get(name, name), 'speed': float(speeds[name])}
                 else:
                     walk = {'clip': None, 'speed': 1.0}

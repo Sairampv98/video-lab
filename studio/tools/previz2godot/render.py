@@ -48,6 +48,9 @@ r = sp.run([sys.executable, '-I', str(STUDIO / 'tools/measure.py'), '--label', l
 log = r.stdout + r.stderr
 keep = [l for l in log.splitlines() if re.search(r'Using Device|frames at|recorded|MEASURE|ERROR|SCRIPT ERROR|WARNING', l)]
 print('\n'.join(keep[-40:]))
+if r.returncode:                                            # why, such as too little free memory to start
+    print('\n'.join(l for l in log.splitlines()[-6:] if l.strip() and l not in keep))
+    sys.exit(f'RENDER {name}: stopped with exit code {r.returncode}')
 got = len(list((out / name).glob('frame*.png'))) if a.format == 'png' else None
 print(f'RESULT {name}: frames {a.from_}..{last} ({n}) at {fps} fps -> {out / name if a.format == "png" else movie}'
       + (f'; {got} PNG files' if got is not None else ''))

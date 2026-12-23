@@ -340,12 +340,17 @@ class Holder:
         f0 = square_to(base @ point, axis)
         grip = at + (Rp @ self.holds[s])
         R = level @ base
-        for _ in range(4):
+        for i in range(12 if how == 'low' else 4):
             aim = grip - (R @ self.spot(s))
             E, T, _ = two_bone(S, aim, self.la[s], self.lb[s], pole)
             v = square_to(np.einsum('tji,tj->ti', level, T - E), axis)
             a = np.degrees(np.arctan2(np.cross(f0, v) @ axis, v @ f0))
-            R = level @ turn(axis, 0.8 * np.clip(a, -115, 115)) @ base
+            was, R = R, level @ turn(axis, 0.8 * np.clip(a, -115, 115)) @ base
+            if how == 'low':                                # a wrist folds only so far: past that the fist tips towards the forearm
+                p, arm = unit(R @ point), unit(T - E)
+                fold, ax = np.degrees(np.arccos(np.clip(dot(p, arm)[:, 0], -1, 1))), np.cross(p, arm)
+                R = along(np.where(np.linalg.norm(ax, axis=1, keepdims=True) < 1e-7, Y, ax), np.clip(fold - 50, 0, 75)) @ R
+                R = mix(was, R, np.full(len(R), 0.5)) if i else R      # half way each time, or it swings to and fro and never settles
         return grip - (R @ self.spot(s)), R
 
     def spot(self, s):
@@ -358,8 +363,12 @@ class Holder:
 
     def heading(self, W, loops):
         """how far the chest is turned about the upright axis in each frame, in degrees, a little steadier than it is"""
-        x = W[self.chest][:, :3, 0]
-        return steady(np.degrees(np.unwrap(np.arctan2(-x[:, 2], x[:, 0]))), 0.10, loops)
+        x, z = W[self.chest][:, :3, 0], W[self.chest][:, :3, 2]
+        ahead, across = x[:, [0, 2]], np.stack([z[:, 2], -z[:, 0]], 1)      # seen from above: where it looks, and the same told from its side
+        # bent far over, it looks at the ground and then behind itself, so there its side tells the way; lying on its side, the other way round
+        looks = np.maximum(ease(dot(ahead, across), 0.3, 0.7), 1 - ease(np.linalg.norm(across, axis=1, keepdims=True), 0.1, 0.4))
+        way = looks * unit(ahead) + (1 - looks) * unit(across)
+        return steady(np.degrees(np.unwrap(np.arctan2(-way[:, 1], way[:, 0]))), 0.10, loops)
 
     def carried(self, W, loops):
         """the prop's path while it is carried in a clip: (places, turns)"""
@@ -806,7 +815,8 @@ class Holder:
     def let_go(self, clip, ts, k, at, Rp, mid, v):
         return {'clip': clip, 'loops': False, 'length_s': round(float(ts[-1]), 3), 'switch_s': round(float(ts[k]), 3),
                 'middle': self.told(mid), 'rest': self.told(at[k]), 'turn': [[round(float(x), 4) for x in r] for r in Rp[k]],
-                'speed': [round(float(x), 3) for x in (v[0], -v[2], v[1])]}
+                'speed': [round(float(x), 3) for x in (v[0], -v[2], v[1])],
+                'box': [[round(float(x), 4) for x in p] for p in (self.prop.lo, self.prop.hi)]}
 
     def between(self, W, loops):
         """a box in a clip whose hands do something else: its path is that of the middle between the two hands, never closer to

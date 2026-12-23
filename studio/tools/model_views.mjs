@@ -5,6 +5,8 @@
 //
 // --facing: the way the model faces; sheet3d's builds face +X (the default), glTF models in general +Z.
 // --head: the head only (the top 14% of the height), from the front, 3/4, side and from below, for faces.
+// --hand: the model's left hand (the part furthest out to its left), from the front, from outside, from behind and from below;
+//   --centre X,Y,Z (as printed) keeps the same framing for another build.
 // --clip / --at: pose the model at that share of one of its clips first (the talk clip opens the jaw).
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,10 +22,12 @@ const glb = path.resolve(argv[0] || '');
 const out = path.resolve(opt('--out', 'views.png'));
 const facing = opt('--facing', 'x');
 const head = argv.includes('--head');
+const hand = argv.includes('--hand');
+const centre = opt('--centre', '');
 const clip = opt('--clip', '');
 const at = Number(opt('--at', '0.5'));
 if (!argv[0] || !fs.existsSync(glb) || !['x', 'z'].includes(facing)) {
-  console.log('usage: node tools/model_views.mjs MODEL.glb --out OUT.png [--facing x|z] [--head] [--clip NAME --at 0.5]');
+  console.log('usage: node tools/model_views.mjs MODEL.glb --out OUT.png [--facing x|z] [--head | --hand] [--clip NAME --at 0.5]');
   process.exit(2);
 }
 const html = `<!doctype html><html><body style="margin:0">
@@ -40,7 +44,18 @@ if (${JSON.stringify(clip)}) { const a = g.animations.find(x => x.name === ${JSO
 g.scene.updateMatrixWorld(true);
 const box = new THREE.Box3().setFromObject(g.scene, true), top = box.max.y, h = top - box.min.y;
 let c, m;
-if (${head}) {
+const Lf0 = ${JSON.stringify(facing)} === 'x' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(1, 0, 0);
+if (${hand}) {
+  // the part furthest out to the model's left: the left hand of a figure with its arms out or down
+  const v = new THREE.Vector3(); let far = -Infinity; const pts = [];
+  g.scene.traverse(o => { if (o.isMesh) { const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const s = v.dot(Lf0);
+      if (v.y < top - 0.3 * h) { pts.push(v.clone()); far = Math.max(far, s); } } } });
+  const hb = new THREE.Box3(); for (const q of pts) if (q.dot(Lf0) > far - 0.09 * h) hb.expandByPoint(q);
+  c = hb.getCenter(new THREE.Vector3()); m = 0.07 * h;
+  if (${JSON.stringify(centre)}) c = new THREE.Vector3(...${JSON.stringify(centre)}.split(',').map(Number));
+  window.centre = [c.x, c.y, c.z].map(x => x.toFixed(4)).join(',');
+} else if (${head}) {
   const hb = new THREE.Box3(); const v = new THREE.Vector3();
   g.scene.traverse(o => { if (o.isMesh) { const p = o.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > top - 0.14 * h) hb.expandByPoint(v); } } });
@@ -52,7 +67,7 @@ const F = ${JSON.stringify(facing)} === 'x' ? new THREE.Vector3(1, 0, 0) : new T
 const Lf = ${JSON.stringify(facing)} === 'x' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(1, 0, 0);
 const mats = []; g.scene.traverse(o => { if (o.isMesh) mats.push([o, o.material]); });
 const grey = new THREE.MeshStandardMaterial({color: 0xbbbbbb, roughness: 0.8});
-const views = ${head} ? [0, 45, 90, 'below'] : [0, 45, 90, 'top'];
+const views = ${hand} ? [0, 90, 180, 'below'] : ${head} ? [0, 45, 90, 'below'] : [0, 45, 90, 'top'];
 for (let row = 0; row < 2; row++) {
   for (const [o, mt] of mats) o.material = row ? grey : mt;
   views.forEach((d, k) => {
@@ -91,7 +106,8 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction('window.done === true', { timeout: 240000 });
   await page.screenshot({ path: out });
-  console.log('VIEWS wrote ' + out);
+  const cen = await page.evaluate('window.centre');
+  console.log('VIEWS wrote ' + out + (cen ? ' (centre ' + cen + ', --centre keeps it)' : ''));
 } catch (e) {
   console.log('VIEWS failed: ' + e); code = 1;
 } finally {

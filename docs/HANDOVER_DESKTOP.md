@@ -4,6 +4,8 @@ Until 22 Dec 2026 the work on video-lab ran in a Linux cloud session. From here 
 carries on (the Claude desktop app, or Claude Code in a terminal), in SAI's own clone. This page is what that session
 needs to start; everything else is in the repo.
 
+**Since 23 Dec 2026, start with `docs/HANDOVER_NEXT_SESSION.md`:** the open faults in order, and the prompt to paste.
+
 ## Where to start
 
 Use the clone you already have (the toolchain bundle puts it at `C:\Users\user\work\video-lab`, with `.venv`), and open
@@ -21,6 +23,8 @@ toolchain as `studio/TOOLCHAIN-BUNDLE.md` says.
 Your own character pictures (the lion, the hare, the deer, the cyclops) are not in git: put each character's pictures in
 `studio\projects\<project>\pictures\<character>\` (for example `projects\lion_and_rabbit\pictures\forest_deer\`),
 where git ignores them.
+
+After a round that ran in the cloud, read `docs/HANDOVER_CLOUD_ROUNDS.md` (newest section first) as well.
 
 ## The first message to give the session
 
@@ -61,7 +65,7 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
     `studio/projects/cc0_zoo/README.md`.
   Build with `python -I tools\script3d.py models <script.json> --out <folder> --pictures <pictures>`, then compare a build
   with its source model: `node tools\model_views.mjs BUILT.glb --out built.png` and
-  `node tools\model_views.mjs SOURCE.glb --out source.png --facing z` (add `--head` for faces,
+  `node tools\model_views.mjs SOURCE.glb --out source.png --facing z` (add `--head` for faces, `--hand` for the left hand,
   `--clip talk --at 0.5` to see the mouth open). Look at both, side by side, before calling a row done.
 
 ## What the last rounds changed (22 Dec), and where
@@ -79,4 +83,6 @@ Each later round: "Take the next row from DECISIONS.md" is enough.
 - 22 Dec, later: wings (row 15b-5) are built in `sheet3d/src/wings.rs`, with `studio/tests/test_wings.py`. New tools:
   `studio/tools/sheet_pictures.py` (nine views on one sheet; it calls the paid Gemini API with `GEMINI_API_KEY`),
   `studio/tools/match_views.py` (how closely a model matches its pictures; the goal is 90 to 95%) and
-  `studio/tools/mesh_quality.py` (lighter models). The next row is 15b-9.
+  `studio/tools/mesh_quality.py` (lighter models). Tails on two-legged characters
+  (row 15b-9) are in `sheet3d/src/tail.rs`, with `studio/tests/test_tail.py`. Many legs and
+  tentacles (row 15b-11) are in `sheet3d/src/legs.rs`, with `studio/tests/test_many_legs.py`. The next row is 15b-12.

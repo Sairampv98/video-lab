@@ -1,0 +1,168 @@
+"""Row 23, steps 1 and 2: the script checker tells the truth, and script3d.py new makes a project that runs.
+
+Each mistake below was made on purpose. The checker must name it in a sentence, never pass it and never show a Python error.
+Run: <venv python> -m unittest tests.test_script_check
+"""
+import copy, json, subprocess as sp, sys, tempfile, unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / 'tools'))
+import new_project as N  # noqa: E402
+import script3d as S  # noqa: E402
+import script_check as SC  # noqa: E402
+
+GOOD = N.starter('t', 'T')
+GOOD['props'] = [{'id': 'lamp', 'name': 'Lamp', 'look': 'a brass lamp', 'height_m': 0.3}]
+
+
+def put(d, path, value):
+    for k in path[:-1]:
+        d = d[k]
+    if value is None:
+        del d[path[-1]]
+    else:
+        d[path[-1]] = value
+
+
+WRONG = [   # where, the wrong value (None = left out), words the sentence must have
+    (['environments', 0, 'biome'], 'rainforest', ['environment meadow', 'biome', 'temperate']),
+    (['environments', 0, 'sky'], 'cloudyy', ['sky', 'did you mean cloudy?']),
+    (['fps'], '24', ['fps', 'whole number', 'write 24']),
+    (['fps'], True, ['fps', 'whole number']),
+    (['characters', 0, 'height_m'], '170 cm', ['character hero', 'height_m', 'write 1.7']),
+    (['characters', 0, 'height_m'], 0, ['height_m must be above 0']),
+    (['characters', 0, 'kind'], 'human', ['kind must be one of biped']),
+    (['characters', 0, 'kind'], ['biped'], ['kind must be one of biped']),
+    (['characters', 0, 'kind'], None, ['"kind" is missing']),
+    (['characters', 0, 'wears'], 'lamp', ['wears must be a list']),
+    (['characters', 0, 'wears'], ['lmp'], ['"lmp" is not in props', 'did you mean "lamp"']),
+    (['characters', 0], 'hero', ['characters, entry 1', 'group']),
+    (['characters'], {}, ['characters must be a list']),
+    (['scenes'], None, ['"scenes" is missing']),
+    (['scenes'], 'one', ['scenes must be a list']),
+    (['scenes', 0, 'vo'], '', ['scene s01', 'narration) is empty']),
+    (['scenes', 0, 'vo'], 5, ['vo must be']),
+    (['scenes', 0, 'camera'], 'medium', ['camera must be a group']),
+    (['scenes', 0, 'camera', 'shot'], 'closeup', ['camera.shot must be one of']),
+    (['scenes', 0, 'camera', 'on'], ['her'], ['"her" is not in this scene', 'did you mean "hero"']),
+    (['scenes', 0, 'cast', 0, 'at'], [1], ['at must be a list of 2 numbers']),
+    (['scenes', 0, 'environment'], 'medow', ['"medow" is not in environments', 'did you mean "meadow"']),
+    (['scenes', 0, 'kind'], 'poster', ['kind must be one of']),
+    (['format'], 'v1', ['format must be "video_script.v1"']),
+    (['id'], 'My Video', ['id may only have small letters']),
+    (['style'], None, ['"style" is missing']),
+    (['scenes', 0, 'transition'], {'type': 'disolve'}, ['transition.type must be one of', 'did you mean dissolve?']),
+    (['scenes', 0, 'camera', 'keys'], [{'t': 0, 'position': [0, 1], 'target': [0, 0, 1]}],
+     ['scene s01, camera.keys entry 1: position must be a list of 3 numbers']),
+]
+PAGES = [   # a page's fields, and words the sentence must have
+    ({'type': 'words'}, []), ({'type': 'end_card'}, []),
+    ({'type': 'words', 'lines': [{'txt': 'Hi'}]}, ['there is no field', 'did you mean', 'text']),
+    ({'type': 'words', 'lines': ['Hi']}, ['page.lines, entry 1, must be a group']),
+    ({'type': 'map', 'pins': [{'label': 'Here'}]}, ['place" is missing']),
+    ({'type': 'map', 'routes': [{'from': 'a'}]}, ['to" is missing']),
+    ({'type': 'words', 'title': 5}, ['page.title must be']),
+]
+
+
+def write(td, d, text=None):
+    p = Path(td) / 'script.json'
+    p.write_text(json.dumps(d) if text is None else text, encoding='utf-8')
+    return p
+
+
+class T(unittest.TestCase):
+    def errors(self, d=None, text=None):
+        with tempfile.TemporaryDirectory() as td:
+            return S.Script(write(td, d, text)).errors
+
+    def test_good_script(self):
+        self.assertEqual(self.errors(GOOD), [])
+
+    def test_every_mistake_is_named_once(self):
+        for path, value, words in WRONG:
+            with self.subTest(path=path, value=value):
+                d = copy.deepcopy(GOOD); put(d, path, value)
+                e = self.errors(d)
+                for w in words:
+                    self.assertIn(w, ' | '.join(e))
+                self.assertEqual(len(e), 1, e)
+
+    def test_pages(self):
+        for page, words in PAGES:
+            with self.subTest(page=page):
+                d = copy.deepcopy(GOOD); d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': 'The end.', 'page': page})
+                e = self.errors(d)
+                self.assertEqual(len(e), 1 if words else 0, e)
+                for w in words:
+                    self.assertIn(w, e[0])
+
+    def test_all_mistakes_at_once(self):
+        d = copy.deepcopy(GOOD)
+        d['fps'] = '24'; d['environments'][0]['biome'] = 'x'; d['scenes'][0]['environment'] = 'medow'
+        self.assertEqual(len(self.errors(d)), 3)
+
+    def test_misspelt_field(self):
+        d = copy.deepcopy(GOOD); d['characters'][0]['heigth_m'] = d['characters'][0].pop('height_m')
+        self.assertEqual(self.errors(d), ['character hero: there is no field "heigth_m"; did you mean "height_m"?'])
+
+    def test_broken_json(self):
+        good = json.dumps(GOOD, indent=1)
+        n = next(i for i, x in enumerate(good.split('\n'), 1) if '"title"' in x)
+        for text, words in ((good.replace('"title": "T",', '"title": "T"'), f'line {n}: a comma is missing'),
+                            (good.replace('"title": "T"', '"title": "T'), f'line {n}: a closing " is missing'),
+                            (good.replace('"title"', 'title'), f'line {n}: a field\'s name must stand in double quotes'),
+                            (good[:-1] + ',}', 'take away the comma'), (good[:-2], 'ends too early'), ('', 'the file is empty'),
+                            ('[]', 'one group'), (good.replace('"title": "T"', '"title": "T", "title": "U"'), 'written twice')):
+            with self.subTest(words=words):
+                e = self.errors(text=text)
+                self.assertEqual(len(e), 1); self.assertIn(words, e[0])
+
+    def test_command_never_shows_a_python_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            for p in (Path(td) / 'none.json', Path(td), write(td, None, '{"scenes": 3}')):
+                r = sp.run([sys.executable, '-I', str(HERE.parent / 'tools' / 'script3d.py'), 'check', str(p)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 2); self.assertNotIn('Traceback', r.stdout + r.stderr); self.assertIn('SCRIPT has problems', r.stdout)
+
+    def test_projects_in_the_repo(self):
+        for p in sorted((HERE.parent / 'projects').glob('*/script.json')):
+            s = S.Script(p)
+            self.assertEqual(s.errors + SC.job_problems(s.d, p), [], p)
+
+    def test_new_project(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / 'My first'
+            self.assertEqual(N.main([str(f)]), 0)
+            d = json.loads((f / 'script.json').read_text(encoding='utf-8'))
+            self.assertEqual(d['id'], 'my_first')
+            self.assertTrue((f / 'look.json').exists())
+            text = (f / 'job.json').read_text(encoding='utf-8')
+            self.assertNotIn('{ID}', text); self.assertNotIn('{TITLE}', text)
+            # a renamed place, effects and a page: the old job.json is named, --job puts it right and keeps the old one
+            d['environments'][0]['id'] = d['scenes'][0]['environment'] = 'hill'
+            d['scenes'][0]['on_screen_text'] = 'Hello'
+            d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': 'The end.', 'page': {'type': 'end_card'}})
+            write(f, d)
+            bad = ' '.join(SC.job_problems(d, f / 'script.json'))
+            for w in ('"meadow"', 'no vfx stage', 'no pages stage'):
+                self.assertIn(w, bad)
+            self.assertEqual(N.main([str(f), '--job']), 0)
+            self.assertEqual((f / 'job.old.json').read_text(encoding='utf-8'), text)
+            self.assertEqual(SC.job_problems(d, f / 'script.json'), [])
+
+    def test_job_has_the_files_of_the_projects_in_the_repo(self):
+        """what new writes for an existing script names the same places and clips as its hand-made job.json"""
+        for pid in ('lion_and_rabbit', 'how_it_travelled'):
+            here = HERE.parent / 'projects' / pid
+            d = json.loads((here / 'script.json').read_text(encoding='utf-8'))
+            hand = {s['id']: s for s in json.loads((here / 'job.json').read_text(encoding='utf-8'))['stages']}
+            made = {s['id']: s for s in N.make_job(d, here)['stages']}
+            self.assertEqual(set(made), set(hand) - {'sounds'})
+            for sid in ('env', 'vo', 'shots', 'pages', 'vfx', 'plan', 'verify'):
+                if sid in hand:             # a hand-made job may list only some of the clips
+                    self.assertLessEqual(set(hand[sid]['outputs']), set(made[sid]['outputs']), (pid, sid))
+
+
+if __name__ == '__main__':
+    unittest.main()

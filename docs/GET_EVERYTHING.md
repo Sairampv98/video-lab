@@ -16,11 +16,12 @@ Carry on video-lab from the task "Build a character-sheet to 3D model tool on sc
 A session on SAI's own computer (the desktop app) starts from `docs/HANDOVER_DESKTOP.md` instead: it has the first
 message to give it and the rules.
 
-## 1. The three repos
+## 1. The four repos
 
 | Repo | Visibility | Branch to use | What it holds |
 |---|---|---|---|
 | `Sairampv98/video-lab` | public | **`linux-validation`** for all of Claude's work (never push to `main`) | the studio pipeline (`studio/`), sheet3d (`sheet3d/`), docs, expert reviews |
+| `Sairampv98/video-lab-pictures` | private | `main` | SAI's reference pictures, laid out like video-lab; `sheet3d/devtools/setup.sh` puts them in place |
 | `Sairampv98/comic-lab` | private | `main` | plan only: `docs/PLAN.md`, `docs/FROM_VIDEO_LAB.md`, `docs/REPO_REVIEWS.md` |
 | `Sairampv98/game-lab` | private | `main` | plan only, same three docs |
 
@@ -63,6 +64,7 @@ Chrome for Testing 159 is fetched from Google by the setup script (not redistrib
 | VectorCraft CLI 0.26.0 for Linux (no Linux release) | `github.com/storytold/vectorcraft` tag `v0.26.0`, built from source | MIT or Apache-2.0 | `thumbnail` stage: `master.vectorcraft` files and the sync back from the editor (optional: without it the step makes `art.svg` only) | `cargo build --release -p vectorcraft-cli` (Rust 1.100, about 30 min on 4 cores), set `VECTORCRAFT_CLI` to `target/release/vectorcraft-cli`; see `studio/THUMBNAILS.md` |
 | TripoSR (optional, Windows and Linux) | `github.com/VAST-AI-Research/TripoSR` + weights from `huggingface.co/stabilityai/TripoSR` | MIT | `models` step and the desk's Models page: one picture to a 3D model | clone into `GEN3D_DIR/triposr`, weights in `weights/`, a `.venv` with the PyTorch for your GPU; see `studio/GEN3D.md` |
 | Stable Fast 3D (optional) | `github.com/Stability-AI/stable-fast-3d` + weights from `huggingface.co/stabilityai/stable-fast-3d` (gated) | Stability AI Community License (free under US$1M revenue a year) | same as TripoSR, textured | clone into `GEN3D_DIR/sf3d`; see `studio/GEN3D.md` |
+| TRELLIS from pictures (optional, runs on the CPU) | `github.com/microsoft/TRELLIS` + `huggingface.co/microsoft/TRELLIS-image-large` + `github.com/facebookresearch/dinov2` | MIT; DINOv2 Apache-2.0 | pictures to a 3D model with vertex colours | 3.9 GB, into `GEN3D_DIR/trellis_text/weights_image`; see `studio/GEN3D.md` |
 | TRELLIS (optional, NVIDIA 16 GB+) | `github.com/microsoft/TRELLIS` + `huggingface.co/microsoft/TRELLIS-text-xlarge` | MIT | text to 3D, and changing a model with words | clone into `GEN3D_DIR/trellis_text`; see `studio/GEN3D.md` |
 | anthropic Python package (optional) | `pip install anthropic` into the studio's Python | MIT | the review desk's Driver page with `LLM_PROVIDER=anthropic` (studio/DRIVING.md); a local model needs nothing extra | sign in with `ant auth login` or set ANTHROPIC_API_KEY |
 | Playwright + its Chromium | npm `playwright` | Apache-2.0 | browser checks of the review desk (testing only) | `npx playwright install chromium` |
@@ -82,7 +84,7 @@ Never use: FLUX.1 dev, DUST, Ideogram 4.6, Qwen-Image 2.1, YuE.
 
 | What | Why it is not in git | Where it goes |
 |---|---|---|
-| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: SAI's PC, and the `pictures/` folder of SAI's Claude project files (with a README of what each folder is) |
+| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: the private repo `video-lab-pictures`, SAI's PC, and the `pictures/` folder of SAI's Claude project files (with a README of what each folder is) |
 | Blender hand edits of models | made from SAI's pictures | `studio/projects/<id>/models_edit/` (gitignored) |
 | Sound edits | made in Audacity on SAI's PC | `studio/projects/<id>/sound_edits/` |
 
@@ -94,12 +96,13 @@ Without pictures the pipeline still runs: every character and prop gets a stand-
 git clone -b linux-validation https://github.com/Sairampv98/video-lab.git && cd video-lab
 VL_BUNDLE=~/dl/toolchain-linux-2026-12-19 bash studio/tools/linux/setup_linux.sh
 cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:$PATH GODOT_BIN=~/video-lab-linux/bin/godot-bin
-# sheet3d, only after changing its source (the bins in sheet3d/bin are current)
+# tools for working on sheet3d, with the pictures: sheet3d/devtools/README.md
+# sheet3d, only after changing its source (the bins in sheet3d/bin are of round 40; sheet3d/devtools/mk.sh builds Sculpta as well)
 (cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts tests.test_floorplan tests.test_quad_body tests.test_mesh_quality tests.test_wings
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts tests.test_floorplan tests.test_quad_body tests.test_mesh_quality tests.test_wings tests.test_tail tests.test_legless tests.test_crumbs tests.test_many_legs tests.test_repaint tests.test_arm_middle tests.test_body_section tests.test_armpit tests.test_body_parts tests.test_script_check
 python -I tests/test_vector_bridge.py    # a plain script: unittest finds no tests in it
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft

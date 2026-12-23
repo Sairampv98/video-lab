@@ -391,6 +391,206 @@ pub fn bleed(img: &Img, mask: &Mask, passes: usize) -> Img {
     out
 }
 
+/// How wide the line is that is drawn round the figure, in pixels, or None for a picture without one (a photo, a render,
+/// a painting). A drawn line is dark at the edge and ends at once: a little further in, the colour behind it is back. A
+/// surface that only gets darker towards its edge does that slowly, and in few places.
+pub fn drawn_line(img: &Img, mask: &Mask) -> Option<f32> {
+    let (x0, y0, x1, y1) = mask.bbox()?;
+    let h = (x1.saturating_sub(x0)).max(y1.saturating_sub(y0)) as f32;
+    let (w, n) = (mask.w, mask.m.len());
+    // the nearest edge pixel of each pixel in the band along the edge, and the distance to it
+    let mut near = vec![u32::MAX; n];
+    let mut dist = vec![f32::INFINITY; n];
+    let mut todo = std::collections::VecDeque::new();
+    for i in 0..n {
+        let (x, y) = ((i % w) as i64, (i / w) as i64);
+        if mask.m[i] && !(mask.at(x - 1, y) && mask.at(x + 1, y) && mask.at(x, y - 1) && mask.at(x, y + 1)) {
+            near[i] = i as u32;
+            dist[i] = 0.0;
+            todo.push_back(i);
+        }
+    }
+    let (line, back, deep) = ((0.005 * h).max(1.5), (0.014 * h).max(4.0), (0.024 * h).max(7.0));
+    while let Some(i) = todo.pop_front() {
+        let e = near[i] as usize;
+        for dy in -1..=1i64 {
+            for dx in -1..=1i64 {
+                let (x, y) = ((i % w) as i64 + dx, (i / w) as i64 + dy);
+                if !mask.at(x, y) {
+                    continue;
+                }
+                let j = y as usize * w + x as usize;
+                let d = ((x - (e % w) as i64) as f32).hypot((y - (e / w) as i64) as f32);
+                if d < dist[j] && d <= deep {
+                    dist[j] = d;
+                    near[j] = e as u32;
+                    todo.push_back(j);
+                }
+            }
+        }
+    }
+    let mut at: std::collections::HashMap<u32, Vec<(f32, f32)>> = std::collections::HashMap::new();
+    for i in 0..n {
+        if near[i] != u32::MAX {
+            at.entry(near[i]).or_default().push((dist[i], luma(img.px[i])));
+        }
+    }
+    let (mut places, mut widths) = (0usize, Vec::new());
+    for v in at.values_mut() {
+        v.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut inside: Vec<f32> = v.iter().filter(|q| q.0 > back).map(|q| q.1).collect();
+        if inside.is_empty() {
+            continue;
+        }
+        inside.sort_by(f32::total_cmp);
+        let c = inside[inside.len() / 2];
+        // on black cloth a line can't be told
+        if c < 35.0 {
+            continue;
+        }
+        places += 1;
+        let Some(k) = v.iter().position(|q| q.0 <= line && q.1 < 0.7 * c) else { continue };
+        if let Some(q) = v[k..].iter().find(|q| q.0 <= back && q.1 > 0.88 * c) {
+            widths.push(q.0);
+        }
+    }
+    if places < 50 || (widths.len() as f32) < 0.7 * places as f32 {
+        return None;
+    }
+    widths.sort_by(f32::total_cmp);
+    // a pen line is thicker in some places; where another line meets it, it is no measure
+    Some(widths[widths.len() * 19 / 20].min(2.0 * widths[widths.len() / 2]))
+}
+
+/// The squared distance, in pixels, from every pixel to the nearest one that is `on` (Felzenszwalb and Huttenlocher).
+fn dist2(on: &[bool], w: usize, h: usize) -> Vec<f32> {
+    let far = ((w + h) * (w + h)) as f64;
+    let line = |f: &[f64]| -> Vec<f64> {
+        let n = f.len();
+        let (mut v, mut z, mut k) = (vec![0usize; n], vec![0f64; n + 1], 0usize);
+        (z[0], z[1]) = (f64::NEG_INFINITY, f64::INFINITY);
+        for q in 1..n {
+            let cut = |p: usize| ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q - p) as f64);
+            let mut s = cut(v[k]);
+            while s <= z[k] {
+                k -= 1;
+                s = cut(v[k]);
+            }
+            k += 1;
+            (v[k], z[k], z[k + 1]) = (q, s, f64::INFINITY);
+        }
+        k = 0;
+        (0..n)
+            .map(|q| {
+                while z[k + 1] < q as f64 {
+                    k += 1;
+                }
+                (q as f64 - v[k] as f64).powi(2) + f[v[k]]
+            })
+            .collect()
+    };
+    let mut d: Vec<f64> = on.iter().map(|&o| if o { 0.0 } else { far }).collect();
+    for row in d.chunks_mut(w) {
+        let r = line(row);
+        row.copy_from_slice(&r);
+    }
+    for x in 0..w {
+        let c = line(&(0..h).map(|y| d[y * w + x]).collect::<Vec<_>>());
+        for (y, c) in c.into_iter().enumerate() {
+            d[y * w + x] = c;
+        }
+    }
+    d.into_iter().map(|v| v as f32).collect()
+}
+
+/// The squared depth of every pixel in the figure; past the picture's border is outside too.
+fn depth2(mask: &Mask) -> Vec<f32> {
+    let (w, h) = (mask.w, mask.h);
+    let mut deep = dist2(&mask.m.iter().map(|m| !m).collect::<Vec<_>>(), w, h);
+    for (i, d) in deep.iter_mut().enumerate() {
+        let (x, y) = (i % w, i / w);
+        let b = (x + 1).min(w - x).min(y + 1).min(h - y) as f32;
+        *d = d.min(b * b);
+    }
+    deep
+}
+
+/// The figure without its outermost pixels, which are half background: on a white page they are pale, and spread over the
+/// side of an arm they made pale patches. One pixel goes always, and more while the colour still leans towards the page's
+/// (a soft edge). A part too thin to lose them stays whole.
+fn without_fringe(img: &Img, mask: &Mask) -> Mask {
+    let (w, h) = (mask.w, mask.h);
+    let deep = depth2(mask);
+    let middle = |keep: &dyn Fn(usize) -> bool| -> Option<f32> {
+        let mut v: Vec<f32> = (0..deep.len()).filter(|&i| keep(i)).map(|i| luma(img.px[i])).collect();
+        v.sort_by(f32::total_cmp);
+        v.get(v.len() / 2).copied()
+    };
+    let band = |lo: f32, hi: f32| middle(&|i| deep[i] > lo * lo && deep[i] <= hi * hi);
+    let most = (0.005 * h as f32).ceil().max(3.0);
+    let near = dist2(&mask.m, w, h);
+    let page = middle(&|i| near[i] > most * most && near[i] <= 9.0 * most * most);
+    let mut r = 1.0;
+    if let (Some(inside), Some(page)) = (band(most + 2.0, most + 6.0), page) {
+        while r < most && band(r, r + 1.0).is_some_and(|c| (c - inside) * (page - inside).signum() > 5.0) {
+            r += 1.0;
+        }
+    }
+    let mut inner = Mask { w, h, m: deep.iter().map(|&d| d > r * r).collect() };
+    let reach = dist2(&inner.m, w, h);
+    for i in 0..inner.m.len() {
+        inner.m[i] |= mask.m[i] && reach[i] > (2.0 * r + 1.0).powi(2);
+    }
+    inner
+}
+
+/// The picture as paint for the surface: bled past the edge, and without a line drawn round the figure. That line marks
+/// where the figure ends in this one picture; on the model the same place is the middle of an arm's side, and the line
+/// came out there as a dark band.
+pub fn paint(img: &Img, mask: &Mask, passes: usize) -> Img {
+    let Some(width) = drawn_line(img, mask) else { return bleed(img, &without_fringe(img, mask), passes + 8) };
+    // one pixel more: the line's inner rim is soft
+    let r = width.ceil() as i64 + 1;
+    let (w, h) = (mask.w, mask.h);
+    let deep = depth2(mask);
+    let within = |k: i64| (k * k) as f32;
+    let mut inner = Mask { w, h, m: deep.iter().map(|&d| d > within(r)).collect() };
+    // a part thinner than its two lines has nothing behind them: it stays as it is drawn
+    let reach = dist2(&inner.m, w, h);
+    for i in 0..inner.m.len() {
+        inner.m[i] |= mask.m[i] && reach[i] > within(3 * r);
+    }
+    // Another line close to the edge (between two fingers) is no colour to fill with: near the edge, a place much darker
+    // than most of what lies round it gives nothing on.
+    let mut from = inner.clone();
+    let mut round = Vec::new();
+    for i in 0..inner.m.len() {
+        if !inner.m[i] || deep[i] > within(5 * r) {
+            continue;
+        }
+        let (x, y) = ((i % mask.w) as i64, (i / mask.w) as i64);
+        round.clear();
+        for dy in (-3 * r..=3 * r).step_by(2) {
+            for dx in (-3 * r..=3 * r).step_by(2) {
+                if dx * dx + dy * dy <= 9 * r * r && inner.at(x + dx, y + dy) {
+                    round.push(luma(img.px[(y + dy) as usize * mask.w + (x + dx) as usize]));
+                }
+            }
+        }
+        round.push(luma(img.px[i]));
+        let k = round.len() * 3 / 5;
+        let most = *round.select_nth_unstable_by(k, f32::total_cmp).1;
+        from.m[i] = luma(img.px[i]) >= 0.8 * most;
+    }
+    let mut out = bleed(img, &from, passes + 6 * r as usize);
+    for i in 0..inner.m.len() {
+        if inner.m[i] {
+            out.px[i] = img.px[i];
+        }
+    }
+    out
+}
+
 /// Upscale a mask with bilinear filtering into a soft greyscale image (smoother outlines).
 /// The mask is blurred first (sigma in source pixels), so the 50% outline is smooth, not a pixel staircase.
 pub fn soft_mask(mask: &Mask, w: usize, h: usize) -> Img {

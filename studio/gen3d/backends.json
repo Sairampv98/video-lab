@@ -1,6 +1,6 @@
 {
  "format": "gen3d_backends.v1",
- "about": "Model generators the studio can use when their folder is in GEN3D_DIR (default STUDIO_OUT/models/gen3d/<id>/): the project's code (a git clone) with its weights in <id>/weights/. A Python with the project's packages: <id>/.venv, or GEN3D_PY. Tokens: {py} {dir} {weights} {image} {prompt} {mesh} {work} {device} {seed} {adapters}. See studio/GEN3D.md.",
+ "about": "Model generators the studio can use when their folder is in GEN3D_DIR (default STUDIO_OUT/models/gen3d/<id>/): the project's code (a git clone) with its weights in <id>/weights/. A Python with the project's packages: <id>/.venv, or GEN3D_PY. Tokens: {py} {dir} {weights} {image} {images} (every picture given, an argument each) {prompt} {mesh} {work} {device} {seed} {adapters}. See studio/GEN3D.md.",
  "backends": {
   "triposr": {
    "name": "TripoSR", "tasks": ["image_to_3d"],
@@ -22,6 +22,17 @@
            "--texture-resolution", "1024"],
    "output": "{work}/0/mesh.glb",
    "notes": "UV-unwrapped textured mesh with roughness and metallic, about a second on a GPU"
+  },
+  "trellis_image": {
+   "name": "TRELLIS (pictures to 3D, no graphics card)", "tasks": ["image_to_3d"],
+   "licence": "MIT (code and weights; its picture network DINOv2 is Apache-2.0)", "repo": "https://github.com/microsoft/TRELLIS",
+   "weights_from": "huggingface.co/microsoft/TRELLIS-image-large, github.com/facebookresearch/dinov2",
+   "needs": ["trellis", "weights_image/pipeline.json", "weights_image/dinov2/hubconf.py", "weights_image/dinov2_vitl14_reg4_pretrain.pth"],
+   "same_folder_as": "trellis_text", "devices": ["cpu"], "timeout": 21600, "about_minutes": "30 to 40 (one picture)",
+   "cmd": ["{py}", "-W", "ignore", "{adapters}/trellis_cpu.py", "--repo", "{dir}", "--weights", "{dir}/weights_image", "--seed", "{seed}",
+           "--out", "{work}/mesh.glb", "--image", "{images}"],
+   "output": "{work}/mesh.glb",
+   "notes": "one to eight pictures of the same subject; vertex colours, no bones"
   },
   "trellis_text": {
    "name": "TRELLIS (text to 3D)", "tasks": ["text_to_3d"],

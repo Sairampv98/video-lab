@@ -5,6 +5,7 @@
 //
 //   node tools/sheet_views.mjs MODEL.glb --out DIR --id NAME [--arms 50] [--views front,back,left,right,a45,a-45,a135,a-135]
 //        [--facing z|x]        a sheet3d build faces x; --views also takes top (the head toward the picture's top edge)
+//        [--down 0,8,16]       degrees the camera looks down from; NAME_<view>_d8.png and so on for those over 0
 //
 // --arms lowers the upper arms from a T-pose by that many degrees (0 keeps the model's own pose). The model faces +Z,
 // as glTF models do; "left" is the character's own left side, facing the picture's left edge.
@@ -25,6 +26,7 @@ const outdir = path.resolve(opt('--out', '.'));
 const id = opt('--id', path.basename(glb, '.glb'));
 const drop = Number(opt('--arms', '50'));
 const views = opt('--views', 'front,back,left,right,a45,a-45,a135,a-135').split(',');
+const downs = opt('--down', '0').split(',').map(Number);
 const AZ = { front: 0, back: 180, left: 90, right: -90, a45: 45, 'a-45': -45, a135: 135, 'a-135': -135, top: 'top' };
 const facing = opt('--facing', 'z');        // the way the model faces: z (most glTF models) or x (sheet3d's builds)
 if (!argv[0] || !fs.existsSync(glb) || !fs.statSync(glb).isFile() || views.some((v) => !(v in AZ))) {
@@ -57,10 +59,10 @@ const box = new THREE.Box3().setFromObject(g.scene, true), h = box.max.y - box.m
 const wide = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z);
 const half = Math.max(h, wide) / 0.85 / 2, dist = Math.max(h, wide) * 4;
 const key = new THREE.DirectionalLight(0xffffff, 0.8); sc.add(key);
-window.shoot = (az) => { const F = ${facing === 'x' ? 'Math.PI / 2' : '0'}, a = (az === 'top' ? 0 : az * Math.PI / 180) + F;
+window.shoot = (az, down = 0) => { const F = ${facing === 'x' ? 'Math.PI / 2' : '0'}, a = (az === 'top' ? 0 : az * Math.PI / 180) + F;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, dist * 3);
   if (az === 'top') { cam.up.set(Math.sin(F), 0, Math.cos(F)); cam.position.set(c.x, c.y + dist, c.z); }
-  else cam.position.set(c.x + Math.sin(a) * dist, c.y, c.z + Math.cos(a) * dist);
+  else { const e = down * Math.PI / 180; cam.position.set(c.x + Math.sin(a) * Math.cos(e) * dist, c.y + Math.sin(e) * dist, c.z + Math.cos(a) * Math.cos(e) * dist); }
   cam.lookAt(c.x, c.y, c.z);
   key.position.copy(cam.position).add(new THREE.Vector3(0, h, 0));
   r.render(sc, cam); return r.domElement.toDataURL('image/png'); };
@@ -87,9 +89,9 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction('window.done === true', { timeout: 240000 });
   fs.mkdirSync(outdir, { recursive: true });
-  for (const v of views) {
-    const d = await page.evaluate((az) => window.shoot(az), AZ[v]);
-    const f = path.join(outdir, `${id}_${v}.png`);
+  for (const v of views) for (const down of v === 'top' ? [0] : downs) {
+    const d = await page.evaluate((az, down) => window.shoot(az, down), AZ[v], down);
+    const f = path.join(outdir, `${id}_${v}${down ? '_d' + down : ''}.png`);
     fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
     console.log('SHEET wrote ' + f);
   }

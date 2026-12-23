@@ -264,6 +264,183 @@ with the normal pictures. For the cyclops, the references are `front.jpg` for me
 If the model refuses or changes the body, say "a grey mannequin version of this exact character"
 instead of "take off the clothes". A naked figure isn't needed, and many image models refuse one.
 
+## 9. Words for each kind of subject
+
+The main prompt asks for the same things of everything. These words are added for one kind, because each kind goes wrong
+in its own way. `studio/tools/sheet_pictures.py make --kind NAME` puts them in; in a chat, paste them under the rules of
+section 1 (or 5 for a prop). `Pose` replaces the pose in rule 5, each `Rule` is added at the end, and a line that starts
+with a view's name is added to that view.
+
+All kinds below can be built. `many_legs` and `tentacles` both use `sheet3d build --kind many-legs` and need the TOP picture.
+
+### person
+
+```
+Pose: Standing straight in an A-pose: arms straight and held about 40 degrees out from the body, with clear white space between each arm and the body. Hands open, fingers together, palms facing the legs. Feet flat, about shoulder width apart, with a clear gap between the legs. Head level, looking straight ahead, mouth closed, neutral face.
+Rule: The head and the arms keep exactly the same direction from the body in every view. They never turn toward the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+LEFT SIDE: the profile of the nose, lips and chin is clear, and the near arm does not cover the chest's outline
+RIGHT SIDE: the profile of the nose, lips and chin is clear, and the near arm does not cover the chest's outline
+```
+
+### two_legs_tail
+
+A dinosaur, a kaiju, a lizard that walks upright.
+
+```
+Pose: Standing on two legs, body leaning as it naturally does. Both arms are held straight out to the sides, level, clear of the chest and of the hips. The legs are straight under the hips, side by side, with a clear gap between them. The tail points straight back in line with the body, without a bend to either side, off the ground and clear of the legs. Head level, looking straight ahead, mouth closed.
+Rule: The head, arms and tail keep exactly the same direction from the body in every view. They never turn toward the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+LEFT SIDE: the whole tail is visible to its tip, and both legs stand at the same place, so the near leg hides the far one
+RIGHT SIDE: the whole tail is visible to its tip, and both legs stand at the same place, so the near leg hides the far one
+TOP: the tail's real width and both arms are visible
+```
+
+### four_legs
+
+```
+Pose: Standing square on all four straight legs, each leg vertical under the body, with clear gaps between the legs. Head level, looking straight ahead along the body, mouth closed. The tail points straight back, clear of the legs, and does not hide the rump.
+Rule: The head points exactly the same way as the body in every view. It never turns toward the camera, not even a little.
+Rule: Thin parts such as ears, antlers and horns are complete to their tips in every view.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+FRONT: the sides of the chest are visible beside the head and between the legs
+BACK: the camera is directly behind the tail, and the sides of the rump are visible on both sides of it
+LEFT SIDE: the front legs stand at the same place, and so do the back legs, so each near leg hides the far one
+RIGHT SIDE: the front legs stand at the same place, and so do the back legs, so each near leg hides the far one
+```
+
+### bird
+
+```
+Pose: Standing on two straight legs with a gap between them. Both wings are fully open and held straight out to the sides, flat and level, at the height of the back, not raised, not drooping and not folded. The body is level, the tail feathers point straight back. Head level, looking straight ahead, beak closed.
+Rule: The feathers of a wing form one closed surface with a clean edge, without gaps between single feathers.
+Rule: Both wings are complete to their tips in every view, inside the white margin.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+LEFT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+RIGHT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+TOP: the full shape of both open wings is visible
+```
+
+### winged_four_legs
+
+A dragon, a griffin, a winged horse.
+
+```
+Pose: Standing square on all four straight legs, each leg vertical under the body, with clear gaps between the legs. Both wings are fully open and held straight out to the sides, flat and level, at the height of the back, not raised and not folded. Head level, looking straight ahead along the body, mouth closed. The tail points straight back, clear of the legs.
+Rule: Each wing is one closed surface with a clean edge, complete to its tip in every view, inside the white margin.
+Rule: The head points exactly the same way as the body in every view. It never turns toward the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+FRONT: the body and the legs are visible below the wings
+LEFT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+RIGHT SIDE: the wing points at the camera, so only its thin edge is visible in front of the body
+TOP: the full shape of both open wings is visible, and the horns are at the TOP edge
+```
+
+### prop
+
+```
+Rule: Doors, lids and drawers are closed, and loose parts such as handles, rings and chains hang still in the same place in every view.
+FRONT-LEFT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+FRONT-RIGHT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+BACK-LEFT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+BACK-RIGHT 45: the camera stays level with the object's middle, so its top surface is not visible unless it slopes
+```
+
+### fish
+
+A fish, a shark, a whale.
+
+```
+Pose: Level, as if it hangs still in the air, with nothing under it. The body is perfectly straight from nose to tail. The side fins are held straight out to the sides, flat, clear of the body. The back fin stands straight up. Mouth closed.
+Rule: Every fin is a closed surface with a clean edge, complete to its tip in every view.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+TOP: both side fins are visible at their full length
+```
+
+### snake
+
+A snake, a worm, an eel.
+
+```
+Pose: Lying flat on its belly along the ground, like a straight stick on a table: the body is level from the head to the tip of the tail, never upright, not coiled, not curved, and the head is not raised. Head level, looking straight ahead along the body's line, mouth closed, tongue in.
+Rule: The body is a little thicker and shorter than in nature, about twelve times as long as it is thick, so that it is not a thin line in the picture.
+Rule: Because it lies down, it fills the picture's WIDTH in the side views, not its height.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+FRONT: only the face and the round front of the body are seen, because the body lies straight behind the head
+BACK: only the tip of the tail and the round end of the body are seen, with the head behind them
+LEFT SIDE: the body runs level across the whole cell, the head at the left edge and the tail at the right edge
+RIGHT SIDE: the body runs level across the whole cell, the head at the right edge and the tail at the left edge
+TOP: the back is seen, a straight body with the head at the top edge and the tail at the bottom edge
+```
+
+### many_legs
+
+A spider, a crab, an insect. Only a spider has been tried.
+
+```
+Pose: Standing level with every leg spread straight out from the body like the spokes of a wheel, with clear white space between each leg and the next. No leg crosses or touches another one. The body is held clear of the ground.
+Rule: The legs are a little thicker than in nature, and each one is complete to its tip in every view. The number of legs is the same in every view.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+TOP: every leg is visible at its full length, with white space between them
+```
+
+### tentacles
+
+An octopus, a squid, a sea monster that stands on its arms.
+
+```
+Pose: The body stands upright in the middle. All its arms lie along the ground and spread straight out from under the body like the spokes of a wheel, evenly spaced and equally long, each one thick at the body and tapering to a point, with clear white space between each arm and the next. No arm is curled, raised, crossed or bent back, and none touches another one.
+Rule: The arms are a little thicker than in nature, and each one is complete to its tip in every view. The number of arms is the same in every view.
+Rule: The arms are held in exactly the same place in every view: nothing moves except the camera.
+Rule: Pure white parts of the character are drawn light grey, so they aren't mistaken for the background.
+TOP: every arm is visible at its full length, with white space between them
+```
+
+## 10. Paint over a rough model, so that the nine pictures agree
+
+Picture models draw each view a little differently: on the fox, two pictures taken from opposite sides agreed only 72% at 45
+degrees, so no single model can match both. `studio/tools/sheet_pictures.py repaint` films a rough model from nine exact
+cameras, puts the nine pictures on one sheet and asks the picture model to paint over it with these words. Picture 1 is that
+sheet; picture 2 is the FRONT picture of the first drawings. **Never send the whole first sheet as picture 2:** the picture
+model then copies it, wrong cameras included.
+
+```
+Picture 1 is a sheet of nine photographs of one rough 3D model, taken by exact cameras: a grid of 3 columns and 3 rows. Picture 2 shows the colours and the face of the same {thing}, from the front only: {about}.
+
+Paint over picture 1. Give back the same sheet: the same grid, the same nine cells in the same order, the same black lines, white background.
+
+1. Every outline stays exactly where it is in picture 1. In each cell keep the position, the size, the pose, the direction it faces and the camera of picture 1. Do not turn it, do not straighten it, do not move a leg, do not redraw it from another side. Picture 1 decides the shape and the place of everything.
+2. Take only the colours, the markings and the face from picture 2. Picture 2 does not decide the pose, the camera or the outline.
+3. The nine cells show one single object. A marking, an eye, a nose or a colour border sits at the same place on the body in every cell that shows it.
+4. The model is rough: it has smeared patches, doubled lines, jagged edges and stains. Replace them with the clean, smooth surface that the design has there. Small dents and spikes on an outline may be smoothed.
+5. Flat, even light in every cell: no cast shadows, no floor, no highlights, no dark side, no gradient from the light. The same colour on every side of the body.
+6. The camera is level with the middle of the body and far away. So in picture 1 the near feet and the far feet stand on the same height. Keep that: never show the subject from above, never move the far feet up.
+7. No outlines drawn round the shapes, no text, no labels, nothing added.
+```
+
+One view alone (`redo` in such a folder); picture 1 is then the exact picture of that one view:
+
+```
+Edit picture 1. It is a photograph of a rough 3D model of a {thing}: {about}. Picture 2 shows its colours and its face, from the front only.
+
+Give back picture 1 with its surface cleaned. Keep the outline exactly: the same position, size, pose, direction and camera, every leg where it is. The camera is level with the middle of the body and far away: never show the subject from above, never move the far feet up. Replace smeared patches, stains and jagged edges with the clean, smooth surface of the design. Flat, even light, no shadows, no floor, no highlights, plain white background, no text.
+```
+
+### By hand, without an API key
+
+1. `sheet_pictures.py repaint MODEL.glb --pictures DIR --out DIR2 --dry-run` makes the files and sends nothing.
+2. Open a new chat with an image model that can edit a picture. Attach `rough_sheet.jpg` first, then `design_front.jpg`.
+   Paste the text of `prompt.txt`. Ask for the largest size it can give; 2K scored as well as 4K, smaller was not tried.
+3. Save the answer and run `sheet_pictures.py cut ANSWER.png --out DIR2`. It names every view whose outline moved.
+4. Look at the sheet yourself for what the check can't see:
+   - nine cells in the same order, black lines between them, nothing written in them
+   - the face only where the rough sheet has it: none on the BACK or TOP view
+   - the same eyes, markings and colour borders in every cell that shows them
+   - whole hands with the right number of fingers, whole sleeves, no leg missing or added
+   - the same colour on every side, no shadow, no floor
+5. If one or two views are wrong, tell the same chat which cell and what is wrong. If more are wrong, start a new chat. If the
+   shape itself is wrong, the rough model is: take another one, because painting never repairs a shape.
+
 ## Round 11 notes (Dec 21): grey clay pictures and long ears
 
 - A plain grey or white clay render (no colours, no clothes) on a pure white background now builds: the models step
@@ -518,3 +695,133 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - **TOP view:** the head must point to the TOP edge. sheet3d now relies on that; before, it guessed and could turn the
   picture back to front.
 - `python -I studio/tools/match_views.py model.glb --pictures DIR` says how closely the model matches each picture.
+- **Tail on two legs** (a dinosaur, a kaiju): the side view must show the whole tail, straight out behind the legs. The TOP
+  view is not required, but it places the arms and shows the tail's real width.
+- **Each kind has its own words** (section 9): `sheet_pictures.py make --kind bird` and so on. It also prints the build
+  command with the pictures that kind needs. On our samples the two front 45 degree pictures did not improve the outline: a
+  T-rex went from 92.3 to 88.9%, a kaiju from 91.5 to 89.9%, a person from 85.7 to 84.9%, and a fox, a dragon and a
+  seagull stayed the same. So sheet3d leaves them out with a tail or wings on two legs, and `bird` has none in its
+  command; the others keep them, for the colours and a person's head. The sheet still has all nine views, to measure the model with.
+- **Look at every sheet before building.** One of eight had BACK-LEFT 45 and BACK-RIGHT 45 swapped (the names have to be
+  swapped back by hand; the outline alone can't show it), and two came out as cartoons with black lines.
+- The space between legs that meet at the feet, or that a shadow on the ground joins, is opened by itself now. It must be
+  exactly the background's colour: a grey shadow between the legs still becomes part of the model.
+- **Snakes:** the first words gave a snake standing upright like a post. "Lying flat" alone was not enough; saying where the
+  head and the tail are in each cell fixed it. Its 45 degree views are still drawn from above, so the build leaves them out.
+- **Fish:** always give the picture from above, or sheet3d can't find the side fins. The 45 degree views are left out: on the
+  fish they gave hard seams and no closer match. Don't ask for a clownfish: the sheet came out close to a well-known film
+  character. Describe your own colours and markings instead.
+- **Wings on a chubby character:** a head wider than the body hides, from the front, where the wings start. sheet3d now
+  follows each wing inward from its tip in the front and top pictures, so the wings are joined to the body. A picture
+  from above with clear space between the head and the wings helps. Wings that sweep back past the body lose that tip in the side view.
+
+## Round 26 notes (Dec 22, 2026): many legs and tentacles
+
+- **The TOP picture decides.** Only there does each leg show on its own, so sheet3d traces the legs in it and stops with a
+  message when it is missing or shows fewer than three legs. White space between the legs matters more than detail.
+- **Picture models look down on these animals**, by 16 to 24 degrees, even when the prompt asks for a level camera, and may
+  turn them: the octopus was drawn 23 degrees off, so that no arm points at the camera. sheet3d measures this and corrects it
+  (see "pictures not taken by a level camera" in report.txt). The 45 degree pictures help it, so give all four.
+- `report.txt` says how well the leg heights fit the pictures: about 0.2 to 0.4 on our three animals.
+- Compare such a model with `match_views.py --look-down` as well, which also tries cameras from above.
+- Look at the model, not only at the score: a spider in five loose pieces scored as high as a whole one.
+
+## Round 27 notes (Dec 22, 2026): pictures that agree
+
+- Section 10 is new: `sheet_pictures.py repaint` paints over exact pictures of a rough model. Outlines stayed 98 to 99% in
+  place and opposite views agree 98 to 99%, on the fox, the spider and the octopus. One 4K sheet each.
+- The first try sent the whole first sheet as the design. The picture model copied it: opposite 45 degree views agreed 72%, as
+  before. With only the FRONT drawing it kept the cameras.
+- The new pictures keep the rough model's faults: the octopus's raised arms became flat, and one spider foot has a spike.
+  Look at `rough_sheet.jpg` first (`--dry-run` makes it and costs nothing).
+- Give sheet3d the 45 degree pictures of such a set for four-legged animals too: the fox's colour went from 91.6 to 93.5%.
+- All results, outline / colour in %, mean of nine views, `--detail 1`:
+
+  | | Against the new pictures | Against the first drawings | Old model against the first drawings |
+  |---|---|---|---|
+  | Fox (rough model: TRELLIS, 4 pictures) | 91.3 / 93.5 | 81.6 / 78.8 | 87.8 / 82.3 |
+  | Spider (rough model: sheet3d) | 93.4 / 85.5 | 71.7 / 71.9 | 73.1 / 71.0 |
+  | Octopus (rough model: sheet3d) | 94.1 / 90.1 | 82.6 / 66.4 | 82.0 / 66.9 |
+  | Person (rough model: TRELLIS, 4 pictures) | 91.9 / 90.7 | 85.7 / 82.5 | 85.4 / 83.2 |
+
+- The person's torn sleeves came from the 45 degree drawings, which disagree with the straight ones. With the new pictures the
+  big holes are gone; the underside is still ragged. The check named the person's FRONT view (94.2% kept, the limit is 95%); it was good enough to build from.
+- Without an API key the same step works by hand in an image chat: see "By hand" in section 10. A test covers the checking;
+  no real chat was tried.
+
+## Round 28 notes (Dec 22, 2026): hands and sleeves
+
+- Nothing in the prompt changes. The lump over the built hands and the torn sleeves were sheet3d's, not the pictures': the
+  arm's line ran along the arm's lower edge in an A pose. It now follows the arm's middle in the front picture, and the
+  outline's own hand is cut away whole. See DECISIONS row 15b-20.
+- Keep asking for the A pose with the arms 40 degrees out and the hands hanging open: the arm's middle is found row by
+  row in the front picture, which needs white space between the arm and the body.
+
+## Round 29 notes (Dec 22, 2026): the arms' depth from the 45 degree pictures
+
+- Nothing in the prompt changes. sheet3d now reads how far forward each arm hangs from the pictures taken part way
+  round, where two or more agree within 3% of the height (CC0 walker: its 45 degree views match 90% instead of 79%).
+- This is one more reason for 45 degree pictures that really are 45 degrees and agree with each other (section 10,
+  `repaint`): the sample person's drawn 45s read the arms 15 cm apart, so they are not used for this.
+
+## Round 30 notes (Dec 22, 2026): how square the trunk is, from the 45 degree pictures
+
+- Nothing in the prompt changes. sheet3d now reads how square a standing body is in section from the widths the 45
+  degree pictures show, and uses it from the crotch to the base of the neck; the head and the legs stay round. The
+  report says so ("the 45 degree pictures agree that the body is squarer than an ellipse in section: exponent ...").
+  CC0 walker 93.1 to 94.4% outline, doctor 92.5 to 94.7%.
+- It needs at least two pictures taken part way round, nearer 45 than 30 or 60 degrees, that agree on the body's width
+  within 4%. Drawn 45s that disagree more than that leave the sections as ellipses, as before.
+
+## Round 31 notes (Dec 22, 2026): the back of the shoulders, from the 45 degree pictures
+
+- Nothing in the prompt changes. Across the shoulders sheet3d now reads the front half and the back half of the body
+  apart from the 45 degree pictures (the back across the shoulder blades is much squarer than the chest). The report
+  names the exponents: "trunk front ..., back ...; shoulders front ..., back ...".
+- The back half is read from the 135 degree pictures' edges too, so a sheet with all four angled views (45, -45, 135,
+  -135) gives the surest result.
+
+## Round 32 notes (Dec 23, 2026): the top picture on two legs
+
+- Nothing in the prompt changes. On a two-legged character the top picture is used only when its length and width fit the
+  front and side pictures to within about 22%; otherwise the report says it was left out. A misfit one did more harm than
+  good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
+- The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
+
+## Round 40 notes (Dec 23, 2026): the same light in every picture
+
+- Ask for the same soft light from all sides. A bright front and a dark back are evened out where they meet on the arms, but
+  the line between them can still be seen from close by.
+
+## Round 39 notes (Dec 23, 2026): line drawings
+
+- A drawing with a dark line round the figure can be used as it is: the line is taken off before the model is painted.
+  Lines inside the figure (seams, pockets, fingers) stay.
+
+## Round 38 notes (Dec 23, 2026): arms and long hair
+
+- Nothing to change in the pictures. Build a character with built hands again to lose the ridge and the rough marks above
+  the wrist, and one with long hair to lose a loose slab on its back.
+
+## Round 37 notes (Dec 23, 2026): thick sleeves
+
+- Nothing to change in the pictures. A figure with thick sleeves used to get its shoulders at the waist. Build an older
+  character with thick sleeves again to get the right shoulders.
+
+## Round 36 notes (Dec 23, 2026): pockets, belts and folds on two legs
+
+- Nothing to change in the pictures. A pocket, a belt or a fold that sticks out a little no longer cuts a level ledge across
+  the body. Its colour stays; its shape becomes a soft bulge. Build an older character again to get this.
+
+## Round 35 notes (Dec 23, 2026): shoes on two legs
+
+- Nothing to change in the pictures. A flat shoe used to get a spike on its instep or a knob on its tip, from the foot bone;
+  the bone now ends at the ball of the foot, inside the shoe. Build an older character again to get this.
+
+## Round 34 notes (Dec 23, 2026): tails, hands and the chest on two legs
+
+- Nothing in the prompt changes.
+- A tail that hangs behind the legs is built round when the side picture shows it clear of the legs and the front (or
+  back) picture shows it between them. Hidden in one of the two, it stays as wide as the legs.
+- The hands' colour comes from the front picture, the back picture and the close-up of the back of the hand, whichever is
+  brightest. A palm in shade no longer darkens the built hands.

@@ -1,0 +1,299 @@
+# Hand-over from the cloud rounds
+
+Some rounds of video-lab run in a Linux cloud session and some on SAI's Windows computer. After every commit the cloud
+session pushes, it adds a section here, newest first, so a session on SAI's computer can carry on without asking. Each
+section says what changed, what the desktop has to do or check, and whether a zip of files outside git goes with it
+(SAI keeps those zips; the desktop session unpacks one only where its section says so).
+
+To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
+`docs/DECISIONS.md` ("What has to be done next").
+
+## Linux programs of round 40, and a setup from scratch (23 Dec 2026, on the build VM)
+
+Commit: `sheet3d: Linux programs of round 40, system libraries in setup_linux.sh`. This replaces the notes "still those of round
+32" in the sections of rounds 33 to 40 below.
+
+- A new clone, the release files, `setup_linux.sh`, `sheet3d/devtools/setup.sh` and `mk.sh` give a working setup on Ubuntu 24.04.
+- `setup_linux.sh` did not install the system libraries that Chrome and Shotcut's `melt` need on a server without a desktop:
+  `test_pages`, `test_legless` and `test_editor_bridge` failed. It installs them now, and the three pass.
+- Tests there with the new programs: 214, all pass (`test_vector_bridge` has no unittest cases, as before). With the round 32 programs the
+  two tests of round 40 fail.
+- All nine characters, built there: the scripts are the same as on Windows, and every score is within 0.01 points.
+
+## Round 40 (23 Dec 2026, on SAI's computer): the seam on the arms, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: softer seams where two pictures meet on an arm (row 15b-16)`. Fault 6 of
+`docs/HANDOVER_NEXT_SESSION.md`. **The Linux programs in `sheet3d/bin/linux` are still those of round 32.**
+
+- Two causes. The sample person's pale patches were the white page: the outermost pixels of a picture are half background,
+  and an arm's outer side is painted from exactly there. The lion's patches were light: its front picture is bright, its back
+  picture dark, and every crooked step of the line between them showed.
+- `without_fringe` in `sheet3d/src/img.rs`: the outermost pixel of the figure is never used as paint, and more go (up to 0.5%
+  of the height) while the colour still leans towards the page's. The picture's own border counts as outside.
+- `level_seams` in Sculpta's `scene.rs`: where two pictures meet on an arm, each goes half of the way to the other at the
+  seam and back to its own colours within 5% of the height. Where the hue is quite another one, both stay. Only on arms: on
+  the whole body it cost the lion 2 points of colour score.
+- Colour jump along the seam (0 to 255): lion 26.8 to 14.0, sample 12.2 to 7.2, second person 12.1 to 8.2, doctor 7.4 to 4.4,
+  mannequin 7.0 to 5.3, hare 6.6 to 3.3, walker 4.3 to 2.7. Police 8.6 to 11.4 and woman 6.3 to 8.1, but with a quarter to a
+  third fewer seam edges, so the sum is about the same. Outline scores are unchanged, colour scores within 0.3.
+- Left over: on the lion the line between the two pictures is still jagged and can be seen from close by, with a pale patch at
+  the top of the arm. The police badge is broken up where the pictures meet, as before.
+- Tests in `studio/tests/test_body_parts.py`, both fail with the old programs:
+  `test_the_white_page_is_not_painted_on_the_arms` and `test_a_dark_back_picture_meets_a_bright_front_picture`.
+
+## Round 39 (23 Dec 2026, on SAI's computer): the outline of a line drawing, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: the line round a drawing is not painted on the model (row 15b-16)`. Fault 5 of
+`docs/HANDOVER_NEXT_SESSION.md`. Only sheet3d is changed. **The Linux programs in `sheet3d/bin/linux` are still those of
+round 32.**
+
+- Cause: an arm takes its colours from the front and back pictures only, and its outer side lies exactly on the edge of
+  those pictures. In a line drawing that edge is the drawn line, so the line was spread down the sleeve and the fingers.
+- Rule (`drawn_line` and `paint` in `sheet3d/src/img.rs`): a picture has a drawn line when, on at least 70% of its edge, the
+  outside is dark and the colour behind it is back within 1.4% of the height. The line is then filled with the colour
+  behind it, and never from another dark line close by. Lines inside the figure stay as drawn.
+- The second person's pictures have such a line on 94 to 96% of the edge. No picture of the other eight characters passes 41%
+  (the woman), and their pictures and scripts are the same, byte for byte, as before.
+- Second person: colour 78.4 to 81.4%, outline unchanged at 85.5%. Left over: the drawn line between two fingers shows as a
+  thin line on the hand, and the cuff's line is broken on the outside of the arm, where front and back picture meet.
+- Test: `test_the_line_round_a_drawing_is_not_painted_on_the_arms` in `studio/tests/test_body_parts.py` (fails with the old
+  `sheet3d`).
+
+## Round 38 (23 Dec 2026, on SAI's computer): the second thumb and the rough wrist, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: no second thumb, smooth wrists (row 15b-16)`. Fault 4 of `docs/HANDOVER_NEXT_SESSION.md`.
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32.**
+
+- The second thumb was not the drawn thumb, as guessed, but the end of the arm bone. The elbow had been moved to the arm's
+  real depth and the end of the bone had stayed at the body's middle, up to 4.7% of the height in front of the arm on the
+  walker, so its flesh stood out of the forearm. The end now takes the arm's depth too (`sheet3d/src/script.rs`).
+- The rough marks came from the short wrist piece that joins the arm to the built hand. Just outside an arm's outline
+  Sculpta's field said "almost at the surface" at every depth, so the soft joint grew a torn flap along the outline.
+  `Hull::eval` in `views.rs` now reads the arm's section at the nearest place inside. The wrist piece is 10% thinner and
+  joined over a third of the way, so it no longer swells the forearm.
+- Found on the way: a loose slab on the woman's back and a ridge on the lion's chest. The tip of hair or a mane that hangs
+  free beside the body was kept when round 36 smoothed away the hair above it. Whether it showed depended on the voxel size,
+  so it could come and go with any small change. The tip now goes with the hair it hangs from (`widths_inside`).
+- Sharp edges on the forearm, per 1000 edges, left and right: walker 21.5 and 24.4 to 1.8 and 1.9; doctor 32.4 and 24.7 to
+  1.4 and 2.3; mannequin 33.9 and 31.0 to 4.4 and 6.1; hare 25.5 and 32.2 to 1.4 and 1.9. The outline scores of all nine
+  characters stay within 0.1.
+- Left over: a short thin slit on the woman's upper back, just below the shoulder, and a tiny spike at the back of the
+  mannequin's thigh (there before).
+- Tests in `studio/tests/test_body_parts.py`, both fail with the old programs:
+  `test_arm_bone_and_wrist_stay_in_an_arm_that_hangs_back` and `test_the_tip_of_long_hair_is_no_loose_slab`.
+
+## Round 37 (23 Dec 2026, on SAI's computer): the strands between arm and body, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: thick sleeves no longer pull the shoulders down (row 15b-16)`. Fault 3 of `docs/HANDOVER_NEXT_SESSION.md`.
+Only sheet3d is changed. **The Linux programs in `sheet3d/bin/linux` are still those of round 32.**
+
+- Cause: the neck was found in the right place (81% of the height on the sample person) and then thrown out by the rule for
+  long ears and wide cheeks, because thick sleeves meet the body far below the shoulder. The neck went down to 68% and the
+  shoulders to 63%, and the first piece of the arm bone, with its flesh, ran from the waist to the forearm: the strand.
+- Rule for every two-legged character (`narrows_again` in `sheet3d/src/skel.rs`): the narrow point is only taken to be in the
+  head when the outline gets wider below it and then narrow again, above the armpit. The hare still needs that rule.
+- The sample person's neck and shoulders are now at 79 and 72%, the second person's at 79 and 71%. The other seven
+  characters keep the same skeleton and shape. Sample person: front view 95.5 to 98.2%, 45 degree views 80.0 to 80.8%, mean
+  86.1 to 86.9%; second person 85.5% as before.
+- **The sample person's hands changed.** It had built hands with fingers only because its wrong elbow lay beside the arm, so
+  the arm was measured too thin. Its arm counts as thick now, like the second person's, and it keeps the drawn hand: the right
+  size and no gap at the cuff, but the fingers are joined and have no bones. A hand close-up picture (`hand_back`) may bring
+  the built hand back (the limit on the arm is higher with one). SAI has to choose.
+- The test poses `arms_down` and `walk` turned every arm by 65 and 60 degrees, right for a T pose, so the arms of an A pose
+  ended inside the body on all nine characters. They now turn to 15 degrees from the body. The real clips don't use them.
+- Test: `test_thick_sleeves_leave_the_shoulders_where_they_are` in `studio/tests/test_body_parts.py` (fails with the old
+  `sheet3d`).
+
+## Round 36 (23 Dec 2026, on SAI's computer): the ledges across the body, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: no level ledges across the trunk (row 15b-16)`. Fault 2 of `docs/HANDOVER_NEXT_SESSION.md`.
+Sculpta is changed, so both Windows programs, `engine-source` and `engine-patches` are new.
+
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32**, so `tests/test_body_parts.py` fails on Linux
+until both are rebuilt from this commit.
+
+- It was not `section_rows`, as guessed: without them the ledges stay. Three causes, found by leaving out one part at a time:
+  - a 45 degree picture cuts slanting planes into the body, so a pocket or a fold a few rows tall became a level step, and
+    where an arm stops covering the waist the cut began all at once;
+  - those pictures stopped at 35% of the height all at once, which left a shelf round the lion's skirt;
+  - the body's depth was a plain blur of the side outline. Beside a step the blur is deeper than the outline, and the outline
+    cut it off flat (belt, mane, skirt folds).
+- Rule for every two-legged character, between the crotch and the neck: sheet3d gives the hull `trunk=(lo, hi)`, and there
+  Sculpta makes the edges smooth by height without passing the outline (`smooth_under`, `settle_rows`, `widths_inside` in
+  `views.rs`). The 45 degree pictures fade in over 10% of the height. A short part that stands out, such as a hare's tail,
+  and a piece of its own beside the body stay as drawn.
+- Ledges per 1000 places on the trunk (`shelves.py`), before and after: lion 54 to 29, sample person 19 to 10, second person
+  7 to 1, mannequin 41 to 31, woman 17 to 12, police 16 to 15, walker 20 to 19, doctor 14 to 14.5, hare 28 to 31 (its tail).
+- Price: the lion's beard and skirt edge are rounder than the side picture (side view 95.8 to 94.5%). Mean outline: sample,
+  second person, police, hare and walker the same within 0.02; mannequin and doctor -0.2, lion -0.3, woman -0.6. The woman's
+  outline changed by 1.4% of its pixels, at the end of the hair; the rest is the tool choosing another scale.
+- Still there: a small notch at the waist where the arm ends (sample and second person), and flat faces with a visible edge
+  where a 45 degree picture cuts the lion's sides.
+- Tests in `studio/tests/test_body_parts.py`: `test_a_mane_in_the_side_picture_is_no_ledge` and
+  `test_a_pocket_in_a_45_degree_picture_is_no_ledge` fail with the old programs; `test_a_short_tail_stays_as_drawn` guards the
+  tail and passes with both.
+
+## Round 35 (23 Dec 2026, on SAI's computer): the spike on the shoe, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: the foot bone stays inside the shoe (row 15b-16)`. Fault 1 of `docs/HANDOVER_NEXT_SESSION.md`.
+
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32**, so `tests/test_body_parts.py` fails on Linux
+until both are rebuilt from this commit.
+
+- Cause: the foot bone ended at the tip of the shoe, at 3% of the figure's height. A flat shoe is lower than that, so the
+  bone's flesh came out of the instep as a cone (walker, doctor, mannequin, police, woman). On the sample person, the second
+  person and the hare it came out of the tip as a small knob.
+- Rule for every two-legged character (`sheet3d/src/skel.rs`): the bone ends at the ball of the foot, 70% of the way from
+  the ankle to the tip, in the middle of the shoe from the side and from the front. `fit_inside` now also checks the foot
+  bone between its two ends, because the top of a foot is hollow. Sculpta is not changed.
+- Nine characters built before and after: no spike, stub or knob on any foot.
+- **The outline score of `match_views.py` can jump by 3% in a 45 degree view.** It counts a gap that is closed all round as
+  body, so the gap between the shins counts when the shoes touch. The old spike closed that gap, so the old scores were too
+  high: the tool says walker 94.8 to 94.1 and doctor 94.7 to 93.7. With the gap counted as open in both: walker 95.05 to
+  95.23, doctor 94.35 to 94.83, mannequin 93.85 to 94.06, woman 94.58 to 94.66, police 94.70 to 94.61. The tool itself is
+  not changed yet.
+- Test: `test_foot_bone_stays_inside_a_flat_shoe` in `studio/tests/test_body_parts.py` (fails with the old `sheet3d`).
+
+## Round 34 (23 Dec 2026, on SAI's computer): chest, cuff, tail and hand colour, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: chest beside the armpit, mitten hands, hanging tails, hand colour (row 15b-16)`.
+
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32.** They work together, but don't have these four
+rules, so `tests/test_body_parts.py` fails on Linux until both are rebuilt from this commit.
+
+- These are rules for every two-legged character, not repairs of one model. Nine characters were built before and after.
+- Chest: the arms counted as part of the chest's width near the armpit, so the chest got deeper within a few rows. It now
+  keeps its own edge there (`views.rs`: `over_arm`, `section_within`). Largest step in the chest's depth over 6 mm of
+  height: sample person 34 to 6 mm, second person 12 to 5, woman 10 to 5, police 10 to 4, doctor 9 to 4, mannequin 9 to 6,
+  walker 15 to 14, lion 72 to 16.
+- Cuff: a hand on a thick arm (no built fingers) took its depth from its width in the front picture, which halves where the
+  thumb parts from the fingers. It now uses the wrist's width, and runs into thumb and fingers (`fork_of`, `Hull::forks`).
+- Tail: behind the legs it was a slab as wide as both legs. It is now a round tail as wide as the front picture shows it
+  between the legs (`find_hanging`, `hanging_value`). It has no bones of its own and stays whole in the walk.
+- Hand colour: `sheet3d/src/script.rs` takes the brightest of front, back and close-up, because shade only darkens, and the
+  wrist runs from the arm's colour into the hand's (`skin_color`, `wrist_colors`).
+- Outline %, round 32 to 34: sample 86.10 to 86.10, second person 85.41 to 85.49, lion 84.08 to 83.88, hare 87.30 to 87.32,
+  walker 94.88 to 94.82, woman 94.78 to 94.68, police 93.75 to 93.87, mannequin 94.21 to 94.22, doctor 94.72 to 94.69.
+- Tests: `tests/test_body_parts.py` (4; all four fail with the round 32 programs). The whole list on Windows: 204 tests, all
+  pass; 32 Rust tests pass. Windows programs, engine source and patch are in this commit.
+- The build VM now has Node.js 24.22.1 (`~/node`), and its `~/video-lab` is a clean copy of `67ca815`. The old edits there were
+  all in the repo's history already. `test_legless` also needs Chrome, which the VM doesn't have.
+- Left open: ledges across the lion's chest and skirt; an uneven edge where the lion's fur picture ends at the wrist; a small
+  tear at the second person's fingertips; the drawn outline of that sheet painted on the fingers and the top of the sleeve.
+
+## Round 33 (23 Dec 2026, on SAI's computer): the truthful checker and `script3d.py new`, DECISIONS row 23 steps 1 and 2
+
+Commit: `script3d: a checker that names every mistake, and new projects that run at the first try (row 23)`.
+
+- `script3d.py check` (and every other `script3d.py` command) now tests each field against `schemas/video_script.v1.json`
+  through `studio/tools/script_check.py`. No new package. It lists all mistakes at once, names typing mistakes ("did you
+  mean camera?"), and names the line of a JSON mistake. `check` also compares the script with the `job.json` beside it.
+- A field the schema doesn't know gives a NOTE, not a mistake. A new field must be added to the schema, or the note stays.
+- The schema now describes the entries of page lists, camera keys and transitions, because the tools read them.
+- `script3d.py new FOLDER` writes `script.json`, `look.json` and `job.json`; `--job` writes `job.json` again after the
+  script's places or scenes changed. The stages come from `studio/templates/job.json`: a new pipeline stage has to be added
+  there too.
+- `tools/story/page.html`: an end card without a line on top drew a line of no width (`NaN`) and stopped the pages stage.
+- Tests: `tests/test_script_check.py` (10). The whole list on Windows: 200 tests, all pass. Not run on Linux yet.
+
+## Round 32 (23 Dec 2026, on SAI's computer): the armpit step and the top picture, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: no step above the armpit, a top picture that doesn't fit is left out (row 15b-16)`.
+
+- Checked first: rounds 28 to 31 on Windows. All tests passed; the sample person, the lion and the hare were rebuilt.
+- What was wrong: above the armpit the arm and the body are one shape in the front picture, so the arm took the depth of
+  the chest from one row to the next. That left a level step around the upper arm which opened like a short cape sleeve
+  in the walk. And the sample person's top picture (proportions 0.41 against 0.31) was stretched to fit, which flattened
+  the nose and cut ridges down the chest.
+- What changed: Sculpta's `views.rs` (`find_armpits`, `over_arm`, `on_upper_arm`: the arm's round section goes on into the
+  shoulder, and the upper arm is painted as an arm, so a waistcoat no longer colours the sleeve) and `lang/builtins.rs`;
+  `sheet3d/src/prep.rs` (two legs: a top picture more than about 22% off is left out; it was 60%);
+  `studio/tests/test_armpit.py`.
+- Programs: sheet3d and sculpta rebuilt for Windows and Linux, in git, with the engine source and patch. Keep them together.
+- Scores, outline %, round 31 to 32: sample person 85.3 to 86.1, lion 83.9 to 84.1, hare 87.1 to 87.3; the second person
+  sheet 85.5 to 85.4, walker 94.9 to 94.9, woman 94.9 to 94.8, police 93.8 to 93.8, mannequin 94.3 to 94.2, doctor 95.0
+  to 94.7 (its right side picture lost 0.9).
+- Tests: 190 on Windows, all pass. On the build VM nine sheet3d test modules ran; `test_legless` had one error there
+  because the VM has no Node.js.
+- Rust on SAI's computer: `D:\video-studio-out\tools\rust` (not on PATH; set `RUSTUP_HOME` and `CARGO_HOME` to its `rustup`
+  and `cargo` folders). The build VM is only needed for the Linux programs.
+- Left open: a small ledge on the chest beside the armpit; a torn wrist cuff on the second person sheet; the lion's slab
+  beside the tail and his flat brown hands.
+
+## Round 31 (22 Dec 2026): the back of the shoulders, DECISIONS row 15b-16 step 2 (third part)
+
+Commit: `sheet3d + Sculpta: the shoulders' front and back halves from the 45 degree pictures (row 15b-16, step 2)`.
+
+- What changed: `sheet3d/src/prep.rs` (`fit_section` takes a height range and reads the front and the back corner at
+  each edge of a 45 degree picture; a half the pictures don't agree on takes the whole width's exponent),
+  `sheet3d/src/build.rs` (`section_rows_from`: one exponent for the trunk, front and back apart across the shoulders,
+  ellipses below the crotch and above the neck), `sheet3d/src/script.rs` (writes `section_rows=[...]` instead of
+  round 30's `section_band`), the Sculpta engine (`views.rs`, `lang/builtins.rs`: the hull takes
+  `section_rows=[(share, front, back), ...]`, followed linearly by height; `section_band` still works),
+  `studio/tests/test_body_section.py`, DECISIONS, the round 31 notes.
+- Programs: `sheet3d/bin/windows/sculpta.exe`, `sheet3d.exe` and `sheet3d/bin/linux/sculpta`, `sheet3d` rebuilt, in
+  git, with the engine source and patch. Keep sheet3d and sculpta together: an older sculpta doesn't know
+  `section_rows`.
+- For the desktop to do: nothing required. Rebuild a two-legged character to get the change; its report names the four
+  exponents. `SHEET3D_DEBUG_SECTION=1` prints each picture's fit.
+- Files outside git: none. `shoulders_round_31.zip` (SAI's project files) has the before and after numbers and a
+  picture, for reference.
+- Left open: at 45 degrees, a thin gap between the shins that the pictures don't show, and arms a little thicker than
+  the pictures (police, woman).
+
+## Round 30 (22 Dec 2026): how square the trunk is, from the 45 degree pictures, DECISIONS row 15b-16 step 2 (second part)
+
+Commit: `sheet3d + Sculpta: the trunk's squareness from the 45 degree pictures (row 15b-16, step 2)`.
+
+- What changed: `sheet3d/src/prep.rs` (`fit_section`: the superellipse exponent, 2 to 4, that fits the body's width
+  in each 45 degree picture between 40 and 72% of the height), `sheet3d/src/build.rs` (standing figures use it when two
+  or more pictures agree within 4%; otherwise 2, as before), `sheet3d/src/script.rs` (writes `section_band=(crotch, neck)`
+  with it), the Sculpta engine (`views.rs`, `lang/builtins.rs`: the hull takes `section_band=(lo, hi)`, shares of the
+  height where `section` applies, ellipses elsewhere, blended over 8%; `decimate.rs`: a build could hang when the
+  mesh, shrunk to its triangle limit, ended one triangle over it), `studio/tests/test_body_section.py`,
+  GET_EVERYTHING's test list, DECISIONS, the round 30 notes.
+- Programs: `sheet3d/bin/windows/sculpta.exe`, `sheet3d.exe` and `sheet3d/bin/linux/sculpta`, `sheet3d` rebuilt, in
+  git. `sheet3d/engine-source/sculpta-src.tar.gz` and `sheet3d/engine-patches/sculpta-changes.patch` carry the engine
+  change. The new sheet3d writes `section_band`, which only the new sculpta knows, so keep the two together.
+- For the desktop to do: nothing required. Rebuild a two-legged character to get the change; its report names the
+  exponent when one was used. Old `.sculpta` files still evaluate the same.
+- Files outside git: none. `trunk_section_round_30.zip` (SAI's project files) has the before and after numbers and
+  pictures, for reference.
+- Left open: the back of the shoulder where the arm meets the body still misses at 45 degrees.
+
+## Round 29 (22 Dec 2026): the arms' depth from the 45 degree pictures, DECISIONS row 15b-16 step 2 (first part)
+
+Commit: `sheet3d: read the arms' depth from the 45 degree pictures (row 15b-16, step 2)`.
+
+- What changed: `sheet3d/src/prep.rs` (`angled_depth`, and `predicted_rows` taken out of `angled_agreement`, which
+  works as before), `sheet3d/src/script.rs` (`arm_depths`: each point of the arm's line, the wrist, the fingertip and the
+  elbow bone take the depth the angled pictures agree on), `studio/tests/test_arm_middle.py` (the walker's arms hang
+  behind the shoulder), DECISIONS, the round 29 notes.
+- Programs: `sheet3d/bin/windows/sheet3d.exe` and `sheet3d/bin/linux/sheet3d` rebuilt, in git.
+- For the desktop to do: nothing required. Characters whose 45 degree pictures disagree (all of SAI's drawn ones so far)
+  build exactly as before. To see the change: build `projects/cc0_sample` and look from 45 degrees, or rebuild a
+  character from repainted pictures (`sheet_pictures.py repaint`) and compare with `match_views.py`.
+- Files outside git: none. `arms_depth_round_29.zip` (SAI's project files) has the before and after numbers and
+  pictures, for reference.
+- Left open: the back of the shoulder where the arm meets the body, and the legs below the knees, still miss at 45
+  degrees; a small step can show at the top of the arm where its depth changes from the body's.
+
+## Round 28 (22 Dec 2026): hands and sleeves, DECISIONS row 15b-20
+
+Commit: `sheet3d: arms follow their middle; the outline's own hand is cut away whole (row 15b-20)`.
+
+- What changed: `sheet3d/src/script.rs` (the arm's line follows the arm's middle in the front picture, a point every 2%
+  of the height; the elbow bone and the wrist move there; everything past the wrist is cut away in a deep box before the
+  built hand goes on), `sheet3d/src/skel.rs` (`arm_mid`, used by script.rs; the skeleton itself is built as before),
+  `studio/tools/model_views.mjs` (`--hand`, `--centre`), `studio/tests/test_arm_middle.py`, DECISIONS, GET_EVERYTHING,
+  HANDOVER_DESKTOP, the round 28 notes in `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md`.
+- Programs: `sheet3d/bin/windows/sheet3d.exe` and `sheet3d/bin/linux/sheet3d` are rebuilt from this source and are in
+  git. Nothing to build on Windows unless you change the Rust code.
+- For the desktop to do: rebuild any two-legged character whose model you keep (the sample person, the lion, the hare)
+  and look at the hands and forearms: `node tools\model_views.mjs MODEL.glb --out hand.png --hand`. Run the test list in
+  GET_EVERYTHING section 6 (it now includes `tests.test_arm_middle`).
+- Files outside git: none are needed. For reference only, `hands_and_sleeves_round_28.zip` (from SAI's project files)
+  holds the before and after picture of the sample person, the match scores and this commit as a patch.
+- Left open (row 15b-20): a thin rod under each upper arm (the upper-arm bone's own flesh, where the straight bone
+  leaves the arm as it bends up into the shoulder), a small ledge where the round arm sections start below the armpit,
+  green patches from the waistcoat on the upper arms.

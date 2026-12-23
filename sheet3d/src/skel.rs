@@ -102,6 +102,40 @@ fn front_leg_y(front: Option<&Mask>, w: f64, h: f64, z: f64) -> Option<(f64, f64
     Some((0.5 * (yb - ya), 0.5 * ((a.1 - a.0) + (b.1 - b.0)) * 0.5))
 }
 
+/// The middle of the arm across one row of the front outline: the run at height `z` that holds `y` (or the nearest one
+/// within `reach` of it), as long as that run stands apart from the body (it does not hold the centre line). A straight
+/// line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose, since the hand hangs down;
+/// the bones and the arm's round sections need the middle (found on the sample person, 22 Dec: the elbow sat on the
+/// outline, and the rows where the line left the arm got no round section and were cut thin by the angled pictures).
+pub fn arm_mid(m: &Mask, w: f64, h: f64, y: f64, z: f64, reach: f64) -> Option<f64> {
+    if !(0.0..h).contains(&z) {
+        return None;
+    }
+    let j = (((1.0 - z / h) * m.h as f64).floor() as usize).min(m.h - 1);
+    let fy = |i: usize| w * ((i as f64 + 0.5) / m.w as f64 - 0.5);
+    let mut best: Option<(f64, f64)> = None;
+    let mut start: Option<usize> = None;
+    for i in 0..=m.w {
+        let on = i < m.w && m.m[j * m.w + i];
+        match (on, start) {
+            (true, None) => start = Some(i),
+            (false, Some(a)) => {
+                let (lo, hi) = (fy(a), fy(i - 1));
+                start = None;
+                if lo <= 0.0 && hi >= 0.0 {
+                    continue;
+                }
+                let gap = if y < lo { lo - y } else if y > hi { y - hi } else { 0.0 };
+                if gap <= reach && best.map_or(true, |b| gap < b.0) {
+                    best = Some((gap, 0.5 * (lo + hi)));
+                }
+            }
+            _ => {}
+        }
+    }
+    best.map(|b| b.1)
+}
+
 fn lerp(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
@@ -113,6 +147,9 @@ fn j(p: [f64; 3], r: f64) -> [f64; 4] {
 pub fn build(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let mut c = match v.kind {
         Kind::Quadruped => quadruped(v, notes),
+        Kind::Legless => crate::legless::skeleton(v, notes),
+        // its bones come with its shape (legs.rs)
+        Kind::ManyLegs => Vec::new(),
         Kind::Biped => biped(v, notes),
         Kind::Prop => Vec::new(),
     };
@@ -172,6 +209,24 @@ fn fit_inside(v: &Views, chains: &mut [Chain], notes: &mut Vec<String>) {
                 shrunk += 1;
             }
             q[3] = nr;
+        }
+        // The foot bone runs from the ankle down to the toe in a straight line, but the top of a foot is hollow: with
+        // both ends inside, its middle can still come through. So it is as thin as the foot is there, side view.
+        if v.kind == Kind::Biped && c.name.starts_with("leg_") && c.joints.len() >= 2 {
+            let n = c.joints.len();
+            let (a, b) = (c.joints[n - 2], c.joints[n - 1]);
+            let px = h / side.h as f64;
+            for k in 1..8 {
+                let s = k as f64 / 8.0;
+                let at = |i: usize| a[i] + (b[i] - a[i]) * s;
+                let max = (at(3) / px).ceil() as i64 + 2;
+                let room = inside_px(side, (0.5 - at(0) / l) * side.w as f64, (1.0 - at(2) / h) * side.h as f64, max) * px;
+                let fits = (0.8 * room).max(0.001 * h) / at(3);
+                if fits < 1.0 {
+                    c.joints[n - 2][3] = c.joints[n - 2][3].min(a[3] * fits);
+                    c.joints[n - 1][3] = c.joints[n - 1][3].min(b[3] * fits);
+                }
+            }
         }
     }
     if shrunk > 0 {
@@ -344,8 +399,11 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     }
     for (name, x, y, par) in [("fleg_l", xf, yf, "spine_2"), ("hleg_l", xh, yh, "spine_1")].into_iter().filter(|_| !bird) {
         let top = [x, y * 0.6, spine_z];
-        let knee = [x, y, belly];
-        let ankle = [x, y, 0.45 * belly];
+        // The knee is at the belly's height, but a round body can hang almost to the ground (a chubby dragon: the knee
+        // came 3 cm above the ankle, so the leg could not fold and the feet slid in a walk).
+        let kz = belly.max(0.35 * spine_z);
+        let knee = [x, y, kz];
+        let ankle = [x, y, 0.45 * kz];
         let foot = [x, y, 0.03 * h];
         c.push(Chain { name: name.into(), parent: Some(par.into()), joints: vec![j(top, r_leg * 1.2), j(knee, r_leg), j(ankle, r_leg * 0.9), j(foot, r_leg * 0.8)] });
     }
@@ -359,6 +417,7 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
 fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let [l, w, h] = v.size;
     let s = Side { m: &v.left.mask, l, h };
+    let tail = crate::tail::find(v);
     let Some(front) = v.front.as_ref().or(v.back.as_ref()) else {
         notes.push("no front view, so no skeleton was made".into());
         return Vec::new();
@@ -448,6 +507,28 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         z -= h / f.h as f64;
     }
     let mut neck_z = neck.0;
+    // Does the outline get wider below `from` and then narrow again, above the armpit? Then `from` is in the head and
+    // the real neck is further down. Below a real neck it only gets wider: thick sleeves meet the body far below the
+    // shoulder, and that alone doesn't make the neck wrong.
+    let narrows_again = |from: f64, to: f64| -> bool {
+        let mut widest: f64 = 0.0;
+        let mut z = from;
+        while z > to {
+            let row = ((1.0 - z / h) * f.h as f64).floor().clamp(0.0, f.h as f64 - 1.0) as usize;
+            let line = &f.m[row * f.w..(row + 1) * f.w];
+            // an arm parts from the body here, on one side or on both: that is the armpit
+            if (0..f.w).filter(|&i| line[i] && (i == 0 || !line[i - 1])).count() >= 2 {
+                break;
+            }
+            let (a, b) = center_run(z);
+            if b - a > 0.0 && b - a < 0.9 * widest {
+                return true;
+            }
+            widest = widest.max(b - a);
+            z -= h / f.h as f64;
+        }
+        false
+    };
     // Shoulders from the arm: in an A or T pose, follow the arm in from the hand until it meets
     // the body (its run grows several times thicker). The arm's middle there is the shoulder
     // height. This works where the neck can't be seen (a mane, a high collar, long hair).
@@ -458,7 +539,7 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         if implausible && tz > 0.55 * h && tz < 0.92 * h && (tz - from_neck).abs() > 0.04 * h {
             notes.push(format!("shoulders placed where the arm meets the body (z={tz:.3}, y=±{ty:.3}) instead of below the narrowest point under the head (z={from_neck:.3})"));
             neck_z = (tz + 0.07 * h).min(top_z - 0.08 * h);
-        } else if tz > 0.45 * h && tz < 0.92 * h && from_neck - tz > 0.06 * h {
+        } else if tz > 0.45 * h && tz < 0.92 * h && from_neck - tz > 0.06 * h && narrows_again(neck_z, tz) {
             // the narrowest point was found up in the head: a narrow crown between long ears, or a
             // head wider at the cheeks than at the top, stops the search before the real neck
             notes.push(format!("neck put just above where the arm meets the body (z={tz:.3}): the narrowest point found under the top (z={neck_z:.3}) is too high above the shoulders, so it is in the head (long ears, wide cheeks)"));
@@ -501,7 +582,15 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     // Shoulder joint: inside the torso just below the neck (arms hanging at the sides widen
     // the waist run, so it alone can put the shoulders outside the body).
     let (sa, sb) = center_run(sh_z);
-    let sh_y = (waist * 1.25).min(0.4 * w).min((0.5 * (sb - sa) * 0.8).max(0.05 * w));
+    let mut sh_y = (waist * 1.25).min(0.4 * w).min((0.5 * (sb - sa) * 0.8).max(0.05 * w));
+    // Hips wider than the chest (a dinosaur) put it out on the arm, and the arm's root stayed as deep as the body: a
+    // fin behind each shoulder. It is never further out than where the arm meets the body.
+    if let Some((_, ty)) = trace_shoulder(f, w, h).filter(|_| tail.is_some()) {
+        if sh_y > 1.1 * ty && ty > 0.04 * w {
+            notes.push(format!("shoulders moved in to where the arm meets the body (y=±{ty:.3} instead of ±{sh_y:.3})"));
+            sh_y = ty;
+        }
+    }
     // Hands: the outermost filled point on the left (+Y) side.
     let mut hand = [0.0, sh_y + 0.2 * w, sh_z - 0.3 * h];
     'hand: for i in (0..f.w).rev() {
@@ -521,8 +610,10 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         notes.push("arms are not clear of the body in the front view (use a T or A pose); arm bones may sit inside the torso".into());
     }
     // Depth (x) from the side view at each height.
+    // a tail is not part of the body: with it, the hips and the thigh bones land behind the legs
+    let body_from = tail.as_ref().map_or(f64::MIN, |t| t.root);
     let xc = |z: f64| -> f64 {
-        let xs = s.xs();
+        let xs: Vec<f64> = s.xs().into_iter().filter(|&x| x >= body_from).collect();
         let f: Vec<f64> = xs.iter().cloned().filter(|&x| s.at(x, z)).collect();
         if f.is_empty() {
             0.0
@@ -556,8 +647,37 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neckb, r_body * 0.5), j(head_b, r_body * 0.5)] },
         Chain { name: "head".into(), parent: Some("neck".into()), joints: vec![j(head_b, r_body * 0.5), j(head_t, r_body * 0.4)] },
     ];
-    let sh = [xc(sh_z), sh_y, sh_z];
-    let hand_p = [xc(hand[2]).min(sh[0] + 0.1 * l), hand[1], hand[2]];
+    let mut sh = [xc(sh_z), sh_y, sh_z];
+    let mut hand_p = [xc(hand[2]).min(sh[0] + 0.1 * l), hand[1], hand[2]];
+    // A top picture shows how far forward the arms are; the side picture has them in front of the body. Used only when
+    // the middle of the body is clearly the wrong place (a long body that leans forward).
+    if let Some(t) = v.top.as_ref().filter(|_| tail.is_some()).map(|c| &c.mask) {
+        let arm_x = |y: f64| -> Option<f64> {
+            let r = ((0.5 - y / w) * t.h as f64).clamp(0.0, t.h as f64 - 1.0) as usize;
+            let (mut best, mut start): (Option<f64>, Option<usize>) = (None, None);
+            for c in 0..=t.w {
+                match (c < t.w && t.m[r * t.w + c], start) {
+                    (true, None) => start = Some(c),
+                    (false, Some(a)) => {
+                        let x = l * (0.5 * (a + c) as f64 / t.w as f64 - 0.5);
+                        if best.map_or(true, |b| (x - neckb[0]).abs() < (b - neckb[0]).abs()) {
+                            best = Some(x);
+                        }
+                        start = None;
+                    }
+                    _ => {}
+                }
+            }
+            best
+        };
+        if let (Some(a), Some(b)) = (arm_x(0.5 * (sh_y + hand[1])), arm_x(sh_y + 0.9 * (hand[1] - sh_y))) {
+            if (a - sh[0]).abs() > 0.05 * h {
+                notes.push(format!("arms moved to where the top picture shows them (x={a:.3} instead of {:.3})", sh[0]));
+                sh[0] = a;
+                hand_p[0] = b;
+            }
+        }
+    }
     let elbow = lerp(sh, hand_p, 0.5);
     let r_arm = (0.3 * r_body).max(0.004 * h);
     c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
@@ -565,11 +685,28 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let hip = [pelvis[0], yfoot.min(waist * 0.8), crotch];
     let ankle = [xc(0.06 * h), yfoot, 0.06 * h];
     let knee = [xc(0.5 * (crotch + 0.06 * h)), 0.5 * (hip[1] + yfoot), 0.5 * (crotch + 0.06 * h)];
-    // Keep the toe's whole ball inside the shoe: its tip poking through the outline leaves a
-    // tiny separate piece in front of the foot.
-    let toe = [toe_x - 0.02 * l - r_leg * 0.6, yfoot, (0.03 * h).max(r_leg * 0.6)];
+    // The foot bone ends at the ball of the foot, not at the tip of the shoe: the tip is rounded, and the 45 degree
+    // pictures can make it shorter than the side outline, so a bone up to there stuck out in front as a stub or a knob.
+    // Its height is the middle of the shoe there, not a fixed part of the figure's height: a flat shoe is lower than
+    // that, and the bone stood out of its top like a spike. A robe down to the ground fills the column, hence the limit.
+    // Across, it is the middle of the foot, which is not below the ankle when the feet are turned out.
+    let ball_x = ankle[0] + 0.7 * (toe_x - ankle[0]);
+    let ball_z = s.mid_near(ball_x, 0.02 * h).min(0.03 * h);
+    let toe = [ball_x, front_leg_y(Some(f), w, h, ball_z).map_or(yfoot, |p| p.0), ball_z];
     c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_leg), j(knee, r_leg), j(ankle, r_leg * 0.8), j(toe, r_leg * 0.6)] });
     mirror(&mut c);
+    if let Some(t) = &tail {
+        // Four bones along the tail's middle, thin enough to stay inside it. Towards the tip they fill most of it: the
+        // hull loses what is thinner than its grid, and a thin bone would stick out there like a needle.
+        let n = t.line.len() - 1;
+        let mut joints = vec![j(pelvis, r_body * 0.5)];
+        joints.extend([(0.1, 0.15), (0.35, 0.15), (0.65, 0.3), (0.96, 0.45)].map(|(k, fill)| {
+            let (x, z, d) = t.line[(k * n as f64) as usize];
+            j([x, 0.0, z], (fill * d).min(r_body * 0.5))
+        }));
+        c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints });
+        notes.push(format!("a tail found behind the legs, {:.2} m long: four bones", t.line[0].0 - t.line[n].0));
+    }
     notes.push(format!(
         "skeleton (biped): crotch z={crotch:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
         hand_p[1], hand_p[2]

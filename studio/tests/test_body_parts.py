@@ -1,0 +1,346 @@
+"""Row 15b-16, rounds 34 to 40: twelve places where a standing character showed a step, a slab, a spike or a wrong colour.
+
+- the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
+- a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
+- a tail that hangs behind the legs: it was a slab as wide as both legs;
+- built hands: they took the colour of the palm in the shade of the front picture, and ended in a hard edge at the wrist;
+- a flat shoe: the foot bone stood out of its top like a spike, and out of its tip as a stub;
+- the trunk: a mane or a belt in the side picture, and a pocket in a 45 degree picture, cut level ledges across it;
+- thick sleeves that meet the body low: the neck and the shoulders went down to there, and the arm bone's flesh was a
+  string from the waist to the forearm;
+- an arm behind the middle of the body: the end of its bone stayed in the middle and stood out of the forearm like a
+  second thumb, and the joint with the built hand tore the skin above the wrist;
+- the tip of long hair, hanging free beside the back: it was left as a loose slab when the hair above it was smoothed;
+- a line drawing: the line round the figure came out as a dark band down the side of the arms;
+- a picture on a white page: its outermost pixels are half white and made pale patches on the arms;
+- a bright front picture and a dark back one: a hard, jagged change of light down the outside of the arms.
+Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
+
+Run: <venv python> -m unittest tests.test_body_parts
+"""
+import io
+import re, sys, tempfile, unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import test_armpit as A  # noqa: E402
+
+PX = A.HEIGHT / 400              # metres in one px of the pictures; the feet stand at y = 420
+FORK = 290                       # px from the top: where the thumb parts from the fingers
+
+
+def mirrored(box):
+    return [(400 - x, y) for x, y in box]
+
+
+def add(path, shapes, colour=A.CLOTH):
+    im = Image.open(path)
+    d = ImageDraw.Draw(im)
+    for box in shapes:
+        d.polygon(box, fill=colour)
+    im.save(path)
+
+
+def model(td, *more):
+    script, _ = A.build(td, '--detail', '1', *more)
+    p = A.positions(td / 'out' / 'model.glb')
+    # px: forward, from the middle to the character's side, down from the top of the picture
+    return np.stack([p[:, 0] / PX, p[:, 2] / PX, 420 - (p[:, 1] - p[:, 1].min()) / PX], 1), script
+
+
+def depths(p, across, rows, half=4):
+    """front to back in px, row by row, of a strip `across` px from the middle"""
+    on = abs(p[:, 1] - across) < half
+    got = [p[on & (abs(p[:, 2] - y) < 2), 0] for y in rows]
+    return np.array([np.ptp(r) if len(r) > 3 else np.nan for r in got])
+
+
+def slim_arms(td, back):
+    """A person with thin arms that hang `back` px behind the middle of the body at the hand, seen from eight sides."""
+    parts = []                                               # (forward, side, down) of both ends, half the width
+    for s in (1, -1):
+        elbow = (-back / 2, 95 * s, 185)
+        parts += [((0, 40 * s, 112), elbow, 8), (elbow, (-back, 140 * s, 255), 7), ((0, 28 * s, 240), (0, 28 * s, 412), 20)]
+    more = ['--right', str(td / 'right.png')]
+    for name, deg in (('front', 0), ('back', 180), ('left', 90), ('right', -90), ('a45', 45), ('a-45', -45), ('a135', 135), ('a-135', -135)):
+        c, n = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+        at = lambda q: 200 + q[1] * c - q[0] * n
+        half = np.hypot(50 * c, 36 * n)
+        shapes = [('rounded_rectangle', (200 - half, 98, 200 + half, 255)), ('rectangle', (188, 80, 212, 110)), ('ellipse', (168, 20, 232, 92))]
+        A.draw(td / f'{name}.png', (400, 440), shapes)
+        im = Image.open(td / f'{name}.png')
+        d = ImageDraw.Draw(im)
+        for a, b, w in parts:
+            d.line([(at(a), a[2]), (at(b), b[2])], fill=A.CLOTH, width=2 * w)
+            for q in (a, b):
+                d.ellipse((at(q) - w, q[2] - w, at(q) + w, q[2] + w), fill=A.CLOTH)
+        im.save(td / f'{name}.png')
+        if name[0] == 'a':
+            more += ['--angled', f"{td / f'{name}.png'}:{deg}"]
+    return more
+
+
+def sharp_edges(glb, side):
+    """Of 1000 edges on the forearm of the body, those where the surface turns by more than 50 degrees."""
+    doc, binc = A.B.read_glb(glb)
+    prims = [q for m in doc['meshes'] for q in m['primitives']]
+    q = max(prims, key=lambda q: doc['accessors'][q['indices']]['count'])
+    v = np.asarray(A.B.read_acc(doc, binc, q['attributes']['POSITION']), float) / PX
+    f = np.asarray(A.B.read_acc(doc, binc, q['indices'])).reshape(-1, 3)
+    _, i, j = np.unique((v * 100).round().astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    v, f = v[i], j.ravel()[f]
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+    face = np.tile(np.arange(len(f)), 3)
+    o = np.lexsort((e[:, 1], e[:, 0]))
+    e, face = e[o], face[o]
+    m = np.flatnonzero((e[1:] == e[:-1]).all(1))
+    mid = v[e[m]].mean(1)
+    on = (side * mid[:, 2] > 85) & (side * mid[:, 2] < 125) & (mid[:, 1] - v[:, 1].min() > 165)
+    turned = (n[face[m]] * n[face[m + 1]]).sum(1) < np.cos(np.radians(50))
+    return 1000 * (on & turned).sum() / on.sum()
+
+
+def arm_seams(glb):
+    """The colours (0 to 255) on both sides of every edge on the lower arms where two pictures meet."""
+    doc, binc = A.B.read_glb(glb)
+    prims = [q for m in doc['meshes'] for q in m['primitives']]
+    q = max(prims, key=lambda q: doc['accessors'][q['indices']]['count'])
+    v = np.asarray(A.B.read_acc(doc, binc, q['attributes']['POSITION']), float) / PX
+    uv = np.asarray(A.B.read_acc(doc, binc, q['attributes']['TEXCOORD_0']), float)
+    f = np.asarray(A.B.read_acc(doc, binc, q['indices'])).reshape(-1, 3)
+    view = doc['bufferViews'][doc['images'][0]['bufferView']]
+    at = view.get('byteOffset', 0)
+    image = np.array(Image.open(io.BytesIO(bytes(binc[at:at + view['byteLength']]))).convert('RGB')).astype(float)
+    _, same = np.unique((v * 100).round().astype(np.int64), axis=0, return_inverse=True)
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    turned = same.ravel()[e[:, 0]] > same.ravel()[e[:, 1]]
+    e[turned] = e[turned][:, ::-1]
+    g = same.ravel()[e]
+    o = np.lexsort((g[:, 1], g[:, 0]))
+    e, g = e[o], g[o]
+    m = np.flatnonzero((g[1:] == g[:-1]).all(1))
+    a, b = e[m], e[m + 1]
+    mid = v[a].mean(1)
+    down = v[:, 1].max() - mid[:, 1]
+    on = (np.abs(uv[a] - uv[b]).max((1, 2)) > 1e-6) & (np.abs(mid[:, 2]) > 75) & (down > 130) & (down < 200)
+
+    def colour(k):
+        x, y = (uv[k].mean(1) * [image.shape[1], image.shape[0]]).astype(int).T
+        return image[y.clip(0, image.shape[0] - 1), x.clip(0, image.shape[1] - 1)]
+    return colour(a[on]), colour(b[on])
+
+
+class T(unittest.TestCase):
+    def test_chest_beside_the_armpit(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90); p, _ = model(td)
+        for side in (1, -1):
+            d = depths(p, side * 42, range(A.ARMPIT - 20, A.ARMPIT + 24, 4))
+            self.assertFalse(np.isnan(d).any(), d)
+            self.assertLess(abs(d[2:] - d[:-2]).max(), 6, d)
+
+    def test_hand_with_a_thumb_has_no_cuff(self):
+        palm = [(57, 235), (85, 250), (92, FORK), (40, FORK), (44, 255)]
+        fingers, thumb = [(40, FORK - 1), (64, FORK - 1), (58, 335), (40, 335)], [(76, FORK - 1), (92, FORK - 1), (92, 315), (80, 315)]
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                add(td / f'{v}.png', [f(b) for b in (palm, fingers, thumb) for f in (list, mirrored)])
+            p, script = model(td)
+        self.assertNotIn('hand_l = ', script, 'a thick arm keeps the hand of the pictures')
+        for side in (1, -1):
+            d = depths(p, side * (200 - 52), range(FORK - 20, FORK + 24, 4))
+            self.assertFalse(np.isnan(d).any(), d)
+            self.assertLess(abs(np.diff(d)).max(), 6, d)
+
+    def test_tail_behind_the_legs_is_as_narrow_as_in_the_front_picture(self):
+        gap, tail = [(186, 262), (214, 262), (214, 425), (186, 425)], [(195, 245), (205, 245), (205, 380), (195, 380)]
+        side = [(238, 215), (262, 235), (262, 380), (252, 380), (252, 243), (238, 230)]
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                add(td / f'{v}.png', [gap], (255, 255, 255)); add(td / f'{v}.png', [tail])
+            add(td / 'left.png', [side])
+            p, _ = model(td)
+        legs = p[(p[:, 2] > 395), 0]
+        for y in (290, 320, 350):
+            row = p[abs(p[:, 2] - y) < 3]
+            behind = row[row[:, 0] < legs.min() - 10]
+            self.assertGreater(len(behind), 5, 'the tail is there')
+            self.assertLess(np.ptp(behind[:, 1]), 16, y)
+            self.assertGreater(np.ptp(behind[:, 1]), 5, y)
+
+    def test_hands_take_the_colour_that_is_not_in_shade(self):
+        dark, light, fur = (95, 65, 52), (205, 160, 140), (200, 170, 120)
+        # thin arms, so the hands are built; the cloth arms of the drawn person are painted over first
+        old = [[(150, 98), (144, 155), (144, 260), (30, 260), (30, 98)]]
+        arm = [(160, 102), (160, 122), (70, 250), (58, 243)]
+        hand = [(58, 243), (70, 250), (50, 290), (40, 285)]
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v, colour in (('front', dark), ('back', light)):
+                f = td / f'{v}.png'
+                add(f, [g(b) for b in old for g in (list, mirrored)], (255, 255, 255))
+                add(f, [arm, mirrored(arm)], fur); add(f, [hand, mirrored(hand)], colour)
+            script, report = A.build(td, '--no-run')
+        m = re.search(r'mat\("skin[^"]*", color=\(([^)]*)\)', script)
+        self.assertTrue(m, script[-3000:])
+        got = np.array([float(x) for x in m[1].split(',')])
+        self.assertLess(abs(got - np.array(light) / 255).max(), 0.08, got)
+        # the wrist starts in the arm's colour and runs into the hand's
+        hand_l = script[script.index('hand_l = '):]
+        first = re.search(r'color\(([^)]*)\)', hand_l[:hand_l.index('mat(')])
+        self.assertTrue(first, hand_l[:1200])
+        self.assertLess(abs(np.array([float(x) for x in first[1].split(',')]) - np.array(fur) / 255).max(), 0.08, first[1])
+
+    def test_foot_bone_stays_inside_a_flat_shoe(self):
+        tip, heel, top = 130, 225, 412                       # px in the side picture; the character looks to the left
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            add(td / 'left.png', [[(176, 400), (tip, top), (tip, 420), (heel, 420), (heel, 400)]])
+            for v in ('front', 'back'):                      # turned out: wider on the outer side only
+                shoe = [(135, 400), (192, 400), (192, 420), (135, 420)]
+                add(td / f'{v}.png', [shoe, mirrored(shoe)])
+            p, script = model(td)
+        u = (tip + 245) / 2 - p[:, 0]                        # the side picture's px; the chest ends at 245
+        front = (u < 170) & (p[:, 2] > 330)
+        self.assertGreater(front.sum(), 50, 'the shoe is there')
+        above = (top - (u - tip) * 12 / 46) - p[:, 2]        # how far a point is over the shoe's outline
+        self.assertLess(above[front].max(), 2.5)
+        self.assertGreater(u[p[:, 2] > 330].min(), tip - 1.5)
+        leg = next(l for l in script.splitlines() if 'name="leg_l"' in l)
+        ball = [float(x) / PX for x in re.findall(r'\(([^()]*)\)', leg)[-1].split(',')]
+        self.assertAlmostEqual(ball[1], 200 - (135 + 192) / 2, delta=2)
+        self.assertLess(ball[2] + ball[3], 14, 'below the top of the shoe')
+
+    def test_a_mane_in_the_side_picture_is_no_ledge(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            add(td / 'left.png', [[(144, 125), (200, 125), (200, 200), (144, 200)]])       # 11 px out, ends at once
+            p, _ = model(td)
+        for across in (0, 20, 30):
+            d = depths(p, across, range(170, 232, 3))
+            self.assertFalse(np.isnan(d).any(), d)
+            self.assertLess(abs(d[1:] - d[:-1]).max(), 3.5, (across, d))
+            self.assertGreater(d[0] - d[-1], 5, 'the mane is still there')
+
+    def test_a_pocket_in_a_45_degree_picture_is_no_ledge(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            more = []
+            for deg in (45, -45, 135, -135):
+                arm = [(200 + 0.707 * (x - 200), y) for x, y in [(250, 102), (255, A.ARMPIT), (315, 250), (343, 235), (275, 112)]]
+                A.draw(td / f'a{deg}.png', (400, 440), [('ellipse', (167, 20, 233, 90)), ('rectangle', (188, 80, 212, 110)), ('rounded_rectangle', (150, 100, 250, 204)),
+                       ('rectangle', (159, 200, 241, 212)), ('rectangle', (150, 212, 250, 250)), ('polygon', arm), ('polygon', mirrored(arm)),
+                       ('rectangle', (156, 240, 198, 420)), ('rectangle', (202, 240, 244, 420))])
+                more += ['--angled', f"{td / f'a{deg}.png'}:{deg}"]
+            p, _ = model(td, *more)
+        for across in (30, 36, -30, -36):
+            d = depths(p, across, range(184, 236, 3))
+            self.assertFalse(np.isnan(d).any(), d)
+            self.assertLess(abs(d[1:] - d[:-1]).max(), 3.5, (across, d))
+
+    def test_a_short_tail_stays_as_drawn(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            add(td / 'left.png', [[(230, 190), (268, 190), (268, 222), (230, 222)]])       # 23 px out of the back
+            p, _ = model(td)
+        d = depths(p, 0, range(170, 242, 3))
+        self.assertGreater(np.nanmax(d) - np.nanmedian(d), 9, d)
+
+    def test_thick_sleeves_leave_the_shoulders_where_they_are(self):
+        low = 185                                            # px: the armpit, 59% of the height
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                sleeve = [(255, 104), (300, 165), (322, 215), (300, 225), (255, low)]
+                add(td / f'{v}.png', [sleeve, mirrored(sleeve)])
+            p, script = model(td)
+        line = lambda name: next(l for l in script.splitlines() if f'name="{name}"' in l)
+        z = lambda name: 420 - float(re.search(r'\(([^()]*)\)', line(name))[1].split(',')[2]) / PX
+        self.assertLess(z('neck'), 125, 'the neck is under the head')
+        self.assertLess(z('arm_l'), 155, 'the shoulder is above the armpit')
+        for side in (1, -1):                                 # the open gap between the body and the arm
+            y = side * p[:, 1]
+            gap = (y > 60) & (y < 78) & (p[:, 2] > 212) & (p[:, 2] < 222)
+            self.assertEqual(gap.sum(), 0, 'nothing hangs between the arm and the body')
+
+    def test_arm_bone_and_wrist_stay_in_an_arm_that_hangs_back(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            script, _ = A.build(td, '--detail', '1', *slim_arms(td, 12))
+            sharp = [sharp_edges(td / 'out' / 'model.glb', side) for side in (1, -1)]
+        self.assertIn('hand_l = ', script, 'the arms are thin enough for built hands')
+        for side in 'lr':
+            line = next(l for l in script.splitlines() if f'name="arm_{side}"' in l)
+            end = float(re.findall(r'\((-?[\d.]+), ', line)[-1]) / PX
+            self.assertLess(end, -5, 'the bone ends in the arm, not in front of it')
+        self.assertLess(max(sharp), 7, sharp)
+
+    def test_the_tip_of_long_hair_is_no_loose_slab(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            hair = [(200, 60), (263, 80), (263, 160), (200, 160)]
+            tip = [(249, 158), (263, 158), (263, 170), (249, 170)]                         # 4 px free of the back
+            add(td / 'left.png', [hair, tip])
+            p, _ = model(td)
+        d = depths(p, 0, range(130, 190, 4))
+        self.assertFalse(np.isnan(d).any(), d)
+        self.assertLess(abs(d[1:] - d[:-1]).max(), 7, d)
+
+    def test_the_line_round_a_drawing_is_not_painted_on_the_arms(self):
+        for inked in (True, False):
+            with tempfile.TemporaryDirectory() as t:
+                td = Path(t); A.pictures(td, 90)
+                for v in ('front', 'back', 'left'):
+                    im = Image.open(td / f'{v}.png').convert('L').resize((1200, 1320), Image.BICUBIC)
+                    body = im.filter(ImageFilter.GaussianBlur(3)).point(lambda g: 255 * (g < 180))
+                    on = np.array(body) > 0                                                # a round pen, 5 px wide
+                    pen = [(i, j) for i in range(-5, 6) for j in range(-5, 6) if i * i + j * j <= 25]
+                    inside = Image.fromarray(np.all([np.roll(on, q, (0, 1)) for q in pen], 0).astype(np.uint8) * 255)
+                    out = Image.new('RGB', im.size, 'white')
+                    out.paste((45, 20, 10) if inked else A.CLOTH, mask=body)
+                    out.paste(A.CLOTH, mask=inside)
+                    out.save(td / f'{v}.png')
+                A.build(td, '--detail', '1')
+                paint = np.array(Image.open(td / 'out' / 'front.png').convert('L')).astype(int)
+                mask = np.array(Image.open(td / 'out' / 'front_mask.png').convert('L')) > 127
+            cloth = np.median(paint[mask])
+            self.assertLess((paint[mask] < 0.8 * cloth).mean(), 0.01, f'dark paint left at the edge (line drawn: {inked})')
+
+    def test_the_white_page_is_not_painted_on_the_arms(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back', 'left'):                                            # a soft edge, 3 px wide
+                im = Image.open(td / f'{v}.png').resize((1200, 1320), Image.NEAREST)
+                im.filter(ImageFilter.GaussianBlur(1.5)).save(td / f'{v}.png')
+            A.build(td, '--detail', '1')
+            paint = np.array(Image.open(td / 'out' / 'front.png').convert('L')).astype(int)
+            mask = np.array(Image.open(td / 'out' / 'front_mask.png').convert('L')) > 127
+        cloth = np.median(paint[mask])
+        self.assertLess((paint[mask] > cloth + 25).mean(), 0.002, 'pale paint left at the edge')
+
+    def test_a_dark_back_picture_meets_a_bright_front_picture(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            more = slim_arms(td, 0)                                                        # 45 degree pictures: a texture
+            for v in ('back', 'a135', 'a-135'):
+                im = np.array(Image.open(td / f'{v}.png').convert('RGB')).astype(float)
+                im[im.sum(2) < 600] *= 0.45
+                Image.fromarray(im.astype(np.uint8)).save(td / f'{v}.png')
+            A.build(td, '--detail', '1', *more)
+            a, b = arm_seams(td / 'out' / 'model.glb')
+        self.assertGreater(len(a), 50, 'the pictures meet on the arms')
+        jump = np.abs(a - b).mean(1)
+        whole = 0.55 * np.mean(A.CLOTH)                                                    # what the pictures differ by
+        self.assertLess(jump.mean(), 0.4 * whole, 'the light changes slowly from one picture to the other')
+
+
+if __name__ == '__main__':
+    unittest.main()

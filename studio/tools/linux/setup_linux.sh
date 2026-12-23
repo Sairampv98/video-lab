@@ -33,10 +33,13 @@ fetch() {  # fetch NAME URL SHA256 -> $ROOT/dl/NAME, checked
   echo "ok $name"
 }
 
-log "apt packages (software Vulkan, a virtual screen for Godot, cairo/pango for Manim)"
+log "apt packages (software Vulkan, a virtual screen for Godot, cairo/pango for Manim, libraries Chrome and melt need on a server)"
 sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mesa-vulkan-drivers libvulkan1 vulkan-tools xvfb \
-  libcairo2-dev libpango1.0-dev pkg-config curl unzip xz-utils git python3-venv
+  libcairo2-dev libpango1.0-dev pkg-config curl unzip xz-utils git python3-venv \
+  libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 libasound2t64 \
+  libxcomposite1 libxdamage1 libxfixes3 libxi6 libegl1 \
+  libwayland-egl1 libwayland-cursor0 libopengl0 libva2 libva-drm2 libva-x11-2 libgdk-pixbuf-2.0-0 libjack-jackd2-0
 
 log "Node 24.22.1"
 fetch node-v24.22.1-linux-x64.tar.xz https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz \

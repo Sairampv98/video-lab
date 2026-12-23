@@ -70,3 +70,7 @@ steps. `python -I tools/driver.py status` says what is set.
 Tell the CLI to read this file and drive one video, for example: "Read studio/DRIVING.md and drive
 studio/projects/lion_and_rabbit/job.json to the end with tools/driver.py." Set `DRIVER_WHO` (for example
 `DRIVER_WHO=cli:my-agent`) so the log says who acted. The same brief, the same actions and the same rules apply.
+
+## With no LLM at all
+
+Start with `python -I tools/script3d.py new my_video`. See `studio/WITHOUT_AN_LLM.md`: what a person can do today, what was tried, and what has to be built.

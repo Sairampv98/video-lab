@@ -10,6 +10,21 @@ index 6149595..ef5e50a 100644
      let t0 = Instant::now();
      let opts = sculpta::BuildOpts { strict, voxel_scale: coarse, ..Default::default() };
      let scene = match sculpta::eval(&src, &opts) {
+diff --git a/crates/sculpta/src/decimate.rs b/crates/sculpta/src/decimate.rs
+index 63b4f5d..7e61274 100644
+--- a/crates/sculpta/src/decimate.rs
++++ b/crates/sculpta/src/decimate.rs
+@@ -502,7 +502,9 @@ fn decimate_impl(m: &mut Mesh, target_tris: usize, passes_first: bool) {
+     let mut ps = PassScratch::default();
+     let (mut passes, mut wide) = (0, false);
+     while passes_first && count > target_tris {
+-        let need = (count - target_tris) / 2;
++        // at least 1: with one face over the target, need was 0 and a pass that could do nothing
++        // never counted as stalled, so the loop never ended
++        let need = ((count - target_tris) / 2).max(1);
+         let want = if wide { usize::MAX } else { need.saturating_mul(6) };
+         let done = d.pass(target_tris, &mut count, want, &mut ps);
+         passes += 1;
 diff --git a/crates/sculpta/src/export.rs b/crates/sculpta/src/export.rs
 index 47b0474..922c531 100644
 --- a/crates/sculpta/src/export.rs
@@ -284,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..08a5d57 100644
+index bb92f82..121e5cd 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -297,7 +312,25 @@ index bb92f82..08a5d57 100644
          ("print", f_print),
          // rigging settings and skeleton templates
          ("rig", f_rig),
-@@ -896,3 +899,175 @@ pub fn show(v: &Val) -> String {
+@@ -537,6 +540,7 @@ fn combine_meta(shapes: &[Rc<Shape>], node: field::NodeRef) -> Shape {
+         };
+         s.smooth = s.smooth.or(sh.smooth);
+         s.tris = s.tris.or(sh.tris);
++        s.crumbs = s.crumbs.or(sh.crumbs);
+         s.mesh_strokes.extend(sh.mesh_strokes.iter().cloned());
+         s.weights = s.weights.or(sh.weights);
+     }
+@@ -785,6 +789,9 @@ b!(f_mesh, |_i, a| {
+     if let Some(v) = a.named("smooth") {
+         out.smooth = Some(v.num()?.max(0.0) as usize);
+     }
++    if let Some(v) = a.named("crumbs") {
++        out.crumbs = Some(v.num()?.clamp(0.0, 1.0));
++    }
+     if let Some(v) = a.named("tris") {
+         out.tris = Some(v.num()?.max(100.0) as usize);
+     }
+@@ -896,3 +903,232 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -381,11 +414,67 @@ index bb92f82..08a5d57 100644
 +            limbs.push(pts);
 +        }
 +    }
++    // section_band=(lo, hi): shares of the height where 'section' applies; ellipses elsewhere
++    let section_band = match a.named("section_band") {
++        None => (0.0, 1.0),
++        Some(v) => {
++            let l = v.list()?;
++            if l.len() != 2 {
++                return Err("section_band is (lo, hi), shares of the height".into());
++            }
++            let (b0, b1) = (l[0].num()?, l[1].num()?);
++            if !(0.0..=1.0).contains(&b0) || !(0.0..=1.0).contains(&b1) || b0 >= b1 {
++                return Err("section_band is (lo, hi) with 0 <= lo < hi <= 1".into());
++            }
++            (b0, b1)
++        }
++    };
++    // section_rows=[(t, n_front, n_back), ...]: exponents by share of the height (rising), front and back halves
++    let mut section_rows = Vec::new();
++    if let Some(v) = a.named("section_rows") {
++        for q in v.list()?.iter() {
++            let l = q.list()?;
++            if l.len() != 3 {
++                return Err("section_rows: each row is (share of the height, front exponent, back exponent)".into());
++            }
++            let (t, nf, nb) = (l[0].num()?, l[1].num()?, l[2].num()?);
++            if !(0.0..=1.0).contains(&t) || !(1.0..=12.0).contains(&nf) || !(1.0..=12.0).contains(&nb) {
++                return Err("section_rows: the share is 0 to 1, the exponents 1 to 12".into());
++            }
++            if section_rows.last().is_some_and(|p: &(f64, f64, f64)| p.0 > t) {
++                return Err("section_rows: rows go by rising height".into());
++            }
++            section_rows.push((t, nf, nb));
++        }
++    }
 +    // angled_above=F: pictures taken at an angle shape only the part above F of the height (generated
 +    // angled views rarely agree on where the feet stand, and would cut thin strips off the legs)
 +    let angled_above = a.num_or("angled_above", 99, 0.0)?;
 +    if !(0.0..1.0).contains(&angled_above) {
 +        return Err("'angled_above' is a share of the height, 0 to 1".into());
++    }
++    // trunk=(lo, hi): shares of the height between the legs and the neck, where no picture may change the body's
++    // depth or width in level steps (see Silhouette::settle_rows and widths_inside)
++    if let Some(v) = a.named("trunk") {
++        let l = v.list()?;
++        if l.len() != 2 {
++            return Err("trunk is (lo, hi), shares of the height".into());
++        }
++        let (t0, t1) = (l[0].num()?, l[1].num()?);
++        if !(0.0..=1.0).contains(&t0) || !(0.0..=1.0).contains(&t1) || t0 >= t1 {
++            return Err("trunk is (lo, hi) with 0 <= lo < hi <= 1".into());
++        }
++        let h = hi.z - lo.z;
++        let zone = (lo.z + t0 * h, lo.z + t1 * h);
++        use crate::views::ViewDir;
++        for s in views.iter_mut() {
++            match s.frame.dir {
++                ViewDir::Yaw(_) => s.settle_rows(zone, 0.02 * h, 0.2 * h),
++                ViewDir::Left | ViewDir::Right => s.widths_inside(zone, 0.02 * h, 0.04 * h, false),
++                ViewDir::Front | ViewDir::Back => s.widths_inside(zone, 0.02 * h, 0.04 * h, true),
++                _ => {}
++            }
++        }
 +    }
 +    // depth_front="f.png", depth_back="b.png", depth_range=(x_lo, x_hi): depth limits from a depth model
 +    let mut depth = Vec::new();
@@ -403,7 +492,8 @@ index bb92f82..08a5d57 100644
 +            }
 +        }
 +    }
-+    let hull = crate::views::Hull { views, round, oval, section, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
++    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new(), wrists: Vec::new(), forks: Vec::new(), hanging: None };
++    hull.find_armpits();
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
 +
@@ -473,6 +563,28 @@ index bb92f82..08a5d57 100644
 +    let proj = crate::views::Projection { views, power, edge, hidden, texture, face };
 +    Ok(Val::Shape(Rc::new(s.with_node(Node::new(Kind::Project { proj: Box::new(proj), kid: s.node.clone() })))))
 +});
+diff --git a/crates/sculpta/src/lang/interp.rs b/crates/sculpta/src/lang/interp.rs
+index 76c4832..c2fd0b0 100644
+--- a/crates/sculpta/src/lang/interp.rs
++++ b/crates/sculpta/src/lang/interp.rs
+@@ -34,6 +34,8 @@ pub struct Shape {
+     pub voxel: Option<f64>,
+     pub smooth: Option<usize>,
+     pub tris: Option<usize>,
++    /// Leave out loose pieces with less than this share of the largest piece's surface.
++    pub crumbs: Option<f64>,
+     pub mesh_strokes: Vec<MeshStroke>,
+     pub attach: Option<String>,
+     /// skin weight method for this part (`rig(weights=...)`); None = scene default
+@@ -42,7 +44,7 @@ pub struct Shape {
+ 
+ impl Shape {
+     pub fn of(node: NodeRef) -> Shape {
+-        Shape { node, bones: vec![], mat: None, voxel: None, smooth: None, tris: None, mesh_strokes: vec![], attach: None, weights: None }
++        Shape { node, bones: vec![], mat: None, voxel: None, smooth: None, tris: None, crumbs: None, mesh_strokes: vec![], attach: None, weights: None }
+     }
+     pub fn with_node(&self, node: NodeRef) -> Shape {
+         let mut s = self.clone();
 diff --git a/crates/sculpta/src/lib.rs b/crates/sculpta/src/lib.rs
 index 62e0f29..e706c2f 100644
 --- a/crates/sculpta/src/lib.rs
@@ -486,7 +598,7 @@ index 62e0f29..e706c2f 100644
  pub use scene::{BuildOpts, Scene};
  
 diff --git a/crates/sculpta/src/mesh.rs b/crates/sculpta/src/mesh.rs
-index 5f2ceec..96bbb39 100644
+index 5f2ceec..9e8cd6c 100644
 --- a/crates/sculpta/src/mesh.rs
 +++ b/crates/sculpta/src/mesh.rs
 @@ -58,6 +58,13 @@ type EdgeMap = HashMap<u64, u32, std::hash::BuildHasherDefault<EdgeHasher>>;
@@ -518,11 +630,70 @@ index 5f2ceec..96bbb39 100644
      let lim = 2.0 * h;
      let side = bs + 1;
      let vi = |a: usize, b: usize, c: usize| a + b * side + c * side * side;
+@@ -524,6 +531,38 @@ impl Mesh {
+         self.tri.extend(o.tri.iter().map(|t| [t[0] + off, t[1] + off, t[2] + off]));
+     }
+ 
++    /// Take out the loose pieces whose surface is smaller than `share` of the largest piece's.
++    pub fn drop_crumbs(&mut self, share: f64) {
++        let mut uf: Vec<u32> = (0..self.pos.len() as u32).collect();
++        fn find(uf: &mut [u32], mut x: u32) -> u32 {
++            while uf[x as usize] != x {
++                uf[x as usize] = uf[uf[x as usize] as usize];
++                x = uf[x as usize];
++            }
++            x
++        }
++        for t in &self.tri {
++            let a = find(&mut uf, t[0]);
++            for &v in &t[1..] {
++                let b = find(&mut uf, v);
++                uf[b as usize] = a;
++            }
++        }
++        let mut area = vec![0.0f64; self.pos.len()];
++        for t in &self.tri {
++            let (a, b, c) = (self.pos[t[0] as usize], self.pos[t[1] as usize], self.pos[t[2] as usize]);
++            area[find(&mut uf, t[0]) as usize] += (b - a).cross(c - a).len() * 0.5;
++        }
++        let least = share * area.iter().cloned().fold(0.0, f64::max);
++        let n = self.tri.len();
++        let mut tri = std::mem::take(&mut self.tri);
++        tri.retain(|t| area[find(&mut uf, t[0]) as usize] >= least);
++        self.tri = tri;
++        if self.tri.len() < n {
++            self.compact();
++        }
++    }
++
+     pub fn invariants(&self) -> Invariants {
+         let mut degenerate = 0;
+         let mut area = 0.0;
+@@ -647,6 +686,19 @@ mod tests {
+     use super::*;
+     use crate::field::*;
+ 
++    #[test]
++    fn drop_crumbs_keeps_the_large_pieces() {
++        let mut m = polygonize(&sphere(V3::ZERO, 1.0), 0.05);
++        m.append(&polygonize(&sphere(v3(3.0, 0.0, 0.0), 0.5), 0.05));
++        m.append(&polygonize(&sphere(v3(0.0, 3.0, 0.0), 0.06), 0.02));
++        m.compact();
++        assert_eq!(m.invariants().components, 3);
++        m.drop_crumbs(0.01);
++        let inv = m.invariants();
++        assert_eq!(inv.components, 2);
++        assert!(inv.watertight, "{inv:?}");
++    }
++
+     #[test]
+     fn sphere_is_watertight_and_close_in_volume() {
+         let s = sphere(V3::ZERO, 1.0);
 diff --git a/crates/sculpta/src/scene.rs b/crates/sculpta/src/scene.rs
-index 9168920..b41b5da 100644
+index 9168920..a236cca 100644
 --- a/crates/sculpta/src/scene.rs
 +++ b/crates/sculpta/src/scene.rs
-@@ -17,6 +17,139 @@ pub struct Part {
+@@ -17,6 +17,259 @@ pub struct Part {
      pub voxel: f64,
      pub material: Material,
      pub ms: f64,
@@ -541,7 +712,7 @@ index 9168920..b41b5da 100644
 +/// Chooses for each triangle the picture that shows it best, then evens the choice out over
 +/// neighbours so a patch of surface takes one picture (fewer seams) unless another is much better.
 +pub fn bake_texture(node: &NodeRef, proj: &crate::views::Projection, m: &Mesh) -> Tex {
-+    let atlas = proj.atlas();
++    let mut atlas = proj.atlas();
 +    let nt = m.tri.len();
 +    let scores: Vec<Vec<f64>> = m
 +        .tri
@@ -628,7 +799,7 @@ index 9168920..b41b5da 100644
 +        }
 +    }
 +    let hull = node.find_hull();
-+    let tri_uv = m
++    let tri_uv: Vec<[[f32; 2]; 3]> = m
 +        .tri
 +        .iter()
 +        .zip(&view)
@@ -658,11 +829,131 @@ index 9168920..b41b5da 100644
 +            }
 +        })
 +        .collect();
++    // where two pictures meet on an arm: the same edge of the surface in both of them
++    let mut seams = Vec::new();
++    let on_arm: Vec<bool> = m
++        .tri
++        .iter()
++        .map(|t| hull.and_then(|h| h.limb_center((m.pos[t[0] as usize] + m.pos[t[1] as usize] + m.pos[t[2] as usize]) / 3.0)).is_some())
++        .collect();
++    for i in 0..nt {
++        for &j in nb[i].iter().filter(|&&j| j > i && on_arm[i] && on_arm[j] && view[i] >= 0 && view[j] >= 0 && view[i] != view[j]) {
++            let mid = |t: usize, o: usize| -> [f64; 2] {
++                let on: Vec<usize> = (0..3).filter(|&c| m.tri[o].contains(&m.tri[t][c])).collect();
++                let s = on.iter().fold([0.0, 0.0], |a, &c| [a[0] + tri_uv[t][c][0] as f64, a[1] + tri_uv[t][c][1] as f64]);
++                let k = on.len().max(1) as f64;
++                [s[0] / k * atlas.w as f64, s[1] / k * atlas.h as f64]
++            };
++            seams.push([(view[i] as usize, mid(i, j)), (view[j] as usize, mid(j, i))]);
++        }
++    }
++    let sizes: Vec<(usize, usize)> = proj.views.iter().map(|v| (v.w, v.h)).collect();
++    level_seams(&mut atlas, &sizes, &seams);
 +    Tex { atlas, tri_view: view, tri_uv }
++}
++
++/// Evens out the light where two pictures meet on an arm. A picture lit from the front and one of the shaded back differ
++/// along the whole seam, and every crooked step of it shows. Each picture goes half of the way to the other at the seam and
++/// back to its own light further in. Where the hue is quite another one, the pictures show different things: both stay.
++fn level_seams(atlas: &mut crate::views::Atlas, sizes: &[(usize, usize)], seams: &[[(usize, [f64; 2]); 2]]) {
++    // all pictures are read before any is changed
++    let src = atlas.rgb.clone();
++    let tall = sizes.iter().map(|s| s.1).max().unwrap_or(0) as f64;
++    let around = |k: usize, at: [f64; 2]| -> V3 {
++        let ((ox, oy), (w, h)) = (atlas.tiles[k], sizes[k]);
++        // only the seam itself: beside an arm the picture shows the body
++        let r = 1;
++        let (cx, cy) = (at[0] as i64 - ox as i64, at[1] as i64 - oy as i64);
++        let (mut acc, mut n) = (V3::ZERO, 0.0);
++        for y in (cy - r).max(0)..=(cy + r).min(h as i64 - 1) {
++            for x in (cx - r).max(0)..=(cx + r).min(w as i64 - 1) {
++                let o = ((oy + y as usize) * atlas.w + ox + x as usize) * 3;
++                acc += v3(src[o] as f64, src[o + 1] as f64, src[o + 2] as f64);
++                n += 1.0;
++            }
++        }
++        acc / f64::max(n, 1.0)
++    };
++    let cell = (0.004 * tall).max(1.0);
++    let mut marks: Vec<Vec<([f64; 2], V3)>> = vec![Vec::new(); sizes.len()];
++    for s in seams {
++        let (a, b) = (around(s[0].0, s[0].1), around(s[1].0, s[1].1));
++        let (la, lb) = ((a.x + a.y + a.z) / 3.0 + 4.0, (b.x + b.y + b.z) / 3.0 + 4.0);
++        if (a / la - b / lb).len() > 0.35 {
++            continue;
++        }
++        let to = |a: f64, b: f64| 0.5 * ((b + 4.0) / (a + 4.0)).ln().clamp(-1.4, 1.4);
++        let d = v3(to(a.x, b.x), to(a.y, b.y), to(a.z, b.z));
++        marks[s[0].0].push((s[0].1, d));
++        marks[s[1].0].push((s[1].1, d * -1.0));
++    }
++    for (k, marks) in marks.iter().enumerate().filter(|m| !m.1.is_empty()) {
++        let ((ox, oy), (w, h)) = (atlas.tiles[k], sizes[k]);
++        let (gw, gh) = ((w as f64 / cell) as usize + 2, (h as f64 / cell) as usize + 2);
++        let mut sum = [vec![0f64; gw * gh], vec![0f64; gw * gh], vec![0f64; gw * gh]];
++        let (mut num, mut far) = (vec![0f64; gw * gh], vec![1e9f64; gw * gh]);
++        for (at, d) in marks {
++            let gx = (((at[0] - ox as f64) / cell).round().max(0.0) as usize).min(gw - 1);
++            let gy = (((at[1] - oy as f64) / cell).round().max(0.0) as usize).min(gh - 1);
++            let i = gy * gw + gx;
++            for (s, d) in sum.iter_mut().zip([d.x, d.y, d.z]) {
++                s[i] += d;
++            }
++            num[i] += 1.0;
++            far[i] = 0.0;
++        }
++        // the distance to the seam, in cells
++        for back in [false, true] {
++            for n in 0..gw * gh {
++                let i = if back { gw * gh - 1 - n } else { n };
++                let (x, y) = ((i % gw) as i64, (i / gw) as i64);
++                let s = if back { 1 } else { -1 };
++                for (dx, dy, c) in [(s, 0, 1.0), (0, s, 1.0), (s, s, 1.414), (-s, s, 1.414)] {
++                    let (a, b) = (x + dx, y + dy);
++                    if a >= 0 && b >= 0 && a < gw as i64 && b < gh as i64 {
++                        far[i] = far[i].min(far[b as usize * gw + a as usize] + c);
++                    }
++                }
++            }
++        }
++        // the light to add, as a running mean of what the seam near by asks for
++        let kern: Vec<f64> = (-15i64..=15).map(|i| (-(i * i) as f64 / 50.0).exp() + 1e-6).collect();
++        for g in sum.iter_mut().chain([&mut num]) {
++            for (step, len) in [(1i64, gw as i64), (gw as i64, gh as i64)] {
++                let old = g.clone();
++                for (i, v) in g.iter_mut().enumerate() {
++                    let at = if step == 1 { i as i64 % gw as i64 } else { i as i64 / gw as i64 };
++                    *v = (-15i64..=15).filter(|j| at + j >= 0 && at + j < len).map(|j| kern[(j + 15) as usize] * old[(i as i64 + j * step) as usize]).sum();
++                }
++            }
++        }
++        let reach = 0.05 * tall / cell;
++        for i in 0..gw * gh {
++            let f = (1.0 - far[i] / reach).clamp(0.0, 1.0);
++            for s in sum.iter_mut() {
++                s[i] = if num[i] > 0.0 { s[i] / num[i] * f * f * (3.0 - 2.0 * f) } else { 0.0 };
++            }
++        }
++        for y in 0..h {
++            for x in 0..w {
++                let (fx, fy) = (x as f64 / cell, y as f64 / cell);
++                let (gx, gy) = (fx as usize, fy as usize);
++                let (tx, ty) = (fx - gx as f64, fy - gy as f64);
++                let o = ((oy + y) * atlas.w + ox + x) * 3;
++                for (c, add) in sum.iter().enumerate() {
++                    let g = |a: usize, b: usize| add[(gy + b).min(gh - 1) * gw + (gx + a).min(gw - 1)];
++                    let v = (g(0, 0) * (1.0 - tx) + g(1, 0) * tx) * (1.0 - ty) + (g(0, 1) * (1.0 - tx) + g(1, 1) * tx) * ty;
++                    if v.abs() > 1e-4 {
++                        atlas.rgb[o + c] = (src[o + c] as f64 * v.exp()).round().clamp(0.0, 255.0) as u8;
++                    }
++                }
++            }
++        }
++    }
  }
  
  pub struct Scene {
-@@ -78,6 +211,15 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
+@@ -78,6 +331,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
      };
      let mut m = mesh::polygonize(node, voxel);
      m.compact();
@@ -675,10 +966,13 @@ index 9168920..b41b5da 100644
 +        m = mesh::polygonize_with(node, voxel, slack);
 +        m.compact();
 +    }
++    if let Some(share) = shape.crumbs {
++        m.drop_crumbs(share);
++    }
      lap("polygonize");
      // marching tetrahedra oversamples; decimate first (by default to a third), then even out and re-project
      let target = shape.tris.unwrap_or(m.tri.len() / 3);
-@@ -144,8 +286,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
+@@ -144,8 +409,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
              warnings.push(format!("part '{name}' has {} separate pieces; blend them or give each its own name", inv.components));
          }
          let nrm = m.vertex_normals();
@@ -691,10 +985,10 @@ index 9168920..b41b5da 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..c8bfe8e
+index 0000000..beac4d1
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,1357 @@
+@@ -0,0 +1,2100 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1067,6 +1361,31 @@ index 0000000..c8bfe8e
 +        Some(((gx - c).abs() / hh, hh * self.sx))
 +    }
 +
++    /// How far up and down the run widths in `across` are blurred: one sigma, in model units.
++    fn width_sigma(&self) -> f64 {
++        (0.015 * self.h.max(self.w) as f64).max(2.0) * self.sy
++    }
++
++    /// As `across`, with the fraction signed: positive on the picture's right of the run's middle.
++    pub fn across_signed(&self, p: V3) -> Option<(f64, f64)> {
++        let (u, v) = self.frame.uv(p);
++        let gx = u * self.w as f64 + self.pad as f64 - 0.5;
++        let gy = v * self.h as f64 + self.pad as f64 - 0.5;
++        let cx = gx.clamp(0.0, (self.gw - 2) as f64);
++        let cy = gy.clamp(0.0, (self.gh - 2) as f64);
++        let (x0, y0) = (cx.floor() as usize, cy.floor() as usize);
++        let (fx, fy) = (cx - x0 as f64, cy - y0 as f64);
++        let bl = |t: &[f32]| {
++            let a = |x: usize, y: usize| t[y * self.gw + x] as f64;
++            (1.0 - fy) * ((1.0 - fx) * a(x0, y0) + fx * a(x0 + 1, y0)) + fy * ((1.0 - fx) * a(x0, y0 + 1) + fx * a(x0 + 1, y0 + 1))
++        };
++        let (c, hh) = (bl(&self.row_c), bl(&self.row_h));
++        if !(hh > 0.0) {
++            return None;
++        }
++        Some(((gx - c) / hh, hh * self.sx))
++    }
++
 +    /// The inside run through the point along the picture's horizontal (`horizontal`) or vertical
 +    /// axis, as (world axis index, low, high) in world coordinates. None outside the silhouette.
 +    pub fn run(&self, p: V3, horizontal: bool) -> Option<(usize, f64, f64)> {
@@ -1245,6 +1564,201 @@ index 0000000..c8bfe8e
 +        Ok(Silhouette { frame, w, h, pad, gw, gh, sx, sy, sdf, row_a, row_b, col_a, col_b, row_c, row_h, thick })
 +    }
 +
++    /// How much of row `y` belongs to the trunk, whose bottom and top are heights in world units.
++    fn in_trunk(&self, y: usize, trunk: (f64, f64)) -> f32 {
++        let (t0, t1) = (self.frame.t0, self.frame.t1);
++        let z = t1 - (y as f64 - self.pad as f64 + 0.5) / self.h as f64 * (t1 - t0);
++        let ramp = 0.03 * (t1 - t0);
++        (((z - trunk.0) / ramp).min((trunk.1 - z) / ramp)).clamp(0.0, 1.0) as f32
++    }
++
++    /// The row at height `z`.
++    fn row_of(&self, z: f64) -> usize {
++        let (t0, t1) = (self.frame.t0, self.frame.t1);
++        (((t1 - z) / (t1 - t0) * self.h as f64 + self.pad as f64 - 0.5).round().max(0.0) as usize).min(self.gh - 1)
++    }
++
++    /// For a picture taken at an angle, on the trunk. Its edges cut slanting planes into the body, so
++    /// every fold or pocket a few rows tall, and the place where an arm stops covering the waist,
++    /// became a level step across the side. Here the edge is smooth by height (`smooth_under`), and
++    /// never further in than the picture's own: the picture takes away nothing that it doesn't show.
++    pub fn settle_rows(&mut self, trunk: (f64, f64), blur: f64, bend: f64) {
++        let (s, b) = ((blur / self.sy).max(0.5), (bend / self.sy) as f32);
++        // how deep inside an arm a place is doesn't matter, and would make the edge below it steep
++        let deep = -0.01 * self.h as f32;
++        let mut col = vec![0f32; self.gh];
++        for x in 0..self.gw {
++            for (y, c) in col.iter_mut().enumerate() {
++                *c = self.sdf[y * self.gw + x] / self.sy as f32;
++            }
++            let mut flat: Vec<f32> = col.iter().map(|c| c.max(deep)).collect();
++            go_on(&mut flat, self.row_of(trunk.1));
++            let v = smooth_under(&flat, s, b);
++            for y in 0..self.gh {
++                let w = self.in_trunk(y, trunk);
++                let to = v[y].min(col[y].max(v[y] + deep));
++                self.sdf[y * self.gw + x] = (col[y] + (to - col[y]) * w) * self.sy as f32;
++            }
++        }
++    }
++
++    /// The run widths of `across` on the trunk, smooth by height and never past the outline
++    /// (`smooth_under`). A plain blur is wider than the outline beside every step of it, and there the
++    /// outline cut the round section off flat, in a short level ledge across the middle. Cells beside
++    /// a run take the nearest run of their own row, so that the widths don't jump at the outline.
++    /// `middle`: a front or back picture, where only the body itself is meant, up to the armpits.
++    pub fn widths_inside(&mut self, mut trunk: (f64, f64), blur: f64, bend: f64, middle: bool) {
++        let (s, bend) = ((blur / self.sy).max(0.5), (bend / self.sy) as f32);
++        let k = (self.sx / self.sy) as f32;
++        // a part at most `short` rows tall that sticks out of the body by more than `out`, above and below, is a part of
++        // its own, such as a hare's tail: it is left as drawn, and the body beside it is smoothed without it
++        let (short, out) = ((0.15 * self.h as f64) as usize, 0.035 * self.h as f32);
++        let reach = ((6.0 * s).ceil() as usize).max(short + 1);
++        let rows: Vec<Vec<(f32, f32)>> = (0..self.gh)
++            .map(|y| {
++                let mut v: Vec<(f32, f32)> = Vec::new();
++                for x in 0..self.gw {
++                    let (a, b) = (self.row_a[y * self.gw + x], self.row_b[y * self.gw + x]);
++                    if a.is_finite() && b - a > 1.0 && v.last().map_or(true, |l| l.0 != a) {
++                        v.push((a, b));
++                    }
++                }
++                v
++            })
++            .collect();
++        // more than this from one row to the next is another part joining, such as an arm at the armpit
++        let joins = (0.03 * self.h as f64 * self.sy / self.sx) as f32;
++        let jump = |p: &(f32, f32), q: &(f32, f32)| (p.0 - q.0).abs().max((p.1 - q.1).abs()) > joins;
++        let mid = 0.5 * self.gw as f32;
++        if middle {
++            let body = |y: usize| rows[y].iter().find(|q| q.0 <= mid && q.1 >= mid).copied();
++            let mut last: Option<(f32, f32)> = None;
++            for y in (0..self.gh).rev().filter(|&y| self.in_trunk(y, trunk) > 0.0) {
++                match (body(y), last) {
++                    (Some(q), Some(l)) if jump(&q, &l) && q.1 - q.0 > l.1 - l.0 => {
++                        let (t0, t1) = (self.frame.t0, self.frame.t1);
++                        trunk.1 = t1 - (y as f64 - self.pad as f64 + 0.5) / self.h as f64 * (t1 - t0);
++                        break;
++                    }
++                    (q, _) => last = q.or(last),
++                }
++            }
++        }
++        let neck = self.row_of(trunk.1);
++        // each row's own run, its new ends, and how much they count
++        let mut settled: Vec<Option<(usize, (f32, f32), f32)>> = vec![None; self.gh];
++        for y in neck..self.gh {
++            let w = self.in_trunk(y, trunk);
++            // the body itself; a tail's tip or a hand beside it, a piece of its own in this row, stays as it is
++            let own = if middle {
++                rows[y].iter().position(|q| q.0 <= mid && q.1 >= mid)
++            } else {
++                (0..rows[y].len()).max_by(|&p, &q| (rows[y][p].1 - rows[y][p].0).total_cmp(&(rows[y][q].1 - rows[y][q].0)))
++            };
++            let Some(own) = own.filter(|_| w > 0.0) else { continue };
++            let inner: Vec<(f32, f32)> = rows[y]
++                .iter()
++                .map(|&run| {
++                    // the same part `reach` rows up and down; where a tail or a hand parts from the body, the one that
++                    // shares most with the row before; past its end, its last row
++                    let mut part = vec![run; 2 * reach + 1];
++                    for down in [false, true] {
++                        let mut at = run;
++                        for j in 1..=reach {
++                            let yy = if down { y + j } else { y.wrapping_sub(j) };
++                            let shared = |q: &(f32, f32)| q.1.min(at.1) - q.0.max(at.0);
++                            if let Some(q) = rows.get(yy).and_then(|r| r.iter().max_by(|p, q| shared(p).total_cmp(&shared(q)))) {
++                                if shared(q) > 0.0 && !(middle && jump(q, &at)) {
++                                    at = *q;
++                                }
++                            }
++                            part[if down { reach + j } else { reach - j }] = at;
++                        }
++                    }
++                    let edge = |f: &dyn Fn(&(f32, f32)) -> f32| -> f32 {
++                        let mut v: Vec<f32> = part.iter().map(|q| f(q) * k).collect();
++                        // the neck and the head are not the trunk's: a chin would press a dent in under it
++                        if y - neck < reach {
++                            go_on(&mut v, reach - (y - neck));
++                        }
++                        let body = without_short(&v, short);
++                        let mut y = 0;
++                        while y < v.len() {
++                            let end = (y..v.len()).find(|&i| v[i] - body[i] <= 0.1 * out).unwrap_or(v.len());
++                            // one that goes on past these rows is not short: the head over the neck
++                            if y > 0 && end < v.len() && (y..end).any(|i| v[i] - body[i] > out) {
++                                if (y..end).contains(&reach) {
++                                    return f32::NAN;
++                                }
++                                v[y..end].copy_from_slice(&body[y..end]);
++                            }
++                            y = end + 1;
++                        }
++                        smooth_under(&v, s, bend)[reach] / k
++                    };
++                    let (lo, hi) = (-edge(&|q| -q.0), edge(&|q| q.1));
++                    if lo.is_nan() || hi.is_nan() || hi - lo > 1.0 { (lo, hi) } else { run }
++                })
++                .collect();
++            settled[y] = Some((own, inner[own], w));
++            for x in 0..self.gw {
++                let far = |k: usize| (rows[y][k].0 - x as f32).max(x as f32 - rows[y][k].1);
++                if let Some(k) = (0..inner.len()).min_by(|&p, &q| far(p).total_cmp(&far(q))) {
++                    if k != own || !(inner[k].1 - inner[k].0).is_finite() {
++                        continue;
++                    }
++                    let i = y * self.gw + x;
++                    self.row_c[i] += (0.5 * (inner[k].0 + inner[k].1) - self.row_c[i]) * w;
++                    self.row_h[i] += (0.5 * (inner[k].1 - inner[k].0) - self.row_h[i]) * w;
++                }
++            }
++        }
++        if middle {
++            return;
++        }
++        // The tip of hair or of a mane hangs beside the back as a piece of its own. Where the rows it hangs from lost it
++        // to the smoothing, the tip goes too: left there, it was a loose slab, and a ridge wherever the mesh joined it on.
++        for y in neck..self.gh {
++            let Some((own, (lo, hi), w)) = settled[y].filter(|s| (s.1 .1 - s.1 .0).is_finite()) else { continue };
++            let lost = |run: (f32, f32)| -> bool {
++                let mut held = [None, None];
++                for (down, held) in [false, true].into_iter().zip(held.iter_mut()) {
++                    let mut at = run;
++                    for j in 1..=short {
++                        let yy = if down { y + j } else { y.wrapping_sub(j) };
++                        let shared = |q: &(f32, f32)| q.1.min(at.1) - q.0.max(at.0);
++                        let Some(r) = rows.get(yy) else { break };
++                        let Some(k) = (0..r.len()).max_by(|&p, &q| shared(&r[p]).total_cmp(&shared(&r[q]))).filter(|&k| shared(&r[k]) > 0.0) else { break };
++                        match settled[yy] {
++                            Some((o, e, w)) if o == k => {
++                                // the row that holds it: is the middle of the piece still inside?
++                                let m = 0.5 * (at.0 + at.1);
++                                let (a, b) = (r[k].0 + (e.0 - r[k].0) * w, r[k].1 + (e.1 - r[k].1) * w);
++                                *held = Some(!(m < a || m > b));
++                                break;
++                            }
++                            Some(_) => at = r[k],
++                            None => {
++                                *held = Some(true);
++                                break;
++                            }
++                        }
++                    }
++                }
++                held.contains(&Some(false)) && !held.contains(&Some(true))
++            };
++            let gone: Vec<bool> = (0..rows[y].len()).map(|k| k != own && lost(rows[y][k])).collect();
++            for x in 0..self.gw {
++                let far = |k: usize| (rows[y][k].0 - x as f32).max(x as f32 - rows[y][k].1);
++                if (0..gone.len()).min_by(|&p, &q| far(p).total_cmp(&far(q))).is_some_and(|k| gone[k]) {
++                    let i = y * self.gw + x;
++                    self.row_c[i] += (0.5 * (lo + hi) - self.row_c[i]) * w;
++                    self.row_h[i] += (0.5 * (hi - lo) - self.row_h[i]) * w;
++                }
++            }
++        }
++    }
++
 +    /// Signed distance of the infinite extrusion of this silhouette along the view axis.
 +    #[inline]
 +    pub fn eval(&self, p: V3) -> f64 {
@@ -1332,6 +1846,16 @@ index 0000000..c8bfe8e
 +    /// the box that the front/back and side outlines give at each height (2 = ellipse, larger =
 +    /// boxier). The outlines themselves are kept, as the ellipse touches each side of its box.
 +    pub section: f64,
++    /// Shares of the height (lo, hi) where `section` applies; outside them the sections are
++    /// ellipses (exponent 2), blended over 8% of the height. (0, 1) = everywhere. Lets a squarer
++    /// trunk keep a round head and round lower legs.
++    pub section_band: (f64, f64),
++    /// Exponents by height, overriding `section` and `section_band` when not empty: (share of the
++    /// height, exponent in front of the side outline's middle, exponent behind it), by rising
++    /// height, followed linearly between rows; ellipses (2) beyond the first and the last row. A
++    /// chest is often rounder than the back across the shoulder blades, and the two halves meet
++    /// smoothly, since at the middle line only the width counts.
++    pub section_rows: Vec<(f64, f64, f64)>,
 +    /// Arms (or other limbs that hang beside the body), each as bone points from the shoulder to
 +    /// the fingertip, the second-last point being the wrist. Where the front outline shows the
 +    /// limb apart from the body, its cross-section is an ellipse as deep as the outline is wide
@@ -1345,9 +1869,375 @@ index 0000000..c8bfe8e
 +    pub depth: Vec<DepthLimit>,
 +    pub lo: V3,
 +    pub hi: V3,
++    /// where each limb joins the body, found from the front picture by `find_armpits`
++    pub armpits: Vec<Option<Armpit>>,
++    /// half of each limb's width in the front picture where its last stretch (the hand) starts
++    pub wrists: Vec<Option<f64>>,
++    /// where the thumb parts from the fingers in each hand, found by `find_armpits`
++    pub forks: Vec<Option<Fork>>,
++    /// a tail that hangs behind the legs, found from the front and side pictures by `find_hanging`
++    pub hanging: Option<Hanging>,
++}
++
++/// A thin part that hangs behind the legs, apart from them (a lion's tail on a two-legged
++/// character). The side picture shows it apart from the legs, but not that it is narrower than
++/// they are, so the hull made a slab of it as wide as both legs. The front picture shows how wide
++/// it is, between the legs. One entry for each level, from the hull's foot up.
++#[derive(Debug)]
++pub struct Hanging {
++    step: f64,
++    rows: Vec<Option<HangRow>>,
++}
++
++#[derive(Clone, Copy, Debug)]
++struct HangRow {
++    /// half-way between the legs and the tail in the side picture
++    gap: f64,
++    /// the tail's middle and half its size, front to back and across
++    x: f64,
++    hx: f64,
++    y: f64,
++    hy: f64,
++    /// seen between the legs in the front picture at this level
++    seen: bool,
++}
++
++const HANG_ROWS: usize = 500;
++/// Over how much of the height the angled pictures fade in above `Hull::angled_above`.
++const ANGLED_FADE: f64 = 0.10;
++
++/// What is before cell `n` made to go on from there, along the slope it has after it.
++fn go_on(v: &mut [f32], n: usize) {
++    for j in 1..=n {
++        v[n - j] = 2.0 * v[n] - v[(n + j).min(v.len() - 1)];
++    }
++}
++
++/// `v` without the places that stand out of it and are at most `n` cells long.
++fn without_short(v: &[f32], n: usize) -> Vec<f32> {
++    let h = n / 2 + 1;
++    let run = |v: &[f32], f: fn(f32, f32) -> f32| -> Vec<f32> {
++        (0..v.len()).map(|y| v[y.saturating_sub(h)..=(y + h).min(v.len() - 1)].iter().cloned().reduce(f).unwrap_or(0.0)).collect()
++    };
++    run(&run(v, f32::min), f32::max)
++}
++
++/// `v` blurred by `sigma`, less whatever the blur is more than `v` by, itself spread out in curves of
++/// radius `bend`: a smooth line that stays under `v`. An even slope, however steep, stays as it is; a
++/// step becomes a curve beside it. All in cells.
++fn smooth_under(v: &[f32], sigma: f64, bend: f32) -> Vec<f32> {
++    let n = v.len() as i64;
++    let blur = |v: &[f32], s: f64| -> Vec<f32> {
++        let r = (3.0 * s).ceil() as i64;
++        let k: Vec<f32> = (-r..=r).map(|i| (-(i * i) as f64 / (2.0 * s * s)).exp() as f32).collect();
++        let ks: f32 = k.iter().sum();
++        (0..n).map(|y| (-r..=r).map(|i| k[(i + r) as usize] * v[(y + i).clamp(0, n - 1) as usize]).sum::<f32>() / ks).collect()
++    };
++    let g = blur(v, sigma);
++    let over: Vec<f32> = g.iter().zip(v).map(|(g, v)| (g - v).max(0.0)).collect();
++    let most = over.iter().cloned().fold(0.0, f32::max);
++    if most <= 0.0 {
++        return g;
++    }
++    let r = (2.0 * bend * most).sqrt().ceil() as i64;
++    let mut wide = over.clone();
++    for (y, o) in over.iter().enumerate().filter(|(_, o)| **o > 0.0) {
++        for j in -r..=r {
++            let at = y as i64 + j;
++            if (0..n).contains(&at) {
++                let w = &mut wide[at as usize];
++                *w = w.max(o - (j * j) as f32 / (2.0 * bend));
++            }
++        }
++    }
++    g.iter().zip(blur(&wide, (0.3 * sigma).max(0.5))).map(|(g, w)| g - w).collect()
++}
++
++/// How far above the armpit the shape just below it reaches, in half widths of the arm (see
++/// `Hull::over_arm`), and how far up the arm is painted as an arm (see `Hull::on_upper_arm`).
++/// Longer reaches thin real shoulders: 2 cost the CC0 people 0.1 to 0.2% at 45 degrees, 4 cost 0.5%.
++const OVER_ARM_SHAPE: f64 = 2.0;
++const OVER_ARM_PAINT: f64 = 3.0;
++
++/// Where the thumb parts from the fingers in the front picture: the last height with one run, and
++/// the two runs just below it.
++#[derive(Clone, Copy, Debug)]
++pub struct Fork {
++    z: f64,
++    fingers: (f64, f64),
++    thumb: (f64, f64),
++}
++
++/// Where an arm meets the body in the front picture (see `Hull::find_armpits`).
++#[derive(Debug, Clone, Copy)]
++pub struct Armpit {
++    /// +1 or -1: the side of the body's middle (along Y) the arm is on
++    side: f64,
++    /// height of the last row where the arm is apart from the body
++    z: f64,
++    /// how far the arm's inner edge is from the body's middle there, and half the arm's width
++    inner: f64,
++    hw: f64,
++    /// how far forward the arm hangs there
++    x: f64,
++    /// a row just below, clear of the point where the two outlines meet, and how far the body's
++    /// own edge is from its middle in that row
++    row: f64,
++    chest: f64,
++    /// a height far enough below that the arms don't reach into the body's smoothed width, and
++    /// that width there, from the body's middle to its edge on this side
++    low: f64,
++    low_half: f64,
++}
++
++impl Armpit {
++    /// `k` half widths of the arm, at most 14% of a hull of height `h`.
++    fn reach(&self, k: f64, h: f64) -> f64 {
++        (k * self.hw).min(0.14 * h)
++    }
 +}
 +
 +impl Hull {
++    /// Whether `p` lies on the arm's side of an armpit, on the stretch above it where the
++    /// sleeve goes on into the shoulder: it is painted like the arm, or the sleeve's colour would
++    /// change along a level line at the armpit.
++    fn on_upper_arm(&self, p: V3) -> bool {
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        self.armpits.iter().flatten().any(|a| p.z > a.z && p.z < a.z + a.reach(OVER_ARM_PAINT, self.hi.z - self.lo.z) && a.side * (p.y - mid) > a.inner)
++    }
++
++    /// Finds where each limb joins the body: from a point well down the limb, its run in the front
++    /// picture is followed upward row by row until it takes in the body's middle. Call it once the
++    /// views and limbs are set. `eval` needs it to carry an arm's round section on into the
++    /// shoulder: without it the arm took the depth of the chest from one row to the next, which
++    /// left a step like the hem of a short sleeve.
++    pub fn find_armpits(&mut self) {
++        let found = self.limbs.iter().map(|pts| self.armpit_of(pts)).collect();
++        self.armpits = found;
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back));
++        let wrists = self.limbs.iter().map(|pts| {
++            let q = *pts.get(pts.len().checked_sub(2)?)?;
++            front?.run(q, true).filter(|r| r.0 == 1).map(|(_, lo, hi)| 0.5 * (hi - lo))
++        });
++        let wrists = wrists.collect();
++        self.wrists = wrists;
++        let forks = self.limbs.iter().map(|pts| front.and_then(|s| self.fork_of(s, pts))).collect();
++        self.forks = forks;
++        self.hanging = self.find_hanging();
++    }
++
++    fn fork_of(&self, front: &Silhouette, pts: &[V3]) -> Option<Fork> {
++        let (a, b) = (*pts.get(pts.len().checked_sub(2)?)?, *pts.last()?);
++        let step = 0.002 * (self.hi.z - self.lo.z);
++        let mut last: Option<(f64, f64)> = None;
++        for k in 0..=((a.z - b.z) / step).max(0.0) as usize {
++            let z = a.z - k as f64 * step;
++            let y = a.y + (b.y - a.y) * (a.z - z) / (a.z - b.z);
++            let Some((1, lo, hi)) = front.run(crate::math::v3(0.0, y, z), true) else { continue };
++            if let Some((l0, h0)) = last.filter(|r| hi - lo < 0.8 * (r.1 - r.0)) {
++                // the part that is gone now stands beside it
++                let other = Self::runs_at(front, 1, z, l0, h0).into_iter().filter(|r| r.1 <= lo || r.0 >= hi).max_by(|p, q| (p.1 - p.0).total_cmp(&(q.1 - q.0)));
++                return other.map(|thumb| Fork { z: z + step, fingers: (lo, hi), thumb });
++            }
++            last = Some((lo, hi));
++        }
++        None
++    }
++
++    /// The separate runs of a view at the height `z`, along `axis` (0: X, 1: Y), rising.
++    fn runs_at(s: &Silhouette, axis: usize, z: f64, lo: f64, hi: f64) -> Vec<(f64, f64)> {
++        let mut out: Vec<(f64, f64)> = Vec::new();
++        for k in 0..=240 {
++            let q = lo + (hi - lo) * k as f64 / 240.0;
++            if out.last().is_some_and(|r| q <= r.1) {
++                continue;
++            }
++            let p = if axis == 0 { crate::math::v3(q, 0.0, z) } else { crate::math::v3(0.0, q, z) };
++            if let Some((a, r0, r1)) = s.run(p, true) {
++                if a == axis && r1 > r0 && !out.last().is_some_and(|r| r0 < r.1) {
++                    out.push((r0, r1));
++                }
++            }
++        }
++        out
++    }
++
++    /// See `Hanging`. Only on a hull with limbs (a two-legged character), and only where the side
++    /// picture shows a thin run behind the body's at the same levels where the front picture shows
++    /// one between the legs, for 4% of the height or more.
++    fn find_hanging(&self) -> Option<Hanging> {
++        if self.limbs.is_empty() {
++            return None;
++        }
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++        let side = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Left | ViewDir::Right))?;
++        let h = self.hi.z - self.lo.z;
++        let (mid, step) = (0.5 * (self.lo.y + self.hi.y), h / HANG_ROWS as f64);
++        let mut tails: Vec<Option<(f64, f64, f64)>> = Vec::new(); // the body's back, the tail's run
++        let mut middle: Vec<Option<(f64, f64)>> = Vec::new();
++        for k in 0..HANG_ROWS {
++            let z = self.lo.z + (k as f64 + 0.5) * step;
++            let xs = Self::runs_at(side, 0, z, self.lo.x, self.hi.x);
++            let body = xs.iter().copied().fold((0.0, 0.0), |m: (f64, f64), r| if r.1 - r.0 > m.1 - m.0 { r } else { m });
++            tails.push(xs.iter().rev().find(|r| r.1 < body.0 && r.1 - r.0 < 0.08 * h).map(|r| (body.0, r.0, r.1)));
++            let ys = if tails[k].is_some() { Self::runs_at(front, 1, z, self.lo.y, self.hi.y) } else { Vec::new() };
++            let m = (1..ys.len().max(1) - usize::from(ys.len() > 1)).map(|i| ys[i]).filter(|r| r.1 - r.0 < 0.06 * h && (0.5 * (r.0 + r.1) - mid).abs() < 0.05 * h);
++            middle.push(m.min_by(|a, b| (a.0 + a.1 - 2.0 * mid).abs().total_cmp(&(b.0 + b.1 - 2.0 * mid).abs())));
++        }
++        let seen: Vec<usize> = (0..HANG_ROWS).filter(|&k| tails[k].is_some() && middle[k].is_some()).collect();
++        if (seen.len() as f64) < 0.04 * HANG_ROWS as f64 {
++            return None;
++        }
++        // from a level where both show it, on up and down as long as the side picture's run goes on
++        let mut rows: Vec<Option<HangRow>> = vec![None; HANG_ROWS];
++        let from = seen[seen.len() / 2];
++        let (top_seen, foot_seen) = (seen[seen.len() - 1], seen[0]);
++        for up in [true, false] {
++            let mut last = tails[from]?;
++            let mut k = from;
++            loop {
++                let Some(t) = tails[k].filter(|t| t.1 < last.2 && t.2 > last.1) else { break };
++                last = t;
++                // where the front picture hides it, as wide as a little way inside the part that shows
++                let near = if k > top_seen { top_seen.saturating_sub(5) } else if k < foot_seen { foot_seen } else { k };
++                let m = seen.iter().min_by_key(|s| s.abs_diff(near)).and_then(|&s| middle[s])?;
++                rows[k] = Some(HangRow { gap: 0.5 * (t.0 + t.2), x: 0.5 * (t.1 + t.2), hx: 0.5 * (t.2 - t.1), y: 0.5 * (m.0 + m.1), hy: 0.5 * (m.1 - m.0), seen: middle[k].is_some() });
++                if (up && k + 1 >= HANG_ROWS) || (!up && k == 0) {
++                    break;
++                }
++                k = if up { k + 1 } else { k - 1 };
++            }
++        }
++        Some(Hanging { step, rows })
++    }
++
++    /// At the levels of a hanging tail: behind the gap its own round section, and in front of the
++    /// gap nothing where the front picture shows only the tail. None elsewhere.
++    fn hanging_value(&self, p: V3) -> Option<f64> {
++        let hg = self.hanging.as_ref()?;
++        let g = (p.z - self.lo.z) / hg.step - 0.5;
++        let k = g.floor();
++        let row = |k: f64| if k < 0.0 { None } else { hg.rows.get(k as usize).copied().flatten() };
++        let (a, b) = (row(k), row(k + 1.0));
++        let (a, b) = (a.or(b)?, b.or(a)?);
++        let f = |x: f64, y: f64| x + (y - x) * (g - k);
++        let c = 0.02 * (self.hi.z - self.lo.z);
++        if p.x < f(a.gap, b.gap) {
++            let (hx, hy) = (f(a.hx, b.hx), f(a.hy, b.hy));
++            let e = (((p.x - f(a.x, b.x)) / hx).powi(2) + ((p.y - f(a.y, b.y)) / hy).powi(2)).sqrt();
++            let v = (e - 1.0) * hx.min(hy);
++            return v.is_finite().then_some(v.clamp(-c, c));
++        }
++        (a.seen && b.seen && (p.y - f(a.y, b.y)).abs() < 1.2 * f(a.hy, b.hy)).then_some(c)
++    }
++
++    fn armpit_of(&self, pts: &[V3]) -> Option<Armpit> {
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        let apart = |y: f64, z: f64| -> Option<(f64, f64)> {
++            let (axis, lo, hi) = front.run(crate::math::v3(0.0, y, z), true)?;
++            (axis == 1 && hi > lo && (lo > mid || hi < mid) && y >= lo && y <= hi).then_some((lo, hi))
++        };
++        // the first point is the shoulder joint, inside the body
++        let (from, mut run) = pts.iter().skip(1).find_map(|q| apart(q.y, q.z).map(|r| (*q, r)))?;
++        let dz = 0.001 * (self.hi.z - self.lo.z);
++        let mut z = from.z;
++        while z + dz < self.hi.z {
++            let Some(r) = apart(0.5 * (run.0 + run.1), z + dz) else { break };
++            if r.1 - r.0 > 1.5 * (run.1 - run.0) {
++                break;
++            }
++            run = r;
++            z += dz;
++        }
++        if z + dz >= self.hi.z {
++            return None; // never joins the body
++        }
++        let side = if run.0 > mid { 1.0 } else { -1.0 };
++        let inner = if side > 0.0 { run.0 - mid } else { mid - run.1 };
++        let row = z - 4.0 * dz;
++        let (_, lo, hi) = front.run(crate::math::v3(0.0, mid, row), true)?;
++        // a little inside, where the picture's row still belongs to the body
++        let chest = (if side > 0.0 { hi - mid } else { mid - lo }).min(inner) - 3.0 * dz;
++        // four sigmas of the smoothing down
++        let low = (z - 4.0 * front.width_sigma()).max(self.lo.z);
++        let (frac, half) = front.across_signed(crate::math::v3(0.0, mid + side * 0.5 * chest, low))?;
++        let right = front.frame.right.y.signum();
++        let low_half = side * (0.5 * chest * side - right * frac * half) + half;
++        Some(Armpit { side, z, inner, hw: 0.5 * (run.1 - run.0), x: Self::limb_x(pts, z), row, chest, low, low_half })
++    }
++
++    /// How far forward the limb hangs at height `z`. Above its first point on the arm itself it
++    /// keeps that point's depth: the shoulder joint before it is placed by the skeleton, in the
++    /// body's middle, not read from the pictures.
++    fn limb_x(pts: &[V3], z: f64) -> f64 {
++        for w in pts[1..].windows(2) {
++            let (a, b) = (w[0], w[1]);
++            if z >= b.z && z <= a.z && a.z - b.z > 1e-9 {
++                return a.x + (b.x - a.x) * (a.z - z) / (a.z - b.z);
++            }
++        }
++        if z > pts[1].z { pts[1].x } else { pts[pts.len() - 1].x }
++    }
++
++    /// The hull a little above an armpit, where the arm and the body run together in the front
++    /// picture. Just below it the arm has its own round section and the body ends beside it; just
++    /// above, one section as deep as the chest would hold both. So the shape from below is carried
++    /// on (the arm at the width it had at the armpit, measured in from its outer outline, and the
++    /// body as it was in the armpit's row) and gives way to the body's own with height, and with
++    /// distance from the arm. The two are mixed before their size is limited: limited values are
++    /// flat away from the surface, and mixing those moves it in one jump. None elsewhere.
++    fn over_arm(&self, p: V3) -> Option<f64> {
++        let h = self.hi.z - self.lo.z;
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        let smooth = |t: f64| {
++            let t = t.clamp(0.0, 1.0);
++            t * t * (3.0 - 2.0 * t)
++        };
++        for a in self.armpits.iter().flatten() {
++            let (y, up) = (a.side * (p.y - mid), p.z - a.z);
++            let span = a.reach(OVER_ARM_SHAPE, h);
++            if p.z <= a.low || up >= span || y <= 0.0 || (up <= 0.0 && y > a.inner) {
++                continue;
++            }
++            // `aside`: how much the body's own part counts, nothing at the arm, all of it one arm's
++            // half width further in; `higher`: how much the section over body and arms counts
++            let (aside, higher) = (smooth((a.inner - y) / a.hw), smooth(up / span));
++            let plain = self.outlines(p, false, false);
++            let whole = plain.max(self.section_value(p).unwrap_or(f64::NEG_INFINITY));
++            // the body with its section ending at its own edge: with the arms counted in, the
++            // chest got deeper within a few rows, a ledge beside the armpit
++            let edge = a.low_half + (a.chest + 0.003 * h - a.low_half) * ((p.z - a.low) / (a.row - a.low).max(1e-9)).clamp(0.0, 1.0);
++            let trunk = plain.max(self.section_within(p, Some((y / edge, edge))).unwrap_or(f64::NEG_INFINITY));
++            if aside >= 1.0 || up <= 0.0 {
++                let v = trunk + (whole - trunk) * higher;
++                let c = 0.02 * h;
++                return v.is_finite().then_some(v.clamp(-c, c));
++            }
++            let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++            let (_, lo, hi) = front.run(p, true)?;
++            let outer = if a.side > 0.0 { hi - mid } else { mid - lo };
++            let free = self.outlines(p, true, true);
++            if free >= 0.0 {
++                return None;
++            }
++            let e = (((y - (outer - a.hw)) / a.hw).powi(2) + ((p.x - a.x) / a.hw).powi(2)).sqrt();
++            let arm = free.max((e - 1.0) * a.hw);
++            // the row below holds the body only up to its own edge (past it comes the arm): from
++            // there on its edge, and the distance to it, so the two meet without a seam
++            let past = (y - a.chest).max(0.0);
++            let q = crate::math::v3(p.x, p.y - a.side * past, a.row);
++            let own = a.chest + 0.003 * h;
++            let beside = past + self.outlines(q, false, false).max(self.section_within(q, Some(((y - past) / own, own))).unwrap_or(f64::NEG_INFINITY));
++            let below = arm.min(beside);
++            let below = below + (trunk - below) * aside;
++            let v = below + (whole - below) * higher;
++            let c = 0.02 * h;
++            return v.is_finite().then_some(v.clamp(-c, c));
++        }
++        None
++    }
++
 +    /// Whether `p` lies in one of the limbs (see `limbs`).
 +    pub fn in_limb(&self, p: V3) -> bool {
 +        self.limb_sdf(p).is_some()
@@ -1359,7 +2249,7 @@ index 0000000..c8bfe8e
 +        if self.limbs.is_empty() {
 +            return 0;
 +        }
-+        if self.in_limb(p) {
++        if self.in_limb(p) || self.on_upper_arm(p) {
 +            return 1;
 +        }
 +        let (lo, hi) = self.limbs.iter().flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |a, q| (a.0.min(q.z), a.1.max(q.z)));
@@ -1396,10 +2286,25 @@ index 0000000..c8bfe8e
 +        if lo <= mid && hi >= mid {
 +            return None; // the run holds the middle of the body: not apart from it
 +        }
-+        for pts in &self.limbs {
++        for (l, pts) in self.limbs.iter().enumerate() {
 +            let n = pts.len();
 +            if n < 2 {
 +                continue;
++            }
++            // Between the armpit and the first point on the arm itself the line runs in to the
++            // shoulder joint, outside the arm's outline: the arm's own run is enough there.
++            if let Some(a) = self.armpits.get(l).copied().flatten() {
++                if p.z > pts[1].z && p.z <= a.z && a.side * (0.5 * (lo + hi) - mid) > 0.0 {
++                    let (yc, hw) = (0.5 * (lo + hi), 0.5 * (hi - lo));
++                    if hw <= 0.0 {
++                        return None;
++                    }
++                    let x = Self::limb_x(pts, p.z);
++                    let e = (((p.y - yc) / hw).powi(2) + ((p.x - x) / hw).powi(2)).sqrt();
++                    let c = 0.02 * (self.hi.z - self.lo.z);
++                    let v = ((e - 1.0) * hw).clamp(-c, c);
++                    return if v.is_finite() { Some((v, yc, x)) } else { None };
++                }
 +            }
 +            // the bone at this height (limbs hang down: z falls along the points)
 +            for i in 0..n - 1 {
@@ -1412,6 +2317,15 @@ index 0000000..c8bfe8e
 +                let t = ((p.z - a.z) / (b.z - a.z)).clamp(0.0, 1.0);
 +                let bone = a + (b - a) * t;
 +                if bone.y < lo - 0.02 * (hi - lo) || bone.y > hi + 0.02 * (hi - lo) {
++                    // a thumb or finger that stands apart from the rest of the hand: round
++                    let (hw, h) = (0.5 * (hi - lo), self.hi.z - self.lo.z);
++                    if last && hw > 0.0 && (lo - bone.y).max(bone.y - hi) < 0.06 * h {
++                        let hd = hw.min(0.02 * h);
++                        let (yc, c) = (0.5 * (lo + hi), 0.02 * h);
++                        let e = (((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt();
++                        let v = ((e - 1.0) * hw).clamp(-c, c);
++                        return if v.is_finite() { Some((v, yc, bone.x)) } else { None };
++                    }
 +                    continue;
 +                }
 +                let hw = 0.5 * (hi - lo);
@@ -1427,48 +2341,88 @@ index 0000000..c8bfe8e
 +                    // wrist 0.75, palm and fingers 1.0, fingertips 0.85 (four fingers side by side)
 +                    let shape = if t < 0.35 { 0.75 + 0.25 * (t / 0.35) } else if t < 0.8 { 1.0 } else { 1.0 - 0.75 * (t - 0.8) };
 +                    let palm = 0.022 * (self.hi.z - self.lo.z) * shape;
-+                    (hw * (1.0 + 0.8 * t)).max(palm.min(hw * 8.0))
++                    // Not from the hand's own width at this height: it halves where the thumb
++                    // parts from the fingers, and the hand stepped in there like a torn cuff.
++                    let wrist = self.wrists.get(l).copied().flatten().unwrap_or(hw);
++                    let tip = 1.0 - 0.75 * (t - 0.8).max(0.0);
++                    (wrist * tip).max(palm.min(hw * 8.0))
 +                } else {
 +                    hw
 +                };
-+                let e = (((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt();
++                let round = |yc: f64, hw: f64, hd: f64| ((((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt() - 1.0) * hw;
++                let mut v = round(yc, hw, hd);
++                // A little above the fork the hand takes on the shape of the two parts below it, or
++                // it would end there in one level edge.
++                if let Some(k) = self.forks.get(l).copied().flatten().filter(|_| last) {
++                    let h = self.hi.z - self.lo.z;
++                    let first = k.thumb.0 < k.fingers.0;
++                    let web = if first { 0.5 * (k.thumb.1 + k.fingers.0) } else { 0.5 * (k.fingers.1 + k.thumb.0) };
++                    // from the height where the outline itself parts, a little below `k.z`
++                    let up = ((p.z - k.z) / (0.03 * h)).max(0.0);
++                    if up < 1.0 && lo < web && web < hi {
++                        // the outer edges follow the outline at this height, the inner ones stay
++                        let (fg, th) = if first { ((k.fingers.0, hi), (lo, k.thumb.1)) } else { ((lo, k.fingers.1), (k.thumb.0, hi)) };
++                        let part = |r: (f64, f64), hd: Option<f64>| {
++                            let hw = (0.5 * (r.1 - r.0)).max(1e-4 * h);
++                            round(0.5 * (r.0 + r.1), hw, hd.unwrap_or(hw.min(0.02 * h)))
++                        };
++                        let two = part(fg, Some(hd)).min(part(th, None));
++                        v = two + (v - two) * up * up * (3.0 - 2.0 * up);
++                    }
++                }
 +                let c = 0.02 * (self.hi.z - self.lo.z);
-+                let v = ((e - 1.0) * hw).clamp(-c, c);
-+                return if v.is_finite() { Some((v, yc, bone.x)) } else { None };
++                return if v.is_finite() { Some((v.clamp(-c, c), yc, bone.x)) } else { None };
 +            }
 +        }
 +        None
 +    }
 +
-+    #[inline]
 +    pub fn eval(&self, p: V3) -> f64 {
-+        let k = self.blend_radius(p);
-+        let limb = self.limb_sdf(p);
-+        let low = self.angled_above > 0.0 && p.z < self.lo.z + self.angled_above * (self.hi.z - self.lo.z);
-+        let mut d = f64::NEG_INFINITY;
++        let d = self.value(p);
++        let h = self.hi.z - self.lo.z;
++        let c = 0.02 * h;
++        if !(0.0..c).contains(&d) || self.limbs.is_empty() {
++            return d;
++        }
++        // Just outside an arm's outline the outlines alone give about nothing at every depth, while
++        // the round section just inside is well away from the surface. The hull itself doesn't show
++        // that, but the wrist added with a soft joint grew a torn flap along the outline. So the
++        // arm's section is read at the nearest place inside. Not on the body: its section changes
++        // fast with height in places, and the mesher would skip blocks that hold surface.
++        let (near, step) = (0.0003 * h, 0.001 * h);
++        let mut q = p;
 +        for s in &self.views {
-+            if (limb.is_some() || low) && matches!(s.frame.dir, ViewDir::Yaw(_)) {
++            if matches!(s.frame.dir, ViewDir::Yaw(_)) || s.frame.up.z.abs() < 0.99 {
 +                continue;
 +            }
-+            // a picture from above is usually taken with a perspective camera, which draws the
-+            // arms shorter and thinner than they are: the arms keep the shape the front gives
-+            if limb.is_some() && matches!(s.frame.dir, ViewDir::Top | ViewDir::Bottom) {
++            let v = s.eval(q);
++            if v <= -near {
 +                continue;
 +            }
-+            let v = s.eval(p);
-+            d = if k <= 0.0 || d == f64::NEG_INFINITY {
-+                d.max(v)
-+            } else {
-+                // smooth maximum (polynomial), as in blend()
-+                let h = (k - (d - v).abs()).max(0.0) / k;
-+                d.max(v) + h * h * k * 0.25
-+            };
-+        }
-+        for dl in &self.depth {
-+            if let Some(v) = dl.eval(p, self.lo, self.hi) {
-+                d = d.max(v);
++            let (r, u) = (s.frame.right, s.frame.up);
++            let slope = |a: V3| s.eval(q + a * step) - s.eval(q - a * step);
++            let g = r * slope(r) + u * slope(u);
++            if g.len() > step {
++                q = q - g * ((v + near) / g.len());
 +            }
 +        }
++        self.limb_sdf(q).map_or(d, |e| d.max(e.min(c)))
++    }
++
++    /// The field with the sections counted only inside the outlines: right in sign everywhere, but
++    /// a poor distance just outside an arm's outline (see `eval`).
++    #[inline]
++    fn value(&self, p: V3) -> f64 {
++        let limb = self.limb_sdf(p);
++        if limb.is_none() {
++            if let Some(e) = self.hanging_value(p) {
++                return self.outlines(p, false, false).max(e);
++            }
++            if let Some(v) = self.over_arm(p) {
++                return v;
++            }
++        }
++        let mut d = self.outlines(p, limb.is_some(), limb.is_some());
 +        if let Some(e) = limb {
 +            if d < 0.0 {
 +                d = d.max(e);
@@ -1483,33 +2437,116 @@ index 0000000..c8bfe8e
 +        d
 +    }
 +
++    /// The views' outlines put together at `p` (without `section`), leaving out the angled
++    /// pictures or the ones from above and below where they don't fit the shape.
++    fn outlines(&self, p: V3, no_angled: bool, no_plan: bool) -> f64 {
++        let k = self.blend_radius(p);
++        let low = self.angled_above > 0.0 && p.z < self.lo.z + self.angled_above * (self.hi.z - self.lo.z);
++        let mut d = f64::NEG_INFINITY;
++        for s in &self.views {
++            if (no_angled || low) && matches!(s.frame.dir, ViewDir::Yaw(_)) {
++                continue;
++            }
++            // a picture from above is usually taken with a perspective camera, which draws the
++            // arms shorter and thinner than they are: the arms keep the shape the front gives
++            if no_plan && matches!(s.frame.dir, ViewDir::Top | ViewDir::Bottom) {
++                continue;
++            }
++            let mut v = s.eval(p);
++            if matches!(s.frame.dir, ViewDir::Yaw(_)) && self.angled_above > 0.0 {
++                // it fades in above `angled_above`: starting there at once left a shelf all round
++                let h = self.hi.z - self.lo.z;
++                let t = ((p.z - self.lo.z) / h - self.angled_above) / ANGLED_FADE;
++                v -= 0.04 * h * (1.0 - t).clamp(0.0, 1.0).powi(2);
++            }
++            d = if k <= 0.0 || d == f64::NEG_INFINITY {
++                d.max(v)
++            } else {
++                // smooth maximum (polynomial), as in blend()
++                let h = (k - (d - v).abs()).max(0.0) / k;
++                d.max(v) + h * h * k * 0.25
++            };
++        }
++        for dl in &self.depth {
++            if let Some(v) = dl.eval(p, self.lo, self.hi) {
++                d = d.max(v);
++            }
++        }
++        d
++    }
++
++    /// The section exponent at height `z`, in front of the middle (`front`) or behind it (see
++    /// `section_band` and `section_rows`).
++    fn section_at(&self, z: f64, front: bool) -> f64 {
++        let r = &self.section_rows;
++        if !r.is_empty() {
++            let t = (z - self.lo.z) / (self.hi.z - self.lo.z);
++            let pick = |q: &(f64, f64, f64)| if front { q.1 } else { q.2 };
++            if t <= r[0].0 || t >= r[r.len() - 1].0 {
++                return 2.0;
++            }
++            for k in 1..r.len() {
++                if t <= r[k].0 {
++                    let (a, b) = (&r[k - 1], &r[k]);
++                    let w = if b.0 > a.0 { (t - a.0) / (b.0 - a.0) } else { 1.0 };
++                    return (pick(a) + (pick(b) - pick(a)) * w).max(1.0);
++                }
++            }
++            return 2.0;
++        }
++        let n = self.section.max(1.0);
++        let (b0, b1) = self.section_band;
++        if b0 <= 0.0 && b1 >= 1.0 {
++            return n;
++        }
++        let t = (z - self.lo.z) / (self.hi.z - self.lo.z);
++        let ramp = 0.08;
++        let w = ((t - b0) / ramp + 0.5).clamp(0.0, 1.0).min(((b1 - t) / ramp + 0.5).clamp(0.0, 1.0));
++        2.0 + (n - 2.0) * w
++    }
++
 +    /// Distance-like value of a superellipse section through `p`. Each straight side view
 +    /// (front/back across Y, left/right across X) gives how far `p` is from its outline as a
 +    /// fraction of the half thickness there (0 at the middle, 1 on the outline); the two fractions
 +    /// are combined as a superellipse. Built from the outline distance and the slope-limited
 +    /// thickness, both continuous, so there are no seams where an arm meets the body.
 +    fn section_sdf(&self, p: V3) -> Option<f64> {
-+        let (mut ax, mut ay): (Option<(f64, f64)>, Option<(f64, f64)>) = (None, None);
++        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
++        // widths change fast along the height in places (a hand leaving the body), where this is
++        // a poor distance, and the mesher would skip blocks that hold surface.
++        let c = 0.02 * (self.hi.z - self.lo.z);
++        self.section_value(p).map(|v| v.clamp(-c, c))
++    }
++
++    /// `section_sdf` before its size is limited.
++    fn section_value(&self, p: V3) -> Option<f64> {
++        self.section_within(p, None)
++    }
++
++    /// `section_value`, with the place across the body (as a share of its half width) and that
++    /// half width given instead of read from the front picture's run, which holds the arms too
++    /// above the armpits.
++    fn section_within(&self, p: V3, across: Option<(f64, f64)>) -> Option<f64> {
++        // (fraction, half thickness, in front of the middle) from each axis
++        let (mut ax, mut ay): (Option<(f64, f64, bool)>, Option<(f64, f64, bool)>) = (None, None);
 +        for s in &self.views {
 +            if s.frame.up.z.abs() < 0.99 {
 +                continue;
 +            }
 +            let r = s.frame.right;
 +            let slot = if r.x.abs() > 0.99 { &mut ax } else if r.y.abs() > 0.99 { &mut ay } else { continue };
-+            let Some((f, half)) = s.across(p) else { continue };
++            let Some((sf, half)) = s.across_signed(p) else { continue };
++            let (f, front) = (sf.abs(), sf * r.x > 0.0);
 +            *slot = Some(match *slot {
-+                None => (f, half),
-+                Some((g, hh)) => if f > g { (f, half) } else { (g, hh) },
++                None => (f, half, front),
++                Some((g, hh, fr)) => if f > g { (f, half, front) } else { (g, hh, fr) },
 +            });
 +        }
-+        let ((fx, hx), (fy, hy)) = (ax?, ay?);
-+        let n = self.section.max(1.0);
++        let ((fx, hx, front), (fy, hy, _)) = (ax?, ay?);
++        let (fy, hy) = across.unwrap_or((fy, hy));
++        let n = self.section_at(p.z, front);
 +        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
-+        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
-+        // widths change fast along the height in places (a hand leaving the body), where this is
-+        // a poor distance, and the mesher would skip blocks that hold surface.
-+        let c = 0.02 * (self.hi.z - self.lo.z);
-+        let v = ((e - 1.0) * hx.min(hy)).clamp(-c, c);
++        let v = (e - 1.0) * hx.min(hy);
 +        if v.is_finite() { Some(v) } else { None }
 +    }
 +
@@ -1532,8 +2569,8 @@ index 0000000..c8bfe8e
 +#[derive(Debug)]
 +pub struct ColorView {
 +    pub frame: Frame,
-+    w: usize,
-+    h: usize,
++    pub w: usize,
++    pub h: usize,
 +    rgb: Vec<V3>,
 +    /// colours are only taken where the mask (if any) is inside
 +    mask: Option<Vec<bool>>,

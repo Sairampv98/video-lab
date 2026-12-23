@@ -4,6 +4,7 @@ it, offers it in the review desk's Models page, and runs it on the fastest accel
 
     python -I tools/gen3d.py list                       which generators are ready, and the accelerators found
     python -I tools/gen3d.py run ID --image P --out model.glb [--device auto]
+    python -I tools/gen3d.py run trellis_image --image front.png left.png back.png right.png --out model.glb
     python -I tools/gen3d.py run ID --prompt "a spotted deer" --out model.glb
     python -I tools/gen3d.py run ID --mesh in.glb --prompt "clean, smooth fur" --out model.glb
 
@@ -72,7 +73,9 @@ def list_all(probe=True):
     return {'generators': gens, 'system': accel.system(), 'pythons': pys, 'folder': str(root())}
 
 
-def run(bid, image=None, prompt=None, mesh=None, out=None, device='auto', seed=1, timeout=3600, log=print):
+def run(bid, image=None, prompt=None, mesh=None, out=None, device='auto', seed=1, timeout=None, log=print):
+    """image: a picture, or a list of pictures of one subject; a generator without {images} in its command gets the first"""
+    images = [str(Path(p).resolve()) for p in ([image] if isinstance(image, (str, Path)) else image or [])]
     reg = registry()
     if bid not in reg:
         raise SystemExit(f'GEN3D: no generator {bid} (have {", ".join(sorted(reg))})')
@@ -93,26 +96,31 @@ def run(bid, image=None, prompt=None, mesh=None, out=None, device='auto', seed=1
         raise SystemExit(f'GEN3D {bid}: cannot run on {device} (takes {", ".join(b["devices"])})')
     if device == 'cpu' and 'cpu' not in b.get('devices', ['cpu']):
         raise SystemExit(f'GEN3D {bid}: needs {" or ".join(b["devices"])}, and none was found on this computer')
-    out = Path(out)
+    out = Path(out).resolve()                      # the generator runs in its own folder
     work = out.parent / f'_{out.stem}_{bid}_work'
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    tok = {'py': py, 'dir': str(d), 'weights': str(d / 'weights'), 'image': str(Path(image).resolve()) if image else '',
+    tok = {'py': py, 'dir': str(d), 'weights': str(d / 'weights'), 'image': images[0] if images else '',
            'prompt': prompt or '', 'mesh': str(Path(mesh).resolve()) if mesh else '', 'work': str(work), 'device': device,
            'seed': str(seed), 'adapters': str(STUDIO / 'gen3d' / 'adapters')}
-    cmd = [_fill(x, tok) for x in b['cmd']]
+    cmd = [y for x in b['cmd'] for y in (images if x == '{images}' else [_fill(x, tok)])]
+    if len(images) > 1 and '{images}' not in b['cmd']:
+        log(f'GEN3D {bid}: takes one picture, so it gets {Path(images[0]).name} only')
+        images = images[:1]
     log(f'GEN3D {bid} ({task}) on {device}: {" ".join(cmd[:3])} ...')
     t0 = time.time()
-    r = sp.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(d))
+    if b.get('about_minutes'):
+        log(f'GEN3D {bid}: takes about {b["about_minutes"]} minutes; its progress is in {work / "log.txt"}')
+    with open(work / 'log.txt', 'w', encoding='utf-8') as f:                  # written as it runs
+        r = sp.run(cmd, stdout=f, stderr=sp.STDOUT, timeout=timeout or b.get('timeout', 3600), cwd=str(d), env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     res = Path(_fill(b['output'], tok))
-    (work / 'log.txt').write_text((r.stdout or '') + (r.stderr or ''), encoding='utf-8')
     if r.returncode != 0 or not res.exists():
-        raise SystemExit(f'GEN3D {bid}: failed (exit {r.returncode}); the log is {work / "log.txt"}\n{((r.stdout or "") + (r.stderr or ""))[-800:]}')
+        raise SystemExit(f'GEN3D {bid}: failed (exit {r.returncode}); the log is {work / "log.txt"}\n{(work / "log.txt").read_text(encoding="utf-8", errors="replace")[-800:]}')
     out.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(res, out)
     info = {'generator': bid, 'task': task, 'device': device, 'seconds': round(time.time() - t0, 1), 'licence': b['licence'],
-            'image': image, 'prompt': prompt, 'mesh': mesh, 'seed': seed}
+            'image': images[0] if len(images) == 1 else images or None, 'prompt': prompt, 'mesh': mesh, 'seed': seed}
     out.with_suffix('.gen3d.json').write_text(json.dumps(info, indent=1) + '\n', encoding='utf-8')
     shutil.rmtree(work, ignore_errors=True)
     log(f'GEN3D {bid}: {out} in {info["seconds"]} s')
@@ -159,7 +167,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('list')
     r = sub.add_parser('run')
-    r.add_argument('id'); r.add_argument('--image'); r.add_argument('--prompt'); r.add_argument('--mesh')
+    r.add_argument('id'); r.add_argument('--image', nargs='+'); r.add_argument('--prompt'); r.add_argument('--mesh')
     r.add_argument('--out', required=True); r.add_argument('--device', default='auto'); r.add_argument('--seed', type=int, default=1)
     a = ap.parse_args(argv)
     if a.cmd == 'list':

@@ -129,17 +129,24 @@ def pictures(folder, id=''):
     return out
 
 
-def score(model, pics, facing='x', sheet=None):
+def score(model, pics, facing='x', sheet=None, downs=(0,)):
+    """downs: heights of the camera to try, in degrees above level; the one that fits a picture's outline best counts"""
     from PIL import Image, ImageDraw
     with tempfile.TemporaryDirectory() as t:
-        r = sp.run(['node', str(HERE / 'sheet_views.mjs'), str(model), '--out', t, '--id', 'm', '--arms', '0', '--facing', facing, '--views', ','.join(pics)],
+        r = sp.run(['node', str(HERE / 'sheet_views.mjs'), str(model), '--out', t, '--id', 'm', '--arms', '0', '--facing', facing, '--views', ','.join(pics),
+                    '--down', ','.join(str(d) for d in downs)],
                    capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
         if r.returncode:
             raise SystemExit('the model could not be drawn: ' + (r.stdout + r.stderr)[-300:])
         got, tiles = {}, []
         for v, f in pics.items():
-            a, b = subject(f), subject(Path(t) / f'm_{v}.png')
-            got[v] = compare(a, b)
+            a, best = subject(f), None
+            for d in (0,) if v == 'top' else downs:
+                b = subject(Path(t) / (f'm_{v}_d{d}.png' if d else f'm_{v}.png'))
+                g = {**compare(a, b), **({'down': d} if len(downs) > 1 else {})}
+                if best is None or g['outline'] > best[0]['outline']:
+                    best = (g, b)
+            got[v], b = best
             tiles.append((v, a, b))
     if sheet:
         im = Image.new('RGB', (250 * len(tiles), 530), 'white'); d = ImageDraw.Draw(im)
@@ -156,14 +163,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('model'); ap.add_argument('--pictures', required=True); ap.add_argument('--id', default='')
     ap.add_argument('--facing', choices=['x', 'z'], default='x'); ap.add_argument('--sheet'); ap.add_argument('--json')
+    ap.add_argument('--look-down', action='store_true', help='also try cameras 8, 16 and 24 degrees above level: for pictures that were drawn from above')
     a = ap.parse_args()
     pics = pictures(a.pictures, a.id)
     if not pics:
         ap.error(f'no view pictures in {a.pictures}')
-    got = score(a.model, pics, a.facing, a.sheet)
+    got = score(a.model, pics, a.facing, a.sheet, (0, 8, 16, 24) if a.look_down else (0,))
     mean = {k: sum(g[k] for g in got.values()) / len(got) for k in ('outline', 'colour')}
     for v, g in got.items():
-        print(f'MATCH {v:6} outline {g["outline"]:5.1f}%  colour {g["colour"]:5.1f}%')
+        print(f'MATCH {v:6} outline {g["outline"]:5.1f}%  colour {g["colour"]:5.1f}%' + (f'  from {g["down"]} degrees above' if g.get('down') else ''))
     print(f'MATCH mean   outline {mean["outline"]:5.1f}%  colour {mean["colour"]:5.1f}%  (goal 90% or more)')
     if a.json:
         Path(a.json).write_text(json.dumps({'views': got, 'mean': mean}, indent=1), encoding='utf-8')

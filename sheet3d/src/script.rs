@@ -16,7 +16,7 @@ fn f(x: f64) -> String {
     }
 }
 
-fn mean_color(v: &Views) -> [f64; 3] {
+pub fn mean_color(v: &Views) -> [f64; 3] {
     let c = v.front.as_ref().unwrap_or(&v.left);
     let (mut s, mut n) = ([0.0; 3], 0.0);
     for i in 0..c.mask.m.len() {
@@ -111,6 +111,59 @@ fn arm_radius(v: &Views, el: P3, wr: P3, h: f64) -> f64 {
     r.clamp(0.008 * h, 0.04 * h)
 }
 
+/// The arm's depth (model x) at each point of its line, from the pictures taken part way round: the median of their
+/// readings where at least two read it and they agree within 3% of the height, smoothed along the arm and kept within
+/// 8% of the height of where the skeleton put it. Points nobody reads take the depth of their nearest read neighbour.
+/// None when fewer than half the points are read.
+fn arm_depths(v: &Views, line: &[P3], views: &[(f64, &crate::sheet::Cut, i64)], h: f64) -> Option<Vec<f64>> {
+    if views.len() < 2 || line.is_empty() {
+        return None;
+    }
+    let mut got: Vec<Option<f64>> = line
+        .iter()
+        .map(|q| {
+            let mut xs: Vec<f64> = views.iter().filter_map(|(d, c, sh)| crate::prep::angled_depth(v, *d, c, *sh, q[1], q[2], q[0])).collect();
+            if xs.len() < 2 {
+                return None;
+            }
+            xs.sort_by(|a, b| a.total_cmp(b));
+            if xs[xs.len() - 1] - xs[0] > 0.03 * h {
+                return None;
+            }
+            let x = xs[xs.len() / 2];
+            ((x - q[0]).abs() <= 0.08 * h).then_some(x)
+        })
+        .collect();
+    if got.iter().filter(|x| x.is_some()).count() * 2 < got.len() {
+        return None;
+    }
+    // fill the gaps from the nearest reading
+    for i in 0..got.len() {
+        if got[i].is_none() {
+            let near = (1..got.len()).find_map(|d| {
+                let a = i.checked_sub(d).and_then(|k| got[k]);
+                let b = got.get(i + d).copied().flatten();
+                a.or(b)
+            });
+            got[i] = near;
+        }
+    }
+    let x: Vec<f64> = got.into_iter().map(|g| g.unwrap_or(0.0)).collect();
+    // a running median of five, then a running mean of three
+    let n = x.len();
+    let med: Vec<f64> = (0..n)
+        .map(|i| {
+            let mut w: Vec<f64> = x[i.saturating_sub(2)..(i + 3).min(n)].to_vec();
+            w.sort_by(|a, b| a.total_cmp(b));
+            w[w.len() / 2]
+        })
+        .collect();
+    Some((0..n).map(|i| {
+        let w = &med[i.saturating_sub(1)..(i + 2).min(n)];
+        w.iter().sum::<f64>() / w.len() as f64
+    }).collect())
+}
+
 /// A hand's frame: d from the wrist to the fingertips, b across the knuckles (front to back for a
 /// hanging arm), c toward the palm (the body's middle).
 struct HandFrame {
@@ -142,30 +195,49 @@ impl Hand {
 
 /// The hands' colour (sRGB) from the front picture: the hands themselves (so a glove keeps its colour), else the
 /// forearms just above the wrists.
-fn skin_color(v: &Views, hands: &[Hand], h: f64) -> [f64; 3] {
-    let on_hands = hand_color(v, hands, h, true);
-    if on_hands.1 {
-        return on_hands.0;
-    }
-    hand_color(v, hands, h, false).0
+///
+/// The front picture often shows the palm in the shade of the hand itself, so the back picture and the close-up of the
+/// back of the hand are read too, and the brightest of them counts: shade only ever darkens.
+fn skin_color(v: &Views, hands: &[Hand], h: f64, close_up: Option<[f64; 3]>) -> [f64; 3] {
+    let len = hands.iter().map(|q| q.frame().len).sum::<f64>() / hands.len().max(1) as f64;
+    brightest([hand_color(v, hands, h, (0.08 * len, 0.53 * len), 1), close_up])
+        .or_else(|| hand_color(v, hands, h, (-0.045 * h, -0.005 * h), 2))
+        .unwrap_or([0.95, 0.84, 0.77])
 }
 
-fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bool) {
-    let fallback = [0.95, 0.84, 0.77];
-    let Some(c) = v.front.as_ref() else { return (fallback, false) };
+fn brightest<const N: usize>(cs: [Option<[f64; 3]>; N]) -> Option<[f64; 3]> {
+    let lum = |c: &[f64; 3]| 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    cs.into_iter().flatten().max_by(|a, b| lum(a).total_cmp(&lum(b)))
+}
+
+/// The colours of the built wrist's three pieces: just above the wrist, just below it, and where it runs into the palm.
+/// One colour for the whole hand ended in a hard edge on an arm with fur. A piece keeps the hand's own colour where the
+/// pictures don't tell, and above the wrist where a sleeve ends there.
+fn wrist_colors(v: &Views, hands: &[Hand], h: f64, skin: [f64; 3]) -> [[f64; 3]; 3] {
+    let at = |a: f64, b: f64| hand_color(v, hands, h, (a * h, b * h), 1);
+    let below = at(0.003, 0.028).unwrap_or(skin);
+    let near = |a: [f64; 3], b: [f64; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt() < 0.25;
+    let above = at(-0.03, -0.003).filter(|c| near(*c, below)).unwrap_or(below);
+    let palm = [0, 1, 2].map(|k| 0.5 * (below[k] + skin[k]));
+    [above, below, palm]
+}
+
+/// The colour of the hands between two distances from the wrist (toward the fingertips; negative: up the arm), from
+/// the front or the back picture, whichever shows it brighter.
+fn hand_color(v: &Views, hands: &[Hand], h: f64, span: (f64, f64), r: i64) -> Option<[f64; 3]> {
+    brightest([hand_color_in(v, v.front.as_ref(), 1.0, hands, h, span, r), hand_color_in(v, v.back.as_ref(), -1.0, hands, h, span, r)])
+}
+
+fn hand_color_in(v: &Views, c: Option<&crate::sheet::Cut>, right: f64, hands: &[Hand], h: f64, span: (f64, f64), r: i64) -> Option<[f64; 3]> {
+    let c = c?;
     let w = v.size[1];
     let mut px: Vec<[u8; 3]> = Vec::new();
     for hd in hands {
         let fr = hd.frame();
         for k in 0..24 {
-            let p = if on_hand {
-                fr.at((0.08 + 0.45 * k as f64 / 23.0) * fr.len, 0.0, 0.0)
-            } else {
-                fr.at(-(0.005 + 0.04 * k as f64 / 23.0) * h, 0.0, 0.0)
-            };
-            let u = ((p[1] / w + 0.5) * c.mask.w as f64).floor() as i64;
+            let p = fr.at(span.0 + (span.1 - span.0) * k as f64 / 23.0, 0.0, 0.0);
+            let u = ((right * p[1] / w + 0.5) * c.mask.w as f64).floor() as i64;
             let vv = ((1.0 - p[2] / h) * c.mask.h as f64).floor() as i64;
-            let r = if on_hand { 1 } else { 2 };
             for dy in -r..=r {
                 for dx in -r..=r {
                     let (x, y) = (u + dx, vv + dy);
@@ -183,7 +255,7 @@ fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bo
         }
     }
     if px.len() < 20 {
-        return (fallback, false);
+        return None;
     }
     // Outlines and shading are the darkest pixels, and a sleeve's edge can be among them: keep the middle of
     // the brightness range (relative to this skin, so dark and green skins work as well as light ones).
@@ -196,12 +268,12 @@ fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bo
         ch.sort_unstable();
         *o = ch[ch.len() / 2] as f64 / 255.0;
     }
-    (out, true)
+    Some(out)
 }
 
 /// One hand as its own part: palm, four fingers and a thumb, each finger a chain of three bones
 /// under the hand bone, which hangs from the forearm bone. Sizes follow the figure's height.
-fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::HandShape>, spread: f64) -> String {
+fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], wrist: [[f64; 3]; 3], shape: Option<&crate::handref::HandShape>, spread: f64) -> String {
     let fr = hd.frame();
     let l = fr.len;
     let s = hd.side;
@@ -218,8 +290,10 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::H
     // the wrist, tapering from the forearm into the palm
     // full width past the point where the body's arm is cut off, so the cut's rim stays inside it
     let rw = 1.15 * hd.r_arm;
-    out.push(format!("capsule({}, {}, {}, {})", p3(fr.at(-0.03 * h, 0.0, 0.0)), p3(fr.at(0.03 * h, 0.0, 0.0)), f(rw), f(rw)));
-    out.push(format!("capsule({}, {}, {}, {})", p3(fr.at(0.03 * h, 0.0, 0.0)), p3(fr.at(0.075 * h, 0.0, 0.0)), f(rw), f(0.0081 * h)));
+    for ((a, b, r), col) in [(-0.03, 0.0, rw), (0.0, 0.03, rw), (0.03, 0.075, 0.0081 * h)].into_iter().zip(wrist) {
+        let col = format!("color({}, {}, {})", f(col[0]), f(col[1]), f(col[2]));
+        out.push(format!("(capsule({}, {}, {}, {}) | {col})", p3(fr.at(a * h, 0.0, 0.0)), p3(fr.at(b * h, 0.0, 0.0)), f(rw), f(r)));
+    }
     out.push(format!(
         "loft([{}, {}], [(0, {}, {}, 2.5), (0.5, {}, {}, 2.5), (1, {}, {}, 2.5)], up={}, cap=0.6)",
         p3(fr.at(-0.02 * l, 0.0, 0.0)),
@@ -473,6 +547,8 @@ pub struct CharOpts {
     pub oval: f64,
     /// superellipse exponent for cross-sections (0 = off, 2 = ellipse)
     pub section: f64,
+    /// section exponents by height (share, front half, back half); empty = `section` everywhere
+    pub section_rows: Vec<(f64, f64, f64)>,
     /// weight a colour view keeps where another body part is in its way (0 = skip it)
     pub hidden: f64,
     /// blur of the outlines, in mask pixels
@@ -497,12 +573,16 @@ pub struct CharOpts {
     pub nose: Option<crate::face::Nose>,
     /// a four-legged character's outline from above, worked out from the other pictures (top_hull_mask.png)
     pub top_hull: bool,
+    /// shapes cut out of the hull: the arms' outline carried through the depth of a long body
+    pub cuts: Vec<String>,
     /// the hull uses left_hull_mask.png for the side outline (without the nose, or at the front mask's scale)
     pub left_hull: bool,
     /// a four-legged character's body as a round barrel the hull is kept inside, and the rounding of the cut
     pub barrel: Option<(String, f64)>,
     /// wings as a hull of their own (wing_front_mask.png, wing_top_mask.png), blended into the body over this distance
     pub wings: Option<(f64, bool)>,
+    /// the hull takes all three outlines from *_hull_mask.png (a body without legs: one scale, thin fins widened)
+    pub own_masks: bool,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
@@ -516,13 +596,13 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     let _ = writeln!(s, "L = {}\nW = {}\nH = {}", f(l), f(w), f(h));
     let mut hull_views = Vec::new();
     for name in ["front", "left", "top"] {
-        if name == "top" && !v.top_shape_ok {
+        if name == "top" && (!v.top_shape_ok || o.own_masks) {
             continue;
         }
         if views.contains(&name) {
             if name == "left" && o.left_hull {
                 hull_views.push("left=\"left_hull_mask.png\"".into());
-            } else if name == "front" && o.wings.is_some() {
+            } else if name == "front" && (o.wings.is_some() || o.own_masks) {
                 hull_views.push("front=\"front_hull_mask.png\"".into());
             } else {
                 hull_views.push(format!("{name}=\"{name}_mask.png\""));
@@ -542,6 +622,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         hull_views.push(format!("angled=[{}]", l.join(", ")));
     }
     let mut limbs = Vec::new();
+    // the elbows moved to the arm's middle (the bones follow, so their flesh stays inside the arm)
+    let depth_views: Vec<(f64, &crate::sheet::Cut, i64)> = v.angled.iter().map(|(d, c)| (*d, c, crate::prep::angled_agreement(v, *d, c).1)).collect();
+    let mut elbows: Vec<(String, P3, f64)> = Vec::new();
     let mut hands: Vec<Hand> = Vec::new();
     if o.wrist > 0.0 {
         // Arms: shoulder, elbow, wrist, fingertip. Pictures taken at an angle rarely hold the
@@ -558,12 +641,52 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             let d = [el[0] - tip[0], el[1] - tip[1], el[2] - tip[2]];
             let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-9);
             let t = (o.wrist / len).min(0.75);
-            let wr = [tip[0] + d[0] * t, tip[1] + d[1] * t, tip[2] + d[2] * t];
+            let wr0 = [tip[0] + d[0] * t, tip[1] + d[1] * t, tip[2] + d[2] * t];
             let pt = |q: [f64; 3]| format!("({}, {}, {})", f(q[0]), f(q[1]), f(q[2]));
-            limbs.push(format!("[{}, {}, {}, {}]", pt(sh), pt(el), pt(wr), pt(tip)));
+            // The limb's round sections are centred on these points, row by row, and a row whose point lies outside the
+            // arm gets none (the angled pictures then cut it thin). So the line follows the arm's middle in the front
+            // picture: the wrist is moved there, and points every 2% of the height are put in between.
+            let mid = |q: [f64; 3]| -> [f64; 3] {
+                // each arm in its own place in the picture (the skeleton's right arm is a copy of the left)
+                match v.front.as_ref().and_then(|c| crate::skel::arm_mid(&c.mask, v.size[1], h, q[1], q[2], 0.03 * h)) {
+                    Some(y) => [q[0], y, q[2]],
+                    None => q,
+                }
+            };
+            let mut wr = mid(wr0);
+            let mut el_mid = mid(el);
+            let mut tip = tip;
+            let mut end_x = tip0[0];
+            let mut line = vec![sh];
+            for (a, b) in [(sh, el_mid), (el_mid, wr)] {
+                let n = (((a[2] - b[2]).abs() / (0.02 * h)).ceil() as usize).clamp(1, 40);
+                for k in 1..=n {
+                    let q = [a[0] + (b[0] - a[0]) * k as f64 / n as f64, a[1] + (b[1] - a[1]) * k as f64 / n as f64, a[2] + (b[2] - a[2]) * k as f64 / n as f64];
+                    line.push(if k == n && b == wr { wr } else { mid(q) });
+                }
+            }
+            line.push(tip);
+            // How far forward the arm hangs: the side picture can't tell (the arm lies over the body there), and the
+            // skeleton puts it at the body's middle. The pictures taken part way round can: where they agree, the line
+            // takes their depth (on the CC0 walker the arms hung 5 to 8 cm behind where they were put).
+            if let Some(depths) = arm_depths(v, &line[1..], &depth_views, h) {
+                for (q, x) in line[1..].iter_mut().zip(depths) {
+                    q[0] = x;
+                }
+                let n = line.len();
+                let at = |p: P3, line: &[P3]| line.iter().min_by(|a, b| (a[2] - p[2]).abs().total_cmp(&(b[2] - p[2]).abs())).map_or(p[0], |q| q[0]);
+                el_mid[0] = at(el_mid, &line);
+                end_x = at(tip0, &line);
+                wr[0] = line[n - 2][0];
+                tip[0] = line[n - 1][0];
+            }
+            elbows.push((c.name.clone(), el_mid, end_x));
+            let line: Vec<String> = line.iter().map(|q| pt(*q)).collect();
+            limbs.push(format!("[{}]", line.join(", ")));
             if o.hands {
                 let side = if c.name.ends_with("_l") { "_l" } else { "_r" };
-                let r_arm = arm_radius(v, el, wr, h);
+                // measured as before the wrist was moved to the arm's middle, so the same characters get built hands
+                let r_arm = arm_radius(v, el, wr0, h);
                 // only slim, human-like arms get built hands: chunky cartoon arms (mitten hands,
                 // paws) keep the hand shape the pictures give
                 if r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h) {
@@ -578,6 +701,21 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if v.kind == Kind::Biped && hull_views.iter().any(|x| x.starts_with("angled=")) {
         limbs.push_str(", angled_above=0.35");
     }
+    // between the legs and the neck, a fold or a pocket a few rows tall in one picture, or the place where an arm stops
+    // covering the waist, may not become a level step across the body
+    if v.kind == Kind::Biped && o.section > 0.0 {
+        let z = |name: &str| chains.iter().find(|c| c.name == name).and_then(|c| c.joints.first()).map(|q| q[2] / h);
+        if let (Some(a), Some(b)) = (z("leg_l"), z("neck")) {
+            if a > 0.0 && b < 1.0 && b - a > 0.1 {
+                limbs.push_str(&format!(", trunk=({}, {})", f(a), f(b)));
+            }
+        }
+    }
+    // sections fitted from the 45 degree pictures (front and back halves, trunk and shoulders): see build.rs
+    if o.section > 0.0 && !o.section_rows.is_empty() {
+        let rows: Vec<String> = o.section_rows.iter().map(|&(t, a, b)| format!("({}, {}, {})", f(t), f(a), f(b))).collect();
+        limbs.push_str(&format!(", section_rows=[{}]", rows.join(", ")));
+    }
     let mut keep = String::new();
     if let Some((shape, k)) = &o.barrel {
         let _ = writeln!(s, "\n# The body is round in section: the hull is kept inside this barrel (and the boxes that let the legs, neck, head");
@@ -585,18 +723,34 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         let _ = writeln!(s, "barrel = {shape}");
         keep = format!(" | keep(barrel, k={})", f(*k));
     }
+    for c in &o.cuts {
+        keep.push_str(&format!(" | carve({c}, k={})", f(0.01 * h)));
+    }
     let _ = writeln!(s, "\nbody = blend(0,");
     let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}){keep},", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
     for c in chains {
-        let pts: Vec<String> = c.joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
+        // A straight line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose; the elbow's
+        // flesh then stood out under the arm as a thin rod. It goes to the arm's middle, as the limb line above does.
+        let mut joints = c.joints.clone();
+        // The bone's end takes the arm's depth too: left at the body's middle, it stood out of the forearm like a thumb.
+        if let Some((_, e, end_x)) = elbows.iter().find(|(n, ..)| *n == c.name) {
+            let k = joints.len() - 2;
+            joints[k] = [e[0], e[1], e[2], joints[k][3]];
+            joints[k + 1][0] = *end_x;
+        }
+        let pts: Vec<String> = joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
         let par = c.parent.as_ref().map(|p| format!(", parent=\"{p}\"")).unwrap_or_default();
-        let _ = writeln!(s, "    chain([{}], name=\"{}\"{}),", pts.join(", "), c.name, par);
+        let own = if wing(c) { ", bones=0" } else { "" };
+        let _ = writeln!(s, "    chain([{}], name=\"{}\"{}{own}),", pts.join(", "), c.name, par);
     }
     let mc = mean_color(v);
     let _ = writeln!(s, ")");
     if let Some((k, tilted)) = o.wings {
         let _ = writeln!(s, "  | add(hull(size=(L, W, H), front=\"wing_front_mask.png\", top=\"wing_top_mask.png\"{}, round=0, soften=1), k={})  # the wings", if tilted { ", left=\"left_mask.png\"" } else { "" }, f(k));
     }
+    // where outlines cross, the hull can leave specks beside the hands, horns or legs: anything under 1% of the body goes.
+    // Where the hands are replaced, what is left of the old ones can be larger, up to about a hand's 4%
+    let _ = writeln!(s, "  | mesh(crumbs={})", if hands.is_empty() { "0.01" } else { "0.04" });
     let _ = writeln!(s, "  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
     if let Some(n) = &o.nose {
         s.push_str(&crate::face::nose_strokes(n, &f));
@@ -608,10 +762,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     // Hands: the pictures are far too small to shape fingers from, so the hull's hand is cut away
     // and a hand with real fingers (and finger bones) is built in its place. A smooth round wrist
-    // is added to the body first, so the arm ends cleanly where the new hand starts.
+    // is added to the body first, so the arm ends cleanly where the new hand starts. It is a little
+    // thinner than the arm and joined over a short way: as thick as the arm, it swelled the forearm.
     for hd in &hands {
         let fr = hd.frame();
-        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(fr.at(-0.05 * h, 0.0, 0.0)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(hd.r_arm), f(0.68 * hd.r_arm), f(0.0075 * h));
+        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(fr.at(-0.05 * h, 0.0, 0.0)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(0.9 * hd.r_arm), f(0.61 * hd.r_arm), f(0.0025 * h));
     }
     let mut paint: Vec<String> = views.iter().map(|n| format!("{n}=\"{n}.png\", {n}_mask=\"{n}_mask.png\"")).collect();
     if !angled.is_empty() {
@@ -645,23 +800,46 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     };
     let _ = writeln!(s, "  | paint_views(size=(L, W, H), {}, power={}, edge={}{}{}{})", paint.join(", "), f(o.power), f(o.edge), if o.hidden > 0.0 { format!(", hidden={}", f(o.hidden)) } else { String::new() }, if o.texture { ", texture=1" } else { "" }, face);
     for hd in &hands {
-        // after the colours are painted, so the side pictures still see the hand drawn over the body
+        // after the colours are painted, so the side pictures still see the hand drawn over the body.
+        // The hull's own hand is as deep front to back as the side pictures allow, and the side pictures see it over the
+        // body, so it can be far deeper than the arm (on the sample person, 14 cm). A round cut that starts thin at the
+        // wrist left that lump over the built hand. So everything past the end of the body's wrist goes, in a box that is
+        // wide front to back, reaches past the fingertips and leans toward the body's middle, where a hanging hand bends.
         let fr = hd.frame();
-        let far = add(hd.tip, scale(fr.d, 0.25 * fr.len));
-        let mid = add(fr.w, scale(sub(far, fr.w), 0.26));
+        let far = add(hd.tip, scale(fr.d, 0.35 * fr.len));
+        let across = (2.1 * hd.r_arm).max(0.02375 * h);
+        let deep = (4.0 * hd.r_arm).max(0.06 * h);
         let _ = writeln!(
             s,
-            "  | carve(chain([{}, {}, {}]), k={})",
-            p4(fr.at(0.025 * h, 0.0, 0.0), 0.6 * hd.r_arm),
-            p4(mid, (1.6 * hd.r_arm).max(0.02375 * h)),
-            p4(far, (2.1 * hd.r_arm).max(0.02375 * h)),
-            f(0.00375 * h)
+            "  | carve(loft([{}, {}], [(0, {}, {}, 8), (1, {}, {}, 8, {})], up={}, cap=0.1), k={})",
+            p3(fr.at(0.0, 0.0, 0.0)),
+            p3(far),
+            f(deep),
+            f(across),
+            f(deep),
+            f(2.0 * across),
+            f(0.5 * across),
+            p3(fr.c),
+            f(0.004 * h)
         );
     }
     if !hands.is_empty() {
-        let skin = skin_color(v, &hands, h);
+        let skin = skin_color(v, &hands, h, o.hand_shape.as_ref().map(|s| s.skin));
+        let wrist = wrist_colors(v, &hands, h, skin);
         for hd in &hands {
-            s.push_str(&hand_part(hd, h, skin, o.hand_shape.as_ref(), o.finger_spread));
+            s.push_str(&hand_part(hd, h, skin, wrist, o.hand_shape.as_ref(), o.finger_spread));
+        }
+    }
+    // Wings and fins are thin, and the engine gives a bone the reach of its own thickness: the thick spine beside them took
+    // all their skin, and no clip could move them. So their bones are written apart, with a quarter of their length as
+    // reach; the first one starts inside the body, and gets less there.
+    for c in chains.iter().filter(|c| wing(c)) {
+        let (stem, side) = c.name.split_once('_').unwrap_or((&c.name, "l"));
+        for (i, q) in c.joints.windows(2).enumerate() {
+            let len = (0..3).map(|k| (q[1][k] - q[0][k]).powi(2)).sum::<f64>().sqrt();
+            let par = if i == 0 { c.parent.clone().unwrap_or_default() } else { format!("{stem}_{i}_{side}") };
+            let p = |j: &[f64; 4]| format!("({}, {}, {})", f(j[0]), f(j[1]), f(j[2]));
+            let _ = writeln!(s, "bone(\"{stem}_{}_{side}\", {}, {}, parent=\"{par}\", r={})", i + 1, p(&q[0]), p(&q[1]), f(if i == 0 { 0.1 } else { 0.25 } * len));
         }
     }
     match v.kind {
@@ -680,13 +858,36 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             );
             let _ = writeln!(s, "pose(\"look\", neck_1=(0, -15, 20), neck_2=(0, -10, 10))");
         }
+        Kind::Legless => {
+            let n = chains.iter().find(|c| c.name == "tail").map_or(0, |c| c.joints.len() - 1);
+            let bend = |k: f64| (1..=n).map(|i| format!("tail_{i}=(0, 0, {})", f(k * (std::f64::consts::TAU * i as f64 / n as f64).cos()))).collect::<Vec<_>>().join(", ");
+            if n > 0 {
+                let _ = writeln!(s, "\npose(\"swim_left\", {})\npose(\"swim_right\", {})", bend(18.0), bend(-18.0));
+            }
+        }
+        // written by legs.rs
+        Kind::ManyLegs => {}
         Kind::Biped => {
-            let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=(-65, 0, 0), arm_1_r=(65, 0, 0))");
-            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=(-60, 0, 0), arm_1_r=(60, 0, 0))");
+            // from where the arms are drawn (T pose, A pose) down to 15 degrees from the body: a fixed turn, right for a T
+            // pose, put the arms of an A pose inside the body
+            let turn = chains.iter().find(|c| c.name == "arm_l" && c.joints.len() >= 2).map_or(65.0, |c| {
+                let (a, b) = (c.joints[0], c.joints[c.joints.len() - 1]);
+                ((b[1] - a[1]).atan2(a[2] - b[2]).to_degrees() - 15.0).clamp(0.0, 80.0).round()
+            });
+            let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
+            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
+            if chains.iter().any(|c| c.name == "tail") {
+                let _ = writeln!(s, "pose(\"tail_side\", tail_1=(0, 0, 10), tail_2=(0, 0, 15), tail_3=(0, 0, 15))");
+            }
         }
         Kind::Prop => {}
     }
     s
+}
+
+/// A chain of bones in a wing or a side fin.
+fn wing(c: &Chain) -> bool {
+    c.name.starts_with("wing_") || c.name.starts_with("fin_")
 }
 
 /// Build the 3 x 2 texture atlas (front, back, left / right, top, bottom) for sculta's project_views.

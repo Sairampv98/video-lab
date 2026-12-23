@@ -347,6 +347,8 @@ fn do_build(st: &Arc<Mutex<State>>, body: &[u8]) -> Result<String, String> {
     let kind = match j.get("kind").and_then(|v| v.str()) {
         Some("biped") => Some(Kind::Biped),
         Some("quadruped") => Some(Kind::Quadruped),
+        Some("legless") => Some(Kind::Legless),
+        Some("many-legs") => Some(Kind::ManyLegs),
         _ => None,
     };
     let mut map = Vec::new();

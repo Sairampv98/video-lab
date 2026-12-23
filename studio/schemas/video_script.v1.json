@@ -30,6 +30,7 @@
   },
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "word": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["word"], "properties": {"word": {"type": "string"}, "nth": {"type": "integer", "minimum": 1}}}], "description": "a word of the scene's narration, or {word, nth} for its second or third time"},
     "xy": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
     "xyz": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "character": {
@@ -38,7 +39,7 @@
       "description": "The same fields as SCENARIO_TO_SHEETS.md's cast list, so sheet3d prompts can write its picture prompts.",
       "properties": {
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
-        "kind": {"enum": ["biped", "quadruped"]},
+        "kind": {"enum": ["biped", "quadruped", "legless", "many-legs"]},
         "height_m": {"type": "number", "exclusiveMinimum": 0},
         "quality": {"enum": ["high", "medium", "low"], "description": "its quality in the shots (default: the script's model_quality); low is for far away only"},
         "max_triangles": {"type": "integer", "minimum": 1000, "description": "the most triangles its model from pictures may have (default 300000); a finer build is made again at a lower detail"},
@@ -146,20 +147,21 @@
           "properties": {
             "type": {"enum": ["map", "words", "strip", "end_card", "html"]},
             "background": {"enum": ["parchment", "cream", "night", "palm"]},
-            "title": {"description": "a string, or {text, on_word, until_word, color, size}"},
+            "title": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "color": {"type": "string"}, "size": {"type": "number"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}], "description": "a string, or {text, on_word, until_word, color, size}"},
             "map_id": {"type": "string", "description": "map: scenes with the same id share one map; what earlier scenes drew is already there"},
-            "places": {"type": "object", "description": "map: more places for this page"},
-            "view": {"type": "array", "description": "map: camera keys [{on_word|t|at_s, center: [lon, lat], span_deg} or {.., fit: [place names]}]"},
-            "pins": {"type": "array", "description": "map: [{place, label, side: below|left|right|above, icon: a doodle name, on_word}]"},
-            "routes": {"type": "array", "description": "map: [{from, to: a place or a list, on_word (or one per place), draw_s, chain}]"},
-            "labels": {"type": "array", "description": "map: paper tags [{text, at: place, on_word, until_word, dx, dy, anchor}]"},
-            "rivers": {"type": "array", "description": "map: [{name, points: [[lon, lat], ...], on_word}]"},
-            "ending": {"type": "object", "description": "map: the land sinks into night and the routes glow: {on_word, glow_word}"},
-            "note": {"description": "map: a small line bottom right"},
-            "lines": {"type": "array", "description": "words: up to six short lines on cards [{text, on_word, until_word, style, doodle, size}]"},
-            "panels": {"type": "array", "description": "strip: two to four sketches [{doodle, caption, on_word, stamp: {text, on_word}}]"},
+            "places": {"type": "object", "additionalProperties": {"$ref": "#/$defs/xy"}, "description": "map: more places for this page"},
+            "view": {"type": "array", "items": {"type": "object", "properties": {"center": {"$ref": "#/$defs/xy"}, "span_deg": {"type": "number", "exclusiveMinimum": 0}, "fit": {"type": "array", "items": {"type": "string"}}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "description": "map: camera keys [{on_word|t|at_s, center: [lon, lat], span_deg} or {.., fit: [place names]}]"},
+            "pins": {"type": "array", "items": {"type": "object", "required": ["place"], "properties": {"place": {"type": "string"}, "label": {"type": "string"}, "side": {"enum": ["below", "left", "right", "above"]}, "icon": {"type": "string"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "description": "map: [{place, label, side: below|left|right|above, icon: a doodle name, on_word}]"},
+            "routes": {"type": "array", "items": {"type": "object", "required": ["from", "to"], "properties": {"from": {"type": "string"}, "to": {"type": ["string", "array"]}, "draw_s": {"type": "number"}, "chain": {"type": "boolean"}, "on_word": {"type": ["string", "object", "array"]}, "t": {"type": "number"}, "at_s": {"type": "number"}, "sound": {"type": "string"}}}, "description": "map: [{from, to: a place or a list, on_word (or one per place), draw_s, chain}]"},
+            "labels": {"type": "array", "items": {"type": "object", "required": ["text", "at"], "properties": {"text": {"type": "string"}, "at": {"type": ["string", "array"]}, "dx": {"type": "number"}, "dy": {"type": "number"}, "anchor": {"type": "string"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "description": "map: paper tags [{text, at: place, on_word, until_word, dx, dy, anchor}]"},
+            "rivers": {"type": "array", "items": {"type": "object", "required": ["points"], "properties": {"name": {"type": "string"}, "points": {"type": "array", "items": {"$ref": "#/$defs/xy"}}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "description": "map: [{name, points: [[lon, lat], ...], on_word}]"},
+            "ending": {"type": "object", "properties": {"glow_word": {"$ref": "#/$defs/word"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}, "description": "map: the land sinks into night and the routes glow: {on_word, glow_word}"},
+            "note": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "color": {"type": "string"}, "size": {"type": "number"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}], "description": "map: a small line bottom right"},
+            "lines": {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "style": {"type": "string"}, "doodle": {"type": "string"}, "size": {"type": "number"}, "tilt": {"type": "number"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "description": "words: up to six short lines on cards [{text, on_word, until_word, style, doodle, size}]"},
+            "panels": {"type": "array", "items": {"type": "object", "properties": {"doodle": {"type": "string"}, "caption": {"type": "string"}, "style": {"type": "string"}, "stamp": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}, "description": "strip: two to four sketches [{doodle, caption, on_word, stamp: {text, on_word}}]"},
             "text": {"type": "string", "description": "end_card: the line on top"},
             "slots": {"type": "array", "items": {"type": ["string", "object"], "properties": {"text": {"type": "string"}, "doodle": {"type": "string"}}}, "description": "end_card: one frame per end-screen item, with its caption and a sketch (named, or found from the caption)"},
+            "on_word": {"$ref": "#/$defs/word", "description": "end_card: when the line on top is written"}, "t": {"type": "number"}, "at_s": {"type": "number"},
             "guides": {"type": "boolean", "description": "end_card: only dashed frames, as guides for placing the platform's end-screen items"},
             "src": {"type": "string", "description": "html: your own page, relative to the script, following tools/capture.mjs's contract; it gets ?spec= with the words' times"}
           }},
@@ -171,7 +173,7 @@
             "reveal_on_word": {"type": "array", "description": "a word per panel (or null): the panel appears on it"},
             "divider": {"type": "boolean", "default": true},
             "background": {"enum": ["parchment", "cream", "night", "palm"]},
-            "title": {"description": "a string, or {text, on_word}"}
+            "title": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "color": {"type": "string"}, "size": {"type": "number"}, "on_word": {"$ref": "#/$defs/word"}, "until_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_t": {"type": "number"}, "sound": {"type": "string"}}}], "description": "a string, or {text, on_word}"}
           }},
         "cards": {"type": "array", "description": "hand-drawn cards over any scene, placed in its EffectCraft project as auto_card_<n>", "items": {
           "type": "object", "required": ["text"],
@@ -179,7 +181,7 @@
             "text": {"type": "string"},
             "style": {"enum": ["cream", "note_yellow", "note_blue", "note_pink", "amber", "green", "palm", "night"]},
             "doodle": {"type": "string", "description": "none, halfway, question, pothi, jackals, crows, lion_hare_well, tortoise_monkey, croc, firefly, car"},
-            "on_word": {}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_word": {}, "for_s": {"type": "number"},
+            "on_word": {"$ref": "#/$defs/word"}, "t": {"type": "number"}, "at_s": {"type": "number"}, "until_word": {"$ref": "#/$defs/word"}, "for_s": {"type": "number"},
             "at": {"description": "center, top, bottom, left, right, top_left, top_right, bottom_left, bottom_right, or [x, y] fractions"},
             "width": {"type": "number", "default": 0.5, "description": "fraction of the frame's width"},
             "tilt": {"type": "number"}, "size": {"type": "number"}, "w": {"type": "integer"}, "h": {"type": "integer"}
@@ -219,10 +221,10 @@
             "side_deg": {"type": "number", "default": 0, "description": "turns the camera around the subject; 0 = from -Y"},
             "push": {"type": "number", "default": 0.1, "description": "fraction the camera moves in over the scene (negative pulls out)"},
             "lens": {"type": "number", "description": "mm on a 36 mm sensor; each shot has a default"},
-            "keys": {"type": "array", "description": "shot 'keys': [{t, position, target, lens, easing}] in stage metres"}
+            "keys": {"type": "array", "items": {"type": "object", "required": ["t", "position", "target"], "properties": {"t": {"type": "number"}, "position": {"$ref": "#/$defs/xyz"}, "target": {"$ref": "#/$defs/xyz"}, "lens": {"type": "number", "exclusiveMinimum": 0}, "easing": {"type": "string"}}}, "description": "shot 'keys': [{t, position, target, lens, easing}] in stage metres"}
           }
         },
-        "transition": {"type": "object", "default": {"type": "dissolve", "length_s": 0.5}},
+        "transition": {"type": "object", "required": ["type"], "properties": {"type": {"enum": ["cut", "match", "fade", "dissolve", "slide-left", "slide-right", "slide-up", "slide-down", "wipe-left", "wipe-right", "wipe-up", "wipe-down", "fadeblack", "fadewhite", "hblur", "whip", "zoomblur", "glitch", "luma", "flash", "dip"]}, "length_s": {"type": "number", "minimum": 0}, "anchor": {"type": "string"}, "direction": {"enum": ["left", "right", "up", "down"], "description": "whip"}, "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "flash, dip"}, "amount": {"type": "number", "description": "zoomblur"}, "push": {"type": "number", "description": "flash"}, "seed": {"type": "integer"}}, "default": {"type": "dissolve", "length_s": 0.5}},
         "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "description": "overrides the environment's"},
         "sun_from": {"enum": ["front", "front_left", "front_right", "left", "right", "back", "original"], "description": "overrides the environment's: where the sun stands as the default camera (-Y) sees it: front lights the faces, back puts them in shade; original: where the place's own sky puts it, with no fill, as before sun_from"}
       }

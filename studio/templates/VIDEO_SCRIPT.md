@@ -7,7 +7,8 @@ scenes side by side, so the story channel's explainers and the 3D stories go thr
 
 ## The flow
 
-1. **Script.** Write `projects/<id>/script.json` (prompt below), then check it:
+1. **Script.** `python -I tools/script3d.py new <id>` makes `projects/<id>` with a script that runs, `look.json` and `job.json`.
+   Write `projects/<id>/script.json` (prompt below), then check it:
    `python -I tools/script3d.py check projects/<id>/script.json`
 2. **Pictures.** `python -I tools/script3d.py pictures projects/<id>/script.json --out OUT` writes one prompt file per
    character, prop and place into `OUT/pictures/`, and `OUT/PICTURES.md`, the list of what is still missing. Make the
@@ -212,7 +213,8 @@ renders the story in Godot. Answer with the JSON only.
 Rules:
 - 6 to 12 scenes; narration of 1 to 3 short sentences each, about 150 words a minute in total. Simple, warm, spoken
   English. No brand names, logos or real people.
-- Characters: id (lower case, _), name, kind "biped" (walks upright, even an animal) or "quadruped", height_m, look,
+- Characters: id (lower case, _), name, kind "biped" (walks upright, even an animal), "quadruped",
+  "legless" (fish, snakes) or "many-legs" (spiders, crabs, insects, octopuses), height_m, look,
   clothes, hair_or_fur, tail, wears and holds (prop ids), notes. Concrete colours and shapes; manes, hair and fur kept
   short and close to the body; clothes fitted, no long capes or loose sleeves.
 - Props: id, name, height_m, look (solid shapes, no open arches or thin gaps), goes_on ("<character id>, head" or

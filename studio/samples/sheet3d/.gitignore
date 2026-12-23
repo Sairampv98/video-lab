@@ -1,4 +1,4 @@
-# the pictures and models stay on the computer (72 MB); the prompts, scores and README are shared
+# the pictures and models stay on the computer (149 MB); the prompts, scores and README are shared
 *.jpg
 *.png
 *.glb

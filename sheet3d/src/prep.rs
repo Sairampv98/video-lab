@@ -12,6 +12,10 @@ use crate::sheet::Cut;
 pub enum Kind {
     Prop,
     Quadruped,
+    /// no legs: fish, snakes
+    Legless,
+    /// more than four legs, or arms spread on the ground: spiders, crabs, insects, octopuses (legs.rs)
+    ManyLegs,
     Biped,
 }
 
@@ -20,6 +24,8 @@ impl Kind {
         match self {
             Kind::Prop => "prop",
             Kind::Quadruped => "quadruped",
+            Kind::Legless => "legless",
+            Kind::ManyLegs => "many-legs",
             Kind::Biped => "biped",
         }
     }
@@ -89,9 +95,12 @@ fn row_centroid(m: &Mask, y0: f32, y1: f32) -> Option<f32> {
 /// True when the model's front is at the left of this side picture.
 fn front_is_left(m: &Mask, kind: Kind) -> bool {
     match kind {
-        Kind::Prop => true,
+        // a spider's heavy end is its rear and an octopus has none, so the picture's label counts
+        Kind::Prop | Kind::ManyLegs => true,
         // The head (and ears) sit higher than the tail.
         Kind::Quadruped => mass(m, 0.0, 0.5, 0.0, 0.35) >= mass(m, 0.5, 1.0, 0.0, 0.35),
+        // The body is heavier toward the head than toward the tail (a tail fin can stand higher than the head).
+        Kind::Legless => mass(m, 0.0, 0.5, 0.0, 1.0) >= mass(m, 0.5, 1.0, 0.0, 1.0),
         // Toes point forward of the shins.
         Kind::Biped => match (row_centroid(m, 0.95, 1.0), row_centroid(m, 0.72, 0.85)) {
             (Some(toe), Some(shin)) => toe <= shin,
@@ -164,7 +173,7 @@ fn orient_plan(c: &Cut, side_front_right: &Cut, lw: f64, kind: Kind, label: &str
             best.1 = if costs[2] + 0.02 < costs[0] { 2 } else { 0 };
         }
     }
-    if kind != Kind::Prop && label == "top" && best.1 == 3 {
+    if kind != Kind::Prop && label == "top" && (best.1 == 3 || (kind == Kind::ManyLegs && best.1 != 1)) {
         // The prompts put the head at the TOP edge. Which end is the head can't be told from the outlines: a round body
         // and a thin neck look much like a round head and a thin tail, and a deer and a dragon came out back to front.
         best.1 = 1;
@@ -186,8 +195,58 @@ pub struct Inputs {
     pub angled: Vec<(f64, Cut)>,
 }
 
+/// Opens the space between the legs again. Cutting a picture out fills every hole the outline surrounds, and where the
+/// feet touch, or a shadow on the ground joins them, that space is one: the model got a solid slab between its legs, in
+/// the background's white. Opened are patches in exactly the background's colour in the lower half of a character
+/// (higher up, eyes and teeth can be that white). None = nothing to open, or so much that it must be a white character.
+fn open_gaps(img: &Img, mask: &Mask) -> Option<Mask> {
+    let (w, h) = (mask.w, mask.h);
+    let away = mask.dilate(3);
+    let mut out: [Vec<u8>; 3] = Default::default();
+    for (i, p) in img.px.iter().enumerate() {
+        if !away.m[i] {
+            (0..3).for_each(|c| out[c].push(p[c]));
+        }
+    }
+    if out[0].len() < 50 {
+        return None;
+    }
+    let bg = out.map(|mut v| {
+        v.sort_unstable();
+        v[v.len() / 2]
+    });
+    let area = mask.m.iter().filter(|&&b| b).count() as f64;
+    let off = |i: usize| crate::img::cdist(img.px[i], bg);
+    let bare = Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && i / w >= h / 2 && off(i) < 8.0).collect() };
+    let (lab, sizes) = bare.components();
+    // the background is flat; white cloth or fur has shading
+    let mut sum = vec![0.0f64; sizes.len()];
+    lab.iter().enumerate().filter(|(_, &k)| k > 0).for_each(|(i, &k)| sum[k as usize - 1] += off(i) as f64);
+    let gap: Vec<bool> = sizes.iter().zip(&sum).map(|(&n, &d)| n as f64 >= (0.002 * area).max(20.0) && d / (n as f64) < 2.5).collect();
+    let open: usize = sizes.iter().zip(&gap).filter(|(_, &g)| g).map(|(&n, _)| n).sum();
+    if open == 0 || open as f64 > 0.15 * area {
+        return None;
+    }
+    // two pixels more: the edge of a gap is a mix of the background and the leg
+    let gap = Mask { w, h, m: lab.iter().map(|&k| k > 0 && gap[k as usize - 1]).collect() }.dilate(2);
+    Some(Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && !gap.m[i]).collect() })
+}
+
 pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height: f64, keep_gaps: bool) -> Result<Views, String> {
+    let mut opened = Vec::new();
+    if character {
+        let straight = [("front", inp.front.as_mut()), ("back", inp.back.as_mut()), ("left", inp.left.as_mut()), ("right", inp.right.as_mut())];
+        for (n, c) in straight.into_iter().filter_map(|(n, c)| c.map(|c| (n.to_string(), c))).chain(inp.angled.iter_mut().map(|(d, c)| (format!("{d}°"), c))) {
+            if let Some(m) = open_gaps(&c.img, &c.mask) {
+                c.mask = m;
+                opened.push(n);
+            }
+        }
+    }
     let mut notes = Vec::new();
+    if !opened.is_empty() {
+        notes.push(format!("the space between the legs was opened in: {}", opened.join(", ")));
+    }
     if !character && !keep_gaps {
         // Asked for (--close-gaps): see-through parts (glass) open on one side, which the
         // background leaks into, are closed along both axes. Holes the prop encloses are always
@@ -276,8 +335,11 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
         }
         // A character's top view that far off (more than 1.6 times) is a perspective shot from
         // close above: stretched to fit, it would cut the head and shoulders into spikes. The
-        // front, side and angled pictures shape the body better without it.
-        if character && (lw / want).ln().abs() > 1.6f64.ln() && (inp.front.is_some() || inp.back.is_some()) {
+        // front, side and angled pictures shape the body better without it. On two legs even a small
+        // misfit does harm (1.3 times flattened the nose and cut ridges down the chest), and the
+        // top view adds little: any that doesn't fit is left out.
+        let limit = if kind == Kind::Biped { 0.2 } else { 1.6f64.ln() };
+        if character && kind != Kind::ManyLegs && (lw / want).ln().abs() > limit && (inp.front.is_some() || inp.back.is_some()) {
             notes.push("so the top view was left out of the shape: it looks taken from close above with a perspective camera (ask for a straight-down view from far away, arms in the same pose)".into());
             top = None;
         }
@@ -324,7 +386,7 @@ pub fn write_views(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Ve
         let c = Pair { img, mask };
         let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
         let (w, h) = (c.mask.w * s, c.mask.h * s);
-        let col = crate::img::bleed(&c.img, &c.mask, 12).resize(w, h);
+        let col = crate::img::paint(&c.img, &c.mask, 12).resize(w, h);
         let m = crate::img::soft_mask(&c.mask, w, h);
         col.save(dir.join(format!("{name}.png")).to_str().unwrap())?;
         m.save(dir.join(format!("{name}_mask.png")).to_str().unwrap())?;
@@ -350,7 +412,7 @@ pub fn write_angled(v: &Views, dir: &std::path::Path, min_px: usize, shifts: &[i
         };
         let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
         let (w, h) = (c.mask.w * s, c.mask.h * s);
-        crate::img::bleed(&c.img, &c.mask, 12).resize(w, h).save(dir.join(format!("{name}.png")).to_str().unwrap())?;
+        crate::img::paint(&c.img, &c.mask, 12).resize(w, h).save(dir.join(format!("{name}.png")).to_str().unwrap())?;
         crate::img::soft_mask(&c.mask, w, h).save(dir.join(format!("{name}_mask.png")).to_str().unwrap())?;
         out.push((name, *deg));
     }
@@ -419,24 +481,11 @@ fn row_spans(m: &Mask, row: i64) -> Vec<(usize, usize)> {
     out
 }
 
-/// Where a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) sits against the
-/// straight front and side pictures, and how well it agrees with them. Row by row the straight pictures' hull has the
-/// front span times the side span as its cross-section, so its outline from the angle is the sum of the two spans
-/// turned by the angle, centred on the model. The picture is cut to its subject, and its centre is not the model's
-/// centre (from 45 degrees one arm reaches further out than the other): placed by its centre, the CC0 sample's 45s sat
-/// 5 cm off and carved the back of the head into a point. Returns (the share of the picture's outline inside the
-/// predicted one at the best sideways shift, that shift in the picture's pixels, + to the right). (1.0, 0) when there
-/// is no front or back picture to compare with.
-pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
+/// Row by row, the outline the straight front and side pictures' hull has from `deg` degrees round (in model units
+/// along the picture's right axis), and its whole extent (lo, hi). See `angled_agreement`.
+fn predicted_rows(v: &Views, fr: &Cut, mirrored: bool, deg: f64, a: &Mask) -> (Vec<Vec<(f64, f64)>>, f64, f64) {
     let [l, w, h] = v.size;
-    let (fr, mirrored) = match (&v.front, &v.back) {
-        (Some(f), _) => (f, false),
-        (None, Some(b)) => (b, true),
-        _ => return (1.0, 0),
-    };
     let (sn, cs) = deg.to_radians().sin_cos();
-    let a = &c.mask;
-    let px = h / a.h as f64;
     // predicted rows first
     let mut rows: Vec<Vec<(f64, f64)>> = Vec::with_capacity(a.h);
     let (mut lo, mut hi) = (f64::MAX, f64::MIN);
@@ -468,6 +517,27 @@ pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
         }
         rows.push(spans);
     }
+    (rows, lo, hi)
+}
+
+/// Where a picture taken at an angle (degrees round the vertical: 0 front, 90 the model's left) sits against the
+/// straight front and side pictures, and how well it agrees with them. Row by row the straight pictures' hull has the
+/// front span times the side span as its cross-section, so its outline from the angle is the sum of the two spans
+/// turned by the angle, centred on the model. The picture is cut to its subject, and its centre is not the model's
+/// centre (from 45 degrees one arm reaches further out than the other): placed by its centre, the CC0 sample's 45s sat
+/// 5 cm off and carved the back of the head into a point. Returns (the share of the picture's outline inside the
+/// predicted one at the best sideways shift, that shift in the picture's pixels, + to the right). (1.0, 0) when there
+/// is no front or back picture to compare with.
+pub fn angled_agreement(v: &Views, deg: f64, c: &Cut) -> (f64, i64) {
+    let h = v.size[2];
+    let (fr, mirrored) = match (&v.front, &v.back) {
+        (Some(f), _) => (f, false),
+        (None, Some(b)) => (b, true),
+        _ => return (1.0, 0),
+    };
+    let a = &c.mask;
+    let px = h / a.h as f64;
+    let (rows, lo, hi) = predicted_rows(v, fr, mirrored, deg, a);
     if lo > hi || !a.m.iter().any(|&b| b) {
         return (if lo > hi { 0.0 } else { 1.0 }, 0);
     }
@@ -513,4 +583,150 @@ fn pad_x(c: &Cut, shift: i64) -> Cut {
         }
     }
     Cut { img, mask: Mask { w, h, m } }
+}
+
+/// How far forward (model x) an arm lies at the point (y, z), read from a picture taken at `deg` degrees round and placed
+/// with its `shift` (see `angled_agreement`). The arm's run in that picture's row, nearest to where an arm at `x_guess`
+/// would be, gives the arm's middle s along the picture's right axis; with s = -x sin + y cos, x follows. The side
+/// picture can't tell: in an A pose the arms lie over the body there. None when the picture is too close to the front or
+/// back, or no run lies near enough.
+pub fn angled_depth(v: &Views, deg: f64, c: &Cut, shift: i64, y: f64, z: f64, x_guess: f64) -> Option<f64> {
+    let h = v.size[2];
+    let (sn, cs) = deg.to_radians().sin_cos();
+    if sn.abs() < 0.5 {
+        return None;
+    }
+    let (fr, mirrored) = match (&v.front, &v.back) {
+        (Some(f), _) => (f, false),
+        (None, Some(b)) => (b, true),
+        _ => return None,
+    };
+    let a = &c.mask;
+    let px = h / a.h as f64;
+    let (_, lo, hi) = predicted_rows(v, fr, mirrored, deg, a);
+    if lo > hi {
+        return None;
+    }
+    let mid = 0.5 * (lo + hi);
+    let j = ((1.0 - z / h) * a.h as f64).floor() as i64;
+    let want = -x_guess * sn + y * cs;
+    let mut best: Option<(f64, f64)> = None;
+    for (i0, i1) in row_spans(a, j) {
+        let (s0, s1) = (mid + (i0 as f64 - 0.5 * a.w as f64 + shift as f64) * px, mid + (i1 as f64 - 0.5 * a.w as f64 + shift as f64) * px);
+        // a run as wide as the body is not an arm
+        if s1 - s0 > 0.12 * h {
+            continue;
+        }
+        let gap = if want < s0 { s0 - want } else if want > s1 { want - s1 } else { 0.0 };
+        if gap < 0.06 * h && best.map_or(true, |b| gap < b.0) {
+            best = Some((gap, 0.5 * (s0 + s1)));
+        }
+    }
+    best.map(|(_, sc)| (y * cs - sc) / sn)
+}
+
+/// How square a standing figure's body is in section, read from the pictures taken part way round. The hull rounds the
+/// body into a superellipse |x/a|^n + |y/b|^n = 1 fitted into the box of the front and side outlines; n = 2 (an ellipse)
+/// cut the corners off a chest, hips and thighs, and off the back across the shoulder blades, which the 45 degree
+/// pictures show. Each of those pictures shows one front corner and one back corner at its two edges, so the front half
+/// and the back half get an exponent each. Row by row between `z0` and `z1` (shares of the height), how far each edge
+/// would be from the section's middle is compared with the picture's run. Returns (front exponent, back exponent, how
+/// well they fit); with `halves` false both halves take the exponent of the whole width. Each is the median of the
+/// pictures' best fits, when at least two pictures pick nearly the same one
+/// and the fit is close; otherwise that half takes the exponent that fits the whole width, or stays an ellipse (2). None
+/// when nothing could be measured. Drawn pictures that disagree keep the ellipse.
+pub fn fit_section(v: &Views, z0: f64, z1: f64, halves: bool) -> Option<(f64, f64, f64)> {
+    let [l, w, h] = v.size;
+    let fr = v.front.as_ref()?;
+    let ns = [1.5f64, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
+    // per picture: (front exponent, its error, back exponent, its error, width exponent, its error)
+    let mut picks: Vec<(f64, f64, f64, f64, f64, f64)> = Vec::new();
+    let debug = std::env::var("SHEET3D_DEBUG_SECTION").is_ok();
+    for (deg, c) in &v.angled {
+        let (sn, cs) = deg.to_radians().sin_cos();
+        if sn.abs() < 0.5 || cs.abs() < 0.5 {
+            continue;
+        }
+        let a = &c.mask;
+        let px = h / a.h as f64;
+        let shift = angled_agreement(v, *deg, c).1;
+        let (_, lo, hi) = predicted_rows(v, fr, false, *deg, a);
+        if lo > hi {
+            continue;
+        }
+        let mid = 0.5 * (lo + hi);
+        // (front half width, side half depth, the edge's distance from the section's middle) for each trunk row, for
+        // the edge that shows a front corner and the one that shows a back corner. The edge further along the
+        // picture's right (+s) shows a back corner when the camera is on the model's left (sin > 0).
+        let (mut front, mut back): (Vec<(f64, f64, f64)>, Vec<(f64, f64, f64)>) = (Vec::new(), Vec::new());
+        // and the whole width, for a picture whose edges can't be placed apart (a drawing that doesn't sit centred)
+        let mut width: Vec<(f64, f64, f64)> = Vec::new();
+        let mut z = z0 * h;
+        while z < z1 * h {
+            z += 0.01 * h;
+            let rf = ((1.0 - z / h) * fr.mask.h as f64).floor() as i64;
+            let rl = ((1.0 - z / h) * v.left.mask.h as f64).floor() as i64;
+            let ra = ((1.0 - z / h) * a.h as f64).floor() as i64;
+            let Some((y0, y1)) = row_spans(&fr.mask, rf).iter().map(|&(b0, b1)| (w * (b0 as f64 / fr.mask.w as f64 - 0.5), w * (b1 as f64 / fr.mask.w as f64 - 0.5))).find(|s| s.0 <= 0.0 && s.1 >= 0.0) else { continue };
+            let side: Vec<(f64, f64)> = row_spans(&v.left.mask, rl).iter().map(|&(a0, a1)| (l * (0.5 - a1 as f64 / v.left.mask.w as f64), l * (0.5 - a0 as f64 / v.left.mask.w as f64))).collect();
+            let Some(&(x0, x1)) = side.iter().max_by(|p, q| (p.1 - p.0).total_cmp(&(q.1 - q.0))) else { continue };
+            let sc = -0.5 * (x0 + x1) * sn + 0.5 * (y0 + y1) * cs;
+            let spans: Vec<(f64, f64)> = row_spans(a, ra).iter().map(|&(i0, i1)| (mid + (i0 as f64 - 0.5 * a.w as f64 + shift as f64) * px, mid + (i1 as f64 - 0.5 * a.w as f64 + shift as f64) * px)).collect();
+            let Some(&(s0, s1)) = spans.iter().find(|s| s.0 <= sc && s.1 >= sc) else { continue };
+            let (b, aa) = (0.5 * (y1 - y0), 0.5 * (x1 - x0));
+            let (hi_edge, lo_edge) = ((b, aa, s1 - sc), (b, aa, sc - s0));
+            width.push((b, aa, 0.5 * (s1 - s0)));
+            if sn > 0.0 {
+                back.push(hi_edge);
+                front.push(lo_edge);
+            } else {
+                front.push(hi_edge);
+                back.push(lo_edge);
+            }
+        }
+        if front.len() < 5 {
+            continue;
+        }
+        // the exponent with the smallest median relative error, and that error
+        let best = |rows: &[(f64, f64, f64)]| -> (f64, f64) {
+            let err = |n: f64| -> f64 {
+                let m = n / (n - 1.0);
+                let mut e: Vec<f64> = rows.iter().map(|&(b, a, got)| (((a * sn).abs().powf(m) + (b * cs).abs().powf(m)).powf(1.0 / m) - got) / got).collect();
+                e.sort_by(|p, q| p.total_cmp(q));
+                e[e.len() / 2]
+            };
+            ns.iter().map(|&n| (err(n).abs(), n)).min_by(|p, q| p.0.total_cmp(&q.0)).map(|(e, n)| (n, e)).unwrap()
+        };
+        let ((nf, ef), (nb, eb), (nw, ew)) = (best(&front), best(&back), best(&width));
+        if debug {
+            eprintln!("fit_section {z0:.2}-{z1:.2} {deg}: front n={nf} err={ef:.3}  back n={nb} err={eb:.3}  width n={nw} err={ew:.3}  ({} rows)", front.len());
+        }
+        picks.push((nf, ef, nb, eb, nw, ew));
+    }
+    if picks.len() < 2 {
+        return None;
+    }
+    let pick = |k: usize| -> Option<(f64, f64)> {
+        let get = |p: &(f64, f64, f64, f64, f64, f64)| match k {
+            0 => (p.0, p.1),
+            1 => (p.2, p.3),
+            _ => (p.4, p.5),
+        };
+        let (nmin, nmax) = picks.iter().map(|p| get(p).0).fold((f64::MAX, f64::MIN), |a, n| (a.0.min(n), a.1.max(n)));
+        let fit = picks.iter().map(|p| get(p).1).fold(0.0f64, f64::max);
+        // nearly the same: 2 and 2.5 or 4 and 5, not 3.5 and 5
+        if nmax > 1.3 * nmin || fit > 0.04 {
+            return None;
+        }
+        let mut n: Vec<f64> = picks.iter().map(|p| get(p).0).collect();
+        n.sort_by(|p, q| p.total_cmp(q));
+        Some((n[n.len() / 2], fit))
+    };
+    // a half the pictures don't agree on takes the exponent of the whole width
+    let w = pick(2);
+    let (f, b) = if halves { (pick(0).or(w), pick(1).or(w)) } else { (w, w) };
+    match (f, b) {
+        (None, None) => None,
+        (f, b) => Some((f.map_or(2.0, |x| x.0), b.map_or(2.0, |x| x.0), f.map_or(0.0, |x| x.1).max(b.map_or(0.0, |x| x.1)))),
+    }
 }

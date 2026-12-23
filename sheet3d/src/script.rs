@@ -699,6 +699,16 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if v.kind == Kind::Biped && hull_views.iter().any(|x| x.starts_with("angled=")) {
         limbs.push_str(", angled_above=0.35");
     }
+    // between the legs and the neck, a fold or a pocket a few rows tall in one picture, or the place where an arm stops
+    // covering the waist, may not become a level step across the body
+    if v.kind == Kind::Biped && o.section > 0.0 {
+        let z = |name: &str| chains.iter().find(|c| c.name == name).and_then(|c| c.joints.first()).map(|q| q[2] / h);
+        if let (Some(a), Some(b)) = (z("leg_l"), z("neck")) {
+            if a > 0.0 && b < 1.0 && b - a > 0.1 {
+                limbs.push_str(&format!(", trunk=({}, {})", f(a), f(b)));
+            }
+        }
+    }
     // sections fitted from the 45 degree pictures (front and back halves, trunk and shoulders): see build.rs
     if o.section > 0.0 && !o.section_rows.is_empty() {
         let rows: Vec<String> = o.section_rows.iter().map(|&(t, a, b)| format!("({}, {}, {})", f(t), f(a), f(b))).collect();

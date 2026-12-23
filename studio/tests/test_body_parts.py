@@ -1,10 +1,11 @@
-"""Row 15b-16, rounds 34 and 35: five places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 and 35: six places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
 - a tail that hangs behind the legs: it was a slab as wide as both legs;
 - built hands: they took the colour of the palm in the shade of the front picture, and ended in a hard edge at the wrist;
-- a flat shoe: the foot bone stood out of its top like a spike, and out of its tip as a stub.
+- a flat shoe: the foot bone stood out of its top like a spike, and out of its tip as a stub;
+- the trunk: a mane or a belt in the side picture, and a pocket in a 45 degree picture, cut level ledges across it.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -131,6 +132,41 @@ class T(unittest.TestCase):
         ball = [float(x) / PX for x in re.findall(r'\(([^()]*)\)', leg)[-1].split(',')]
         self.assertAlmostEqual(ball[1], 200 - (135 + 192) / 2, delta=2)
         self.assertLess(ball[2] + ball[3], 14, 'below the top of the shoe')
+
+    def test_a_mane_in_the_side_picture_is_no_ledge(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            add(td / 'left.png', [[(144, 125), (200, 125), (200, 200), (144, 200)]])       # 11 px out, ends at once
+            p, _ = model(td)
+        for across in (0, 20, 30):
+            d = depths(p, across, range(170, 232, 3))
+            self.assertFalse(np.isnan(d).any(), d)
+            self.assertLess(abs(d[1:] - d[:-1]).max(), 3.5, (across, d))
+            self.assertGreater(d[0] - d[-1], 5, 'the mane is still there')
+
+    def test_a_pocket_in_a_45_degree_picture_is_no_ledge(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            more = []
+            for deg in (45, -45, 135, -135):
+                arm = [(200 + 0.707 * (x - 200), y) for x, y in [(250, 102), (255, A.ARMPIT), (315, 250), (343, 235), (275, 112)]]
+                A.draw(td / f'a{deg}.png', (400, 440), [('ellipse', (167, 20, 233, 90)), ('rectangle', (188, 80, 212, 110)), ('rounded_rectangle', (150, 100, 250, 204)),
+                       ('rectangle', (159, 200, 241, 212)), ('rectangle', (150, 212, 250, 250)), ('polygon', arm), ('polygon', mirrored(arm)),
+                       ('rectangle', (156, 240, 198, 420)), ('rectangle', (202, 240, 244, 420))])
+                more += ['--angled', f"{td / f'a{deg}.png'}:{deg}"]
+            p, _ = model(td, *more)
+        for across in (30, 36, -30, -36):
+            d = depths(p, across, range(184, 236, 3))
+            self.assertFalse(np.isnan(d).any(), d)
+            self.assertLess(abs(d[1:] - d[:-1]).max(), 3.5, (across, d))
+
+    def test_a_short_tail_stays_as_drawn(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            add(td / 'left.png', [[(230, 190), (268, 190), (268, 222), (230, 222)]])       # 23 px out of the back
+            p, _ = model(td)
+        d = depths(p, 0, range(170, 242, 3))
+        self.assertGreater(np.nanmax(d) - np.nanmedian(d), 9, d)
 
 
 if __name__ == '__main__':

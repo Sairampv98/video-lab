@@ -299,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..a3c7594 100644
+index bb92f82..121e5cd 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -330,7 +330,7 @@ index bb92f82..a3c7594 100644
      if let Some(v) = a.named("tris") {
          out.tris = Some(v.num()?.max(100.0) as usize);
      }
-@@ -896,3 +903,209 @@ pub fn show(v: &Val) -> String {
+@@ -896,3 +903,232 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -452,6 +452,29 @@ index bb92f82..a3c7594 100644
 +    let angled_above = a.num_or("angled_above", 99, 0.0)?;
 +    if !(0.0..1.0).contains(&angled_above) {
 +        return Err("'angled_above' is a share of the height, 0 to 1".into());
++    }
++    // trunk=(lo, hi): shares of the height between the legs and the neck, where no picture may change the body's
++    // depth or width in level steps (see Silhouette::settle_rows and widths_inside)
++    if let Some(v) = a.named("trunk") {
++        let l = v.list()?;
++        if l.len() != 2 {
++            return Err("trunk is (lo, hi), shares of the height".into());
++        }
++        let (t0, t1) = (l[0].num()?, l[1].num()?);
++        if !(0.0..=1.0).contains(&t0) || !(0.0..=1.0).contains(&t1) || t0 >= t1 {
++            return Err("trunk is (lo, hi) with 0 <= lo < hi <= 1".into());
++        }
++        let h = hi.z - lo.z;
++        let zone = (lo.z + t0 * h, lo.z + t1 * h);
++        use crate::views::ViewDir;
++        for s in views.iter_mut() {
++            match s.frame.dir {
++                ViewDir::Yaw(_) => s.settle_rows(zone, 0.02 * h, 0.2 * h),
++                ViewDir::Left | ViewDir::Right => s.widths_inside(zone, 0.02 * h, 0.04 * h, false),
++                ViewDir::Front | ViewDir::Back => s.widths_inside(zone, 0.02 * h, 0.04 * h, true),
++                _ => {}
++            }
++        }
 +    }
 +    // depth_front="f.png", depth_back="b.png", depth_range=(x_lo, x_hi): depth limits from a depth model
 +    let mut depth = Vec::new();
@@ -842,10 +865,10 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..9aad178
+index 0000000..98613f9
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,1816 @@
+@@ -0,0 +1,2019 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1421,6 +1444,154 @@ index 0000000..9aad178
 +        Ok(Silhouette { frame, w, h, pad, gw, gh, sx, sy, sdf, row_a, row_b, col_a, col_b, row_c, row_h, thick })
 +    }
 +
++    /// How much of row `y` belongs to the trunk, whose bottom and top are heights in world units.
++    fn in_trunk(&self, y: usize, trunk: (f64, f64)) -> f32 {
++        let (t0, t1) = (self.frame.t0, self.frame.t1);
++        let z = t1 - (y as f64 - self.pad as f64 + 0.5) / self.h as f64 * (t1 - t0);
++        let ramp = 0.03 * (t1 - t0);
++        (((z - trunk.0) / ramp).min((trunk.1 - z) / ramp)).clamp(0.0, 1.0) as f32
++    }
++
++    /// The row at height `z`.
++    fn row_of(&self, z: f64) -> usize {
++        let (t0, t1) = (self.frame.t0, self.frame.t1);
++        (((t1 - z) / (t1 - t0) * self.h as f64 + self.pad as f64 - 0.5).round().max(0.0) as usize).min(self.gh - 1)
++    }
++
++    /// For a picture taken at an angle, on the trunk. Its edges cut slanting planes into the body, so
++    /// every fold or pocket a few rows tall, and the place where an arm stops covering the waist,
++    /// became a level step across the side. Here the edge is smooth by height (`smooth_under`), and
++    /// never further in than the picture's own: the picture takes away nothing that it doesn't show.
++    pub fn settle_rows(&mut self, trunk: (f64, f64), blur: f64, bend: f64) {
++        let (s, b) = ((blur / self.sy).max(0.5), (bend / self.sy) as f32);
++        // how deep inside an arm a place is doesn't matter, and would make the edge below it steep
++        let deep = -0.01 * self.h as f32;
++        let mut col = vec![0f32; self.gh];
++        for x in 0..self.gw {
++            for (y, c) in col.iter_mut().enumerate() {
++                *c = self.sdf[y * self.gw + x] / self.sy as f32;
++            }
++            let mut flat: Vec<f32> = col.iter().map(|c| c.max(deep)).collect();
++            go_on(&mut flat, self.row_of(trunk.1));
++            let v = smooth_under(&flat, s, b);
++            for y in 0..self.gh {
++                let w = self.in_trunk(y, trunk);
++                let to = v[y].min(col[y].max(v[y] + deep));
++                self.sdf[y * self.gw + x] = (col[y] + (to - col[y]) * w) * self.sy as f32;
++            }
++        }
++    }
++
++    /// The run widths of `across` on the trunk, smooth by height and never past the outline
++    /// (`smooth_under`). A plain blur is wider than the outline beside every step of it, and there the
++    /// outline cut the round section off flat, in a short level ledge across the middle. Cells beside
++    /// a run take the nearest run of their own row, so that the widths don't jump at the outline.
++    /// `middle`: a front or back picture, where only the body itself is meant, up to the armpits.
++    pub fn widths_inside(&mut self, mut trunk: (f64, f64), blur: f64, bend: f64, middle: bool) {
++        let (s, bend) = ((blur / self.sy).max(0.5), (bend / self.sy) as f32);
++        let k = (self.sx / self.sy) as f32;
++        // a part at most `short` rows tall that sticks out of the body by more than `out`, above and below, is a part of
++        // its own, such as a hare's tail: it is left as drawn, and the body beside it is smoothed without it
++        let (short, out) = ((0.15 * self.h as f64) as usize, 0.035 * self.h as f32);
++        let reach = ((6.0 * s).ceil() as usize).max(short + 1);
++        let rows: Vec<Vec<(f32, f32)>> = (0..self.gh)
++            .map(|y| {
++                let mut v: Vec<(f32, f32)> = Vec::new();
++                for x in 0..self.gw {
++                    let (a, b) = (self.row_a[y * self.gw + x], self.row_b[y * self.gw + x]);
++                    if a.is_finite() && b - a > 1.0 && v.last().map_or(true, |l| l.0 != a) {
++                        v.push((a, b));
++                    }
++                }
++                v
++            })
++            .collect();
++        // more than this from one row to the next is another part joining, such as an arm at the armpit
++        let joins = (0.03 * self.h as f64 * self.sy / self.sx) as f32;
++        let jump = |p: &(f32, f32), q: &(f32, f32)| (p.0 - q.0).abs().max((p.1 - q.1).abs()) > joins;
++        let mid = 0.5 * self.gw as f32;
++        if middle {
++            let body = |y: usize| rows[y].iter().find(|q| q.0 <= mid && q.1 >= mid).copied();
++            let mut last: Option<(f32, f32)> = None;
++            for y in (0..self.gh).rev().filter(|&y| self.in_trunk(y, trunk) > 0.0) {
++                match (body(y), last) {
++                    (Some(q), Some(l)) if jump(&q, &l) && q.1 - q.0 > l.1 - l.0 => {
++                        let (t0, t1) = (self.frame.t0, self.frame.t1);
++                        trunk.1 = t1 - (y as f64 - self.pad as f64 + 0.5) / self.h as f64 * (t1 - t0);
++                        break;
++                    }
++                    (q, _) => last = q.or(last),
++                }
++            }
++        }
++        let neck = self.row_of(trunk.1);
++        for y in neck..self.gh {
++            let w = self.in_trunk(y, trunk);
++            // the body itself; a tail's tip or a hand beside it, a piece of its own in this row, stays as it is
++            let own = if middle {
++                rows[y].iter().position(|q| q.0 <= mid && q.1 >= mid)
++            } else {
++                (0..rows[y].len()).max_by(|&p, &q| (rows[y][p].1 - rows[y][p].0).total_cmp(&(rows[y][q].1 - rows[y][q].0)))
++            };
++            let Some(own) = own.filter(|_| w > 0.0) else { continue };
++            let inner: Vec<(f32, f32)> = rows[y]
++                .iter()
++                .map(|&run| {
++                    // the same part `reach` rows up and down; where a tail or a hand parts from the body, the one that
++                    // shares most with the row before; past its end, its last row
++                    let mut part = vec![run; 2 * reach + 1];
++                    for down in [false, true] {
++                        let mut at = run;
++                        for j in 1..=reach {
++                            let yy = if down { y + j } else { y.wrapping_sub(j) };
++                            let shared = |q: &(f32, f32)| q.1.min(at.1) - q.0.max(at.0);
++                            if let Some(q) = rows.get(yy).and_then(|r| r.iter().max_by(|p, q| shared(p).total_cmp(&shared(q)))) {
++                                if shared(q) > 0.0 && !(middle && jump(q, &at)) {
++                                    at = *q;
++                                }
++                            }
++                            part[if down { reach + j } else { reach - j }] = at;
++                        }
++                    }
++                    let edge = |f: &dyn Fn(&(f32, f32)) -> f32| -> f32 {
++                        let mut v: Vec<f32> = part.iter().map(|q| f(q) * k).collect();
++                        // the neck and the head are not the trunk's: a chin would press a dent in under it
++                        if y - neck < reach {
++                            go_on(&mut v, reach - (y - neck));
++                        }
++                        let body = without_short(&v, short);
++                        let mut y = 0;
++                        while y < v.len() {
++                            let end = (y..v.len()).find(|&i| v[i] - body[i] <= 0.1 * out).unwrap_or(v.len());
++                            // one that goes on past these rows is not short: the head over the neck
++                            if y > 0 && end < v.len() && (y..end).any(|i| v[i] - body[i] > out) {
++                                if (y..end).contains(&reach) {
++                                    return f32::NAN;
++                                }
++                                v[y..end].copy_from_slice(&body[y..end]);
++                            }
++                            y = end + 1;
++                        }
++                        smooth_under(&v, s, bend)[reach] / k
++                    };
++                    let (lo, hi) = (-edge(&|q| -q.0), edge(&|q| q.1));
++                    if lo.is_nan() || hi.is_nan() || hi - lo > 1.0 { (lo, hi) } else { run }
++                })
++                .collect();
++            for x in 0..self.gw {
++                let far = |k: usize| (rows[y][k].0 - x as f32).max(x as f32 - rows[y][k].1);
++                if let Some(k) = (0..inner.len()).min_by(|&p, &q| far(p).total_cmp(&far(q))) {
++                    if k != own || !(inner[k].1 - inner[k].0).is_finite() {
++                        continue;
++                    }
++                    let i = y * self.gw + x;
++                    self.row_c[i] += (0.5 * (inner[k].0 + inner[k].1) - self.row_c[i]) * w;
++                    self.row_h[i] += (0.5 * (inner[k].1 - inner[k].0) - self.row_h[i]) * w;
++                }
++            }
++        }
++    }
++
 +    /// Signed distance of the infinite extrusion of this silhouette along the view axis.
 +    #[inline]
 +    pub fn eval(&self, p: V3) -> f64 {
@@ -1565,6 +1736,55 @@ index 0000000..9aad178
 +}
 +
 +const HANG_ROWS: usize = 500;
++/// Over how much of the height the angled pictures fade in above `Hull::angled_above`.
++const ANGLED_FADE: f64 = 0.10;
++
++/// What is before cell `n` made to go on from there, along the slope it has after it.
++fn go_on(v: &mut [f32], n: usize) {
++    for j in 1..=n {
++        v[n - j] = 2.0 * v[n] - v[(n + j).min(v.len() - 1)];
++    }
++}
++
++/// `v` without the places that stand out of it and are at most `n` cells long.
++fn without_short(v: &[f32], n: usize) -> Vec<f32> {
++    let h = n / 2 + 1;
++    let run = |v: &[f32], f: fn(f32, f32) -> f32| -> Vec<f32> {
++        (0..v.len()).map(|y| v[y.saturating_sub(h)..=(y + h).min(v.len() - 1)].iter().cloned().reduce(f).unwrap_or(0.0)).collect()
++    };
++    run(&run(v, f32::min), f32::max)
++}
++
++/// `v` blurred by `sigma`, less whatever the blur is more than `v` by, itself spread out in curves of
++/// radius `bend`: a smooth line that stays under `v`. An even slope, however steep, stays as it is; a
++/// step becomes a curve beside it. All in cells.
++fn smooth_under(v: &[f32], sigma: f64, bend: f32) -> Vec<f32> {
++    let n = v.len() as i64;
++    let blur = |v: &[f32], s: f64| -> Vec<f32> {
++        let r = (3.0 * s).ceil() as i64;
++        let k: Vec<f32> = (-r..=r).map(|i| (-(i * i) as f64 / (2.0 * s * s)).exp() as f32).collect();
++        let ks: f32 = k.iter().sum();
++        (0..n).map(|y| (-r..=r).map(|i| k[(i + r) as usize] * v[(y + i).clamp(0, n - 1) as usize]).sum::<f32>() / ks).collect()
++    };
++    let g = blur(v, sigma);
++    let over: Vec<f32> = g.iter().zip(v).map(|(g, v)| (g - v).max(0.0)).collect();
++    let most = over.iter().cloned().fold(0.0, f32::max);
++    if most <= 0.0 {
++        return g;
++    }
++    let r = (2.0 * bend * most).sqrt().ceil() as i64;
++    let mut wide = over.clone();
++    for (y, o) in over.iter().enumerate().filter(|(_, o)| **o > 0.0) {
++        for j in -r..=r {
++            let at = y as i64 + j;
++            if (0..n).contains(&at) {
++                let w = &mut wide[at as usize];
++                *w = w.max(o - (j * j) as f32 / (2.0 * bend));
++            }
++        }
++    }
++    g.iter().zip(blur(&wide, (0.3 * sigma).max(0.5))).map(|(g, w)| g - w).collect()
++}
 +
 +/// How far above the armpit the shape just below it reaches, in half widths of the arm (see
 +/// `Hull::over_arm`), and how far up the arm is painted as an arm (see `Hull::on_upper_arm`).
@@ -2031,7 +2251,13 @@ index 0000000..9aad178
 +            if no_plan && matches!(s.frame.dir, ViewDir::Top | ViewDir::Bottom) {
 +                continue;
 +            }
-+            let v = s.eval(p);
++            let mut v = s.eval(p);
++            if matches!(s.frame.dir, ViewDir::Yaw(_)) && self.angled_above > 0.0 {
++                // it fades in above `angled_above`: starting there at once left a shelf all round
++                let h = self.hi.z - self.lo.z;
++                let t = ((p.z - self.lo.z) / h - self.angled_above) / ANGLED_FADE;
++                v -= 0.04 * h * (1.0 - t).clamp(0.0, 1.0).powi(2);
++            }
 +            d = if k <= 0.0 || d == f64::NEG_INFINITY {
 +                d.max(v)
 +            } else {

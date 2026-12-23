@@ -28,9 +28,9 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
 
 1. **A spike on the shoe. Fixed in round 35.** The foot bone ended at the tip of the shoe, too high. It now ends at the ball
    of the foot, in the middle of the shoe. The small bumps on the toes had the same cause and are gone too.
-2. **Ledges across the body.** Lion: a torn edge across the chest under the mane, and shelves in the skirt. Sample and second
-   person: short steps at the sides of the waist. Guess: the depth from the side picture, or the squareness by height
-   (`section_rows`), changes within a few rows. `ledge.py` measures only the chest beside the armpit, so extend it first.
+2. **Ledges across the body. Fixed in round 36**, except a small notch at the waist where the arm ends (sample and second
+   person) and visible edges of the flat faces on the lion's sides. The cause was the 45 degree pictures and the blurred side
+   outline, not `section_rows`.
 3. **Thin strands between arm and body.** Sample person: a string from each forearm to the waist. Cause not looked into.
 4. **A second thumb and rough marks on the forearm.** Walker: a ridge like a thumb above the built hand; walker and doctor:
    small bumps at the wrist. Guess: the thumb in the picture is left on the arm when the built hand replaces the hand.
@@ -59,6 +59,9 @@ Not faults of the shape, but open too:
 `dl/sheet3d_tests/tools`, run from the repo root with `.venv/Scripts/python.exe`:
 
 - `bash mk.sh` builds `sculpta` from `tools/sculpta-src` and `sheet3d` from the repo, into `tools/newbin`.
+- `shelves.py TAG..` counts level ledges on the trunk; `ablate.py CHAR VARIANT..` builds one character again with one part of
+  the hull left out, to find a cause; `sidediff.py OUT TAGA TAGB CHARS` compares side outlines with the picture;
+  `foot.py TAG` makes close views of the foot; `run_tests.py K/N WORKERS` runs part K of N of the test list.
 - `ab2.py TAG BINDIR [names]` builds and scores characters into `tools/ab/TAG`: walker, sample, person, doctor, mannequin,
   police, woman, bhasuraka (the lion), shashaka (the hare). All nine take about 2 minutes. `tools/ab/round34` is the "before".
 - `ledge.py TAG TAG` measures the chest's step beside the armpit. `bash cl.sh TAG` makes close-ups.

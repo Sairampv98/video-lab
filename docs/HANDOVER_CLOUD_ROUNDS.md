@@ -8,6 +8,35 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 36 (23 Dec 2026, on SAI's computer): the ledges across the body, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: no level ledges across the trunk (row 15b-16)`. Fault 2 of `docs/HANDOVER_NEXT_SESSION.md`.
+Sculpta is changed, so both Windows programs, `engine-source` and `engine-patches` are new.
+
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32**, so `tests/test_body_parts.py` fails on Linux
+until both are rebuilt from this commit.
+
+- It was not `section_rows`, as guessed: without them the ledges stay. Three causes, found by leaving out one part at a time:
+  - a 45 degree picture cuts slanting planes into the body, so a pocket or a fold a few rows tall became a level step, and
+    where an arm stops covering the waist the cut began all at once;
+  - those pictures stopped at 35% of the height all at once, which left a shelf round the lion's skirt;
+  - the body's depth was a plain blur of the side outline. Beside a step the blur is deeper than the outline, and the outline
+    cut it off flat (belt, mane, skirt folds).
+- Rule for every two-legged character, between the crotch and the neck: sheet3d gives the hull `trunk=(lo, hi)`, and there
+  Sculpta makes the edges smooth by height without passing the outline (`smooth_under`, `settle_rows`, `widths_inside` in
+  `views.rs`). The 45 degree pictures fade in over 10% of the height. A short part that stands out, such as a hare's tail,
+  and a piece of its own beside the body stay as drawn.
+- Ledges per 1000 places on the trunk (`shelves.py`), before and after: lion 54 to 29, sample person 19 to 10, second person
+  7 to 1, mannequin 41 to 31, woman 17 to 12, police 16 to 15, walker 20 to 19, doctor 14 to 14.5, hare 28 to 31 (its tail).
+- Price: the lion's beard and skirt edge are rounder than the side picture (side view 95.8 to 94.5%). Mean outline: sample,
+  second person, police, hare and walker the same within 0.02; mannequin and doctor -0.2, lion -0.3, woman -0.6. The woman's
+  outline changed by 1.4% of its pixels, at the end of the hair; the rest is the tool choosing another scale.
+- Still there: a small notch at the waist where the arm ends (sample and second person), and flat faces with a visible edge
+  where a 45 degree picture cuts the lion's sides.
+- Tests in `studio/tests/test_body_parts.py`: `test_a_mane_in_the_side_picture_is_no_ledge` and
+  `test_a_pocket_in_a_45_degree_picture_is_no_ledge` fail with the old programs; `test_a_short_tail_stays_as_drawn` guards the
+  tail and passes with both.
+
 ## Round 35 (23 Dec 2026, on SAI's computer): the spike on the shoe, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d: the foot bone stays inside the shoe (row 15b-16)`. Fault 1 of `docs/HANDOVER_NEXT_SESSION.md`.

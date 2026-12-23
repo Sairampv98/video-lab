@@ -800,6 +800,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         let fr = hd.frame();
         let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(hd.above(0.05 * h)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(0.7 * hd.r_arm), f(0.61 * hd.r_arm), f(0.0025 * h));
     }
+    if v.kind == Kind::Biped {
+        if let Some(cut) = coat_gap(v) {
+            s.push_str(&cut);
+        }
+    }
     let mut paint: Vec<String> = views.iter().map(|n| format!("{n}=\"{n}.png\", {n}_mask=\"{n}_mask.png\"")).collect();
     if !angled.is_empty() {
         let l: Vec<String> = angled.iter().map(|(n, d)| format!("(\"{n}.png\", \"{n}_mask.png\", {})", f(*d))).collect();
@@ -1041,6 +1046,143 @@ pub fn sculta(v: &Views, source: &str, tol: f64) -> String {
 }
 
 /// Height of the top of the figure in the front picture (model units).
+/// An open coat that hangs below the crotch: in the front picture the inside of its back shows between the legs, down to
+/// its hem, so the front outline is closed there and the hull fills the gap between the legs from the front to the back,
+/// painted as cloth. Found where, above the row where the outline's legs part, the middle of the front picture shows a colour
+/// unlike the legs' with a run of the legs' colour on each side of it. The gap is cut out in front of a thin sheet at the
+/// coat's back (the side outline's back edge), as a stroke that can be deleted. A long skirt or a closed coat shows no legs
+/// beside the middle, so it is left as it is.
+fn coat_gap(v: &Views) -> Option<String> {
+    let c = v.front.as_ref()?;
+    let [l, w, h] = v.size;
+    let (m, mw, mh) = (&c.mask, c.mask.w, c.mask.h);
+    let z_of = |j: usize| h * (1.0 - (j as f64 + 0.5) / mh as f64);
+    let y_of = |i: f64| w * ((i + 0.5) / mw as f64 - 0.5);
+    let px = |i: usize, j: usize| -> [f64; 3] {
+        let q = c.img.get((i * c.img.w / mw).min(c.img.w - 1), (j * c.img.h / mh).min(c.img.h - 1));
+        [q[0] as f64, q[1] as f64, q[2] as f64]
+    };
+    let dist = |a: [f64; 3], b: [f64; 3]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
+    let inside = |i: usize, j: usize| m.m[j * mw + i];
+    let ic = mw / 2;
+    let rows = |frac: f64| (frac * mh as f64).round().max(1.0) as usize;
+    // the row where the legs part in the outline, going up from the feet
+    let hem = (0..mh).rev().find(|&j| z_of(j) > 0.1 * h && inside(ic, j))?;
+    if z_of(hem) > 0.6 * h {
+        return None;
+    }
+    let below = (hem + rows(0.02)).min(mh - 1);
+    // the legs' colour, from the middle of the two runs on each side of the gap just below the hem
+    let run_out = |j: usize, from: usize, step: i64| -> Option<(usize, usize)> {
+        let mut i = from as i64;
+        while (0..mw as i64).contains(&i) && !inside(i as usize, j) {
+            i += step;
+        }
+        if !(0..mw as i64).contains(&i) {
+            return None;
+        }
+        let a = i;
+        while (0..mw as i64).contains(&(i + step)) && inside((i + step) as usize, j) {
+            i += step;
+        }
+        Some((a.min(i) as usize, a.max(i) as usize))
+    };
+    let (la, lb) = run_out(below, ic, -1)?;
+    let (ra, rb) = run_out(below, ic, 1)?;
+    let mut leg = [0.0; 3];
+    let mut n = 0.0;
+    for (a, b) in [(la, lb), (ra, rb)] {
+        for i in a + (b - a) / 5..=b - (b - a) / 5 {
+            let q = px(i, below);
+            leg = [leg[0] + q[0], leg[1] + q[1], leg[2] + q[2]];
+            n += 1.0;
+        }
+    }
+    if n == 0.0 {
+        return None;
+    }
+    let leg = leg.map(|x| x / n);
+    let up1 = hem.saturating_sub(rows(0.01));
+    let gap = px(ic, up1);
+    if dist(gap, leg) < 60.0 {
+        return None;
+    }
+    let is_leg = |i: usize, j: usize| inside(i, j) && dist(px(i, j), leg) < dist(px(i, j), gap);
+    let need = rows(0.012).max(2);
+    let mut found: Vec<(f64, f64, f64)> = Vec::new(); // (z, y of the gap's left edge, its right edge)
+    let mut misses = 0;
+    let mut j = hem;
+    while j > mh / 4 {
+        let mut ok = None;
+        if inside(ic, j) && !is_leg(ic, j) {
+            let mut a = ic;
+            while a > 0 && inside(a - 1, j) && !is_leg(a - 1, j) {
+                a -= 1;
+            }
+            let mut b = ic;
+            while b + 1 < mw && inside(b + 1, j) && !is_leg(b + 1, j) {
+                b += 1;
+            }
+            let left = (a.saturating_sub(need)..a).filter(|&i| is_leg(i, j)).count();
+            let right = (b + 1..(b + 1 + need).min(mw)).filter(|&i| is_leg(i, j)).count();
+            if a > need && 3 * left >= 2 * need && 3 * right >= 2 * need {
+                ok = Some((z_of(j), y_of(a as f64 - 0.5), y_of(b as f64 + 0.5)));
+            }
+        }
+        match ok {
+            Some(r) => {
+                found.push(r);
+                misses = 0;
+            }
+            None => {
+                misses += 1;
+                if misses > 2 {
+                    break;
+                }
+            }
+        }
+        j -= 1;
+    }
+    let (z0, z1) = (z_of(hem), found.last()?.0);
+    if found.len() < 3 || z1 - z0 < 0.03 * h {
+        return None;
+    }
+    // the coat's back, from the side outline at the hem
+    let s = &v.left.mask;
+    let sj = (((1.0 - z0 / h) * s.h as f64) as usize).min(s.h - 1);
+    let cols: Vec<usize> = (0..s.w).filter(|&i| s.m[sj * s.w + i]).collect();
+    let (xf, xb) = (l * (0.5 - (*cols.first()? as f64 + 0.5) / s.w as f64), l * (0.5 - (*cols.last()? as f64 + 0.5) / s.w as f64));
+    let sheet = (0.015 * h).min(0.3 * (xf - xb));
+    let (back, front) = (xb + sheet, xf + 0.05 * h);
+    let (xc, hx) = (0.5 * (back + front), 0.5 * (front - back));
+    // sections up the gap: its middle along a straight line, its half-width at a few heights
+    let mid = |r: &(f64, f64, f64)| 0.5 * (r.1 + r.2);
+    let (yc0, yc1) = (mid(&found[0]), mid(found.last()?));
+    let start = z0 - 0.04 * h;
+    let wide = |z: f64| {
+        let k = found.iter().enumerate().min_by(|a, b| (a.1 .0 - z).abs().total_cmp(&(b.1 .0 - z).abs())).map(|(k, _)| k).unwrap_or(0);
+        let near = &found[k.saturating_sub(2)..(k + 3).min(found.len())];
+        let mut half: Vec<f64> = near.iter().map(|r| 0.5 * (r.2 - r.1)).collect();
+        half.sort_by(f64::total_cmp);
+        half[half.len() / 2]
+    };
+    let w_top = wide(z1).max(0.004 * h);
+    let end = (z1 - 0.8 * w_top).max(z0 + 0.01 * h);
+    let mut secs = Vec::new();
+    for k in 0..=5 {
+        let z = start + (end - start) * k as f64 / 5.0;
+        let half = wide(z.max(z0)).max(0.004 * h);
+        secs.push(format!("({}, {}, {}, 8)", f(k as f64 / 5.0), f(half), f(hx)));
+    }
+    Some(format!(
+        "  # the gap between the legs under the open coat: the front picture shows the coat's back there, so it is cut out in front of it (delete this line to close it)\n  | carve(loft([{}, {}], [{}], up=(1, 0, 0), cap=1), k={})\n",
+        p3([xc, yc0, start]),
+        p3([xc, yc1, end]),
+        secs.join(", "),
+        f(0.004 * h)
+    ))
+}
+
 fn top_of(v: &Views) -> Option<f64> {
     let c = v.front.as_ref()?;
     let m = &c.mask;

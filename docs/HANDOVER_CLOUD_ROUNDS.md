@@ -8,6 +8,25 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 47 (23 Dec 2026, on a cloud machine): the doctor's open coat, fault 11
+
+Commit: `sheet3d: the gap between the legs under an open coat stays open (row 15b-16)`. First half of step 5 of `docs/CLOUD_NEXT.md`.
+
+- The cause: sheet3d takes the outline's lowest closed point in the middle for the crotch, and the doctor's front picture shows the
+  inside of the coat's back between the legs from the hem (0.60 m) up to the real crotch (0.86 m), so the hull filled that gap from
+  front to back. The hull cannot know better: the outlines agree.
+- `coat_gap` in `sheet3d/src/script.rs` reads the colours of the front picture: the legs' colour from just below the hem, the gap's
+  just above it (they must differ by 60 of 255 or more), then row by row up the middle while the gap's colour has a run of the legs'
+  colour on each side. It writes `carve(loft(...))` before `paint_views`: a box from the front of the body back to a sheet 1.5% of the
+  height thick at the coat's back (the side outline's back edge at the hem), as wide as the gap at each height, ending round at the
+  top. Only Sculpta's existing strokes are used, so Sculpta did not change.
+- Seen: from the front the trousers stand out of the coat with the white lining behind them in the gap, and from the side and the back
+  nothing changed. Scores: doctor 93.59 / 96.20 to 93.59 / 96.26; the other eight characters are the same to 0.01 and get no cut.
+- Open: the hips stay at the hem, so the thighs above it do not swing with the legs in a walk (moving the crotch changes the rig of
+  every character, so it was left); the inner sides of the legs in the gap take thin streaks of the coat's colour, seen from below.
+- Test: `test_body_parts.T.test_an_open_coat_leaves_the_gap_between_the_legs_open_in_front` (a drawn person in an open coat; a closed
+  one gets no cut). It fails with round 43's sheet3d. All tests: 371, 8 skipped, none failed.
+
 ## Round 46 (23 Dec 2026, on a cloud machine): a prop in the hands during a contact
 
 Commit: `contacts: a prop stays in the hands through a bounce or a leap`. Second half of step 4 of `docs/CLOUD_NEXT.md`.

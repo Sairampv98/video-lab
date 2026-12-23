@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 43: fifteen places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 47: sixteen places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -18,6 +18,8 @@
 - a drawn hand whose fingertips lean in, away from the end of the arm's line: it was cut thin like a thumb, or ended in
   a flat cut with a nub under it (round 42).
 - the neck: a notch a few rows tall in the 45 degree pictures cut a groove round it, above the trunk's top (round 43).
+- an open coat that hangs below the crotch: the front picture shows its back between the legs, so the gap there was a
+  solid slab painted as cloth (round 47).
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -436,6 +438,39 @@ class T(unittest.TestCase):
             notch = min(radius(y, deg) for y in range(93, 98))
             beside = min(radius(91, deg), radius(98, deg))
             self.assertGreater(notch, beside - 1, f'no groove at {deg} degrees: {notch:.1f} px against {beside:.1f} above and below')
+
+
+    def test_an_open_coat_leaves_the_gap_between_the_legs_open_in_front(self):
+        coat, legs = (175, 195, 220), (45, 45, 55)
+
+        def dress(td, opened):
+            A.pictures(td, 90)
+            r = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            if opened:
+                add(td / 'front.png', [r(140, 100, 170, 330), r(230, 100, 260, 330), r(192, 240, 208, 330)], coat)
+                add(td / 'front.png', [r(150, 240, 192, 420), r(208, 240, 250, 420)], legs)
+            else:
+                add(td / 'front.png', [r(150, 240, 250, 420)], legs)
+                add(td / 'front.png', [r(140, 100, 260, 330)], coat)
+            add(td / 'back.png', [r(150, 240, 250, 420)], legs)
+            add(td / 'back.png', [r(140, 100, 260, 330)], coat)
+            add(td / 'left.png', [r(175, 240, 225, 420)], legs)
+            add(td / 'left.png', [r(155, 100, 245, 330)], coat)
+        rows = range(262, 322, 6)
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); dress(td, True)
+            p, script = model(td)
+        self.assertIn('the open coat', script)
+        gap, leg = np.nanmedian(depths(p, 0, rows, 3)), np.nanmedian(depths(p, 21, rows))
+        self.assertLess(gap, 0.35 * leg, f'between the legs only a thin sheet is left: {gap:.1f} px deep against {leg:.1f} px for a leg')
+        back = [p[(abs(p[:, 1]) < 3) & (abs(p[:, 2] - y) < 2), 0] for y in rows]
+        self.assertTrue(all(len(b) > 3 for b in back), 'the coat behind the legs is still there')
+        legs_back = p[(abs(p[:, 1] - 21) < 4) & (abs(p[:, 2] - 290) < 2), 0].min()
+        self.assertLess(np.median([b.max() for b in back]), legs_back + 0.5 * leg, 'the sheet is at the back, behind the legs')
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); dress(td, False)
+            script, _ = A.build(td, '--detail', '1')
+        self.assertNotIn('the open coat', script, 'a closed coat shows no legs in front: nothing is cut')
 
 
 if __name__ == '__main__':

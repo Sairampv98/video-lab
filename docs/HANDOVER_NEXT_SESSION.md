@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 23 Dec 2026, after round 43 (faults 1 to 8 and 10 done, 9 and 11 not started). The order of the work is now in
+Last updated 23 Dec 2026, after round 47 (faults 1 to 8, 10 and 11 done, 9 not started). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -19,7 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: Linux is round 43, Windows is still round 41** (not built on the cloud machine). On Windows run `mk.sh` first, or
+- **Programs in git: Linux is round 47 (sheet3d; Sculpta of round 43), Windows is still round 41** (not built on the cloud machine). On Windows run `mk.sh` first, or
   the tests of rounds 42 and 43 fail.
 - Open question to SAI: number 24 in `docs/DECISIONS.md`, drawn or built hands. Until SAI answers, drawn hands stay.
 - What can still be seen after the first seven faults: the table in `docs/DECISIONS.md`. Decisions about animation:
@@ -57,11 +57,11 @@ cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs bef
 $PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
 ```
 
-The scores should be these, within 0.01 or so (mean outline / colour match, round 43 on Linux):
+The scores should be these, within 0.01 or so (mean outline / colour match, round 47 on Linux):
 
 | walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
 |---|---|---|---|---|---|---|---|---|
-| 94.16 / 98.88 | 93.59 / 96.20 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 83.63 / 66.66 | 87.38 / 99.24 |
+| 94.16 / 98.88 | 93.59 / 96.26 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 83.63 / 66.66 | 87.38 / 99.24 |
 
 Traps:
 
@@ -84,7 +84,7 @@ Traps:
    `test_vector_bridge` always says "NO TESTS RAN"). 16 test files that came with `anim-clips` are not in that list. In `studio/`, on Windows
    all 149 pass, on Linux nobody has tried yet:
    `$PY -m unittest tests.test_{bends,clip_check,contacts,flinch,hold,join_golden,light,motion_script,pins,rebuild_check,render_size,retarget_clips,shotcut_mcp,tinynedo,tree_wind,trellis_cpu}`
-   Since `d550d0e`, `cd studio && python tests/run_all.py` runs every test file on both systems (367 after round 43, 8 skipped on Linux).
+   Since `d550d0e`, `cd studio && python tests/run_all.py` runs every test file on both systems (371 after round 47, 8 skipped on Linux).
 6. If Sculpta changed: `pack_engine.sh --write`. Write the docs (see SAI's rules), commit, copy `newbin` to `oldbin`, tell SAI the result.
 
 The Windows programs have to follow, too. Earlier rounds built them on Linux like this (not tried since the tools moved into the repo):
@@ -137,8 +137,13 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    dark line along the jaw's edge seen from the front (the jaw's underside is flat, because the side picture's outline steps there in one row,
    and it faces down), fine stripes on the neck's side under the ear, and a dark crescent where the back of the doctor's head meets the neck.
    Tried and dropped: painting the jaw's underside from the neck below it; the line stayed, and the undersides of noses and hair got marks.
-11. **The doctor's coat (not started).** The gap between the legs below the open coat is closed and painted as cloth. In the front picture the
-   inside of the coat's back shows there, down to the hem, so the outline is rightly filled; the cloth belongs behind the legs, not between them.
+11. **The doctor's coat. Fixed in round 47.** The gap between the legs below the open coat was closed and painted as cloth. In the front picture
+   the inside of the coat's back shows there, down to the hem, so the outline is rightly filled; the cloth belongs behind the legs. sheet3d
+   (`coat_gap` in `script.rs`) now finds it by colour: above the row where the outline's legs part, the middle shows a colour unlike the legs'
+   with the legs' colour on each side. It writes a `carve` that opens the gap in front of a thin sheet at the coat's back, with a comment, so
+   it can be deleted. A closed coat or a skirt shows no legs beside the middle and is left alone. Open: the hips stay at the hem (sheet3d
+   takes the lowest closed point of the outline for the crotch), so the thighs above the hem do not swing with the legs; and the inner sides
+   of the legs in the gap take thin streaks of the coat's colour, seen from below.
 
 Not faults of the shape, but open too:
 

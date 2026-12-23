@@ -1,9 +1,10 @@
-"""Row 15b-16, round 34: four places where a standing character showed a step, a slab or a wrong colour.
+"""Row 15b-16, rounds 34 and 35: five places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
 - a tail that hangs behind the legs: it was a slab as wide as both legs;
-- built hands: they took the colour of the palm in the shade of the front picture, and ended in a hard edge at the wrist.
+- built hands: they took the colour of the palm in the shade of the front picture, and ended in a hard edge at the wrist;
+- a flat shoe: the foot bone stood out of its top like a spike, and out of its tip as a stub.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -110,6 +111,26 @@ class T(unittest.TestCase):
         first = re.search(r'color\(([^)]*)\)', hand_l[:hand_l.index('mat(')])
         self.assertTrue(first, hand_l[:1200])
         self.assertLess(abs(np.array([float(x) for x in first[1].split(',')]) - np.array(fur) / 255).max(), 0.08, first[1])
+
+    def test_foot_bone_stays_inside_a_flat_shoe(self):
+        tip, heel, top = 130, 225, 412                       # px in the side picture; the character looks to the left
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            add(td / 'left.png', [[(176, 400), (tip, top), (tip, 420), (heel, 420), (heel, 400)]])
+            for v in ('front', 'back'):                      # turned out: wider on the outer side only
+                shoe = [(135, 400), (192, 400), (192, 420), (135, 420)]
+                add(td / f'{v}.png', [shoe, mirrored(shoe)])
+            p, script = model(td)
+        u = (tip + 245) / 2 - p[:, 0]                        # the side picture's px; the chest ends at 245
+        front = (u < 170) & (p[:, 2] > 330)
+        self.assertGreater(front.sum(), 50, 'the shoe is there')
+        above = (top - (u - tip) * 12 / 46) - p[:, 2]        # how far a point is over the shoe's outline
+        self.assertLess(above[front].max(), 2.5)
+        self.assertGreater(u[p[:, 2] > 330].min(), tip - 1.5)
+        leg = next(l for l in script.splitlines() if 'name="leg_l"' in l)
+        ball = [float(x) / PX for x in re.findall(r'\(([^()]*)\)', leg)[-1].split(',')]
+        self.assertAlmostEqual(ball[1], 200 - (135 + 192) / 2, delta=2)
+        self.assertLess(ball[2] + ball[3], 14, 'below the top of the shoe')
 
 
 if __name__ == '__main__':

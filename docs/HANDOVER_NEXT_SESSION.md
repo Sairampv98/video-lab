@@ -26,11 +26,8 @@ The order is by how many characters show the fault and how much it is seen. All 
 marked as known, or as a guess to check first. Pictures: `dl/sheet3d_tests/round34` (`f1.png`, `f2.png` bodies, `f3.png`
 close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
 
-1. **A spike on the shoe.** Seen on the walker and the doctor, where a thin cone stands out of the instep in the side view.
-   Likely cause: the last leg bone runs from the ankle to the toe above the shoe's own outline. Measured against the side
-   outline, 6 to 9 of 11 points along the bone's upper edge lie outside it on the walker, doctor and mannequin, 4 to 7 on
-   the woman and police (both picture directions were tried, so the exact count is not settled). Small bumps on the toes of
-   the sample person, second person and hare may be the same thing. Look in `sheet3d/src/skel.rs`.
+1. **A spike on the shoe. Fixed in round 35.** The foot bone ended at the tip of the shoe, too high. It now ends at the ball
+   of the foot, in the middle of the shoe. The small bumps on the toes had the same cause and are gone too.
 2. **Ledges across the body.** Lion: a torn edge across the chest under the mane, and shelves in the skirt. Sample and second
    person: short steps at the sides of the waist. Guess: the depth from the side picture, or the squareness by height
    (`section_rows`), changes within a few rows. `ledge.py` measures only the chest beside the armpit, so extend it first.
@@ -51,6 +48,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
 Not faults of the shape, but open too:
 
 - `match_views.py` does not know picture names like `front_left`, so the lion's and hare's 45 degree views are not scored.
+- `match_views.py` counts a gap that is closed all round (between the shins, when the shoes touch) as body, so a 45 degree
+  outline score can jump by 3% without a visible change. See round 35.
 - The lion's tail has no bones, so it only moves with the body.
 - Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI has not chosen them yet.
 - `script3d.py check` does not test whether a named picture, sound or `on_word` exists.

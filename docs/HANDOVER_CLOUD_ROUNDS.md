@@ -8,6 +8,27 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 35 (23 Dec 2026, on SAI's computer): the spike on the shoe, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: the foot bone stays inside the shoe (row 15b-16)`. Fault 1 of `docs/HANDOVER_NEXT_SESSION.md`.
+
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32**, so `tests/test_body_parts.py` fails on Linux
+until both are rebuilt from this commit.
+
+- Cause: the foot bone ended at the tip of the shoe, at 3% of the figure's height. A flat shoe is lower than that, so the
+  bone's flesh came out of the instep as a cone (walker, doctor, mannequin, police, woman). On the sample person, the second
+  person and the hare it came out of the tip as a small knob.
+- Rule for every two-legged character (`sheet3d/src/skel.rs`): the bone ends at the ball of the foot, 70% of the way from
+  the ankle to the tip, in the middle of the shoe from the side and from the front. `fit_inside` now also checks the foot
+  bone between its two ends, because the top of a foot is hollow. Sculpta is not changed.
+- Nine characters built before and after: no spike, stub or knob on any foot.
+- **The outline score of `match_views.py` can jump by 3% in a 45 degree view.** It counts a gap that is closed all round as
+  body, so the gap between the shins counts when the shoes touch. The old spike closed that gap, so the old scores were too
+  high: the tool says walker 94.8 to 94.1 and doctor 94.7 to 93.7. With the gap counted as open in both: walker 95.05 to
+  95.23, doctor 94.35 to 94.83, mannequin 93.85 to 94.06, woman 94.58 to 94.66, police 94.70 to 94.61. The tool itself is
+  not changed yet.
+- Test: `test_foot_bone_stays_inside_a_flat_shoe` in `studio/tests/test_body_parts.py` (fails with the old `sheet3d`).
+
 ## Round 34 (23 Dec 2026, on SAI's computer): chest, cuff, tail and hand colour, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d + Sculpta: chest beside the armpit, mitten hands, hanging tails, hand colour (row 15b-16)`.

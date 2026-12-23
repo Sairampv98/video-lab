@@ -210,6 +210,24 @@ fn fit_inside(v: &Views, chains: &mut [Chain], notes: &mut Vec<String>) {
             }
             q[3] = nr;
         }
+        // The foot bone runs from the ankle down to the toe in a straight line, but the top of a foot is hollow: with
+        // both ends inside, its middle can still come through. So it is as thin as the foot is there, side view.
+        if v.kind == Kind::Biped && c.name.starts_with("leg_") && c.joints.len() >= 2 {
+            let n = c.joints.len();
+            let (a, b) = (c.joints[n - 2], c.joints[n - 1]);
+            let px = h / side.h as f64;
+            for k in 1..8 {
+                let s = k as f64 / 8.0;
+                let at = |i: usize| a[i] + (b[i] - a[i]) * s;
+                let max = (at(3) / px).ceil() as i64 + 2;
+                let room = inside_px(side, (0.5 - at(0) / l) * side.w as f64, (1.0 - at(2) / h) * side.h as f64, max) * px;
+                let fits = (0.8 * room).max(0.001 * h) / at(3);
+                if fits < 1.0 {
+                    c.joints[n - 2][3] = c.joints[n - 2][3].min(a[3] * fits);
+                    c.joints[n - 1][3] = c.joints[n - 1][3].min(b[3] * fits);
+                }
+            }
+        }
     }
     if shrunk > 0 {
         notes.push(format!("{shrunk} bone joints were thinned to stay inside the outlines"));
@@ -645,9 +663,14 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let hip = [pelvis[0], yfoot.min(waist * 0.8), crotch];
     let ankle = [xc(0.06 * h), yfoot, 0.06 * h];
     let knee = [xc(0.5 * (crotch + 0.06 * h)), 0.5 * (hip[1] + yfoot), 0.5 * (crotch + 0.06 * h)];
-    // Keep the toe's whole ball inside the shoe: its tip poking through the outline leaves a
-    // tiny separate piece in front of the foot.
-    let toe = [toe_x - 0.02 * l - r_leg * 0.6, yfoot, (0.03 * h).max(r_leg * 0.6)];
+    // The foot bone ends at the ball of the foot, not at the tip of the shoe: the tip is rounded, and the 45 degree
+    // pictures can make it shorter than the side outline, so a bone up to there stuck out in front as a stub or a knob.
+    // Its height is the middle of the shoe there, not a fixed part of the figure's height: a flat shoe is lower than
+    // that, and the bone stood out of its top like a spike. A robe down to the ground fills the column, hence the limit.
+    // Across, it is the middle of the foot, which is not below the ankle when the feet are turned out.
+    let ball_x = ankle[0] + 0.7 * (toe_x - ankle[0]);
+    let ball_z = s.mid_near(ball_x, 0.02 * h).min(0.03 * h);
+    let toe = [ball_x, front_leg_y(Some(f), w, h, ball_z).map_or(yfoot, |p| p.0), ball_z];
     c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_leg), j(knee, r_leg), j(ankle, r_leg * 0.8), j(toe, r_leg * 0.6)] });
     mirror(&mut c);
     if let Some(t) = &tail {

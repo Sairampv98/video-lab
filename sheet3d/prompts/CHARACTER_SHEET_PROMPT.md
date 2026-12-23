@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 35 notes (Dec 23, 2026): shoes on two legs
+
+- Nothing to change in the pictures. A flat shoe used to get a spike on its instep or a knob on its tip, from the foot bone;
+  the bone now ends at the ball of the foot, inside the shoe. Build an older character again to get this.
+
 ## Round 34 notes (Dec 23, 2026): tails, hands and the chest on two legs
 
 - Nothing in the prompt changes.

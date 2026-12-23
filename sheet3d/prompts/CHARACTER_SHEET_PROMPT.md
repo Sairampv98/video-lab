@@ -153,6 +153,11 @@ put them on the character with `sheet3d attach character.glb hat.glb --bone head
 
 Angles: 0 is the front, 90 the character's own left side, 180 the back, -90 its right side.
 
+Drawn sheets often turn their "45 degree" views less (the hare's are nearer 25 and 155 degrees). Since round 50 sheet3d checks
+this on two-legged characters: after the first build it finds the angle each angled picture fits best and, where that is at least
+10 degrees off and fits clearly better, builds again with it, keeping the build that matches better. `report.txt` says which
+pictures moved. You can also give the true angle yourself (`--angled a45.png:25`).
+
 ## 5. Props (new in round 6)
 
 Props use the same idea: one view per picture. Main prompt:

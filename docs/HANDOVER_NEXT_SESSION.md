@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 23 Dec 2026, after round 47 (faults 1 to 8, 10 and 11 done, 9 not started). The order of the work is now in
+Last updated 23 Dec 2026, after round 50 (faults 1 to 8, 10 and 11 done; fault 9's ears done in round 50, its tail not started). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -8,7 +8,7 @@ a new Linux machine can carry on with nothing but the two repos.
 
 > We're carrying on video-lab on this Linux machine, branch linux-validation. Read docs/HANDOVER_NEXT_SESSION.md first and set the
 > machine up as it says, then read the top three sections of docs/HANDOVER_CLOUD_ROUNDS.md and docs/DECISIONS.md. Go on with
-> the fault list in HANDOVER_NEXT_SESSION.md at fault 9, in its order. For each fault: find the cause, fix it as a rule for the whole
+> the fault list in HANDOVER_NEXT_SESSION.md at fault 9 (the hare's tail), in its order. For each fault: find the cause, fix it as a rule for the whole
 > category and not for one model, build all nine characters before and after, look at them, add a test that fails with the
 > old programs, run all tests, update the docs and commit to linux-validation. Tell me the result after each fault. Ask before you push.
 
@@ -57,11 +57,13 @@ cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs bef
 $PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
 ```
 
-The scores should be these, within 0.01 or so (mean outline / colour match, round 47 on Linux):
+The scores should be these, within 0.01 or so (mean outline / colour match, round 50 on Linux). Since round 50 `match_views.py` also
+scores pictures named `front_left` and the like, so the lion's and the hare's 45 degree views count, at the angle they are labelled;
+`sheet3d/devtools/bestyaw.py TAG CHARS` scores each at the angle it was really drawn from (hare 91.38, lion 92.16):
 
 | walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
 |---|---|---|---|---|---|---|---|---|
-| 94.16 / 98.88 | 93.59 / 96.26 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 83.63 / 66.66 | 87.38 / 99.24 |
+| 94.16 / 98.88 | 93.59 / 96.26 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 80.83 / 61.17 | 81.60 / 96.84 |
 
 Traps:
 
@@ -129,14 +131,19 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    0.6637 down to the end of the outline at 0.6577; sample, y 0.5536, outside from 0.6908 to 0.6747. The sample's nub is the longer one,
    as it should be. Round 42 did what was suggested: only a real thumb (`forks`) may take that branch, and the palm's depth gets round towards the
    end of the outline. See it with `tips.py OUT person,sample TAG`.
-9. **The hare's ears and tail (cause of the tab found, 23 Dec, not fixed).** A square tab behind one ear and jagged edges where the ears start;
-   bumps beside the tail and a ragged edge between the legs. The tab is behind the hare's left ear (+Y), at 0.58 to 0.63 m, about 1 cm thick
-   and 1.5 cm long, x -3 to -4.7 cm, y 2.5 to 3.3 cm. It is inside every outline the hull uses: the front and side pictures show each ear as
-   a broad leaf (4.7 cm wide from the front, 4.5 cm from the side), and the four 45 degree drawings disagree left to right, so the right
-   ear's mirror place is cut by two of them and the left ear's is not. The back picture is the front one mirrored, so it cannot help. Two
-   ways, for SAI to choose: (a) for a two-legged character, keep a point above the shoulders only where its mirror place is inside the
-   mirrored 45 degree pictures too (a symmetric head; a side parting or a tilted hat would be cut too), or (b) take away parts of the ears
-   thinner than about 1.2 cm (rounds the ear tips a little). The tail was not looked at yet.
+9. **The hare's ears and tail. The ears fixed in round 50; the tail not looked at yet** (bumps beside the tail, a ragged edge between
+   the legs). The tab behind the left ear came from the 45 degree drawings, which are not drawn at 45 degrees: rendered round, the
+   hare's model fits them best seen from about 25, -35, 155 and -160 degrees (outline 86 to 88% there, 69 to 81% at 45). Carved in at 45
+   they cut the ears in the wrong places. SAI asked for both written ways to be tried first; both made it worse. Scored at the true
+   angles (mean outline / the ears' band): before 89.39 / 72.27, (a) mirrored head 88.95 / 68.54, (b) thin parts taken off 86.75 /
+   54.45. Built with the true angles: 90.09 / 80.34, every view better. Round 50 makes that a rule (`sheet3d/src/yawfit.rs`, `build.rs`):
+   after the first build of a two-legged character sheet3d renders the model round each angled picture's label (30 degrees either side,
+   5 degree steps), and where one fits at least 10 degrees away and 3 points better it builds again with those angles and keeps whichever
+   build matches all its pictures better, each angled one at its best angle. The report says which pictures moved and which build it
+   kept. Hare 89.39 to 91.38 (ears' band 72.3 to 85.9), the tab and the ragged ear edges are gone; lion 91.61 to 92.16; the sample
+   and the second person were built again but kept the first build (their pictures are turned less too, by 5 to 20 degrees, but the new
+   angles cost 0.3); the five CC0 characters fit 45 degrees and are not built again. `sheet3d/devtools/ears.py TAG` measures the ears'
+   band, `bestyaw.py TAGS CHARS` the views at their true angles.
 10. **The neck. Better since round 43.** It was in the shape: the 45 degree pictures cut level steps into the neck above the trunk's top,
    where round 36's smoothing stopped. Their smoothing now goes on half way from the neck to the top of the head (`builtins.rs`, `trunk=`).
    The groove and the bands on the back of the neck are gone, and the bands across the heads of the sample and the second person. Left: a thin
@@ -153,7 +160,6 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
 
 Not faults of the shape, but open too:
 
-- `match_views.py` does not know picture names like `front_left`, so the lion's and hare's 45 degree views are not scored.
 - `match_views.py` counts a gap that is closed all round (between the shins, when the shoes touch) as body, so a 45 degree
   outline score can jump by 3% without a visible change. See round 35.
 - The lion's tail has no bones, so it only moves with the body.
@@ -174,6 +180,7 @@ Not faults of the shape, but open too:
   `foot.py TAG` makes close views of the foot; `run_tests.py K/N WORKERS` runs part K of N of the test list.
 - `ab2.py TAG BINDIR [names]` builds and scores characters into `tools/ab/TAG`: walker, sample, person, doctor, mannequin,
   police, woman, bhasuraka (the lion), shashaka (the hare). All nine take about 2 minutes. `tools/ab/round34` is the "before".
+- `bestyaw.py TAGS CHARS` scores each angled view at the angle it fits best; `ears.py TAG` the hare's ears.
 - `ledge.py TAG TAG` measures the chest's step beside the armpit. `bash cl.sh TAG` makes close-ups.
 - `run_tests.py` runs the whole list of GET_EVERYTHING, four at a time, in about 75 seconds.
 

@@ -3,7 +3,7 @@
   python -I tools/match_views.py MODEL.glb --pictures DIR [--id forest_deer] [--sheet OUT.png] [--json OUT.json]
 
 DIR holds front, back, left, right, a45, a-45, a135, a-135 and top pictures (those that are there are used), named
-front.png or <id>_front.png. The model is drawn from each of those angles and laid over the picture where it fits best:
+front.png or <id>_front.png; the 45 degree ones may also be named front_left, front_right, back_left and back_right. The model is drawn from each of those angles and laid over the picture where it fits best:
 
 outline  the overlap of the two outlines: shared area / area of both together
 colour   the share of the shared area where the colour is close (Lab distance under 15, after a light blur and one
@@ -118,10 +118,14 @@ def compare(pic, model):
     return {'outline': 100 * iou, 'colour': 100 * float((np.linalg.norm(a - b, axis=1) < CLOSE).mean())}
 
 
+ALSO = {'a45': 'front_left', 'a-45': 'front_right', 'a135': 'back_left', 'a-135': 'back_right'}     # the other names script3d.py takes
+
+
 def pictures(folder, id=''):
     out = {}
     for v in VIEWS:
-        for stem in ([f'{id}_{v}'] if id else []) + [v]:
+        names = [v] + ([ALSO[v]] if v in ALSO else [])
+        for stem in [f'{id}_{n}' for n in names if id] + names:
             f = next((Path(folder) / (stem + e) for e in EXT if (Path(folder) / (stem + e)).exists()), None)
             if f:
                 out[v] = f

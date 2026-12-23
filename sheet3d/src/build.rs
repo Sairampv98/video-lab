@@ -90,7 +90,79 @@ pub fn panel_overview(sheet_path: &Path) -> Result<(Img, usize), String> {
     Ok((out, panels.len()))
 }
 
+/// Builds the model. A two-legged character whose angled pictures fit the first build clearly better from other angles
+/// (drawn sheets often turn their "45°" views only 20 or 25°) is built again with those angles (see yawfit.rs).
 pub fn build(o: &Opts) -> Result<Report, String> {
+    let rep = build_once(o)?;
+    if !(o.character && o.run && rep.kind == Kind::Biped) {
+        return Ok(rep);
+    }
+    let Some(glb) = rep.glb.clone().filter(|g| g.exists()) else { return Ok(rep) };
+    let pics = crate::yawfit::shaping(&std::fs::read_to_string(&rep.script).unwrap_or_default());
+    let Ok(fits) = crate::yawfit::fit(&o.out, &glb, &pics) else { return Ok(rep) };
+    let (mut o2, mut moved) = (o.clone(), Vec::new());
+    for ((_, deg), &(best, at_best, at_stated)) in pics.iter().zip(&fits) {
+        if (best - deg).abs() < 10.0 || at_best - at_stated < 0.03 {
+            continue;
+        }
+        let (old, new) = (format!("a{deg}"), format!("a{best}"));
+        let hit = o2.files.iter_mut().map(|f| &mut f.0).chain(o2.map.iter_mut().map(|m| &mut m.0)).find(|k| **k == old);
+        if let Some(k) = hit {
+            *k = new;
+            moved.push(format!(
+                "the {deg}° picture fits the first build best seen from {best}° (outline {:.0}% there, {:.0}% at {deg}°), so the model was built again with it at {best}°: drawn sheets often turn their 45° views less",
+                100.0 * at_best,
+                100.0 * at_stated
+            ));
+        }
+    }
+    if moved.is_empty() {
+        return Ok(rep);
+    }
+    // built again beside the first, and kept only if it matches the pictures better, each angled one at its best angle
+    let first = crate::yawfit::total(&o.out, &glb, &pics).unwrap_or(0.0);
+    o2.out = o.out.join("_angles");
+    let _ = std::fs::remove_dir_all(&o2.out);
+    let again = build_once(&o2)?;
+    let pics2 = crate::yawfit::shaping(&std::fs::read_to_string(&again.script).unwrap_or_default());
+    let second = again.glb.as_ref().map_or(Ok(0.0), |g| crate::yawfit::total(&o2.out, g, &pics2)).unwrap_or(0.0);
+    let mut rep = if second > first {
+        let entries: Vec<_> = std::fs::read_dir(&o2.out).map_err(|e| e.to_string())?.flatten().collect();
+        for e in entries {
+            let to = o.out.join(e.file_name());
+            if e.path().is_file() {
+                std::fs::rename(e.path(), &to).or_else(|_| std::fs::copy(e.path(), &to).map(|_| ())).map_err(|x| x.to_string())?;
+            }
+        }
+        let mut r = again;
+        r.out = o.out.clone();
+        r.script = o.out.join(r.script.file_name().unwrap_or_default());
+        r.glb = r.glb.map(|g| o.out.join(g.file_name().unwrap_or_default()));
+        r.preview = r.preview.map(|g| o.out.join(g.file_name().unwrap_or_default()));
+        moved.push(format!("built with those angles it matches its pictures {:.1}% against {:.1}% before, so that build is kept", 100.0 * second, 100.0 * first));
+        r
+    } else {
+        moved = moved.into_iter().map(|m| m.replace(", so the model was built again with it at", "; built again at")).collect();
+        moved.push(format!("built with those angles it matches its pictures {:.1}% against {:.1}% with the angles as labelled, so the first build is kept", 100.0 * second, 100.0 * first));
+        rep
+    };
+    let _ = std::fs::remove_dir_all(&o2.out);
+    rep.notes.splice(0..0, moved);
+    write_report(&rep);
+    Ok(rep)
+}
+
+fn write_report(rep: &Report) {
+    let mut txt = String::new();
+    for n in &rep.notes {
+        txt.push_str("- ");
+        txt.push_str(n);
+        txt.push('\n');
+    }
+    let _ = std::fs::write(rep.out.join("report.txt"), format!("{txt}\n--- engine output ---\n{}", rep.log));
+}
+
+fn build_once(o: &Opts) -> Result<Report, String> {
     std::fs::create_dir_all(&o.out).map_err(|e| format!("cannot make {}: {e}", o.out.display()))?;
     let mut cuts: std::collections::HashMap<String, Cut> = Default::default();
     let mut notes = Vec::new();
@@ -422,13 +494,7 @@ pub fn build(o: &Opts) -> Result<Report, String> {
             rep.notes.push(n);
         }
     }
-    let mut txt = String::new();
-    for n in &rep.notes {
-        txt.push_str("- ");
-        txt.push_str(n);
-        txt.push('\n');
-    }
-    let _ = std::fs::write(o.out.join("report.txt"), format!("{txt}\n--- engine output ---\n{}", rep.log));
+    write_report(&rep);
     let _ = Mask::new(1, 1);
     Ok(rep)
 }

@@ -22,6 +22,7 @@ mod skel;
 mod tail;
 mod trace;
 mod wings;
+mod yawfit;
 
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::PathBuf;

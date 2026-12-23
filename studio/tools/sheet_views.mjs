@@ -28,6 +28,7 @@ const drop = Number(opt('--arms', '50'));
 const views = opt('--views', 'front,back,left,right,a45,a-45,a135,a-135').split(',');
 const downs = opt('--down', '0').split(',').map(Number);
 const AZ = { front: 0, back: 180, left: 90, right: -90, a45: 45, 'a-45': -45, a135: 135, 'a-135': -135, top: 'top' };
+for (const v of views) if (/^y-?\d+(\.\d+)?$/.test(v)) AZ[v] = Number(v.slice(1));      // y20: any angle round the vertical, in degrees
 const facing = opt('--facing', 'z');        // the way the model faces: z (most glTF models) or x (sheet3d's builds)
 if (!argv[0] || !fs.existsSync(glb) || !fs.statSync(glb).isFile() || views.some((v) => !(v in AZ))) {
   console.log('usage: node tools/sheet_views.mjs MODEL.glb --out DIR --id NAME [--arms 50] [--views ' + Object.keys(AZ).join(',') + ']');

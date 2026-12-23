@@ -8,6 +8,32 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 50 (23 Dec 2026, on a cloud machine): the hare's ears, from the angles the drawings were really drawn at
+
+Commit: `sheet3d: find the angle each angled picture was drawn at and build with it when that fits better`. Step 5 of
+`docs/CLOUD_NEXT.md`, fault 9's ears.
+
+- SAI asked for both written ways to be tried, and for another if neither helped. Both were built in Sculpta behind a switch,
+  scored and taken out again: a mirrored head (88.95 against 89.39 at the true angles; the ears' band 68.5 against 72.3) and
+  taking off parts thinner than 1.2 cm (86.75; ears 54.5). The cause: the hare's "45 degree" drawings fit its model best seen
+  from about 25, -35, 155 and -160 degrees. Built with those angles: 90.09, ears 80.3, every view better.
+- `sheet3d/src/yawfit.rs` (new): renders the model's outline at any angle and fits a picture's mask to it; `build.rs`: after
+  the first build of a two-legged character, each angled picture is tried 30 degrees either side of its label; where one fits
+  10 degrees or more away and 3 points better, the character is built again in `_angles` with those angles and that build is
+  kept if it matches all its pictures better (each angled one at its best angle). The report says what moved and which build
+  stayed. Sculpta is unchanged.
+- `studio/tools/match_views.py` now finds `front_left`, `front_right`, `back_left`, `back_right` pictures, so the lion's and the
+  hare's 45 degree views are scored; `sheet_views.mjs` takes views named `y25` (any angle). `sheet3d/devtools/bestyaw.py`
+  scores each angled view at its best angle, `ears.py` the hare's ears.
+- Scores at the true angles, before and after: hare 89.39 to 91.38 (ears 72.3 to 85.9; the tab and the ragged ear edges gone),
+  lion 91.61 to 92.16; the sample and the second person built again and kept the first build; the five CC0 characters not built
+  again, all unchanged. `ab2.py` scores (at the labels, now with the 45 degree views): lion 80.83 / 61.17, hare 81.60 / 96.84.
+- Programs: `sheet3d/bin/linux/sheet3d` rebuilt; the Windows programs are of round 41 and do not have this yet.
+- For the desktop to do: rebuild the lion and the hare to get the new models (about twice as long, since they are built twice).
+- Test: `tests/test_true_angle.py` (a picture of the model seen from 25 degrees, labelled 45, is moved and its build kept; one
+  seen from 45 is left alone). All tests: 378, 8 skipped, none failed.
+- Left open: the hare's tail (bumps beside it, a ragged edge between the legs).
+
 ## Round 49 (23 Dec 2026, on a cloud machine): one small edit file per character
 
 Commit: `char_edit: one small edit file per character, applied after every build`. Step 7 of `docs/CLOUD_NEXT.md`, the small version

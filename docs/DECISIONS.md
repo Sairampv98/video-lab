@@ -3,11 +3,33 @@
 Every choice Claude has put to SAI that is not settled yet, so none is forgotten. When one is settled, move it to
 "Settled" at the end with the date and the answer. Keep this file up to date at the end of every round.
 
-Last updated: 2026-12-23 (round 32).
+Last updated: 2026-12-23 (round 40).
 
 ## Now
 
 Rows 15b-1 (head shape), 15b-2 (face template) and 15b-3 (rounder four-legged bodies) are built and wait for SAI's test on Windows. The CC0 test models (`studio/projects/cc0_zoo`) are built and checked; what they showed is fixed or listed as rows 15b-3 to 15b-14. Next: the table "What has to be done next" below. (15b-5, 15b-9, 15b-10, 15b-11 and 15b-15 are built; 15b-4 was looked into and has no fix yet). `docs/HANDOVER_DESKTOP.md` says how a session on SAI's computer carries on from here. The rest below is SAI's to test or read.
+
+### Choices waiting for an answer
+
+| # | Choice | Options | Suggested | Asked |
+|---|---|---|---|---|
+| 24 | Which hands the sample person gets. Round 37 put the shoulders in the right place, so the arm now counts as thick and the hands changed | (a) the drawn hands, as now: right size, no gap at the cuff, but the fingers are joined and have no bones; (b) built hands, as before: separate fingers with bones, but too thin and with a gap at the cuff; (c) built hands from a close-up picture of the hand (`hand_back`), which allows a thicker arm; not tried on this character | (a) for now, (c) if the fingers have to move | 2026-12-23 |
+
+The answer to 24 also decides how fault 8 is fixed, the tear at the second person's fingertips.
+
+### Still visible in the models after rounds 35 to 40 (23 Dec)
+
+Faults 1 to 6 of `docs/HANDOVER_NEXT_SESSION.md` are fixed or better; faults 7 to 11 there are not started. What is left of
+the first six, for SAI to say whether it matters:
+
+| Model | What can still be seen | From |
+|---|---|---|
+| Lion | the seam down the outer arm is softer, but its line is still jagged from close by | fault 6, round 40 |
+| Woman | a short thin slit on the upper back, just below the shoulder | seen in round 38 |
+| Mannequin | a tiny spike at the back of the thigh; it was there before | seen in round 38 |
+| Second person | the cuff's line is broken on the outside of the arm, where the front and back pictures meet | fault 5, round 39 |
+
+Smaller leftovers are listed under each round in `docs/HANDOVER_CLOUD_ROUNDS.md`.
 
 ### What has to be done next (22 Dec; the order is a suggestion, SAI decides)
 
@@ -98,6 +120,7 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-23 | Push rounds 35 to 40 to `linux-validation` on GitHub | Yes. It covers these commits only: later pushes are asked for again |
 | 2026-12-22 | Picture prompts for each kind of subject | SAI's idea: section 9 of `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md` and `sheet_pictures.py make --kind NAME`. Compared with the general prompt on 22 Dec, six subjects, one sheet each: **no gain in the score** (mean outline 88.0% general, 87.0% with the new words; colour 80.3 and 79.5%). The poses did follow the words (a dinosaur's arms out, a hawk's flatter wings), but the chest was still drawn from above, one sheet came out as a cartoon and one had its two rear views swapped. So `--kind` stays optional. The straight views match 91 to 99%, the drawn 45 degree ones mostly 70 to 84%: the picture model does not really turn the subject by 45 degrees, which holds the mean under the 90% goal |
 | 2026-12-22 | Reference pictures: one sheet or one picture per view | One sheet with all nine views, cut up by `studio/tools/sheet_pictures.py`; a bad view is made again alone (`redo`). With Nano Banana 3 a 4K sheet costs $0.13, 2K $0.07 to $0.09, 8K $0.37; nine separate 1K pictures about $0.45. The sheet also matched better (fox 89 against 86%, person 89 against 87%), because its 45 degree views really turn. 2K scored as well as 4K, and 8K no better |
 | 2026-12-22 | Picture style | Matte clay (simple rounded forms, solid colours) is the default of `sheet_pictures.py`. Six styles, one person and one fox each: clay had the best 45 degree views in both (person 90%, the others 71 to 81%; fox 81%, the others 70 to 78%). One run per style, so a first indication. Avoid painted and photo-real for animals: colour at 45 degrees fell to 54 and 47% |

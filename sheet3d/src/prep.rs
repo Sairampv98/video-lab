@@ -335,8 +335,11 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
         }
         // A character's top view that far off (more than 1.6 times) is a perspective shot from
         // close above: stretched to fit, it would cut the head and shoulders into spikes. The
-        // front, side and angled pictures shape the body better without it.
-        if character && kind != Kind::ManyLegs && (lw / want).ln().abs() > 1.6f64.ln() && (inp.front.is_some() || inp.back.is_some()) {
+        // front, side and angled pictures shape the body better without it. On two legs even a small
+        // misfit does harm (1.3 times flattened the nose and cut ridges down the chest), and the
+        // top view adds little: any that doesn't fit is left out.
+        let limit = if kind == Kind::Biped { 0.2 } else { 1.6f64.ln() };
+        if character && kind != Kind::ManyLegs && (lw / want).ln().abs() > limit && (inp.front.is_some() || inp.back.is_some()) {
             notes.push("so the top view was left out of the shape: it looks taken from close above with a perspective camera (ask for a straight-down view from far away, arms in the same pose)".into());
             top = None;
         }

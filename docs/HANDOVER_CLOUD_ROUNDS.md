@@ -8,6 +8,30 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 32 (23 Dec 2026, on SAI's computer): the armpit step and the top picture, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: no step above the armpit, a top picture that doesn't fit is left out (row 15b-16)`.
+
+- Checked first: rounds 28 to 31 on Windows. All tests passed; the sample person, the lion and the hare were rebuilt.
+- What was wrong: above the armpit the arm and the body are one shape in the front picture, so the arm took the depth of
+  the chest from one row to the next. That left a level step around the upper arm which opened like a short cape sleeve
+  in the walk. And the sample person's top picture (proportions 0.41 against 0.31) was stretched to fit, which flattened
+  the nose and cut ridges down the chest.
+- What changed: Sculpta's `views.rs` (`find_armpits`, `over_arm`, `on_upper_arm`: the arm's round section goes on into the
+  shoulder, and the upper arm is painted as an arm, so a waistcoat no longer colours the sleeve) and `lang/builtins.rs`;
+  `sheet3d/src/prep.rs` (two legs: a top picture more than about 22% off is left out; it was 60%);
+  `studio/tests/test_armpit.py`.
+- Programs: sheet3d and sculpta rebuilt for Windows and Linux, in git, with the engine source and patch. Keep them together.
+- Scores, outline %, round 31 to 32: sample person 85.3 to 86.1, lion 83.9 to 84.1, hare 87.1 to 87.3; the second person
+  sheet 85.5 to 85.4, walker 94.9 to 94.9, woman 94.9 to 94.8, police 93.8 to 93.8, mannequin 94.3 to 94.2, doctor 95.0
+  to 94.7 (its right side picture lost 0.9).
+- Tests: 190 on Windows, all pass. On the build VM nine sheet3d test modules ran; `test_legless` had one error there
+  because the VM has no Node.js.
+- Rust on SAI's computer: `D:\video-studio-out\tools\rust` (not on PATH; set `RUSTUP_HOME` and `CARGO_HOME` to its `rustup`
+  and `cargo` folders). The build VM is only needed for the Linux programs.
+- Left open: a small ledge on the chest beside the armpit; a torn wrist cuff on the second person sheet; the lion's slab
+  beside the tail and his flat brown hands.
+
 ## Round 31 (22 Dec 2026): the back of the shoulders, DECISIONS row 15b-16 step 2 (third part)
 
 Commit: `sheet3d + Sculpta: the shoulders' front and back halves from the 45 degree pictures (row 15b-16, step 2)`.

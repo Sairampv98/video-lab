@@ -781,3 +781,9 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
 - The back half is read from the 135 degree pictures' edges too, so a sheet with all four angled views (45, -45, 135,
   -135) gives the surest result.
 
+## Round 32 notes (Dec 23, 2026): the top picture on two legs
+
+- Nothing in the prompt changes. On a two-legged character the top picture is used only when its length and width fit the
+  front and side pictures to within about 22%; otherwise the report says it was left out. A misfit one did more harm than
+  good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
+- The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.

@@ -1,3 +1,15 @@
+diff --git a/crates/sculpta-cli/src/main.rs b/crates/sculpta-cli/src/main.rs
+index 6149595..ef5e50a 100644
+--- a/crates/sculpta-cli/src/main.rs
++++ b/crates/sculpta-cli/src/main.rs
+@@ -96,6 +96,7 @@ fn eval(args: &[String]) -> i32 {
+         },
+     };
+     let base_dir = file.as_deref().and_then(|f| std::path::Path::new(f).parent().map(|p| p.to_path_buf())).unwrap_or_default();
++    sculpta::views::set_asset_dir(&base_dir);
+     let t0 = Instant::now();
+     let opts = sculpta::BuildOpts { strict, voxel_scale: coarse, ..Default::default() };
+     let scene = match sculpta::eval(&src, &opts) {
 diff --git a/crates/sculpta/src/decimate.rs b/crates/sculpta/src/decimate.rs
 index 63b4f5d..7e61274 100644
 --- a/crates/sculpta/src/decimate.rs
@@ -287,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..ce1d63f 100644
+index bb92f82..2cb58f7 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -318,7 +330,7 @@ index bb92f82..ce1d63f 100644
      if let Some(v) = a.named("tris") {
          out.tris = Some(v.num()?.max(100.0) as usize);
      }
-@@ -896,3 +903,208 @@ pub fn show(v: &Val) -> String {
+@@ -896,3 +903,209 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -457,7 +469,8 @@ index bb92f82..ce1d63f 100644
 +            }
 +        }
 +    }
-+    let hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6) };
++    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new() };
++    hull.find_armpits();
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
 +
@@ -829,10 +842,10 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..fd9cc31
+index 0000000..74998ac
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,1419 @@
+@@ -0,0 +1,1590 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1513,9 +1526,148 @@ index 0000000..fd9cc31
 +    pub depth: Vec<DepthLimit>,
 +    pub lo: V3,
 +    pub hi: V3,
++    /// where each limb joins the body, found from the front picture by `find_armpits`
++    pub armpits: Vec<Option<Armpit>>,
++}
++
++/// How far above the armpit the shape just below it reaches, in half widths of the arm (see
++/// `Hull::over_arm`), and how far up the arm is painted as an arm (see `Hull::on_upper_arm`).
++/// Longer reaches thin real shoulders: 2 cost the CC0 people 0.1 to 0.2% at 45 degrees, 4 cost 0.5%.
++const OVER_ARM_SHAPE: f64 = 2.0;
++const OVER_ARM_PAINT: f64 = 3.0;
++
++/// Where an arm meets the body in the front picture (see `Hull::find_armpits`).
++#[derive(Debug, Clone, Copy)]
++pub struct Armpit {
++    /// +1 or -1: the side of the body's middle (along Y) the arm is on
++    side: f64,
++    /// height of the last row where the arm is apart from the body
++    z: f64,
++    /// how far the arm's inner edge is from the body's middle there, and half the arm's width
++    inner: f64,
++    hw: f64,
++    /// how far forward the arm hangs there
++    x: f64,
++    /// a row just below, clear of the point where the two outlines meet, and how far the body's
++    /// own edge is from its middle in that row
++    row: f64,
++    chest: f64,
++}
++
++impl Armpit {
++    /// `k` half widths of the arm, at most 14% of a hull of height `h`.
++    fn reach(&self, k: f64, h: f64) -> f64 {
++        (k * self.hw).min(0.14 * h)
++    }
 +}
 +
 +impl Hull {
++    /// Whether `p` lies on the arm's side of an armpit, on the stretch above it where the
++    /// sleeve goes on into the shoulder: it is painted like the arm, or the sleeve's colour would
++    /// change along a level line at the armpit.
++    fn on_upper_arm(&self, p: V3) -> bool {
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        self.armpits.iter().flatten().any(|a| p.z > a.z && p.z < a.z + a.reach(OVER_ARM_PAINT, self.hi.z - self.lo.z) && a.side * (p.y - mid) > a.inner)
++    }
++
++    /// Finds where each limb joins the body: from a point well down the limb, its run in the front
++    /// picture is followed upward row by row until it takes in the body's middle. Call it once the
++    /// views and limbs are set. `eval` needs it to carry an arm's round section on into the
++    /// shoulder: without it the arm took the depth of the chest from one row to the next, which
++    /// left a step like the hem of a short sleeve.
++    pub fn find_armpits(&mut self) {
++        let found = self.limbs.iter().map(|pts| self.armpit_of(pts)).collect();
++        self.armpits = found;
++    }
++
++    fn armpit_of(&self, pts: &[V3]) -> Option<Armpit> {
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        let apart = |y: f64, z: f64| -> Option<(f64, f64)> {
++            let (axis, lo, hi) = front.run(crate::math::v3(0.0, y, z), true)?;
++            (axis == 1 && hi > lo && (lo > mid || hi < mid) && y >= lo && y <= hi).then_some((lo, hi))
++        };
++        // the first point is the shoulder joint, inside the body
++        let (from, mut run) = pts.iter().skip(1).find_map(|q| apart(q.y, q.z).map(|r| (*q, r)))?;
++        let dz = 0.001 * (self.hi.z - self.lo.z);
++        let mut z = from.z;
++        while z + dz < self.hi.z {
++            let Some(r) = apart(0.5 * (run.0 + run.1), z + dz) else { break };
++            if r.1 - r.0 > 1.5 * (run.1 - run.0) {
++                break;
++            }
++            run = r;
++            z += dz;
++        }
++        if z + dz >= self.hi.z {
++            return None; // never joins the body
++        }
++        let side = if run.0 > mid { 1.0 } else { -1.0 };
++        let inner = if side > 0.0 { run.0 - mid } else { mid - run.1 };
++        let row = z - 4.0 * dz;
++        let (_, lo, hi) = front.run(crate::math::v3(0.0, mid, row), true)?;
++        // a little inside, where the picture's row still belongs to the body
++        let chest = (if side > 0.0 { hi - mid } else { mid - lo }).min(inner) - 3.0 * dz;
++        Some(Armpit { side, z, inner, hw: 0.5 * (run.1 - run.0), x: Self::limb_x(pts, z), row, chest })
++    }
++
++    /// How far forward the limb hangs at height `z`. Above its first point on the arm itself it
++    /// keeps that point's depth: the shoulder joint before it is placed by the skeleton, in the
++    /// body's middle, not read from the pictures.
++    fn limb_x(pts: &[V3], z: f64) -> f64 {
++        for w in pts[1..].windows(2) {
++            let (a, b) = (w[0], w[1]);
++            if z >= b.z && z <= a.z && a.z - b.z > 1e-9 {
++                return a.x + (b.x - a.x) * (a.z - z) / (a.z - b.z);
++            }
++        }
++        if z > pts[1].z { pts[1].x } else { pts[pts.len() - 1].x }
++    }
++
++    /// The hull a little above an armpit, where the arm and the body run together in the front
++    /// picture. Just below it the arm has its own round section and the body ends beside it; just
++    /// above, one section as deep as the chest would hold both. So the shape from below is carried
++    /// on (the arm at the width it had at the armpit, measured in from its outer outline, and the
++    /// body as it was in the armpit's row) and gives way to the body's own with height, and with
++    /// distance from the arm. The two are mixed before their size is limited: limited values are
++    /// flat away from the surface, and mixing those moves it in one jump. None elsewhere.
++    fn over_arm(&self, p: V3) -> Option<f64> {
++        let h = self.hi.z - self.lo.z;
++        let mid = 0.5 * (self.lo.y + self.hi.y);
++        let smooth = |t: f64| {
++            let t = t.clamp(0.0, 1.0);
++            t * t * (3.0 - 2.0 * t)
++        };
++        for a in self.armpits.iter().flatten() {
++            let (y, up) = (a.side * (p.y - mid), p.z - a.z);
++            let span = a.reach(OVER_ARM_SHAPE, h);
++            if up <= 0.0 || up >= span || y <= a.inner - a.hw {
++                continue;
++            }
++            let w = smooth(up / span).max(smooth((a.inner - y) / a.hw));
++            let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++            let (_, lo, hi) = front.run(p, true)?;
++            let outer = if a.side > 0.0 { hi - mid } else { mid - lo };
++            let free = self.outlines(p, true, true);
++            if free >= 0.0 {
++                return None;
++            }
++            let e = (((y - (outer - a.hw)) / a.hw).powi(2) + ((p.x - a.x) / a.hw).powi(2)).sqrt();
++            let arm = free.max((e - 1.0) * a.hw);
++            // the row below holds the body only up to its own edge (past it comes the arm): from
++            // there on its edge, and the distance to it, so the two meet without a seam
++            let past = (y - a.chest).max(0.0);
++            let q = crate::math::v3(p.x, p.y - a.side * past, a.row);
++            let beside = past + self.outlines(q, false, false).max(self.section_value(q).unwrap_or(f64::NEG_INFINITY));
++            let body = self.outlines(p, false, false).max(self.section_value(p).unwrap_or(f64::NEG_INFINITY));
++            let below = arm.min(beside);
++            let v = below + (body - below) * w;
++            let c = 0.02 * h;
++            return v.is_finite().then_some(v.clamp(-c, c));
++        }
++        None
++    }
++
 +    /// Whether `p` lies in one of the limbs (see `limbs`).
 +    pub fn in_limb(&self, p: V3) -> bool {
 +        self.limb_sdf(p).is_some()
@@ -1527,7 +1679,7 @@ index 0000000..fd9cc31
 +        if self.limbs.is_empty() {
 +            return 0;
 +        }
-+        if self.in_limb(p) {
++        if self.in_limb(p) || self.on_upper_arm(p) {
 +            return 1;
 +        }
 +        let (lo, hi) = self.limbs.iter().flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |a, q| (a.0.min(q.z), a.1.max(q.z)));
@@ -1564,10 +1716,25 @@ index 0000000..fd9cc31
 +        if lo <= mid && hi >= mid {
 +            return None; // the run holds the middle of the body: not apart from it
 +        }
-+        for pts in &self.limbs {
++        for (l, pts) in self.limbs.iter().enumerate() {
 +            let n = pts.len();
 +            if n < 2 {
 +                continue;
++            }
++            // Between the armpit and the first point on the arm itself the line runs in to the
++            // shoulder joint, outside the arm's outline: the arm's own run is enough there.
++            if let Some(a) = self.armpits.get(l).copied().flatten() {
++                if p.z > pts[1].z && p.z <= a.z && a.side * (0.5 * (lo + hi) - mid) > 0.0 {
++                    let (yc, hw) = (0.5 * (lo + hi), 0.5 * (hi - lo));
++                    if hw <= 0.0 {
++                        return None;
++                    }
++                    let x = Self::limb_x(pts, p.z);
++                    let e = (((p.y - yc) / hw).powi(2) + ((p.x - x) / hw).powi(2)).sqrt();
++                    let c = 0.02 * (self.hi.z - self.lo.z);
++                    let v = ((e - 1.0) * hw).clamp(-c, c);
++                    return if v.is_finite() { Some((v, yc, x)) } else { None };
++                }
 +            }
 +            // the bone at this height (limbs hang down: z falls along the points)
 +            for i in 0..n - 1 {
@@ -1610,17 +1777,40 @@ index 0000000..fd9cc31
 +
 +    #[inline]
 +    pub fn eval(&self, p: V3) -> f64 {
-+        let k = self.blend_radius(p);
 +        let limb = self.limb_sdf(p);
++        if limb.is_none() {
++            if let Some(v) = self.over_arm(p) {
++                return v;
++            }
++        }
++        let mut d = self.outlines(p, limb.is_some(), limb.is_some());
++        if let Some(e) = limb {
++            if d < 0.0 {
++                d = d.max(e);
++            }
++        } else if self.section > 0.0 && d < 0.0 {
++            // plain maximum: the section touches the outlines, and a smooth maximum would pull the
++            // surface in by a quarter of its radius all along them
++            if let Some(e) = self.section_sdf(p) {
++                d = d.max(e);
++            }
++        }
++        d
++    }
++
++    /// The views' outlines put together at `p` (without `section`), leaving out the angled
++    /// pictures or the ones from above and below where they don't fit the shape.
++    fn outlines(&self, p: V3, no_angled: bool, no_plan: bool) -> f64 {
++        let k = self.blend_radius(p);
 +        let low = self.angled_above > 0.0 && p.z < self.lo.z + self.angled_above * (self.hi.z - self.lo.z);
 +        let mut d = f64::NEG_INFINITY;
 +        for s in &self.views {
-+            if (limb.is_some() || low) && matches!(s.frame.dir, ViewDir::Yaw(_)) {
++            if (no_angled || low) && matches!(s.frame.dir, ViewDir::Yaw(_)) {
 +                continue;
 +            }
 +            // a picture from above is usually taken with a perspective camera, which draws the
 +            // arms shorter and thinner than they are: the arms keep the shape the front gives
-+            if limb.is_some() && matches!(s.frame.dir, ViewDir::Top | ViewDir::Bottom) {
++            if no_plan && matches!(s.frame.dir, ViewDir::Top | ViewDir::Bottom) {
 +                continue;
 +            }
 +            let v = s.eval(p);
@@ -1635,17 +1825,6 @@ index 0000000..fd9cc31
 +        for dl in &self.depth {
 +            if let Some(v) = dl.eval(p, self.lo, self.hi) {
 +                d = d.max(v);
-+            }
-+        }
-+        if let Some(e) = limb {
-+            if d < 0.0 {
-+                d = d.max(e);
-+            }
-+        } else if self.section > 0.0 && d < 0.0 {
-+            // plain maximum: the section touches the outlines, and a smooth maximum would pull the
-+            // surface in by a quarter of its radius all along them
-+            if let Some(e) = self.section_sdf(p) {
-+                d = d.max(e);
 +            }
 +        }
 +        d
@@ -1687,6 +1866,15 @@ index 0000000..fd9cc31
 +    /// are combined as a superellipse. Built from the outline distance and the slope-limited
 +    /// thickness, both continuous, so there are no seams where an arm meets the body.
 +    fn section_sdf(&self, p: V3) -> Option<f64> {
++        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
++        // widths change fast along the height in places (a hand leaving the body), where this is
++        // a poor distance, and the mesher would skip blocks that hold surface.
++        let c = 0.02 * (self.hi.z - self.lo.z);
++        self.section_value(p).map(|v| v.clamp(-c, c))
++    }
++
++    /// `section_sdf` before its size is limited.
++    fn section_value(&self, p: V3) -> Option<f64> {
 +        // (fraction, half thickness, in front of the middle) from each axis
 +        let (mut ax, mut ay): (Option<(f64, f64, bool)>, Option<(f64, f64, bool)>) = (None, None);
 +        for s in &self.views {
@@ -1705,11 +1893,7 @@ index 0000000..fd9cc31
 +        let ((fx, hx, front), (fy, hy, _)) = (ax?, ay?);
 +        let n = self.section_at(p.z, front);
 +        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
-+        // Only the sign matters for the shape. The size is kept small both ways: the smoothed run
-+        // widths change fast along the height in places (a hand leaving the body), where this is
-+        // a poor distance, and the mesher would skip blocks that hold surface.
-+        let c = 0.02 * (self.hi.z - self.lo.z);
-+        let v = ((e - 1.0) * hx.min(hy)).clamp(-c, c);
++        let v = (e - 1.0) * hx.min(hy);
 +        if v.is_finite() { Some(v) } else { None }
 +    }
 +
@@ -2252,15 +2436,3 @@ index 0000000..fd9cc31
 +        Some(v.clamp(-c, c))
 +    }
 +}
-diff --git a/crates/sculpta-cli/src/main.rs b/crates/sculpta-cli/src/main.rs
-index 6149595..ef5e50a 100644
---- a/crates/sculpta-cli/src/main.rs
-+++ b/crates/sculpta-cli/src/main.rs
-@@ -96,6 +96,7 @@ fn eval(args: &[String]) -> i32 {
-         },
-     };
-     let base_dir = file.as_deref().and_then(|f| std::path::Path::new(f).parent().map(|p| p.to_path_buf())).unwrap_or_default();
-+    sculpta::views::set_asset_dir(&base_dir);
-     let t0 = Instant::now();
-     let opts = sculpta::BuildOpts { strict, voxel_scale: coarse, ..Default::default() };
-     let scene = match sculpta::eval(&src, &opts) {

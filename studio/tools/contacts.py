@@ -227,10 +227,29 @@ def positions(d, b, P):
     return a
 
 
-def add_morphs(d, b, node, parts, W, ts):
-    """the movement on a mesh: parts [(primitive, [(shape's shift, shape's turn of the normals), ...])], W the weights"""
+def short(d, b, V, bits=16):
+    """vectors with 8 or 16 bits a number instead of 32, when all numbers are from -1 to 1. Of 16 bits a step is 0.03 mm.
+    glTF wants the extension under extensionsRequired as well, but Godot 4.8 refuses a file that has it there; it reads the
+    short numbers right"""
+    if not len(V) or np.abs(V).max() > 1:
+        return positions(d, b, V)
+    kind, code = ((np.int16, 5122), (np.int8, 5120))[bits == 8]
+    q = np.zeros((len(V), 4), kind)                             # the fourth is only there because a row starts at a multiple of 4 bytes
+    q[:, :3] = np.round(np.asarray(V) * np.iinfo(kind).max)
+    b.extend(b'\0' * (-len(b) % 4))
+    d.setdefault('bufferViews', []).append({'buffer': 0, 'byteOffset': len(b), 'byteLength': q.nbytes, 'byteStride': q.strides[0]})
+    b.extend(q.tobytes())
+    d.setdefault('accessors', []).append({'bufferView': len(d['bufferViews']) - 1, 'componentType': code, 'normalized': True, 'count': len(V), 'type': 'VEC3',
+                                          'min': q[:, :3].min(0).tolist(), 'max': q[:, :3].max(0).tolist()})
+    d['extensionsUsed'] = sorted({*d.get('extensionsUsed', []), 'KHR_mesh_quantization'})
+    return len(d['accessors']) - 1
+
+
+def add_morphs(d, b, node, parts, W, ts, bits=16):
+    """the movement on a mesh: parts [(primitive, [(shape's shift, shape's turn of the normals), ...])], W the weights. With 8
+    `bits` the normals are up to half a degree off: good enough for what does not shine"""
     for pr, deltas in parts:
-        pr['targets'] = [{'POSITION': positions(d, b, p), 'NORMAL': rc.add_accessor(d, b, n, 'VEC3')} for p, n in deltas]
+        pr['targets'] = [{'POSITION': short(d, b, p), 'NORMAL': short(d, b, n, bits)} for p, n in deltas]
     d['meshes'][d['nodes'][node]['mesh']]['weights'] = [0.0] * W.shape[1]
     an = next((a for a in d.setdefault('animations', []) if a['name'] == CLIP), None)
     if an is None:
@@ -1122,7 +1141,7 @@ class Soft:
                 deltas.append(((shift + flat * lean_at[k]) @ back.T, HO.unit((Nw + bent - turned * lean_at[k]) @ R) - N))
             nodes.setdefault(i, []).append((pr, deltas))
         for i, parts in nodes.items():
-            add_morphs(d, b, i, parts, W, ts)
+            add_morphs(d, b, i, parts, W, ts, bits=8)
         rc.write_glb(out, d, b)
         return off
 

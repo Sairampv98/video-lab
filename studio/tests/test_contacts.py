@@ -131,6 +131,19 @@ class Contacts(unittest.TestCase):
         self.assertTrue((np.diff(line) >= -1e-9).all(), 'it only rises on the way out')
         self.assertLess(line[int(0.4 / s.dx)], -0.05, 'and is still down 0.4 m away'); self.assertEqual(float(line[-1]), 0)
 
+    def test_shapes_are_stored_short_and_read_back_right(self):
+        rng = np.random.default_rng(1)
+        V = rng.uniform(-0.9, 0.9, (500, 3))
+        for bits, size, most in ((16, 8, 2e-5), (8, 4, 5e-3)):
+            d, b = {}, bytearray()
+            i = CT.short(d, b, V, bits)
+            self.assertEqual(len(b), 500 * size)
+            self.assertLess(np.abs(RC.accessor(d, b, i) - V).max(), most)
+            self.assertNotIn('extensionsRequired', d, 'Godot 4.8 refuses such a file')
+        d, b = {}, bytearray()
+        self.assertLess(np.abs(RC.accessor(d, b, CT.short(d, b, 3 * V)) - 3 * V).max(), 1e-6, 'too large for it, so as before')
+        self.assertNotIn('extensionsUsed', d)
+
     def test_what_stands_round_the_bed_leans_in(self):
         W, B = CT.shapes(np.zeros((3, 4)))[:2]; self.assertEqual(np.abs(W @ B).max(), 0)
         tall = self.tmp / 'tall.glb'; d, b = RC.read_glb(self.tmp / 'bed.glb')

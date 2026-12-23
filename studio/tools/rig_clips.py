@@ -132,8 +132,8 @@ def accessor(doc, binc, i):
 
 def compact(doc, binc):
     """Drop accessors and buffer views nothing refers to any more, and the bytes they held. Index order is kept.
-    Files with sparse accessors or buffer extensions are left as they are."""
-    if any(acc.get('sparse') for acc in doc.get('accessors', [])) or doc.get('extensionsUsed'):
+    Files with sparse accessors or buffer extensions are left as they are; short numbers are no such extension."""
+    if any(acc.get('sparse') for acc in doc.get('accessors', [])) or set(doc.get('extensionsUsed') or []) - {'KHR_mesh_quantization'}:
         return binc
     used = set()
     for m in doc.get('meshes', []):

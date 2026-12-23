@@ -79,9 +79,11 @@ def problems(d):
                 e.append(f'{w}: one contact for each character in a scene')
             seen.add(x['who'])
             c, on = cast[x['who']], there.get(x.get('on'))
-            if c.get('move_to') or c.get('holds'):
+            if c.get('move_to'):
                 e.append(f'{w}: the contact, with actions before and after it, is all it does in this scene; leave out move_to '
-                         'and holds (the contact\'s `at` makes it walk there)')
+                         '(the contact\'s `at` makes it walk there)')
+            if c.get('holds') is not None and not (isinstance(c['holds'], list) and len(c['holds']) <= 1):
+                e.append(f'{w}: `holds` is one prop at most during a contact, in its hands the whole scene')
             du = x.get('during', [0.2, 0.6])
             for a in c.get('actions') or []:
                 if x['do'] == 'leap':
@@ -529,6 +531,7 @@ class Actor:
         self.top = next(j for j in self.body.order if j in self.body.joints or self.rig.by_name.get('spine_1') == j)
         few = np.arange(0, len(self.body.P), max(1, len(self.body.P) // 9000))
         self.few = few
+        self.fixed = {}                                         # {node: {path: value}}: held as it is the whole clip (holding())
 
     def rest(self):
         return self.body.worlds(None, np.zeros(1))
@@ -585,6 +588,9 @@ class Actor:
         for j, R in local.items():
             if j not in ('move', self.top):
                 add(j, 'rotation', quats(R))
+        for j, paths in self.fixed.items():
+            for path, v in paths.items():
+                add(j, path, np.repeat(np.asarray(v, float)[None], len(ts), 0))
         d['animations'].append(an)
         rc.write_glb(out, d, b)
         return self.body.skin(self.body.worlds(an, ts), self.few)
@@ -783,6 +789,51 @@ def arms_used(actor, act, w, stand=None, moves=25.0, away=50.0):
         if far[less] < 0.6 * max(far.values()):
             out.discard(less)
     return out
+
+
+def hold_of(d, c, models, who, say=print, where=''):
+    """(prop, its held clip) that a character in a contact has in its hands the whole scene, or None. The cast entry's `holds`,
+    or the character's own; one prop, with the clips the models step made for holding it"""
+    own = next((p.get('holds') for p in d.get('characters', []) if p.get('id') == who), None)
+    want = c.get('holds', own) or []
+    if not want:
+        return None
+    pid = want[0]
+    clip = (((models[who].get('held') or {}).get(pid) or {}).get('clips') or {}).get('idle')
+    if not clip:
+        say(f'{where}{who} holds {pid}: WARN it has no clips to hold {pid} with (see the models step); {pid} is left out')
+        return None
+    return pid, clip
+
+
+def holding(act, held_glb, pid, clip, local, ts):
+    """(pose, sides): `local` with the arms that hold the prop turned as in the first frame of its held clip, the whole scene.
+    The hands close round it and the arms keep it in front of the chest while the body walks and jumps. held_glb: the model
+    with that clip, when the actor's own copy has lost it. sides: the arms it takes ('l', 'r' or both)"""
+    src = act if clip in act.anims else Actor(held_glb)
+    hp = pose(src, clip, ts[:1])
+    ip = pose(src, 'idle', ts[:1]) if 'idle' in src.anims else None
+    i, name = src.rig.idx, {j: n for n, j in src.rig.by_name.items()}
+    hang = name.get(src.rig.parent.get(i(f'hold_{pid}')), '')
+    sides = {s for s in 'lr' if hang.endswith(f'_{s}') and hang.startswith(('hand', 'arm', 'finger'))}
+    for s in 'lr':
+        js = [i(f'{n}_{s}') for n in ('arm_1', 'arm_2')]
+        if ip is not None and all(j in hp and j in ip for j in js if j is not None) and \
+                max(float(apart(hp[j], ip[j])[0]) for j in js if j is not None) > 15:
+            sides.add(s)
+    out, k = dict(local), act.rig.idx(f'hold_{pid}')
+    an = src.anims[clip]
+    for ch in an['channels']:                                   # the point the prop hangs from, where the held clip has it
+        if ch['target']['node'] == i(f'hold_{pid}') and k is not None and ch['target']['path'] in ('translation', 'rotation'):
+            v = rc.accessor(src.doc, src.bin, an['samplers'][ch['sampler']]['output'])
+            act.fixed.setdefault(k, {})[ch['target']['path']] = v[0]
+    for s in sorted(sides):
+        top = i(f'arm_1_{s}')
+        for j in rc.under(src.rig, top) if top is not None else ():
+            k = act.rig.idx(name.get(j, ''))
+            if j in hp and k is not None and k in local:
+                out[k] = np.repeat(hp[j][:1], len(ts), 0)
+    return out, ''.join(sorted(sides))
 
 
 def over_the_chest(actor, sit, act, ts, sides):
@@ -1204,6 +1255,10 @@ def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, 
     for x in mine:
         c, act = cast[x['who']], actor_of(models, out, x['who'])
         local, place, (t0, t1), deg, f = leap(act, x, c, ts, head + x.get('during', [0.2, 0.6])[0] * dur, dur, 0.0)
+        held = hold_of(d, c, models, x['who'], say, f'scene {sc["id"]}: ')
+        if held:
+            local, f['holds_with'] = holding(act, out / models[x['who']]['glb'], *held, local, ts)
+            f['holds'] = held[0]
         if t1 > total:
             say(f'scene {sc["id"]}: {x["who"]} leap: WARN it is still in the air when the scene ends; start it earlier')
         at = np.array(c.get('at', [0, 0]), float)
@@ -1571,6 +1626,12 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                     local = raise_wave(act, local, ts, s, w)
             played.append(clip['clip'])
             done.append({'do': y['do'], 'from_s': round(ta, 2), 'to_s': round(tb, 2), 'moves': 'arms, chest and head' if walking or sitting else 'whole body'})
+        held = hold_of(d, c, models, x['who'], say, f'scene {sc["id"]}: ')
+        if held:                                                # its arms keep what it holds, also in the air; they leave the bed
+            local, with_ = holding(act, out / models[x['who']]['glb'], *held, local, ts)
+            seat = seat and holding(act, out / models[x['who']]['glb'], *held, seat, ts)[0]
+            for s_ in with_:
+                free[s_] = np.ones(len(ts))
         still = np.repeat(np.eye(4)[None], len(ts), 0)
         V = act.write(None, ts, dict(seat or local), still)      # who sits does not slide when an arm goes up
         spine = V.mean(1)[:, [0, 2]]
@@ -1611,6 +1672,8 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                 f['jump_seen'] = way[4]
         if done:
             f['actions'] = done
+        if held:
+            f.update(holds=held[0], holds_with=with_)
         facts.append(f)
     for B, f in zip(bodies, facts):                             # a part of the body in what stands round the bed
         top = top_at(soft, B[..., :2], inner=True)              # over the bed, as the body's heights are

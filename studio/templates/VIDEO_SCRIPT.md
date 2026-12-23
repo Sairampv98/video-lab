@@ -92,7 +92,9 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
 * **Contacts**: a scene's `contacts` say what touches what and when, and the movement, the splash and the dent are timed to
   it. They are made on the CPU in a few seconds, with no physics engine: only the surface that gives way is worked out
   (`tools/contacts.py`). Besides a contact, its character does only its `actions` before and after it: none during
-  `during`, no `move_to` and no `holds`.
+  `during`, and no `move_to`. It may hold one prop with a `grip` the whole scene (`"holds": ["ball"]` in its cast entry, or
+  the character's own `holds`): its arms keep the prop as in its held clip, also in the air; it does nothing with it there.
+  Its mouth moves with its lines and its eyes blink, as anybody's.
   * `{"do": "leap", "who": "fish", "on": "pond", "during": [0.25, 0.6], "to": [1, 0], "up_m": 0.9}`: out of the water where
     the character stands in the cast, and in again at `to`. How long it is in the air follows from `up_m`.
   * `{"do": "bounce", "who": "giant", "on": "castle", "during": [0.1, 0.8], "times": 3, "up_m": 0.6, "then": "sit"}`: jumps

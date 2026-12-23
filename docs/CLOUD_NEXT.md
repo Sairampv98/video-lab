@@ -45,10 +45,12 @@ Reason for the order: first what shows in every video, then what spoils single s
    take-off places with room, `tools/contacts.py` takes one where the camera sees the character, at the take-off and in the air. If
    there is none it keeps the best place and prints a WARN. The camera stays as the script has it.~~ Done in round 44 (`way_on`,
    `camera_at`, `in_sight`); only a camera with `"shot": "keys"` is known at that time.
-4. **Talking and holding in a contact.** Somebody on the castle or in the water has no moving mouth and holds nothing
-   (`tools/contacts.py` makes one clip of the whole scene). First the mouth, then one light prop in one hand.
-   The mouth is done in round 45 (`contact_object` in `script3d.py`): the jaw follows the character's lines and the eyes blink.
-   The prop is not done yet.
+4. ~~**Talking and holding in a contact.** Somebody on the castle or in the water has no moving mouth and holds nothing
+   (`tools/contacts.py` makes one clip of the whole scene). First the mouth, then one light prop in one hand.~~
+   Done: the mouth in round 45 (`contact_object` in `script3d.py`), the prop in round 46 (`hold_of` and `holding` in
+   `contacts.py`): one prop held the whole scene, with one hand or both as its held clip has it. Left: it cannot pick a prop
+   up, give it or throw it in a contact scene, and an action of the arm that holds (a wave) is covered by the hold. The mouth
+   is not seen in a render yet: `anim_check` has no spoken line.
 5. **The doctor's coat** (fault 11), then **the hare's ears and tail** (fault 9).
 6. **The desk's Movements page.** `at` and `to` of a contact are typed in metres without a map; an empty height does not say what "auto"
    gives; there are no fields for capes, hair, flags, sheets, balls and wind (`tools/review_desk.py`, `tools/review_desk/desk.html`).

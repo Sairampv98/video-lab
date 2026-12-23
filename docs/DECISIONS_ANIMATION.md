@@ -74,7 +74,8 @@ Older, from HANDOVER-ANIMATION.md:
 11. The castle's front edge folds sharply under the giant's foot.
 12. In `sword_regular_combo` the blade seems to pass close to the neck; not measured.
 13. Some tears in the water sheet still show small triangles close up.
-14. A character in a contact has no moving mouth and holds nothing.
+14. ~~A character in a contact has no moving mouth and holds nothing.~~ Fixed on 2026-12-23 (rounds 45 and 46): it talks and
+    blinks, and it can hold one prop the whole scene.
 15. `crawl` slides 61.6 %, `sprint` 10.5 %, the dragon's `death` 65 % and `attack` 15.6 %; the T. rex's arms are too short for props.
 
 Found and fixed on 2026-12-23, seen in Godot renders on the user's computer:
@@ -129,3 +130,8 @@ Done on 2026-12-23 (cloud machine), first half of step 4 of `docs/CLOUD_NEXT.md`
 same face track as anybody else (`contact_object` in `tools/script3d.py`): the jaw opens with that character's words from the voice's
 word times, and the eyes blink. `face_player.gd` poses the jaw and the eyes after the clip, so the baked clip needs no change; only
 joints the contact clip's model kept are used. No talk clip for the arms during the contact, and no prop in its hands yet.
+Second half (round 46): a cast entry in a contact may hold one prop with a `grip` (`holds`, or the character's own). In the
+contact's one clip, the arms that hold it are turned as in the first frame of its held clip (`held_<prop>__idle`), and the point
+the prop hangs from is put where that clip has it, so the prop stays in the hands through the walk, the jump and the sitting; the
+arms that hold it do not go down to the bed. Chosen over making held versions of the jump poses, which are made on the fly by
+`motion_script.py` and have no held clips. Picking up, giving and throwing stay refused in a contact scene.

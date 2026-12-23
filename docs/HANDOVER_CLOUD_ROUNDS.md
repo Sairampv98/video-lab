@@ -8,6 +8,20 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 46 (23 Dec 2026, on a cloud machine): a prop in the hands during a contact
+
+Commit: `contacts: a prop stays in the hands through a bounce or a leap`. Second half of step 4 of `docs/CLOUD_NEXT.md`.
+
+- `contacts.problems` refused `holds` in a contact scene. Now one prop is allowed. `hold_of` finds it and its held idle clip;
+  `holding` turns the arms that hold it (the hand it hangs from, and each arm whose pose in that clip is more than 15 degrees
+  from idle) as in that clip's first frame, and `Actor.fixed` writes the hold point's place from that clip into the contact clip,
+  which had left it at rest (the ball floated 0.2 m above the hands). `script3d.py` gives the contact object its `attach`.
+- Seen in a Godot render of `anim_check` with Sam holding the ball in scene a01: the ball is between his hands on the walk, in
+  the jump and sitting on the castle; his hands stay off the bed while he holds it.
+- Test: `test_contacts.BeforeAndAfter.test_what_it_holds_stays_in_its_hands_through_the_bounce` (the hold point stays within
+  2 cm of its place in the held clip; without the change it is 0.71 m off, and `holds` was refused). All tests: 370, 8 skipped,
+  none failed.
+
 ## Round 45 (23 Dec 2026, on a cloud machine): a face that talks during a contact
 
 Commit: `shots: somebody in a contact talks and blinks`. First half of step 4 of `docs/CLOUD_NEXT.md`.

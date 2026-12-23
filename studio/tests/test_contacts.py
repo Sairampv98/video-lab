@@ -265,6 +265,40 @@ class BeforeAndAfter(unittest.TestCase):
         V = CT.stage(b.skin(b.worlds(an, ts), np.arange(len(b.P))), m['pos'][:2], m['deg'], m['pos'][2])
         return got, ts, V
 
+    def test_what_it_holds_stays_in_its_hands_through_the_bounce(self):
+        import handling as HD
+        d = self.script(cast={'holds': ['cup']})
+        d['props'] = [{'id': 'cup', 'grip': {}}]
+        self.assertEqual(CT.problems(d), [])
+        self.assertTrue(any('one prop at most' in p for p in CT.problems(self.script(cast={'holds': ['cup', 'lamp']}))))
+        TH.block(self.tmp / 'cup.glb', (0.08, 0.1, 0.08))
+        glb = self.tmp / 'models' / 'holder.glb'
+        glb.write_bytes((self.tmp / 'models' / 'sam.glb').read_bytes())
+        info, said = {'height_m': 1.8, 'names': {'idle': 'idle', 'walk': 'walk'}}, []
+        HD.add(d['characters'][0], d, info, glb, lambda pid: self.tmp / 'cup.glb', said.append)
+        self.assertIn('cup', info.get('held', {}), said)
+        keep = self.models
+        self.models = {'sam': {**keep['sam'], 'glb': 'models/holder.glb', 'held': info['held']}}
+        try:
+            got, ts, _ = self.plan(d)
+        finally:
+            self.models = keep
+        f = got['facts'][0]
+        self.assertEqual(f['holds'], 'cup'); self.assertTrue(f['holds_with'])
+
+        def gap(body, an, t):
+            """how far the hold point is from each hand that holds it, in metres"""
+            W = body.worlds(an, t)
+            k = body.rig.idx('hold_cup')
+            return np.stack([np.linalg.norm(W[k][:, :3, 3] - W[body.rig.idx(f'hand_{s}')][:, :3, 3], axis=1) for s in f['holds_with']], 1)
+        model = CT.CC.Body(glb)
+        want = gap(model, next(a for a in model.doc['animations'] if a['name'] == info['held']['cup']['clips']['idle']), np.zeros(1))[0]
+        b = CT.CC.Body(self.tmp / got['who']['sam']['glb'])
+        g = gap(b, b.doc['animations'][0], ts)
+        air = (ts > f['lands_s'][0] - 0.6) & (ts < f['lands_s'][-1])
+        self.assertTrue(air.any())
+        self.assertLess(np.abs(g - want).max(), 0.02, f'the cup stays in its hands all the scene, also in the air: {np.abs(g - want).max():.3f} m')
+
     def test_actions_go_before_or_after_the_contact(self):
         good = self.script(cast={'actions': [{'do': 'point', 'during': [0.0, 0.3]}, {'do': 'talk', 'during': [0.75, 1.0]}]})
         self.assertEqual(CT.problems(good), [])

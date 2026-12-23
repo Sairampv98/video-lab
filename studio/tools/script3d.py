@@ -1582,6 +1582,8 @@ def cmd_shots(s, a):
             if met and c['id'] in met['who']:                    # its whole scene is one clip, made with the surface it touches
                 m = met['who'][c['id']]
                 objs.append(contact_object(s, sc, c, info, m, out, head, lead, total))
+                if hands and (hands['people'].get(c['id']) or {}).get('spans'):     # what it holds follows its hands (contacts.holding)
+                    objs[-1]['attach'] = HD.attach(c['id'], hands)
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
                 subjects.append({'id': c['id'], 'height': m['height'], 'keys': m.get('keys') or [[0.0, m['look']]]})    # the camera follows its walk
                 sources |= set(m.get('sources', []))

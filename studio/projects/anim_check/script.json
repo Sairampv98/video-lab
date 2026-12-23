@@ -1,0 +1,196 @@
+{
+ "format": "video_script.v1",
+ "id": "anim_check",
+ "title": "Animation check",
+ "fps": 24,
+ "characters": [
+  {
+   "id": "sam",
+   "name": "Sam",
+   "kind": "biped",
+   "height_m": 1.0,
+   "look": "a man in a grey polo shirt and blue jeans",
+   "bends": {
+    "cape": {
+     "color": "#B3151F"
+    }
+   }
+  },
+  {
+   "id": "mia",
+   "name": "Mia",
+   "kind": "biped",
+   "height_m": 1.0,
+   "look": "a man in a grey polo shirt and blue jeans"
+  }
+ ],
+ "props": [
+  {
+   "id": "ball",
+   "name": "Ball",
+   "height_m": 0.18,
+   "look": "an orange ball",
+   "grip": {}
+  }
+ ],
+ "environments": [
+  {
+   "id": "fair",
+   "name": "Forest clearing",
+   "biome": "tropical",
+   "terrain": "gentle",
+   "water": false,
+   "tree_density": 1.0,
+   "clearing_m": 14,
+   "time_of_day": "noon",
+   "sky": "fair",
+   "look": "A sunny clearing in a forest.",
+   "set_pieces": [
+    {
+     "id": "castle",
+     "at": [
+      0,
+      0
+     ],
+     "sculta": "units(\"m\")\nbase = box(4.4, 3.6, 0.7, z0=0) | mat(\"blue\", color=(0.12,0.35,0.75), roughness=0.55)\nbed = box(3.6, 2.8, 0.1, z0=0.66) | mat(\"yellow\", color=(0.95,0.72,0.12), roughness=0.55)\nt0 = cyl(0.3, 2.0, z0=0) | move((-1.95,-1.55,0)) | mat(\"red\", color=(0.85,0.14,0.12), roughness=0.55)\nc0 = cone(0.36, 0.02, 0.6, z0=2.0) | move((-1.95,-1.55,0)) | mat(\"yellow\", color=(0.95,0.72,0.12), roughness=0.55)\nt1 = cyl(0.3, 2.0, z0=0) | move((1.95,-1.55,0)) | mat(\"red\", color=(0.85,0.14,0.12), roughness=0.55)\nc1 = cone(0.36, 0.02, 0.6, z0=2.0) | move((1.95,-1.55,0)) | mat(\"yellow\", color=(0.95,0.72,0.12), roughness=0.55)\nt2 = cyl(0.3, 2.0, z0=0) | move((-1.95,1.55,0)) | mat(\"red\", color=(0.85,0.14,0.12), roughness=0.55)\nc2 = cone(0.36, 0.02, 0.6, z0=2.0) | move((-1.95,1.55,0)) | mat(\"yellow\", color=(0.95,0.72,0.12), roughness=0.55)\nt3 = cyl(0.3, 2.0, z0=0) | move((1.95,1.55,0)) | mat(\"red\", color=(0.85,0.14,0.12), roughness=0.55)\nc3 = cone(0.36, 0.02, 0.6, z0=2.0) | move((1.95,1.55,0)) | mat(\"yellow\", color=(0.95,0.72,0.12), roughness=0.55)\nwall = box(3.6, 0.35, 1.5, z0=0) | move((0,1.6,0)) | mat(\"blue\", color=(0.12,0.35,0.75), roughness=0.55)\n",
+     "soft": true,
+     "size_m": 5
+    }
+   ],
+   "seed": 7
+  }
+ ],
+ "scenes": [
+  {
+   "id": "a01",
+   "beat": "a tower hides the jump; a cape",
+   "environment": "fair",
+   "vo": "One two three four five six seven eight nine ten eleven twelve.",
+   "cast": [
+    {
+     "id": "sam",
+     "at": [
+      -3.6,
+      -2.6
+     ],
+     "face_deg": 0,
+     "actions": [
+      {
+       "do": "greeting",
+       "from": "script",
+       "during": [
+        0.0,
+        0.12
+       ]
+      },
+      {
+       "do": "greeting",
+       "from": "script",
+       "during": [
+        0.84,
+        1.0
+       ]
+      }
+     ]
+    }
+   ],
+   "contacts": [
+    {
+     "do": "bounce",
+     "who": "sam",
+     "on": "castle",
+     "at": [
+      0.2,
+      0.0
+     ],
+     "during": [
+      0.5,
+      0.78
+     ],
+     "times": 2,
+     "up_m": 0.4,
+     "then": "sit"
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       0.5,
+       -9.5,
+       2.6
+      ],
+      "target": [
+       -0.6,
+       0,
+       0.9
+      ],
+      "lens": 32
+     }
+    ]
+   },
+   "hold_s": 8.0
+  },
+  {
+   "id": "a02",
+   "beat": "a thrown ball: she flinches",
+   "environment": "fair",
+   "vo": "One two three four five six seven eight nine ten.",
+   "hold_s": 1.0,
+   "cast": [
+    {
+     "id": "sam",
+     "at": [
+      -1.1,
+      -5
+     ],
+     "face_deg": 90,
+     "holds": [
+      "ball"
+     ],
+     "actions": [
+      {
+       "do": "throw",
+       "prop": "ball",
+       "to": "mia",
+       "during": [
+        0.1,
+        0.5
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mia",
+     "at": [
+      1.0,
+      -5
+     ],
+     "face_deg": -90
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       0.1,
+       -9.2,
+       0.9
+      ],
+      "target": [
+       0.1,
+       -5,
+       0.5
+      ],
+      "lens": 40
+     }
+    ]
+   }
+  }
+ ],
+ "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film"
+}

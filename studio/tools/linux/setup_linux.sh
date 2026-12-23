@@ -34,12 +34,15 @@ fetch() {  # fetch NAME URL SHA256 -> $ROOT/dl/NAME, checked
 }
 
 log "apt packages (software Vulkan, a virtual screen for Godot, cairo/pango for Manim, libraries Chrome and melt need on a server)"
-sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mesa-vulkan-drivers libvulkan1 vulkan-tools xvfb \
+SUDO=sudo; [[ $(id -u) == 0 ]] && SUDO=
+WARNED=(); warn() { WARNED+=("$*"); echo "WARN $*" >&2; }      # said again at the end
+$SUDO apt-get update -qq || warn "apt-get update failed; the packages come from the lists that are there"
+$SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mesa-vulkan-drivers libvulkan1 vulkan-tools xvfb \
   libcairo2-dev libpango1.0-dev pkg-config curl unzip xz-utils git python3-venv \
   libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 libasound2t64 \
   libxcomposite1 libxdamage1 libxfixes3 libxi6 libegl1 \
-  libwayland-egl1 libwayland-cursor0 libopengl0 libva2 libva-drm2 libva-x11-2 libgdk-pixbuf-2.0-0 libjack-jackd2-0
+  libxcursor1 libxinerama1 libxi6 libxrandr2 libxkbcommon0 libwayland-egl1 libwayland-cursor0 libopengl0 libva2 libva-drm2 libva-x11-2 libgdk-pixbuf-2.0-0 libjack-jackd2-0 \
+  || warn "some apt packages are missing: Godot, Chrome or melt may not start"
 
 log "Node 24.22.1"
 fetch node-v24.22.1-linux-x64.tar.xz https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz \
@@ -81,9 +84,20 @@ ln -sf "$ROOT/tools/effectcraft-0.26.0-linux-x86_64/bin/effectcraft" "$ROOT/bin/
 
 log "Chrome for Testing 159.0.8154.6 (puppeteer-core drives it; always downloaded from Google, not in the release)"
 CFT=https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.6/linux64
-fetch chrome-linux64.zip "$CFT/chrome-linux64.zip" 370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596
-unzip -o -q "$ROOT/dl/chrome-linux64.zip" -d "$ROOT/tools/chrome-159"
-ln -sf "$ROOT/tools/chrome-159/chrome-linux64/chrome" "$ROOT/bin/chrome"
+# On a machine that may not reach Google's storage: a Chrome or Chromium that is already there does the same work.
+if ( fetch chrome-linux64.zip "$CFT/chrome-linux64.zip" 370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596 ); then
+  unzip -o -q "$ROOT/dl/chrome-linux64.zip" -d "$ROOT/tools/chrome-159"
+  ln -sf "$ROOT/tools/chrome-159/chrome-linux64/chrome" "$ROOT/bin/chrome"
+else
+  OTHER="${VL_CHROME:-$(command -v google-chrome || command -v chromium || ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome /opt/pw-browsers/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1 || true)}"
+  UC=ungoogled-chromium-159.0.8154.112-1-x86_64_linux            # Chromium of the same version line, from GitHub (BSD)
+  if [[ -z "$OTHER" ]] && ( fetch $UC.tar.xz https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/159.0.8154.112-1/$UC.tar.xz \
+      d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c ); then
+    tar -xJf "$ROOT/dl/$UC.tar.xz" -C "$ROOT/tools"; OTHER="$ROOT/tools/$UC/chrome"
+  fi
+  if [[ -n "$OTHER" && -x "$OTHER" ]]; then ln -sf "$OTHER" "$ROOT/bin/chrome"; warn "Chrome 159 could not be fetched; $OTHER is used, so pictures of pages can differ a little"
+  else warn "no Chrome: page scenes, the review desk's tests and model_views.mjs do not work. Set VL_CHROME to a Chrome or Chromium and run this again"; fi
+fi
 
 log "Python 3.12 and the three pinned venvs (main, manim, moviepy)"
 # From the Linux release: uv, a standalone CPython 3.12.13 and every pinned wheel, so this step works offline.
@@ -168,10 +182,11 @@ FCC="${FILMCRAFT_CLI:-$ROOT/tools/filmcraft/target/release/filmcraft-cli}"
 if [[ -x "$FCC" ]]; then echo "FILMCRAFT_CLI=$FCC" >> "$STUDIO/studio.linux.env"; fi
 if command -v audacity >/dev/null 2>&1; then echo "AUDACITY=$(command -v audacity)" >> "$STUDIO/studio.linux.env"; fi
 
+for w in "${WARNED[@]}"; do echo "WARN $w"; done
 log "done. Next:"
 cat <<EOF
   export STUDIO_ENV=$STUDIO/studio.linux.env PATH=$ROOT/bin:\$PATH GODOT_BIN=$ROOT/bin/godot-bin
-  cd $STUDIO && for t in tests/test_*.py; do $ROOT/venvs/main/bin/python -I \$t; done
+  cd $STUDIO && $ROOT/venvs/main/bin/python tests/run_all.py
   Stable Audio models: rerun with VL_STABLE_AUDIO=1 (2.8 GB from the toolchain release), or run the
   samples with VL_NO_MUSIC=1 for narration-only mixes.
 EOF

@@ -33,6 +33,9 @@ class Vendored(unittest.TestCase):
             self.assertTrue((up / name).is_file(), f'{name} has to go with the files')
 
 
+SOFT = sys.platform == 'linux' and not list(Path('/dev/dri').glob('renderD*'))      # no GPU: Mesa works it out on the CPU, up to 3 minutes a part
+
+
 @unittest.skipUnless(godot(), 'Godot is not installed (GODOT in studio.env)')
 class OnTheGpu(unittest.TestCase):
     @classmethod
@@ -45,7 +48,7 @@ class OnTheGpu(unittest.TestCase):
 
         def run(part):
             r = subprocess.run([str(godot()), '--path', str(cls.dir), '--script', 'res://addons/godot_tinynedo/selftest.gd', '--', part],
-                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=110)
+                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
             cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'drop', 'sheet', 'ball', 'skin', 'comb', 'bone', 'pull', 'crowd')))

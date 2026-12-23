@@ -50,7 +50,8 @@ From item 1, actions before and after a contact (`da5fd76`), seen on the Linux c
 4. It turns on the spot, without a turn clip, before the walk, before the jump and after landing (`look` in `on_soft`).
 5. The kaiju (2.2 m tall, 4.1 m long with its tail) does not fit the 3 m castle: its tail goes 0.69 m into the walls.
    The bake now says so (`into_walls_m`, a WARN); a body that does not fit is not made to fit.
-6. Choices made by Claude, not by the user: the take-off place (where the jump is lowest, then the nearest), the walk
+6. Choices made by Claude, not by the user: the take-off place (where the jump is lowest, then the nearest; since 23 Dec only
+   among the places the camera sees, see below), the walk
    nearest 1.2 m/s, an arm counts as used when it moves more than 25 degrees in the action or stays 50 degrees from standing,
    the run-up of half the body's width plus 0.3 m, the feet window of a fifth of the height.
 
@@ -88,7 +89,7 @@ Found and fixed on 2026-12-23, seen in Godot renders on the user's computer:
   sits, and the body does not slide when the arm goes up. An action that lasts to the end of the scene does not fade out.
 
 Still open from the same renders:
-- In a small body's way over the wall, a tower hides it from a camera in front.
+- ~~In a small body's way over the wall, a tower hides it from a camera in front.~~ Fixed on 23 Dec: see the end of this file.
 - The goblin and the child stand so close when a lantern is given that it overlaps the child.
 
 ## tinyNeDO in Godot (commit `4add69b`, Apache-2.0)
@@ -115,3 +116,11 @@ The plugin has its own public repository, https://github.com/Sairampv98/godot-ti
 
 Also fixed: the way onto the castle is now planned with the body as it stands and flies, with room beside it. The giant went
 0.95 m into a tower before, now 0.0 m. `--res` now sets the size of the pictures.
+
+Done on 2026-12-23 (cloud machine), step 3 of `docs/CLOUD_NEXT.md`, as the user decided: of the take-off places round a soft piece,
+`tools/contacts.py` (`way_on`) takes one where the script's camera sees the character, at the take-off (the middle and the head) and
+in the air (its middle at four points of the flight). Only the piece itself is counted as in the way. Of the places it sees, the
+lowest jump wins and then the nearest, as before. When it sees none, it keeps the best place and prints a WARN. The camera stays as the
+script has it. Only a camera with `"shot": "keys"` is known when the contact is planned; with any other shot the place is chosen as
+before. In `anim_check` scene `a01` Sam now jumps on from in front of the castle (-1.56, -2.66) and not from beside its left front
+tower (-3.06, -0.86). The bake's facts give `jump_at` and `jump_seen`.

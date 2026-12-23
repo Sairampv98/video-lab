@@ -343,6 +343,27 @@ class BeforeAndAfter(unittest.TestCase):
         self.assertEqual(f['actions'][0]['moves'], 'arms, chest and head')
         self.assertIn(f.get('hands_up'), ('l', 'r'), f'one arm points, the other stays on the bed: {f}')
 
+    def test_it_jumps_on_where_the_camera_sees_it(self):
+        cam = [7.07, -4.13, 2.5]                                 # far off and high, beyond a tower from the place it would take
+
+        def hidden(p):
+            q = np.array(cam) + (np.array(p) - cam) * np.linspace(0, 0.97, 400)[:, None]
+            return any(((q > np.array(lo)) & (q < np.array(hi))).all(1).any() for lo, hi in self.walls)
+        d = self.script()
+        place = self.plan(d)[0]['facts'][0]['jump_at']
+        self.assertTrue(hidden([*place, 0.9]), f'without a camera in the script it would jump from behind a tower, at {place}')
+        d['scenes'][0]['camera'] = {'shot': 'keys', 'keys': [{'t': 0, 'position': cam, 'target': [0, 0, 0.8]}]}
+        f = self.plan(d)[0]['facts'][0]
+        self.assertTrue(f['jump_seen'])
+        for z in (0.9, 1.6):
+            self.assertFalse(hidden([*f['jump_at'], z]), f'the camera sees it take off at {f["jump_at"]}')
+        self.assertEqual(f['into_walls_m'], 0.0)
+        d['scenes'][0]['camera']['keys'][0]['position'] = [0.3, 0.0, 0.3]      # in the bed: it sees no place at all
+        f = self.plan(d)[0]['facts'][0]
+        self.assertIs(f['jump_seen'], False)
+        self.assertEqual(f['jump_at'], place, 'then the best place, as without a camera')
+        self.assertTrue(any('the camera sees no place round castle' in s for s in self.said), self.said)
+
     def test_a_body_too_big_for_its_place_is_named(self):
         d = self.script(at=[1.1, 0.0])                         # the arms held out reach over the wall
         got, ts, V = self.plan(d)

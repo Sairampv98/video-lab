@@ -41,9 +41,10 @@ Reason for the order: first what shows in every video, then what spoils single s
    underside, from the side picture) and fine stripes on the neck's side under the ear.
 2. ~~**Fingertips of the drawn hands** (fault 8): cause known, an idea is written down there.~~ Done in round 42. Left: a tiny point at the
    very tip of the sample person's fingers.
-3. **The jump behind a tower.** In `anim_check` scene `a01` a castle tower hides the jump from the camera. Decided: among the
+3. ~~**The jump behind a tower.** In `anim_check` scene `a01` a castle tower hides the jump from the camera. Decided: among the
    take-off places with room, `tools/contacts.py` takes one where the camera sees the character, at the take-off and in the air. If
-   there is none it keeps the best place and prints a WARN. The camera stays as the script has it.
+   there is none it keeps the best place and prints a WARN. The camera stays as the script has it.~~ Done in round 44 (`way_on`,
+   `camera_at`, `in_sight`); only a camera with `"shot": "keys"` is known at that time.
 4. **Talking and holding in a contact.** Somebody on the castle or in the water has no moving mouth and holds nothing
    (`tools/contacts.py` makes one clip of the whole scene). First the mouth, then one light prop in one hand.
 5. **The doctor's coat** (fault 11), then **the hare's ears and tail** (fault 9).

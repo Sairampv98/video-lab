@@ -8,6 +8,24 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 44 (23 Dec 2026, on a cloud machine): a jump the camera sees
+
+Commit: `contacts: jump onto a soft piece from where the camera sees it`. Step 3 of `docs/CLOUD_NEXT.md`. Only `tools/contacts.py`
+changed; no program.
+
+- `way_on` takes an optional `seen(place, apex)`. `on_soft` gives it one when the scene's camera is keyed (`camera_at`): the line from
+  the camera to the body's middle and head at the take-off, and to its middle at four points of the flight, may not pass through the
+  piece (`in_sight`, on the piece's height map). Of the places it sees, the lowest jump wins, then the nearest; with none, the best
+  place as before and a WARN.
+- `anim_check` `a01`: the take-off moved from beside the left front tower (-3.06, -0.86) to in front of the castle (-1.56, -2.66);
+  the walk is 2.04 m instead of 1.82 m. Seen in a render of frames 140 to 200 at 480x270 (`render.py --from 140 --to 200`).
+- Not counted as in the way: other set pieces, trees and other people. Not known when the contact is planned: a camera made from a
+  shot type (`wide`, `medium` ...); then the place is chosen as before, without a WARN.
+- Test: `test_contacts.BeforeAndAfter.test_it_jumps_on_where_the_camera_sees_it` (fails with the old `contacts.py`).
+- All tests (`tests/run_all.py`): 368, 8 skipped, none failed.
+- `projects/anim_check/run.sh` with `ONLY=a01` passes `--only a01` to the `env` step too, which then builds nothing (it takes an
+  environment's id). Run `env` without `ONLY`.
+
 ## Round 43 (23 Dec 2026, on a cloud machine): the groove round the neck, DECISIONS row 15b-16
 
 Commit: `sheet3d + Sculpta: no level groove round the neck (row 15b-16)`. Step 1 of `docs/CLOUD_NEXT.md`, fault 10 of

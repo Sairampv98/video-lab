@@ -1320,13 +1320,15 @@ def with_room(soft, room):
     return wide
 
 
-def way_on(soft, home, away, spot, start, reach, shape, room, apex):
+def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
     """how somebody who stands at `start` gets onto the piece at `spot` (both in the script): it walks to a place beside the
     piece, `reach` away from it, and jumps from there. Of the places round the piece it takes one where the jump is lowest,
     and of those the nearest. shape: points of its body in the script's axes, looking to +X, round the point that goes along
     the path (z: over its lowest point); room: how far it stays from walls. apex(place, parts of the way, how high its lowest point must be there) tells how high a
-    jump has to go. Returns (the place, in the script; parts of the way of the jump, 0 to 1; how high its lowest point must
-    be there so that no part of it touches the piece; how high the jump goes), or None when `start` is on the piece"""
+    jump has to go. seen(place in the script, how high the jump goes): whether the camera sees it there and in the air; of
+    the places it sees, the lowest jump wins, and only when it sees none, any place. Returns (the place, in the script; parts of
+    the way of the jump, 0 to 1; how high its lowest point must be there so that no part of it touches the piece; how high the
+    jump goes; whether the camera sees it, None without `seen`), or None when `start` is on the piece"""
     S, P0, lo, hi = home(start), home(spot), soft.lo[:2], soft.hi[:2]
     if (S > lo - 0.02).all() and (S < hi + 0.02).all():
         return None
@@ -1354,9 +1356,37 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex):
         best.append((apex(away(E), us, need), float(np.linalg.norm(E - S)), E, need))
     if not best:
         return None
+    shown = None
+    if seen is not None:
+        shown = [x for x in best if seen(away(x[2]), x[0])]
+        best, shown = shown or best, bool(shown)
     low = min(x[0] for x in best)
     A, _, E, need = min((x for x in best if x[0] <= low + 0.15), key=lambda x: x[1])
-    return away(E), us, need, A
+    return away(E), us, need, A, shown
+
+
+def camera_at(sc, t):
+    """where the scene's camera is `t` seconds into the scene, when the script keys it; None for a shot that is worked out later"""
+    cam = sc.get('camera') or {}
+    keys = sorted((float(k['t']), np.array(k['position'], float)) for k in cam.get('keys') or [] if 'position' in k)
+    if cam.get('shot') != 'keys' or not keys:
+        return None
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for (a, p), (b, q) in zip(keys, keys[1:]):
+        if t <= b:
+            return p + (q - p) * (t - a) / max(b - a, 1e-6)
+    return keys[-1][1]
+
+
+def in_sight(soft, home, bed_z, cam, p, near=0.3):
+    """whether the line from the camera to `p` (both in the script) misses the piece, but for the last `near` metres"""
+    d = np.asarray(p, float) - cam
+    n = max(2, int(np.linalg.norm(d) / (0.5 * soft.dx)))
+    q = cam + d * np.linspace(0, 1 - near / max(np.linalg.norm(d), near + 1e-6), n)[:, None]
+    over = q[:, 2] - bed_z                                     # over the bed; the piece reaches from its foot to its top
+    top = top_at(soft, np.array([home(x) for x in q[:, :2]]))
+    return not ((over < top) & (over > soft.lo[2] - soft.bed)).any()
 
 
 def apex_over(ground, up, us, need, clear):
@@ -1418,10 +1448,21 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             P = P[np.argsort(P[:, 2])] - [0, 0, P[:, 2].min()]
             P = P[np.unique(np.round(P[:, :2] / (0.02 * tall)), axis=0, return_index=True)[1]]      # what hangs lowest, all over it
             half = float(np.abs(P[:, :2]).max())
+            cam, seen = camera_at(sc, t0 - head), None
+            if cam is not None:                                 # the camera has to see the take-off and the flight
+                def seen(E, A):
+                    g0 = ground(*E) - top_z
+                    v, T = first_flight(g0, A)
+                    at = [(E, g0 + k * tall) for k in (0.5, 0.9)] + [(E + (spot - E) * u, g0 + v * u * T - 0.5 * G * (u * T) ** 2 + 0.5 * tall)
+                                                                     for u in (0.2, 0.4, 0.6, 0.8)]
+                    return all(in_sight(soft, home, top_z, cam, [*q, top_z + z]) for q, z in at)
             way = way_on(soft, home, away, spot, start, half + 0.3, P, 0.03 * tall,      # with a run-up
-                         lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall))
+                         lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall), seen)
             if way is None:
                 say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it stands on {piece["id"]} in the cast, or cannot walk round it, so it starts at the contact\'s `at`')
+            elif way[4] is False:
+                say(f'scene {sc["id"]}: {x["who"]} bounce: WARN the camera sees no place round {piece["id"]} to jump from, so it jumps from the best '
+                    f'one, out of sight; another `at`, another place in the cast or another camera')
                 start = spot
         turns = []                                              # (from, to, degrees) of each time it steps round on the spot
         if way:
@@ -1565,7 +1606,9 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             f['turns_s'] = [[round(a_ - head, 2), round(b_ - head, 2), round(by)] for a_, b_, by in turns if abs(by) >= 20]
             f['turns_back_s'] = [round(t - head, 2) for t in last_turn]
             f.update(walk_m=round(walk['m'], 2) if walk else 0.0, walk_s=[round(t - head, 2) for t in walk['t']] if walk else None,
-                     jump_from_m=round(-start_z[0], 3), jump_over_m=round(start_z[1], 3))
+                     jump_from_m=round(-start_z[0], 3), jump_over_m=round(start_z[1], 3), jump_at=[round(float(q), 2) for q in way[0]])
+            if way[4] is not None:
+                f['jump_seen'] = way[4]
         if done:
             f['actions'] = done
         facts.append(f)

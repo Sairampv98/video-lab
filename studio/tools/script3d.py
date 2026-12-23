@@ -39,6 +39,7 @@ import model_edit as ME  # noqa: E402
 import mesh_quality as MQ  # noqa: E402
 import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
+import bends as BE         # noqa: E402
 import contacts as CT      # noqa: E402
 
 WIN = sys.platform == 'win32'
@@ -170,8 +171,8 @@ class Script:
         envs = {x['id']: x for x in d.get('environments', []) if 'id' in x}
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
-                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'water')):
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock, loverocks, floor_plan or water')
+                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'water', *BE.PIECES)):
+                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock, loverocks, floor_plan, water, flag, sheet or soft_ball')
                 if 'floor_plan' in sp_ and not (isinstance(sp_['floor_plan'], dict) and sp_['floor_plan'].get('picture')
                                                 and float(sp_['floor_plan'].get('width_m', 0) or 0) > 0):
                     e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: floor_plan needs a picture and width_m')
@@ -221,7 +222,7 @@ class Script:
             for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
                 if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
                     e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
-        e += CS.problems(d) + HD.problems(d) + CT.problems(d)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d)
 
     def ok(self):
         return not self.errors
@@ -1621,6 +1622,7 @@ def cmd_shots(s, a):
             objs.append({'name': o['name'], 'parent': None, 'pos': o['pos'], 'rot': [0, 0, 0], 'group': 'set', 'shapes': [], 'model': {'glb': f'assets/{o["glb"]}', 'clear': True},
                          'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
             tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
+        BE.add(s.d, sc, s.envs[sc['environment']], objs, out, models, met, g.at, head, dur)
         spec = {'format': 'shotspec/1', 'id': sc['id'], 'title': sc.get('beat', sc['id']), 'fps': fps, 'duration_s': total, 'up': 'z', 'units': 'm',
                 'source': {'script': s.path.name, 'scene': sc['id'], 'environment': sc['environment'], 'head_s': head, 'tail_s': tail, 'use_s': dur,
                            'trees_left_out': dropped},
@@ -1652,7 +1654,7 @@ DEFAULT_RENDERER = 'compatibility'   # OpenGL: about 25% faster and half the mem
 
 
 def renderer_of(s, a=None):
-    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or DEFAULT_RENDERER
+    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device
     if r not in RENDERERS:
         r = {v[0]: k for k, v in RENDERERS.items()}.get(r, DEFAULT_RENDERER)
     return r
@@ -1720,6 +1722,8 @@ def cmd_godot(s, a):
     proj = out / 'godot'
     proj.mkdir(parents=True, exist_ok=True)
     method, feature = RENDERERS[renderer_of(s, a)]
+    if BE.wanted(s.d) and renderer_of(s, a) == 'compatibility':
+        print('GODOT: capes, hair, flags, sheets and soft balls need --renderer forward_plus'); return 1
     (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'"), method=method, feature=feature),
                                         encoding='utf-8')
     fonts = STUDIO / 'round3' / 'pilot' / 'fonts'

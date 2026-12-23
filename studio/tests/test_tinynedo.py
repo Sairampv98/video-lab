@@ -48,7 +48,7 @@ class OnTheGpu(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'sheet', 'ball', 'skin', 'bone')))
+            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'drop', 'sheet', 'ball', 'skin', 'comb', 'bone')))
 
     @classmethod
     def tearDownClass(cls):
@@ -99,6 +99,12 @@ class OnTheGpu(unittest.TestCase):
         self.assertLess(g['in_ball_m'], 0.005)
         self.assertGreater(g['rides_up_m'], 0.0, 'the box left it behind')
 
+    def test_a_heavy_ball_and_a_sheet_fall_on_a_large_mesh_and_stay_on_it(self):
+        g = self.part('drop')
+        for k in ('ball', 'sheet'):
+            self.assertGreater(g[k]['lowest_m'], -0.001, k + ' was pressed through')
+            self.assertAlmostEqual(g[k]['fell_m'], 0.5 * 9.81 * (8 / 24) ** 2, delta=0.06, msg=k + ' does not fall freely')
+
     def test_cloth_and_hair_start_in_the_pose_of_a_skinned_mesh(self):
         g = self.part('skin')
         self.assertLess(g['surface_off_m'], 1e-4, 'not where Godot itself puts the skin and the blend shape')
@@ -106,6 +112,11 @@ class OnTheGpu(unittest.TestCase):
         self.assertLess(g['start_off_m'], 1e-4)
         self.assertLess(g['held_off_m'], 1e-4)
         self.assertLess(g['roots_off_m'], 0.025, 'the points of that mesh are 0.035 m apart')
+
+    def test_hair_that_is_combed_back_leaves_the_face_free(self):
+        g = self.part('comb')
+        self.assertGreater(g['loose'], 100)
+        self.assertEqual(g['combed'], 0)
 
     def test_gusts_keep_a_flag_moving(self):
         g = self.part('flag')

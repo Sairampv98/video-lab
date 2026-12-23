@@ -41,7 +41,7 @@ steps whose inputs changed run again.
 | a caption's words or times | the desk's Captions page (the video with its sound wave and every caption); kept in `projects/<id>/captions_edit.json` | `--from captions` |
 | a character's bones: the jaw, the eyes, a new joint, where the head turns | `projects/<id>/bones/<character>.json` (made on the first build; check `OUT/work/bones/<character>_face.png`; see `tools/bones.py`) | `--from models` |
 | a character's mesh by hand: cut the mouth, fingers or any surface, add bones | `tools/model_edit.py open script.json <character> --out OUT` (Blender; every save is kept in `projects/<id>/models_edit/`), then `"moves"` in its bone spec to animate new bones | `--from models` |
-| speed against looks of the 3D shots | `"renderer"` in `script.json`: `compatibility` (default, faster, less memory, no SSAO or depth of field) or `forward_plus` | `--from godot` |
+| speed against looks of the 3D shots | `"renderer"` in `script.json`: `compatibility` (default without cloth or hair, faster, less memory, no SSAO or depth of field) or `forward_plus` | `--from godot` |
 
 **Review stops.** `pipeline.py run job.json --review stop` pauses after each step with a contact sheet
 (`OUT/review/<step>/sheet.jpg`): accept it with `pipeline.py approve job.json`, or write a fix note with
@@ -76,6 +76,16 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
 * **scenes**: `id`, `beat`, `environment`, `vo` (the narration; short sentences), `on_screen_text`, `hold_s` (seconds
   after the narration), `cast`, `camera`, `transition`, `vfx`, and optionally `time_of_day` and `sun_from`, which win over
   the place's own. `on_screen_text` is drawn centred near the top of the shot, clear of the captions.
+* **Things that bend**: Godot works out cloth, hair and soft balls while it renders (`tools/bends.py`). Such a script is rendered
+  with `forward_plus`, which it takes by itself, and needs a GPU and a window.
+  * a two-legged character: `"bends": {"cape": {"color": "#B3151F"}, "hair": {"color": "#3A2010", "length_m": 0.25}}`, one or both;
+    `{}` takes the usual size. They lie against the body and follow it.
+  * a set piece: `"flag": {"size_m": [1.2, 0.7], "color": "#F2C230"}` on its own pole; `"sheet": {"size_m": [1.5, 1.5], "up_m": 1.4,
+    "on": ["castle"]}`, a cloth; `"soft_ball": {"size_m": 0.5, "up_m": 1.8, "on": ["castle"]}`. `on` names the set pieces and
+    characters it falls on; the ground is always there. With `"drop_at": 0.3` it is let go in that part of the scene, else it
+    already lies there.
+  * a place: `"wind": {"mps": 5, "toward_deg": 90}`, 90 is to the right. It takes flags, capes, hair and sheets, not the trees.
+  * Contact goes one way: a cloth gives way to a body or a castle, and does not push it.
 * **Contacts**: a scene's `contacts` say what touches what and when, and the movement, the splash and the dent are timed to
   it. They are made on the CPU in a few seconds, with no physics engine: only the surface that gives way is worked out
   (`tools/contacts.py`). Besides a contact, its character does only its `actions` before and after it: none during

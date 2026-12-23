@@ -39,6 +39,19 @@ if a.format == 'png':
     movie = seq / 'frame.png'
 else:
     movie = out / f'{name}.avi'
+# With stretch mode "viewport" a project renders at its own size and --resolution changes only the window, so the size is set there.
+if not re.fullmatch(r'\d+x\d+', a.res):
+    sys.exit(f'--res must be written like 1920x1080, not {a.res}')
+settings = proj / 'project.godot'
+if settings.exists():
+    was = settings.read_bytes().decode('utf-8')
+    now = was
+    for side, px in zip(('width', 'height'), a.res.split('x')):
+        now = re.sub(rf'(?m)^(window/size/viewport_{side}=)\d+', rf'\g<1>{px}', now)
+    if now != was:                                          # only then, as other shots of this project may be starting
+        part = settings.with_name(f'project.godot.{a.shot}.tmp')
+        part.write_bytes(now.encode('utf-8'))
+        part.replace(settings)
 cmd = [P('GODOT'), '--path', str(proj), f'res://shots/{a.shot}.tscn', '--rendering-method', a.renderer,
        '--write-movie', str(movie), '--fixed-fps', str(fps), '--resolution', a.res,
        '--quit-after', str(n + 30), '--', '--look', a.look, '--from', str(a.from_), '--to', str(last), *a.extra.split()]

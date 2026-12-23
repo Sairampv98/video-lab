@@ -18,6 +18,9 @@ enum Kind { CLOTH, SOFT }
 @export var bend := 1.0e-4
 ## How strongly the wind takes it.
 @export var wind_drag := 0.24
+## How much of that the wind also pulls along the surface. 0.5 keeps a flag stretched out; a loose sheet on the ground needs
+## 0.05, or the wind takes it away.
+@export_range(0.0, 1.0) var wind_along := 0.5
 ## Also looks for edges that cross edges when it falls on itself. Slower.
 @export var careful_folds := true
 @export_group("Soft body")
@@ -86,7 +89,7 @@ func _build() -> Dictionary:
 		for k in 3:
 			out.positions[i * 4 + k] = points[i][k]
 	var thick := clampf(0.32 * out.edge, 0.004, 0.015)      # what tinyNeDO is tested with, for this size of triangles
-	_params = {"mu": stretch, "ka": stretch, "wind_drag": wind_drag, "wind_lift": 0.5 * wind_drag, "contact_r": thick, "query_radius": 3.0 * thick}
+	_params = {"mu": stretch, "ka": stretch, "wind_drag": wind_drag, "wind_lift": wind_along * wind_drag, "contact_r": thick, "query_radius": 3.0 * thick}
 	out["ee"] = careful_folds
 	return out
 

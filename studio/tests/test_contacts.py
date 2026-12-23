@@ -278,6 +278,11 @@ class BeforeAndAfter(unittest.TestCase):
         keys = got['who']['sam']['keys']
         self.assertGreater(len(keys), 10); self.assertLess(np.linalg.norm(np.array(keys[0][1][:2]) - [-4.0, -1.0]), 0.05, 'the camera follows it from the start')
 
+    def test_from_any_corner_no_arm_goes_through_a_tower(self):
+        for at in ([-3.2, -3.0], [-3.4, 2.4], [3.4, -2.6]):
+            got, ts, V = self.plan(self.script(cast={'at': at}, at=[0.0, 0.0]))
+            self.assertEqual(got['facts'][0]['into_walls_m'], 0.0, f'from {at}')
+
     def test_a_small_body_walks_to_it_and_does_not_run(self):
         was = self.models['sam']
         slow = dict(zip(sorted(self.clips['walk_speeds_mps'], key=self.clips['walk_speeds_mps'].get), (0.36, 0.61, 2.32, 3.12)))

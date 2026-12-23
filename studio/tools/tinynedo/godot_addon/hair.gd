@@ -8,9 +8,8 @@ extends "soft_node.gd"
 ## by the place on the mesh where they grow.
 @export var grow_on: NodePath
 @export var held_by: NodePath
-## Where they grow, as a box in the coordinates of `grow_on` (with a skeleton, in its rest pose). A box without size means
-## everywhere.
-@export var part := AABB()
+## Where they grow, as boxes in the coordinates of `grow_on` (with a skeleton, in its rest pose). Without any: everywhere.
+@export var parts: Array[AABB] = []
 @export var strands := 400
 ## Points per strand. More bend more softly.
 @export var points_each := 16
@@ -19,6 +18,9 @@ extends "soft_node.gd"
 @export var half_width := 0.0025
 ## 0 stands straight out from the surface, 1 hangs straight down before anything moves.
 @export_range(0.0, 1.0) var hang := 0.7
+## Combs it: the way it lies, in the coordinates of `grow_on`. Strands lie against the surface and are held there until they are
+## past the middle of `parts`, so hair combed back does not fall over the face. It needs `held_by`.
+@export var comb := Vector3.ZERO
 ## How hard a strand is to stretch. Below 400 it gets visibly longer when the head moves.
 @export var stretch := 400.0
 ## How hard a strand is to bend. 0.018 is soft hair.
@@ -43,12 +45,13 @@ func _build() -> Dictionary:
 	var total := 0.0
 	for t in surface.tris.size() / 3:
 		var i := [surface.tris[t * 3], surface.tris[t * 3 + 1], surface.tris[t * 3 + 2]]
-		if part.size == Vector3.ZERO or part.has_point((surface.points[i[0]] + surface.points[i[1]] + surface.points[i[2]]) / 3.0):
+		var middle := (surface.points[i[0]] + surface.points[i[1]] + surface.points[i[2]]) / 3.0
+		if parts.is_empty() or parts.any(func(box: AABB) -> bool: return box.has_point(middle)):
 			total += 0.5 * (at[i[1]] - at[i[0]]).cross(at[i[2]] - at[i[0]]).length()
 			areas.append(total)
 			tris.append(i)
 	if tris.is_empty():
-		error = "no triangle of grow_on is inside `part`"
+		error = "no triangle of grow_on is inside `parts`"
 		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
@@ -57,6 +60,22 @@ func _build() -> Dictionary:
 	var moves := held_by == NodePath() and (surface.skinned or ground.get_blend_shape_count() > 0)
 	var step := length / (points_each - 1)
 	var around := _capsules()
+	var combed := comb != Vector3.ZERO and held_by != NodePath()
+	var way := (Surface.place(ground).basis * comb).normalized()
+	if surface.skinned and combed:         # turned as the node that holds it has turned since the rest pose
+		var bone := follow as BoneAttachment3D
+		if bone != null:
+			var sk := bone.get_parent() as Skeleton3D
+			way = (Surface.place(bone).basis * sk.get_bone_global_rest(sk.find_bone(bone.bone_name)).basis.inverse() * comb).normalized()
+	var middles := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var centre := Vector3.ZERO
+	if combed:
+		for three: Array in tris:
+			middles.append((at[three[0]] + at[three[1]] + at[three[2]]) / 3.0)
+			normals.append((at[three[2]] - at[three[0]]).cross(at[three[1]] - at[three[0]]).normalized())
+			centre += middles[-1] / tris.size()
+	var held := {}
 	_hold.clear()
 	_on_hold.clear()
 	_on = surface if moves else null
@@ -74,15 +93,32 @@ func _build() -> Dictionary:
 			_hold_on(points.size(), three, share, 0.002)
 		else:
 			_hold_by(points.size(), follow, p)
+		var lies := combed
 		for k in points_each:
+			if lies and k > 0:
+				held[points.size()] = true
+				_hold_by(points.size(), follow, p)
 			points.append(p)
-			var to := p + out.lerp(Vector3.DOWN, hang * minf(1.0, (k + 1) / 4.0)).normalized() * long
+			lies = lies and (k < 2 or (p - centre).dot(way) < 0.0) and k < points_each - 4
+			if lies:
+				var near := 0
+				var best := INF
+				for m in middles.size():
+					var far := p.distance_squared_to(middles[m])
+					if far < best:
+						best = far
+						near = m
+				var up := normals[near]
+				p += (way - up * way.dot(up)).normalized() * long
+				p += up * maxf(0.0, 0.003 - (p - middles[near]).dot(up))
+				continue
+			var to := p + (way if combed else out).lerp(Vector3.DOWN, hang * minf(1.0, (k + 1) / 4.0)).normalized() * long
 			for again in 3:            # around the head, not through it
 				to = p + (_outside(to, around) - p).normalized() * long
 			p = to
 	_params = {"mu": 24.0, "ka": 36.0, "sdf_k": 7000.0, "contact_r": 0.011, "self_contact": false, "rod_drag": wind_drag}
 	_to_world()
-	return Builder.strands(points, points_each, 0.0018, stretch, bend)
+	return Builder.strands(points, points_each, 0.0018, stretch, bend, held)
 
 
 func _restarted() -> void:

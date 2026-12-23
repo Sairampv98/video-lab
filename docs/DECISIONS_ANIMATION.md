@@ -66,7 +66,7 @@ stand-ins, not on the sheet3d lion (before and after frames in the release for i
     old well, golden hour; lion_and_rabbit s01 in the forest clearing, noon): faces and fronts are in shade and the
     shadows fall towards the camera. That is the former light, as asked; the user judges whether a scene wants it.
 17. Godot was asked for 960x540 and wrote 1920x1080: the movie follows the project's viewport (`project.godot`, stretch
-    mode viewport), not `--resolution`. Not checked whether `render --res` is meant to change that.
+    mode viewport), not `--resolution`. Fixed on 2026-12-23: `render.py` sets the project's size.
 
 Older, from HANDOVER-ANIMATION.md:
 10. The castle GLB is 60 MB and the splash 29 MB for one short scene.
@@ -104,6 +104,13 @@ how to use it, what was checked and what it cannot do.
 - Tried in a shot: a cape on the giant, held by the chest bone, with the body and limbs as capsules.
 
 Still to do:
-- `script.json` cannot ask for cloth or hair yet.
-- Cloth, hair and soft bodies do not touch each other. The bouncy castle's bed is not a collider for them.
-- A steady wind does not make a flag flutter.
+- Contact goes one way: cloth gives way to a body, the castle or a ball, and never pushes them.
+- A character is a row of capsules to cloth, so a cape can cut a little into a body that is bent sharply.
+- The trees do not take the script's wind.
+
+Done on 2026-12-23: `script.json` asks for capes, hair, flags, sheets and soft balls (`tools/bends.py`; words in
+`templates/VIDEO_SCRIPT.md`). They lie on the castle's bed, also while it gives way. Such a script is rendered with Forward+.
+The plugin has its own public repository, https://github.com/Sairampv98/godot-tinynedo; it is worked on here and copied there.
+
+Also fixed: the way onto the castle is now planned with the body as it stands and flies, with room beside it. The giant went
+0.95 m into a tower before, now 0.0 m. `--res` now sets the size of the pictures.

@@ -30,6 +30,7 @@ import shotspec as ss  # noqa: E402
 from paths import P  # noqa: E402
 
 ADDON = HERE / 'godot_addon'
+SOFT = HERE.parent / 'tinynedo' / 'godot_addon'      # cloth and hair, copied only into projects that use them
 
 
 def r6(v):
@@ -71,6 +72,8 @@ def build_json(spec, models, project):
              'hide_with_models': bool(o.get('stand_in_for') in has_model), 'clips': o.get('clips'), 'xfade': o.get('xfade', 0.3),
              'loop_clips': o.get('loop_clips', ['idle', 'look']),
              'follow': o.get('follow'), 'rig': o.get('rig'), 'attach': o.get('attach'), 'props': {k: meta_value(k, v) for k, v in o.get('props', {}).items()}}
+        if o.get('bends') or o.get('body'):          # what cloth and hair need (tools/bends.py), solved while it renders
+            n['bends'], n['body'] = o.get('bends', []), o.get('body', [])
         if o.get('face'):
             n['face'] = o['face']          # jaw and blinks from the voice (face_player.gd)
         for sh in o.get('shapes', []):
@@ -177,6 +180,12 @@ if __name__ == '__main__':
     for f in ADDON.iterdir():
         if f.is_file():
             (dst / f.name).write_bytes(f.read_bytes())
+    if any(o.get('bends') for o in spec.objects):
+        for f in SOFT.rglob('*'):
+            t = proj / 'addons' / 'godot_tinynedo' / f.relative_to(SOFT)
+            if f.is_file() and (not t.exists() or t.read_bytes() != f.read_bytes()):
+                t.parent.mkdir(parents=True, exist_ok=True)
+                t.write_bytes(f.read_bytes())
     data = build_json(spec, a.models, proj)
     data['edit'] = edit_layer(spec, a.spec, a.edits)
     data['edit']['models'] = bool(a.models)

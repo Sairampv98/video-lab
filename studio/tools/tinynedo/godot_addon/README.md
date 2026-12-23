@@ -26,19 +26,23 @@ material with `cull_mode` set to Disabled. Boxes in `held` say which of its poin
 
 **Soft body.** The same node with `kind` set to Soft and a closed mesh. `stiffness` runs from jelly (5,000) to rubber (50,000).
 
-**Hair.** Add a `TinyNedoHair` and point `grow_on` at the mesh it grows from. `part` is a box that limits where.
+**Hair.** Add a `TinyNedoHair` and point `grow_on` at the mesh it grows from. Boxes in `parts` limit where. `comb` lays it
+back from a face.
 
 **Collisions.** List `CollisionShape3D` nodes with a sphere or a capsule in `colliders`, 32 at most. To follow a character, put
 them under `BoneAttachment3D` nodes. `floor_y` is the height of a flat floor. `touch` takes whole meshes, also while a skeleton
-or blend shapes move them, and other cloths and soft bodies. It costs more, so keep it to a few thousand triangles.
+or blend shapes move them, and other cloths and soft bodies. Only the part near
+it is solved, but all of it is looked at every frame: tens of thousands of triangles are fine, a landscape is not.
 
 **Skinned meshes.** Cloth on a mesh with a skeleton starts in the pose of the first frame, and its held points follow the
 skeleton. Hair grows from a skinned mesh and follows it.
 
 **Wind.** `gusts` makes `wind` uneven, the same way every time. In a steady wind a flag goes slack.
+`wind_along` is how much it also pulls along the surface: 0.5 for a flag, 0.05 for a sheet that lies loose.
 
 **Rendering a film.** Set `shot_time` on every node in the group `shot_time` once for each frame, after the characters have
-moved. The same frames then give the same picture, however long the computer needs. `settle_s` lets cloth settle first.
+moved. The same frames then give the same picture, however long the computer needs. `settle_s` lets cloth settle first, and
+`start_s` holds a thing in the air until then.
 
 The demo in the repository has one of each.
 
@@ -59,8 +63,8 @@ which costs time that a faster GPU does not win back.
 Nothing was tested on other GPUs, Linux, macOS or phones, nor with Godot's release export templates.
 
 `selftest.gd` checks physical facts on your computer:
-`godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet` (or `ball`, `hair`,
-`bone`, `touch`, `skin`, `flag`).
+`godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet` (or `ball`, `drop`,
+`hair`, `comb`, `bone`, `touch`, `skin`, `flag`).
 
 To run tinyNeDO's suite, in a checkout of tinyNeDO at the commit below:
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Physical facts the nodes must show, on this computer's GPU. Prints one line of JSON.
-##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|hair|bone|touch|skin|flag
+##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|drop|hair|comb|bone|touch|skin|flag
 
 @warning_ignore_start("integer_division")      # meant: counts and indices
 
@@ -17,6 +17,8 @@ func _initialize() -> void:
 		"ball": out = _ball(world)
 		"hair": out = _hair(world)
 		"bone": out = _bone(world)
+		"drop": out = _drop(world)
+		"comb": out = _comb(world)
 		"touch": out = _touch(world)
 		"skin": out = await _skin(world)
 		"flag": out = _flag(world)
@@ -126,6 +128,87 @@ func _bone(world: Node3D) -> Dictionary:
 		off = maxf(off, maxf(absf(high.y - 1.5), absf(high.x - 3 - bone.x) - 0.2))
 		fast = maxf(fast, s._solver.fastest())
 	return {"error": s.error, "held_off_m": off, "fastest": fast}
+
+
+## Hair on a ball that looks to +X: how much of it hangs over the face, as it falls and combed back.
+func _comb(world: Node3D) -> Dictionary:
+	var out := {"error": ""}
+	for combed: bool in [false, true]:
+		var head := MeshInstance3D.new()
+		head.mesh = SphereMesh.new()
+		head.mesh.radius = 0.1
+		head.mesh.height = 0.2
+		head.position = Vector3(0, 1.5, 0)
+		world.add_child(head)
+		var shape := CollisionShape3D.new()
+		shape.shape = SphereShape3D.new()
+		shape.shape.radius = 0.1
+		head.add_child(shape)
+		var h = load(_here + "/hair.gd").new()
+		h.grow_on = NodePath("../" + head.name)
+		h.held_by = NodePath("../" + head.name)
+		h.colliders = [NodePath("../%s/%s" % [head.name, shape.name])] as Array[NodePath]
+		h.parts = [AABB(Vector3(-1, 0.05, -1), Vector3(2, 1, 2))] as Array[AABB]
+		h.strands = 100
+		h.length = 0.2
+		if combed:
+			h.comb = Vector3(-1, 0, 0)
+		world.add_child(h)
+		for f in 25:
+			h.shot_time = f / 24.0
+		var over := 0
+		var x: PackedFloat32Array = h._solver.positions()
+		for i in h._of_its_own():
+			over += int(x[i * 4] > 0.05 and x[i * 4 + 1] < 1.53)
+		out["combed" if combed else "loose"] = over
+		out.error += h.error
+	return out
+
+
+## A soft ball and a sheet dropped on a mesh of 14,000 points. The ball's points are heavy and must not be pressed through, and
+## the many held points must not disturb how both of them fall.
+func _drop(world: Node3D) -> Dictionary:
+	var ground := MeshInstance3D.new()
+	ground.mesh = PlaneMesh.new()
+	ground.mesh.size = Vector2(3, 3)
+	ground.mesh.subdivide_width = 118
+	ground.mesh.subdivide_depth = 118
+	world.add_child(ground)
+	var out := {"error": ""}
+	for kind in 2:
+		var s = load(_here + "/cloth.gd").new()
+		s.kind = kind
+		if kind == 1:
+			s.mesh = SphereMesh.new()
+			s.mesh.radius = 0.25
+			s.mesh.height = 0.5
+			s.mesh.radial_segments = 24
+			s.mesh.rings = 12
+		else:
+			s.mesh = PlaneMesh.new()
+			s.mesh.size = Vector2(0.6, 0.6)
+			s.mesh.subdivide_width = 19
+			s.mesh.subdivide_depth = 19
+			s.damping = 0.0
+			s.wind_drag = 0.0
+		s.position = Vector3(0, 1.0 if kind == 1 else 0.8, 0)
+		s.floor_y = -5.0
+		s.touch = [NodePath("../" + ground.name)] as Array[NodePath]
+		world.add_child(s)
+		var lowest := INF
+		var fell := 0.0
+		for f in 21:
+			s.shot_time = f / 24.0
+			var x: PackedFloat32Array = s._solver.positions()
+			var y := 0.0
+			for i in s._of_its_own():
+				lowest = minf(lowest, x[i * 4 + 1])
+				y += x[i * 4 + 1] / s._of_its_own()
+			if f == 8:
+				fell = (1.0 if kind == 1 else 0.8) - y
+		out["ball" if kind == 1 else "sheet"] = {"lowest_m": lowest, "fell_m": fell}
+		out.error += s.error
+	return out
 
 
 ## A sheet on a box that is lifted, a sheet on a soft ball, and hair on the first sheet: nothing goes through.
@@ -328,7 +411,7 @@ func _hair(world: Node3D) -> Dictionary:
 	var h = load(_here + "/hair.gd").new()
 	h.grow_on = NodePath("../" + head.name)
 	h.colliders = [NodePath("../%s/%s" % [head.name, shape.name])] as Array[NodePath]
-	h.part = AABB(Vector3(-1, 0.02, -1), Vector3(2, 2, 2))
+	h.parts = [AABB(Vector3(-1, 0.02, -1), Vector3(2, 2, 2))] as Array[AABB]
 	h.strands = 500
 	h.length = 0.42
 	world.add_child(h)

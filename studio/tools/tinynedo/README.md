@@ -58,7 +58,8 @@ To run the conformance suite, in a checkout of tinyNeDO at the commit above and 
 
 - `script.json` cannot ask for cloth or hair yet: the nodes are put into a Godot scene by hand or by a script.
 - Contact goes one way: what is in `touch` or `colliders` pushes the node and is not pushed back.
-- `touch` works out skeletons and blend shapes in GDScript, every frame. Keep it to a few thousand triangles.
+- `touch` works out skeletons and blend shapes in GDScript, every frame. Only the part near the cloth is
+  solved, but tens of thousands of points that move are slow.
 - In a steady wind a flag goes slack; `gusts` (0.4 by default) keeps it moving.
 - A soft ball comes back to about 0.45 of the height it fell from. More `steps_per_frame` gives more.
 - Not included: tearing, rigid bodies, collisions with any shape by a distance texture.

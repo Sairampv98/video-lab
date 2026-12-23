@@ -11,18 +11,20 @@ const Solver := preload("solver.gd")
 const Builder := preload("mesh_builder.gd")
 const Surface := preload("surface.gd")
 const MOST_STEPS := 24
-const MOST_POINTS := 40000
+const MOST_POINTS := 150000
 
 ## Frames simulated per second. In a game that runs at 60, set 60.
 @export var fps := 24
 ## Seconds it falls and settles before the first frame, with everything else standing still.
 @export var settle_s := 0.0
+## Seconds after which it is let go. Until then it stays as it is.
+@export var start_s := 0.0
 @export_group("Surroundings")
 @export var floor_y := 0.0
 ## CollisionShape3D nodes with a sphere or capsule shape, 32 at most. Put them under a BoneAttachment3D to follow a body.
 @export var colliders: Array[NodePath] = []
-## Meshes it collides with, as they move, also with a skeleton or blend shapes: a few thousand triangles, not a whole
-## landscape. Another cloth or soft body can be one of them: this one gives way to it, not the other way round.
+## Meshes it collides with, as they move, also with a skeleton or blend shapes. Only the part near it is solved, but all of
+## it is moved every frame, so not a whole landscape. Another cloth or soft body can be one of them: this one gives way to it, not the other way round.
 @export var touch: Array[NodePath] = []
 @export var wind := Vector3.ZERO
 ## How uneven the wind is, from 0 (steady) to 1. In a steady wind a flag goes slack.
@@ -53,7 +55,11 @@ var _on: Surface                   # the skinned surface that holds points, or n
 var _on_hold := []                 # [point, three points of that surface, how much of each, how far above it]
 var _on_points := PackedInt32Array()
 var _fixed := PackedInt32Array()   # every held point
-var _touched := []                 # what it collides with: {first, from, between, share}
+var _own_fixed := PackedInt32Array()   # those of them that are its own
+var _movers := PackedInt32Array()  # the held points that matter in this frame
+var _touched := []                 # what it collides with: {first, from, parents, at, moved, boxes}
+var _near := PackedInt32Array()    # which boxes of it are near: [which mesh, which box] each
+var _folds := true                 # it also collides with itself
 var _passed := 0                   # frames since the beginning, those of settle_s too
 var _busy := false
 var _params := {}
@@ -135,7 +141,11 @@ func _go(t: float) -> void:
 	if to == _frame:
 		return
 	while _frame < to:
-		_step_frame()
+		if _frame >= roundi(start_s * fps):
+			_step_frame()
+		elif _frame + 1 == roundi(start_s * fps):
+			_rows = _capsules()
+			_held = _targets()
 		_frame += 1
 	_show()
 
@@ -148,9 +158,12 @@ func _start() -> bool:
 	if not touch.is_empty() and not _add_touched():
 		return false
 	_fixed.clear()
+	_own_fixed.clear()
 	for i in _data.pinned.size():
 		if _data.pinned[i] > 0.5:
 			_fixed.append(i)
+			if i < _data.get("touched_from", _data.pinned.size()):
+				_own_fixed.append(i)
 	_solver = Solver.new()
 	error = _solver.make(_data, _data.get("ee", false))
 	if error != "":
@@ -176,24 +189,75 @@ func _add_touched() -> bool:
 			return false
 		var at: PackedVector3Array = from.points_now() if from == node else from.now()
 		var cut := Builder.cut(at, from.tris, longest)
-		var one := {"first": _data.positions.size() / 4, "from": from, "between": cut.between, "share": cut.share}
+		var one := {"first": _data.positions.size() / 4, "from": from, "parents": cut.parents, "at": PackedVector3Array(), "moved": true}
+		one["boxes"] = Builder.touched(_data, _all_of(one, at), cut.tris, 2.0 * longest)
 		_touched.append(one)
-		Builder.touched(_data, _all_of(one, at), cut.tris)
 		if _data.positions.size() / 4 > MOST_POINTS:
 			error = "`touch` has too much in it (%d points): use simpler meshes, colliders, or floor_y for a floor" % (_data.positions.size() / 4)
 			return false
 	# contacts with triangles are found the way cloth finds itself
-	_params["self_contact"] = true
+	_folds = _params.get("self_contact", true)
 	_params["contact_r"] = maxf(_params.get("contact_r", 0.012), 0.008)
 	_params["query_radius"] = 3.0 * _params.contact_r
+	# Strong enough to stop its heaviest point at 6 m/s within contact_r: the points of a soft body weigh hundreds of times
+	# more than those of cloth, and with the strength for cloth they are pressed through.
+	var heaviest := 0.0
+	for i in _data.touched_from:
+		heaviest = maxf(heaviest, _data.positions[i * 4 + 3])
+	_params["contact_k"] = maxf(Solver.DEFAULTS.contact_k, 18.0 * heaviest / _params.contact_r ** 3)
 	return true
 
 
 func _all_of(one: Dictionary, at: PackedVector3Array) -> PackedVector3Array:
 	var out := at.duplicate()
-	for i in one.share.size():
-		var w: Vector3 = one.share[i]
-		out.append(at[one.between[i * 3]] * w.x + at[one.between[i * 3 + 1]] * w.y + at[one.between[i * 3 + 2]] * w.z)
+	var parents: PackedInt32Array = one.parents
+	for i in parents.size() / 2:
+		out.append((out[parents[i * 2]] + out[parents[i * 2 + 1]]) * 0.5)
+	return out
+
+
+## Of all it can touch, only what it can reach in this frame goes to the solver.
+func _choose_near(held: PackedVector4Array) -> void:
+	_movers = _own_fixed.duplicate()
+	if _touched.is_empty():
+		return
+	var x := _solver.positions()
+	var own := AABB(Vector3(x[0], x[1], x[2]), Vector3.ZERO)
+	for i in _of_its_own():
+		own = own.expand(Vector3(x[i * 4], x[i * 4 + 1], x[i * 4 + 2]))
+	own = own.grow(_params.query_radius + 0.03 + 1.5 * (_solver.fastest() + 9.81 / fps) / fps)
+	var near := PackedInt32Array()
+	var faces: PackedInt32Array = _data.own_faces.duplicate()
+	var edges: PackedInt32Array = _data.own_edges.duplicate()
+	for k in _touched.size():
+		var one: Dictionary = _touched[k]
+		for b in one.boxes.size():
+			var box: Dictionary = one.boxes[b]
+			if one.moved or not box.has("room"):
+				var now := _around(held, box.points)
+				box["room"] = now.merge(_around(_held, box.points)) if one.moved else now
+				box["later"] = one.moved                 # next time it may stand still, without the way it went now
+			elif box.later:
+				box.room = _around(held, box.points)
+				box.later = false
+			if own.intersects(box.room):
+				near.append_array([k, b])
+				faces.append_array(box.faces)
+				edges.append_array(box.edges)
+				if one.moved:
+					_movers.append_array(box.points)
+	if near != _near or _passed == 0:
+		_near = near
+		_solver.set_near(faces, edges)
+	_params["self_contact"] = _folds or not near.is_empty()
+
+
+func _around(held: PackedVector4Array, points: PackedInt32Array) -> AABB:
+	var p := held[points[0]]
+	var out := AABB(Vector3(p.x, p.y, p.z), Vector3.ZERO)
+	for i in points:
+		p = held[i]
+		out = out.expand(Vector3(p.x, p.y, p.z))
 	return out
 
 
@@ -202,6 +266,8 @@ func _begin() -> void:
 	_frame = 0
 	_passed = 0
 	_rows = _capsules()
+	_held.clear()
+	_near.clear()
 	_held = _targets()
 	for i in roundi(settle_s * fps):
 		_step_frame()
@@ -210,6 +276,7 @@ func _begin() -> void:
 func _step_frame() -> void:
 	var rows := _capsules()
 	var held := _targets()
+	_choose_near(held)
 	var steps := _steps_for(held)
 	var p := _params.merged({"dt": 1.0 / (fps * steps), "iterations": iterations, "substeps": substeps, "floor_y": floor_y,
 		"friction": friction, "damping": damping}, true)
@@ -225,7 +292,7 @@ func _step_frame() -> void:
 		_solver.set_capsules(now)
 		if not held.is_empty():
 			var to := held.duplicate()
-			for i in _fixed:
+			for i in _movers:
 				to[i] = _held[i].lerp(held[i], u)
 			_solver.set_pin_targets(to.to_byte_array())
 		p["wind"] = _wind_at((_passed + u) / fps)
@@ -252,12 +319,12 @@ func _steps_for(held: PackedVector4Array) -> int:
 	if far <= 0.0:
 		return _steps
 	var pushed := 0.0
-	for i in _fixed:
+	for i in _movers:
 		pushed = maxf(pushed, held[i].distance_squared_to(_held[i]))
 	pushed = sqrt(pushed) * fps
 	var fast := maxf(pushed, _solver.fastest() + 9.81 / fps) * 1.2
 	var need := ceili(fast / (far * fps))
-	if not _touched.is_empty():        # what pushes it must not jump over it: a held point goes its whole way at once
+	if not _near.is_empty():           # what pushes it must not jump over it: a held point goes its whole way at once
 		need = maxi(need, ceili(pushed / (0.6 * _params.contact_r * fps)))
 	if need > MOST_STEPS and not _told:
 		_told = true
@@ -284,7 +351,7 @@ func _capsules() -> PackedFloat32Array:
 
 
 func _targets() -> PackedVector4Array:
-	var out := PackedVector4Array()
+	var out := _held.duplicate()
 	if _fixed.is_empty():
 		return out
 	out.resize(_solver.n)
@@ -299,9 +366,13 @@ func _targets() -> PackedVector4Array:
 			var p: Vector3 = a * h[2].x + b * h[2].y + c * h[2].z
 			out[h[0]] = _fourth(p + (c - a).cross(b - a).normalized() * h[3])
 	for one in _touched:
-		var at := _all_of(one, one.from.points_now() if one.from is Node else one.from.now())
-		for i in at.size():
-			out[one.first + i] = _fourth(at[i])
+		var now: PackedVector3Array = one.from.points_now() if one.from is Node else one.from.now()
+		one.moved = _held.is_empty() or now != one.at
+		if one.moved:
+			one.at = now
+			var at := _all_of(one, now)
+			for i in at.size():
+				out[one.first + i] = _fourth(at[i])
 	return out
 
 

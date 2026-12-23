@@ -117,6 +117,8 @@ func _build(d: Dictionary, out: String) -> void:
 			_rig(nodes[n["name"]], n)
 		if models and n.get("attach") != null:
 			_attach(nodes[n["name"]], n)
+	if models:
+		_bends(d["nodes"])
 
 	for lb in d["labels"]:
 		_label(lb)
@@ -368,6 +370,164 @@ func _attach(node: Node3D, n: Dictionary) -> void:
 		att.add_child(pt)
 		own(pt)
 		nodes[String(pt.name)] = pt
+
+
+## Capes, hair, flags, sheets and soft balls from the spec's 'bends' (tools/bends.py), as nodes of the plugin godot_tinynedo.
+## A 'body' is the capsules that stand for a character, each on its bone.
+func _bends(all: Array) -> void:
+	var bodies := {}
+	var soft := {}                         # object name -> the nodes made here that others may touch
+	for n in all:
+		if (n.get("body", []) as Array).is_empty():
+			continue
+		var sk := _skeleton_of(nodes[n["name"]])
+		if sk == null:
+			push_warning("BUILD %s has a body for cloth but no Skeleton3D" % n["name"])
+			continue
+		bodies[n["name"]] = []
+		for c in n["body"]:
+			var from := v3(c["a"])
+			var to := v3(c["b"])
+			var shape := CollisionShape3D.new()
+			shape.name = "Capsule"
+			if from.distance_to(to) < 0.005:
+				shape.shape = SphereShape3D.new()
+			else:
+				shape.shape = CapsuleShape3D.new()
+				shape.shape.height = from.distance_to(to) + 2.0 * c["r"]
+			shape.shape.radius = c["r"]
+			var y := (to - from).normalized() if from.distance_to(to) >= 0.005 else Vector3.UP
+			var x := y.cross(Vector3(0.3, 0.1, 0.9)).normalized()
+			var bone := _on_bone(sk, String(c["bone"]))
+			shape.transform = sk.get_bone_global_rest(bone.bone_idx).affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), 0.5 * (from + to))
+			bone.add_child(shape, true)
+			own(shape)
+			bodies[n["name"]].append(shape)
+	var made := []
+	for n in all:
+		for b in n.get("bends", []):
+			var node := _bend(nodes[n["name"]], b)
+			if node == null:
+				continue
+			made.append([n["name"], b, node])
+			if b["kind"] in ["sheet", "soft_ball", "flag"]:
+				soft[n["name"]] = [node]
+	for m in made:
+		var colliders: Array[NodePath] = []
+		var touch: Array[NodePath] = []
+		for shape in bodies.get(m[0], []):
+			colliders.append(_rel(m[2], shape))
+		for other in m[1].get("on", []):
+			if bodies.has(other):
+				for shape in bodies[other]:
+					colliders.append(_rel(m[2], shape))
+			elif soft.has(other):
+				touch.append(_rel(m[2], soft[other][0]))
+			elif nodes.has(other):
+				for mi in (nodes[other] as Node3D).find_children("*", "MeshInstance3D", true, false):
+					if mi.get_parent().name != "StandIn":
+						touch.append(_rel(m[2], mi))
+		m[2].colliders = colliders
+		m[2].touch = touch
+
+
+func _skeleton_of(node: Node3D) -> Skeleton3D:
+	var model := node.get_node_or_null("Model")
+	var sks := model.find_children("*", "Skeleton3D", true, false) if model else []
+	return sks[0] if not sks.is_empty() else null
+
+
+func _on_bone(sk: Skeleton3D, bone: String) -> BoneAttachment3D:
+	var there := sk.get_node_or_null("Bends_" + bone) as BoneAttachment3D
+	if there == null:
+		there = BoneAttachment3D.new()
+		there.name = "Bends_" + bone
+		there.bone_name = bone
+		sk.add_child(there)
+		own(there)
+		there.bone_idx = sk.find_bone(bone)
+	return there
+
+
+func _bend(node: Node3D, b: Dictionary) -> MeshInstance3D:
+	var folder := "res://addons/godot_tinynedo/"
+	var kind := String(b["kind"])
+	var it: MeshInstance3D = load(folder + ("hair.gd" if kind == "hair" else "cloth.gd")).new()
+	it.name = kind.to_pascal_case()
+	it.fps = shot_root.fps
+	it.floor_y = b["floor"]
+	it.wind = v3(b["wind"])
+	it.gusts = b["gusts"]
+	it.settle_s = b.get("settle", 0.0)
+	it.start_s = b.get("start", 0.0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col(b["color"])
+	mat.roughness = 0.45 if kind in ["hair", "soft_ball"] else 0.8
+	mat.cull_mode = BaseMaterial3D.CULL_BACK if kind == "soft_ball" else BaseMaterial3D.CULL_DISABLED
+	it.material_override = mat
+	if kind == "soft_ball":
+		it.kind = 1
+		it.stiffness = b["stiffness"]
+		var ball := SphereMesh.new()
+		ball.radius = 0.5 * b["size"]
+		ball.height = b["size"]
+		ball.radial_segments = 32
+		ball.rings = 16
+		it.mesh = ball
+		it.position.y = b["up"]
+	elif kind == "hair":
+		it.length = b["length"]
+		it.strands = int(b["strands"])
+		it.half_width = b["half_width"]
+		var boxes: Array[AABB] = []
+		for p in b["parts"]:
+			boxes.append(AABB(v3(p[0]), v3(p[1])))
+		it.parts = boxes
+		it.comb = v3(b["comb"])
+		it.wind_drag = 0.08
+	else:
+		var sheet := PlaneMesh.new()
+		sheet.size = Vector2(b["size"][0], b["size"][1])
+		sheet.subdivide_width = maxi(2, roundi(sheet.size.x / b["edge"]) - 1)
+		sheet.subdivide_depth = maxi(2, roundi(sheet.size.y / b["edge"]) - 1)
+		it.mesh = sheet
+		it.weight = b["weight"]
+	var sk := _skeleton_of(node) if b.has("bone") else null
+	if not b.has("bone"):
+		if kind == "sheet":
+			it.position.y = b["up"]
+			it.wind_along = 0.05               # else the wind takes a sheet that lies loose
+		elif kind == "flag":               # it starts out along the wind
+			it.mesh.orientation = PlaneMesh.FACE_Z
+			it.bend = 3.0e-5
+			it.held = [AABB(Vector3(-0.5 * b["size"][0] - 0.001, -9, -1), Vector3(0.002, 18, 2))] as Array[AABB]
+			var along := Vector3(b["wind"][0], 0, b["wind"][2])
+			var turned := node.quaternion.inverse() * Quaternion(Vector3.UP, atan2(-along.z, along.x)) if along.length() > 0.01 else Quaternion.IDENTITY
+			it.transform = Transform3D(Basis(turned), Vector3(0, b["up"], 0)) * Transform3D(Basis.IDENTITY, Vector3(0.5 * b["size"][0] + 0.025, 0, 0))
+		node.add_child(it)
+	elif sk == null:
+		push_warning("BUILD %s: a %s needs a character with a skeleton" % [node.name, kind])
+		it.free()
+		return null
+	else:
+		var bone := _on_bone(sk, String(b["bone"]))
+		bone.add_child(it)
+		var rest := sk.get_bone_global_rest(bone.bone_idx).affine_inverse()
+		if kind == "cape":
+			it.wind_drag = 0.15                # else it wraps the face when the body drops
+			it.mesh.orientation = PlaneMesh.FACE_X
+			it.held = [AABB(Vector3(-1, 0.5 * b["size"][1] - 0.001, -9), Vector3(2, 0.002, 18))] as Array[AABB]
+			it.transform = rest * Transform3D(Basis.IDENTITY, v3(b["top"]) - Vector3(0, 0.5 * b["size"][1], 0))
+		else:
+			var most: MeshInstance3D = null    # the mesh with the head: the one that reaches highest
+			for mi in node.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+				if mi != it and mi.mesh != null and not mi.has_method("points_now") and mi.get_script() == null and (most == null or mi.mesh.get_aabb().end.y > most.mesh.get_aabb().end.y):
+					most = mi
+			it.grow_on = _rel(it, most)
+			it.held_by = _rel(it, bone)
+	own(it)
+	stats["bends"] = stats.get("bends", 0) + 1
+	return it
 
 
 ## Character contact rig from the spec's 'rig' block (Godot only; the previz shows stand-ins):

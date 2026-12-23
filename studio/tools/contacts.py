@@ -1281,18 +1281,30 @@ def top_at(soft, q, inner=False):
     return out
 
 
-def way_on(soft, home, away, spot, start, reach, shape, apex):
+def with_room(soft, room):
+    """the piece with everything on it `room` wider on all sides"""
+    k, wide = int(math.ceil(room / soft.dx)), copy.copy(soft)
+    wide.top, wide.lo = np.pad(soft.top, k, constant_values=-np.inf), np.array(soft.lo, float) - [k * soft.dx, k * soft.dx, 0]
+    for axis in (0, 1):
+        n = wide.top.shape[axis]
+        wide.top = np.max([np.take(wide.top, np.clip(np.arange(n) + d, 0, n - 1), axis) for d in range(-k, k + 1)], 0)
+    return wide
+
+
+def way_on(soft, home, away, spot, start, reach, shape, room, apex):
     """how somebody who stands at `start` gets onto the piece at `spot` (both in the script): it walks to a place beside the
     piece, `reach` away from it, and jumps from there. Of the places round the piece it takes one where the jump is lowest,
-    and of those the nearest. shape: points of its body in the script's axes, looking to +X, round the middle of its feet
-    (z: over its lowest point). apex(place, parts of the way, how high its lowest point must be there) tells how high a
+    and of those the nearest. shape: points of its body in the script's axes, looking to +X, round the point that goes along
+    the path (z: over its lowest point); room: how far it stays from walls. apex(place, parts of the way, how high its lowest point must be there) tells how high a
     jump has to go. Returns (the place, in the script; parts of the way of the jump, 0 to 1; how high its lowest point must
     be there so that no part of it touches the piece; how high the jump goes), or None when `start` is on the piece"""
     S, P0, lo, hi = home(start), home(spot), soft.lo[:2], soft.hi[:2]
     if (S > lo - 0.02).all() and (S < hi + 0.02).all():
         return None
     o = home(np.zeros(2))
-    turned = lambda v: np.stack([home(x) - o for x in v]) if len(v) else v       # a way in the script's axes, in the piece's
+    axes = np.stack([home(np.array([1.0, 0])) - o, home(np.array([0, 1.0])) - o])
+    turned = lambda v: v @ axes                            # a way in the script's axes, in the piece's
+    wide = with_room(soft, room)
     us = np.linspace(0, 1, 41)
     feet = shape[shape[:, 2] < 0.15 * np.ptp(shape[:, 2])][:, :2]
     a, b = lo - reach, hi + reach
@@ -1309,7 +1321,7 @@ def way_on(soft, home, away, spot, start, reach, shape, apex):
         walk = S + (E - S) * np.linspace(0, 1, 30)[:, None]    # and walks round it, not over it
         if ((walk > lo - 0.1) & (walk < hi + 0.1)).all(1).any():
             continue
-        need = np.max(top_at(soft, (E + (P0 - E) * us[:, None])[:, None] + body[None]) - shape[None, :, 2], axis=1)
+        need = np.max(top_at(wide, (E + (P0 - E) * us[:, None])[:, None] + body[None]) - shape[None, :, 2], axis=1)
         best.append((apex(away(E), us, need), float(np.linalg.norm(E - S)), E, need))
     if not best:
         return None
@@ -1350,13 +1362,34 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         rest = 0.4 * dent
         spot, start, deg = spot_of(x), np.array(c.get('at', [0, 0]), float), float(c.get('face_deg', 0))
         t0, top_z = head + x.get('during', [0.2, 0.6])[0] * dur, float(pos[2]) + soft.bed
+        p = None                                                # its poses for jumping
+        try:
+            import motion_script as MS
+            tmp = folder / f'{sc["id"]}__{x["who"]}__poses.glb'
+            want = {k: n for k, n in POSES.items() if k != 'sit' or x.get('then') == 'sit'}
+            rep = MS.play_on(out / models[x['who']]['glb'], tmp, list(want.values()), [POSES['stand']])
+            act = Actor(tmp); tmp.unlink()
+            p = {k: pose(act, rep[n]['clip'], ts if k in ('stand', 'sit') else 0 * ts + 0.3) for k, n in want.items()}
+        except (ValueError, KeyError, StopIteration) as err:
+            tmp.unlink(missing_ok=True)
+            act = actor_of(models, out, x['who'])
+            say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it has no poses for jumping ({err}); it moves as one piece')
         # it walks to the piece and jumps onto it from the ground, when the contact's `at` is somewhere else
         way, walk, start_z = None, None, None
         if 'at' in x and np.linalg.norm(start - spot) > 0.05:
-            P = act.body.skin(act.rest(), act.few)[0] @ M.T     # the script's axes; it looks to +X
-            P = P[::max(1, len(P) // 600)] - [*np.median(P[P[:, 2] < P[:, 2].min() + 0.15 * np.ptp(P[:, 2])][:, :2], 0), P[:, 2].min()]
+            P = [act.body.skin(act.rest(), act.few)[0]]
+            if p:                                               # as it stands and as it flies: at rest its arms are spread
+                two = {k: pose(act, rep[want[k]]['clip'], np.full(2, 0.3)) for k in ('stand', 'air')}
+                P = [act.write(None, np.arange(2.0), q, np.repeat(np.eye(4)[None], 2, 0))[0] for q in (two['stand'], mix(two['stand'], two['air'], np.full(2, 0.8)))]
+                there = P[0].mean(0)[[0, 2]]                    # below, the middle of all its points goes along the path, not its feet
+                for q in P:
+                    q[:, [0, 2]] += there - q.mean(0)[[0, 2]]
+                    q[:, 1] -= q[:, 1].min()
+            P = np.concatenate(P) @ M.T                         # the script's axes; it looks to +X
+            P = P[np.argsort(P[:, 2])] - [0, 0, P[:, 2].min()]
+            P = P[np.unique(np.round(P[:, :2] / (0.02 * tall)), axis=0, return_index=True)[1]]      # what hangs lowest, all over it
             half = float(np.abs(P[:, :2]).max())
-            way = way_on(soft, home, away, spot, start, half + 0.3, P,      # with a run-up
+            way = way_on(soft, home, away, spot, start, half + 0.3, P, 0.03 * tall,      # with a run-up
                          lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall))
             if way is None:
                 say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it stands on {piece["id"]} in the cast, or cannot walk round it, so it starts at the contact\'s `at`')
@@ -1384,22 +1417,12 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         z, crouch, air, lands, settle, flight, first = bounce_path(ts, t0, times, up, dent, rest, start_z)
         if settle > head + dur:
             say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it lands {settle - head - dur:.1f} s after the scene; fewer `times`, less `up_m` or more `hold_s`')
-        local, hands, p = None, None, None
-        try:
-            import motion_script as MS
-            tmp = folder / f'{sc["id"]}__{x["who"]}__poses.glb'
-            want = {k: n for k, n in POSES.items() if k != 'sit' or x.get('then') == 'sit'}
-            rep = MS.play_on(out / models[x['who']]['glb'], tmp, list(want.values()), [POSES['stand']])
-            act = Actor(tmp); tmp.unlink()
-            p = {k: pose(act, rep[n]['clip'], ts if k in ('stand', 'sit') else 0 * ts + 0.3) for k, n in want.items()}
+        local, hands = None, None
+        if p:
             local = mix(mix(p['stand'], p['crouch'], 0.75 * crouch), p['air'], 0.8 * air)
             if 'sit' in p:                                      # it draws its legs in during the last flight
                 p['sit'], hands = lean_to_hands(act, p['sit'], ts, rest)
                 local = mix(local, p['sit'], ease(ts, settle - 0.75 * flight, settle - 0.02))
-        except (ValueError, KeyError, StopIteration) as err:
-            tmp.unlink(missing_ok=True)
-            act = actor_of(models, out, x['who'])
-            say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it has no poses for jumping ({err}); it moves as one piece')
         if local is None:
             local = next((q for q in (pose(act, n, ts) for n in ('idle', *act.anims)) if q), {})
         # the walk, and what it does before and after: an action moves the whole body while it stands, and only the arms,

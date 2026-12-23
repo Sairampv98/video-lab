@@ -60,6 +60,15 @@ class Contacts(unittest.TestCase):
         d = script(); d['scenes'][0].pop('contacts')
         self.assertEqual(CT.problems(d), []); self.assertIsNone(self.plan(d))
 
+    def test_a_place_or_time_the_schema_checker_took_away_does_not_stop_the_check(self):
+        for bad in (None, [], [0.1], [0.1, None], [None, None]):
+            d = script(); d['scenes'][0]['cast'][0]['at'] = bad; CT.problems(d)
+            d = script(); CT.pieces_of(d, d['scenes'][0])['pond']['at'] = bad; CT.problems(d)
+            d = script(); d['scenes'][0]['contacts'][0].update(do='bounce', on='bed'); d['scenes'][0]['contacts'][0].pop('to', None)
+            d['scenes'][0]['cast'][0]['actions'] = [{'do': 'wave', 'during': bad}]; CT.problems(d)
+            d['scenes'][0]['cast'][0]['actions'] = [{'do': 'wave', 'during': [0.0, 0.1]}]; d['scenes'][0]['contacts'][0]['during'] = bad
+            self.assertTrue(any('`during` must be' in p for p in CT.problems(d)))
+
     def test_a_leap_follows_gravity_and_the_water_answers_in_time(self):
         d = script(); self.assertEqual(CT.problems(d), [])
         got = self.plan(d); f = got['facts'][0]

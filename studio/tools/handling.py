@@ -142,7 +142,7 @@ def look_through(d):
                 e.append(f'{w}: it does not hold {pid} then'); continue
             if do == 'give':
                 to = x.get('to')
-                if to not in ids & people or to == who:
+                if to not in list(ids & people) or to == who:       # a list: `to` can be a place [x, y]
                     e.append(f'{w}: `to` must be another character of the scene'); continue
                 has[who].remove(pid)
                 takes(w, to, pid, has)

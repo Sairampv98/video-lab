@@ -396,6 +396,12 @@ class Handling(Person):
         self.assertEqual(track[:3], ['held_lamp__idle', took['beside']['lamp'], both])
         self.assertEqual(track[-1], 'held_cup__idle', 'only the cup is left')
 
+    def test_giving_to_a_place_is_a_mistake_and_does_not_stop_the_check(self):
+        for to in ([], [1, 2], None):
+            d = script(sam=[{'do': 'give', 'prop': 'lamp', 'to': to, 'during': [0.3, 0.6]}])
+            next(c for c in d['scenes'][0]['cast'] if c['id'] == 'sam')['holds'] = ['lamp']
+            self.assertTrue(any('`to` must be another character' in e for e in HD.problems(d)), HD.problems(d))
+
     def test_mistakes_are_named(self):
         bad = {'no prop with a grip': script([act('pick_up', 'hat')]), 'does not hold box': script([act('put_down')]), 'does not stand': script([act('pick_up')], box=False),
                'must be another character': script([act('pick_up', at=0), act('give', at=0.5, to='sam')]), 'already holds': script([act('pick_up')], holds=['lamp', 'cup']),

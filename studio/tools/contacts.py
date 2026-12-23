@@ -54,6 +54,11 @@ def pieces_of(d, sc):
     return {p.get('id'): p for p in env.get('set_pieces', [])}
 
 
+def pair(v):
+    """two numbers; the checker of the schema leaves None where it took a wrong value away"""
+    return isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)
+
+
 def problems(d):
     """mistakes, in the words script3d.py check prints"""
     e, people = [], {c.get('id') for c in d.get('characters', [])}
@@ -86,7 +91,7 @@ def problems(d):
                 if a.get('prop'):
                     e.append(f'{w}: action "{a.get("do")}": it holds nothing in a scene with a contact'); continue
                 ad = a.get('during', [0.2, 0.8])
-                if isinstance(ad, list) and len(ad) == 2 and isinstance(du, list) and len(du) == 2 and ad[0] < du[1] and du[0] < ad[1]:
+                if pair(ad) and pair(du) and ad[0] < du[1] and du[0] < ad[1]:
                     e.append(f'{w}: action "{a.get("do")}" is during the contact; put it before or after `during`')
             if 'at' in x and (x['do'] != 'bounce' or not (isinstance(x['at'], list) and len(x['at']) == 2
                                                          and all(isinstance(v, (int, float)) for v in x['at']))):
@@ -103,7 +108,7 @@ def problems(d):
             elif x['do'] == 'leap' and on and on.get('water') and not e:
                 size, at = on['water']['size_m'], on.get('at', [0, 0])
                 for name, p in (('at', c.get('at', [0, 0])), ('to', to)):
-                    if sum(((p[i] - at[i]) / (0.5 * size[i])) ** 2 for i in (0, 1)) > 0.8:
+                    if pair(p) and pair(at) and sum(((p[i] - at[i]) / (0.5 * size[i])) ** 2 for i in (0, 1)) > 0.8:
                         e.append(f'{w}: `{name}` is not in the water, or too close to its edge')
             if x.get('then', 'stand') not in ('stand', 'sit'):
                 e.append(f'{w}: `then` must be stand or sit')

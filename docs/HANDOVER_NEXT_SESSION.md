@@ -15,8 +15,9 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 
 ## Where things stand
 
-- Faults 1 to 7 are fixed or better (rounds 35 to 41), on `linux-validation`. `main` and `anim-clips` were merged with this branch on
-  23 Dec (`d54f219`); round 41 came after that and is only on `linux-validation`.
+- Faults 1 to 7 are fixed or better (rounds 35 to 41). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
+  (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
+  pull if GitHub is ahead.
 - **Programs in git: Windows is round 41. On Linux `sculpta` is current, `sheet3d` is still round 40.** On Linux run `mk.sh` first
   (below), or the two tests of round 41 fail.
 - Open question to SAI: number 24 in `docs/DECISIONS.md`, drawn or built hands. Until SAI answers, drawn hands stay.
@@ -80,9 +81,9 @@ Traps:
 4. Add a test to `studio/tests/test_body_parts.py`. In `studio/`: `SHEET3D=$W/oldbin/sheet3d $PY -m unittest tests.test_body_parts -k NAME` has to
    fail, and pass with `newbin`.
 5. Copy the programs to `sheet3d/bin/linux` and run all tests: `$PY sheet3d/devtools/run_tests.py` (216 tests on Windows, about 4 minutes on that machine;
-   `test_vector_bridge` always says "NO TESTS RAN"). 15 test files that came with `anim-clips` are not in that list. In `studio/`, on Windows
-   all 141 pass, on Linux nobody has tried yet:
-   `$PY -m unittest tests.test_{bends,clip_check,contacts,hold,join_golden,light,motion_script,pins,rebuild_check,render_size,retarget_clips,shotcut_mcp,tinynedo,tree_wind,trellis_cpu}`
+   `test_vector_bridge` always says "NO TESTS RAN"). 16 test files that came with `anim-clips` are not in that list. In `studio/`, on Windows
+   all 149 pass, on Linux nobody has tried yet:
+   `$PY -m unittest tests.test_{bends,clip_check,contacts,flinch,hold,join_golden,light,motion_script,pins,rebuild_check,render_size,retarget_clips,shotcut_mcp,tinynedo,tree_wind,trellis_cpu}`
 6. If Sculpta changed: `pack_engine.sh --write`. Write the docs (see SAI's rules), commit, copy `newbin` to `oldbin`, tell SAI the result.
 
 The Windows programs have to follow, too. Earlier rounds built them on Linux like this (not tried since the tools moved into the repo):

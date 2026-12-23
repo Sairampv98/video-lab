@@ -123,7 +123,7 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 | Date | Choice | Answer |
 |---|---|---|
 | 2026-12-23 | Where the work on the faults goes on | SAI: a cloud machine with Claude on it. Everything it needs is in `docs/HANDOVER_NEXT_SESSION.md` |
-| 2026-12-23 | Push round 41 to `linux-validation` | Yes, for these commits only. `main` and `anim-clips` were brought together with the branch before that (`d54f219`) |
+| 2026-12-23 | Push round 41 to `linux-validation` | Yes, for these commits only. All three branches were brought together after that (`7178483`) |
 | 2026-12-23 | Where the work tools and the pictures are kept | SAI: the tools in this repo (`sheet3d/devtools`), the pictures in a private repo (`video-lab-pictures`) |
 | 2026-12-23 | Push rounds 35 to 40 to `linux-validation` on GitHub | Yes. It covers these commits only: later pushes are asked for again |
 | 2026-12-22 | Picture prompts for each kind of subject | SAI's idea: section 9 of `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md` and `sheet_pictures.py make --kind NAME`. Compared with the general prompt on 22 Dec, six subjects, one sheet each: **no gain in the score** (mean outline 88.0% general, 87.0% with the new words; colour 80.3 and 79.5%). The poses did follow the words (a dinosaur's arms out, a hawk's flatter wings), but the chest was still drawn from above, one sheet came out as a cartoon and one had its two rear views swapped. So `--kind` stays optional. The straight views match 91 to 99%, the drawn 45 degree ones mostly 70 to 84%: the picture model does not really turn the subject by 45 degrees, which holds the mean under the 90% goal |

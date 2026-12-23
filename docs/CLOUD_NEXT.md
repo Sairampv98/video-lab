@@ -53,7 +53,8 @@ Reason for the order: first what shows in every video, then what spoils single s
    is not seen in a render yet: `anim_check` has no spoken line.
 5. ~~**The doctor's coat** (fault 11)~~ done in round 47, then **the hare's ears and tail** (fault 9): ~~the ears~~ done in round 50
    (both written ways were tried and made it worse; the drawings' 45 degree views are really near 25 degrees, and sheet3d now finds
-   each picture's true angle and keeps the build that fits better). Left: the hare's tail.
+   each picture's true angle and keeps the build that fits better). ~~The tail~~ done in round 51: the puff, hidden from the front,
+   is a ball as wide as it is tall instead of a shelf as wide as the hips. Left: a ragged edge between the hare's legs.
 6. ~~**The desk's Movements page.** `at` and `to` of a contact are typed in metres without a map; an empty height does not say what "auto"
    gives; there are no fields for capes, hair, flags, sheets, balls and wind (`tools/review_desk.py`, `tools/review_desk/desk.html`).
    Look at it in the installed Chrome.~~ Done in round 48: a map under each scene's contacts (a click puts the landing place there), the

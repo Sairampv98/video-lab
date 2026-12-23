@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 23 Dec 2026, after round 50 (faults 1 to 8, 10 and 11 done; fault 9's ears done in round 50, its tail not started). The order of the work is now in
+Last updated 24 Dec 2026, after round 51 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -8,7 +8,7 @@ a new Linux machine can carry on with nothing but the two repos.
 
 > We're carrying on video-lab on this Linux machine, branch linux-validation. Read docs/HANDOVER_NEXT_SESSION.md first and set the
 > machine up as it says, then read the top three sections of docs/HANDOVER_CLOUD_ROUNDS.md and docs/DECISIONS.md. Go on with
-> the fault list in HANDOVER_NEXT_SESSION.md at fault 9 (the hare's tail), in its order. For each fault: find the cause, fix it as a rule for the whole
+> the fault list in HANDOVER_NEXT_SESSION.md at what is left of fault 9 (the edge between the hare's legs), in its order. For each fault: find the cause, fix it as a rule for the whole
 > category and not for one model, build all nine characters before and after, look at them, add a test that fails with the
 > old programs, run all tests, update the docs and commit to linux-validation. Tell me the result after each fault. Ask before you push.
 
@@ -57,13 +57,13 @@ cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs bef
 $PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
 ```
 
-The scores should be these, within 0.01 or so (mean outline / colour match, round 50 on Linux). Since round 50 `match_views.py` also
+The scores should be these, within 0.01 or so (mean outline / colour match, round 51 on Linux). Since round 50 `match_views.py` also
 scores pictures named `front_left` and the like, so the lion's and the hare's 45 degree views count, at the angle they are labelled;
-`sheet3d/devtools/bestyaw.py TAG CHARS` scores each at the angle it was really drawn from (hare 91.38, lion 92.16):
+`sheet3d/devtools/bestyaw.py TAG CHARS` scores each at the angle it was really drawn from (hare 91.71, lion 92.16):
 
 | walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
 |---|---|---|---|---|---|---|---|---|
-| 94.16 / 98.88 | 93.59 / 96.26 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 80.83 / 61.17 | 81.60 / 96.84 |
+| 94.16 / 98.88 | 93.59 / 96.26 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 80.83 / 61.17 | 81.33 / 96.65 |
 
 Traps:
 
@@ -131,8 +131,17 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    0.6637 down to the end of the outline at 0.6577; sample, y 0.5536, outside from 0.6908 to 0.6747. The sample's nub is the longer one,
    as it should be. Round 42 did what was suggested: only a real thumb (`forks`) may take that branch, and the palm's depth gets round towards the
    end of the outline. See it with `tips.py OUT person,sample TAG`.
-9. **The hare's ears and tail. The ears fixed in round 50; the tail not looked at yet** (bumps beside the tail, a ragged edge between
-   the legs). The tab behind the left ear came from the 45 degree drawings, which are not drawn at 45 degrees: rendered round, the
+9. **The hare's ears and tail. The ears fixed in round 50, the tail in round 51; left: a ragged edge between the legs.**
+   The tail: from the front and the back the puff is hidden by the body, so the hull made it as wide as the hips, a shelf across the
+   back with the puff painted on it (the "bumps beside the tail" were that shelf's edges). sheet3d (`find_puff` in `tail.rs`) now finds
+   a short lump on the back below the waist in the side picture, where the back edge steps out by more than 1.5% of the height and
+   lower down steps back in (3 to 16% of the height apart, standing out a quarter to all of its height, and no long tail found). It
+   takes it out of `left_hull_mask.png` and adds a ball as tall as the lump, reaching as far back (one `ellipsoid` line in
+   `model.sculpta`, easy to delete). The hare's back picture shows the puff, drawn lighter, 6.3 cm wide and 7.2 cm tall, so a round
+   ball is near enough. Joined to the body with a smooth blend, the seam grew spikes (the hull's field is no true distance outside its
+   surface), so it is joined without one. The ball moves with the hips. Hare 91.38 to 91.71 at the true angles; the other eight are
+   unchanged (the lion's hanging tail is not taken for one). Left: from the front a small ragged fringe of paint at the crotch, and
+   from below the crotch is flat with streaks. Round 50, the ears: The tab behind the left ear came from the 45 degree drawings, which are not drawn at 45 degrees: rendered round, the
    hare's model fits them best seen from about 25, -35, 155 and -160 degrees (outline 86 to 88% there, 69 to 81% at 45). Carved in at 45
    they cut the ears in the wrong places. SAI asked for both written ways to be tried first; both made it worse. Scored at the true
    angles (mean outline / the ears' band): before 89.39 / 72.27, (a) mirrored head 88.95 / 68.54, (b) thin parts taken off 86.75 /

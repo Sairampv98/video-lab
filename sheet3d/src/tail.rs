@@ -151,3 +151,90 @@ pub fn arm_ghosts(v: &Views, chains: &[Chain]) -> Vec<String> {
     }
     out
 }
+
+/// A short round tail (a hare's or a rabbit's puff, a bob) on a two-legged character.
+///
+/// From the front and the back it is inside the body's outline, so the hull made it as wide as the hips: a shelf across
+/// the back with the puff painted on it. The side picture shows it as a lump on the back below the waist, where the
+/// back edge steps out and, lower down, steps back in. It is taken out of the side outline the hull uses and added back as a ball
+/// as tall as the lump, reaching as far back. In the hare's back picture the puff, drawn lighter, is 6.3 cm wide and
+/// 7.2 cm tall, so as wide as it is tall is near enough. The ball is joined to the body without blending: a smooth join
+/// grew spikes along the seam, because the hull's field is not a true distance outside its surface.
+#[derive(Clone, Debug)]
+pub struct Puff {
+    /// the lump's rows in the side mask, top to bottom, and the body's back edge (a column) at each end
+    rows: (usize, usize),
+    edge: (f64, f64),
+    /// the ball: centre (x, z) and radius
+    pub x: f64,
+    pub z: f64,
+    pub r: f64,
+    /// how far it stands behind the body's line
+    pub out: f64,
+}
+
+pub fn find_puff(v: &Views) -> Option<Puff> {
+    if v.kind != Kind::Biped || find(v).is_some() {
+        return None;
+    }
+    let [l, _, h] = v.size;
+    let m = &v.left.mask;
+    let row = |z: f64| (((1.0 - z / h) * m.h as f64) as usize).min(m.h - 1);
+    let z_of = |j: f64| h * (1.0 - (j + 0.5) / m.h as f64);
+    let x_of = |u: f64| l * (0.5 - (u + 0.5) / m.w as f64);
+    // the back edge of each row (the side picture's first column is the front)
+    let edge = |j: usize| (0..m.w).rev().find(|&u| m.m[j * m.w + u]).map_or(0.0, |u| u as f64);
+    let (top, bottom) = (row(0.6 * h), row(0.15 * h));
+    let step = 0.015 * m.h as f64;
+    // the lump starts where the back edge steps out by more than 1.5% of the height within three rows, and ends where
+    // it steps back in as far: the notch above and below it
+    let out_at = (top + 3..=bottom).find(|&j| edge(j) - edge(j - 3) > step)?;
+    let a = (out_at - 3..=out_at).rev().find(|&j| j > 0 && edge(j) - edge(j - 1) > 0.5 * step).unwrap_or(out_at);
+    let tall_max = (0.16 * m.h as f64) as usize;
+    let in_at = (a + 1..=(a + tall_max).min(bottom)).find(|&j| edge(j - 1) - edge((j + 2).min(m.h - 1)) > step)?;
+    let b = (in_at..=(in_at + 3).min(m.h - 1)).find(|&j| edge(j) - edge(j + 1) > 0.5 * step).unwrap_or(in_at);
+    let (first, last) = (a, b);
+    let tall = (last - first) as f64 / m.h as f64;
+    if !(0.03..=0.16).contains(&tall) {
+        return None;
+    }
+    // the body's line under the lump runs from the back edge just above it to the one just below
+    let edges = (edge(first - 1), edge((last + 1).min(m.h - 1)));
+    let line = |k: usize| edges.0 + (edges.1 - edges.0) * (k - first) as f64 / (last - first).max(1) as f64;
+    let mut back = (0.0f64, first);
+    for k in first..=last {
+        if edge(k) - line(k) > back.0 {
+            back = (edge(k) - line(k), k);
+        }
+    }
+    let r = 0.5 * h * tall;
+    // and it is a lump: it stands out about as far as it is tall, not a hanging tail that only touches the body
+    let out = l * back.0 / m.w as f64;
+    if !(0.25..=1.0).contains(&(out / (2.0 * r))) {
+        return None;
+    }
+    Some(Puff { rows: (first, last), edge: edges, x: x_of(edge(back.1)) + r, z: z_of(0.5 * (first + last) as f64), r, out })
+}
+
+/// The side outline without the lump: behind the body's line between the notches, nothing.
+pub fn without_puff(m: &mut Mask, p: &Puff) {
+    let (a, b) = p.rows;
+    for j in a..=b.min(m.h - 1) {
+        let edge = p.edge.0 + (p.edge.1 - p.edge.0) * (j - a) as f64 / (b - a).max(1) as f64;
+        for u in (edge.ceil() as usize).min(m.w)..m.w {
+            m.m[j * m.w + u] = false;
+        }
+    }
+}
+
+pub fn puff_strokes(p: &Puff, f: &dyn Fn(f64) -> String) -> String {
+    format!(
+        "  # a round tail, taken out of the side outline (left_hull_mask.png) and added back as a ball as wide as it is tall; to undo, delete this line and use left=\"left_mask.png\"\n  | add(ellipsoid({}, {}, {}, at=({}, 0, {})), k={})\n",
+        f(p.r),
+        f(p.r),
+        f(p.r),
+        f(p.x),
+        f(p.z),
+        0
+    )
+}

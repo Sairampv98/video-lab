@@ -326,10 +326,17 @@ fn build_once(o: &Opts) -> Result<Report, String> {
         }
         // Face template: the nose is taken out of the side outline the hull uses and added back narrow.
         let nose = chains.iter().find(|c| c.name == "head").and_then(|c| face::find_nose(&v, c.joints[0][2]));
-        if let Some(n) = &nose {
-            let m = face::without_nose(&v, n);
+        let puff = crate::tail::find_puff(&v);
+        if nose.is_some() || puff.is_some() {
+            let mut m = nose.as_ref().map_or_else(|| v.left.mask.clone(), |n| face::without_nose(&v, n));
+            if let Some(p) = &puff {
+                crate::tail::without_puff(&mut m, p);
+                notes.push(format!("a short round tail found in the side outline, {:.1} cm tall and standing {:.1} cm out: taken out of it and added back as a ball as wide as it is tall (from the front and the back it is hidden by the body)", 200.0 * p.r, 100.0 * p.out));
+            }
             let s = ((640.0 / m.w.max(m.h) as f32).ceil() as usize).max(1);
             crate::img::soft_mask(&m, m.w * s, m.h * s).save(o.out.join("left_hull_mask.png").to_str().unwrap())?;
+        }
+        if let Some(n) = &nose {
             notes.push(format!(
                 "face template: a nose {:.1} cm long standing out {:.1} cm, taken out of the side outline and added back narrow",
                 100.0 * n.length(),
@@ -420,7 +427,7 @@ fn build_once(o: &Opts) -> Result<Report, String> {
         } else {
             (0.0, 1.5, 0.012 * h)
         };
-        let opts = script::CharOpts { resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
+        let opts = script::CharOpts { resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), puff: puff.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || puff.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -441,7 +448,7 @@ fn build_once(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, section_rows: Vec::new(), oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
+        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, section_rows: Vec::new(), oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, puff: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
         let (text, fades) = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         prep::fade_wrists(&v, &o.out, &fades)?;
         script_path = o.out.join("model.sculpta");

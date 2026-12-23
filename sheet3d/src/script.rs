@@ -601,6 +601,8 @@ pub struct CharOpts {
     pub finger_spread: f64,
     /// a nose found in the side outline: the hull uses left_hull_mask.png (without it) and the nose is added back
     pub nose: Option<crate::face::Nose>,
+    /// a short round tail found in the side outline: taken out of left_hull_mask.png and added back as a ball
+    pub puff: Option<crate::tail::Puff>,
     /// a four-legged character's outline from above, worked out from the other pictures (top_hull_mask.png)
     pub top_hull: bool,
     /// shapes cut out of the hull: the arms' outline carried through the depth of a long body
@@ -786,6 +788,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     let _ = writeln!(s, "  | mat(\"body\", color=({}, {}, {}), roughness=0.75)", f(mc[0]), f(mc[1]), f(mc[2]));
     if let Some(n) = &o.nose {
         s.push_str(&crate::face::nose_strokes(n, &f));
+    }
+    if let Some(p) = &o.puff {
+        s.push_str(&crate::tail::puff_strokes(p, &f));
     }
     if v.kind == Kind::Biped {
         if let Some(face) = face_strokes(v, o.nose.is_none()) {

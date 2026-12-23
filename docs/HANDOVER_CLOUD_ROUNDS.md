@@ -8,6 +8,25 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 51 (24 Dec 2026, on a cloud machine): the hare's tail
+
+Commit: `sheet3d: a short round tail hidden from the front is a ball, not a shelf as wide as the hips`. Step 5 of
+`docs/CLOUD_NEXT.md`, fault 9's tail.
+
+- The cause: from the front and the back the hare's puff is inside the body's outline, so the hull made it as wide as the hips, a
+  shelf across the back with the puff painted on it; its edges were the "bumps beside the tail".
+- `sheet3d/src/tail.rs` (`find_puff`, `without_puff`, `puff_strokes`): a lump on the back below the waist in the side picture, where
+  the back edge steps out and lower down steps back in, is taken out of `left_hull_mask.png` and added back as a ball as tall as the
+  lump, reaching as far back, joined without a blend (a blend grew spikes along the seam). `build.rs` writes the side mask with the
+  nose and the puff taken out; `script.rs` adds the ball after the nose. The report says how big it is.
+- Checked: the ball's flesh follows `spine_1`, so it moves with the hips. Hare 91.38 to 91.71 at the true angles (`bestyaw.py`),
+  81.33 / 96.65 in `ab2.py`; the other eight are unchanged to the hundredth, the lion's hanging tail is left alone.
+- Programs: `sheet3d/bin/linux/sheet3d` rebuilt; the Windows programs are of round 41.
+- For the desktop to do: rebuild the hare.
+- Test: `tests/test_puff.py` (a drawn figure with a round lump on its back gets a ball narrower than half its hips; one without gets
+  none). All tests: 380, 8 skipped, none failed.
+- Left open: a small ragged fringe of paint at the hare's crotch seen from the front, and a flat, streaked crotch seen from below.
+
 ## Round 50 (23 Dec 2026, on a cloud machine): the hare's ears, from the angles the drawings were really drawn at
 
 Commit: `sheet3d: find the angle each angled picture was drawn at and build with it when that fits better`. Step 5 of

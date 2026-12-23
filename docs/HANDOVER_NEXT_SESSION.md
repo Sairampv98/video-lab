@@ -13,9 +13,9 @@ Newest details: `docs/HANDOVER_CLOUD_ROUNDS.md`, rounds 32 to 34.
 
 ## Where things stand
 
-- Rounds 35 to 40 (faults 1 to 6) are on `linux-validation` too. Before them, up to `a60709a`: the script checker and `script3d.py new` (row 23, steps 1 and 2), and the
+- Rounds 35 to 41 (faults 1 to 7) are on `linux-validation` too. Before them, up to `a60709a`: the script checker and `script3d.py new` (row 23, steps 1 and 2), and the
   chest, cuff, tail and hand colour rules (row 15b-16).
-- The Linux and Windows programs are both those of round 40. After the next change both have to be rebuilt:
+- The Windows programs are those of round 41, the Linux ones those of round 40 (`sheet3d` has to be rebuilt there):
   `sheet3d/devtools/mk.sh` does it on either system.
 - The build VM has a complete setup in `~/fresh` (studio, Chrome, pictures, tools); all tests can run there.
 
@@ -38,7 +38,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    before painting. Open: the cuff's line is broken on the outside of the arm.
 6. **The seam where two pictures meet on the arm. Softer since round 40.** The page's white is no longer painted and the light is
    evened out at the seam. Open: on the lion the line itself is still jagged from close by.
-7. **The lion's wrist.** The fur picture ends in an uneven edge over the built hand; the colours now match better.
+7. **The lion's wrist. Fixed in round 41**, on all built hands. The hand's upper end lay on the arm like a tongue; it is an even
+   ring now, and fur or skin runs into the hand's colour. A sleeve keeps its edge.
 8. **Fingertips of the second person.** A small tear where the two finger runs end.
 9. **The hare's ears and tail.** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
    ragged edge between the legs.

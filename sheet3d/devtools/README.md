@@ -21,7 +21,7 @@ Run with the studio's Python, from any folder. BINDIR is `newbin` or `oldbin` in
 | `ab2.py TAG BINDIR [chars [WORKERS]]` | build characters into `ab/TAG` and score them against their pictures |
 | `run_tests.py [K/N [WORKERS]]` | the test list of `docs/GET_EVERYTHING.md`, or part K of N |
 | `seamjump.py`, `rough.py`, `shelves.py`, `moved.py`, `armlines.py` | measure seams, sharp edges, ledges, differences, skeletons |
-| `arms.py`, `foot.py`, `trunksheet.py`, `tailsheet.py`, `armcut.py` | pictures for looking at |
+| `arms.py`, `wrists.py`, `foot.py`, `trunksheet.py`, `tailsheet.py`, `armcut.py` | pictures for looking at |
 | `bash pack_engine.sh [--write]` | after a change to Sculpta: make and check the source archive and the patch |
 
 The other scripts here are experiments of single faults; their first line says what they do. They expect build folders (`ab/f2a`

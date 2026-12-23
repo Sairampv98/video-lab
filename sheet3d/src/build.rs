@@ -354,7 +354,8 @@ pub fn build(o: &Opts) -> Result<Report, String> {
             // them, and a picture texture stretches the outline across them: blended colours look better
             notes.push("no angled pictures, so the model is coloured by blending the pictures (no sharp texture); add 45° views for a sharp texture".into());
         }
-        let text = script::sculpta(&v, &names, &angled, &chains, &opts, &source);
+        let (text, fades) = script::sculpta(&v, &names, &angled, &chains, &opts, &source);
+        prep::fade_wrists(&v, &o.out, &fades)?;
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
         (engine, args) = engine_args(true);
@@ -369,7 +370,8 @@ pub fn build(o: &Opts) -> Result<Report, String> {
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
         let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, section_rows: Vec::new(), oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
-        let text = script::sculpta(&v, &names, &angled, &[], &opts, &source);
+        let (text, fades) = script::sculpta(&v, &names, &angled, &[], &opts, &source);
+        prep::fade_wrists(&v, &o.out, &fades)?;
         script_path = o.out.join("model.sculpta");
         std::fs::write(&script_path, text).map_err(|e| e.to_string())?;
         (engine, args) = engine_args(true);

@@ -299,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..a74775b 100644
+index bb92f82..07f86f7 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -330,7 +330,7 @@ index bb92f82..a74775b 100644
      if let Some(v) = a.named("tris") {
          out.tris = Some(v.num()?.max(100.0) as usize);
      }
-@@ -896,3 +903,232 @@ pub fn show(v: &Val) -> String {
+@@ -896,3 +903,236 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -454,7 +454,8 @@ index bb92f82..a74775b 100644
 +        return Err("'angled_above' is a share of the height, 0 to 1".into());
 +    }
 +    // trunk=(lo, hi): shares of the height between the legs and the neck, where no picture may change the body's
-+    // depth or width in level steps (see Silhouette::settle_rows and widths_inside)
++    // depth or width in level steps (see Silhouette::settle_rows and widths_inside); for the pictures taken at an angle
++    // the zone goes on up the neck
 +    if let Some(v) = a.named("trunk") {
 +        let l = v.list()?;
 +        if l.len() != 2 {
@@ -469,7 +470,10 @@ index bb92f82..a74775b 100644
 +        use crate::views::ViewDir;
 +        for s in views.iter_mut() {
 +            match s.frame.dir {
-+                ViewDir::Yaw(_) => s.settle_rows(zone, 0.02 * h, 0.2 * h),
++                // A picture taken at an angle cut the neck in level steps too, a dark groove round under the head: it is
++                // smoothed on up to half way from the neck to the top. The front, back and side pictures stop at the neck,
++                // or a chin would press a dent in under it.
++                ViewDir::Yaw(_) => s.settle_rows((zone.0, zone.1 + 0.5 * (hi.z - zone.1)), 0.02 * h, 0.2 * h),
 +                ViewDir::Left | ViewDir::Right => s.widths_inside(zone, 0.02 * h, 0.04 * h, false),
 +                ViewDir::Front | ViewDir::Back => s.widths_inside(zone, 0.02 * h, 0.04 * h, true),
 +                _ => {}

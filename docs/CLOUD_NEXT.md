@@ -36,9 +36,11 @@ only to look. Not possible there: UniMate, TRELLIS, Mixamo's motions, paid pictu
 
 Reason for the order: first what shows in every video, then what spoils single scenes, then comfort.
 
-1. **The neck** (fault 10 in `HANDOVER_NEXT_SESSION.md`): a dark groove round under the head on most characters. First find out whether
-   it is in the shape or only in the colour.
-2. **Fingertips of the drawn hands** (fault 8): cause known, an idea is written down there.
+1. ~~**The neck** (fault 10 in `HANDOVER_NEXT_SESSION.md`): a dark groove round under the head on most characters. First find out whether
+   it is in the shape or only in the colour.~~ Done in round 43: in the shape. Left: a thin dark line along the jaw's edge (the jaw's flat
+   underside, from the side picture) and fine stripes on the neck's side under the ear.
+2. ~~**Fingertips of the drawn hands** (fault 8): cause known, an idea is written down there.~~ Done in round 42. Left: a tiny point at the
+   very tip of the sample person's fingers.
 3. **The jump behind a tower.** In `anim_check` scene `a01` a castle tower hides the jump from the camera. Decided: among the
    take-off places with room, `tools/contacts.py` takes one where the camera sees the character, at the take-off and in the air. If
    there is none it keeps the best place and prints a WARN. The camera stays as the script has it.

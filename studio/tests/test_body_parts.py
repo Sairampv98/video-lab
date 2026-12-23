@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 42: fourteen places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 43: fifteen places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -17,6 +17,7 @@
 - the built hand's upper end: it lay on the arm like a tongue, and fur ended in a hard edge there.
 - a drawn hand whose fingertips lean in, away from the end of the arm's line: it was cut thin like a thumb, or ended in
   a flat cut with a nub under it (round 42).
+- the neck: a notch a few rows tall in the 45 degree pictures cut a groove round it, above the trunk's top (round 43).
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -412,6 +413,29 @@ class T(unittest.TestCase):
             d = {y: np.ptp(h[abs(h[:, 2] - y) < 1.5, 0]) for y in (300, 329)}
             self.assertGreater(d[300], 24, f'as deep as a palm, not as thin as a thumb: {d}')
             self.assertLess(d[329], 0.8 * d[300], f'the fingertips are round seen from the side: {d}')
+
+    def test_a_notch_on_the_neck_in_the_45_degree_pictures_is_no_groove(self):
+        neck = [('rectangle', (188, 80, 212, 93)), ('rectangle', (193, 93, 207, 97)), ('rectangle', (188, 97, 212, 110))]
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            more = []
+            for deg in (45, -45, 135, -135):
+                arm = [(200 + 0.707 * (x - 200), y) for x, y in [(250, 102), (255, A.ARMPIT), (315, 250), (343, 235), (275, 112)]]
+                A.draw(td / f'a{deg}.png', (400, 440), [('ellipse', (167, 20, 233, 90))] + neck + [('rounded_rectangle', (150, 100, 250, 250)),
+                       ('polygon', arm), ('polygon', mirrored(arm)), ('rectangle', (156, 240, 198, 420)), ('rectangle', (202, 240, 244, 420))])
+                more += ['--angled', f"{td / f'a{deg}.png'}:{deg}"]
+            p, _ = model(td, *more)
+
+        def radius(y, deg):
+            """from the neck's middle, toward `deg` (0 = forward), in px"""
+            r = p[abs(p[:, 2] - y) < 0.7]
+            r = r[np.hypot(r[:, 0], r[:, 1]) < 30] - [(r[:, 0].max() + r[:, 0].min()) / 2, 0, 0]
+            a = np.degrees(np.arctan2(r[:, 1], r[:, 0])) % 360
+            return np.hypot(r[:, 0], r[:, 1])[np.minimum(abs(a - deg), 360 - abs(a - deg)) < 8].max()
+        for deg in (45, 135, 225, 315):
+            notch = min(radius(y, deg) for y in range(93, 98))
+            beside = min(radius(91, deg), radius(98, deg))
+            self.assertGreater(notch, beside - 1, f'no groove at {deg} degrees: {notch:.1f} px against {beside:.1f} above and below')
 
 
 if __name__ == '__main__':

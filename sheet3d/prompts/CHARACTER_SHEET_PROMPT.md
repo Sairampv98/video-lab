@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 43 notes (Dec 23, 2026): the neck
+
+- Nothing to change in the prompt. The 45 degree pictures no longer cut level grooves round the neck. Build an older
+  character again to lose them.
+
 ## Round 42 notes (Dec 23, 2026): fingertips
 
 - Nothing to change in the prompt. Hands drawn as one piece (fingers together, no thumb apart) whose fingertips curl in

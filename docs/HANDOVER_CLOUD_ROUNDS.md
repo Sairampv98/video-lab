@@ -8,10 +8,32 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 43 (23 Dec 2026, on a cloud machine): the groove round the neck, DECISIONS row 15b-16
+
+Commit: `sheet3d + Sculpta: no level groove round the neck (row 15b-16)`. Step 1 of `docs/CLOUD_NEXT.md`, fault 10 of
+`docs/HANDOVER_NEXT_SESSION.md`. Only Sculpta is changed. **The Windows programs are still those of round 41.**
+
+- It is in the shape, not only the colour: the grey views show level bands on the sides and back of the neck, and a groove under the
+  jaw going back from it. Taking the 45 degree pictures out of a build (`ablate.py police noangled`) removes most of them.
+- Cause: round 36 smooths the 45 degree pictures by height only up to the trunk's top, the neck joint. Above it their outlines cut the
+  neck and the lower head in level steps. `trunk=` in `lang/builtins.rs`: for those pictures the zone now goes on half way from the
+  neck to the top. The front, back and side pictures still stop at the neck (a chin would press a dent in under it).
+- Scores (outline / colour) against round 42: walker 94.23 / 98.87 to 94.16 / 98.88, doctor 93.64 / 96.22 to 93.59 / 96.20, mannequin
+  94.35 / 91.11 to 94.19 / 91.03, police 93.82 / 97.26 to 93.71 / 97.23, woman 94.22 / 95.65 to 94.08 / 95.52, sample 86.90 / 83.41 to
+  86.99 / 83.27, second person 85.53 / 81.49 to 85.61 / 81.21, lion 83.62 / 66.66 to 83.63 / 66.66, hare 87.29 / 99.38 to 87.38 / 99.24.
+  The price is at 45 degrees (0.1 to 0.2 points), where the neck is a little squarer at its foot.
+- The heads of the sample and the second person lost the level bands across the face and the back of the head too.
+- Left: a thin dark line along the jaw's edge from the front. The jaw's underside is flat (the side picture's outline steps there in one
+  row) and faces down. Also fine stripes on the neck's side under the ear, and a dark crescent at the back of the doctor's head.
+- Tried and dropped: reading the texture of the jaw's underside 1% of the height lower, from the neck. The line stayed (it is shading),
+  and the undersides of noses and hair got marks.
+- Test in `studio/tests/test_body_parts.py`, fails with the old programs: `test_a_notch_on_the_neck_in_the_45_degree_pictures_is_no_groove`.
+- All tests (`tests/run_all.py`): 367, 8 skipped, none failed.
+
 ## Round 42 (23 Dec 2026, on a cloud machine): fingertips of the drawn hands, DECISIONS row 15b-16
 
 Commit: `sheet3d + Sculpta: drawn fingertips end round, no thin cut like a thumb (row 15b-16)`. Fault 8 of
-`docs/HANDOVER_NEXT_SESSION.md`. Only Sculpta is changed; `sheet3d` is rebuilt for Linux with it (it was still round 40 there).
+`docs/HANDOVER_NEXT_SESSION.md`. Only Sculpta is changed; both Linux programs are rebuilt with it.
 **The Windows programs are still those of round 41**: build them with `mk.sh` on SAI's computer, or the new test fails there.
 
 - Set up from scratch as `HANDOVER_NEXT_SESSION.md` says (Ubuntu, 4 CPUs, no GPU). The "before" scores of all nine were exactly
@@ -27,8 +49,8 @@ Commit: `sheet3d + Sculpta: drawn fingertips end round, no thin cut like a thumb
   have built hands: their models are the same byte for byte, the hare's but for one vertex.
 - Left over: a tiny point at the very tip of the sample's fingers, seen from the side.
 - Test in `studio/tests/test_body_parts.py`, fails with the old programs: `test_a_drawn_hand_that_leans_in_is_a_hand_with_round_fingertips`.
-- All tests: the list of `run_tests.py` 217, all pass (`test_vector_bridge` has no unittest cases). The 16 test files of `anim-clips`,
-  first run on Linux: 137 of 138 pass; `test_tinynedo.OnTheGpu` times out, as software Vulkan is too slow for its hair test.
+- All tests: the list of `run_tests.py` 217, all pass. After `d550d0e` (which fixed Godot's window on a clean Ubuntu) `tests/run_all.py`
+  runs everything: 366, 8 skipped, none failed.
 - `pack_engine.sh --write` was run: the engine source and the patch in git hold the change.
 
 ## Hand-over to a cloud machine (23 Dec 2026, on SAI's computer)

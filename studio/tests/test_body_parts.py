@@ -1,11 +1,13 @@
-"""Row 15b-16, rounds 34 and 35: six places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 and 35: seven places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
 - a tail that hangs behind the legs: it was a slab as wide as both legs;
 - built hands: they took the colour of the palm in the shade of the front picture, and ended in a hard edge at the wrist;
 - a flat shoe: the foot bone stood out of its top like a spike, and out of its tip as a stub;
-- the trunk: a mane or a belt in the side picture, and a pocket in a 45 degree picture, cut level ledges across it.
+- the trunk: a mane or a belt in the side picture, and a pocket in a 45 degree picture, cut level ledges across it;
+- thick sleeves that meet the body low: the neck and the shoulders went down to there, and the arm bone's flesh was a
+  string from the waist to the forearm.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -167,6 +169,23 @@ class T(unittest.TestCase):
             p, _ = model(td)
         d = depths(p, 0, range(170, 242, 3))
         self.assertGreater(np.nanmax(d) - np.nanmedian(d), 9, d)
+
+    def test_thick_sleeves_leave_the_shoulders_where_they_are(self):
+        low = 185                                            # px: the armpit, 59% of the height
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                sleeve = [(255, 104), (300, 165), (322, 215), (300, 225), (255, low)]
+                add(td / f'{v}.png', [sleeve, mirrored(sleeve)])
+            p, script = model(td)
+        line = lambda name: next(l for l in script.splitlines() if f'name="{name}"' in l)
+        z = lambda name: 420 - float(re.search(r'\(([^()]*)\)', line(name))[1].split(',')[2]) / PX
+        self.assertLess(z('neck'), 125, 'the neck is under the head')
+        self.assertLess(z('arm_l'), 155, 'the shoulder is above the armpit')
+        for side in (1, -1):                                 # the open gap between the body and the arm
+            y = side * p[:, 1]
+            gap = (y > 60) & (y < 78) & (p[:, 2] > 212) & (p[:, 2] < 222)
+            self.assertEqual(gap.sum(), 0, 'nothing hangs between the arm and the body')
 
 
 if __name__ == '__main__':

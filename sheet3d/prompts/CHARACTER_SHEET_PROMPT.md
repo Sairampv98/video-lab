@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 37 notes (Dec 23, 2026): thick sleeves
+
+- Nothing to change in the pictures. A figure with thick sleeves used to get its shoulders at the waist. Build an older
+  character with thick sleeves again to get the right shoulders.
+
 ## Round 36 notes (Dec 23, 2026): pockets, belts and folds on two legs
 
 - Nothing to change in the pictures. A pocket, a belt or a fold that sticks out a little no longer cuts a level ledge across

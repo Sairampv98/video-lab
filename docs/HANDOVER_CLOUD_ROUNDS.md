@@ -8,6 +8,28 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 37 (23 Dec 2026, on SAI's computer): the strands between arm and body, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: thick sleeves no longer pull the shoulders down (row 15b-16)`. Fault 3 of `docs/HANDOVER_NEXT_SESSION.md`.
+Only sheet3d is changed. **The Linux programs in `sheet3d/bin/linux` are still those of round 32.**
+
+- Cause: the neck was found in the right place (81% of the height on the sample person) and then thrown out by the rule for
+  long ears and wide cheeks, because thick sleeves meet the body far below the shoulder. The neck went down to 68% and the
+  shoulders to 63%, and the first piece of the arm bone, with its flesh, ran from the waist to the forearm: the strand.
+- Rule for every two-legged character (`narrows_again` in `sheet3d/src/skel.rs`): the narrow point is only taken to be in the
+  head when the outline gets wider below it and then narrow again, above the armpit. The hare still needs that rule.
+- The sample person's neck and shoulders are now at 79 and 72%, the second person's at 79 and 71%. The other seven
+  characters keep the same skeleton and shape. Sample person: front view 95.5 to 98.2%, 45 degree views 80.0 to 80.8%, mean
+  86.1 to 86.9%; second person 85.5% as before.
+- **The sample person's hands changed.** It had built hands with fingers only because its wrong elbow lay beside the arm, so
+  the arm was measured too thin. Its arm counts as thick now, like the second person's, and it keeps the drawn hand: the right
+  size and no gap at the cuff, but the fingers are joined and have no bones. A hand close-up picture (`hand_back`) may bring
+  the built hand back (the limit on the arm is higher with one). SAI has to choose.
+- The test poses `arms_down` and `walk` turned every arm by 65 and 60 degrees, right for a T pose, so the arms of an A pose
+  ended inside the body on all nine characters. They now turn to 15 degrees from the body. The real clips don't use them.
+- Test: `test_thick_sleeves_leave_the_shoulders_where_they_are` in `studio/tests/test_body_parts.py` (fails with the old
+  `sheet3d`).
+
 ## Round 36 (23 Dec 2026, on SAI's computer): the ledges across the body, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d + Sculpta: no level ledges across the trunk (row 15b-16)`. Fault 2 of `docs/HANDOVER_NEXT_SESSION.md`.

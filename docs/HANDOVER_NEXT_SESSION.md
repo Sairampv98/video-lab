@@ -31,7 +31,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
 2. **Ledges across the body. Fixed in round 36**, except a small notch at the waist where the arm ends (sample and second
    person) and visible edges of the flat faces on the lion's sides. The cause was the 45 degree pictures and the blurred side
    outline, not `section_rows`.
-3. **Thin strands between arm and body.** Sample person: a string from each forearm to the waist. Cause not looked into.
+3. **Thin strands between arm and body. Fixed in round 37.** The shoulders were put too low on thick sleeves. Open: the sample
+   person now keeps its drawn hand, without finger bones; SAI has to choose between that and the thinner built hand.
 4. **A second thumb and rough marks on the forearm.** Walker: a ridge like a thumb above the built hand; walker and doctor:
    small bumps at the wrist. Guess: the thumb in the picture is left on the arm when the built hand replaces the hand.
 5. **Drawn outlines painted on the surface.** Second person (a line drawing): a dark band down the top of the sleeve and brown
@@ -59,6 +60,7 @@ Not faults of the shape, but open too:
 `dl/sheet3d_tests/tools`, run from the repo root with `.venv/Scripts/python.exe`:
 
 - `bash mk.sh` builds `sculpta` from `tools/sculpta-src` and `sheet3d` from the repo, into `tools/newbin`.
+- `bones.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.
 - `shelves.py TAG..` counts level ledges on the trunk; `ablate.py CHAR VARIANT..` builds one character again with one part of
   the hull left out, to find a cause; `sidediff.py OUT TAGA TAGB CHARS` compares side outlines with the picture;
   `foot.py TAG` makes close views of the foot; `run_tests.py K/N WORKERS` runs part K of N of the test list.

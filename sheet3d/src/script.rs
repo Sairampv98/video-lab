@@ -863,8 +863,14 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         // written by legs.rs
         Kind::ManyLegs => {}
         Kind::Biped => {
-            let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=(-65, 0, 0), arm_1_r=(65, 0, 0))");
-            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=(-60, 0, 0), arm_1_r=(60, 0, 0))");
+            // from where the arms are drawn (T pose, A pose) down to 15 degrees from the body: a fixed turn, right for a T
+            // pose, put the arms of an A pose inside the body
+            let turn = chains.iter().find(|c| c.name == "arm_l" && c.joints.len() >= 2).map_or(65.0, |c| {
+                let (a, b) = (c.joints[0], c.joints[c.joints.len() - 1]);
+                ((b[1] - a[1]).atan2(a[2] - b[2]).to_degrees() - 15.0).clamp(0.0, 80.0).round()
+            });
+            let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
+            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
             if chains.iter().any(|c| c.name == "tail") {
                 let _ = writeln!(s, "pose(\"tail_side\", tail_1=(0, 0, 10), tail_2=(0, 0, 15), tail_3=(0, 0, 15))");
             }

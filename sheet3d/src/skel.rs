@@ -507,6 +507,28 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         z -= h / f.h as f64;
     }
     let mut neck_z = neck.0;
+    // Does the outline get wider below `from` and then narrow again, above the armpit? Then `from` is in the head and
+    // the real neck is further down. Below a real neck it only gets wider: thick sleeves meet the body far below the
+    // shoulder, and that alone doesn't make the neck wrong.
+    let narrows_again = |from: f64, to: f64| -> bool {
+        let mut widest: f64 = 0.0;
+        let mut z = from;
+        while z > to {
+            let row = ((1.0 - z / h) * f.h as f64).floor().clamp(0.0, f.h as f64 - 1.0) as usize;
+            let line = &f.m[row * f.w..(row + 1) * f.w];
+            // an arm parts from the body here, on one side or on both: that is the armpit
+            if (0..f.w).filter(|&i| line[i] && (i == 0 || !line[i - 1])).count() >= 2 {
+                break;
+            }
+            let (a, b) = center_run(z);
+            if b - a > 0.0 && b - a < 0.9 * widest {
+                return true;
+            }
+            widest = widest.max(b - a);
+            z -= h / f.h as f64;
+        }
+        false
+    };
     // Shoulders from the arm: in an A or T pose, follow the arm in from the hand until it meets
     // the body (its run grows several times thicker). The arm's middle there is the shoulder
     // height. This works where the neck can't be seen (a mane, a high collar, long hair).
@@ -517,7 +539,7 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         if implausible && tz > 0.55 * h && tz < 0.92 * h && (tz - from_neck).abs() > 0.04 * h {
             notes.push(format!("shoulders placed where the arm meets the body (z={tz:.3}, y=±{ty:.3}) instead of below the narrowest point under the head (z={from_neck:.3})"));
             neck_z = (tz + 0.07 * h).min(top_z - 0.08 * h);
-        } else if tz > 0.45 * h && tz < 0.92 * h && from_neck - tz > 0.06 * h {
+        } else if tz > 0.45 * h && tz < 0.92 * h && from_neck - tz > 0.06 * h && narrows_again(neck_z, tz) {
             // the narrowest point was found up in the head: a narrow crown between long ears, or a
             // head wider at the cheeks than at the top, stops the search before the real neck
             notes.push(format!("neck put just above where the arm meets the body (z={tz:.3}): the narrowest point found under the top (z={neck_z:.3}) is too high above the shoulders, so it is in the head (long ears, wide cheeks)"));

@@ -8,6 +8,15 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Hand-over to a cloud machine (23 Dec 2026, on SAI's computer)
+
+No program changed. `docs/HANDOVER_NEXT_SESSION.md` now holds the whole way for a new Linux machine: the prompt, the setup, the scores to
+expect, the steps for one fault, how the Windows programs are built on Linux, and what is known about faults 8 to 11.
+
+- First thing to do there: build `sheet3d` for Linux and commit it (still round 40 in git).
+- Fault 8: cause found and measured, not fixed. Faults 9 to 11: not started.
+- New in `sheet3d/devtools`: `tips.py` (fingertips) and `bodies.py` (all nine before and after).
+
 ## Round 41 (23 Dec 2026, on SAI's computer): the wrist of a built hand, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d: the built hand ends in a ring round the arm, and fur runs into it (row 15b-16)`. Fault 7 of

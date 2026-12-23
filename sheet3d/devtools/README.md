@@ -6,7 +6,7 @@ folder `dl/sheet3d_tests/tools`, which is not in git (`SHEET3D_WORK` sets anothe
 ## A new machine
 
 1. Clone `video-lab` (branch `linux-validation`) and, beside it, the private repo `video-lab-pictures`.
-2. Set up the studio: `docs/GET_EVERYTHING.md`, section 6 (Linux) or 7 (Windows). On Linux also its `export STUDIO_ENV=...` line.
+2. The whole way for Linux, command by command, is in `docs/HANDOVER_NEXT_SESSION.md`. Set up the studio: `docs/GET_EVERYTHING.md`, section 6 (Linux) or 7 (Windows). On Linux also its `export STUDIO_ENV=...` line.
 3. Install Rust if you want to change the programs.
 4. `bash sheet3d/devtools/setup.sh` puts the pictures, programs and engine source in place and names what is missing.
 5. If the source in `sheet3d/src` or `engine-source` is newer than the programs in `sheet3d/bin`, run `bash sheet3d/devtools/mk.sh`.
@@ -21,7 +21,8 @@ Run with the studio's Python, from any folder. BINDIR is `newbin` or `oldbin` in
 | `ab2.py TAG BINDIR [chars [WORKERS]]` | build characters into `ab/TAG` and score them against their pictures |
 | `run_tests.py [K/N [WORKERS]]` | the test list of `docs/GET_EVERYTHING.md`, or part K of N |
 | `seamjump.py`, `rough.py`, `shelves.py`, `moved.py`, `armlines.py` | measure seams, sharp edges, ledges, differences, skeletons |
-| `arms.py`, `wrists.py`, `foot.py`, `trunksheet.py`, `tailsheet.py`, `armcut.py` | pictures for looking at |
+| `bodies.py OUT BEFORE AFTER` | all characters before and after, on one sheet |
+| `arms.py`, `wrists.py`, `tips.py`, `foot.py`, `trunksheet.py`, `tailsheet.py`, `armcut.py` | pictures for looking at |
 | `bash pack_engine.sh [--write]` | after a change to Sculpta: make and check the source archive and the patch |
 
 The other scripts here are experiments of single faults; their first line says what they do. They expect build folders (`ab/f2a`

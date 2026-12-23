@@ -1,28 +1,105 @@
 # Next session: the faults still seen in the models
 
-Written 23 Dec 2026, after round 34 (`a60709a`). SAI asked for this list and wants the next session to start on it.
-Newest details: `docs/HANDOVER_CLOUD_ROUNDS.md`, rounds 32 to 34.
+Last updated 23 Dec 2026, after round 41 (faults 1 to 7 done, 8 looked at, 9 to 11 not started). Written so that a Claude session on
+a new Linux machine can carry on with nothing but the two repos.
 
 ## The prompt to paste
 
-> We're carrying on video-lab in C:\Users\user\work\video-lab, branch linux-validation. Read docs/HANDOVER_NEXT_SESSION.md
-> first, then the top three sections of docs/HANDOVER_CLOUD_ROUNDS.md and row 15b-16 of docs/DECISIONS.md. Start on the
-> fault list in HANDOVER_NEXT_SESSION.md, in its order. For each fault: find the cause, fix it as a rule for the whole
+> We're carrying on video-lab on this Linux machine, branch linux-validation. Read docs/HANDOVER_NEXT_SESSION.md first and set the
+> machine up as it says, then read the top three sections of docs/HANDOVER_CLOUD_ROUNDS.md and docs/DECISIONS.md. Go on with
+> the fault list in HANDOVER_NEXT_SESSION.md at fault 8, in its order. For each fault: find the cause, fix it as a rule for the whole
 > category and not for one model, build all nine characters before and after, look at them, add a test that fails with the
-> old programs, run all tests, update the docs and commit to linux-validation. Tell me the result after each fault.
+> old programs, run all tests, update the docs and commit to linux-validation. Tell me the result after each fault. Ask before you push.
+
+On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everything is set up there.
 
 ## Where things stand
 
-- Rounds 35 to 41 (faults 1 to 7) are on `linux-validation` too. Before them, up to `a60709a`: the script checker and `script3d.py new` (row 23, steps 1 and 2), and the
-  chest, cuff, tail and hand colour rules (row 15b-16).
-- The Windows programs are those of round 41, the Linux ones those of round 40 (`sheet3d` has to be rebuilt there):
-  `sheet3d/devtools/mk.sh` does it on either system.
-- The build VM has a complete setup in `~/fresh` (studio, Chrome, pictures, tools); all tests can run there.
+- Faults 1 to 7 are fixed or better (rounds 35 to 41), on `linux-validation`. `main` and `anim-clips` were merged with this branch on
+  23 Dec (`d54f219`); round 41 came after that and is only on `linux-validation`.
+- **Programs in git: Windows is round 41. On Linux `sculpta` is current, `sheet3d` is still round 40.** On Linux run `mk.sh` first
+  (below), or the two tests of round 41 fail.
+- Open question to SAI: number 24 in `docs/DECISIONS.md`, drawn or built hands. Until SAI answers, drawn hands stay.
+- What can still be seen after the first seven faults: the table in `docs/DECISIONS.md`. Decisions about animation:
+  `docs/DECISIONS_ANIMATION.md`.
+
+## Setting up a new Linux machine
+
+Tried from scratch on Ubuntu 24.04 (4 CPUs, 15 GB memory, no GPU) on 23 Dec, except the lines marked (*). The machine needs `sudo`, and a
+GitHub login that can read the private repo `video-lab-pictures`: without the pictures the nine characters can't be built.
+
+```bash
+sudo apt-get update && sudo apt-get install -y git curl unzip build-essential                       # (*)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y                              # (*) tried with Rust 1.100.1
+mkdir -p ~/work/rel && cd ~/work
+git clone -b linux-validation https://github.com/Sairampv98/video-lab.git
+git clone https://github.com/Sairampv98/video-lab-pictures.git                                      # (*) private: log in first
+cd rel && for a in SHA256SUMS.txt toolchain_manifest_linux.json video-lab-linux-release-part{1,2,3}.zip; do
+  curl -fsSLO https://github.com/Sairampv98/video-lab/releases/download/toolchain-linux-2026-12-19/$a; done    # 1.2 GB
+cd ../video-lab && VL_BUNDLE=~/work/rel bash studio/tools/linux/setup_linux.sh                       # 2 to 3 minutes
+```
+
+In every new shell, from the repo's root:
+
+```bash
+export STUDIO_ENV=$PWD/studio/studio.linux.env PATH=~/video-lab-linux/bin:~/.cargo/bin:$PATH
+export GODOT_BIN=~/video-lab-linux/bin/godot-bin PY=~/video-lab-linux/venvs/main/bin/python W=$PWD/dl/sheet3d_tests/tools
+```
+
+Then once:
+
+```bash
+bash sheet3d/devtools/setup.sh                       # pictures, programs, engine source; must end with "ready"
+bash sheet3d/devtools/mk.sh                          # builds both programs into $W/newbin, under a minute
+cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs before your change
+cp $W/newbin/sheet3d sheet3d/bin/linux/              # commit it: this brings the Linux program to round 41
+$PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
+```
+
+The scores should be these, within 0.01 or so (mean outline / colour match, round 41 on Windows):
+
+| walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
+|---|---|---|---|---|---|---|---|---|
+| 94.23 / 98.87 | 93.64 / 96.22 | 94.35 / 91.11 | 93.82 / 97.26 | 94.22 / 95.64 | 86.89 / 83.32 | 85.53 / 81.40 | 83.62 / 66.66 | 87.29 / 99.38 |
+
+Traps:
+
+- `setup_linux.sh` changes `studio/studio.linux.env`, which is in git. Never commit it: name the files in `git add`.
+- **The source of Sculpta in `$W/sculpta-src` is not in git.** After a change there run `bash sheet3d/devtools/pack_engine.sh --write` before the
+  commit, or the change is lost with the machine.
+- Set git's name and email to those of the newest commits (`git log -1`).
+- Not on a new machine: the build folders and pictures of rounds 31 to 41 (`ab/...`, `round34`). Build a "before" yourself.
+
+## One fault, step by step
+
+1. Look: `bodies.py`, `tips.py`, `wrists.py`, `arms.py`, `foot.py` draw sheets into `$W/ab`; `studio/tools/model_views.mjs MODEL.glb --out X.png
+   --hand --centre "x,height,-side"` shows any place close up. Compare with the character's pictures in `$W/ab/TAG/CHAR` (`front.png`, `left.png` ...).
+2. Find the cause and prove it with a number, then change `sheet3d/src` or `$W/sculpta-src/sculpta/crates/sculpta/src`, and run `mk.sh`. After a
+   failed build `newbin` keeps the old programs.
+3. `$PY sheet3d/devtools/ab2.py after newbin`, then `$PY sheet3d/devtools/bodies.py all.png before after`, and look at all nine.
+4. Add a test to `studio/tests/test_body_parts.py`. In `studio/`: `SHEET3D=$W/oldbin/sheet3d $PY -m unittest tests.test_body_parts -k NAME` has to
+   fail, and pass with `newbin`.
+5. Copy the programs to `sheet3d/bin/linux` and run all tests: `$PY sheet3d/devtools/run_tests.py` (216 tests on Windows, about 4 minutes on that machine;
+   `test_vector_bridge` always says "NO TESTS RAN"). 15 test files that came with `anim-clips` are not in that list. In `studio/`, on Windows
+   all 141 pass, on Linux nobody has tried yet:
+   `$PY -m unittest tests.test_{bends,clip_check,contacts,hold,join_golden,light,motion_script,pins,rebuild_check,render_size,retarget_clips,shotcut_mcp,tinynedo,tree_wind,trellis_cpu}`
+6. If Sculpta changed: `pack_engine.sh --write`. Write the docs (see SAI's rules), commit, copy `newbin` to `oldbin`, tell SAI the result.
+
+The Windows programs have to follow, too. Earlier rounds built them on Linux like this (not tried since the tools moved into the repo):
+
+```bash
+sudo apt-get install -y mingw-w64 && rustup target add x86_64-pc-windows-gnu; T=x86_64-pc-windows-gnu
+(cd sheet3d && CARGO_TARGET_DIR=$W/target-sheet3d cargo build --release --locked --target $T)
+(cd $W/sculpta-src/sculpta && CARGO_TARGET_DIR=$W/target-sculpta cargo build --release --locked -p sculpta-cli --target $T)
+cp $W/target-sheet3d/$T/release/sheet3d.exe $W/target-sculpta/$T/release/sculpta.exe sheet3d/bin/windows/
+```
+
+They can't be tested on Linux; say so in the commit. If you don't build them, write in the docs that the Windows programs are out of date.
 
 ## The faults, in the suggested order
 
 The order is by how many characters show the fault and how much it is seen. All were there before round 34. "Cause" is
-marked as known, or as a guess to check first. Pictures: `dl/sheet3d_tests/round34` (`f1.png`, `f2.png` bodies, `f3.png`
+marked as known, or as a guess to check first. Pictures, only on SAI's computer: `dl/sheet3d_tests/round34` (`f1.png`, `f2.png` bodies, `f3.png`
 close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
 
 1. **A spike on the shoe. Fixed in round 35.** The foot bone ended at the tip of the shoe, too high. It now ends at the ball
@@ -40,11 +117,19 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    evened out at the seam. Open: on the lion the line itself is still jagged from close by.
 7. **The lion's wrist. Fixed in round 41**, on all built hands. The hand's upper end lay on the arm like a tongue; it is an even
    ring now, and fur or skin runs into the hand's colour. A sleeve keeps its edge.
-8. **Fingertips of the second person.** A small tear where the two finger runs end.
-9. **The hare's ears and tail.** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
-   ragged edge between the legs.
-10. **The neck.** A dark groove right round under the head on most characters. Check whether it is in the pictures first.
-11. **The doctor's coat.** The gap between the legs below the open coat is closed and painted as cloth.
+8. **Fingertips of the drawn hands (sample and second person). Next; cause found, nothing changed yet.** Seen from the side the
+   fingers end in a flat, torn cut with a small round nub under it. `limb_section` in Sculpta's `views.rs` makes the hand as deep as a palm while the arm's
+   middle line lies inside the hand's outline, and a thin round finger where it does not (meant for a thumb that stands apart). The line ends at the outer edge of the
+   hand, and the fingertips narrow away from it, so the last bit counts as a thumb. Measured in the front outline: person, line's end y 0.5473, outside from height
+   0.6637 down to the end of the outline at 0.6577; sample, y 0.5536, outside from 0.6908 to 0.6747. The sample's nub is the longer one,
+   as it should be. Idea, not tried: only a real thumb (`forks`) may take that branch, and the palm's depth gets round towards the
+   end of the outline. See it with `tips.py OUT person,sample TAG`.
+9. **The hare's ears and tail (not started).** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
+   ragged edge between the legs. The ears are clean and smooth in its back picture, so the tab is made by the program.
+10. **The neck (not started).** A dark groove right round under the head on most characters. Checked on the walker and the mannequin: it
+   is not in their front pictures, so the program makes it. The cause is not known; look whether it is in the shape (grey view) or only in the colour.
+11. **The doctor's coat (not started).** The gap between the legs below the open coat is closed and painted as cloth. In the front picture the
+   inside of the coat's back shows there, down to the hem, so the outline is rightly filled; the cloth belongs behind the legs, not between them.
 
 Not faults of the shape, but open too:
 
@@ -57,7 +142,7 @@ Not faults of the shape, but open too:
 
 ## Tools for it
 
-`sheet3d/devtools` (see its README; results go to `dl/sheet3d_tests/tools`), run with `.venv/Scripts/python.exe`:
+`sheet3d/devtools` (see its README; results go to `dl/sheet3d_tests/tools`), run with `$PY`, on Windows with `.venv/Scripts/python.exe`:
 
 - `bash mk.sh` builds `sculpta` from the work folder's `sculpta-src` and `sheet3d` from the repo, into `newbin` there.
 - `seamjump.py TAG..` measures the colour jump across the seams on the arms, `arms.py OUT CHARS TAGS` puts arms side by side.
@@ -72,7 +157,7 @@ Not faults of the shape, but open too:
 - `ledge.py TAG TAG` measures the chest's step beside the armpit. `bash cl.sh TAG` makes close-ups.
 - `run_tests.py` runs the whole list of GET_EVERYTHING, four at a time, in about 75 seconds.
 
-Rust is in `D:\video-studio-out\tools\rust`, not on PATH; `mk.sh` sets it.
+On SAI's computer Rust is in `D:\video-studio-out\tools\rust`, not on PATH; `mk.sh` sets it.
 
 After a change to Sculpta, four things go into the commit together: `sheet3d/bin/windows/sculpta.exe` (and `sheet3d.exe`),
 `sheet3d/engine-source/sculpta-src.tar.gz`, `sheet3d/engine-patches/sculpta-changes.patch`, and a note that the Linux
@@ -80,15 +165,19 @@ programs are out of date, unless they are rebuilt too. Check that upstream plus 
 
 ## SAI's rules
 
+- SAI wants short, plain answers: the result first, then what is left and what SAI has to decide.
 - Commit only to `linux-validation`, never push to `main`, and don't touch the `anim-clips` branch. The pushes so far were
   each approved by SAI; that does not cover later ones.
-- SAI's pictures stay out of git: the repo is public. Leave `studio/samples/sheet3d.zip.001` to `.006` alone.
+- SAI's pictures stay out of this repo: it is public. They are in the private repo `video-lab-pictures`, which stays private. Leave `studio/samples/sheet3d.zip.001` to `.006` alone.
 - CPU only, open-source tools, nothing paid (no Gemini, no TRELLIS).
+- Only open models whose licence allows commercial use. The one exception is UniMate, SAI's choice: its clips are marked as not for
+  commercial use (`docs/DECISIONS_ANIMATION.md`).
 - Don't edit `sfx_cuts.py`, `mix.py`, `sa_audio.py`, `sa_library.py`, or the sound and mix steps of `job.json`.
 - Keep Windows line endings in `studio/tests/test_review.py`, `test_editor_bridge.py`, `studio/tools/vector_bridge.py` and
   `VECTOR-SYNC.md`. Never commit `studio/studio.linux.env`.
 - Keep `sheet3d` and `sculpta` together: they are built and shipped as a pair.
 - Keep DECISIONS.md, GET_EVERYTHING.md and CHARACTER_SHEET_PROMPT.md up to date, and add a section to
   HANDOVER_CLOUD_ROUNDS.md after each commit.
+- New tools go into `sheet3d/devtools`, without fixed paths. Third-party programs stay at their pinned versions (`studio/PINS.md`).
 - Ask before anything that costs money, posts publicly or installs something. SAI allows the build VM for Linux tests; it
   costs money while it runs, so stop it afterwards.

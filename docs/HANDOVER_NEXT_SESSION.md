@@ -37,8 +37,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    slit on the woman's upper back and a tiny spike at the back of the mannequin's thigh.
 5. **Drawn outlines painted on the surface. Fixed in round 39.** The line round a drawing is filled with the colour behind it
    before painting. Open: the cuff's line is broken on the outside of the arm.
-6. **The seam where two pictures meet on the arm.** Lion: jagged light and dark patches down the outer arm; sample person: paler
-   patches on the sleeve. Guess: the pictures differ in light, and the change from one to the other is hard.
+6. **The seam where two pictures meet on the arm. Softer since round 40.** The page's white is no longer painted and the light is
+   evened out at the seam. Open: on the lion the line itself is still jagged from close by.
 7. **The lion's wrist.** The fur picture ends in an uneven edge over the built hand; the colours now match better.
 8. **Fingertips of the second person.** A small tear where the two finger runs end.
 9. **The hare's ears and tail.** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
@@ -60,6 +60,7 @@ Not faults of the shape, but open too:
 `dl/sheet3d_tests/tools`, run from the repo root with `.venv/Scripts/python.exe`:
 
 - `bash mk.sh` builds `sculpta` from `tools/sculpta-src` and `sheet3d` from the repo, into `tools/newbin`.
+- `seamjump.py TAG..` measures the colour jump across the seams on the arms, `arms.py OUT CHARS TAGS` puts arms side by side.
 - `rough.py TAG..` counts sharp edges on the forearms, `armbone.py TAG..` shows how far the arm bone lies from the arm's middle,
   `moved.py TAGA TAGB` shows where the body's surface moved, `vox.py CHAR ZLO ZHI SIDE` repeats a build with other voxel sizes.
 - `bones.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.

@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 39: ten places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 40: twelve places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -11,11 +11,14 @@
 - an arm behind the middle of the body: the end of its bone stayed in the middle and stood out of the forearm like a
   second thumb, and the joint with the built hand tore the skin above the wrist;
 - the tip of long hair, hanging free beside the back: it was left as a loose slab when the hair above it was smoothed;
-- a line drawing: the line round the figure came out as a dark band down the side of the arms.
+- a line drawing: the line round the figure came out as a dark band down the side of the arms;
+- a picture on a white page: its outermost pixels are half white and made pale patches on the arms;
+- a bright front picture and a dark back one: a hard, jagged change of light down the outside of the arms.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
 """
+import io
 import re, sys, tempfile, unittest
 from pathlib import Path
 
@@ -101,6 +104,36 @@ def sharp_edges(glb, side):
     on = (side * mid[:, 2] > 85) & (side * mid[:, 2] < 125) & (mid[:, 1] - v[:, 1].min() > 165)
     turned = (n[face[m]] * n[face[m + 1]]).sum(1) < np.cos(np.radians(50))
     return 1000 * (on & turned).sum() / on.sum()
+
+
+def arm_seams(glb):
+    """The colours (0 to 255) on both sides of every edge on the lower arms where two pictures meet."""
+    doc, binc = A.B.read_glb(glb)
+    prims = [q for m in doc['meshes'] for q in m['primitives']]
+    q = max(prims, key=lambda q: doc['accessors'][q['indices']]['count'])
+    v = np.asarray(A.B.read_acc(doc, binc, q['attributes']['POSITION']), float) / PX
+    uv = np.asarray(A.B.read_acc(doc, binc, q['attributes']['TEXCOORD_0']), float)
+    f = np.asarray(A.B.read_acc(doc, binc, q['indices'])).reshape(-1, 3)
+    view = doc['bufferViews'][doc['images'][0]['bufferView']]
+    at = view.get('byteOffset', 0)
+    image = np.array(Image.open(io.BytesIO(bytes(binc[at:at + view['byteLength']]))).convert('RGB')).astype(float)
+    _, same = np.unique((v * 100).round().astype(np.int64), axis=0, return_inverse=True)
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    turned = same.ravel()[e[:, 0]] > same.ravel()[e[:, 1]]
+    e[turned] = e[turned][:, ::-1]
+    g = same.ravel()[e]
+    o = np.lexsort((g[:, 1], g[:, 0]))
+    e, g = e[o], g[o]
+    m = np.flatnonzero((g[1:] == g[:-1]).all(1))
+    a, b = e[m], e[m + 1]
+    mid = v[a].mean(1)
+    down = v[:, 1].max() - mid[:, 1]
+    on = (np.abs(uv[a] - uv[b]).max((1, 2)) > 1e-6) & (np.abs(mid[:, 2]) > 75) & (down > 130) & (down < 200)
+
+    def colour(k):
+        x, y = (uv[k].mean(1) * [image.shape[1], image.shape[0]]).astype(int).T
+        return image[y.clip(0, image.shape[0] - 1), x.clip(0, image.shape[1] - 1)]
+    return colour(a[on]), colour(b[on])
 
 
 class T(unittest.TestCase):
@@ -280,6 +313,33 @@ class T(unittest.TestCase):
                 mask = np.array(Image.open(td / 'out' / 'front_mask.png').convert('L')) > 127
             cloth = np.median(paint[mask])
             self.assertLess((paint[mask] < 0.8 * cloth).mean(), 0.01, f'dark paint left at the edge (line drawn: {inked})')
+
+    def test_the_white_page_is_not_painted_on_the_arms(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back', 'left'):                                            # a soft edge, 3 px wide
+                im = Image.open(td / f'{v}.png').resize((1200, 1320), Image.NEAREST)
+                im.filter(ImageFilter.GaussianBlur(1.5)).save(td / f'{v}.png')
+            A.build(td, '--detail', '1')
+            paint = np.array(Image.open(td / 'out' / 'front.png').convert('L')).astype(int)
+            mask = np.array(Image.open(td / 'out' / 'front_mask.png').convert('L')) > 127
+        cloth = np.median(paint[mask])
+        self.assertLess((paint[mask] > cloth + 25).mean(), 0.002, 'pale paint left at the edge')
+
+    def test_a_dark_back_picture_meets_a_bright_front_picture(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            more = slim_arms(td, 0)                                                        # 45 degree pictures: a texture
+            for v in ('back', 'a135', 'a-135'):
+                im = np.array(Image.open(td / f'{v}.png').convert('RGB')).astype(float)
+                im[im.sum(2) < 600] *= 0.45
+                Image.fromarray(im.astype(np.uint8)).save(td / f'{v}.png')
+            A.build(td, '--detail', '1', *more)
+            a, b = arm_seams(td / 'out' / 'model.glb')
+        self.assertGreater(len(a), 50, 'the pictures meet on the arms')
+        jump = np.abs(a - b).mean(1)
+        whole = 0.55 * np.mean(A.CLOTH)                                                    # what the pictures differ by
+        self.assertLess(jump.mean(), 0.4 * whole, 'the light changes slowly from one picture to the other')
 
 
 if __name__ == '__main__':

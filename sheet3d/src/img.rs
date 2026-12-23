@@ -503,14 +503,8 @@ fn dist2(on: &[bool], w: usize, h: usize) -> Vec<f32> {
     d.into_iter().map(|v| v as f32).collect()
 }
 
-/// The picture as paint for the surface: bled past the edge, and without a line drawn round the figure. That line marks
-/// where the figure ends in this one picture; on the model the same place is the middle of an arm's side, and the line
-/// came out there as a dark band.
-pub fn paint(img: &Img, mask: &Mask, passes: usize) -> Img {
-    let Some(width) = drawn_line(img, mask) else { return bleed(img, mask, passes) };
-    // one pixel more: the line's inner rim is soft
-    let r = width.ceil() as i64 + 1;
-    // how deep each pixel lies in the figure; past the picture's border is outside too
+/// The squared depth of every pixel in the figure; past the picture's border is outside too.
+fn depth2(mask: &Mask) -> Vec<f32> {
     let (w, h) = (mask.w, mask.h);
     let mut deep = dist2(&mask.m.iter().map(|m| !m).collect::<Vec<_>>(), w, h);
     for (i, d) in deep.iter_mut().enumerate() {
@@ -518,6 +512,47 @@ pub fn paint(img: &Img, mask: &Mask, passes: usize) -> Img {
         let b = (x + 1).min(w - x).min(y + 1).min(h - y) as f32;
         *d = d.min(b * b);
     }
+    deep
+}
+
+/// The figure without its outermost pixels, which are half background: on a white page they are pale, and spread over the
+/// side of an arm they made pale patches. One pixel goes always, and more while the colour still leans towards the page's
+/// (a soft edge). A part too thin to lose them stays whole.
+fn without_fringe(img: &Img, mask: &Mask) -> Mask {
+    let (w, h) = (mask.w, mask.h);
+    let deep = depth2(mask);
+    let middle = |keep: &dyn Fn(usize) -> bool| -> Option<f32> {
+        let mut v: Vec<f32> = (0..deep.len()).filter(|&i| keep(i)).map(|i| luma(img.px[i])).collect();
+        v.sort_by(f32::total_cmp);
+        v.get(v.len() / 2).copied()
+    };
+    let band = |lo: f32, hi: f32| middle(&|i| deep[i] > lo * lo && deep[i] <= hi * hi);
+    let most = (0.005 * h as f32).ceil().max(3.0);
+    let near = dist2(&mask.m, w, h);
+    let page = middle(&|i| near[i] > most * most && near[i] <= 9.0 * most * most);
+    let mut r = 1.0;
+    if let (Some(inside), Some(page)) = (band(most + 2.0, most + 6.0), page) {
+        while r < most && band(r, r + 1.0).is_some_and(|c| (c - inside) * (page - inside).signum() > 5.0) {
+            r += 1.0;
+        }
+    }
+    let mut inner = Mask { w, h, m: deep.iter().map(|&d| d > r * r).collect() };
+    let reach = dist2(&inner.m, w, h);
+    for i in 0..inner.m.len() {
+        inner.m[i] |= mask.m[i] && reach[i] > (2.0 * r + 1.0).powi(2);
+    }
+    inner
+}
+
+/// The picture as paint for the surface: bled past the edge, and without a line drawn round the figure. That line marks
+/// where the figure ends in this one picture; on the model the same place is the middle of an arm's side, and the line
+/// came out there as a dark band.
+pub fn paint(img: &Img, mask: &Mask, passes: usize) -> Img {
+    let Some(width) = drawn_line(img, mask) else { return bleed(img, &without_fringe(img, mask), passes + 8) };
+    // one pixel more: the line's inner rim is soft
+    let r = width.ceil() as i64 + 1;
+    let (w, h) = (mask.w, mask.h);
+    let deep = depth2(mask);
     let within = |k: i64| (k * k) as f32;
     let mut inner = Mask { w, h, m: deep.iter().map(|&d| d > within(r)).collect() };
     // a part thinner than its two lines has nothing behind them: it stays as it is drawn

@@ -8,6 +8,27 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 40 (23 Dec 2026, on SAI's computer): the seam on the arms, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: softer seams where two pictures meet on an arm (row 15b-16)`. Fault 6 of
+`docs/HANDOVER_NEXT_SESSION.md`. **The Linux programs in `sheet3d/bin/linux` are still those of round 32.**
+
+- Two causes. The sample person's pale patches were the white page: the outermost pixels of a picture are half background,
+  and an arm's outer side is painted from exactly there. The lion's patches were light: its front picture is bright, its back
+  picture dark, and every crooked step of the line between them showed.
+- `without_fringe` in `sheet3d/src/img.rs`: the outermost pixel of the figure is never used as paint, and more go (up to 0.5%
+  of the height) while the colour still leans towards the page's. The picture's own border counts as outside.
+- `level_seams` in Sculpta's `scene.rs`: where two pictures meet on an arm, each goes half of the way to the other at the
+  seam and back to its own colours within 5% of the height. Where the hue is quite another one, both stay. Only on arms: on
+  the whole body it cost the lion 2 points of colour score.
+- Colour jump along the seam (0 to 255): lion 26.8 to 14.0, sample 12.2 to 7.2, second person 12.1 to 8.2, doctor 7.4 to 4.4,
+  mannequin 7.0 to 5.3, hare 6.6 to 3.3, walker 4.3 to 2.7. Police 8.6 to 11.4 and woman 6.3 to 8.1, but with a quarter to a
+  third fewer seam edges, so the sum is about the same. Outline scores are unchanged, colour scores within 0.3.
+- Left over: on the lion the line between the two pictures is still jagged and can be seen from close by, with a pale patch at
+  the top of the arm. The police badge is broken up where the pictures meet, as before.
+- Tests in `studio/tests/test_body_parts.py`, both fail with the old programs:
+  `test_the_white_page_is_not_painted_on_the_arms` and `test_a_dark_back_picture_meets_a_bright_front_picture`.
+
 ## Round 39 (23 Dec 2026, on SAI's computer): the outline of a line drawing, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d: the line round a drawing is not painted on the model (row 15b-16)`. Fault 5 of

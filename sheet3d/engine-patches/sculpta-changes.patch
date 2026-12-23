@@ -690,10 +690,10 @@ index 5f2ceec..9e8cd6c 100644
      fn sphere_is_watertight_and_close_in_volume() {
          let s = sphere(V3::ZERO, 1.0);
 diff --git a/crates/sculpta/src/scene.rs b/crates/sculpta/src/scene.rs
-index 9168920..3b543fe 100644
+index 9168920..a236cca 100644
 --- a/crates/sculpta/src/scene.rs
 +++ b/crates/sculpta/src/scene.rs
-@@ -17,6 +17,139 @@ pub struct Part {
+@@ -17,6 +17,259 @@ pub struct Part {
      pub voxel: f64,
      pub material: Material,
      pub ms: f64,
@@ -712,7 +712,7 @@ index 9168920..3b543fe 100644
 +/// Chooses for each triangle the picture that shows it best, then evens the choice out over
 +/// neighbours so a patch of surface takes one picture (fewer seams) unless another is much better.
 +pub fn bake_texture(node: &NodeRef, proj: &crate::views::Projection, m: &Mesh) -> Tex {
-+    let atlas = proj.atlas();
++    let mut atlas = proj.atlas();
 +    let nt = m.tri.len();
 +    let scores: Vec<Vec<f64>> = m
 +        .tri
@@ -799,7 +799,7 @@ index 9168920..3b543fe 100644
 +        }
 +    }
 +    let hull = node.find_hull();
-+    let tri_uv = m
++    let tri_uv: Vec<[[f32; 2]; 3]> = m
 +        .tri
 +        .iter()
 +        .zip(&view)
@@ -829,11 +829,131 @@ index 9168920..3b543fe 100644
 +            }
 +        })
 +        .collect();
++    // where two pictures meet on an arm: the same edge of the surface in both of them
++    let mut seams = Vec::new();
++    let on_arm: Vec<bool> = m
++        .tri
++        .iter()
++        .map(|t| hull.and_then(|h| h.limb_center((m.pos[t[0] as usize] + m.pos[t[1] as usize] + m.pos[t[2] as usize]) / 3.0)).is_some())
++        .collect();
++    for i in 0..nt {
++        for &j in nb[i].iter().filter(|&&j| j > i && on_arm[i] && on_arm[j] && view[i] >= 0 && view[j] >= 0 && view[i] != view[j]) {
++            let mid = |t: usize, o: usize| -> [f64; 2] {
++                let on: Vec<usize> = (0..3).filter(|&c| m.tri[o].contains(&m.tri[t][c])).collect();
++                let s = on.iter().fold([0.0, 0.0], |a, &c| [a[0] + tri_uv[t][c][0] as f64, a[1] + tri_uv[t][c][1] as f64]);
++                let k = on.len().max(1) as f64;
++                [s[0] / k * atlas.w as f64, s[1] / k * atlas.h as f64]
++            };
++            seams.push([(view[i] as usize, mid(i, j)), (view[j] as usize, mid(j, i))]);
++        }
++    }
++    let sizes: Vec<(usize, usize)> = proj.views.iter().map(|v| (v.w, v.h)).collect();
++    level_seams(&mut atlas, &sizes, &seams);
 +    Tex { atlas, tri_view: view, tri_uv }
++}
++
++/// Evens out the light where two pictures meet on an arm. A picture lit from the front and one of the shaded back differ
++/// along the whole seam, and every crooked step of it shows. Each picture goes half of the way to the other at the seam and
++/// back to its own light further in. Where the hue is quite another one, the pictures show different things: both stay.
++fn level_seams(atlas: &mut crate::views::Atlas, sizes: &[(usize, usize)], seams: &[[(usize, [f64; 2]); 2]]) {
++    // all pictures are read before any is changed
++    let src = atlas.rgb.clone();
++    let tall = sizes.iter().map(|s| s.1).max().unwrap_or(0) as f64;
++    let around = |k: usize, at: [f64; 2]| -> V3 {
++        let ((ox, oy), (w, h)) = (atlas.tiles[k], sizes[k]);
++        // only the seam itself: beside an arm the picture shows the body
++        let r = 1;
++        let (cx, cy) = (at[0] as i64 - ox as i64, at[1] as i64 - oy as i64);
++        let (mut acc, mut n) = (V3::ZERO, 0.0);
++        for y in (cy - r).max(0)..=(cy + r).min(h as i64 - 1) {
++            for x in (cx - r).max(0)..=(cx + r).min(w as i64 - 1) {
++                let o = ((oy + y as usize) * atlas.w + ox + x as usize) * 3;
++                acc += v3(src[o] as f64, src[o + 1] as f64, src[o + 2] as f64);
++                n += 1.0;
++            }
++        }
++        acc / f64::max(n, 1.0)
++    };
++    let cell = (0.004 * tall).max(1.0);
++    let mut marks: Vec<Vec<([f64; 2], V3)>> = vec![Vec::new(); sizes.len()];
++    for s in seams {
++        let (a, b) = (around(s[0].0, s[0].1), around(s[1].0, s[1].1));
++        let (la, lb) = ((a.x + a.y + a.z) / 3.0 + 4.0, (b.x + b.y + b.z) / 3.0 + 4.0);
++        if (a / la - b / lb).len() > 0.35 {
++            continue;
++        }
++        let to = |a: f64, b: f64| 0.5 * ((b + 4.0) / (a + 4.0)).ln().clamp(-1.4, 1.4);
++        let d = v3(to(a.x, b.x), to(a.y, b.y), to(a.z, b.z));
++        marks[s[0].0].push((s[0].1, d));
++        marks[s[1].0].push((s[1].1, d * -1.0));
++    }
++    for (k, marks) in marks.iter().enumerate().filter(|m| !m.1.is_empty()) {
++        let ((ox, oy), (w, h)) = (atlas.tiles[k], sizes[k]);
++        let (gw, gh) = ((w as f64 / cell) as usize + 2, (h as f64 / cell) as usize + 2);
++        let mut sum = [vec![0f64; gw * gh], vec![0f64; gw * gh], vec![0f64; gw * gh]];
++        let (mut num, mut far) = (vec![0f64; gw * gh], vec![1e9f64; gw * gh]);
++        for (at, d) in marks {
++            let gx = (((at[0] - ox as f64) / cell).round().max(0.0) as usize).min(gw - 1);
++            let gy = (((at[1] - oy as f64) / cell).round().max(0.0) as usize).min(gh - 1);
++            let i = gy * gw + gx;
++            for (s, d) in sum.iter_mut().zip([d.x, d.y, d.z]) {
++                s[i] += d;
++            }
++            num[i] += 1.0;
++            far[i] = 0.0;
++        }
++        // the distance to the seam, in cells
++        for back in [false, true] {
++            for n in 0..gw * gh {
++                let i = if back { gw * gh - 1 - n } else { n };
++                let (x, y) = ((i % gw) as i64, (i / gw) as i64);
++                let s = if back { 1 } else { -1 };
++                for (dx, dy, c) in [(s, 0, 1.0), (0, s, 1.0), (s, s, 1.414), (-s, s, 1.414)] {
++                    let (a, b) = (x + dx, y + dy);
++                    if a >= 0 && b >= 0 && a < gw as i64 && b < gh as i64 {
++                        far[i] = far[i].min(far[b as usize * gw + a as usize] + c);
++                    }
++                }
++            }
++        }
++        // the light to add, as a running mean of what the seam near by asks for
++        let kern: Vec<f64> = (-15i64..=15).map(|i| (-(i * i) as f64 / 50.0).exp() + 1e-6).collect();
++        for g in sum.iter_mut().chain([&mut num]) {
++            for (step, len) in [(1i64, gw as i64), (gw as i64, gh as i64)] {
++                let old = g.clone();
++                for (i, v) in g.iter_mut().enumerate() {
++                    let at = if step == 1 { i as i64 % gw as i64 } else { i as i64 / gw as i64 };
++                    *v = (-15i64..=15).filter(|j| at + j >= 0 && at + j < len).map(|j| kern[(j + 15) as usize] * old[(i as i64 + j * step) as usize]).sum();
++                }
++            }
++        }
++        let reach = 0.05 * tall / cell;
++        for i in 0..gw * gh {
++            let f = (1.0 - far[i] / reach).clamp(0.0, 1.0);
++            for s in sum.iter_mut() {
++                s[i] = if num[i] > 0.0 { s[i] / num[i] * f * f * (3.0 - 2.0 * f) } else { 0.0 };
++            }
++        }
++        for y in 0..h {
++            for x in 0..w {
++                let (fx, fy) = (x as f64 / cell, y as f64 / cell);
++                let (gx, gy) = (fx as usize, fy as usize);
++                let (tx, ty) = (fx - gx as f64, fy - gy as f64);
++                let o = ((oy + y) * atlas.w + ox + x) * 3;
++                for (c, add) in sum.iter().enumerate() {
++                    let g = |a: usize, b: usize| add[(gy + b).min(gh - 1) * gw + (gx + a).min(gw - 1)];
++                    let v = (g(0, 0) * (1.0 - tx) + g(1, 0) * tx) * (1.0 - ty) + (g(0, 1) * (1.0 - tx) + g(1, 1) * tx) * ty;
++                    if v.abs() > 1e-4 {
++                        atlas.rgb[o + c] = (src[o + c] as f64 * v.exp()).round().clamp(0.0, 255.0) as u8;
++                    }
++                }
++            }
++        }
++    }
  }
  
  pub struct Scene {
-@@ -78,6 +211,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
+@@ -78,6 +331,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
      };
      let mut m = mesh::polygonize(node, voxel);
      m.compact();
@@ -852,7 +972,7 @@ index 9168920..3b543fe 100644
      lap("polygonize");
      // marching tetrahedra oversamples; decimate first (by default to a third), then even out and re-project
      let target = shape.tris.unwrap_or(m.tri.len() / 3);
-@@ -144,8 +289,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
+@@ -144,8 +409,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
              warnings.push(format!("part '{name}' has {} separate pieces; blend them or give each its own name", inv.components));
          }
          let nrm = m.vertex_normals();
@@ -865,7 +985,7 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..1bbdea1
+index 0000000..beac4d1
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
 @@ -0,0 +1,2100 @@
@@ -2449,8 +2569,8 @@ index 0000000..1bbdea1
 +#[derive(Debug)]
 +pub struct ColorView {
 +    pub frame: Frame,
-+    w: usize,
-+    h: usize,
++    pub w: usize,
++    pub h: usize,
 +    rgb: Vec<V3>,
 +    /// colours are only taken where the mask (if any) is inside
 +    mask: Option<Vec<bool>>,

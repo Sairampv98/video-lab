@@ -20,6 +20,7 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | 2026-12-22 | How the splash is made | The method of AnyWater's `interactions/physics.mjs` and `shoreline/impact` (MIT), written again in numpy and baked into glTF: a sheet of triangles that tears where neighbours part, drops with drag that are drawn out along their speed, foam where they land. Its shaders are not used: they need Three.js, and our shots are rendered by Godot |
 | 2026-12-22 | A character with a contact | Other actions may be played before and after the contact, blended at the joins. Not during it, for now |
 | 2026-12-22 | Contacts on the desk page | One row per contact on the Movements page, saved into the same script with the same checks. Made last, when the options are settled |
+| 2026-12-23 | Cloth, hair and bouncy materials | tinyNeDO (Apache-2.0), not Godot's own soft bodies. Its Godot add-on never runs a simulation step, so we write our own plugin around its shaders; no fork |
 | 2026-12-22 | The new light on older scenes | It stays the default. `"sun_from": "original"` gives a scene its former light |
 
 ## To decide later
@@ -28,7 +29,6 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 |---|---|---|
 | How the editor and the LLM share edits | One small edit file per character that both read and write; or edits inside the GLB | The edit file: it survives a rebuild of the model |
 | Contacts between models (a fish through water, a giant on a bouncy castle) | Contacts written in the script, with the motion and effects timed to them; or a full simulation | Contacts in the script, and simulate only the part that deforms |
-| Cloth and soft things (a bedsheet, a bouncy castle) | Blender simulates and Godot plays the result; or tinyNeDO | Blender first, tinyNeDO as a trial |
 
 ## What still looks wrong (open faults, 2026-12-22)
 
@@ -43,8 +43,8 @@ From item 1, actions before and after a contact (`da5fd76`), seen on the Linux c
    is hidden by the front wall up to the chest, so the wave after the sit is hard to see (the camera does not follow
    the contact's height; `keys` give it only the feet); in the air the arms hang straight down and the body stays
    upright, a stiff jump. Still to render: the user's giant scene q02 with the real models (HANDOVER-ANIMATION-ITEM1.md, step 6).
-2. Sitting, a wave is low: the hand comes up only to the chest, because the body leans back while it sits (`lean_to_hands`)
-   and the action moves only the chest, arms and head. (`contacts.py`, `on_soft`)
+2. ~~Sitting, a wave is low: the hand comes up only to the chest, because the body leans back while it sits (`lean_to_hands`)
+   and the action moves only the chest, arms and head. (`contacts.py`, `on_soft`)~~ Fixed on 2026-12-23, see below.
 3. To clear 0.45 m walls a 1.8 m person jumps about 0.8 m over the bed (`jump_over_m`), a big leap. The clearance is
    worked out from the rest pose (`way_on`, `apex_over`), which keeps the arms out; the air pose draws them in.
 4. It turns on the spot, without a turn clip, before the walk, before the jump and after landing (`look` in `on_soft`).
@@ -82,10 +82,13 @@ Found and fixed on 2026-12-23, seen in Godot renders on the user's computer:
 - A thrown box went into the ground: only its origin was kept above it. Now its lowest corner touches (`handling.flight`).
 - Somebody 1 m tall ran to the castle: the walk was the clip nearest 1.2 m/s, whatever the height. Runs are now left out.
 - A render refused for too little free memory did not say so (`previz2godot/render.py`).
+- A wave while sitting came up only to the chest and took both hands off the bed. The elbow of the waving arm is now lifted
+  to the height of the shoulder (`contacts.raise_wave`, for actions named greet, wave or hello). The arm that only stirs
+  (its hand strays less than 0.6 times as far as the other one; 23 clips measured) stays on the bed, the chest stays as it
+  sits, and the body does not slide when the arm goes up. An action that lasts to the end of the scene does not fade out.
 
 Still open from the same renders:
 - In a small body's way over the wall, a tower hides it from a camera in front.
-- After a sit, a wave with `greeting` lifts both hands off the bed.
 - The goblin and the child stand so close when a lantern is given that it overlaps the child.
 
 ## tinyNeDO, as read on 2026-12-22 (commit `4add69b`, Apache-2.0)

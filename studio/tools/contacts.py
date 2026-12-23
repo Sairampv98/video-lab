@@ -28,6 +28,7 @@ scene takes a few seconds on the CPU.
 """
 import copy
 import math
+import re
 import sys
 import time
 from pathlib import Path
@@ -734,7 +735,8 @@ def apart(A, B):
 
 def arms_used(actor, act, w, stand=None, moves=25.0, away=50.0):
     """the sides of the arms that an action uses: they move more than `moves` degrees in it, or stay more than `away`
-    degrees from the standing pose `stand`. A wave uses one arm; the other hangs and can rest on the bed"""
+    degrees from the standing pose `stand`. A wave uses one arm; the other hangs and can rest on the bed, also when it stirs a
+    little: a hand that strays less than 0.6 times as far from where it hangs as the other one is not used"""
     i, on, out = actor.rig.idx, w > 0.5, set()
     if not on.any():
         return out
@@ -746,7 +748,48 @@ def arms_used(actor, act, w, stand=None, moves=25.0, away=50.0):
             A = act[j][on]
             if apart(A, np.repeat(A[:1], len(A), 0)).max() > moves or (stand and j in stand and apart(A, stand[j][on]).mean() > away):
                 out.add(s)
+    chest = i('spine_2')
+    if len(out) == 2 and stand and chest is not None and all(i(f'hand_{s}') is not None for s in 'lr'):
+        far, eye = {}, np.repeat(np.eye(4)[None], len(w), 0)
+        A, B = (actor.worlds(np.arange(len(w)), x, eye) for x in (act, stand))
+        for s in 'lr':
+            a, b = (np.einsum('tji,tj->ti', M[chest][:, :3, :3], M[i(f'hand_{s}')][:, :3, 3] - M[i(f'arm_1_{s}')][:, :3, 3]) for M in (A, B))
+            far[s] = float(np.linalg.norm(a - b, axis=1)[on].max())
+        less = min(far, key=far.get)
+        if far[less] < 0.6 * max(far.values()):
+            out.discard(less)
     return out
+
+
+def over_the_chest(actor, sit, act, ts, sides):
+    """the pose `sit` with the head and the arms of `sides` turned as they are in the pose `act`; the chest stays as it sits"""
+    i, eye = actor.rig.idx, np.repeat(np.eye(4)[None], len(ts), 0)
+    tops = [j for j in (i('neck') if i('neck') is not None else i('head'), *(i(f'arm_1_{s}') for s in sides)) if j is not None]
+    parts = set().union(*(rc.under(actor.rig, j) for j in tops)) if tops else set()
+    W, A = actor.worlds(ts, sit, eye), actor.worlds(ts, act, eye)
+    return actor.turned(W, {**sit, **{j: act[j] for j in parts if j in act}}, {j: A[j][:, :3, :3] for j in tops})
+
+
+WAVES = re.compile(r'greet|wav(e|ing)|hello', re.I)
+
+
+def raise_wave(actor, local, ts, s, w):
+    """the pose with the elbow of a waving arm lifted to the height of the shoulder, out to the side, so that the hand is beside
+    the head: somebody who sits leans back, and a wave made for standing comes up only to the chest. The forearm and the hand
+    keep their turns, so it waves as before; only while the forearm points up"""
+    a, e, h = (actor.rig.idx(f'{n}_{s}') for n in ('arm_1', 'arm_2', 'hand'))
+    if None in (a, e, h):
+        return local
+    W = actor.worlds(ts, local, np.repeat(np.eye(4)[None], len(ts), 0))
+    A, E, T = (W[j][:, :3, 3] for j in (a, e, h))
+    old, fore = HO.unit(E - A), HO.unit(T - E)
+    want = HO.unit(np.array([0.5, 0.1, 0.85 if s == 'r' else -0.85]))
+    ax = np.cross(old, np.broadcast_to(want, old.shape))
+    ang = np.degrees(np.arctan2(np.linalg.norm(ax, axis=1), old @ want))
+    ang = np.where(old[:, 1] < want[1], ang, 0) * w * ease(fore[:, 1], 0.0, 0.7)
+    turns = {j: W[j][:, :3, :3] for j in (e, h)}
+    turns[a] = HO.along(np.where(np.linalg.norm(ax, axis=1, keepdims=True) < 1e-9, [0, 1.0, 0], ax), ang) @ W[a][:, :3, :3]
+    return actor.turned(W, local, turns)
 
 
 # ------------------------------------------------ the hands of somebody who sits
@@ -1371,6 +1414,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                 played.append(walk['clip'])
         busy = (t0 - 0.15, settle + (0.6 if x.get('then') == 'sit' else 0.3))     # the bounce: nothing else then
         chest, whole = upper(act), [j for j in local if j != 'move']
+        seat = None                                             # the pose before it does something while it sits
         for y in sorted(c.get('actions') or [], key=lambda y: y.get('during', [0.2, 0.8])[0]):
             if y.get('prop'):
                 continue
@@ -1393,17 +1437,25 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             if tb - ta < 0.9 * clip.get('needs_s', 0):
                 say(f'scene {sc["id"]}: {x["who"]} action "{y["do"]}": WARN it takes {clip["needs_s"]:.1f} s and has {tb - ta:.1f} s here, so it is cut off')
             ap = pose(act, clip['clip'], ts, ta, bool(clip.get('loops')))
-            w = window(ts, ta, tb)
+            w = window(ts, ta, tb + 1 if tb >= total else tb)      # to the end of the scene, it does not fade before it
             walking = walk is not None and walk.get('t') and min(tb, walk['t'][1]) - max(ta, walk['t'][0]) > 0.25
             sitting = x.get('then') == 'sit' and ta >= settle
-            if sitting:
-                for s in arms_used(act, ap, w, p.get('stand') if p else None):
-                    free[s] = np.maximum(free[s], w)
-            local = mix_some(local, ap, w, chest if walking or sitting else whole)
+            used = arms_used(act, ap, w, pose(act, 'idle', ts) if 'idle' in act.anims else None) if sitting else ()
+            for s in used:
+                free[s] = np.maximum(free[s], w)
+            if sitting and seat is None:
+                seat = local
+            if sitting and len(used) < 2:                       # the chest stays, or the hand that rests would leave the bed
+                local = over_the_chest(act, local, mix_some(local, ap, w, chest), ts, used)
+            else:
+                local = mix_some(local, ap, w, chest if walking or sitting else whole)
+            if WAVES.search(str(y['do'])):
+                for s in used:
+                    local = raise_wave(act, local, ts, s, w)
             played.append(clip['clip'])
             done.append({'do': y['do'], 'from_s': round(ta, 2), 'to_s': round(tb, 2), 'moves': 'arms, chest and head' if walking or sitting else 'whole body'})
         still = np.repeat(np.eye(4)[None], len(ts), 0)
-        V = act.write(None, ts, dict(local), still)
+        V = act.write(None, ts, dict(seat or local), still)      # who sits does not slide when an arm goes up
         spine = V.mean(1)[:, [0, 2]]
         spine = np.stack([np.convolve(np.pad(s, 6, mode='edge'), np.ones(13) / 13, 'valid') for s in spine.T], 1)
         still[:, 1, 3] = z - V[:, :, 1].min(1)                   # its lowest point is where the path says

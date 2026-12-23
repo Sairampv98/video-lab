@@ -10,6 +10,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contacts as CT            # noqa: E402
+import hold as HO                # noqa: E402
 import rig_clips as RC           # noqa: E402
 import test_hold as TH           # noqa: E402
 import test_retarget_clips as RT      # noqa: E402
@@ -305,6 +306,51 @@ class BeforeAndAfter(unittest.TestCase):
         got, ts, V = self.plan(d)
         self.assertGreater(got['facts'][0]['into_walls_m'], 0.05)
         self.assertTrue(any('too big for its place' in s for s in self.said), self.said)
+
+    def test_an_arm_that_only_stirs_is_not_used(self):
+        act = CT.Actor(self.tmp / 'models' / 'sam.glb'); i, ts = act.rig.idx, np.arange(48) / 24
+        stand, eye = CT.pose(act, 'idle', ts), np.repeat(np.eye(4)[None], 48, 0)
+        W = act.worlds(ts, stand, eye); up = CT.ease(ts, 0.2, 0.8)
+        def raised(**deg):
+            return act.turned(W, stand, {i(f'arm_1_{s}'): np.array([CT.turn([1.0, 0, 0], np.radians(d * u)) for u in up]) @ W[i(f'arm_1_{s}')][:, :3, :3] for s, d in deg.items()})
+        w = np.ones(48)
+        self.assertEqual(CT.arms_used(act, raised(r=-110, l=30), w, stand), {'r'}, 'the left one stirs, more than the 25 degrees that count')
+        self.assertEqual(CT.arms_used(act, raised(r=-110, l=100), w, stand), {'l', 'r'})
+        self.assertEqual(CT.arms_used(act, stand, w, stand), set())
+
+    def test_a_wave_while_sitting_is_beside_the_head_and_the_other_hand_stays(self):
+        was = self.models['sam']; acts = {**was['clips']['actions'], '|greeting|': {'clip': 'greeting', 'loops': False, 'from': 'preset'}}
+        d, b = RC.read_glb(self.tmp / 'models' / 'sam.glb')         # a wave: one forearm up beside the body, the chest upright
+        act = CT.Actor(self.tmp / 'models' / 'sam.glb'); i, ts = act.rig.idx, np.arange(72) / 24
+        stand = CT.pose(act, 'idle', ts); W = act.worlds(ts, stand, np.repeat(np.eye(4)[None], 72, 0)); up = CT.ease(ts, 0.0, 0.5)
+        fore = HO.unit(W[i('hand_r')][:, :3, 3] - W[i('arm_2_r')][:, :3, 3])
+        ax = np.cross(fore, [0.2, 1.0, 0.1]); ang = np.degrees(np.arctan2(np.linalg.norm(ax, axis=1), fore @ [0.2, 1.0, 0.1])) * up
+        wave = act.turned(W, stand, {i('arm_2_r'): HO.along(ax, ang) @ W[i('arm_2_r')][:, :3, :3]})
+        ts0, real = ts, CT.pose
+        def pose(actor, name, t, start=None, loops=True):
+            if name != 'greeting':
+                return real(actor, name, t, start, loops)
+            k = np.clip(np.round((t - (start or 0)) * 24).astype(int), 0, 71)
+            return {j: m[k] for j, m in wave.items()}
+        self.models['sam'] = {**was, 'clips': {**was['clips'], 'actions': acts}}
+        real_actor = CT.Actor
+        class Waver(real_actor):
+            def __init__(self, *a, **k):
+                super().__init__(*a, **k); self.anims = {**self.anims, 'greeting': self.anims['idle']}
+        CT.pose, CT.Actor = pose, Waver
+        try:
+            got, t, V = self.plan(self.script(cast={'actions': [{'do': 'greeting', 'during': [0.78, 1.0]}]}, then='sit', during=[0.35, 0.55]), 12.0)
+        finally:
+            CT.pose, CT.Actor, self.models['sam'] = real, real_actor, was
+        f = got['facts'][0]; self.assertEqual(f.get('hands_up'), 'r', f)
+        self.assertLess(f['hands_off_m'], 0.03, 'the other hand is on the bed')
+        body = CT.CC.Body(self.tmp / got['who']['sam']['glb']); M = body.worlds(body.doc['animations'][0], t); j = body.rig.idx
+        last = t > t[-1] - 1.0
+        hand, head, elbow, shoulder = (M[j(n)][last][:, 1, 3] for n in ('hand_r', 'head', 'arm_2_r', 'arm_1_r'))
+        self.assertGreater((elbow - shoulder).min(), -0.03 * 1.8, 'the elbow is as high as the shoulder')
+        self.assertGreater((hand - head).min(), -0.06 * 1.8, 'the hand is beside the head')
+        rest = M[j('hand_l')][t > t[-1] - 3.5][:, :3, 3]
+        self.assertLess(np.ptp(rest, 0).max(), 0.06, 'the hand on the bed does not slide while the chest comes up')
 
     def test_an_action_before_the_walk_moves_the_whole_body(self):
         got, ts, V = self.plan(self.script(cast={'actions': [{'do': 'point', 'during': [0.0, 0.08]}]}))

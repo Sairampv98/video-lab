@@ -8,6 +8,28 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 41 (23 Dec 2026, on SAI's computer): the wrist of a built hand, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: the built hand ends in a ring round the arm, and fur runs into it (row 15b-16)`. Fault 7 of
+`docs/HANDOVER_NEXT_SESSION.md`. Only sheet3d is changed. **The Linux `sheet3d` is still that of round 40.**
+
+- Cause of the uneven edge: the hand's upper end was thicker than the arm (1.15 times) and went straight on from the hand,
+  while the arm bends away from that line by up to 0.5% of the height. It lay on the outer side of the arm like a tongue. All seven built hands
+  had it.
+- `Hand::above` in `sheet3d/src/script.rs`: that end now follows the arm's middle line, and gets slimmer up the arm (half the
+  arm's thickness at its top), so it goes into the arm in an even ring. The wrist added to the body follows the line too.
+- Cause of the hard edge: fur from the pictures stopped at a plain colour. `fade_wrists` in `sheet3d/src/prep.rs` lets the front,
+  back and side pictures run over into the hand's colour in the last 6% of the height above the wrist. Not where a sleeve ends: there
+  the colours above and below the wrist are far apart (the rule of `wrist_colors`), and the edge stays (the doctor's cuff).
+- Outline scores of the seven go up by 0.03 to 0.15 points; the sample and the second person have drawn hands and keep theirs.
+  Colour: the doctor 95.55 to 96.22, police 97.11 to 97.26, the lion 66.91 to 66.66, the others within 0.1.
+- Left over: a light patch with a ragged edge on the outside of the lion's arm, above the wrist, where its front and back pictures
+  meet; a bump of one voxel under the police officer's left wrist; the woman's net sleeve fades out above the hand, too.
+- Tests in `studio/tests/test_body_parts.py`, both fail with the old program: `test_the_built_hand_ends_in_a_ring_round_the_arm`
+  and `test_fur_runs_into_the_hand_and_a_sleeve_ends_there`. New tool: `sheet3d/devtools/wrists.py`.
+- 15 test files that came with `anim-clips` (141 tests, all pass) are not in the list of `docs/GET_EVERYTHING.md`, so
+  `run_tests.py` leaves them out.
+
 ## Linux programs of round 40, and a setup from scratch (23 Dec 2026, on the build VM)
 
 Commit: `sheet3d: Linux programs of round 40, system libraries in setup_linux.sh`. This replaces the notes "still those of round

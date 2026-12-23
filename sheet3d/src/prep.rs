@@ -395,6 +395,46 @@ pub fn write_views(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Ve
     Ok(names)
 }
 
+/// Let the front, back and side pictures run over into the built wrist's colour (see script::WristFade): all of it at the
+/// wrist, nothing of it at the place further up. Only on the arm itself, in the pictures `write_views` wrote.
+pub fn fade_wrists(v: &Views, dir: &std::path::Path, fades: &[crate::script::WristFade]) -> Result<(), String> {
+    let height = v.size[2];
+    // which way a picture runs: along x or y, and the side of the body it sees (0: both arms)
+    for (name, axis, sign, sees) in [("front", 1, 1.0, 0.0), ("back", 1, -1.0, 0.0), ("left", 0, -1.0, 1.0), ("right", 0, 1.0, -1.0)] {
+        let fades: Vec<_> = fades.iter().filter(|f| sees == 0.0 || f.wrist[1] * sees > 0.0).collect();
+        let file = dir.join(format!("{name}.png"));
+        if fades.is_empty() || !file.exists() {
+            continue;
+        }
+        let (mut img, _) = Img::load(file.to_str().unwrap())?;
+        for i in 0..img.px.len() {
+            let u = sign * (((i % img.w) as f64 + 0.5) / img.w as f64 - 0.5) * v.size[axis];
+            let z = (1.0 - ((i / img.w) as f64 + 0.5) / img.h as f64) * height;
+            for fade in &fades {
+                let d = [fade.up[axis] - fade.wrist[axis], fade.up[2] - fade.wrist[2]];
+                let len = d[0].hypot(d[1]).max(1e-9);
+                let q = [u - fade.wrist[axis], z - fade.wrist[2]];
+                let along = (q[0] * d[0] + q[1] * d[1]) / len;
+                let off = (q[0] * d[1] - q[1] * d[0]).abs() / len;
+                // from the side the body lies behind the arm
+                let wide = if axis == 1 { 2.0 } else { 1.2 } * fade.r;
+                if along > len || along < -len || off > wide {
+                    continue;
+                }
+                // whole for the first part: there the hand's round edge lies on the arm, and the outer side of a slanting arm
+                // is painted with a place a little further up
+                let t = ((along / len - 0.45) / 0.55).clamp(0.0, 1.0);
+                let k = 1.0 - t * t * (3.0 - 2.0 * t);
+                for c in 0..3 {
+                    img.px[i][c] = (img.px[i][c] as f64 * (1.0 - k) + 255.0 * fade.colour[c] * k).round() as u8;
+                }
+            }
+        }
+        img.save(file.to_str().unwrap())?;
+    }
+    Ok(())
+}
+
 /// Write the pictures taken at an angle as `angle<i>.png` and `angle<i>_mask.png`; returns the
 /// names (without .png) and angles.
 pub fn write_angled(v: &Views, dir: &std::path::Path, min_px: usize, shifts: &[i64]) -> Result<Vec<(String, f64)>, String> {

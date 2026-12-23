@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 41 notes (Dec 23, 2026): wrists
+
+- Nothing to change in the prompt. Where fur or bare skin runs into the hand, the model now does the same; a sleeve that ends at the
+  wrist keeps its edge if its colour is clearly another one than the hand's.
+
 ## Round 40 notes (Dec 23, 2026): the same light in every picture
 
 - Ask for the same soft light from all sides. A bright front and a dark back are evened out where they meet on the arms, but

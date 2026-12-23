@@ -58,6 +58,8 @@ fn p4(a: P3, r: f64) -> String {
 
 struct Hand {
     wrist: P3,
+    /// the arm's middle line from the wrist up
+    up: Vec<P3>,
     tip: P3,
     side: &'static str,
     parent: String,
@@ -181,6 +183,20 @@ impl HandFrame {
 }
 
 impl Hand {
+    /// The place this far up the arm, on its middle line: an arm rarely runs on straight from the hand.
+    fn above(&self, dist: f64) -> P3 {
+        let mut left = dist;
+        for q in self.up.windows(2) {
+            let s = sub(q[1], q[0]);
+            let l = s.iter().map(|x| x * x).sum::<f64>().sqrt();
+            if l >= left && l > 0.0 {
+                return add(q[0], scale(s, left / l));
+            }
+            left -= l;
+        }
+        self.up.last().copied().unwrap_or(self.wrist)
+    }
+
     fn frame(&self) -> HandFrame {
         let v = sub(self.tip, self.wrist);
         let len = dot(v, v).sqrt().max(1e-9);
@@ -210,16 +226,28 @@ fn brightest<const N: usize>(cs: [Option<[f64; 3]>; N]) -> Option<[f64; 3]> {
     cs.into_iter().flatten().max_by(|a, b| lum(a).total_cmp(&lum(b)))
 }
 
+/// Where a picture of the arm runs over into the built hand's flat colour: on fur or skin the pictures show no edge there.
+pub struct WristFade {
+    /// the wrist and a place further up the arm
+    pub wrist: [f64; 3],
+    pub up: [f64; 3],
+    /// how thick the arm is there (radius)
+    pub r: f64,
+    pub colour: [f64; 3],
+}
+
 /// The colours of the built wrist's three pieces: just above the wrist, just below it, and where it runs into the palm.
 /// One colour for the whole hand ended in a hard edge on an arm with fur. A piece keeps the hand's own colour where the
 /// pictures don't tell, and above the wrist where a sleeve ends there.
-fn wrist_colors(v: &Views, hands: &[Hand], h: f64, skin: [f64; 3]) -> [[f64; 3]; 3] {
+/// Also: does the arm run on without a sleeve's edge?
+fn wrist_colors(v: &Views, hands: &[Hand], h: f64, skin: [f64; 3]) -> ([[f64; 3]; 3], bool) {
     let at = |a: f64, b: f64| hand_color(v, hands, h, (a * h, b * h), 1);
     let below = at(0.003, 0.028).unwrap_or(skin);
     let near = |a: [f64; 3], b: [f64; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt() < 0.25;
-    let above = at(-0.03, -0.003).filter(|c| near(*c, below)).unwrap_or(below);
+    let bare = at(-0.03, -0.003).filter(|c| near(*c, below));
+    let above = bare.unwrap_or(below);
     let palm = [0, 1, 2].map(|k| 0.5 * (below[k] + skin[k]));
-    [above, below, palm]
+    ([above, below, palm], bare.is_some())
 }
 
 /// The colour of the hands between two distances from the wrist (toward the fingertips; negative: up the arm), from
@@ -288,11 +316,13 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], wrist: [[f64; 3]; 3], shape: Opt
     let mut digits: Vec<String> = Vec::new();
     out.push(format!("chain([{}, {}], name=\"hand{s}\", parent=\"{}\")", p4(fr.w, ht * 0.9), p4(fr.at(0.45 * l, 0.0, 0.0), ht * 0.9), hd.parent));
     // the wrist, tapering from the forearm into the palm
-    // full width past the point where the body's arm is cut off, so the cut's rim stays inside it
+    // full width past the point where the body's arm is cut off, so the cut's rim stays inside it. Further up it is slimmer
+    // than the arm and follows the arm's middle: at full width its round end stood out of the arm like a tongue
     let rw = 1.15 * hd.r_arm;
-    for ((a, b, r), col) in [(-0.03, 0.0, rw), (0.0, 0.03, rw), (0.03, 0.075, 0.0081 * h)].into_iter().zip(wrist) {
+    let spans = [(hd.above(0.03 * h), fr.w, 0.5 * hd.r_arm, rw), (fr.w, fr.at(0.03 * h, 0.0, 0.0), rw, rw), (fr.at(0.03 * h, 0.0, 0.0), fr.at(0.075 * h, 0.0, 0.0), rw, 0.0081 * h)];
+    for ((a, b, ra, rb), col) in spans.into_iter().zip(wrist) {
         let col = format!("color({}, {}, {})", f(col[0]), f(col[1]), f(col[2]));
-        out.push(format!("(capsule({}, {}, {}, {}) | {col})", p3(fr.at(a * h, 0.0, 0.0)), p3(fr.at(b * h, 0.0, 0.0)), f(rw), f(r)));
+        out.push(format!("(capsule({}, {}, {}, {}) | {col})", p3(a), p3(b), f(ra), f(rb)));
     }
     out.push(format!(
         "loft([{}, {}], [(0, {}, {}, 2.5), (0.5, {}, {}, 2.5), (1, {}, {}, 2.5)], up={}, cap=0.6)",
@@ -585,7 +615,8 @@ pub struct CharOpts {
     pub own_masks: bool,
 }
 
-pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> String {
+pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> (String, Vec<WristFade>) {
+    let mut fades = Vec::new();
     let [l, w, h] = v.size;
     let mut s = String::new();
     let _ = writeln!(s, "# Made by sheet3d from {source}. Metres, Z up, +X is the front, +Y the model's left.");
@@ -681,6 +712,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 tip[0] = line[n - 1][0];
             }
             elbows.push((c.name.clone(), el_mid, end_x));
+            let up: Vec<P3> = line[..line.len() - 1].iter().rev().copied().collect();
             let line: Vec<String> = line.iter().map(|q| pt(*q)).collect();
             limbs.push(format!("[{}]", line.join(", ")));
             if o.hands {
@@ -690,7 +722,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 // only slim, human-like arms get built hands: chunky cartoon arms (mitten hands,
                 // paws) keep the hand shape the pictures give
                 if r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h) {
-                hands.push(Hand { wrist: wr, tip, side, parent: format!("arm_{}{}", c.joints.len() - 1, side), r_arm });
+                hands.push(Hand { wrist: wr, up, tip, side, parent: format!("arm_{}{}", c.joints.len() - 1, side), r_arm });
                 }
             }
         }
@@ -766,7 +798,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     // thinner than the arm and joined over a short way: as thick as the arm, it swelled the forearm.
     for hd in &hands {
         let fr = hd.frame();
-        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(fr.at(-0.05 * h, 0.0, 0.0)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(0.9 * hd.r_arm), f(0.61 * hd.r_arm), f(0.0025 * h));
+        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(hd.above(0.05 * h)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(0.7 * hd.r_arm), f(0.61 * hd.r_arm), f(0.0025 * h));
     }
     let mut paint: Vec<String> = views.iter().map(|n| format!("{n}=\"{n}.png\", {n}_mask=\"{n}_mask.png\"")).collect();
     if !angled.is_empty() {
@@ -825,8 +857,14 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     if !hands.is_empty() {
         let skin = skin_color(v, &hands, h, o.hand_shape.as_ref().map(|s| s.skin));
-        let wrist = wrist_colors(v, &hands, h, skin);
+        let (wrist, bare) = wrist_colors(v, &hands, h, skin);
         for hd in &hands {
+            if bare {
+                let up = hd.above(0.06 * h);
+                // the hand meets the arm where its first two colours run into each other
+                let colour = [0, 1, 2].map(|k| 0.5 * (wrist[0][k] + wrist[1][k]));
+                fades.push(WristFade { wrist: hd.wrist, up, r: hd.r_arm, colour });
+            }
             s.push_str(&hand_part(hd, h, skin, wrist, o.hand_shape.as_ref(), o.finger_spread));
         }
     }
@@ -850,7 +888,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             if chains.iter().any(|c| c.name == "leg_l") {
                 let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -25, 0), leg_2_l=(0, 20, 0), leg_1_r=(0, 20, 0))");
                 let _ = writeln!(s, "pose(\"look\", neck_1=(0, -15, 20), neck_2=(0, -10, 10))");
-                return s;
+                return (s, fades);
             }
             let _ = writeln!(
                 s,
@@ -882,7 +920,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         }
         Kind::Prop => {}
     }
-    s
+    (s, fades)
 }
 
 /// A chain of bones in a wing or a side fin.

@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 40: twelve places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 41: thirteen places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -13,7 +13,8 @@
 - the tip of long hair, hanging free beside the back: it was left as a loose slab when the hair above it was smoothed;
 - a line drawing: the line round the figure came out as a dark band down the side of the arms;
 - a picture on a white page: its outermost pixels are half white and made pale patches on the arms;
-- a bright front picture and a dark back one: a hard, jagged change of light down the outside of the arms.
+- a bright front picture and a dark back one: a hard, jagged change of light down the outside of the arms;
+- the built hand's upper end: it lay on the arm like a tongue, and fur ended in a hard edge there.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -104,6 +105,28 @@ def sharp_edges(glb, side):
     on = (side * mid[:, 2] > 85) & (side * mid[:, 2] < 125) & (mid[:, 1] - v[:, 1].min() > 165)
     turned = (n[face[m]] * n[face[m + 1]]).sum(1) < np.cos(np.radians(50))
     return 1000 * (on & turned).sum() / on.sum()
+
+
+def wrist(td):
+    """The left wrist and the way up the arm, in px (to the side, up from the feet), from the script."""
+    text = (td / 'out' / 'model.sculpta').read_text(encoding='utf-8')
+    line = next(l for l in text.splitlines() if 'name="hand_l"' in l and 'chain' in l)
+    y, z = [float(q) / PX for q in re.search(r'\(-?[\d.]+, (-?[\d.]+), (-?[\d.]+), ', line).groups()]
+    return np.array([y, z]), np.array([-45, 70]) / np.hypot(45, 70)
+
+
+def mesh(glb, name):
+    """Vertices in px (forward, to the side, up), triangles, texture places and the texture of one mesh."""
+    doc, binc = A.B.read_glb(glb)
+    q = next(m for m in doc['meshes'] if m.get('name') == name)['primitives'][0]
+    v = np.asarray(A.B.read_acc(doc, binc, q['attributes']['POSITION']), float)[:, [0, 2, 1]] * (1, -1, 1) / PX
+    f = np.asarray(A.B.read_acc(doc, binc, q['indices'])).reshape(-1, 3)
+    if 'TEXCOORD_0' not in q['attributes']:
+        return v, f, None, None
+    view = doc['bufferViews'][doc['images'][0]['bufferView']]
+    at = view.get('byteOffset', 0)
+    image = np.array(Image.open(io.BytesIO(bytes(binc[at:at + view['byteLength']]))).convert('RGB')).astype(float)
+    return v, f, np.asarray(A.B.read_acc(doc, binc, q['attributes']['TEXCOORD_0']), float), image
 
 
 def arm_seams(glb):
@@ -340,6 +363,37 @@ class T(unittest.TestCase):
         jump = np.abs(a - b).mean(1)
         whole = 0.55 * np.mean(A.CLOTH)                                                    # what the pictures differ by
         self.assertLess(jump.mean(), 0.4 * whole, 'the light changes slowly from one picture to the other')
+
+    def test_the_built_hand_ends_in_a_ring_round_the_arm(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            A.build(td, '--detail', '1', *slim_arms(td, 0))
+            w, up = wrist(td)
+            v = mesh(td / 'out' / 'model.glb', 'hand_l')[0]
+        q = v[:, 1:] - w
+        along, off = q @ up, np.abs(q @ (up[1], -up[0]))
+        self.assertLess(along[off > 7].max(), 6, 'above the wrist the hand lies inside the arm (7 px thick)')
+
+    def test_fur_runs_into_the_hand_and_a_sleeve_ends_there(self):
+        fur = np.array(A.CLOTH, float)
+        for hand, end in (((185, 130, 85), fur + 17.5), ((235, 205, 180), fur)):
+            with self.subTest(hand=hand), tempfile.TemporaryDirectory() as t:
+                td = Path(t)
+                more = slim_arms(td, 0)
+                for v in ('front', 'back'):
+                    im = np.array(Image.open(td / f'{v}.png').convert('RGB'))
+                    y, x = np.mgrid[:im.shape[0], :im.shape[1]]
+                    im[(y > 222) & (np.abs(x - 200) > 80) & (im.sum(2) < 600)] = hand
+                    Image.fromarray(im).save(td / f'{v}.png')
+                A.build(td, '--detail', '1', *more)
+                w, up = wrist(td)
+                v, f, uv, image = mesh(td / 'out' / 'model.glb', 'body')
+            q = v[f].mean(1)[:, 1:] - w
+            on = (q @ up > 3) & (q @ up < 7) & (np.abs(q @ (up[1], -up[0])) < 9)
+            self.assertGreater(on.sum(), 50, 'the arm just above the wrist')
+            at = (uv[f[on]].mean(1) * (image.shape[1], image.shape[0])).astype(int)
+            colour = np.median(image[at[:, 1], at[:, 0]], axis=0)
+            self.assertLess(np.abs(colour - end).max(), 8, f'the arm ends in {colour}, not in {end}')
 
 
 if __name__ == '__main__':

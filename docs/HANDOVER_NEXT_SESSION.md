@@ -55,15 +55,15 @@ Not faults of the shape, but open too:
 - Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI has not chosen them yet.
 - `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
 
-## Tools for it (on this computer, not in git)
+## Tools for it
 
-`dl/sheet3d_tests/tools`, run from the repo root with `.venv/Scripts/python.exe`:
+`sheet3d/devtools` (see its README; results go to `dl/sheet3d_tests/tools`), run with `.venv/Scripts/python.exe`:
 
-- `bash mk.sh` builds `sculpta` from `tools/sculpta-src` and `sheet3d` from the repo, into `tools/newbin`.
+- `bash mk.sh` builds `sculpta` from the work folder's `sculpta-src` and `sheet3d` from the repo, into `newbin` there.
 - `seamjump.py TAG..` measures the colour jump across the seams on the arms, `arms.py OUT CHARS TAGS` puts arms side by side.
 - `rough.py TAG..` counts sharp edges on the forearms, `armbone.py TAG..` shows how far the arm bone lies from the arm's middle,
   `moved.py TAGA TAGB` shows where the body's surface moved, `vox.py CHAR ZLO ZHI SIDE` repeats a build with other voxel sizes.
-- `bones.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.
+- `armlines.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.
 - `shelves.py TAG..` counts level ledges on the trunk; `ablate.py CHAR VARIANT..` builds one character again with one part of
   the hull left out, to find a cause; `sidediff.py OUT TAGA TAGB CHARS` compares side outlines with the picture;
   `foot.py TAG` makes close views of the foot; `run_tests.py K/N WORKERS` runs part K of N of the test list.

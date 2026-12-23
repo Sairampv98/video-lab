@@ -16,11 +16,12 @@ Carry on video-lab from the task "Build a character-sheet to 3D model tool on sc
 A session on SAI's own computer (the desktop app) starts from `docs/HANDOVER_DESKTOP.md` instead: it has the first
 message to give it and the rules.
 
-## 1. The three repos
+## 1. The four repos
 
 | Repo | Visibility | Branch to use | What it holds |
 |---|---|---|---|
 | `Sairampv98/video-lab` | public | **`linux-validation`** for all of Claude's work (never push to `main`) | the studio pipeline (`studio/`), sheet3d (`sheet3d/`), docs, expert reviews |
+| `Sairampv98/video-lab-pictures` | private | `main` | SAI's reference pictures, laid out like video-lab; `sheet3d/devtools/setup.sh` puts them in place |
 | `Sairampv98/comic-lab` | private | `main` | plan only: `docs/PLAN.md`, `docs/FROM_VIDEO_LAB.md`, `docs/REPO_REVIEWS.md` |
 | `Sairampv98/game-lab` | private | `main` | plan only, same three docs |
 
@@ -83,7 +84,7 @@ Never use: FLUX.1 dev, DUST, Ideogram 4.6, Qwen-Image 2.1, YuE.
 
 | What | Why it is not in git | Where it goes |
 |---|---|---|
-| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: SAI's PC, and the `pictures/` folder of SAI's Claude project files (with a README of what each folder is) |
+| SAI's pictures (characters, props) | the repo is public and the pictures are SAI's | `studio/projects/<id>/pictures/<name>/front.jpg ...` (folder is gitignored). Copies: the private repo `video-lab-pictures`, SAI's PC, and the `pictures/` folder of SAI's Claude project files (with a README of what each folder is) |
 | Blender hand edits of models | made from SAI's pictures | `studio/projects/<id>/models_edit/` (gitignored) |
 | Sound edits | made in Audacity on SAI's PC | `studio/projects/<id>/sound_edits/` |
 
@@ -95,7 +96,8 @@ Without pictures the pipeline still runs: every character and prop gets a stand-
 git clone -b linux-validation https://github.com/Sairampv98/video-lab.git && cd video-lab
 VL_BUNDLE=~/dl/toolchain-linux-2026-12-19 bash studio/tools/linux/setup_linux.sh
 cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:$PATH GODOT_BIN=~/video-lab-linux/bin/godot-bin
-# sheet3d, only after changing its source (the bins in sheet3d/bin are current)
+# tools for working on sheet3d, with the pictures: sheet3d/devtools/README.md
+# sheet3d and Sculpta: the Linux bins are of round 32, older than the source. Build both with sheet3d/devtools/mk.sh; sheet3d alone:
 (cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \

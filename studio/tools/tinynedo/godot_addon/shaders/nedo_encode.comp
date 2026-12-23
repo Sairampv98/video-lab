@@ -1,0 +1,111 @@
+#version 450
+
+// Changed from tinyNeDO's nedo_encode.comp (Apache-2.0, see ../upstream/LICENSE and NOTICE) in the way nedo_update.comp is, which
+// explains it: the same sums in the same order, without the copy of the weights in shared memory and without 16-bit floats.
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+const uint W = 32u;
+const float NORM_EPS = 1.0e-5;
+const float TINY_F32 = 1.17549435e-38;
+
+// where each matrix and bias begins, in vec4
+const uint W1     = 0u;
+const uint B1     = 96u;
+const uint W2     = 104u;
+const uint B2     = 360u;
+const uint GAMMA1 = 368u;
+const uint BETA1  = 376u;
+
+layout(push_constant) uniform NedoPC {
+    uint num_verts;
+    uint num_reduce_parts;
+    uint num_clusters;
+    uint _pad0;
+} u;
+
+layout(set = 0, binding = 0, std430) readonly buffer WeightsBuf  { vec4 weights[]; };
+layout(set = 0, binding = 1, std430) readonly buffer RawGradBuf  { vec4 raw_grad[]; };
+layout(set = 0, binding = 2, std430) readonly buffer LastGradBuf { vec4 last_grad[]; };
+layout(set = 0, binding = 3, std430) readonly buffer LastUpdBuf  { vec4 last_update[]; };
+layout(set = 0, binding = 4, std430) readonly buffer LogScaleBuf { vec4 log_scale[]; };
+layout(set = 0, binding = 5, std430) readonly buffer StatsBuf    { vec4 reduce_stats[]; };
+layout(set = 0, binding = 6, std430) writeonly buffer H0Buf      { float h0_buf[]; };
+layout(set = 0, binding = 7, std430) writeonly buffer VBuf       { float v_buf[]; };
+
+shared float tg_rms;
+
+float safe_tanh(float x) { return tanh(clamp(x, -15.0, 15.0)); }
+float soft_clip(float x) { return 10.0 * safe_tanh(x * 0.1); }
+float silu(float x) { return x / (1.0 + exp(-clamp(x, -20.0, 20.0))); }
+
+#define ADD4(a, i, x, at) \
+    a[i] = fma(x, weights[(at) + i], a[i]); a[i + 1] = fma(x, weights[(at) + i + 1], a[i + 1]); \
+    a[i + 2] = fma(x, weights[(at) + i + 2], a[i + 2]); a[i + 3] = fma(x, weights[(at) + i + 3], a[i + 3]);
+#define ADD8(a, x, at) ADD4(a, 0, x, at) ADD4(a, 4, x, at)
+#define OUT4(r, f, a, i) r[i * 4] = f(a[i].x); r[i * 4 + 1] = f(a[i].y); r[i * 4 + 2] = f(a[i].z); r[i * 4 + 3] = f(a[i].w);
+#define OUT32(r, f, a) OUT4(r, f, a, 0) OUT4(r, f, a, 1) OUT4(r, f, a, 2) OUT4(r, f, a, 3) \
+    OUT4(r, f, a, 4) OUT4(r, f, a, 5) OUT4(r, f, a, 6) OUT4(r, f, a, 7)
+#define SAME(x) (x)
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+
+    if (gl_LocalInvocationID.x == 0u) {
+        float g_peak = 0.0, total_free = 0.0;
+        for (uint p = 0u; p < u.num_reduce_parts; ++p) {
+            vec4 st = reduce_stats[p];
+            g_peak = max(g_peak, st.x);
+            total_free += st.z;
+        }
+        float inv_gp = (g_peak > 0.0) ? (1.0 / g_peak) : 1.0;
+        float sq_sum = 0.0;
+        for (uint p = 0u; p < u.num_reduce_parts; ++p) {
+            vec4 st = reduce_stats[p];
+            float r = st.x * inv_gp;
+            sq_sum += st.y * (r * r);
+        }
+        float mean_sq = sq_sum / max(3.0 * total_free, 1.0);
+        tg_rms = max(g_peak * sqrt(max(mean_sq, TINY_F32)), TINY_F32);
+    }
+    barrier();
+
+    if (i >= u.num_verts) return;
+    float inv_rms = 1.0 / tg_rms;
+    vec4 rg = raw_grad[i];
+    bool is_free = rg.w < 0.5;
+    vec3 lg = is_free ? last_grad[i].xyz : vec3(0.0);
+    vec3 lu = is_free ? last_update[i].xyz : vec3(0.0);
+    vec3 inv_scale = 1.0 / max(exp(log_scale[0].xyz), vec3(TINY_F32));
+
+    float f[9];
+    f[0] = soft_clip(rg.x * inv_rms); f[1] = soft_clip(rg.y * inv_rms); f[2] = soft_clip(rg.z * inv_rms);
+    f[3] = soft_clip(lg.x * inv_rms); f[4] = soft_clip(lg.y * inv_rms); f[5] = soft_clip(lg.z * inv_rms);
+    f[6] = soft_clip(lu.x * inv_scale.x); f[7] = soft_clip(lu.y * inv_scale.y); f[8] = soft_clip(lu.z * inv_scale.z);
+
+    vec4 a[8];
+#define BIAS(at, q) a[q] = weights[at + q];
+#define BIASES(at) BIAS(at, 0) BIAS(at, 1) BIAS(at, 2) BIAS(at, 3) BIAS(at, 4) BIAS(at, 5) BIAS(at, 6) BIAS(at, 7)
+    BIASES(B1)
+    for (uint k = 0u; k < 9u; ++k) { vec4 x = vec4(f[k]); uint at = W1 + k * 8u; ADD8(a, x, at) }
+    float h1[32];
+    OUT32(h1, silu, a)
+
+    BIASES(B2)
+    for (uint k = 0u; k < W; ++k) { vec4 x = vec4(h1[k]); uint at = W2 + k * 8u; ADD8(a, x, at) }
+    float h0[32];
+    OUT32(h0, SAME, a)
+    float mean = 0.0;
+    for (uint o = 0u; o < W; ++o) mean += h0[o];
+    mean *= (1.0 / 32.0);
+    float var_sum = 0.0;
+    for (uint o = 0u; o < W; ++o) { float d = h0[o] - mean; var_sum = fma(d, d, var_sum); }
+    float inv_std = inversesqrt(var_sum * (1.0 / 32.0) + NORM_EPS);
+
+    uint base = i * W;
+    for (uint o = 0u; o < W; ++o) {
+        float val = h0[o];
+        h0_buf[base + o] = val;
+        v_buf[base + o] = fma((val - mean) * inv_std, weights[GAMMA1 + (o >> 2u)][o & 3u], weights[BETA1 + (o >> 2u)][o & 3u]);
+    }
+}

@@ -47,11 +47,11 @@ class OnTheGpu(unittest.TestCase):
             'window/size/viewport_height=90\n', encoding='utf-8')
 
         def run(part):
-            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--script', 'res://addons/godot_tinynedo/selftest.gd', '--', part],
+            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--script', 'res://addons/godot_tinynedo/selftest.gd', '--', *part.split()],
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'drop', 'sheet', 'ball', 'skin', 'comb', 'bone', 'pull', 'crowd')))
+            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'drop', 'sheet', 'ball', 'skin', 'comb', 'bone', 'pull', 'crowd', 'sheet plain', 'hair plain')))
 
     @classmethod
     def tearDownClass(cls):
@@ -75,6 +75,17 @@ class OnTheGpu(unittest.TestCase):
         self.assertGreater(g['lowest_m'], -0.002, 'it goes into the floor')
         self.assertGreaterEqual(g['held'], 25, 'the held edge stays')
         self.assertEqual(g['twice_apart_m'], 0.0)
+
+    def test_the_shaders_for_a_gpu_without_subgroups_do_the_same(self):
+        g = self.part('sheet plain')
+        self.assertEqual(g['points'], 625)
+        self.assertGreater(g['gap_m'], 0.0, 'it goes into the ball')
+        self.assertGreaterEqual(g['held'], 25, 'the held edge stays')
+        self.assertEqual(g['twice_apart_m'], 0.0)
+        h = self.part('hair plain')
+        self.assertLess(h['roots_off_m'], 0.001)
+        self.assertLess(h['longest'], 1.06)
+        self.assertEqual(h['on_end'], 0, 'it stands on end')
 
     def test_a_soft_ball_falls_flattens_and_comes_back(self):
         g = self.part('ball')

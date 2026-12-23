@@ -9,6 +9,7 @@ is worked on; `godot_addon/` is copied there as `addons/godot_tinynedo`.
 | File in `godot_addon/` | What it is |
 |---|---|
 | `upstream/` | tinyNeDO's shaders, weights, LICENSE and NOTICE, unmodified, from commit `4add69b0a58375a8cace0a77036ca5d99e071dfa` (2026-12-15, Apache-2.0). `SHA256SUMS.txt` lists them |
+| `shaders/` | Our changed copies of three of its shaders: two that give the same results faster, one for a GPU without subgroups |
 | `solver.gd` | Our solver loop, after `native/vulkan/src/tinynedo_vulkan.cpp` |
 | `mesh_builder.gd` | Prepares meshes, after `mesh.js`; also fills a closed shape with tetrahedra |
 | `cloth.gd`, `hair.gd` | The two node types; `soft_node.gd` is what they share |

@@ -11,7 +11,7 @@ class Files extends EditorExportPlugin:
 		return "godot_tinynedo"
 
 	func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String, _flags: int) -> void:
-		for part: String in ["", "shaders/"]:
+		for part: String in ["upstream/", "upstream/shaders/", "shaders/"]:
 			for f in DirAccess.get_files_at(folder + part):
 				if f.get_extension() in ["comp", "bin"] or f in ["LICENSE", "NOTICE"]:
 					add_file(folder + part + f, FileAccess.get_file_as_bytes(folder + part + f), false)
@@ -23,7 +23,7 @@ func _enter_tree() -> void:
 	var here: String = get_script().resource_path.get_base_dir()
 	add_custom_type("TinyNedoCloth", "MeshInstance3D", load(here + "/cloth.gd"), null)
 	add_custom_type("TinyNedoHair", "MeshInstance3D", load(here + "/hair.gd"), null)
-	_files.folder = here + "/upstream/"
+	_files.folder = here + "/"
 	add_export_plugin(_files)
 
 

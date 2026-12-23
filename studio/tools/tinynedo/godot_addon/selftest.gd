@@ -1,8 +1,11 @@
 extends SceneTree
 ## Physical facts the nodes must show, on this computer's GPU. Prints one line of JSON.
-##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|drop|hair|comb|bone|touch|skin|flag|pull|crowd
+##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|drop|hair|comb|bone|touch|skin|flag|pull|crowd [plain]
+## plain: with the shaders for a GPU without subgroups.
 
 @warning_ignore_start("integer_division")      # meant: counts and indices
+
+const Solver := preload("solver.gd")
 
 var _here: String = get_script().resource_path.get_base_dir()
 
@@ -12,6 +15,7 @@ func _initialize() -> void:
 	var world := Node3D.new()
 	root.add_child(world)
 	var out := {}
+	Solver.no_subgroups = OS.get_cmdline_user_args().has("plain")
 	match OS.get_cmdline_user_args()[0]:
 		"sheet": out = _sheet(world)
 		"ball": out = _ball(world)

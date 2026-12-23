@@ -1,0 +1,163 @@
+#version 450
+#define SUBGROUPS 1
+#if SUBGROUPS
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#endif
+
+// Changed from tinyNeDO's nedo_update_scalar.comp (Apache-2.0, see ../upstream/LICENSE and NOTICE): the same sums in the same
+// order, so the same results, in about half the time.
+// - The weights are read where they are needed, as 32-bit floats. The original copies all 6,436 of them into shared memory for
+//   every 64 vertices, and needs a GPU with 16-bit floats.
+// - The matrix rows are written out four columns at a time (ADD8, ADD16).
+// - With SUBGROUPS 0, which solver.gd sets for a GPU without them, the last sum goes over shared memory.
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+const uint W = 32u;
+const uint HIDDEN = 64u;
+const float NORM_EPS = 1.0e-5;
+const float POOL_SCALE = 4096.0;
+
+// where each matrix (_W) and bias (_B) begins, in vec4
+const uint PROJ_W = 384u;
+const uint PROJ_B = 640u;
+const uint W3     = 648u;
+const uint B3     = 1160u;
+const uint W4     = 1176u;
+const uint B4     = 1688u;
+const uint D1_W   = 1696u;
+const uint D1_B   = 1952u;
+const uint D2_W   = 1960u;
+const uint D2_B   = 1992u;
+
+layout(push_constant) uniform NedoPC {
+    uint num_verts;
+    uint num_reduce_parts;
+    uint num_clusters;
+    uint _pad0;
+} u;
+
+layout(set = 0, binding = 0, std430) readonly buffer WeightsBuf { vec4 weights[]; };
+layout(set = 0, binding = 1, std430) readonly buffer CsrRowBuf  { uint csr_row_ptr[]; };
+layout(set = 0, binding = 2, std430) readonly buffer CsrNbrBuf  { uint csr_neighbors[]; };
+layout(set = 0, binding = 3, std430) readonly buffer H0Buf      { float h0_buf[]; };
+layout(set = 0, binding = 4, std430) readonly buffer VBuf       { float v_buf[]; };
+layout(set = 0, binding = 5, std430) writeonly buffer DirBuf    { vec4 dir_buf[]; };
+layout(set = 0, binding = 6, std430) buffer PoolAccBuf          { int pool_acc[]; };
+layout(set = 0, binding = 7, std430) readonly buffer ClusterBuf { uint cluster_id[]; };
+layout(set = 0, binding = 8, std430) readonly buffer CoarseBuf  { float coarse_out[]; };
+
+#if !SUBGROUPS
+shared float kept[2048];
+#endif
+
+float safe_tanh(float x) { return tanh(clamp(x, -15.0, 15.0)); }
+float silu(float x) { return x / (1.0 + exp(-clamp(x, -20.0, 20.0))); }
+float approx_erf(float x) {
+    float s = x >= 0.0 ? 1.0 : -1.0;
+    float ax = abs(x);
+    float t = 1.0 / (1.0 + 0.3275911 * ax);
+    float poly = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    return s * (1.0 - poly * exp(-ax * ax));
+}
+float gelu(float x) { return 0.5 * x * (1.0 + approx_erf(x * 0.7071067811865476)); }
+
+// Sums that are only ever indexed with constants stay in registers.
+#define ADD4(a, i, x, at) \
+    a[i] = fma(x, weights[(at) + i], a[i]); a[i + 1] = fma(x, weights[(at) + i + 1], a[i + 1]); \
+    a[i + 2] = fma(x, weights[(at) + i + 2], a[i + 2]); a[i + 3] = fma(x, weights[(at) + i + 3], a[i + 3]);
+#define ADD8(a, x, at) ADD4(a, 0, x, at) ADD4(a, 4, x, at)
+#define ADD16(a, x, at) ADD8(a, x, at) ADD4(a, 8, x, at) ADD4(a, 12, x, at)
+#define OUT4(r, f, a, i) r[i * 4] = f(a[i].x); r[i * 4 + 1] = f(a[i].y); r[i * 4 + 2] = f(a[i].z); r[i * 4 + 3] = f(a[i].w);
+#define OUT32(r, f, a) OUT4(r, f, a, 0) OUT4(r, f, a, 1) OUT4(r, f, a, 2) OUT4(r, f, a, 3) \
+    OUT4(r, f, a, 4) OUT4(r, f, a, 5) OUT4(r, f, a, 6) OUT4(r, f, a, 7)
+#define OUT64(r, f, a) OUT32(r, f, a) OUT4(r, f, a, 8) OUT4(r, f, a, 9) OUT4(r, f, a, 10) OUT4(r, f, a, 11) \
+    OUT4(r, f, a, 12) OUT4(r, f, a, 13) OUT4(r, f, a, 14) OUT4(r, f, a, 15)
+#define FOUR(b, at) vec4(b[at], b[(at) + 1], b[(at) + 2], b[(at) + 3])
+#define SAME(x) (x)
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+
+    float h_ln[32];
+    for (uint c = 0u; c < W; ++c) h_ln[c] = 0.0;
+
+    if (i < u.num_verts) {
+        uint start = csr_row_ptr[i], end = csr_row_ptr[i + 1u];
+        float inv_deg = 1.0 / float(max(end - start, 1u));
+        float m[32];
+        for (uint c = 0u; c < W; ++c) m[c] = 0.0;
+        for (uint e = start; e < end; ++e) {
+            uint nb_base = csr_neighbors[e] * W;
+            for (uint c = 0u; c < W; ++c) m[c] += v_buf[nb_base + c];
+        }
+        for (uint c = 0u; c < W; ++c) m[c] *= inv_deg;
+
+        uint base = i * W;
+        uint cbase = cluster_id[i] * W;
+        vec4 a[8];
+#define FROM(q) a[q] = (FOUR(h0_buf, base + q * 4) + FOUR(coarse_out, cbase + q * 4)) + weights[PROJ_B + q];
+        FROM(0) FROM(1) FROM(2) FROM(3) FROM(4) FROM(5) FROM(6) FROM(7)
+        for (uint k = 0u; k < W; ++k) { vec4 x = vec4(m[k]); uint at = PROJ_W + k * 8u; ADD8(a, x, at) }
+        float r[32];
+        OUT32(r, SAME, a)
+        float r_mean = 0.0;
+        for (uint o = 0u; o < W; ++o) r_mean += r[o];
+        r_mean *= (1.0 / 32.0);
+        float r_var = 0.0;
+        for (uint o = 0u; o < W; ++o) { float d = r[o] - r_mean; r_var = fma(d, d, r_var); }
+        float r_inv_std = inversesqrt(r_var * (1.0 / 32.0) + NORM_EPS);
+        float r_ln[32];
+        for (uint o = 0u; o < W; ++o) r_ln[o] = (r[o] - r_mean) * r_inv_std;
+
+        vec4 b[16];
+#define BIAS3(q) b[q] = weights[B3 + q];
+        BIAS3(0) BIAS3(1) BIAS3(2) BIAS3(3) BIAS3(4) BIAS3(5) BIAS3(6) BIAS3(7)
+        BIAS3(8) BIAS3(9) BIAS3(10) BIAS3(11) BIAS3(12) BIAS3(13) BIAS3(14) BIAS3(15)
+        for (uint k = 0u; k < W; ++k) { vec4 x = vec4(r_ln[k]); uint at = W3 + k * 16u; ADD16(b, x, at) }
+        float mid[64];
+        OUT64(mid, gelu, b)
+
+        // a still holds r
+#define BIAS4(q) a[q] = a[q] + weights[B4 + q];
+        BIAS4(0) BIAS4(1) BIAS4(2) BIAS4(3) BIAS4(4) BIAS4(5) BIAS4(6) BIAS4(7)
+        for (uint k = 0u; k < HIDDEN; ++k) { vec4 x = vec4(mid[k]); uint at = W4 + k * 8u; ADD8(a, x, at) }
+        float h_out[32];
+        OUT32(h_out, SAME, a)
+        float h_mean = 0.0;
+        for (uint o = 0u; o < W; ++o) h_mean += h_out[o];
+        h_mean *= (1.0 / 32.0);
+        float h_var = 0.0;
+        for (uint o = 0u; o < W; ++o) { float d = h_out[o] - h_mean; h_var = fma(d, d, h_var); }
+        float h_inv_std = inversesqrt(h_var * (1.0 / 32.0) + NORM_EPS);
+        for (uint o = 0u; o < W; ++o) h_ln[o] = (h_out[o] - h_mean) * h_inv_std;
+
+#define BIASD(q) a[q] = weights[D1_B + q];
+        BIASD(0) BIASD(1) BIASD(2) BIASD(3) BIASD(4) BIASD(5) BIASD(6) BIASD(7)
+        for (uint k = 0u; k < W; ++k) { vec4 x = vec4(h_ln[k]); uint at = D1_W + k * 8u; ADD8(a, x, at) }
+        float dh[32];
+        OUT32(dh, silu, a)
+        vec3 d3 = weights[D2_B].xyz;
+        for (uint k = 0u; k < W; ++k) d3 = fma(vec3(dh[k]), weights[D2_W + k].xyz, d3);
+        dir_buf[i] = vec4(safe_tanh(d3.x), safe_tanh(d3.y), safe_tanh(d3.z), 1.0);
+    }
+
+#if SUBGROUPS
+    for (uint c = 0u; c < W; ++c) {
+        float s = subgroupAdd(h_ln[c]);
+        if (gl_SubgroupInvocationID == 0u) {
+            atomicAdd(pool_acc[c], int(round(s * POOL_SCALE)));
+        }
+    }
+#else
+    uint tid = gl_LocalInvocationID.x;
+    for (uint c = 0u; c < W; ++c) kept[c * 64u + tid] = h_ln[c];
+    barrier();
+    if (tid < W) {
+        float s = 0.0;
+        for (uint t = 0u; t < 64u; ++t) s += kept[tid * 64u + t];
+        atomicAdd(pool_acc[tid], int(round(s * POOL_SCALE)));
+    }
+#endif
+}

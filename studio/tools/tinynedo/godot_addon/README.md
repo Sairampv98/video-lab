@@ -16,7 +16,7 @@ This is an unofficial plugin. tinyNeDO is by wrong-nebula, and NeDO, which it is
    scene that has them runs in the editor without the plugin switched on too, but an exported game needs it: it puts the
    shaders and the weights into the export.
 
-It needs the Forward+ or Mobile renderer and a GPU whose driver has 16-bit floats and subgroups in compute shaders. With the
+It needs the Forward+ or Mobile renderer and a Vulkan or Direct3D 12 driver with compute shaders; 16-bit floats and subgroups are not needed. With the
 Compatibility renderer or `--headless` there is no such device, and the node reports an error.
 
 ## Use
@@ -50,17 +50,19 @@ The demo in the repository has one of each.
 
 Measured on an AMD Radeon integrated GPU, for one frame at 24 frames a second: a sheet of 2,300 points 0.1 s, a soft ball
 0.25 s, 500 strands of hair 0.3 s. That is fine for rendering and too slow for a game on such a computer. When the computer
-cannot keep up, the motion gets slower. No faster GPU has been measured yet. Every frame is read back from the GPU to draw it,
+cannot keep up, the motion gets slower. Every frame is read back from the GPU to draw it,
 which costs time that a faster GPU does not win back.
 
 ## Checked
 
-- tinyNeDO's own conformance suite: 92 of 92 checks in 6 scenes, on Windows with Vulkan, Godot 4.8 and the GPU above.
+- tinyNeDO's own conformance suite: 92 of 92 checks in 6 scenes, with Godot 4.8 and Vulkan, on Windows with
+  the GPU above, on Linux with an NVIDIA Tesla T4, and on Linux without a GPU (Mesa lavapipe, slow). On the first two also with
+  the shaders for a GPU without subgroups (add `plain` at the end of the command).
 - Two runs of the same scene give the same places, bit for bit, on the same computer.
 
 - The demo runs from an exported pack.
 
-Nothing was tested on other GPUs, Linux, macOS or phones, nor with Godot's release export templates.
+Nothing was tested on Intel GPUs, macOS or phones, nor with Godot's release export templates.
 
 `selftest.gd` checks physical facts on your computer:
 `godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet` (or `ball`, `drop`,

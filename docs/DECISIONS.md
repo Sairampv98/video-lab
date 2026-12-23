@@ -17,9 +17,9 @@ Rows 15b-1 (head shape), 15b-2 (face template) and 15b-3 (rounder four-legged bo
 
 Until SAI answers 24, drawn hands stay. Fault 8 (the torn fingertips of the sample and the second person) was repaired in the drawn hands in round 42.
 
-### Still visible in the models after rounds 35 to 43 (23 Dec)
+### Still visible in the models after rounds 35 to 47 (23 Dec)
 
-Faults 1 to 8 and 10 of `docs/HANDOVER_NEXT_SESSION.md` are fixed or better; faults 9 and 11 there are not started. What is left of
+Faults 1 to 8, 10 and 11 of `docs/HANDOVER_NEXT_SESSION.md` are fixed or better; fault 9 has its cause found and waits for SAI. What is left of
 those, for SAI to say whether it matters:
 
 | Model | What can still be seen | From |
@@ -33,9 +33,10 @@ those, for SAI to say whether it matters:
 | Sample person | a tiny point at the very end of the fingertips, seen from the side | fault 8, round 42 |
 | Most people | a thin dark line along the jaw's edge seen from the front: the jaw's underside is flat and faces down; fine stripes on the neck's side under the ear | fault 10, round 43 |
 | Doctor | a dark crescent where the back of the head meets the neck | fault 10, round 43 |
+| Hare | a tab behind its left ear, inside every outline because the four 45 degree drawings disagree left to right; two ways to remove it wait for SAI's choice (fault 9 in `HANDOVER_NEXT_SESSION.md`). Its tail is not looked at yet | fault 9, after round 47 |
 | Doctor | the hips stay at the coat's hem, so the thighs above it do not swing in a walk; thin streaks of the coat's colour on the inner sides of the legs in the gap, seen from below | fault 11, round 47 |
 
-Smaller leftovers are listed under each round in `docs/HANDOVER_CLOUD_ROUNDS.md`.
+Smaller leftovers are listed under each round in `docs/HANDOVER_CLOUD_ROUNDS.md`. What is left of the animation and the desk (rounds 44 to 48) is in `docs/DECISIONS_ANIMATION.md`, items 16 to 20.
 
 ### What has to be done next (22 Dec; the order is a suggestion, SAI decides)
 

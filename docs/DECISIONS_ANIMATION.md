@@ -69,6 +69,17 @@ stand-ins, not on the sheet3d lion (before and after frames in the release for i
 17. Godot was asked for 960x540 and wrote 1920x1080: the movie follows the project's viewport (`project.godot`, stretch
     mode viewport), not `--resolution`. Fixed on 2026-12-23: `render.py` sets the project's size.
 
+From the cloud rounds 44 to 48 (23 Dec), each seen as the round says in `HANDOVER_CLOUD_ROUNDS.md`:
+16. Round 44: the place to jump on from is checked only against the castle itself; other set pieces, trees and people standing in
+    the camera's way are not counted, and a camera given only as a shot type (`wide`, `medium`) is not known when the contact is
+    planned, so the jump may still be out of sight there.
+17. Round 44: `projects/anim_check/run.sh` with `ONLY=a01` passes `--only a01` to the `env` step too, which then builds nothing.
+18. Round 45: the moving mouth of somebody in a contact is not seen in a render yet: no scene of `anim_check` has a spoken line.
+19. Round 46: in a contact scene a character cannot pick a prop up, give it or throw it (it can only hold one the whole scene), and
+    a wave with the arm that holds it is covered by the hold.
+20. Round 48: on the desk's map a set piece without water is drawn as a circle as big as the env step measured it (the castle's
+    3 m), not its own shape.
+
 Older, from HANDOVER-ANIMATION.md:
 10. The castle GLB is 60 MB and the splash 29 MB for one short scene.
 11. The castle's front edge folds sharply under the giant's foot.

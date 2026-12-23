@@ -21,7 +21,8 @@ const MOST_POINTS := 150000
 @export var start_s := 0.0
 @export_group("Surroundings")
 @export var floor_y := 0.0
-## CollisionShape3D nodes with a sphere or capsule shape, 32 at most. Put them under a BoneAttachment3D to follow a body.
+## CollisionShape3D nodes with a sphere or capsule shape. Put them under a BoneAttachment3D to follow a body. The solver takes
+## 32; of a longer list, the 32 nearest are chosen in every frame.
 @export var colliders: Array[NodePath] = []
 ## Meshes it collides with, as they move, also with a skeleton or blend shapes. Only the part near it is solved, but all of
 ## it is moved every frame, so not a whole landscape. Another cloth or soft body can be one of them: this one gives way to it, not the other way round.
@@ -286,6 +287,12 @@ func _step_frame() -> void:
 	var held := _targets()
 	var along := _take_along(held) if pull_limit > 0.0 and not _own_fixed.is_empty() else Vector3.ZERO
 	_choose_near(held)
+	var was := _rows
+	_rows = rows
+	if rows.size() > 12 * Solver.MAX_CAPSULES:
+		var near := _nearest(rows)
+		rows = _only(rows, near)
+		was = _only(was, near)
 	var steps := _steps_for(held)
 	if steps >= MOST_STEPS:            # at the limit a spot can snag; with the step size learnt from that it never comes loose
 		_solver.forget()
@@ -297,9 +304,9 @@ func _step_frame() -> void:
 		for i in rows.size():
 			var k := i % 12
 			if k in [0, 1, 2, 4, 5, 6]:
-				now[i] = lerpf(_rows[i], rows[i], u)
+				now[i] = lerpf(was[i], rows[i], u)
 			elif k > 7 and k < 11:                 # how fast it goes, from the middle between its two ends
-				now[i] = 0.5 * (rows[i - 8] + rows[i - 4] - _rows[i - 8] - _rows[i - 4]) * fps
+				now[i] = 0.5 * (rows[i - 8] + rows[i - 4] - was[i - 8] - was[i - 4]) * fps
 		_solver.set_capsules(now)
 		if not held.is_empty():
 			var to := held.duplicate()
@@ -310,7 +317,6 @@ func _step_frame() -> void:
 		p["floor_y"] = floor_y + along.y * (1.0 - u)
 		_solver.step(p)
 		_after_step(p.dt)
-	_rows = rows
 	_held = held
 	_passed += 1
 
@@ -378,7 +384,7 @@ func _steps_for(held: PackedVector4Array) -> int:
 
 func _capsules() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	for path in colliders.slice(0, Solver.MAX_CAPSULES):
+	for path in colliders:
 		var c := get_node_or_null(path) as CollisionShape3D
 		if c == null or not (c.shape is SphereShape3D or c.shape is CapsuleShape3D):
 			error = "%s is not a CollisionShape3D with a sphere or a capsule" % path
@@ -391,6 +397,32 @@ func _capsules() -> PackedFloat32Array:
 		var a := at.origin - half
 		var b := at.origin + half
 		out.append_array([a.x, a.y, a.z, r, b.x, b.y, b.z, 0.0, 0.0, 0.0, 0.0, 0.0])
+	return out
+
+
+## Which colliders are nearest to this cloth, as many as the solver takes. Up to 200 of its points stand for all of them.
+func _nearest(rows: PackedFloat32Array) -> Array:
+	var x := _solver.positions()
+	var some := PackedVector3Array()
+	var own := _of_its_own()
+	for i in range(0, own, maxi(1, own / 200)):
+		some.append(Vector3(x[i * 4], x[i * 4 + 1], x[i * 4 + 2]))
+	var far := []
+	for i in range(0, rows.size(), 12):
+		var a := Vector3(rows[i], rows[i + 1], rows[i + 2])
+		var b := Vector3(rows[i + 4], rows[i + 5], rows[i + 6])
+		var least := INF
+		for p in some:
+			least = minf(least, p.distance_to(a if a == b else Geometry3D.get_closest_point_to_segment(p, a, b)))
+		far.append([least - rows[i + 3], i])
+	far.sort()
+	return far.slice(0, Solver.MAX_CAPSULES).map(func(one): return one[1])
+
+
+func _only(rows: PackedFloat32Array, near: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in near:
+		out.append_array(rows.slice(i, i + 12))
 	return out
 
 

@@ -48,7 +48,7 @@ class OnTheGpu(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'drop', 'sheet', 'ball', 'skin', 'comb', 'bone', 'pull')))
+            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'drop', 'sheet', 'ball', 'skin', 'comb', 'bone', 'pull', 'crowd')))
 
     @classmethod
     def tearDownClass(cls):
@@ -85,6 +85,11 @@ class OnTheGpu(unittest.TestCase):
         g = self.part('bone')
         self.assertLess(g['held_off_m'], 0.005)
         self.assertLess(g['fastest'], 5.0)
+
+    def test_the_nearest_colliders_count_when_there_are_more_than_the_solver_takes(self):
+        g = self.part('crowd')
+        self.assertGreater(g['gap_m'], -0.01)
+        self.assertGreater(g['highest_m'], 0.8, 'it fell past the ball, the last of 41')
 
     def test_cloth_goes_along_with_a_body_that_drops_faster_than_gravity(self):
         g = self.part('pull')

@@ -26,7 +26,7 @@ related project is said to call the weights of the original NeDO non-commercial.
 2. Give a `MeshInstance3D` the script `cloth.gd` (kind CLOTH for a sheet, SOFT for a closed shape that is soft all the way
    through) or `hair.gd`.
 3. Name what it is held by (`held`, `held_by`) and what it collides with: `CollisionShape3D` nodes with a sphere or a
-   capsule, 32 at most, under a `BoneAttachment3D` to follow a body, or whole meshes, other cloths and soft bodies in `touch`.
+   capsule (the 32 nearest count), under a `BoneAttachment3D` to follow a body, or whole meshes, other cloths and soft bodies in `touch`.
 
 The nodes are in the group `shot_time`, so `previz2godot/godot_addon/shot_driver.gd` drives them frame by frame, also through
 the pre-roll of a shot that starts later. In a scene without a driver they run by themselves.

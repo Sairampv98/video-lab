@@ -1,6 +1,6 @@
 extends SceneTree
 ## Physical facts the nodes must show, on this computer's GPU. Prints one line of JSON.
-##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|drop|hair|comb|bone|touch|skin|flag|pull
+##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|drop|hair|comb|bone|touch|skin|flag|pull|crowd
 
 @warning_ignore_start("integer_division")      # meant: counts and indices
 
@@ -23,6 +23,7 @@ func _initialize() -> void:
 		"skin": out = await _skin(world)
 		"flag": out = _flag(world)
 		"pull": out = _pull(world)
+		"crowd": out = _crowd(world)
 	print("SELFTEST ", JSON.stringify(out))
 	quit()
 
@@ -129,6 +130,31 @@ func _bone(world: Node3D) -> Dictionary:
 		off = maxf(off, maxf(absf(high.y - 1.5), absf(high.x - 3 - bone.x) - 0.2))
 		fast = maxf(fast, s._solver.fastest())
 	return {"error": s.error, "held_off_m": off, "fastest": fast}
+
+
+## A cloth falls on a ball that is the last of 41 colliders; the solver takes only 32.
+func _crowd(world: Node3D) -> Dictionary:
+	var s = load(_here + "/cloth.gd").new()
+	s.mesh = PlaneMesh.new()
+	s.mesh.size = Vector2(0.8, 0.8)
+	s.mesh.subdivide_width = 15
+	s.mesh.subdivide_depth = 15
+	s.position = Vector3(0, 1, 0)
+	var list: Array[NodePath] = []
+	for i in 41:
+		var ball := _ball_shape(world, 0.25, Vector3(0, 0.6, 0) if i == 40 else Vector3(3.0 + i, 0.6, 0))
+		ball.name = "Crowd%d" % i
+		list.append(NodePath("../" + ball.name))
+	s.colliders = list
+	world.add_child(s)
+	for f in 15:
+		s.shot_time = f / 24.0
+	var gap := INF
+	var high := -INF
+	for p: Vector3 in s.points_now():
+		gap = minf(gap, p.distance_to(Vector3(0, 0.6, 0)) - 0.25)
+		high = maxf(high, p.y)
+	return {"error": s.error, "gap_m": gap, "highest_m": high}
 
 
 ## A cloth on a body that is pulled down at 3 g for a third of a second and stops: how high its lower edge gets over the held

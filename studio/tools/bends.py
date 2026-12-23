@@ -8,7 +8,8 @@ renders, with our plugin for tinyNeDO (tools/tinynedo), so they need the Forward
     a place       "wind": {"mps": 5, "toward_deg": 90, "gusts": 0.4}
 
 A cape is held at the shoulders and lies against the body; hair grows on the head. The body they lie against is a row of
-capsules, measured here from the character's own model. `on` names set pieces and characters that a sheet or a ball falls on. With
+capsules, measured here from the character's own model. `on` names set pieces and characters that a sheet or a ball falls on;
+two-legged characters in the scene count without being named. With
 `drop_at`, a part of the scene from 0 to 1, it is let go then; without it, it already lies there when the scene starts.
 
 Contact goes one way: a sheet gives way to the castle, the castle does not give way to the sheet.
@@ -284,7 +285,8 @@ def add(d, sc, env, objs, out, models, met, ground, head, dur, say=print):
             dropped = 'drop_at' in x
             one.update(up=float(x.get('up_m', 1.2 if kind == 'sheet' else 1.0)), settle=0.0 if dropped else 2.5,
                        start=round(head + float(x['drop_at']) * dur, 4) if dropped else 0.0)
-            for i in x.get('on', []):
+            # who walks on two legs counts without being named: a ball that goes through somebody is never what is meant
+            for i in dict.fromkeys([*x.get('on', []), *(i for i, c in people.items() if c.get('kind') == 'biped')]):
                 if i in people:
                     measured(i)
                     one['on'].append(i)

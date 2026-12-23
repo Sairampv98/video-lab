@@ -82,7 +82,7 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     `{}` takes the usual size. They lie against the body and follow it.
   * a set piece: `"flag": {"size_m": [1.2, 0.7], "color": "#F2C230"}` on its own pole; `"sheet": {"size_m": [1.5, 1.5], "up_m": 1.4,
     "on": ["castle"]}`, a cloth; `"soft_ball": {"size_m": 0.5, "up_m": 1.8, "on": ["castle"]}`. `on` names the set pieces and
-    characters it falls on; the ground is always there. With `"drop_at": 0.3` it is let go in that part of the scene, else it
+    four-legged characters it falls on; the ground and whoever walks on two legs are always there. With `"drop_at": 0.3` it is let go in that part of the scene, else it
     already lies there.
   * a place: `"wind": {"mps": 5, "toward_deg": 90}`, 90 is to the right. It takes flags, capes, hair and sheets, not the trees.
   * Contact goes one way: a cloth gives way to a body or a castle, and does not push it.

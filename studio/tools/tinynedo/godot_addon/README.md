@@ -29,7 +29,7 @@ material with `cull_mode` set to Disabled. Boxes in `held` say which of its poin
 **Hair.** Add a `TinyNedoHair` and point `grow_on` at the mesh it grows from. Boxes in `parts` limit where. `comb` lays it
 back from a face.
 
-**Collisions.** List `CollisionShape3D` nodes with a sphere or a capsule in `colliders`, 32 at most. To follow a character, put
+**Collisions.** List `CollisionShape3D` nodes with a sphere or a capsule in `colliders`; of more than 32, the 32 nearest count in each frame. To follow a character, put
 them under `BoneAttachment3D` nodes. `floor_y` is the height of a flat floor. `touch` takes whole meshes, also while a skeleton
 or blend shapes move them, and other cloths and soft bodies. Only the part near
 it is solved, but all of it is looked at every frame: tens of thousands of triangles are fine, a landscape is not.
@@ -64,7 +64,7 @@ Nothing was tested on other GPUs, Linux, macOS or phones, nor with Godot's relea
 
 `selftest.gd` checks physical facts on your computer:
 `godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet` (or `ball`, `drop`,
-`hair`, `comb`, `bone`, `touch`, `skin`, `flag`, `pull`).
+`hair`, `comb`, `bone`, `touch`, `skin`, `flag`, `pull`, `crowd`).
 
 To run tinyNeDO's suite, in a checkout of tinyNeDO at the commit below:
 

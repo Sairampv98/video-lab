@@ -117,6 +117,7 @@ class Bends(unittest.TestCase):
         self.assertEqual(got['Set_ball']['bends'][0]['start'], 0.0)
         self.assertEqual(got['Set_banner']['shapes'][0]['prim'], 'cyl')
         np.testing.assert_allclose(got['Set_banner']['bends'][0]['wind'], [5, 0, 0], atol=1e-3)
+        self.assertEqual(self.shot(script())['Set_ball']['bends'][0]['on'], ['Set_castle', 'sam'], 'nobody named him')
         self.assertNotIn('sam', self.shot(script(), cast=())['Set_cloth']['bends'][0]['on'], 'somebody who is not in the scene')
 
     def test_the_schema_knows_the_same_settings(self):

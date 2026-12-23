@@ -60,6 +60,7 @@ Reason for the order: first what shows in every video, then what spoils single s
    as the env step measured it (the castle's 3 m), not its own shape.
 7. **One small edit file per character** for changes made by hand in the rig editor or by an LLM, applied after each build. Write the
    format down in `docs/` first and ask the user before building it.
+   The format is written down in `docs/CHARACTER_EDIT_FILE.md` (23 Dec, round 48's session); it waits for SAI before it is built.
 
 Small known faults, only when a step passes by them: the castle's front edge folds sharply; small triangles in the water sheet; a flinch from the left or
 right was only tested, never looked at; a thrown prop is never caught.

@@ -51,7 +51,8 @@ Reason for the order: first what shows in every video, then what spoils single s
    `contacts.py`): one prop held the whole scene, with one hand or both as its held clip has it. Left: it cannot pick a prop
    up, give it or throw it in a contact scene, and an action of the arm that holds (a wave) is covered by the hold. The mouth
    is not seen in a render yet: `anim_check` has no spoken line.
-5. ~~**The doctor's coat** (fault 11)~~ done in round 47, then **the hare's ears and tail** (fault 9).
+5. ~~**The doctor's coat** (fault 11)~~ done in round 47, then **the hare's ears and tail** (fault 9): the tab's cause is found and
+   two ways are written under fault 9 in `HANDOVER_NEXT_SESSION.md`; SAI chooses one.
 6. **The desk's Movements page.** `at` and `to` of a contact are typed in metres without a map; an empty height does not say what "auto"
    gives; there are no fields for capes, hair, flags, sheets, balls and wind (`tools/review_desk.py`, `tools/review_desk/desk.html`).
    Look at it in the installed Chrome.

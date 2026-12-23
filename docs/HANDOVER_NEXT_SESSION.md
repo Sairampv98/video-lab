@@ -129,8 +129,14 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    0.6637 down to the end of the outline at 0.6577; sample, y 0.5536, outside from 0.6908 to 0.6747. The sample's nub is the longer one,
    as it should be. Round 42 did what was suggested: only a real thumb (`forks`) may take that branch, and the palm's depth gets round towards the
    end of the outline. See it with `tips.py OUT person,sample TAG`.
-9. **The hare's ears and tail (not started).** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
-   ragged edge between the legs. The ears are clean and smooth in its back picture, so the tab is made by the program.
+9. **The hare's ears and tail (cause of the tab found, 23 Dec, not fixed).** A square tab behind one ear and jagged edges where the ears start;
+   bumps beside the tail and a ragged edge between the legs. The tab is behind the hare's left ear (+Y), at 0.58 to 0.63 m, about 1 cm thick
+   and 1.5 cm long, x -3 to -4.7 cm, y 2.5 to 3.3 cm. It is inside every outline the hull uses: the front and side pictures show each ear as
+   a broad leaf (4.7 cm wide from the front, 4.5 cm from the side), and the four 45 degree drawings disagree left to right, so the right
+   ear's mirror place is cut by two of them and the left ear's is not. The back picture is the front one mirrored, so it cannot help. Two
+   ways, for SAI to choose: (a) for a two-legged character, keep a point above the shoulders only where its mirror place is inside the
+   mirrored 45 degree pictures too (a symmetric head; a side parting or a tilted hat would be cut too), or (b) take away parts of the ears
+   thinner than about 1.2 cm (rounds the ear tips a little). The tail was not looked at yet.
 10. **The neck. Better since round 43.** It was in the shape: the 45 degree pictures cut level steps into the neck above the trunk's top,
    where round 36's smoothing stopped. Their smoothing now goes on half way from the neck to the top of the head (`builtins.rs`, `trunk=`).
    The groove and the bands on the back of the neck are gone, and the bands across the heads of the sample and the second person. Left: a thin

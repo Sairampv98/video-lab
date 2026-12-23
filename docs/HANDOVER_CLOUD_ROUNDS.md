@@ -8,6 +8,24 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 39 (23 Dec 2026, on SAI's computer): the outline of a line drawing, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d: the line round a drawing is not painted on the model (row 15b-16)`. Fault 5 of
+`docs/HANDOVER_NEXT_SESSION.md`. Only sheet3d is changed. **The Linux programs in `sheet3d/bin/linux` are still those of
+round 32.**
+
+- Cause: an arm takes its colours from the front and back pictures only, and its outer side lies exactly on the edge of
+  those pictures. In a line drawing that edge is the drawn line, so the line was spread down the sleeve and the fingers.
+- Rule (`drawn_line` and `paint` in `sheet3d/src/img.rs`): a picture has a drawn line when, on at least 70% of its edge, the
+  outside is dark and the colour behind it is back within 1.4% of the height. The line is then filled with the colour
+  behind it, and never from another dark line close by. Lines inside the figure stay as drawn.
+- The second person's pictures have such a line on 94 to 96% of the edge. No picture of the other eight characters passes 41%
+  (the woman), and their pictures and scripts are the same, byte for byte, as before.
+- Second person: colour 78.4 to 81.4%, outline unchanged at 85.5%. Left over: the drawn line between two fingers shows as a
+  thin line on the hand, and the cuff's line is broken on the outside of the arm, where front and back picture meet.
+- Test: `test_the_line_round_a_drawing_is_not_painted_on_the_arms` in `studio/tests/test_body_parts.py` (fails with the old
+  `sheet3d`).
+
 ## Round 38 (23 Dec 2026, on SAI's computer): the second thumb and the rough wrist, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d + Sculpta: no second thumb, smooth wrists (row 15b-16)`. Fault 4 of `docs/HANDOVER_NEXT_SESSION.md`.

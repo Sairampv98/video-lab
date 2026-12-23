@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 38: nine places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 39: ten places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -10,7 +10,8 @@
   string from the waist to the forearm;
 - an arm behind the middle of the body: the end of its bone stayed in the middle and stood out of the forearm like a
   second thumb, and the joint with the built hand tore the skin above the wrist;
-- the tip of long hair, hanging free beside the back: it was left as a loose slab when the hair above it was smoothed.
+- the tip of long hair, hanging free beside the back: it was left as a loose slab when the hair above it was smoothed;
+- a line drawing: the line round the figure came out as a dark band down the side of the arms.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -19,7 +20,7 @@ import re, sys, tempfile, unittest
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -259,6 +260,26 @@ class T(unittest.TestCase):
         d = depths(p, 0, range(130, 190, 4))
         self.assertFalse(np.isnan(d).any(), d)
         self.assertLess(abs(d[1:] - d[:-1]).max(), 7, d)
+
+    def test_the_line_round_a_drawing_is_not_painted_on_the_arms(self):
+        for inked in (True, False):
+            with tempfile.TemporaryDirectory() as t:
+                td = Path(t); A.pictures(td, 90)
+                for v in ('front', 'back', 'left'):
+                    im = Image.open(td / f'{v}.png').convert('L').resize((1200, 1320), Image.BICUBIC)
+                    body = im.filter(ImageFilter.GaussianBlur(3)).point(lambda g: 255 * (g < 180))
+                    on = np.array(body) > 0                                                # a round pen, 5 px wide
+                    pen = [(i, j) for i in range(-5, 6) for j in range(-5, 6) if i * i + j * j <= 25]
+                    inside = Image.fromarray(np.all([np.roll(on, q, (0, 1)) for q in pen], 0).astype(np.uint8) * 255)
+                    out = Image.new('RGB', im.size, 'white')
+                    out.paste((45, 20, 10) if inked else A.CLOTH, mask=body)
+                    out.paste(A.CLOTH, mask=inside)
+                    out.save(td / f'{v}.png')
+                A.build(td, '--detail', '1')
+                paint = np.array(Image.open(td / 'out' / 'front.png').convert('L')).astype(int)
+                mask = np.array(Image.open(td / 'out' / 'front_mask.png').convert('L')) > 127
+            cloth = np.median(paint[mask])
+            self.assertLess((paint[mask] < 0.8 * cloth).mean(), 0.01, f'dark paint left at the edge (line drawn: {inked})')
 
 
 if __name__ == '__main__':

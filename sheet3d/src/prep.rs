@@ -386,7 +386,7 @@ pub fn write_views(v: &Views, dir: &std::path::Path, min_px: usize) -> Result<Ve
         let c = Pair { img, mask };
         let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
         let (w, h) = (c.mask.w * s, c.mask.h * s);
-        let col = crate::img::bleed(&c.img, &c.mask, 12).resize(w, h);
+        let col = crate::img::paint(&c.img, &c.mask, 12).resize(w, h);
         let m = crate::img::soft_mask(&c.mask, w, h);
         col.save(dir.join(format!("{name}.png")).to_str().unwrap())?;
         m.save(dir.join(format!("{name}_mask.png")).to_str().unwrap())?;
@@ -412,7 +412,7 @@ pub fn write_angled(v: &Views, dir: &std::path::Path, min_px: usize, shifts: &[i
         };
         let s = ((min_px as f32 / c.mask.w.max(c.mask.h) as f32).ceil() as usize).max(1);
         let (w, h) = (c.mask.w * s, c.mask.h * s);
-        crate::img::bleed(&c.img, &c.mask, 12).resize(w, h).save(dir.join(format!("{name}.png")).to_str().unwrap())?;
+        crate::img::paint(&c.img, &c.mask, 12).resize(w, h).save(dir.join(format!("{name}.png")).to_str().unwrap())?;
         crate::img::soft_mask(&c.mask, w, h).save(dir.join(format!("{name}_mask.png")).to_str().unwrap())?;
         out.push((name, *deg));
     }

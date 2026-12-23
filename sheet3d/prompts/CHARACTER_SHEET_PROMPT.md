@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 39 notes (Dec 23, 2026): line drawings
+
+- A drawing with a dark line round the figure can be used as it is: the line is taken off before the model is painted.
+  Lines inside the figure (seams, pockets, fingers) stay.
+
 ## Round 38 notes (Dec 23, 2026): arms and long hair
 
 - Nothing to change in the pictures. Build a character with built hands again to lose the ridge and the rough marks above

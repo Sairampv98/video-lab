@@ -35,8 +35,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    person now keeps its drawn hand, without finger bones; SAI has to choose between that and the thinner built hand.
 4. **A second thumb and rough marks on the forearm. Fixed in round 38.** The thumb was the end of the arm bone. Open: a short
    slit on the woman's upper back and a tiny spike at the back of the mannequin's thigh.
-5. **Drawn outlines painted on the surface.** Second person (a line drawing): a dark band down the top of the sleeve and brown
-   on the fingers. Guess: the outline's colour at the edge of a picture is spread over the surface seen edge-on.
+5. **Drawn outlines painted on the surface. Fixed in round 39.** The line round a drawing is filled with the colour behind it
+   before painting. Open: the cuff's line is broken on the outside of the arm.
 6. **The seam where two pictures meet on the arm.** Lion: jagged light and dark patches down the outer arm; sample person: paler
    patches on the sleeve. Guess: the pictures differ in light, and the change from one to the other is hard.
 7. **The lion's wrist.** The fur picture ends in an uneven edge over the built hand; the colours now match better.

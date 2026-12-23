@@ -516,6 +516,7 @@ func _bend(node: Node3D, b: Dictionary) -> MeshInstance3D:
 		if kind == "cape":
 			it.careful_folds = false           # with it a cape that is whipped about can snag for good
 			it.wind_drag = 0.15                # else it wraps the face when the body drops
+			it.pull_limit = 4.0                # clips drop a body at up to 3 g; a cape left to gravity then stands on end
 			it.mesh.orientation = PlaneMesh.FACE_X
 			it.held = [AABB(Vector3(-1, 0.5 * b["size"][1] - 0.001, -9), Vector3(2, 0.002, 18))] as Array[AABB]
 			it.transform = rest * Transform3D(Basis.IDENTITY, v3(b["top"]) - Vector3(0, 0.5 * b["size"][1], 0))

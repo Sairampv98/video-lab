@@ -64,7 +64,7 @@ Nothing was tested on other GPUs, Linux, macOS or phones, nor with Godot's relea
 
 `selftest.gd` checks physical facts on your computer:
 `godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet` (or `ball`, `drop`,
-`hair`, `comb`, `bone`, `touch`, `skin`, `flag`).
+`hair`, `comb`, `bone`, `touch`, `skin`, `flag`, `pull`).
 
 To run tinyNeDO's suite, in a checkout of tinyNeDO at the commit below:
 

@@ -31,6 +31,10 @@ const MOST_POINTS := 150000
 @export_range(0.0, 1.0) var gusts := 0.4
 @export var friction := 0.35
 @export var damping := 0.3
+## What holds it may change its speed by this much, in m/s²; whatever it does beyond that moves everything at once, air too.
+## An animated body often falls much faster than gravity pulls: without a limit its cape then stands straight up.
+## 0: no limit.
+@export var pull_limit := 0.0
 @export_group("Solver")
 @export var iterations := 8
 @export var substeps := 2
@@ -50,6 +54,8 @@ var _clock := 0.0
 var _steps := 3                    # least solver steps per frame: about 1/72 s each, near the 1/60 s tinyNeDO is tested with
 var _rows := PackedFloat32Array()  # the colliders in the frame before
 var _held := PackedVector4Array()  # the held points in the frame before
+var _pace := Vector3.ZERO          # how fast the held points go for the solver, see _take_along
+var _moved_all := false            # it did so in the frame before
 var _hold := []                    # [point, the node it follows, its place in that node]
 var _on: Surface                   # the skinned surface that holds points, or null
 var _on_hold := []                 # [point, three points of that surface, how much of each, how far above it]
@@ -268,6 +274,8 @@ func _begin() -> void:
 	_rows = _capsules()
 	_held.clear()
 	_near.clear()
+	_pace = Vector3.ZERO
+	_moved_all = false
 	_held = _targets()
 	for i in roundi(settle_s * fps):
 		_step_frame()
@@ -276,6 +284,7 @@ func _begin() -> void:
 func _step_frame() -> void:
 	var rows := _capsules()
 	var held := _targets()
+	var along := _take_along(held) if pull_limit > 0.0 and not _own_fixed.is_empty() else Vector3.ZERO
 	_choose_near(held)
 	var steps := _steps_for(held)
 	if steps >= MOST_STEPS:            # at the limit a spot can snag; with the step size learnt from that it never comes loose
@@ -298,11 +307,44 @@ func _step_frame() -> void:
 				to[i] = _held[i].lerp(held[i], u)
 			_solver.set_pin_targets(to.to_byte_array())
 		p["wind"] = _wind_at((_passed + u) / fps)
+		p["floor_y"] = floor_y + along.y * (1.0 - u)
 		_solver.step(p)
 		_after_step(p.dt)
 	_rows = rows
 	_held = held
 	_passed += 1
+
+
+## The solver works in a frame of reference that goes along with the held points, except for the speed they may have by
+## `pull_limit`. So all that was there before this frame is moved by what that frame goes, and nothing changes between them.
+func _take_along(held: PackedVector4Array) -> Vector3:
+	var way := Vector4.ZERO
+	for i in _own_fixed:
+		way += held[i] - _held[i]
+	var go := Vector3(way.x, way.y, way.z) * (fps / float(_own_fixed.size()))
+	_pace += (go - _pace).limit_length(pull_limit / fps)
+	var along := (go - _pace) / fps
+	var still := along.length() < 1.0e-5
+	if still and not _moved_all:
+		return Vector3.ZERO
+	if still:
+		along = Vector3.ZERO
+	var x := _solver.positions()
+	for i in _of_its_own():
+		for k in 3:
+			x[i * 4 + k] += along[k]
+	for i in _fixed:
+		_held[i] += Vector4(along.x, along.y, along.z, 0.0)
+		for k in 3:                    # also what it can touch and was not near: that may still be where the last frame put it
+			x[i * 4 + k] = _held[i][k]
+	_solver.move(x, _solver.read("vel"))
+	for i in _rows.size():
+		if i % 12 in [0, 1, 2, 4, 5, 6]:
+			_rows[i] += along[i % 4]
+	for one in _touched:
+		one.moved = one.moved or not still
+	_moved_all = not still
+	return along
 
 
 ## Gusts that never repeat within a shot, and are the same every time.

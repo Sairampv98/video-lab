@@ -1,0 +1,87 @@
+# Next session: the faults still seen in the models
+
+Written 23 Dec 2026, after round 34 (`a60709a`). SAI asked for this list and wants the next session to start on it.
+Newest details: `docs/HANDOVER_CLOUD_ROUNDS.md`, rounds 32 to 34.
+
+## The prompt to paste
+
+> We're carrying on video-lab in C:\Users\user\work\video-lab, branch linux-validation. Read docs/HANDOVER_NEXT_SESSION.md
+> first, then the top three sections of docs/HANDOVER_CLOUD_ROUNDS.md and row 15b-16 of docs/DECISIONS.md. Start on the
+> fault list in HANDOVER_NEXT_SESSION.md, in its order. For each fault: find the cause, fix it as a rule for the whole
+> category and not for one model, build all nine characters before and after, look at them, add a test that fails with the
+> old programs, run all tests, update the docs and commit to linux-validation. Tell me the result after each fault.
+
+## Where things stand
+
+- Pushed to `linux-validation` up to `a60709a`: the script checker and `script3d.py new` (row 23, steps 1 and 2), and the
+  chest, cuff, tail and hand colour rules (row 15b-16).
+- **The Linux programs in `sheet3d/bin/linux` are still those of round 32.** The Windows ones are current. The command that
+  would have rebuilt them on the VM was blocked by the permission check, and nothing was run in its place.
+  `tests/test_body_parts.py` fails on Linux until `sheet3d` and `sculpta` are both rebuilt.
+- The build VM is stopped. It has Node.js but no Chrome, which `test_legless` needs.
+
+## The faults, in the suggested order
+
+The order is by how many characters show the fault and how much it is seen. All were there before round 34. "Cause" is
+marked as known, or as a guess to check first. Pictures: `dl/sheet3d_tests/round34` (`f1.png`, `f2.png` bodies, `f3.png`
+close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
+
+1. **A spike on the shoe.** Seen on the walker and the doctor, where a thin cone stands out of the instep in the side view.
+   Likely cause: the last leg bone runs from the ankle to the toe above the shoe's own outline. Measured against the side
+   outline, 6 to 9 of 11 points along the bone's upper edge lie outside it on the walker, doctor and mannequin, 4 to 7 on
+   the woman and police (both picture directions were tried, so the exact count is not settled). Small bumps on the toes of
+   the sample person, second person and hare may be the same thing. Look in `sheet3d/src/skel.rs`.
+2. **Ledges across the body.** Lion: a torn edge across the chest under the mane, and shelves in the skirt. Sample and second
+   person: short steps at the sides of the waist. Guess: the depth from the side picture, or the squareness by height
+   (`section_rows`), changes within a few rows. `ledge.py` measures only the chest beside the armpit, so extend it first.
+3. **Thin strands between arm and body.** Sample person: a string from each forearm to the waist. Cause not looked into.
+4. **A second thumb and rough marks on the forearm.** Walker: a ridge like a thumb above the built hand; walker and doctor:
+   small bumps at the wrist. Guess: the thumb in the picture is left on the arm when the built hand replaces the hand.
+5. **Drawn outlines painted on the surface.** Second person (a line drawing): a dark band down the top of the sleeve and brown
+   on the fingers. Guess: the outline's colour at the edge of a picture is spread over the surface seen edge-on.
+6. **The seam where two pictures meet on the arm.** Lion: jagged light and dark patches down the outer arm; sample person: paler
+   patches on the sleeve. Guess: the pictures differ in light, and the change from one to the other is hard.
+7. **The lion's wrist.** The fur picture ends in an uneven edge over the built hand; the colours now match better.
+8. **Fingertips of the second person.** A small tear where the two finger runs end.
+9. **The hare's ears and tail.** A square tab behind one ear and jagged edges where the ears start; bumps beside the tail and a
+   ragged edge between the legs.
+10. **The neck.** A dark groove right round under the head on most characters. Check whether it is in the pictures first.
+11. **The doctor's coat.** The gap between the legs below the open coat is closed and painted as cloth.
+
+Not faults of the shape, but open too:
+
+- `match_views.py` does not know picture names like `front_left`, so the lion's and hare's 45 degree views are not scored.
+- The lion's tail has no bones, so it only moves with the body.
+- Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI has not chosen them yet.
+- `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
+
+## Tools for it (on this computer, not in git)
+
+`dl/sheet3d_tests/tools`, run from the repo root with `.venv/Scripts/python.exe`:
+
+- `bash mk.sh` builds `sculpta` from `tools/sculpta-src` and `sheet3d` from the repo, into `tools/newbin`.
+- `ab2.py TAG BINDIR [names]` builds and scores characters into `tools/ab/TAG`: walker, sample, person, doctor, mannequin,
+  police, woman, bhasuraka (the lion), shashaka (the hare). All nine take about 2 minutes. `tools/ab/round34` is the "before".
+- `ledge.py TAG TAG` measures the chest's step beside the armpit. `bash cl.sh TAG` makes close-ups.
+- `run_tests.py` runs the whole list of GET_EVERYTHING, four at a time, in about 75 seconds.
+
+Rust is in `D:\video-studio-out\tools\rust`, not on PATH; `mk.sh` sets it.
+
+After a change to Sculpta, four things go into the commit together: `sheet3d/bin/windows/sculpta.exe` (and `sheet3d.exe`),
+`sheet3d/engine-source/sculpta-src.tar.gz`, `sheet3d/engine-patches/sculpta-changes.patch`, and a note that the Linux
+programs are out of date, unless they are rebuilt too. Check that upstream plus the patch equals the source.
+
+## SAI's rules
+
+- Commit only to `linux-validation`, never push to `main`, and don't touch the `anim-clips` branch. The pushes so far were
+  each approved by SAI; that does not cover later ones.
+- SAI's pictures stay out of git: the repo is public. Leave `studio/samples/sheet3d.zip.001` to `.006` alone.
+- CPU only, open-source tools, nothing paid (no Gemini, no TRELLIS).
+- Don't edit `sfx_cuts.py`, `mix.py`, `sa_audio.py`, `sa_library.py`, or the sound and mix steps of `job.json`.
+- Keep Windows line endings in `studio/tests/test_review.py`, `test_editor_bridge.py`, `studio/tools/vector_bridge.py` and
+  `VECTOR-SYNC.md`. Never commit `studio/studio.linux.env`.
+- Keep `sheet3d` and `sculpta` together: they are built and shipped as a pair.
+- Keep DECISIONS.md, GET_EVERYTHING.md and CHARACTER_SHEET_PROMPT.md up to date, and add a section to
+  HANDOVER_CLOUD_ROUNDS.md after each commit.
+- Ask before anything that costs money, posts publicly or installs something. SAI allows the build VM for Linux tests; it
+  costs money while it runs, so stop it afterwards.

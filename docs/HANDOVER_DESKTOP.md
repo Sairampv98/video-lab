@@ -4,6 +4,8 @@ Until 22 Dec 2026 the work on video-lab ran in a Linux cloud session. From here 
 carries on (the Claude desktop app, or Claude Code in a terminal), in SAI's own clone. This page is what that session
 needs to start; everything else is in the repo.
 
+**Since 23 Dec 2026, start with `docs/HANDOVER_NEXT_SESSION.md`:** the open faults in order, and the prompt to paste.
+
 ## Where to start
 
 Use the clone you already have (the toolchain bundle puts it at `C:\Users\user\work\video-lab`, with `.venv`), and open

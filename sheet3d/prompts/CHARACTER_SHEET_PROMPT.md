@@ -787,3 +787,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   front and side pictures to within about 22%; otherwise the report says it was left out. A misfit one did more harm than
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
+
+## Round 34 notes (Dec 23, 2026): tails, hands and the chest on two legs
+
+- Nothing in the prompt changes.
+- A tail that hangs behind the legs is built round when the side picture shows it clear of the legs and the front (or
+  back) picture shows it between them. Hidden in one of the two, it stays as wide as the legs.
+- The hands' colour comes from the front picture, the back picture and the close-up of the back of the hand, whichever is
+  brightest. A palm in shade no longer darkens the built hands.

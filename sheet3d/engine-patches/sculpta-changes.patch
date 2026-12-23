@@ -299,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..2cb58f7 100644
+index bb92f82..a3c7594 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -469,7 +469,7 @@ index bb92f82..2cb58f7 100644
 +            }
 +        }
 +    }
-+    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new() };
++    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new(), wrists: Vec::new(), forks: Vec::new(), hanging: None };
 +    hull.find_armpits();
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
@@ -842,10 +842,10 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..74998ac
+index 0000000..9aad178
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,1590 @@
+@@ -0,0 +1,1816 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1218,6 +1218,11 @@ index 0000000..74998ac
 +        Some(((gx - c).abs() / hh, hh * self.sx))
 +    }
 +
++    /// How far up and down the run widths in `across` are blurred: one sigma, in model units.
++    fn width_sigma(&self) -> f64 {
++        (0.015 * self.h.max(self.w) as f64).max(2.0) * self.sy
++    }
++
 +    /// As `across`, with the fraction signed: positive on the picture's right of the run's middle.
 +    pub fn across_signed(&self, p: V3) -> Option<(f64, f64)> {
 +        let (u, v) = self.frame.uv(p);
@@ -1528,13 +1533,53 @@ index 0000000..74998ac
 +    pub hi: V3,
 +    /// where each limb joins the body, found from the front picture by `find_armpits`
 +    pub armpits: Vec<Option<Armpit>>,
++    /// half of each limb's width in the front picture where its last stretch (the hand) starts
++    pub wrists: Vec<Option<f64>>,
++    /// where the thumb parts from the fingers in each hand, found by `find_armpits`
++    pub forks: Vec<Option<Fork>>,
++    /// a tail that hangs behind the legs, found from the front and side pictures by `find_hanging`
++    pub hanging: Option<Hanging>,
 +}
++
++/// A thin part that hangs behind the legs, apart from them (a lion's tail on a two-legged
++/// character). The side picture shows it apart from the legs, but not that it is narrower than
++/// they are, so the hull made a slab of it as wide as both legs. The front picture shows how wide
++/// it is, between the legs. One entry for each level, from the hull's foot up.
++#[derive(Debug)]
++pub struct Hanging {
++    step: f64,
++    rows: Vec<Option<HangRow>>,
++}
++
++#[derive(Clone, Copy, Debug)]
++struct HangRow {
++    /// half-way between the legs and the tail in the side picture
++    gap: f64,
++    /// the tail's middle and half its size, front to back and across
++    x: f64,
++    hx: f64,
++    y: f64,
++    hy: f64,
++    /// seen between the legs in the front picture at this level
++    seen: bool,
++}
++
++const HANG_ROWS: usize = 500;
 +
 +/// How far above the armpit the shape just below it reaches, in half widths of the arm (see
 +/// `Hull::over_arm`), and how far up the arm is painted as an arm (see `Hull::on_upper_arm`).
 +/// Longer reaches thin real shoulders: 2 cost the CC0 people 0.1 to 0.2% at 45 degrees, 4 cost 0.5%.
 +const OVER_ARM_SHAPE: f64 = 2.0;
 +const OVER_ARM_PAINT: f64 = 3.0;
++
++/// Where the thumb parts from the fingers in the front picture: the last height with one run, and
++/// the two runs just below it.
++#[derive(Clone, Copy, Debug)]
++pub struct Fork {
++    z: f64,
++    fingers: (f64, f64),
++    thumb: (f64, f64),
++}
 +
 +/// Where an arm meets the body in the front picture (see `Hull::find_armpits`).
 +#[derive(Debug, Clone, Copy)]
@@ -1552,6 +1597,10 @@ index 0000000..74998ac
 +    /// own edge is from its middle in that row
 +    row: f64,
 +    chest: f64,
++    /// a height far enough below that the arms don't reach into the body's smoothed width, and
++    /// that width there, from the body's middle to its edge on this side
++    low: f64,
++    low_half: f64,
 +}
 +
 +impl Armpit {
@@ -1578,6 +1627,121 @@ index 0000000..74998ac
 +    pub fn find_armpits(&mut self) {
 +        let found = self.limbs.iter().map(|pts| self.armpit_of(pts)).collect();
 +        self.armpits = found;
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back));
++        let wrists = self.limbs.iter().map(|pts| {
++            let q = *pts.get(pts.len().checked_sub(2)?)?;
++            front?.run(q, true).filter(|r| r.0 == 1).map(|(_, lo, hi)| 0.5 * (hi - lo))
++        });
++        let wrists = wrists.collect();
++        self.wrists = wrists;
++        let forks = self.limbs.iter().map(|pts| front.and_then(|s| self.fork_of(s, pts))).collect();
++        self.forks = forks;
++        self.hanging = self.find_hanging();
++    }
++
++    fn fork_of(&self, front: &Silhouette, pts: &[V3]) -> Option<Fork> {
++        let (a, b) = (*pts.get(pts.len().checked_sub(2)?)?, *pts.last()?);
++        let step = 0.002 * (self.hi.z - self.lo.z);
++        let mut last: Option<(f64, f64)> = None;
++        for k in 0..=((a.z - b.z) / step).max(0.0) as usize {
++            let z = a.z - k as f64 * step;
++            let y = a.y + (b.y - a.y) * (a.z - z) / (a.z - b.z);
++            let Some((1, lo, hi)) = front.run(crate::math::v3(0.0, y, z), true) else { continue };
++            if let Some((l0, h0)) = last.filter(|r| hi - lo < 0.8 * (r.1 - r.0)) {
++                // the part that is gone now stands beside it
++                let other = Self::runs_at(front, 1, z, l0, h0).into_iter().filter(|r| r.1 <= lo || r.0 >= hi).max_by(|p, q| (p.1 - p.0).total_cmp(&(q.1 - q.0)));
++                return other.map(|thumb| Fork { z: z + step, fingers: (lo, hi), thumb });
++            }
++            last = Some((lo, hi));
++        }
++        None
++    }
++
++    /// The separate runs of a view at the height `z`, along `axis` (0: X, 1: Y), rising.
++    fn runs_at(s: &Silhouette, axis: usize, z: f64, lo: f64, hi: f64) -> Vec<(f64, f64)> {
++        let mut out: Vec<(f64, f64)> = Vec::new();
++        for k in 0..=240 {
++            let q = lo + (hi - lo) * k as f64 / 240.0;
++            if out.last().is_some_and(|r| q <= r.1) {
++                continue;
++            }
++            let p = if axis == 0 { crate::math::v3(q, 0.0, z) } else { crate::math::v3(0.0, q, z) };
++            if let Some((a, r0, r1)) = s.run(p, true) {
++                if a == axis && r1 > r0 && !out.last().is_some_and(|r| r0 < r.1) {
++                    out.push((r0, r1));
++                }
++            }
++        }
++        out
++    }
++
++    /// See `Hanging`. Only on a hull with limbs (a two-legged character), and only where the side
++    /// picture shows a thin run behind the body's at the same levels where the front picture shows
++    /// one between the legs, for 4% of the height or more.
++    fn find_hanging(&self) -> Option<Hanging> {
++        if self.limbs.is_empty() {
++            return None;
++        }
++        let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
++        let side = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Left | ViewDir::Right))?;
++        let h = self.hi.z - self.lo.z;
++        let (mid, step) = (0.5 * (self.lo.y + self.hi.y), h / HANG_ROWS as f64);
++        let mut tails: Vec<Option<(f64, f64, f64)>> = Vec::new(); // the body's back, the tail's run
++        let mut middle: Vec<Option<(f64, f64)>> = Vec::new();
++        for k in 0..HANG_ROWS {
++            let z = self.lo.z + (k as f64 + 0.5) * step;
++            let xs = Self::runs_at(side, 0, z, self.lo.x, self.hi.x);
++            let body = xs.iter().copied().fold((0.0, 0.0), |m: (f64, f64), r| if r.1 - r.0 > m.1 - m.0 { r } else { m });
++            tails.push(xs.iter().rev().find(|r| r.1 < body.0 && r.1 - r.0 < 0.08 * h).map(|r| (body.0, r.0, r.1)));
++            let ys = if tails[k].is_some() { Self::runs_at(front, 1, z, self.lo.y, self.hi.y) } else { Vec::new() };
++            let m = (1..ys.len().max(1) - usize::from(ys.len() > 1)).map(|i| ys[i]).filter(|r| r.1 - r.0 < 0.06 * h && (0.5 * (r.0 + r.1) - mid).abs() < 0.05 * h);
++            middle.push(m.min_by(|a, b| (a.0 + a.1 - 2.0 * mid).abs().total_cmp(&(b.0 + b.1 - 2.0 * mid).abs())));
++        }
++        let seen: Vec<usize> = (0..HANG_ROWS).filter(|&k| tails[k].is_some() && middle[k].is_some()).collect();
++        if (seen.len() as f64) < 0.04 * HANG_ROWS as f64 {
++            return None;
++        }
++        // from a level where both show it, on up and down as long as the side picture's run goes on
++        let mut rows: Vec<Option<HangRow>> = vec![None; HANG_ROWS];
++        let from = seen[seen.len() / 2];
++        let (top_seen, foot_seen) = (seen[seen.len() - 1], seen[0]);
++        for up in [true, false] {
++            let mut last = tails[from]?;
++            let mut k = from;
++            loop {
++                let Some(t) = tails[k].filter(|t| t.1 < last.2 && t.2 > last.1) else { break };
++                last = t;
++                // where the front picture hides it, as wide as a little way inside the part that shows
++                let near = if k > top_seen { top_seen.saturating_sub(5) } else if k < foot_seen { foot_seen } else { k };
++                let m = seen.iter().min_by_key(|s| s.abs_diff(near)).and_then(|&s| middle[s])?;
++                rows[k] = Some(HangRow { gap: 0.5 * (t.0 + t.2), x: 0.5 * (t.1 + t.2), hx: 0.5 * (t.2 - t.1), y: 0.5 * (m.0 + m.1), hy: 0.5 * (m.1 - m.0), seen: middle[k].is_some() });
++                if (up && k + 1 >= HANG_ROWS) || (!up && k == 0) {
++                    break;
++                }
++                k = if up { k + 1 } else { k - 1 };
++            }
++        }
++        Some(Hanging { step, rows })
++    }
++
++    /// At the levels of a hanging tail: behind the gap its own round section, and in front of the
++    /// gap nothing where the front picture shows only the tail. None elsewhere.
++    fn hanging_value(&self, p: V3) -> Option<f64> {
++        let hg = self.hanging.as_ref()?;
++        let g = (p.z - self.lo.z) / hg.step - 0.5;
++        let k = g.floor();
++        let row = |k: f64| if k < 0.0 { None } else { hg.rows.get(k as usize).copied().flatten() };
++        let (a, b) = (row(k), row(k + 1.0));
++        let (a, b) = (a.or(b)?, b.or(a)?);
++        let f = |x: f64, y: f64| x + (y - x) * (g - k);
++        let c = 0.02 * (self.hi.z - self.lo.z);
++        if p.x < f(a.gap, b.gap) {
++            let (hx, hy) = (f(a.hx, b.hx), f(a.hy, b.hy));
++            let e = (((p.x - f(a.x, b.x)) / hx).powi(2) + ((p.y - f(a.y, b.y)) / hy).powi(2)).sqrt();
++            let v = (e - 1.0) * hx.min(hy);
++            return v.is_finite().then_some(v.clamp(-c, c));
++        }
++        (a.seen && b.seen && (p.y - f(a.y, b.y)).abs() < 1.2 * f(a.hy, b.hy)).then_some(c)
 +    }
 +
 +    fn armpit_of(&self, pts: &[V3]) -> Option<Armpit> {
@@ -1608,7 +1772,12 @@ index 0000000..74998ac
 +        let (_, lo, hi) = front.run(crate::math::v3(0.0, mid, row), true)?;
 +        // a little inside, where the picture's row still belongs to the body
 +        let chest = (if side > 0.0 { hi - mid } else { mid - lo }).min(inner) - 3.0 * dz;
-+        Some(Armpit { side, z, inner, hw: 0.5 * (run.1 - run.0), x: Self::limb_x(pts, z), row, chest })
++        // four sigmas of the smoothing down
++        let low = (z - 4.0 * front.width_sigma()).max(self.lo.z);
++        let (frac, half) = front.across_signed(crate::math::v3(0.0, mid + side * 0.5 * chest, low))?;
++        let right = front.frame.right.y.signum();
++        let low_half = side * (0.5 * chest * side - right * frac * half) + half;
++        Some(Armpit { side, z, inner, hw: 0.5 * (run.1 - run.0), x: Self::limb_x(pts, z), row, chest, low, low_half })
 +    }
 +
 +    /// How far forward the limb hangs at height `z`. Above its first point on the arm itself it
@@ -1641,10 +1810,23 @@ index 0000000..74998ac
 +        for a in self.armpits.iter().flatten() {
 +            let (y, up) = (a.side * (p.y - mid), p.z - a.z);
 +            let span = a.reach(OVER_ARM_SHAPE, h);
-+            if up <= 0.0 || up >= span || y <= a.inner - a.hw {
++            if p.z <= a.low || up >= span || y <= 0.0 || (up <= 0.0 && y > a.inner) {
 +                continue;
 +            }
-+            let w = smooth(up / span).max(smooth((a.inner - y) / a.hw));
++            // `aside`: how much the body's own part counts, nothing at the arm, all of it one arm's
++            // half width further in; `higher`: how much the section over body and arms counts
++            let (aside, higher) = (smooth((a.inner - y) / a.hw), smooth(up / span));
++            let plain = self.outlines(p, false, false);
++            let whole = plain.max(self.section_value(p).unwrap_or(f64::NEG_INFINITY));
++            // the body with its section ending at its own edge: with the arms counted in, the
++            // chest got deeper within a few rows, a ledge beside the armpit
++            let edge = a.low_half + (a.chest + 0.003 * h - a.low_half) * ((p.z - a.low) / (a.row - a.low).max(1e-9)).clamp(0.0, 1.0);
++            let trunk = plain.max(self.section_within(p, Some((y / edge, edge))).unwrap_or(f64::NEG_INFINITY));
++            if aside >= 1.0 || up <= 0.0 {
++                let v = trunk + (whole - trunk) * higher;
++                let c = 0.02 * h;
++                return v.is_finite().then_some(v.clamp(-c, c));
++            }
 +            let front = self.views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back))?;
 +            let (_, lo, hi) = front.run(p, true)?;
 +            let outer = if a.side > 0.0 { hi - mid } else { mid - lo };
@@ -1658,10 +1840,11 @@ index 0000000..74998ac
 +            // there on its edge, and the distance to it, so the two meet without a seam
 +            let past = (y - a.chest).max(0.0);
 +            let q = crate::math::v3(p.x, p.y - a.side * past, a.row);
-+            let beside = past + self.outlines(q, false, false).max(self.section_value(q).unwrap_or(f64::NEG_INFINITY));
-+            let body = self.outlines(p, false, false).max(self.section_value(p).unwrap_or(f64::NEG_INFINITY));
++            let own = a.chest + 0.003 * h;
++            let beside = past + self.outlines(q, false, false).max(self.section_within(q, Some(((y - past) / own, own))).unwrap_or(f64::NEG_INFINITY));
 +            let below = arm.min(beside);
-+            let v = below + (body - below) * w;
++            let below = below + (trunk - below) * aside;
++            let v = below + (whole - below) * higher;
 +            let c = 0.02 * h;
 +            return v.is_finite().then_some(v.clamp(-c, c));
 +        }
@@ -1747,6 +1930,15 @@ index 0000000..74998ac
 +                let t = ((p.z - a.z) / (b.z - a.z)).clamp(0.0, 1.0);
 +                let bone = a + (b - a) * t;
 +                if bone.y < lo - 0.02 * (hi - lo) || bone.y > hi + 0.02 * (hi - lo) {
++                    // a thumb or finger that stands apart from the rest of the hand: round
++                    let (hw, h) = (0.5 * (hi - lo), self.hi.z - self.lo.z);
++                    if last && hw > 0.0 && (lo - bone.y).max(bone.y - hi) < 0.06 * h {
++                        let hd = hw.min(0.02 * h);
++                        let (yc, c) = (0.5 * (lo + hi), 0.02 * h);
++                        let e = (((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt();
++                        let v = ((e - 1.0) * hw).clamp(-c, c);
++                        return if v.is_finite() { Some((v, yc, bone.x)) } else { None };
++                    }
 +                    continue;
 +                }
 +                let hw = 0.5 * (hi - lo);
@@ -1762,14 +1954,37 @@ index 0000000..74998ac
 +                    // wrist 0.75, palm and fingers 1.0, fingertips 0.85 (four fingers side by side)
 +                    let shape = if t < 0.35 { 0.75 + 0.25 * (t / 0.35) } else if t < 0.8 { 1.0 } else { 1.0 - 0.75 * (t - 0.8) };
 +                    let palm = 0.022 * (self.hi.z - self.lo.z) * shape;
-+                    (hw * (1.0 + 0.8 * t)).max(palm.min(hw * 8.0))
++                    // Not from the hand's own width at this height: it halves where the thumb
++                    // parts from the fingers, and the hand stepped in there like a torn cuff.
++                    let wrist = self.wrists.get(l).copied().flatten().unwrap_or(hw);
++                    let tip = 1.0 - 0.75 * (t - 0.8).max(0.0);
++                    (wrist * tip).max(palm.min(hw * 8.0))
 +                } else {
 +                    hw
 +                };
-+                let e = (((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt();
++                let round = |yc: f64, hw: f64, hd: f64| ((((p.y - yc) / hw).powi(2) + ((p.x - bone.x) / hd).powi(2)).sqrt() - 1.0) * hw;
++                let mut v = round(yc, hw, hd);
++                // A little above the fork the hand takes on the shape of the two parts below it, or
++                // it would end there in one level edge.
++                if let Some(k) = self.forks.get(l).copied().flatten().filter(|_| last) {
++                    let h = self.hi.z - self.lo.z;
++                    let first = k.thumb.0 < k.fingers.0;
++                    let web = if first { 0.5 * (k.thumb.1 + k.fingers.0) } else { 0.5 * (k.fingers.1 + k.thumb.0) };
++                    // from the height where the outline itself parts, a little below `k.z`
++                    let up = ((p.z - k.z) / (0.03 * h)).max(0.0);
++                    if up < 1.0 && lo < web && web < hi {
++                        // the outer edges follow the outline at this height, the inner ones stay
++                        let (fg, th) = if first { ((k.fingers.0, hi), (lo, k.thumb.1)) } else { ((lo, k.fingers.1), (k.thumb.0, hi)) };
++                        let part = |r: (f64, f64), hd: Option<f64>| {
++                            let hw = (0.5 * (r.1 - r.0)).max(1e-4 * h);
++                            round(0.5 * (r.0 + r.1), hw, hd.unwrap_or(hw.min(0.02 * h)))
++                        };
++                        let two = part(fg, Some(hd)).min(part(th, None));
++                        v = two + (v - two) * up * up * (3.0 - 2.0 * up);
++                    }
++                }
 +                let c = 0.02 * (self.hi.z - self.lo.z);
-+                let v = ((e - 1.0) * hw).clamp(-c, c);
-+                return if v.is_finite() { Some((v, yc, bone.x)) } else { None };
++                return if v.is_finite() { Some((v.clamp(-c, c), yc, bone.x)) } else { None };
 +            }
 +        }
 +        None
@@ -1779,6 +1994,9 @@ index 0000000..74998ac
 +    pub fn eval(&self, p: V3) -> f64 {
 +        let limb = self.limb_sdf(p);
 +        if limb.is_none() {
++            if let Some(e) = self.hanging_value(p) {
++                return self.outlines(p, false, false).max(e);
++            }
 +            if let Some(v) = self.over_arm(p) {
 +                return v;
 +            }
@@ -1875,6 +2093,13 @@ index 0000000..74998ac
 +
 +    /// `section_sdf` before its size is limited.
 +    fn section_value(&self, p: V3) -> Option<f64> {
++        self.section_within(p, None)
++    }
++
++    /// `section_value`, with the place across the body (as a share of its half width) and that
++    /// half width given instead of read from the front picture's run, which holds the arms too
++    /// above the armpits.
++    fn section_within(&self, p: V3, across: Option<(f64, f64)>) -> Option<f64> {
 +        // (fraction, half thickness, in front of the middle) from each axis
 +        let (mut ax, mut ay): (Option<(f64, f64, bool)>, Option<(f64, f64, bool)>) = (None, None);
 +        for s in &self.views {
@@ -1891,6 +2116,7 @@ index 0000000..74998ac
 +            });
 +        }
 +        let ((fx, hx, front), (fy, hy, _)) = (ax?, ay?);
++        let (fy, hy) = across.unwrap_or((fy, hy));
 +        let n = self.section_at(p.z, front);
 +        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
 +        let v = (e - 1.0) * hx.min(hy);

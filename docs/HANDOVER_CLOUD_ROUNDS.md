@@ -8,6 +8,33 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 34 (23 Dec 2026, on SAI's computer): chest, cuff, tail and hand colour, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: chest beside the armpit, mitten hands, hanging tails, hand colour (row 15b-16)`.
+
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32.** They work together, but don't have these four
+rules, so `tests/test_body_parts.py` fails on Linux until both are rebuilt from this commit.
+
+- These are rules for every two-legged character, not repairs of one model. Nine characters were built before and after.
+- Chest: the arms counted as part of the chest's width near the armpit, so the chest got deeper within a few rows. It now
+  keeps its own edge there (`views.rs`: `over_arm`, `section_within`). Largest step in the chest's depth over 6 mm of
+  height: sample person 34 to 6 mm, second person 12 to 5, woman 10 to 5, police 10 to 4, doctor 9 to 4, mannequin 9 to 6,
+  walker 15 to 14, lion 72 to 16.
+- Cuff: a hand on a thick arm (no built fingers) took its depth from its width in the front picture, which halves where the
+  thumb parts from the fingers. It now uses the wrist's width, and runs into thumb and fingers (`fork_of`, `Hull::forks`).
+- Tail: behind the legs it was a slab as wide as both legs. It is now a round tail as wide as the front picture shows it
+  between the legs (`find_hanging`, `hanging_value`). It has no bones of its own and stays whole in the walk.
+- Hand colour: `sheet3d/src/script.rs` takes the brightest of front, back and close-up, because shade only darkens, and the
+  wrist runs from the arm's colour into the hand's (`skin_color`, `wrist_colors`).
+- Outline %, round 32 to 34: sample 86.10 to 86.10, second person 85.41 to 85.49, lion 84.08 to 83.88, hare 87.30 to 87.32,
+  walker 94.88 to 94.82, woman 94.78 to 94.68, police 93.75 to 93.87, mannequin 94.21 to 94.22, doctor 94.72 to 94.69.
+- Tests: `tests/test_body_parts.py` (4; all four fail with the round 32 programs). The whole list on Windows: 204 tests, all
+  pass; 32 Rust tests pass. Windows programs, engine source and patch are in this commit.
+- The build VM now has Node.js 24.22.1 (`~/node`), and its `~/video-lab` is a clean copy of `67ca815`. The old edits there were
+  all in the repo's history already. `test_legless` also needs Chrome, which the VM doesn't have.
+- Left open: ledges across the lion's chest and skirt; an uneven edge where the lion's fur picture ends at the wrist; a small
+  tear at the second person's fingertips; the drawn outline of that sheet painted on the fingers and the top of the sleeve.
+
 ## Round 33 (23 Dec 2026, on SAI's computer): the truthful checker and `script3d.py new`, DECISIONS row 23 steps 1 and 2
 
 Commit: `script3d: a checker that names every mistake, and new projects that run at the first try (row 23)`.

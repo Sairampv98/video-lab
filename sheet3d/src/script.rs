@@ -195,30 +195,49 @@ impl Hand {
 
 /// The hands' colour (sRGB) from the front picture: the hands themselves (so a glove keeps its colour), else the
 /// forearms just above the wrists.
-fn skin_color(v: &Views, hands: &[Hand], h: f64) -> [f64; 3] {
-    let on_hands = hand_color(v, hands, h, true);
-    if on_hands.1 {
-        return on_hands.0;
-    }
-    hand_color(v, hands, h, false).0
+///
+/// The front picture often shows the palm in the shade of the hand itself, so the back picture and the close-up of the
+/// back of the hand are read too, and the brightest of them counts: shade only ever darkens.
+fn skin_color(v: &Views, hands: &[Hand], h: f64, close_up: Option<[f64; 3]>) -> [f64; 3] {
+    let len = hands.iter().map(|q| q.frame().len).sum::<f64>() / hands.len().max(1) as f64;
+    brightest([hand_color(v, hands, h, (0.08 * len, 0.53 * len), 1), close_up])
+        .or_else(|| hand_color(v, hands, h, (-0.045 * h, -0.005 * h), 2))
+        .unwrap_or([0.95, 0.84, 0.77])
 }
 
-fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bool) {
-    let fallback = [0.95, 0.84, 0.77];
-    let Some(c) = v.front.as_ref() else { return (fallback, false) };
+fn brightest<const N: usize>(cs: [Option<[f64; 3]>; N]) -> Option<[f64; 3]> {
+    let lum = |c: &[f64; 3]| 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    cs.into_iter().flatten().max_by(|a, b| lum(a).total_cmp(&lum(b)))
+}
+
+/// The colours of the built wrist's three pieces: just above the wrist, just below it, and where it runs into the palm.
+/// One colour for the whole hand ended in a hard edge on an arm with fur. A piece keeps the hand's own colour where the
+/// pictures don't tell, and above the wrist where a sleeve ends there.
+fn wrist_colors(v: &Views, hands: &[Hand], h: f64, skin: [f64; 3]) -> [[f64; 3]; 3] {
+    let at = |a: f64, b: f64| hand_color(v, hands, h, (a * h, b * h), 1);
+    let below = at(0.003, 0.028).unwrap_or(skin);
+    let near = |a: [f64; 3], b: [f64; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt() < 0.25;
+    let above = at(-0.03, -0.003).filter(|c| near(*c, below)).unwrap_or(below);
+    let palm = [0, 1, 2].map(|k| 0.5 * (below[k] + skin[k]));
+    [above, below, palm]
+}
+
+/// The colour of the hands between two distances from the wrist (toward the fingertips; negative: up the arm), from
+/// the front or the back picture, whichever shows it brighter.
+fn hand_color(v: &Views, hands: &[Hand], h: f64, span: (f64, f64), r: i64) -> Option<[f64; 3]> {
+    brightest([hand_color_in(v, v.front.as_ref(), 1.0, hands, h, span, r), hand_color_in(v, v.back.as_ref(), -1.0, hands, h, span, r)])
+}
+
+fn hand_color_in(v: &Views, c: Option<&crate::sheet::Cut>, right: f64, hands: &[Hand], h: f64, span: (f64, f64), r: i64) -> Option<[f64; 3]> {
+    let c = c?;
     let w = v.size[1];
     let mut px: Vec<[u8; 3]> = Vec::new();
     for hd in hands {
         let fr = hd.frame();
         for k in 0..24 {
-            let p = if on_hand {
-                fr.at((0.08 + 0.45 * k as f64 / 23.0) * fr.len, 0.0, 0.0)
-            } else {
-                fr.at(-(0.005 + 0.04 * k as f64 / 23.0) * h, 0.0, 0.0)
-            };
-            let u = ((p[1] / w + 0.5) * c.mask.w as f64).floor() as i64;
+            let p = fr.at(span.0 + (span.1 - span.0) * k as f64 / 23.0, 0.0, 0.0);
+            let u = ((right * p[1] / w + 0.5) * c.mask.w as f64).floor() as i64;
             let vv = ((1.0 - p[2] / h) * c.mask.h as f64).floor() as i64;
-            let r = if on_hand { 1 } else { 2 };
             for dy in -r..=r {
                 for dx in -r..=r {
                     let (x, y) = (u + dx, vv + dy);
@@ -236,7 +255,7 @@ fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bo
         }
     }
     if px.len() < 20 {
-        return (fallback, false);
+        return None;
     }
     // Outlines and shading are the darkest pixels, and a sleeve's edge can be among them: keep the middle of
     // the brightness range (relative to this skin, so dark and green skins work as well as light ones).
@@ -249,12 +268,12 @@ fn hand_color(v: &Views, hands: &[Hand], h: f64, on_hand: bool) -> ([f64; 3], bo
         ch.sort_unstable();
         *o = ch[ch.len() / 2] as f64 / 255.0;
     }
-    (out, true)
+    Some(out)
 }
 
 /// One hand as its own part: palm, four fingers and a thumb, each finger a chain of three bones
 /// under the hand bone, which hangs from the forearm bone. Sizes follow the figure's height.
-fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::HandShape>, spread: f64) -> String {
+fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], wrist: [[f64; 3]; 3], shape: Option<&crate::handref::HandShape>, spread: f64) -> String {
     let fr = hd.frame();
     let l = fr.len;
     let s = hd.side;
@@ -271,8 +290,10 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], shape: Option<&crate::handref::H
     // the wrist, tapering from the forearm into the palm
     // full width past the point where the body's arm is cut off, so the cut's rim stays inside it
     let rw = 1.15 * hd.r_arm;
-    out.push(format!("capsule({}, {}, {}, {})", p3(fr.at(-0.03 * h, 0.0, 0.0)), p3(fr.at(0.03 * h, 0.0, 0.0)), f(rw), f(rw)));
-    out.push(format!("capsule({}, {}, {}, {})", p3(fr.at(0.03 * h, 0.0, 0.0)), p3(fr.at(0.075 * h, 0.0, 0.0)), f(rw), f(0.0081 * h)));
+    for ((a, b, r), col) in [(-0.03, 0.0, rw), (0.0, 0.03, rw), (0.03, 0.075, 0.0081 * h)].into_iter().zip(wrist) {
+        let col = format!("color({}, {}, {})", f(col[0]), f(col[1]), f(col[2]));
+        out.push(format!("(capsule({}, {}, {}, {}) | {col})", p3(fr.at(a * h, 0.0, 0.0)), p3(fr.at(b * h, 0.0, 0.0)), f(rw), f(r)));
+    }
     out.push(format!(
         "loft([{}, {}], [(0, {}, {}, 2.5), (0.5, {}, {}, 2.5), (1, {}, {}, 2.5)], up={}, cap=0.6)",
         p3(fr.at(-0.02 * l, 0.0, 0.0)),
@@ -788,9 +809,10 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         );
     }
     if !hands.is_empty() {
-        let skin = skin_color(v, &hands, h);
+        let skin = skin_color(v, &hands, h, o.hand_shape.as_ref().map(|s| s.skin));
+        let wrist = wrist_colors(v, &hands, h, skin);
         for hd in &hands {
-            s.push_str(&hand_part(hd, h, skin, o.hand_shape.as_ref(), o.finger_spread));
+            s.push_str(&hand_part(hd, h, skin, wrist, o.hand_shape.as_ref(), o.finger_spread));
         }
     }
     // Wings and fins are thin, and the engine gives a bone the reach of its own thickness: the thick spine beside them took

@@ -1,6 +1,9 @@
-# One small edit file per character (proposal, 23 Dec 2026, not built)
+# One small edit file per character (23 Dec 2026; the small version is built)
 
-Step 7 of `docs/CLOUD_NEXT.md`. Nothing here is built yet: SAI decides first. The choice it answers is in
+Step 7 of `docs/CLOUD_NEXT.md`. SAI said on 23 Dec to make a small one. **Built in round 49** (`tools/char_edit.py`): the sections
+`bones`, `moves`, `face`, `grips` and `log`, applied by the models step after every build, and `script3d.py check` reports their
+mistakes. **Not built yet:** `shape` (Sculpta strokes), `clips` (changes in the motion script's words), the rig editor writing to it,
+and its list on the desk's Models page. The rest of this page is the whole proposal. The choice it answers is in
 `docs/DECISIONS_ANIMATION.md` under "To decide later" ("How the editor and the LLM share edits": the suggested way is this file).
 
 ## What it is for

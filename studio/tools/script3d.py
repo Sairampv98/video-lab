@@ -44,6 +44,7 @@ import handling as HD  # noqa: E402
 import bends as BE         # noqa: E402
 import contacts as CT      # noqa: E402
 import flinch as FL        # noqa: E402
+import char_edit as CE     # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -232,7 +233,7 @@ class Script:
             for i in [x for x in cam.get('on', []) if x is not None] + ([cam['from']] if cam.get('from') else []):
                 if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
-        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent)
 
     def ok(self):
         return not self.errors
@@ -454,10 +455,11 @@ def face_of(glb):
     return face if face['jaw'] or face['eyes'] else None
 
 
-def bone_edits(c, glb, spec, work):
+def bone_edits(c, glb, spec, work, project=None):
     """Apply the character's bone edits (projects/<id>/bones/<char>.json) to a fresh sheet3d model. The first build
     writes that file from what bones.py finds in the face (a jaw and eyes that blink); edit it, by hand or with an LLM,
-    and every later build applies the edited file. A picture of the face goes to work/bones/ for the review stop.
+    and every later build applies the edited file, and after it the bones of the character's edit file
+    (projects/<id>/edits/<char>.json, tools/char_edit.py). A picture of the face goes to work/bones/ for the review stop.
     Returns the face joints for the shots, or None."""
     tool = HERE / 'bones.py'
     pic = work.parent / 'bones' / f'{c["id"]}_face.png'
@@ -474,7 +476,8 @@ def bone_edits(c, glb, spec, work):
             return None
     tmp = glb.with_name(glb.stem + '__bones.glb')
     rep = work.parent / 'bones' / f'{c["id"]}.json'
-    rc, log, _ = run([sys.executable, '-I', tool, 'apply', glb, spec, '--out', tmp, '--report', rep, '--picture', pic])
+    use = CE.bone_spec(project, c['id'], spec, work) if project else spec
+    rc, log, _ = run([sys.executable, '-I', tool, 'apply', glb, use, '--out', tmp, '--report', rep, '--picture', pic])
     for ln in log.splitlines():
         if 'WARN' in ln:
             print(ln.replace('BONES WARN:', f'BONES {c["id"]} WARN:'))
@@ -489,7 +492,7 @@ def bone_edits(c, glb, spec, work):
             face['jaw'] = {'bone': b['name'], 'open_deg': float(f.get('open_deg', 10))}
         elif f.get('kind') == 'eye':
             face['eyes'].append({'bone': b['name'], 'closed_scale': float(f.get('closed_scale', 0.12))})
-    print(f'BONES {c["id"]}: {len(jload(rep)["ops"])} edits from {spec.name}; jaw {"yes" if face["jaw"] else "no"}, {len(face["eyes"])} eye(s)')
+    print(f'BONES {c["id"]}: {len(jload(rep)["ops"])} edits from {spec.name}{" and its edit file" if use != spec else ""}; jaw {"yes" if face["jaw"] else "no"}, {len(face["eyes"])} eye(s)')
     return face if face['jaw'] or face['eyes'] else None
 
 
@@ -674,7 +677,8 @@ def cmd_models(s, a):
         limit = int(c.get('max_triangles', MAX_TRIS[kind]))
         painted = sorted((s.path.parent / 'models_paint' / cid / 'textures').glob('*.png'))    # TextureCraft paint
         key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, spec_key(c) + mats_key(c, s) + ('B' if build else 'S') + f'T{limit}'
-                  + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else ''))
+                  + (bspec.read_text(encoding='utf-8') if kind == 'character' and bspec.exists() else '')
+                  + (CE.key(s.path.parent, cid) if kind == 'character' else ''))
         if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
             res[cid] = old[cid]
             print(f'MODEL {cid}: unchanged ({res[cid]["source"]})')
@@ -741,11 +745,11 @@ def cmd_models(s, a):
             else:
                 shutil.copyfile(bdir / 'model.glb', glb)
                 if kind == 'character':
-                    face = bone_edits(c, glb, bspec, work)
+                    face = CE.face(bone_edits(c, glb, bspec, work, s.path.parent), s.path.parent, cid)    # with its edit file (tools/char_edit.py)
                     layer_split(c, glb, bdir, pdir, sheet3d, det)  # clothes and hair as their own pieces (tools/layers.py)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
                     key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, spec_key(c) + mats_key(c, s) + 'B' + f'T{limit}'
-                              + (bspec.read_text(encoding='utf-8') if bspec.exists() else ''))
+                              + (bspec.read_text(encoding='utf-8') if bspec.exists() else '') + CE.key(s.path.parent, cid))
         if not build and not gen:
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
             sculta_glb(src, glb, work)
@@ -808,6 +812,8 @@ def cmd_models(s, a):
         rep.parent.mkdir(parents=True, exist_ok=True)
         grip = ['--grip', 'r'] if fixed[c['id']] and res[c['id']]['source'] == 'pictures' else []
         bspec = s.path.parent / 'bones' / f'{c["id"]}.json'
+        if res[c['id']]['source'] == 'pictures':
+            bspec = CE.bone_spec(s.path.parent, c['id'], bspec, work)    # with the edit file's moves (tools/char_edit.py)
         if res[c['id']]['source'] == 'pictures' and bspec.exists() and jload(bspec).get('moves'):
             grip += ['--moves', bspec]
         rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
@@ -817,7 +823,7 @@ def cmd_models(s, a):
             print(log.strip().splitlines()[-1])
             CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None))     # clips from Mesh2Motion or UniMate, when asked for
             FL.add(c, s.d, res[c['id']], glb)                                      # flinching, for who a ball can hit
-            HD.add(c, s.d, res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
+            HD.add(c, CE.script_for(s.d, s.path.parent, c['id']), res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
         else:
             res[c['id']].pop('clips', None)
             print(f'CLIPS {c["id"]}: none ({(log.strip().splitlines() or ["?"])[-1]})')

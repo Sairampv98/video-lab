@@ -21,13 +21,13 @@ Kept apart from `DECISIONS.md` while another branch is changing that file. Move 
 | 2026-12-22 | A character with a contact | Other actions may be played before and after the contact, blended at the joins. Not during it, for now |
 | 2026-12-22 | Contacts on the desk page | One row per contact on the Movements page, saved into the same script with the same checks. Made last, when the options are settled |
 | 2026-12-23 | Cloth, hair and bouncy materials | tinyNeDO (Apache-2.0), not Godot's own soft bodies. Its Godot add-on never runs a simulation step, so we write our own plugin around its shaders; no fork |
+| 2026-12-23 | How the editor and the LLM share edits | One small edit file per character (`projects/<id>/edits/<character>.json`, `docs/CHARACTER_EDIT_FILE.md`); SAI asked for a small one first, built in round 49 |
 | 2026-12-22 | The new light on older scenes | It stays the default. `"sun_from": "original"` gives a scene its former light |
 
 ## To decide later
 
 | Choice | Options | Suggested |
 |---|---|---|
-| How the editor and the LLM share edits | One small edit file per character that both read and write; or edits inside the GLB | The edit file: it survives a rebuild of the model |
 | Contacts between models (a fish through water, a giant on a bouncy castle) | Contacts written in the script, with the motion and effects timed to them; or a full simulation | Contacts in the script, and simulate only the part that deforms |
 
 ## What still looks wrong (open faults, 2026-12-22)
@@ -153,3 +153,9 @@ click on it puts the chosen contact's place there. Empty boxes show in grey what
 character's height), how deep it sinks (0.13 of it, less on a thin piece) and how many times (2); a leap's height comes from its time in
 the air. A new section, Things that bend, sets a two-legged character's cape and hair, a place's wind, and its flags, sheets and soft
 balls, saved into the script with the checks of `tools/bends.py` and made again from the shots.
+
+Done on 2026-12-23 (cloud machine), step 7 of `docs/CLOUD_NEXT.md` (round 49), on SAI's word to make a small one: `tools/char_edit.py`
+and the edit file `projects/<id>/edits/<character>.json` (`character_edit.v1`). Its `bones` and `moves` go after the project's
+`bones/<character>.json`, its `face` sets the jaw's opening and the eyes' closing over what was found, its `grips` set how this character
+holds a prop. A change to it builds the character again; a new `log` line does not. Tried on `anim_check`: Sam with the jaw at 30 degrees
+and the ball in one hand built with both.

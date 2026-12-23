@@ -8,6 +8,22 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 49 (23 Dec 2026, on a cloud machine): one small edit file per character
+
+Commit: `char_edit: one small edit file per character, applied after every build`. Step 7 of `docs/CLOUD_NEXT.md`, the small version
+SAI asked for.
+
+- `tools/char_edit.py` (`new`, `check`, `show`) and `projects/<id>/edits/<character>.json`, format `character_edit.v1`: `bones` and
+  `moves` (bones.v1, applied after the project's own bone spec), `face` (jaw `open_deg`, eyes `closed_scale`), `grips` (per prop,
+  checked by `hold.problem`), `log` (never applied). `script3d.py`: `check` reports its mistakes; the models step puts it in the
+  cache key, applies the bones through `bone_edits`, the face over what was found, the moves to `rig_clips.py --moves`, and the
+  grips to `handling.add`.
+- Tried on `anim_check` with an edit file for Sam (jaw 30 degrees, the ball in one hand, right): the models step built him again and
+  `models.json` has `open_deg` 30 and a one-hand grip. The file was taken out again; nothing of it is in git.
+- Not built: `shape` strokes, `clips` changes, the rig editor writing to it, a list on the desk's Models page.
+- Test: `tests/test_char_edit.py` (5 tests; one applies the edit file's bones to the small model of `test_bones`). All tests: 377,
+  8 skipped, none failed.
+
 ## Round 48 (23 Dec 2026, on a cloud machine): the desk's Movements page
 
 Commit: `desk: a map for contacts, the usual values, and things that bend on the Movements page`. Step 6 of `docs/CLOUD_NEXT.md`.

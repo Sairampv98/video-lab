@@ -1191,9 +1191,121 @@ class Desk:
                    'pieces': [{'id': p['id'], 'name': p.get('name', p['id']), 'kind': 'water' if p.get('water') else 'soft'}
                               for p in CT.pieces_of(d, s).values() if p.get('id') and (p.get('water') or p.get('soft'))]}
                   for s in d.get('scenes', [])]
+        envs = {e.get('id'): e for e in d.get('environments', [])}
+        for s, sc in zip(scenes, d.get('scenes', [])):
+            s['map'] = self.place_map(d, sc, envs.get(sc.get('environment')) or {})
+        tall = {c['id']: float((built.get(c['id']) or {}).get('height_m') or c.get('height_m') or 1.7) for c in d.get('characters', [])}
         return {'ok': True, 'people': list(people.values()), 'props': [{'id': p['id'], 'name': p.get('name', p['id'])} for p in d.get('props', [])], 'scenes': [s for s in scenes if s['cast']],
+                'tall': tall, 'bends': self.bends_data(d),
                 'ready_made': {b: CS.available(b) for b in CS.STAND}, 'clips_folder': str(CS.clips_dir()), 'scripts': CS.scripts(), 'styles': CS.styles(),
                 'unimate': (U.model_dir() / 'denoiser.onnx').exists(), 'unimate_note': CS.NOT_COMMERCIAL}
+
+    def place_map(self, d, sc, env):
+        """what the page draws on a scene's map, seen from above, in the script's metres: the set pieces (water with its size,
+        anything else as a circle as big as the env step measured it, or 1 m) and where the cast stands"""
+        built = self.out / 'env' / str(env.get('id')) / 'env.json'
+        sizes = {o.get('id'): o.get('radius') for o in (json.loads(built.read_text(encoding='utf-8')).get('objects', []) if built.exists() else [])}
+        pieces = []
+        for p in env.get('set_pieces', []):
+            at = p.get('at') if isinstance(p.get('at'), list) and len(p.get('at')) >= 2 else [0, 0]
+            w = p.get('water') if isinstance(p.get('water'), dict) else None
+            kind = 'water' if 'water' in p else 'soft' if p.get('soft') else next((k for k in ('flag', 'sheet', 'soft_ball') if k in p), 'piece')
+            pieces.append({'id': p.get('id'), 'name': p.get('name', p.get('id')), 'at': [float(at[0]), float(at[1])], 'kind': kind,
+                           **({'size': w['size_m']} if w and isinstance(w.get('size_m'), list) else {'r': float(sizes.get(p.get('id')) or 1.0)})})
+        cast = [{'id': c.get('id'), 'at': [float(v) for v in (c.get('at') or [0, 0])[:2]]} for c in sc.get('cast', []) if c.get('id')]
+        return {'pieces': pieces, 'cast': cast}
+
+    # ---- things that bend (tools/bends.py): capes and hair on characters, flags, sheets and soft balls in a place, and its wind
+    def bends_data(self, d):
+        import bends as BE
+        return {'keys': {k: sorted(v) for k, v in BE.KEYS.items()},
+                'characters': [{'id': c['id'], 'name': c.get('name', c['id']), 'biped': c.get('kind') == 'biped', 'bends': c.get('bends') or {}} for c in d.get('characters', [])],
+                'places': [{'id': e.get('id'), 'name': e.get('name', e.get('id')), 'wind': e.get('wind'),
+                            'pieces': [{'id': p.get('id'), 'name': p.get('name', p.get('id')), 'at': p.get('at', [0, 0]),
+                                        'kind': next(k for k in BE.PIECES if k in p), 'settings': p[next(k for k in BE.PIECES if k in p)]}
+                                       for p in e.get('set_pieces', []) if any(k in p for k in BE.PIECES)],
+                            'others': [p.get('id') for p in e.get('set_pieces', []) if p.get('id') and not any(k in p for k in BE.PIECES)]}
+                           for e in d.get('environments', [])]}
+
+    def bends_save(self, d):
+        """a character's cape and hair ({character, bends}), or a place's wind and its flags, sheets and soft balls ({place, wind,
+        pieces: [{id, at, kind, settings}]}), saved into the script with the checks of `script3d.py check`. Made with the shots"""
+        import copy
+        import bends as BE
+        sp = self.here / 'script.json'
+        raw = sp.read_text(encoding='utf-8')
+        doc = json.loads(raw)
+        new = copy.deepcopy(doc)
+
+        def clean(kind, x):
+            """only the settings this kind takes; numbers as numbers, empty boxes left out"""
+            out = {}
+            for k, v in (x or {}).items():
+                if k not in BE.KEYS[kind] or v is None or (isinstance(v, str) and not v.strip()) or v == []:
+                    continue
+                if k in ('color',):
+                    out[k] = str(v)
+                elif k == 'on':
+                    out[k] = [str(i) for i in (v if isinstance(v, list) else str(v).split(',')) if str(i).strip()]
+                elif k == 'size_m' and kind in ('flag', 'sheet'):
+                    out[k] = [round(float(i), 3) for i in v]
+                elif k in ('strands',):
+                    out[k] = int(v)
+                else:
+                    try:
+                        out[k] = round(float(v), 3)
+                    except (TypeError, ValueError):
+                        raise ValueError(f'{kind}: {k} must be a number, not {v!r}')
+            return out
+        if 'character' in d:
+            cid = str(d['character'])
+            item = next((c for c in new.get('characters', []) if c.get('id') == cid), None)
+            if item is None:
+                raise KeyError(f'{cid} is not in the script')
+            b = {k: clean(k, v) for k, v in (d.get('bends') or {}).items() if k in ('cape', 'hair') and v is not None}
+            at, ch, what = ['characters', f'id={cid}'], {'bends': b or None}, cid
+        elif 'place' in d:
+            eid = str(d['place'])
+            item = next((e for e in new.get('environments', []) if e.get('id') == eid), None)
+            if item is None:
+                raise KeyError(f'{eid} is not in the script')
+            wind = clean('wind', d.get('wind')) if d.get('wind') else None
+            keep = [p for p in item.get('set_pieces', []) if not any(k in p for k in BE.PIECES)]
+            mine = {p.get('id'): p for p in item.get('set_pieces', []) if any(k in p for k in BE.PIECES)}
+            pieces = []
+            for x in d.get('pieces') or []:
+                kind, pid = str(x.get('kind')), str(x.get('id') or '').strip()
+                if kind not in BE.PIECES or not pid:
+                    raise ValueError('each flag, sheet or ball needs a name (its id)')
+                try:
+                    where = [round(float(v), 3) for v in x.get('at') or [0, 0]][:2]
+                except (TypeError, ValueError):
+                    raise ValueError(f'{pid}: its place must be two numbers, x and y in metres')
+                was = {k: v for k, v in mine.get(pid, {}).items() if k not in BE.PIECES}
+                pieces.append({**was, 'id': pid, 'at': where, kind: clean(kind, x.get('settings'))})
+            at, what = ['environments', f'id={eid}'], f'the things that bend in {eid}'
+            ch = {'wind': wind}
+            if [p.get('id') for p in pieces] != list(mine) or any(p != mine.get(p['id']) for p in pieces):
+                if len({p['id'] for p in pieces}) < len(pieces) or any(p['id'] in {q.get('id') for q in keep} for p in pieces):
+                    raise ValueError('two set pieces of this place have the same name')
+                now = {p['id']: p for p in pieces}           # in their places in the list; new ones at its end
+                ch['set_pieces'] = [now.get(p.get('id'), p) for p in item.get('set_pieces', []) if p in keep or p.get('id') in now] + \
+                    [p for p in pieces if p['id'] not in mine]
+        else:
+            raise ValueError('nothing to save')
+        if all(item.get(k) == v for k, v in ch.items()):
+            return {'ok': True, 'out': f'{what}: nothing changed'}
+        for k, v in ch.items():
+            item.pop(k, None)
+            if v is not None:
+                item[k] = v
+        was = BE.problems(doc)
+        wrong = [p for p in BE.problems(new) if p not in was]
+        if wrong:
+            raise ValueError('; '.join(wrong))
+        self.write_script(sp, raw, at, ch)
+        self.mark_saved(f'{sp.as_posix()}#bends_{"_".join(at[1::2])}', 'shots')
+        return {'ok': True, 'out': f'{what}: saved; press Run on / re-render to see it'}
 
     def body_like(self, c):
         """which of Mesh2Motion's bodies a character is built like: as the script says, else found from its built model"""
@@ -1569,6 +1681,8 @@ def make_handler(desk, key):
                     return self.send(200, desk.moves_data())
                 if u.path == '/api/moves_save':
                     return self.send(200, desk.moves_save(d))
+                if u.path == '/api/bends_save':
+                    return self.send(200, desk.bends_save(d))
                 if u.path == '/api/model_unupload':
                     return self.send(200, desk.model_unupload(d['id']))
                 if u.path == '/api/driver':

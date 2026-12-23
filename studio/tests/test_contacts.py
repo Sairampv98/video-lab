@@ -523,6 +523,52 @@ class DeskPage(unittest.TestCase):
             self.assertNotIn('contacts', read()['scenes'][0])
 
 
+    def test_the_map_the_usual_values_and_what_bends(self):
+        import json
+        import review_desk as D
+        with tempfile.TemporaryDirectory() as t:
+            here = Path(t) / 'job'; (here / 'out').mkdir(parents=True)
+            (here / 'job.json').write_text(json.dumps({'format': 'pipeline_job.v1', 'name': 't', 'out': (here / 'out').as_posix(),
+                                                       'stages': [{'id': 'models', 'cmd': ['x'], 'outputs': []}, {'id': 'shots', 'cmd': ['x'], 'outputs': []}]}))
+            d = {'characters': [{'id': 'sam', 'kind': 'biped', 'height_m': 1.6}, {'id': 'rex', 'kind': 'quadruped'}],
+                 'environments': [{'id': 'yard', 'set_pieces': [{'id': 'castle', 'at': [0, 0], 'soft': True}, {'id': 'pond', 'at': [5, 0], 'water': {'size_m': [4, 3]}},
+                                                                {'id': 'rock', 'at': [9, 9]}, {'id': 'banner', 'at': [2, 2], 'flag': {'color': '#F2C230'}}]}],
+                 'scenes': [{'id': 's1', 'environment': 'yard', 'cast': [{'id': 'sam', 'at': [-4, -1]}, {'id': 'rex', 'at': [3, 1]}]}]}
+            (here / 'script.json').write_text(json.dumps(d, indent=1))
+            desk, read = D.Desk(here / 'job.json'), lambda: json.loads((here / 'script.json').read_text())
+            got = desk.moves_data()
+            mp = got['scenes'][0]['map']
+            self.assertEqual([(p['id'], p['kind'], p['at']) for p in mp['pieces']],
+                             [('castle', 'soft', [0.0, 0.0]), ('pond', 'water', [5.0, 0.0]), ('rock', 'piece', [9.0, 9.0]), ('banner', 'flag', [2.0, 2.0])])
+            self.assertEqual(mp['pieces'][1]['size'], [4, 3]); self.assertEqual(mp['cast'], [{'id': 'sam', 'at': [-4.0, -1.0]}, {'id': 'rex', 'at': [3.0, 1.0]}])
+            self.assertEqual(got['tall']['sam'], 1.6, 'the page works out what an empty height gives from this')
+            b = got['bends']
+            self.assertEqual([(c['id'], c['biped']) for c in b['characters']], [('sam', True), ('rex', False)])
+            self.assertEqual(b['places'][0]['pieces'], [{'id': 'banner', 'name': 'banner', 'at': [2, 2], 'kind': 'flag', 'settings': {'color': '#F2C230'}}])
+            desk.bends_save({'character': 'sam', 'bends': {'cape': {'color': '#B3151F', 'length_m': '0.9'}, 'hair': {}}})
+            self.assertEqual(read()['characters'][0]['bends'], {'cape': {'color': '#B3151F', 'length_m': 0.9}, 'hair': {}})
+            was = (here / 'script.json').read_text()
+            for words, bad in (('strands must be', {'character': 'sam', 'bends': {'hair': {'strands': 5}}}),
+                               ('two legs', {'character': 'rex', 'bends': {'cape': {}}}),
+                               ('mps must be', {'place': 'yard', 'wind': {'mps': 50}, 'pieces': b['places'][0]['pieces']}),
+                               ('same name', {'place': 'yard', 'pieces': [{'id': 'rock', 'kind': 'flag', 'at': [0, 0]}]})):
+                with self.assertRaisesRegex(ValueError, words):
+                    desk.bends_save(bad)
+            self.assertEqual((here / 'script.json').read_text(), was, 'a refused change is not written')
+            desk.bends_save({'place': 'yard', 'wind': {'mps': '4', 'toward_deg': '90'}, 'pieces': [
+                {'id': 'banner', 'kind': 'flag', 'at': [2, 2.5], 'settings': {'color': '#F2C230', 'size_m': [1.2, 0.7]}},
+                {'id': 'cloth', 'kind': 'sheet', 'at': ['0', '0'], 'settings': {'up_m': 1.4, 'on': 'castle', 'drop_at': 0.3}}]})
+            e = read()['environments'][0]
+            self.assertEqual(e['wind'], {'mps': 4.0, 'toward_deg': 90.0})
+            self.assertEqual([p['id'] for p in e['set_pieces']], ['castle', 'pond', 'rock', 'banner', 'cloth'], 'each stays in its place, a new one goes last')
+            self.assertEqual(e['set_pieces'][3], {'id': 'banner', 'at': [2.0, 2.5], 'flag': {'color': '#F2C230', 'size_m': [1.2, 0.7]}})
+            self.assertEqual(e['set_pieces'][4]['sheet'], {'up_m': 1.4, 'on': ['castle'], 'drop_at': 0.3})
+            self.assertIn('shots', json.dumps(desk.load()['edits']), 'made again from the shots')
+            desk.bends_save({'place': 'yard', 'wind': None, 'pieces': []})
+            e = read()['environments'][0]
+            self.assertNotIn('wind', e); self.assertEqual([p['id'] for p in e['set_pieces']], ['castle', 'pond', 'rock'])
+
+
 class Size(unittest.TestCase):
     def test_a_model_with_bones_grows_whole(self):
         with tempfile.TemporaryDirectory() as t:

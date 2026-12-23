@@ -375,7 +375,8 @@ class Source(Files):
         desk = D.Desk(here / 'job.json')
         got = desk.moves_data()
         self.assertEqual((got['people'][0]['from'], got['people'][0]['body_found']), ('preset', 'human'))
-        self.assertIn('bow', got['ready_made']['human']); self.assertEqual(got['scenes'], [{'id': 's01', 'cast': [{'id': 'sam', 'actions': [], 'holds': ['', '']}], 'contacts': [], 'pieces': []}])
+        self.assertIn('bow', got['ready_made']['human']); self.assertEqual(got['scenes'], [{'id': 's01', 'cast': [{'id': 'sam', 'actions': [], 'holds': ['', '']}], 'contacts': [], 'pieces': [],
+                                                                                    'map': {'pieces': [], 'cast': [{'id': 'sam', 'at': [0.0, 0.0]}]}}])
         act = {'do': 'bow', 'from': 'mesh2motion', 'during': [0.1, 0.4]}
         desk.moves_save({'character': 'sam', 'from': 'mesh2motion', 'body': ''}); desk.moves_save({'scene': 's01', 'character': 'sam', 'actions': [act]})
         doc = json.loads(script.read_text())

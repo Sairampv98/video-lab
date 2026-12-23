@@ -135,3 +135,10 @@ contact's one clip, the arms that hold it are turned as in the first frame of it
 the prop hangs from is put where that clip has it, so the prop stays in the hands through the walk, the jump and the sitting; the
 arms that hold it do not go down to the bed. Chosen over making held versions of the jump poses, which are made on the fly by
 `motion_script.py` and have no held clips. Picking up, giving and throwing stay refused in a contact scene.
+
+Done on 2026-12-23 (cloud machine), step 6 of `docs/CLOUD_NEXT.md` (round 48), seen in the installed Chrome: the Movements page draws
+each scene's place from above (set pieces, where the cast stands, each contact's landing place or way in again, 1 m squares), and a
+click on it puts the chosen contact's place there. Empty boxes show in grey what they give: a bounce's height (a quarter of the
+character's height), how deep it sinks (0.13 of it, less on a thin piece) and how many times (2); a leap's height comes from its time in
+the air. A new section, Things that bend, sets a two-legged character's cape and hair, a place's wind, and its flags, sheets and soft
+balls, saved into the script with the checks of `tools/bends.py` and made again from the shots.

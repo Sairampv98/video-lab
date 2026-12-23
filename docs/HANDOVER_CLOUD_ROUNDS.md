@@ -8,6 +8,21 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 48 (23 Dec 2026, on a cloud machine): the desk's Movements page
+
+Commit: `desk: a map for contacts, the usual values, and things that bend on the Movements page`. Step 6 of `docs/CLOUD_NEXT.md`.
+
+- `review_desk.py`: `moves_data` gives each scene a `map` (`place_map`: set pieces with their place, water with its size, others as a
+  circle of the env step's radius or 1 m; the cast's places), each character's height (`tall`) and `bends` (`bends_data`). New
+  `bends_save` (`/api/bends_save`): a character's cape and hair, or a place's wind and its flags, sheets and soft balls, with the checks
+  of `bends.problems`; set pieces keep their order and a new one goes last. Saved bends re-run from the shots.
+- `desk.html`: an SVG map under each scene's contacts (a click puts the chosen row's `at`, or a leap's `to`, there); placeholders with
+  the usual values; the section "Things that bend". A colour left grey is not written.
+- Seen in Chrome (headless, the installed one) on `anim_check`: the map shows the castle, Sam and his landing place, a click moved it;
+  Sam's cape shows ticked and red. Pictures `desk_movements_0.png` and `desk_movements_2000.png` in the exports folder of the task.
+- Test: `test_contacts.DeskPage.test_the_map_the_usual_values_and_what_bends`; `test_retarget_clips` now expects the `map`. All tests:
+  372, 8 skipped, none failed.
+
 ## Round 47 (23 Dec 2026, on a cloud machine): the doctor's open coat, fault 11
 
 Commit: `sheet3d: the gap between the legs under an open coat stays open (row 15b-16)`. First half of step 5 of `docs/CLOUD_NEXT.md`.

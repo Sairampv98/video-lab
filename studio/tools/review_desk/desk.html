@@ -39,6 +39,9 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.grid2>div{min-width:0}
 .help{background:#0f1620;border-left:3px solid var(--acc);padding:6px 10px;margin:4px 0 8px;color:#c9d6e3;border-radius:4px}
 .where{font:12px ui-monospace,Consolas,monospace;color:#9fb0c1;word-break:break-all}.how{color:#c9d6e3}
+.map{background:#0a0e13;border:1px solid var(--line);border-radius:6px;cursor:crosshair;margin:4px 0 10px}.map text{fill:#c9d6e3;font-size:11px}.map text.dim{fill:var(--dim)}
+.map .g{stroke:#1a222c}.map .g.o{stroke:#33404f}.map .water{fill:#1d4f7a;stroke:#3f8ccf}.map .soft{fill:#5a4a1a;stroke:#e0b030}.map .piece,.map .flag,.map .sheet,.map .soft_ball{fill:#2a2f36;stroke:#5c6773}
+.map .who{fill:var(--acc)}.map .way{stroke:#6b7280;stroke-dasharray:4 3}.map .way.on{stroke:#ff8a8a}.map .spot{stroke:#9aa5b1;stroke-width:2}.map .spot.on{stroke:#ff5d5d;stroke-width:3}
 .cues{width:100%;border-collapse:collapse;font-size:13px}.cues td{border-bottom:1px solid var(--line);padding:3px 4px;vertical-align:top}
 .cues tr.now{background:#1a2638}.cues textarea.t{width:100%;box-sizing:border-box;resize:vertical;font:inherit;min-height:2.6em}.cues input.n{width:76px}
 #wavebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#05080c}
@@ -448,6 +451,53 @@ async function drawMoves(m) {
         <input type="number" data-f="b" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[1] * 100)}">% of the scene</td>
       <td><select data-f="loops"><option value="">as made</option><option value="1" ${a.loops === true ? 'selected' : ''}>again and again</option><option value="0" ${a.loops === false ? 'selected' : ''}>once</option></select></td>
       <td><button data-del>Remove</button></td></tr>`; };
+  // things that bend (tools/bends.py): a cape and hair on a character, flags, sheets and soft balls in a place, and the wind
+  const B = d.bends, BENDY = [['flag', 'a flag'], ['sheet', 'a sheet'], ['soft_ball', 'a soft ball']];
+  const field = (attr, v, w, title, kind = 'number', step = 0.05) => `<input type="${kind}" ${attr} ${kind === 'number' ? `step="${step}" min="0"` : ''} style="width:${w}px" title="${esc(title)}" placeholder="usual" value="${esc(v ?? '')}">`;
+  const colour = (attr, v) => `<input type="color" ${attr} data-was="${esc(v || '')}" value="${esc(v || '#888888')}" title="colour; left grey: the usual one">`;
+  const picked = x => x && (x.dataset.was || x.value !== '#888888') ? x.value : '';
+  const bendRow = (c, kind, x) => `<label><input type="checkbox" data-bk="${kind}" ${x ? 'checked' : ''}> ${kind === 'cape' ? 'a cape' : 'hair'}</label>
+    ${colour(`data-bf="${kind}.color"`, x?.color)} ${field(`data-bf="${kind}.length_m"`, x?.length_m, 58, 'length in metres')} m long
+    ${kind === 'cape' ? field(`data-bf="cape.width_m"`, x?.width_m, 58, 'width in metres') + ' m wide' : field(`data-bf="hair.strands"`, x?.strands, 64, 'strands, 10 to 3000', 'number', 10) + ' strands'}`;
+  const pieceRow = (e, p, i) => { const s_ = p.settings || {}, flat = p.kind !== 'soft_ball';
+    return `<tr data-brow="${esc(e)}" data-i="${i}"><td>${menu('data-g="kind"', BENDY, p.kind)} called ${field('data-g="id"', p.id, 90, 'its name in the script', 'text')}</td>
+      <td>at ${field('data-g="x"', p.at?.[0], 58, 'x in metres', 'number', 0.1)} ${field('data-g="y"', p.at?.[1], 58, 'y in metres', 'number', 0.1)}</td>
+      <td>${colour('data-g="color"', s_.color)} ${flat ? `${field('data-g="w"', s_.size_m?.[0], 52, 'width in metres')} by ${field('data-g="h"', s_.size_m?.[1], 52, 'height in metres')} m`
+        : `${field('data-g="size"', s_.size_m, 52, 'how big across, in metres')} m across`}
+        ${p.kind === 'flag' ? `on a pole ${field('data-g="pole_m"', s_.pole_m, 52, 'how tall its pole is, in metres')} m` : `from ${field('data-g="up_m"', s_.up_m, 52, 'how high it starts, in metres')} m up,
+        let go at ${field('data-g="drop"', s_.drop_at === undefined ? '' : Math.round(s_.drop_at * 100), 52, 'when, in % of the scene; empty: it already lies there', 'number', 5)}%,
+        falls on ${field('data-g="on"', (s_.on || []).join(', '), 110, 'set pieces and characters it falls on, by name, with commas', 'text')}`}</td>
+      <td><button data-bdel>Remove</button></td></tr>`; };
+  const bendsHtml = () => `<h3>Things that bend <small class="dim">capes, hair, flags, sheets, soft balls and the wind; made with the shots</small></h3>
+    <div class="help">These move in Godot as it renders (our plugin for tinyNeDO), so they need the Forward+ renderer. An empty box takes the usual value.
+      A sheet or a ball falls on the set pieces and characters named in <b>falls on</b>; two-legged characters in the scene count without being named.</div>
+    <table class="cues">${B.characters.filter(c => c.biped).map(c => `<tr data-bchar="${esc(c.id)}"><td style="width:150px"><b>${esc(c.name)}</b></td>
+      <td>${bendRow(c, 'cape', c.bends.cape)}</td><td>${bendRow(c, 'hair', c.bends.hair)}</td><td><button data-bcsave="${esc(c.id)}">Save</button></td></tr>`).join('')
+      || '<tr><td class="dim">Capes and hair are for characters that walk on two legs.</td></tr>'}</table>
+    ${B.places.map(e => `<div class="row"><b>${esc(e.name)}</b> wind ${field('data-w="mps"', e.wind?.mps, 58, 'metres a second, 0 to 20', 'number', 0.5)} m/s
+      toward ${field('data-w="toward_deg"', e.wind?.toward_deg, 58, 'the way it blows, in degrees', 'number', 15)}°, gusts ${field('data-w="gusts"', e.wind?.gusts, 58, '0 to 1', 'number', 0.1)}
+      <button data-badd="${esc(e.id)}">Add a flag, sheet or ball</button> <button data-bpsave="${esc(e.id)}">Save</button></div>
+      <table class="cues" data-btable="${esc(e.id)}">${e.pieces.map((p, i) => pieceRow(e.id, p, i)).join('') || '<tr><td class="dim">nothing that bends</td></tr>'}</table>`).join('')}`;
+  const bendsRead = e => [...m.querySelectorAll(`[data-brow="${CSS.escape(e)}"]`)].map(r => { const g = n => r.querySelector(`[data-g="${n}"]`)?.value ?? '', kind = g('kind');
+    const st = {}; if (picked(r.querySelector('[data-g="color"]'))) st.color = picked(r.querySelector('[data-g="color"]'));
+    if (kind === 'soft_ball') { if (g('size') !== '') st.size_m = +g('size'); } else if (g('w') !== '' && g('h') !== '') st.size_m = [+g('w'), +g('h')];
+    if (kind === 'flag') { if (g('pole_m') !== '') st.pole_m = +g('pole_m'); }
+    else { if (g('up_m') !== '') st.up_m = +g('up_m'); if (g('drop') !== '') st.drop_at = +g('drop') / 100; if (g('on').trim()) st.on = g('on').split(',').map(t => t.trim()).filter(Boolean); }
+    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: st}; });
+  const bendsWire = () => {
+    m.querySelectorAll('[data-bcsave]').forEach(b => b.onclick = async () => { const r = b.closest('tr'), out = {};
+      for (const kind of ['cape', 'hair']) { if (!r.querySelector(`[data-bk="${kind}"]`).checked) continue;
+        out[kind] = Object.fromEntries([...r.querySelectorAll(`[data-bf^="${kind}."]`)].map(x => [x.dataset.bf.split('.')[1], x.type === 'color' ? picked(x) : x.value]).filter(([, v]) => v !== '')); }
+      await api('/api/bends_save', {character: b.dataset.bcsave, bends: out}); });
+    m.querySelectorAll('[data-btable]').forEach(t => { const e = t.dataset.btable, place = B.places.find(x => x.id === e);
+      const redrawB = () => { t.innerHTML = place.pieces.map((p, i) => pieceRow(e, p, i)).join('') || '<tr><td class="dim">nothing that bends</td></tr>'; };
+      t.onclick = ev => { if (ev.target.dataset.bdel === undefined) return; place.pieces = bendsRead(e); place.pieces.splice(+ev.target.closest('tr').dataset.i, 1); redrawB(); };
+      t.onchange = ev => { if (ev.target.dataset.g === 'kind') { place.pieces = bendsRead(e); redrawB(); } };
+      m.querySelector(`[data-badd="${CSS.escape(e)}"]`).onclick = () => { place.pieces = bendsRead(e); const n = place.pieces.length + 1;
+        place.pieces.push({kind: 'flag', id: `flag${n}`, at: [0, 0], settings: {}}); redrawB(); };
+      m.querySelector(`[data-bpsave="${CSS.escape(e)}"]`).onclick = async () => { const row = m.querySelector(`[data-bpsave="${CSS.escape(e)}"]`).closest('.row');
+        const w = Object.fromEntries([...row.querySelectorAll('[data-w]')].map(x => [x.dataset.w, x.value]).filter(([, v]) => v !== ''));
+        const j = await api('/api/bends_save', {place: e, wind: Object.keys(w).length ? w : null, pieces: bendsRead(e)}); if (j.ok) drawMoves(m); }; }); };
   const rows = (s, c) => { const k = key(s, c); return acts[k].map((a, i) => row(k, c, a, i)).join('') || '<tr><td class="dim">stands, walks and talks only</td></tr>'; };
   // contacts (tools/contacts.py): what touches what in a scene, one row each; saved with the same checks as `script3d.py check`
   const KINDS = [['bounce', 'bounces on'], ['leap', 'leaps out of']], cons = {};
@@ -455,7 +505,8 @@ async function drawMoves(m) {
   const xy = (f, v, what) => ['x', 'y'].map((n, j) => `<input type="number" data-f="${f}${n}" step="0.1" style="width:62px" title="${what}: ${n} in metres" placeholder="${n}" value="${Array.isArray(v) ? v[j] : ''}">`).join(' ');
   const conRow = (s, x, i) => { const sc = d.scenes.find(y => y.id === s), kind = x.do === 'leap' ? 'leap' : 'bounce', du = x.during || [0.2, 0.6];
     const pieces = sc.pieces.filter(p => p.kind === (kind === 'leap' ? 'water' : 'soft')).map(p => [p.id, p.name]);
-    const num = (f, v, step, title) => `<input type="number" data-f="${f}" min="0" step="${step}" style="width:58px" title="${title}" placeholder="auto" value="${v ?? ''}">`;
+    const tall = d.tall[x.who] || 1.7, auto = {up_m: kind === 'leap' ? 'from the time' : (0.25 * tall).toFixed(2), dent_m: (0.13 * tall).toFixed(2), times: '2'};
+    const num = (f, v, step, title) => `<input type="number" data-f="${f}" min="0" step="${step}" style="width:${kind === 'leap' && f === 'up_m' ? 100 : 58}px" title="${title}; empty: ${auto[f]}${f === 'dent_m' ? ', or less on a thin piece' : ''}" placeholder="${auto[f]}" value="${v ?? ''}">`;
     return `<tr data-crow="${esc(s)}" data-i="${i}"><td>${menu('data-f="who"', sc.cast.map(c => [c.id, who[c.id].name]), x.who, 'who')} ${menu('data-f="do"', KINDS, kind)}
         ${menu('data-f="on"', pieces, x.on, pieces.length ? 'choose' : kind === 'leap' ? 'no water in this place' : 'nothing soft in this place')}</td>
       <td>from <input type="number" data-f="a" min="0" max="100" step="5" style="width:58px" value="${Math.round(du[0] * 100)}">% to
@@ -470,14 +521,15 @@ async function drawMoves(m) {
     for (const n of ['up_m', 'dent_m', 'times']) if (f(n) !== '') x[n] = +f(n);
     if (x.do === 'leap') { if (pair('to')) x.to = pair('to'); } else { if (pair('at')) x.at = pair('at'); x.then = f('then') || 'stand'; }
     return x; }); return cons[s]; };
-  const conRedraw = s => { m.querySelector(`[data-ctable="${CSS.escape(s)}"]`).innerHTML = conRows(s); };
+  const conRedraw = s => { m.querySelector(`[data-ctable="${CSS.escape(s)}"]`).innerHTML = conRows(s); drawMap(s); };
   m.innerHTML = `<div id="moves"><h2>Movements <small class="dim">where each clip comes from</small></h2>
     <datalist id="scripts">${Object.entries(d.scripts).map(([n, about]) => `<option value="${esc(n)}">${esc(about)}</option>`).join('')}</datalist>
     <div class="help">Characters stand, walk and talk by themselves. Choose where those clips come from, and add actions that play over them.
       A clip played once holds its last pose until its time is up. To move about, use <code>move_to</code> in the script: an action stays on the spot.
       People can also pick up, put down, give and throw a prop: choose <b>a thing in its hands</b>. Each hand can have one. A prop to pick up must stand in the scene.
       Under <b>Contacts</b> a character leaps out of water or bounces on something soft. A bouncing character may have actions before and after its contact, none during it;
-      give it a place where it lands and it walks to the piece and jumps on from the ground.
+      give it a place where it lands and it walks to the piece and jumps on from the ground. Click on the map under a scene's contacts to put that
+      place there; an empty height or depth says in grey what it will be. Capes, hair, flags, sheets, soft balls and the wind are at the end.
       Press <b>Run on / re-render</b> after a change.</div>
     <h3>Characters</h3><table class="cues">${d.people.map(p => `<tr><td style="width:150px"><b>${esc(p.name)}</b></td>
       <td>Clips from <select data-from="${esc(p.id)}">${opts(p.from)}</select></td>
@@ -491,8 +543,33 @@ async function drawMoves(m) {
       ${props.length > 1 ? 'and ' + menu(`data-holds2="${esc(key(s.id, c.id))}"`, props.map(([v, t]) => [v, t + ' in the other hand']), c.holds[1], 'nothing else') : ''}
       <button data-asave="${esc(key(s.id, c.id))}">Save</button></div><table class="cues" data-table="${esc(key(s.id, c.id))}">${rows(s.id, c.id)}</table>`).join('')}
       ${s.pieces.length || s.contacts.length ? `<div class="row"><b>Contacts</b> <button data-cadd="${esc(s.id)}">Add a contact</button> <button data-consave="${esc(s.id)}">Save</button></div>
-      <table class="cues" data-ctable="${esc(s.id)}">${conRows(s.id)}</table>` : ''}`).join('')}</div>`;
+      <table class="cues" data-ctable="${esc(s.id)}">${conRows(s.id)}</table>
+      <div class="row dim" data-maphelp="${esc(s.id)}"></div><div data-map="${esc(s.id)}"></div>` : ''}`).join('')}
+    ${bendsHtml()}</div>`;
   const redraw = k => { const [s, c] = k.split('|'); m.querySelector(`[data-table="${CSS.escape(k)}"]`).innerHTML = rows(s, c); };
+  // the scene's place from above, in metres: a click puts the chosen contact's landing place (or where a leap goes in again) there
+  const active = {};
+  const drawMap = s => { const box = m.querySelector(`[data-map="${CSS.escape(s)}"]`); if (!box) return; const mp = d.scenes.find(y => y.id === s).map, xs = cons[s];
+    const pts = [...mp.pieces.flatMap(p => p.size ? [[p.at[0] - p.size[0] / 2, p.at[1] - p.size[1] / 2], [p.at[0] + p.size[0] / 2, p.at[1] + p.size[1] / 2]] : [[p.at[0] - p.r, p.at[1] - p.r], [p.at[0] + p.r, p.at[1] + p.r]]),
+      ...mp.cast.map(c => c.at), ...xs.flatMap(x => [x.at, x.to].filter(Array.isArray))];
+    const lo = [0, 1].map(j => Math.floor(Math.min(0, ...pts.map(q => q[j])) - 1)), hi = [0, 1].map(j => Math.ceil(Math.max(0, ...pts.map(q => q[j])) + 1));
+    const W = 460, k = W / Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * 1.5), H = Math.round((hi[1] - lo[1]) * k);
+    const X = x => (x - lo[0]) * k, Y = y => (hi[1] - y) * k, i = Math.min(active[s] ?? 0, xs.length - 1);
+    const grid = [...Array(hi[0] - lo[0] + 1).keys()].map(n => `<line x1="${X(lo[0] + n)}" y1="0" x2="${X(lo[0] + n)}" y2="${H}" class="g${lo[0] + n === 0 ? ' o' : ''}"/>`).join('') +
+      [...Array(hi[1] - lo[1] + 1).keys()].map(n => `<line x1="0" y1="${Y(lo[1] + n)}" x2="${W}" y2="${Y(lo[1] + n)}" class="g${lo[1] + n === 0 ? ' o' : ''}"/>`).join('');
+    const pieces = mp.pieces.map(p => (p.size ? `<ellipse cx="${X(p.at[0])}" cy="${Y(p.at[1])}" rx="${p.size[0] / 2 * k}" ry="${p.size[1] / 2 * k}" class="${p.kind}"/>`
+      : `<circle cx="${X(p.at[0])}" cy="${Y(p.at[1])}" r="${p.r * k}" class="${p.kind}"/>`) + `<text x="${X(p.at[0])}" y="${Y(p.at[1]) - (p.size ? p.size[1] / 2 : p.r) * k + 14}" text-anchor="middle">${esc(p.name)}</text>`).join('');
+    const cast = mp.cast.map(c => `<circle cx="${X(c.at[0])}" cy="${Y(c.at[1])}" r="5" class="who"/><text x="${X(c.at[0]) + 8}" y="${Y(c.at[1]) - 6}">${esc(who[c.id]?.name || c.id)}</text>`).join('');
+    const marks = xs.map((x, j) => { const p = x.do === 'leap' ? x.to : x.at, c = mp.cast.find(q => q.id === x.who); if (!Array.isArray(p)) return '';
+      return (c ? `<line x1="${X(c.at[0])}" y1="${Y(c.at[1])}" x2="${X(p[0])}" y2="${Y(p[1])}" class="way${j === i ? ' on' : ''}"/>` : '') +
+        `<path d="M${X(p[0]) - 6},${Y(p[1]) - 6}L${X(p[0]) + 6},${Y(p[1]) + 6}M${X(p[0]) - 6},${Y(p[1]) + 6}L${X(p[0]) + 6},${Y(p[1]) - 6}" class="spot${j === i ? ' on' : ''}"/>`; }).join('');
+    box.innerHTML = `<svg class="map" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${grid}${pieces}${cast}${marks}<text x="4" y="${H - 6}" class="dim">1 m squares; x to the right, y up</text></svg>`;
+    const x = xs[i], help = m.querySelector(`[data-maphelp="${CSS.escape(s)}"]`);
+    help.textContent = x ? `Click on the map to put ${who[x.who]?.name || x.who}'s ${x.do === 'leap' ? 'way in again' : 'landing place'} there (contact ${i + 1}; click in another row of the table to choose it).` : '';
+    box.querySelector('svg').onclick = e => { if (!x) return; const r = e.currentTarget.getBoundingClientRect();
+      const at = [Math.round(((e.clientX - r.left) / k + lo[0]) * 10) / 10, Math.round((hi[1] - (e.clientY - r.top) / k) * 10) / 10];
+      conRead(s); cons[s][i][x.do === 'leap' ? 'to' : 'at'] = at; conRedraw(s); };
+  };
   const read = k => { acts[k] = [...m.querySelectorAll(`[data-row="${CSS.escape(k)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`)?.value || '', was = acts[k][+r.dataset.i] || {};
     if (f('from') === 'prop') { const same = f('do') === was.do, start = Math.min(+f('a') / 100, 0.95), does = DOES.some(x => x[0] === f('do')) ? f('do') : 'pick_up';
       return {...(same ? was : {}), from: 'prop', do: does, prop: f('prop'), during: [start, Math.min(1, Math.max(start + 0.05, was.during?.[1] ?? 1))], ...(f('to') ? {to: f('to')} : same && Array.isArray(was.to) ? {to: was.to} : {to: undefined})}; }
@@ -515,7 +592,9 @@ async function drawMoves(m) {
   m.querySelectorAll('[data-consave]').forEach(b => b.onclick = async () => { const s = b.dataset.consave; await api('/api/moves_save', {scene: s, contacts: conRead(s)}); });
   m.querySelectorAll('[data-ctable]').forEach(t => { const s = t.dataset.ctable;
     t.onclick = e => { if (e.target.dataset.cdel === undefined) return; conRead(s); cons[s].splice(+e.target.closest('tr').dataset.i, 1); conRedraw(s); };
-    t.onchange = e => { if (e.target.dataset.f === 'do') { conRead(s); conRedraw(s); } }; });
+    t.onchange = e => { conRead(s); if (e.target.dataset.f === 'do') conRedraw(s); else drawMap(s); };
+    t.onfocusin = e => { const r = e.target.closest('tr'); if (r && r.dataset.i !== undefined && active[s] !== +r.dataset.i) { active[s] = +r.dataset.i; drawMap(s); } }; drawMap(s); });
+  bendsWire();
   m.querySelectorAll('[data-table]').forEach(t => { const k = t.dataset.table;
     t.onclick = e => { if (e.target.dataset.del === undefined) return; read(k); acts[k].splice(+e.target.closest('tr').dataset.i, 1); redraw(k); };
     t.onchange = e => { const f = e.target.dataset.f; if (f === 'from' || (f === 'do' && e.target.closest('tr').querySelector('[data-f="from"]').value === 'prop')) { read(k); redraw(k); } }; });

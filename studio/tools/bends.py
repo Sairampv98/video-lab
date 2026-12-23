@@ -265,7 +265,8 @@ def add(d, sc, env, objs, out, models, met, ground, head, dur, say=print):
             one = {'cape': cape, 'hair': hair}[kind](x, measured(cid))
             low = min((ground(*p[:2]) for p in [here[cid]['pos'], c.get('at', here[cid]['pos'])]), default=0.0)
             sits = [f'Set_{x_["on"]}' for x_ in sc.get('contacts', []) if met and x_.get('who') == cid and x_.get('do') == 'bounce'] if kind == 'cape' else []
-            one.update(floor=round(low - 0.02, 4), wind=wind, gusts=gusts, on=sits, settle=1.0)
+            settle = 1.5 if kind == 'hair' else 1.0        # some tips of hair need 1.3 s to come down
+            one.update(floor=round(low - 0.02, 4), wind=wind, gusts=gusts, on=sits, settle=settle)
             here[cid].setdefault('bends', []).append(one)
             facts.append(f'{cid} {kind}')
     pieces = [(p, k) for p in env.get('set_pieces', []) for k in PIECES if k in p]

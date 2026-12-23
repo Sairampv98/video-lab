@@ -1278,6 +1278,11 @@ def near(a, b):
     return a + ((b - a + 180) % 360 - 180)
 
 
+def turn_time(by):
+    """how long somebody takes to step round by so many degrees; a small turn needs no steps"""
+    return 0.0 if abs(by) < 20 else min(max(0.35 + abs(by) / 260, 0.65), 1.1)
+
+
 def to_model(r, deg):
     """shifts in the script's space ((frames, 2): x, y) as shifts in the model's own space of a character that looks to deg"""
     a = math.radians(deg - 90)
@@ -1413,10 +1418,17 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             if way is None:
                 say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it stands on {piece["id"]} in the cast, or cannot walk round it, so it starts at the contact\'s `at`')
                 start = spot
+        turns = []                                              # (from, to, degrees) of each time it steps round on the spot
         if way:
             edge = way[0]
             start_z = (ground(*edge) - top_z, way[3])
             far = float(np.linalg.norm(edge - start))
+            h_go = near(deg, facing(*(edge - start))) if far > 0.2 else deg
+            h_jump = near(h_go, facing(*(spot - edge)))
+            h_end = near(h_jump, deg)
+            pause = turn_time(h_jump - h_go)                    # it has walked there, steps round to the piece, and then jumps
+            if far <= 0.2:
+                t0 = max(t0, pause)
             if far > 0.2:
                 speeds = info.get('walk_speeds_mps') or {}
                 if speeds:
@@ -1428,12 +1440,23 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                     walk = {'clip': None, 'speed': 1.0}
                     say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it has no walk clip, so it glides to {piece["id"]}')
                 need = far / walk['speed']                     # the clip's own speed: the feet do not slide
-                if t0 - need < 0.1:
-                    say(f'scene {sc["id"]}: {x["who"]} bounce: WARN the walk to {piece["id"]} takes {need:.1f} s, so it jumps at '
-                        f'{need + 0.1 - head:.1f} s and not at the start of `during`; a later `during` or a nearer `at` in the cast')
-                    t0 = need + 0.1
-                walk.update(t=(t0 - need, t0), m=far)
+                if t0 - need - pause < 0.1:
+                    say(f'scene {sc["id"]}: {x["who"]} bounce: WARN the walk to {piece["id"]} takes {need + pause:.1f} s, so it jumps at '
+                        f'{need + pause + 0.1 - head:.1f} s and not at the start of `during`; a later `during` or a nearer `at` in the cast')
+                    t0 = need + pause + 0.1
+                walk.update(t=(t0 - pause - need, t0 - pause), m=far)
+                first_turn = max(0.0, walk['t'][0] + 0.1 - turn_time(h_go - deg))
+                turns.append((first_turn, max(first_turn + 0.4, walk['t'][0] + 0.1), h_go - deg))
+            turns.append((t0 - max(pause, 0.3), t0, h_jump - h_go))
         z, crouch, air, lands, settle, flight, first = bounce_path(ts, t0, times, up, dent, rest, start_z)
+        if way:                                                 # it turns back in the air, if there is a flight left for it
+            if times > 1:
+                last_turn = (lands[1] - flight, lands[1])
+            elif x.get('then') == 'sit':
+                last_turn = (0.5 * (first[0] + first[1]), first[1])
+            else:
+                last_turn = (settle + 0.3, settle + 0.3 + max(turn_time(h_end - h_jump), 0.5))
+                turns.append((*last_turn, h_end - h_jump))
         if settle > head + dur:
             say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it lands {settle - head - dur:.1f} s after the scene; fewer `times`, less `up_m` or more `hold_s`')
         local, hands = None, None
@@ -1447,6 +1470,12 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         # the walk, and what it does before and after: an action moves the whole body while it stands, and only the arms,
         # the chest and the head while it walks or sits. While it sits, an arm that the action moves leaves the bed
         played, done, free = [], [], {'l': np.zeros(len(ts)), 'r': np.zeros(len(ts))}
+        for a_, b_, by in turns:
+            tp = None
+            if abs(by) >= 20 and act.anims.get('turn') is not None:     # one round of its steps in the time there is: both feet step
+                tp = pose(act, 'turn', a_ + (ts - a_) * clip_length(act, 'turn') / (b_ - a_), a_, True)
+            if tp is not None:
+                local = mix(local, tp, window(ts, a_, b_))
         if walk and walk['clip']:
             wp = pose(act, walk['clip'], ts, walk['t'][0], True)
             if wp is None:
@@ -1454,7 +1483,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             else:
                 local = mix(local, wp, window(ts, *walk['t']))
                 played.append(walk['clip'])
-        busy = (t0 - 0.15, settle + (0.6 if x.get('then') == 'sit' else 0.3))     # the bounce: nothing else then
+        busy = (t0 - (pause if way else 0) - 0.15, settle + (0.6 if x.get('then') == 'sit' else 0.3))     # the bounce: nothing else then
         chest, whole = upper(act), [j for j in local if j != 'move']
         seat = None                                             # the pose before it does something while it sits
         for y in sorted(c.get('actions') or [], key=lambda y: y.get('during', [0.2, 0.8])[0]):
@@ -1510,11 +1539,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                 u = np.clip((ts - walk['t'][0]) / (walk['t'][1] - walk['t'][0]), 0, 1)
                 place = start + (edge - start) * u[:, None]
             place = place + (spot - place) * np.clip((ts - f0) / (f1 - f0), 0, 1)[:, None]
-            h_go = near(deg, facing(*(edge - start))) if walk else deg
-            h_jump = near(h_go, facing(*(spot - edge)))
-            h_end = near(h_jump, deg)
-            w0 = walk['t'][0] if walk else f0 - 0.6
-            look = deg + (h_go - deg) * ease(ts, w0 - 0.2, w0 + 0.3) + (h_jump - h_go) * ease(ts, f0 - 0.45, f0) + (h_end - h_jump) * ease(ts, f1, f1 + 0.6)
+            look = deg + sum(by * ease(ts, a_, b_) for a_, b_, by in turns[:2 if walk else 1]) + (h_end - h_jump) * ease(ts, *last_turn)
             low = ts < f0                                       # the ground on the way may slope
             still[low, 1, 3] += np.array([ground(*q) for q in place[low]]) - top_z - start_z[0]
             T = np.repeat(np.eye(4)[None], len(ts), 0)
@@ -1532,6 +1557,8 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                                 'sources': sorted(k for k, m in CS.MARK.items() if any(n.startswith(m) for n in played))}
         f = {'who': x['who'], 'do': 'bounce', 'on': piece['id'], 'lands_s': [round(float(t), 3) for t in lands], 'dent_m': round(dent, 3), 'bed_m': round(soft.bed, 3)}
         if way:
+            f['turns_s'] = [[round(a_ - head, 2), round(b_ - head, 2), round(by)] for a_, b_, by in turns if abs(by) >= 20]
+            f['turns_back_s'] = [round(t - head, 2) for t in last_turn]
             f.update(walk_m=round(walk['m'], 2) if walk else 0.0, walk_s=[round(t - head, 2) for t in walk['t']] if walk else None,
                      jump_from_m=round(-start_z[0], 3), jump_over_m=round(start_z[1], 3))
         if done:

@@ -252,6 +252,7 @@ class BeforeAndAfter(unittest.TestCase):
         m = got['who']['sam']
         b = CT.CC.Body(self.tmp / m['glb']); an = b.doc['animations'][0]
         ts = RC.accessor(b.doc, b.bin, an['samplers'][0]['input'])[:, 0]
+        self.rest = b.P
         V = CT.stage(b.skin(b.worlds(an, ts), np.arange(len(b.P))), m['pos'][:2], m['deg'], m['pos'][2])
         return got, ts, V
 
@@ -290,6 +291,20 @@ class BeforeAndAfter(unittest.TestCase):
                                msg='as fast as its walk clip goes: the feet do not slide')
         keys = got['who']['sam']['keys']
         self.assertGreater(len(keys), 10); self.assertLess(np.linalg.norm(np.array(keys[0][1][:2]) - [-4.0, -1.0]), 0.05, 'the camera follows it from the start')
+
+    def test_it_steps_round_on_the_ground_and_turns_back_in_the_air(self):
+        got, ts, V = self.plan(self.script(cast={'at': [-3.4, 2.4], 'face_deg': 180}, at=[0.0, 0.0]))
+        f = got['facts'][0]
+        self.assertEqual(len(f['turns_s']), 2, 'before the walk and before the jump')
+        low = self.rest[:, 1] < self.rest[:, 1].min() + 0.08
+        for a, b, by in f['turns_s']:
+            k = (ts > a) & (ts < b)
+            for side in (1, -1):
+                foot = V[k][:, low & (side * self.rest[:, 2] > 0.02), 2].min(1)
+                self.assertGreater(foot.max() - V[k][:, :, 2].min(), 0.02, f'a foot stays down while it turns by {by} degrees at {a} s')
+        a, b = f['turns_back_s']
+        k = (ts > a + 0.05) & (ts < b - 0.05)
+        self.assertGreater(V[k][:, :, 2].min(), 0.6, 'it is over the bed, not on it')
 
     def test_from_any_corner_no_arm_goes_through_a_tower(self):
         for at in ([-3.2, -3.0], [-3.4, 2.4], [3.4, -2.6]):

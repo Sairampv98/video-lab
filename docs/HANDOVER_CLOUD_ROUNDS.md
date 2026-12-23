@@ -21,7 +21,7 @@ Commit: `sheet3d: the built hand ends in a ring round the arm, and fur runs into
 - Cause of the hard edge: fur from the pictures stopped at a plain colour. `fade_wrists` in `sheet3d/src/prep.rs` lets the front,
   back and side pictures run over into the hand's colour in the last 6% of the height above the wrist. Not where a sleeve ends: there
   the colours above and below the wrist are far apart (the rule of `wrist_colors`), and the edge stays (the doctor's cuff).
-- Outline scores of the seven go up by 0.03 to 0.15 points; the sample and the second person have drawn hands and keep theirs.
+- Outline scores of the seven go up by 0.04 to 0.15 points; the sample and the second person have drawn hands and keep theirs.
   Colour: the doctor 95.55 to 96.22, police 97.11 to 97.26, the lion 66.91 to 66.66, the others within 0.1.
 - Left over: a light patch with a ragged edge on the outside of the lion's arm, above the wrist, where its front and back pictures
   meet; a bump of one voxel under the police officer's left wrist; the woman's net sleeve fades out above the hand, too.

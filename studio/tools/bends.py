@@ -125,6 +125,46 @@ def fit(P, axis, most=4):
             for s in (np.linspace(-1, 1, count) if count > 1 else [0.0])]
 
 
+def trunk(parts, room, columns=4, bands=3):
+    """capsules under the skin of the back: upright ones side by side, one above the other, each as far back as the skin is there.
+    One round shape per bone leaves the shoulder blades out by 4 % of the height, and they show through a cape.
+    parts: {bone: its points}. `room` is added all round, because skin moves a little against its bone. [(bone, from, to, radius)]"""
+    P = np.concatenate(list(parts.values()))
+    (y0, y1), (z0, z1) = np.percentile(P[:, 1], [1, 99]), np.percentile(P[:, 2], [2, 98])
+    heights = np.linspace(y0 + 0.1 * (y1 - y0), y1 - 0.12 * (y1 - y0), bands + 1)
+    step, gap = heights[1] - heights[0], (z1 - z0) / columns
+    out = []
+    for z in z0 + gap * (np.arange(columns) + 0.5):
+        ends = []
+        for y in heights:
+            Q = P[(abs(P[:, 2] - z) < 0.6 * gap) & (abs(P[:, 1] - y) < 0.5 * step)]
+            ends.append((*np.percentile(Q[:, 0], [2, 98]), y) if len(Q) > 7 else None)
+        for low, high in zip(ends, ends[1:]):
+            if low is None or high is None:
+                continue
+            r = 0.5 * min(low[1] - low[0], high[1] - high[0])
+            y = 0.5 * (low[2] + high[2])
+            bone = min(parts, key=lambda n: abs(np.clip(y, *np.percentile(parts[n][:, 1], [2, 98])) - y) + 1e-3 * abs(np.median(parts[n][:, 1]) - y))
+            out.append((bone, np.array([low[0] + r, low[2], z]), np.array([high[0] + r, high[2], z]), float(r + room)))
+    return out
+
+
+def arm(P, start, end, pieces):
+    """capsules from joint to joint, so that no gap is left at the elbow. [(from, to, radius)]"""
+    along = end - start
+    t = (P - start) @ along / (along @ along)
+    out = []
+    for k in range(pieces):
+        lo, hi = k / pieces, (k + 1) / pieces
+        Q = P[(t > (lo if k else -9)) & (t < (hi if k < pieces - 1 else 9))]
+        if len(Q) < 8:
+            continue
+        off = Q - start - np.outer((Q - start) @ along / (along @ along), along)
+        aside = 0.5 * (np.percentile(off, 5, 0) + np.percentile(off, 95, 0))
+        out.append((start + lo * along + aside, start + hi * along + aside, float(np.percentile(np.linalg.norm(off - aside, axis=1), 85))))
+    return out
+
+
 def body(glb):
     """{'capsules': [{bone, a, b, r}], and what a cape and hair need to know}"""
     doc, b = rc.read_glb(glb)
@@ -146,10 +186,19 @@ def body(glb):
             continue
         points[bone] = Q
         down = [k for k in doc['nodes'][i].get('children', []) if np.linalg.norm(rig.pos(k) - rig.pos(i)) > 0.02 * rig.height]
+        if bone.startswith(('spine', 'clavicle')):          # trunk() has them
+            continue
         size = Q.max(0) - Q.min(0)
-        limb = re.match(r'(arm|leg|clavicle)', bone)
+        limb = re.match(r'(arm|leg)', bone)
         axis = rig.pos(down[0]) - rig.pos(i) if limb and down else np.eye(3)[1] if bone.startswith(('spine', 'neck', 'head')) else np.eye(3)[size.argmax()]
-        caps += [{'bone': bone, 'a': a.round(4).tolist(), 'b': z.round(4).tolist(), 'r': round(r, 4)} for a, z, r in fit(Q, axis)]
+        if bone.startswith('hand'):                         # the way the fingers point, or their tips stick out
+            axis = np.linalg.svd(Q[::max(1, len(Q) // 2000)] - Q.mean(0), full_matrices=False)[2][0]
+        shapes = arm(Q, rig.pos(i), rig.pos(down[0]), 2 if bone.startswith('arm_1') else 1) if bone.startswith('arm') and down else fit(Q, axis)
+        if bone.startswith('hand'):                         # fingers bend, the capsule does not
+            shapes = [(a, z, r + 0.007 * rig.height) for a, z, r in shapes]
+        caps += [{'bone': bone, 'a': a.round(4).tolist(), 'b': z.round(4).tolist(), 'r': round(r, 4)} for a, z, r in shapes]
+    spine = {n: Q for n, Q in points.items() if n.startswith('spine')}
+    caps += [{'bone': n, 'a': a.round(4).tolist(), 'b': z.round(4).tolist(), 'r': round(r, 4)} for n, a, z, r in (trunk(spine, 0.004 * rig.height) if spine else [])]
     if len(caps) > MOST:                                   # the smallest matter least
         caps = sorted(caps, key=lambda c: -c['r'])[:MOST]
     return {'capsules': caps, 'points': points, 'height': rig.height, 'floor': rig.floor,

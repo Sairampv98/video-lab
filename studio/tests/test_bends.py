@@ -82,6 +82,22 @@ class Bends(unittest.TestCase):
         self.assertLess(np.percentile(gap, 90), 0.06, 'nine points of ten are in a capsule or near one')
         self.assertGreater(gap.min(), -0.2)
 
+    def test_the_skin_of_the_back_stays_under_the_capsules(self):
+        """a flat, wide back with shoulder blades: one capsule per bone left them out, and they showed through the cape"""
+        u, y = (v.ravel() for v in np.meshgrid(np.linspace(0, 2 * np.pi, 120, endpoint=False), np.linspace(1.0, 1.5, 60)))
+        z = 0.2 * np.cos(u)
+        blade = 0.03 * np.exp(-((abs(z) - 0.09) / 0.04) ** 2 - ((y - 1.38) / 0.07) ** 2) * (np.sin(u) < 0)
+        P = np.stack([0.11 * np.sign(np.sin(u)) * abs(np.sin(u)) ** 0.6 - blade, y, z], 1)
+        caps = BE.trunk({'spine_1': P[y < 1.25], 'spine_2': P[y >= 1.25]}, 0.007)
+        self.assertEqual({c[0] for c in caps}, {'spine_1', 'spine_2'})
+        back = P[(P[:, 0] < -0.05) & (y > 1.06) & (y < 1.43) & (abs(z) < 0.17)]
+        gap = np.full(len(back), np.inf)
+        for _, a, b, r in caps:
+            t = np.clip(((back - a) @ (b - a)) / max((b - a) @ (b - a), 1e-9), 0, 1)
+            gap = np.minimum(gap, np.linalg.norm(back - a - t[:, None] * (b - a), axis=1) - r)
+        self.assertLess(gap.max(), 0.012)
+        self.assertGreater(gap.min(), -0.08, 'the cape would stand off the back')
+
     def test_a_cape_hangs_behind_and_hair_leaves_the_face_free(self):
         sam = self.shot(script())['sam']
         cape, hair = sam['bends']

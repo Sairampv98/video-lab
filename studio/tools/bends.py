@@ -255,6 +255,10 @@ def add(d, sc, env, objs, out, models, met, ground, head, dur, say=print):
     here = {o['name']: o for o in objs}
     people = {c['id']: c for c in d.get('characters', []) if c['id'] in here}
     seen, facts = {}, []
+    if any(wind):
+        for o in objs:
+            if o.get('meta', {}).get('surface') == 'tree':
+                o['sway'] = {'wind': wind, 'gusts': gusts}
 
     def measured(cid):
         if cid not in seen:

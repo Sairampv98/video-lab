@@ -74,6 +74,8 @@ def build_json(spec, models, project):
              'follow': o.get('follow'), 'rig': o.get('rig'), 'attach': o.get('attach'), 'props': {k: meta_value(k, v) for k, v in o.get('props', {}).items()}}
         if o.get('bends') or o.get('body'):          # what cloth and hair need (tools/bends.py), solved while it renders
             n['bends'], n['body'] = o.get('bends', []), o.get('body', [])
+        if o.get('sway'):                            # a tree in the wind (tree_wind.gd)
+            n['sway'] = o['sway']
         if o.get('face'):
             n['face'] = o['face']          # jaw and blinks from the voice (face_player.gd)
         for sh in o.get('shapes', []):

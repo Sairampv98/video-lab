@@ -119,6 +119,7 @@ func _build(d: Dictionary, out: String) -> void:
 			_attach(nodes[n["name"]], n)
 	if models:
 		_bends(d["nodes"])
+		_sway(d["nodes"])
 
 	for lb in d["labels"]:
 		_label(lb)
@@ -429,6 +430,24 @@ func _bends(all: Array) -> void:
 						touch.append(_rel(m[2], mi))
 		m[2].colliders = colliders
 		m[2].touch = touch
+
+
+func _sway(all: Array) -> void:
+	var trees := all.filter(func(n): return n.get("sway") != null)
+	if trees.is_empty():
+		return
+	var it: Node = load("res://addons/previz2godot/tree_wind.gd").new()
+	it.name = "TreeWind"
+	shot_root.add_child(it)
+	own(it)
+	it.add_to_group("shot_time", true)
+	var w: Array = trees[0]["sway"]["wind"]
+	it.wind = Vector3(w[0], w[1], w[2])
+	it.gusts = trees[0]["sway"]["gusts"]
+	var paths: Array[NodePath] = []
+	for n in trees:
+		paths.append(_rel(it, nodes[n["name"]]))
+	it.trees = paths
 
 
 func _skeleton_of(node: Node3D) -> Skeleton3D:

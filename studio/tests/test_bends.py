@@ -120,6 +120,12 @@ class Bends(unittest.TestCase):
         self.assertEqual(self.shot(script())['Set_ball']['bends'][0]['on'], ['Set_castle', 'sam'], 'nobody named him')
         self.assertNotIn('sam', self.shot(script(), cast=())['Set_cloth']['bends'][0]['on'], 'somebody who is not in the scene')
 
+    def test_the_wind_moves_the_trees_and_nothing_else_of_the_place(self):
+        for wind, moved in (({'mps': 5}, True), ({'mps': 0}, False), (None, False)):
+            objs = [{'name': n, 'pos': [0, 0, 0], 'meta': {'surface': n}} for n in ('tree', 'rock')]
+            BE.add({}, {'id': 's1'}, {'id': 'here', **({'wind': wind} if wind else {})}, objs, self.tmp, {}, None, lambda x, y: 0.0, 0.6, 4.0, say=lambda _: None)
+            self.assertEqual(['sway' in o for o in objs], [moved, False], wind)
+
     def test_the_schema_knows_the_same_settings(self):
         defs = json.loads((STUDIO / 'schemas' / 'video_script.v1.json').read_text(encoding='utf-8'))['$defs']
         people, places, pieces = (defs[k]['properties'] for k in ('character', 'environment', 'set_piece'))

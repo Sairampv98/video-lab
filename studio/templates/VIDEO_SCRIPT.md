@@ -84,7 +84,7 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     "on": ["castle"]}`, a cloth; `"soft_ball": {"size_m": 0.5, "up_m": 1.8, "on": ["castle"]}`. `on` names the set pieces and
     four-legged characters it falls on; the ground and whoever walks on two legs are always there. With `"drop_at": 0.3` it is let go in that part of the scene, else it
     already lies there.
-  * a place: `"wind": {"mps": 5, "toward_deg": 90}`, 90 is to the right. It takes flags, capes, hair and sheets, not the trees.
+  * a place: `"wind": {"mps": 5, "toward_deg": 90}`, 90 is to the right. It moves the trees, flags, capes, hair and sheets.
   * Contact goes one way: a cloth gives way to a body or a castle, and does not push it.
 * **Contacts**: a scene's `contacts` say what touches what and when, and the movement, the splash and the dent are timed to
   it. They are made on the CPU in a few seconds, with no physics engine: only the surface that gives way is worked out

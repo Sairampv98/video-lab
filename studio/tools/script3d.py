@@ -43,6 +43,7 @@ import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
 import bends as BE         # noqa: E402
 import contacts as CT      # noqa: E402
+import flinch as FL        # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -815,6 +816,7 @@ def cmd_models(s, a):
             res[c['id']]['clips'] = jload(rep)
             print(log.strip().splitlines()[-1])
             CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None))     # clips from Mesh2Motion or UniMate, when asked for
+            FL.add(c, s.d, res[c['id']], glb)                                      # flinching, for who a ball can hit
             HD.add(c, s.d, res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
         else:
             res[c['id']].pop('clips', None)
@@ -1554,6 +1556,7 @@ def cmd_shots(s, a):
         met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at)
         for f in met['facts'] if met else []:
             print(f'CONTACT {sc["id"]}: ' + ', '.join(f'{k} {v}' for k, v in f.items()))
+        hits, more = FL.scene(s, sc, hands, met, models, out, g, head, dur, total, fps, char_track)     # who a ball hits, and when
         for c in hands['cast'] if hands else sc.get('cast', []):
             info = models[c['id']]
             if met and c['id'] in met['who']:                    # its whole scene is one clip, made with the surface it touches
@@ -1579,8 +1582,9 @@ def cmd_shots(s, a):
                     + (['turn'] if 'turn' in (info['clips'].get('clips') or []) else [])
                 obj['clips'], obj['loop_clips'] = CS.tracks(info, names, ck)
                 sources |= set(CS.used(obj['clips'], ck))
-                if hands and c['id'] in hands['people']:
-                    mine = hands['people'][c['id']]
+                mine = hands['people'].get(c['id']) if hands else None
+                ck = FL.react(c['id'], hits, ck, info, obj['clips'], obj['loop_clips'], pos_k, mine['moves'] if mine else [], total)
+                if mine:
                     sources |= set(HD.used(mine))
                     ck = HD.clip_track(info, mine, ck, obj['clips'], obj['loop_clips'], total)
                     obj['attach'] = HD.attach(c['id'], hands)
@@ -1599,8 +1603,7 @@ def cmd_shots(s, a):
                 tracks.append({'object': c['id'], 'prop': 'rot', 'keys': rot_k})
             hat = 0.1 * info['height_m'] if (info.get('attached') or info.get('loose')) else 0.0
             subjects.append({'id': c['id'], 'height': info['height_m'] + hat, 'keys': [[k[0], k[1]] for k in pos_k] if len(pos_k) > 1 else [[0.0, pos_k[0][1]]]})
-        if hands:
-            more = HD.objects(hands, models, g.at, fps, total)
+        if more:
             objs += more[0]; tracks += more[1]; subjects += more[2]
         for o in env['objects']:
             if o['kind'] == 'set_piece':

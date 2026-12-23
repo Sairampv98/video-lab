@@ -86,7 +86,9 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     four-legged characters it falls on; the ground and whoever walks on two legs are always there. With `"drop_at": 0.3` it is let go in that part of the scene, else it
     already lies there.
   * a place: `"wind": {"mps": 5, "toward_deg": 90}`, 90 is to the right. It moves the trees, flags, capes, hair and sheets.
-  * Contact goes one way: a cloth gives way to a body or a castle, and does not push it.
+  * Contact goes one way: a cloth gives way to a body or a castle, and does not push it. A ball is the exception: whoever it
+    hits flinches (`tools/flinch.py`), both under a soft ball with `drop_at` and when somebody throws a prop at them. It
+    comes by itself. Nobody flinches while walking, in the middle of an action or in a contact; the `shots` step says so.
 * **Contacts**: a scene's `contacts` say what touches what and when, and the movement, the splash and the dent are timed to
   it. They are made on the CPU in a few seconds, with no physics engine: only the surface that gives way is worked out
   (`tools/contacts.py`). Besides a contact, its character does only its `actions` before and after it: none during
@@ -151,7 +153,8 @@ whatever the person does, so it works with every walk and style. Only people bui
 {"id": "box", "at": [-1.1, 0]}
 ```
 
-  Also `{"do": "give", "prop": "box", "to": "mia"}` and `{"do": "throw", "prop": "ball", "to": [2, 0]}` (`with` names another
+  Also `{"do": "give", "prop": "box", "to": "mia"}` and `{"do": "throw", "prop": "ball", "to": [2, 0]}`. With `"to": "mia"` it
+  flies at her chest, bounces off, and she flinches; nobody catches it. (`with` names another
   throwing movement; a box held at its sides is pushed off from the chest with both hands). Any other clip done with it in the hand takes `prop` too:
   `{"do": "sword_attack", "from": "script", "prop": "sword"}`.
 * A prop on a table: `"up_m": 0.4` on its cast entry, or on `put_down`.

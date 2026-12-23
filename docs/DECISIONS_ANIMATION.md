@@ -104,9 +104,10 @@ how to use it, what was checked and what it cannot do.
 - Tried in a shot: a cape on the giant, held by the chest bone, with the body and limbs as capsules.
 
 Still to do:
-- Contact goes one way: cloth gives way to a body, the castle or a ball, and never pushes them.
+- Contact goes one way: cloth gives way to a body, the castle or a ball, and never pushes them. The user kept it so on
+  2026-12-23, with one exception: somebody flinches when a ball hits them (`tools/flinch.py`). It is a clip made before the
+  shot, put on the track at the moment the ball touches; the body is not simulated.
 - A character is a row of capsules to cloth, so a cape can cut a little into a body that is bent sharply.
-- The trees do not take the script's wind.
 
 Done on 2026-12-23: `script.json` asks for capes, hair, flags, sheets and soft balls (`tools/bends.py`; words in
 `templates/VIDEO_SCRIPT.md`). They lie on the castle's bed, also while it gives way. Such a script is rendered with Forward+.

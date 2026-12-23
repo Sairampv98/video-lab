@@ -356,7 +356,7 @@ def plan(d, sc, models, head, dur, total, say=print):
                 say(f'{label}: WARN there is no clip for this; left out'); continue
             to = x.get('to')
             if isinstance(to, str) and to in who:
-                to = who[to].spot(who[to].after(t))
+                to = [*who[to].spot(who[to].after(t)), 0.68 * tall[to]]        # at the chest; it bounces off (tools/flinch.py)
             if to:
                 f = heading(to[0] - m.spot(late)[0], to[1] - m.spot(late)[1])
                 if late:
@@ -511,9 +511,11 @@ def euler(R):
     return [math.degrees(v) for v in (math.atan2(R[2][1], R[2][2]), y, math.atan2(R[1][0], R[0][0]))]
 
 
-def flight(t0, k, p, face, to, ground, fps, total, size):
+def flight(t0, k, p, face, to, ground, fps, total, size, touch=None):
     """(place keys, turn keys, where it ends) of a thrown prop: a throw's arc, two small bounces, then it lies still. It touches the
-    ground with the lowest corner of its box, never deeper, and is turned in the air so that it lands nearly upright"""
+    ground with the lowest corner of its box, never deeper, and is turned in the air so that it lands nearly upright.
+    to: [x, y] on the ground, or [x, y, how high over it]. touch(t, x, v, r): the way out of a body that a ball at x with radius r
+    runs into, or None (flinch.py)"""
     a = math.radians(face)
     F, L = np.array([math.sin(a), -math.cos(a), 0]), np.array([math.cos(a), math.sin(a), 0])
     U = np.array([0, 0, 1.0])
@@ -522,8 +524,8 @@ def flight(t0, k, p, face, to, ground, fps, total, size):
     x = np.array([p[0], p[1], z0]) + q[0] * F + q[1] * L + q[2] * U
     v = k['speed'][0] * F + k['speed'][1] * L + k['speed'][2] * U
     if to:
-        d = np.array([to[0], to[1], ground(*to)]) - x
-        up = max(v[2], 0.6 * math.hypot(d[0], d[1]))
+        d = np.array([to[0], to[1], ground(*to[:2]) + (to[2] if len(to) > 2 else 0)]) - x
+        up = max(v[2], 0.6 * math.hypot(d[0], d[1]), 1.1 * math.sqrt(2 * G * max(d[2], 0)))
         T = (up + math.sqrt(max(up * up - 2 * G * d[2], 0.01))) / G
         v = np.array([d[0] / T, d[1] / T, up])
     M = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0.0]])      # a model's axes (Y up) to the script's (Z up)
@@ -532,12 +534,13 @@ def flight(t0, k, p, face, to, ground, fps, total, size):
     lo, hi = k.get('box') or ([0, 0, 0], [0, 0, 0])
     C = np.array([[a, b, c] for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])], float) @ M.T
     deep = lambda R: -float((C @ R.T)[:, 2].min())          # how far its lowest corner is under its own origin
-    fall = (v[2] + math.sqrt(max(v[2] ** 2 + 2 * G * (x[2] - ground(*(to or p))), 0.01))) / G
+    fall = (v[2] + math.sqrt(max(v[2] ** 2 + 2 * G * (x[2] - ground(*(to or p)[:2])), 0.01))) / G
     stands = max(range(-180, 180, 5), key=lambda a: (HO.turn(side, a) @ base)[2, 2])        # the turn after which it is upright
     full = stands + 335 if stands + 335 <= 520 * fall else stands + 25      # once round and 25 degrees short, or only tipped
     pos, rot, t, bounces, spin, ang = [], [], t0, 0, full / fall, 0.0
     dt = 1 / fps
     R, last, landed, w = base, None, None, 0.0
+    middle, r = C.mean(0), 0.5 * float(np.median(np.array(hi, float) - lo))
     while t < total + dt:
         e = euler(R)
         if last:
@@ -547,9 +550,17 @@ def flight(t0, k, p, face, to, ground, fps, total, size):
         rot.append([round(t, 4), [round(c, 2) for c in e], 'linear'])
         if bounces > 2 and w >= 1:
             break
-        x, v, t = x + v * dt - 0.5 * G * dt * dt * U, v - G * dt * U, t + dt
+        out = None
+        for s in dt * np.arange(1, 9) / 8 if touch and bounces < 3 else ():       # in small steps, or it is through him in one frame
+            out = touch(t + s, x + v * s - 0.5 * G * s * s * U + R @ middle, v - G * s * U, r)
+            if out is not None:
+                break
+        step = dt if out is None else float(s)
+        x, v, t = x + v * step - 0.5 * G * step * step * U, v - G * step * U, t + step
+        if out is not None:
+            v = 0.8 * (v - 1.35 * (v @ out) * out)
         if landed is None:
-            ang += spin * dt
+            ang += spin * step
             R = HO.turn(side, ang) @ base
         else:                                               # it comes to stand while it bounces, by the shortest way
             t1, Ra, Rb, long = landed
@@ -572,8 +583,8 @@ def flight(t0, k, p, face, to, ground, fps, total, size):
     return pos, rot, [float(x[0]), float(x[1])]
 
 
-def objects(p, models, ground, fps, total):
-    """(objects, tracks, subjects) of the scene's handled props"""
+def objects(p, models, ground, fps, total, hits=None):
+    """(objects, tracks, subjects) of the scene's handled props. hits: flinch.Hits, the bodies that a thrown one bounces off"""
     objs, tracks, subjects = [], [], []
     for pid, v in p['props'].items():
         info = models[pid]
@@ -587,7 +598,9 @@ def objects(p, models, ground, fps, total):
             pos.append([round(t, 4), [round(at[0], 4), round(at[1], 4), round(z + at[2], 4)], 'step'])
             rot.append([round(t, 4), [0, 0, round(face - 90, 2)], 'step'])
         for t, k, foot, face, to in v['flights']:
-            a, b, _ = flight(t, k, foot, face, to, ground, fps, total, 0)
+            thrower = next((w for on, w in reversed(v['owners']) if w and on < t), None)
+            a, b, _ = flight(t, k, foot, face, to, ground, fps, total, 0,
+                             hits and (lambda t_, x, v_, r: hits.touch(t_, x, v_, r, pid, thrower)))
             pos += a; rot += b
         pos.sort(key=lambda k: k[0]); rot.sort(key=lambda k: k[0])
         if not pos:                                         # in somebody's hands the whole scene

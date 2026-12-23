@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 and 35: seven places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 38: nine places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -7,7 +7,10 @@
 - a flat shoe: the foot bone stood out of its top like a spike, and out of its tip as a stub;
 - the trunk: a mane or a belt in the side picture, and a pocket in a 45 degree picture, cut level ledges across it;
 - thick sleeves that meet the body low: the neck and the shoulders went down to there, and the arm bone's flesh was a
-  string from the waist to the forearm.
+  string from the waist to the forearm;
+- an arm behind the middle of the body: the end of its bone stayed in the middle and stood out of the forearm like a
+  second thumb, and the joint with the built hand tore the skin above the wrist;
+- the tip of long hair, hanging free beside the back: it was left as a loose slab when the hair above it was smoothed.
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
 
 Run: <venv python> -m unittest tests.test_body_parts
@@ -50,6 +53,53 @@ def depths(p, across, rows, half=4):
     on = abs(p[:, 1] - across) < half
     got = [p[on & (abs(p[:, 2] - y) < 2), 0] for y in rows]
     return np.array([np.ptp(r) if len(r) > 3 else np.nan for r in got])
+
+
+def slim_arms(td, back):
+    """A person with thin arms that hang `back` px behind the middle of the body at the hand, seen from eight sides."""
+    parts = []                                               # (forward, side, down) of both ends, half the width
+    for s in (1, -1):
+        elbow = (-back / 2, 95 * s, 185)
+        parts += [((0, 40 * s, 112), elbow, 8), (elbow, (-back, 140 * s, 255), 7), ((0, 28 * s, 240), (0, 28 * s, 412), 20)]
+    more = ['--right', str(td / 'right.png')]
+    for name, deg in (('front', 0), ('back', 180), ('left', 90), ('right', -90), ('a45', 45), ('a-45', -45), ('a135', 135), ('a-135', -135)):
+        c, n = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+        at = lambda q: 200 + q[1] * c - q[0] * n
+        half = np.hypot(50 * c, 36 * n)
+        shapes = [('rounded_rectangle', (200 - half, 98, 200 + half, 255)), ('rectangle', (188, 80, 212, 110)), ('ellipse', (168, 20, 232, 92))]
+        A.draw(td / f'{name}.png', (400, 440), shapes)
+        im = Image.open(td / f'{name}.png')
+        d = ImageDraw.Draw(im)
+        for a, b, w in parts:
+            d.line([(at(a), a[2]), (at(b), b[2])], fill=A.CLOTH, width=2 * w)
+            for q in (a, b):
+                d.ellipse((at(q) - w, q[2] - w, at(q) + w, q[2] + w), fill=A.CLOTH)
+        im.save(td / f'{name}.png')
+        if name[0] == 'a':
+            more += ['--angled', f"{td / f'{name}.png'}:{deg}"]
+    return more
+
+
+def sharp_edges(glb, side):
+    """Of 1000 edges on the forearm of the body, those where the surface turns by more than 50 degrees."""
+    doc, binc = A.B.read_glb(glb)
+    prims = [q for m in doc['meshes'] for q in m['primitives']]
+    q = max(prims, key=lambda q: doc['accessors'][q['indices']]['count'])
+    v = np.asarray(A.B.read_acc(doc, binc, q['attributes']['POSITION']), float) / PX
+    f = np.asarray(A.B.read_acc(doc, binc, q['indices'])).reshape(-1, 3)
+    _, i, j = np.unique((v * 100).round().astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    v, f = v[i], j.ravel()[f]
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+    face = np.tile(np.arange(len(f)), 3)
+    o = np.lexsort((e[:, 1], e[:, 0]))
+    e, face = e[o], face[o]
+    m = np.flatnonzero((e[1:] == e[:-1]).all(1))
+    mid = v[e[m]].mean(1)
+    on = (side * mid[:, 2] > 85) & (side * mid[:, 2] < 125) & (mid[:, 1] - v[:, 1].min() > 165)
+    turned = (n[face[m]] * n[face[m + 1]]).sum(1) < np.cos(np.radians(50))
+    return 1000 * (on & turned).sum() / on.sum()
 
 
 class T(unittest.TestCase):
@@ -186,6 +236,29 @@ class T(unittest.TestCase):
             y = side * p[:, 1]
             gap = (y > 60) & (y < 78) & (p[:, 2] > 212) & (p[:, 2] < 222)
             self.assertEqual(gap.sum(), 0, 'nothing hangs between the arm and the body')
+
+    def test_arm_bone_and_wrist_stay_in_an_arm_that_hangs_back(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            script, _ = A.build(td, '--detail', '1', *slim_arms(td, 12))
+            sharp = [sharp_edges(td / 'out' / 'model.glb', side) for side in (1, -1)]
+        self.assertIn('hand_l = ', script, 'the arms are thin enough for built hands')
+        for side in 'lr':
+            line = next(l for l in script.splitlines() if f'name="arm_{side}"' in l)
+            end = float(re.findall(r'\((-?[\d.]+), ', line)[-1]) / PX
+            self.assertLess(end, -5, 'the bone ends in the arm, not in front of it')
+        self.assertLess(max(sharp), 7, sharp)
+
+    def test_the_tip_of_long_hair_is_no_loose_slab(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            hair = [(200, 60), (263, 80), (263, 160), (200, 160)]
+            tip = [(249, 158), (263, 158), (263, 170), (249, 170)]                         # 4 px free of the back
+            add(td / 'left.png', [hair, tip])
+            p, _ = model(td)
+        d = depths(p, 0, range(130, 190, 4))
+        self.assertFalse(np.isnan(d).any(), d)
+        self.assertLess(abs(d[1:] - d[:-1]).max(), 7, d)
 
 
 if __name__ == '__main__':

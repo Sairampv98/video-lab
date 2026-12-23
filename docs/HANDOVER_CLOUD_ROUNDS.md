@@ -8,6 +8,29 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 38 (23 Dec 2026, on SAI's computer): the second thumb and the rough wrist, DECISIONS row 15b-16 step 2
+
+Commit: `sheet3d + Sculpta: no second thumb, smooth wrists (row 15b-16)`. Fault 4 of `docs/HANDOVER_NEXT_SESSION.md`.
+**The Linux programs in `sheet3d/bin/linux` are still those of round 32.**
+
+- The second thumb was not the drawn thumb, as guessed, but the end of the arm bone. The elbow had been moved to the arm's
+  real depth and the end of the bone had stayed at the body's middle, up to 4.7% of the height in front of the arm on the
+  walker, so its flesh stood out of the forearm. The end now takes the arm's depth too (`sheet3d/src/script.rs`).
+- The rough marks came from the short wrist piece that joins the arm to the built hand. Just outside an arm's outline
+  Sculpta's field said "almost at the surface" at every depth, so the soft joint grew a torn flap along the outline.
+  `Hull::eval` in `views.rs` now reads the arm's section at the nearest place inside. The wrist piece is 10% thinner and
+  joined over a third of the way, so it no longer swells the forearm.
+- Found on the way: a loose slab on the woman's back and a ridge on the lion's chest. The tip of hair or a mane that hangs
+  free beside the body was kept when round 36 smoothed away the hair above it. Whether it showed depended on the voxel size,
+  so it could come and go with any small change. The tip now goes with the hair it hangs from (`widths_inside`).
+- Sharp edges on the forearm, per 1000 edges, left and right: walker 21.5 and 24.4 to 1.8 and 1.9; doctor 32.4 and 24.7 to
+  1.4 and 2.3; mannequin 33.9 and 31.0 to 4.4 and 6.1; hare 25.5 and 32.2 to 1.4 and 1.9. The outline scores of all nine
+  characters stay within 0.1.
+- Left over: a short thin slit on the woman's upper back, just below the shoulder, and a tiny spike at the back of the
+  mannequin's thigh (there before).
+- Tests in `studio/tests/test_body_parts.py`, both fail with the old programs:
+  `test_arm_bone_and_wrist_stay_in_an_arm_that_hangs_back` and `test_the_tip_of_long_hair_is_no_loose_slab`.
+
 ## Round 37 (23 Dec 2026, on SAI's computer): the strands between arm and body, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d: thick sleeves no longer pull the shoulders down (row 15b-16)`. Fault 3 of `docs/HANDOVER_NEXT_SESSION.md`.

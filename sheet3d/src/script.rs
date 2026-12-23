@@ -624,7 +624,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     let mut limbs = Vec::new();
     // the elbows moved to the arm's middle (the bones follow, so their flesh stays inside the arm)
     let depth_views: Vec<(f64, &crate::sheet::Cut, i64)> = v.angled.iter().map(|(d, c)| (*d, c, crate::prep::angled_agreement(v, *d, c).1)).collect();
-    let mut elbows: Vec<(String, P3)> = Vec::new();
+    let mut elbows: Vec<(String, P3, f64)> = Vec::new();
     let mut hands: Vec<Hand> = Vec::new();
     if o.wrist > 0.0 {
         // Arms: shoulder, elbow, wrist, fingertip. Pictures taken at an angle rarely hold the
@@ -656,6 +656,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             let mut wr = mid(wr0);
             let mut el_mid = mid(el);
             let mut tip = tip;
+            let mut end_x = tip0[0];
             let mut line = vec![sh];
             for (a, b) in [(sh, el_mid), (el_mid, wr)] {
                 let n = (((a[2] - b[2]).abs() / (0.02 * h)).ceil() as usize).clamp(1, 40);
@@ -675,10 +676,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 let n = line.len();
                 let at = |p: P3, line: &[P3]| line.iter().min_by(|a, b| (a[2] - p[2]).abs().total_cmp(&(b[2] - p[2]).abs())).map_or(p[0], |q| q[0]);
                 el_mid[0] = at(el_mid, &line);
+                end_x = at(tip0, &line);
                 wr[0] = line[n - 2][0];
                 tip[0] = line[n - 1][0];
             }
-            elbows.push((c.name.clone(), el_mid));
+            elbows.push((c.name.clone(), el_mid, end_x));
             let line: Vec<String> = line.iter().map(|q| pt(*q)).collect();
             limbs.push(format!("[{}]", line.join(", ")));
             if o.hands {
@@ -730,9 +732,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         // A straight line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose; the elbow's
         // flesh then stood out under the arm as a thin rod. It goes to the arm's middle, as the limb line above does.
         let mut joints = c.joints.clone();
-        if let Some((_, e)) = elbows.iter().find(|(n, _)| *n == c.name) {
+        // The bone's end takes the arm's depth too: left at the body's middle, it stood out of the forearm like a thumb.
+        if let Some((_, e, end_x)) = elbows.iter().find(|(n, ..)| *n == c.name) {
             let k = joints.len() - 2;
             joints[k] = [e[0], e[1], e[2], joints[k][3]];
+            joints[k + 1][0] = *end_x;
         }
         let pts: Vec<String> = joints.iter().map(|j| format!("({}, {}, {}, {})", f(j[0]), f(j[1]), f(j[2]), f(j[3]))).collect();
         let par = c.parent.as_ref().map(|p| format!(", parent=\"{p}\"")).unwrap_or_default();
@@ -758,10 +762,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     // Hands: the pictures are far too small to shape fingers from, so the hull's hand is cut away
     // and a hand with real fingers (and finger bones) is built in its place. A smooth round wrist
-    // is added to the body first, so the arm ends cleanly where the new hand starts.
+    // is added to the body first, so the arm ends cleanly where the new hand starts. It is a little
+    // thinner than the arm and joined over a short way: as thick as the arm, it swelled the forearm.
     for hd in &hands {
         let fr = hd.frame();
-        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(fr.at(-0.05 * h, 0.0, 0.0)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(hd.r_arm), f(0.68 * hd.r_arm), f(0.0075 * h));
+        let _ = writeln!(s, "  | add(capsule({}, {}, {}, {}), k={})", p3(fr.at(-0.05 * h, 0.0, 0.0)), p3(fr.at(0.0125 * h, 0.0, 0.0)), f(0.9 * hd.r_arm), f(0.61 * hd.r_arm), f(0.0025 * h));
     }
     let mut paint: Vec<String> = views.iter().map(|n| format!("{n}=\"{n}.png\", {n}_mask=\"{n}_mask.png\"")).collect();
     if !angled.is_empty() {

@@ -33,8 +33,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    outline, not `section_rows`.
 3. **Thin strands between arm and body. Fixed in round 37.** The shoulders were put too low on thick sleeves. Open: the sample
    person now keeps its drawn hand, without finger bones; SAI has to choose between that and the thinner built hand.
-4. **A second thumb and rough marks on the forearm.** Walker: a ridge like a thumb above the built hand; walker and doctor:
-   small bumps at the wrist. Guess: the thumb in the picture is left on the arm when the built hand replaces the hand.
+4. **A second thumb and rough marks on the forearm. Fixed in round 38.** The thumb was the end of the arm bone. Open: a short
+   slit on the woman's upper back and a tiny spike at the back of the mannequin's thigh.
 5. **Drawn outlines painted on the surface.** Second person (a line drawing): a dark band down the top of the sleeve and brown
    on the fingers. Guess: the outline's colour at the edge of a picture is spread over the surface seen edge-on.
 6. **The seam where two pictures meet on the arm.** Lion: jagged light and dark patches down the outer arm; sample person: paler
@@ -60,6 +60,8 @@ Not faults of the shape, but open too:
 `dl/sheet3d_tests/tools`, run from the repo root with `.venv/Scripts/python.exe`:
 
 - `bash mk.sh` builds `sculpta` from `tools/sculpta-src` and `sheet3d` from the repo, into `tools/newbin`.
+- `rough.py TAG..` counts sharp edges on the forearms, `armbone.py TAG..` shows how far the arm bone lies from the arm's middle,
+  `moved.py TAGA TAGB` shows where the body's surface moved, `vox.py CHAR ZLO ZHI SIDE` repeats a build with other voxel sizes.
 - `bones.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.
 - `shelves.py TAG..` counts level ledges on the trunk; `ablate.py CHAR VARIANT..` builds one character again with one part of
   the hull left out, to find a cause; `sidediff.py OUT TAGA TAGB CHARS` compares side outlines with the picture;

@@ -865,10 +865,10 @@ index 9168920..3b543fe 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..98613f9
+index 0000000..1bbdea1
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,2019 @@
+@@ -0,0 +1,2100 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1525,6 +1525,8 @@ index 0000000..98613f9
 +            }
 +        }
 +        let neck = self.row_of(trunk.1);
++        // each row's own run, its new ends, and how much they count
++        let mut settled: Vec<Option<(usize, (f32, f32), f32)>> = vec![None; self.gh];
 +        for y in neck..self.gh {
 +            let w = self.in_trunk(y, trunk);
 +            // the body itself; a tail's tip or a hand beside it, a piece of its own in this row, stays as it is
@@ -1578,6 +1580,7 @@ index 0000000..98613f9
 +                    if lo.is_nan() || hi.is_nan() || hi - lo > 1.0 { (lo, hi) } else { run }
 +                })
 +                .collect();
++            settled[y] = Some((own, inner[own], w));
 +            for x in 0..self.gw {
 +                let far = |k: usize| (rows[y][k].0 - x as f32).max(x as f32 - rows[y][k].1);
 +                if let Some(k) = (0..inner.len()).min_by(|&p, &q| far(p).total_cmp(&far(q))) {
@@ -1587,6 +1590,50 @@ index 0000000..98613f9
 +                    let i = y * self.gw + x;
 +                    self.row_c[i] += (0.5 * (inner[k].0 + inner[k].1) - self.row_c[i]) * w;
 +                    self.row_h[i] += (0.5 * (inner[k].1 - inner[k].0) - self.row_h[i]) * w;
++                }
++            }
++        }
++        if middle {
++            return;
++        }
++        // The tip of hair or of a mane hangs beside the back as a piece of its own. Where the rows it hangs from lost it
++        // to the smoothing, the tip goes too: left there, it was a loose slab, and a ridge wherever the mesh joined it on.
++        for y in neck..self.gh {
++            let Some((own, (lo, hi), w)) = settled[y].filter(|s| (s.1 .1 - s.1 .0).is_finite()) else { continue };
++            let lost = |run: (f32, f32)| -> bool {
++                let mut held = [None, None];
++                for (down, held) in [false, true].into_iter().zip(held.iter_mut()) {
++                    let mut at = run;
++                    for j in 1..=short {
++                        let yy = if down { y + j } else { y.wrapping_sub(j) };
++                        let shared = |q: &(f32, f32)| q.1.min(at.1) - q.0.max(at.0);
++                        let Some(r) = rows.get(yy) else { break };
++                        let Some(k) = (0..r.len()).max_by(|&p, &q| shared(&r[p]).total_cmp(&shared(&r[q]))).filter(|&k| shared(&r[k]) > 0.0) else { break };
++                        match settled[yy] {
++                            Some((o, e, w)) if o == k => {
++                                // the row that holds it: is the middle of the piece still inside?
++                                let m = 0.5 * (at.0 + at.1);
++                                let (a, b) = (r[k].0 + (e.0 - r[k].0) * w, r[k].1 + (e.1 - r[k].1) * w);
++                                *held = Some(!(m < a || m > b));
++                                break;
++                            }
++                            Some(_) => at = r[k],
++                            None => {
++                                *held = Some(true);
++                                break;
++                            }
++                        }
++                    }
++                }
++                held.contains(&Some(false)) && !held.contains(&Some(true))
++            };
++            let gone: Vec<bool> = (0..rows[y].len()).map(|k| k != own && lost(rows[y][k])).collect();
++            for x in 0..self.gw {
++                let far = |k: usize| (rows[y][k].0 - x as f32).max(x as f32 - rows[y][k].1);
++                if (0..gone.len()).min_by(|&p, &q| far(p).total_cmp(&far(q))).is_some_and(|k| gone[k]) {
++                    let i = y * self.gw + x;
++                    self.row_c[i] += (0.5 * (lo + hi) - self.row_c[i]) * w;
++                    self.row_h[i] += (0.5 * (hi - lo) - self.row_h[i]) * w;
 +                }
 +            }
 +        }
@@ -2210,8 +2257,42 @@ index 0000000..98613f9
 +        None
 +    }
 +
-+    #[inline]
 +    pub fn eval(&self, p: V3) -> f64 {
++        let d = self.value(p);
++        let h = self.hi.z - self.lo.z;
++        let c = 0.02 * h;
++        if !(0.0..c).contains(&d) || self.limbs.is_empty() {
++            return d;
++        }
++        // Just outside an arm's outline the outlines alone give about nothing at every depth, while
++        // the round section just inside is well away from the surface. The hull itself doesn't show
++        // that, but the wrist added with a soft joint grew a torn flap along the outline. So the
++        // arm's section is read at the nearest place inside. Not on the body: its section changes
++        // fast with height in places, and the mesher would skip blocks that hold surface.
++        let (near, step) = (0.0003 * h, 0.001 * h);
++        let mut q = p;
++        for s in &self.views {
++            if matches!(s.frame.dir, ViewDir::Yaw(_)) || s.frame.up.z.abs() < 0.99 {
++                continue;
++            }
++            let v = s.eval(q);
++            if v <= -near {
++                continue;
++            }
++            let (r, u) = (s.frame.right, s.frame.up);
++            let slope = |a: V3| s.eval(q + a * step) - s.eval(q - a * step);
++            let g = r * slope(r) + u * slope(u);
++            if g.len() > step {
++                q = q - g * ((v + near) / g.len());
++            }
++        }
++        self.limb_sdf(q).map_or(d, |e| d.max(e.min(c)))
++    }
++
++    /// The field with the sections counted only inside the outlines: right in sign everywhere, but
++    /// a poor distance just outside an arm's outline (see `eval`).
++    #[inline]
++    fn value(&self, p: V3) -> f64 {
 +        let limb = self.limb_sdf(p);
 +        if limb.is_none() {
 +            if let Some(e) = self.hanging_value(p) {

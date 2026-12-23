@@ -788,6 +788,11 @@ body could not be measured (its sections then stay squarish). Heads and tails ar
   good (a flattened nose, ridges down the chest), and a two-legged body builds well without it.
 - The arm now keeps its round shape above the armpit, so arms held clear of the body (the A pose) give the best shoulders.
 
+## Round 38 notes (Dec 23, 2026): arms and long hair
+
+- Nothing to change in the pictures. Build a character with built hands again to lose the ridge and the rough marks above
+  the wrist, and one with long hair to lose a loose slab on its back.
+
 ## Round 37 notes (Dec 23, 2026): thick sleeves
 
 - Nothing to change in the pictures. A figure with thick sleeves used to get its shoulders at the waist. Build an older

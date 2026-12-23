@@ -327,6 +327,17 @@ class Handling(Person):
             places.append([*HD.world(c['at'], c['face_deg'], k['middle']), k['middle'][2]])
         self.assertLess(np.abs(np.subtract(*places)).max(), 0.02, 'both have it in the same place when it changes hands')
 
+    def test_a_tall_one_and_a_small_one_do_not_stand_inside_each_other(self):
+        self.assertEqual(HD.given_at(1.8, 1.7), round(0.65 * 1.7, 3), 'about as tall: at the elbows')
+        for small, big in ((0.62, 0.95), (1.1, 1.8), (1.0, 3.0)):
+            up = HD.given_at(big, small)
+            self.assertEqual(up, HD.given_at(small, big))
+            self.assertLessEqual(up, 0.85 * small + 1e-3)
+        out, H = self.tmp / 'tall.glb', 1.8                     # what the tall one of 1.8 and 1.3 m does, by its own height
+        rep = HO.add(self.body, out, self.lamp, 'lamp', {}, [], 'idle', [{'do': 'give', 'up_m': u} for u in (0.65 * 1.3, HD.given_at(H, 1.3))])
+        before, now = (m['middle'][0] for m in rep['moves'])
+        self.assertGreater(now, before + 0.04 * H, 'it holds it further out')
+
     def test_thrown_it_flies_lands_and_lies_still(self):
         d = script([act('throw', 'lamp', 0.3, to=[4, 1])], box=False, holds=['lamp'])
         m, p = self.plan(d)

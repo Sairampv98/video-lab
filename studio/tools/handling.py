@@ -227,6 +227,14 @@ class Mover:
         return t
 
 
+def given_at(a, b):
+    """how high two people of these heights have their hands when one gives the other something. The smaller one's elbows, so
+    that nobody has to bend; but an arm that points down reaches nowhere, and they would stand inside each other, so for a
+    much taller one it is higher: as low as an arm still reaches out, and not in the smaller one's face"""
+    small, big = sorted((a, b))
+    return round(max(0.65 * small, min(0.6 * big, 0.85 * small)), 3)
+
+
 def plan(d, sc, models, head, dur, total, say=print):
     """Works out one scene. Returns None when no prop with a grip is held in it, else {cast: the entries with their places
     and walks as they have to be, people: {id: {moves, spans}}, props: {id: {owners, rests, flights}}}.
@@ -323,7 +331,7 @@ def plan(d, sc, models, head, dur, total, say=print):
         elif do == 'give':
             to = x['to']
             other = who[to]
-            up = round(0.65 * min(tall[cid], tall[to]), 3)   # the hands at the smaller one's elbows: nobody has to bend for it
+            up = given_at(tall[cid], tall[to])
             k, r = clip(cid, pid, 'give', up), clip(to, pid, 'take', up)
             if not k or not r:
                 say(f'{label}: WARN there is no clip for this; run the models step again'); continue

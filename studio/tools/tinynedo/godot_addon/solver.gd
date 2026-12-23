@@ -11,6 +11,8 @@ extends RefCounted
 ## Use: make(mesh, ee), then step(params) once per frame, then positions(). free_all() when done.
 ## `mesh` is a Dictionary from mesh_builder.gd. Positions are in the world's metres.
 
+@warning_ignore_start("integer_division")      # meant: counts and indices
+
 const UNIFORM := ["sim", "caps", "dat", "rod_params"]
 # pass -> [shader file, its buffers in the order of their bindings]
 const PASSES := {
@@ -143,8 +145,9 @@ func make(mesh: Dictionary, ee := false) -> String:
 	_stride = _blocks(maxi(maxi(_table, n), maxi(_e, 1)))
 	_vt_pairs = clampi(PAIRS_PER_ELEMENT * n, MIN_PAIRS, MAX_PAIRS) if _f > 0 else 1
 	_ee_pairs = clampi(PAIRS_PER_ELEMENT * _e, MIN_PAIRS, MAX_PAIRS) if _ee else 0
-	_contact_buffers("vt", _f, n, _half_extent_limit(mesh.rest_pos, mesh.get("faces"), 4, 3))
-	_contact_buffers("ee", _e if _ee else 0, _e if _ee else 0, _half_extent_limit(mesh.rest_pos, mesh.get("edges"), 2, 2))
+	var sizes: PackedFloat32Array = mesh.positions if mesh.has("touched_from") else mesh.rest_pos
+	_contact_buffers("vt", _f, n, _half_extent_limit(sizes, mesh.get("faces"), 4, 3))
+	_contact_buffers("ee", _e if _ee else 0, _e if _ee else 0, _half_extent_limit(sizes, mesh.get("edges"), 2, 2))
 	_store("vt_pairs", _vt_pairs * 8)
 	_store("ee_pairs", _ee_pairs * 8)
 	_store("block_sums", 2 * _stride * 4)
@@ -295,8 +298,8 @@ func reset(positions_and_mass: PackedFloat32Array, pinned: PackedFloat32Array) -
 
 
 ## Where the pinned vertices go in the next step: 4 floats per vertex, the fourth 1 where the target counts.
-func set_pin_targets(targets: PackedFloat32Array) -> void:
-	_write("pin_targets", targets.to_byte_array())
+func set_pin_targets(targets: PackedByteArray) -> void:
+	_write("pin_targets", targets)
 	_pins = true
 
 

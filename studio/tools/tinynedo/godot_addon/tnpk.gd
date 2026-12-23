@@ -1,6 +1,8 @@
 extends RefCounted
 ## Reads and writes TNPK, the record file of tinyNeDO's conformance suite (conformance/lib/tnpk.mjs describes it).
 
+@warning_ignore_start("integer_division")      # meant: counts and indices
+
 static func read(path: String) -> Dictionary:
 	var b := FileAccess.get_file_as_bytes(path)
 	assert(b.slice(0, 4).get_string_from_ascii() == "TNPK" and b.decode_u32(4) == 1, "not a TNPK file: " + path)
@@ -14,7 +16,10 @@ static func read(path: String) -> Dictionary:
 		var bytes := b.decode_u32(at + 4) * (1 if kind == 2 else 4)
 		var data := b.slice(at + 8, at + 8 + bytes)
 		at += 8 + _pad(bytes)
-		out[name] = data.to_float32_array() if kind == 0 else (data.to_int32_array() if kind == 1 else data)
+		match kind:
+			0: out[name] = data.to_float32_array()
+			1: out[name] = data.to_int32_array()
+			_: out[name] = data
 	return out
 
 

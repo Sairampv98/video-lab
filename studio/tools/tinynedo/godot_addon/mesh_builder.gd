@@ -2,9 +2,11 @@ extends RefCounted
 ## Turns meshes into what solver.gd needs: rest shapes, masses, hinges, neighbours and the two coarser graphs of the
 ## network. cloth() and solid() follow tinyNeDO's mesh.js, strands() the hair of its demo.js (Apache-2.0).
 
+@warning_ignore_start("integer_division")      # meant: counts and indices
+
 # ---------------------------------------------------------------------------------------------- the three kinds
 
-## A sheet. `density` in kg per square metre, `bend` its stiffness against folding.
+## A sheet. `points` is its shape without any force, `density` in kg per square metre, `bend` its stiffness against folding.
 static func cloth(points: PackedVector3Array, tris: PackedInt32Array, pinned: PackedFloat32Array, density := 0.28, bend := 1.2e-4) -> Dictionary:
 	var n := points.size()
 	var count := tris.size() / 3
@@ -149,6 +151,83 @@ static func strands(points: PackedVector3Array, nodes: int, mass_kg := 0.0018, s
 	return out
 
 
+## Adds something that is touched but not moved by the solver: held points, with triangles that have no stiffness. All of them
+## get the same rest place and a layer of their own, so the solver looks for no contacts of these triangles with each other.
+static func touched(data: Dictionary, points: PackedVector3Array, tris: PackedInt32Array) -> Dictionary:
+	var first: int = data.positions.size() / 4
+	if not data.has("touched_from"):
+		data["touched_from"] = first
+		for k in ["faces", "edges"]:
+			data[k] = data.get(k, PackedInt32Array())
+		for k in ["face_dm_inv", "face_area"]:
+			data[k] = data.get(k, PackedFloat32Array())
+	for p in points:
+		data.positions.append_array([p.x, p.y, p.z, 1.0])
+		data.rest_pos.append_array([0.0, 0.0, 0.0, 1000.0])
+		data.pinned.append(1.0)
+	var seen := {}
+	for t in tris.size() / 3:
+		data.faces.append_array([first + tris[t * 3], first + tris[t * 3 + 1], first + tris[t * 3 + 2], 0])
+		data.face_dm_inv.append_array([0.0, 0.0, 0.0, 0.0])
+		data.face_area.append(0.0)
+		for k in 3:
+			var u := tris[t * 3 + k]
+			var v := tris[t * 3 + (k + 1) % 3]
+			var key := mini(u, v) * points.size() + maxi(u, v)
+			if not seen.has(key):
+				seen[key] = true
+				data.edges.append_array([first + mini(u, v), first + maxi(u, v)])
+	# in the network's graphs they are neighbours of nobody, 16 to a group
+	var groups: int = data.cluster_inv_size.size()
+	for i in points.size():
+		data.csr_neighbors.append(first + i)
+		data.csr_row_ptr.append(data.csr_neighbors.size())
+		data.cluster_id.append(groups + i / 16)
+	var above: int = data.super_inv_size.size()
+	var count := ceili(points.size() / 16.0)
+	for g in count:
+		data.cluster_inv_size.append(1.0 / mini(16, points.size() - g * 16))
+		data.coarse_neighbors.append(groups + g)
+		data.coarse_row_ptr.append(data.coarse_neighbors.size())
+		data.super_id.append(above + g / 16)
+	for g in ceili(count / 16.0):
+		data.super_inv_size.append(1.0 / mini(16, count - g * 16))
+		data.super_neighbors.append(above + g)
+		data.super_row_ptr.append(data.super_neighbors.size())
+	return data
+
+
+## Cuts triangles with a side longer than `longest` into smaller ones: the solver looks for contacts in cells as large as its
+## largest triangle. Returns the new triangles, and for every new point the three it lies between and how much of each.
+static func cut(points: PackedVector3Array, tris: PackedInt32Array, longest: float) -> Dictionary:
+	var out := PackedInt32Array()
+	var between := PackedInt32Array()
+	var share := PackedVector3Array()
+	for t in tris.size() / 3:
+		var c := [tris[t * 3], tris[t * 3 + 1], tris[t * 3 + 2]]
+		var side := maxf(maxf(points[c[0]].distance_to(points[c[1]]), points[c[1]].distance_to(points[c[2]])), points[c[2]].distance_to(points[c[0]]))
+		var parts := ceili(side / longest)
+		if parts <= 1:
+			out.append_array(c)
+			continue
+		var id := {}
+		for i in parts + 1:
+			for j in parts + 1 - i:
+				var w := Vector3(parts - i - j, i, j) / parts
+				if w[w.max_axis_index()] == 1.0:
+					id[Vector2i(i, j)] = c[w.max_axis_index()]
+				else:
+					id[Vector2i(i, j)] = points.size() + share.size()
+					between.append_array(c)
+					share.append(w)
+		for i in parts:
+			for j in parts - i:
+				out.append_array([id[Vector2i(i, j)], id[Vector2i(i + 1, j)], id[Vector2i(i, j + 1)]])
+				if i + j < parts - 1:
+					out.append_array([id[Vector2i(i + 1, j)], id[Vector2i(i + 1, j + 1)], id[Vector2i(i, j + 1)]])
+	return {"tris": out, "between": between, "share": share}
+
+
 # ---------------------------------------------------------------------------------------------- from Godot's meshes
 
 ## A mesh's triangles with the vertices that share a place made one: a model has them split at its texture's seams.
@@ -262,7 +341,9 @@ static func _along_x(y: float, z: float, a: Vector3, b: Vector3, c: Vector3):
 		return null
 	var u := ((y - a.y) * (c.z - a.z) - (c.y - a.y) * (z - a.z)) / d
 	var v := ((b.y - a.y) * (z - a.z) - (y - a.y) * (b.z - a.z)) / d
-	return a.x + u * (b.x - a.x) + v * (c.x - a.x) if u >= 0.0 and v >= 0.0 and u + v <= 1.0 else null
+	if u < 0.0 or v < 0.0 or u + v > 1.0:
+		return null
+	return a.x + u * (b.x - a.x) + v * (c.x - a.x)
 
 
 static func _shares(p: Vector3, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Array:
@@ -368,11 +449,11 @@ static func _coarser(n: int, row: PackedInt32Array, nbr: PackedInt32Array, id: P
 	if id.is_empty():
 		id.resize(n)
 		id.fill(-1)
-		for seed in n:
-			if id[seed] >= 0:
+		for first in n:
+			if id[first] >= 0:
 				continue
-			var queue := [seed]
-			id[seed] = sizes.size()
+			var queue := [first]
+			id[first] = sizes.size()
 			var head := 0
 			while head < queue.size() and queue.size() < 16:
 				var u: int = queue[head]

@@ -5,6 +5,8 @@ extends "soft_node.gd"
 ## edges look best. Give its material cull_mode "disabled", or the back is not drawn.
 ## SOFT: any closed mesh. It is filled with tetrahedra ("cells" of them along its longest side) and drawn inside them.
 
+@warning_ignore_start("integer_division")      # meant: counts and indices
+
 enum Kind { CLOTH, SOFT }
 @export var kind := Kind.CLOTH
 @export_group("Cloth")
@@ -25,11 +27,12 @@ enum Kind { CLOTH, SOFT }
 ## kg per cubic metre.
 @export var density := 300.0
 @export_group("Held places")
-## Boxes in this node's own coordinates: the points inside them are held.
+## Boxes in this node's own coordinates: the points inside them are held. With a skeleton, in its rest pose.
 @export var held: Array[AABB] = []
-## The node each box follows, in the same order. A box without one follows this node's parent.
+## The node each box follows, in the same order. A box without one follows the mesh's own skeleton, or this node's parent.
 @export var held_by: Array[NodePath] = []
 
+var tris := PackedInt32Array()         # its triangles, of the points of points_now()
 var _of := PackedInt32Array()          # drawn vertex -> its point in the simulation
 var _inside := {}                      # SOFT: where the drawn points sit in the tetrahedra
 var _surfaces := []
@@ -45,32 +48,43 @@ func _build() -> Dictionary:
 	if mesh == null:
 		error = "it has no mesh"
 		return {}
-	var here := _place(self)
-	var welded := Builder.weld(mesh, here)
-	if welded.tris.is_empty():
+	var here := Surface.place(self)
+	var surface := Surface.new(self, true)
+	if surface.tris.is_empty():
 		error = "its mesh has no triangles"
 		return {}
-	var points: PackedVector3Array = welded.points
-	_of = welded.of
+	tris = surface.tris
+	_of = surface.of
+	var points := surface.now()            # as it stands at the beginning: with a skeleton, in the pose of that moment
 	if kind == Kind.SOFT:
-		_inside = Builder.fill(points, welded.tris, maxi(cells, 1))
+		_inside = Builder.fill(points, tris, maxi(cells, 1))
 		points = _inside.points
 	var pinned := PackedFloat32Array()
 	pinned.resize(points.size())
 	var own := here.affine_inverse()
 	_hold.clear()
+	_on_hold.clear()
 	for i in points.size():
+		var at := surface.points[i] if kind == Kind.CLOTH else own * points[i]
 		for b in held.size():
-			if held[b].grow(1e-4).has_point(own * points[i]):
+			if held[b].grow(1e-4).has_point(at):
 				pinned[i] = 1.0
-				_hold_by(i, get_node_or_null(held_by[b]) if b < held_by.size() else null, points[i])
+				var by := get_node_or_null(held_by[b]) as Node3D if b < held_by.size() else null
+				if by == null and surface.skinned and kind == Kind.CLOTH:
+					_hold_on(i, [i, i, i], Vector3(1, 0, 0), 0.0)
+				else:
+					_hold_by(i, by, points[i])
 				break
+	_on = surface if not _on_hold.is_empty() else null
 	_keep_drawn(here)
 	_to_world()
 	if kind == Kind.SOFT:
 		_params = {"contact_r": 0.006, "self_contact": false}
 		return Builder.solid(points, _inside.tets, pinned, density, stiffness)
-	var out := Builder.cloth(points, welded.tris, pinned, weight, bend)
+	var out := Builder.cloth(surface.now(true) if surface.skinned else points, tris, pinned, weight, bend)
+	for i in points.size():
+		for k in 3:
+			out.positions[i * 4 + k] = points[i][k]
 	var thick := clampf(0.32 * out.edge, 0.004, 0.015)      # what tinyNeDO is tested with, for this size of triangles
 	_params = {"mu": stretch, "ka": stretch, "wind_drag": wind_drag, "wind_lift": 0.5 * wind_drag, "contact_r": thick, "query_radius": 3.0 * thick}
 	out["ee"] = careful_folds
@@ -103,8 +117,8 @@ func points_now() -> PackedVector3Array:
 	var x := _solver.positions()
 	var out := PackedVector3Array()
 	if kind == Kind.CLOTH:
-		out.resize(_solver.n)
-		for i in _solver.n:
+		out.resize(_of_its_own())
+		for i in out.size():
 			out[i] = Vector3(x[i * 4], x[i * 4 + 1], x[i * 4 + 2])
 		return out
 	out.resize(_inside.share.size() / 4)

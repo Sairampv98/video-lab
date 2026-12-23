@@ -38,17 +38,17 @@ class OnTheGpu(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dir = Path(tempfile.mkdtemp(prefix='tinynedo_'))
-        shutil.copytree(ADDON, cls.dir / 'addons' / 'tinynedo')
+        shutil.copytree(ADDON, cls.dir / 'addons' / 'godot_tinynedo')
         (cls.dir / 'project.godot').write_text(
             'config_version=5\n[application]\nconfig/name="tinynedo test"\n[display]\nwindow/size/viewport_width=160\n'
             'window/size/viewport_height=90\n', encoding='utf-8')
 
         def run(part):
-            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--script', 'res://addons/tinynedo/selftest.gd', '--', part],
+            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--script', 'res://addons/godot_tinynedo/selftest.gd', '--', part],
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('sheet', 'ball', 'hair', 'bone')))
+            cls.logs = dict(pool.map(run, ('touch', 'hair', 'flag', 'sheet', 'ball', 'skin', 'bone')))
 
     @classmethod
     def tearDownClass(cls):
@@ -92,6 +92,24 @@ class OnTheGpu(unittest.TestCase):
         self.assertGreater(g['outside_head_m'], 0.0)
         self.assertLess(g['longest'], 1.06)
         self.assertEqual(g['on_end'], 0, 'it stands on end')
+
+    def test_cloth_does_not_go_through_a_moving_mesh_or_a_soft_ball(self):
+        g = self.part('touch')
+        self.assertLess(g['in_box_m'], 0.002)
+        self.assertLess(g['in_ball_m'], 0.005)
+        self.assertGreater(g['rides_up_m'], 0.0, 'the box left it behind')
+
+    def test_cloth_and_hair_start_in_the_pose_of_a_skinned_mesh(self):
+        g = self.part('skin')
+        self.assertLess(g['surface_off_m'], 1e-4, 'not where Godot itself puts the skin and the blend shape')
+        self.assertGreater(g['wide_m'], 0.25, 'the blend shape was not on')
+        self.assertLess(g['start_off_m'], 1e-4)
+        self.assertLess(g['held_off_m'], 1e-4)
+        self.assertLess(g['roots_off_m'], 0.025, 'the points of that mesh are 0.035 m apart')
+
+    def test_gusts_keep_a_flag_moving(self):
+        g = self.part('flag')
+        self.assertGreater(g['gusts']['way_m'], 5 * g['steady']['way_m'])
 
 
 if __name__ == '__main__':

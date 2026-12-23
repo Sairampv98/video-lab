@@ -2,11 +2,14 @@ extends "soft_node.gd"
 ## Strands of hair, fur tufts, grass or a fringe, grown from the surface of another mesh and drawn as thin ribbons that
 ## face the camera. Give it a material (material_override) with cull_mode "disabled".
 
-## The mesh the strands grow from, and the node they are held by (a BoneAttachment3D on the head). Without the second,
-## they are held by the first.
+@warning_ignore_start("integer_division")      # meant: counts and indices
+
+## The mesh the strands grow from, also one with a skeleton, and the node they are held by. Without the second, they are held
+## by the place on the mesh where they grow.
 @export var grow_on: NodePath
 @export var held_by: NodePath
-## Where they grow, as a box in the coordinates of `grow_on`. A box without size means everywhere.
+## Where they grow, as a box in the coordinates of `grow_on` (with a skeleton, in its rest pose). A box without size means
+## everywhere.
 @export var part := AABB()
 @export var strands := 400
 ## Points per strand. More bend more softly.
@@ -29,40 +32,48 @@ var _before := PackedFloat32Array()
 
 
 func _build() -> Dictionary:
-	var skin := get_node_or_null(grow_on) as MeshInstance3D
-	if skin == null or skin.mesh == null:
+	var ground := get_node_or_null(grow_on) as MeshInstance3D
+	if ground == null or ground.mesh == null:
 		error = "grow_on is not a MeshInstance3D with a mesh"
 		return {}
-	var welded := Builder.weld(skin.mesh, _place(skin))
-	var own := _place(skin).affine_inverse()
+	var surface := Surface.new(ground)
+	var at := surface.now()
 	var areas := PackedFloat32Array()
 	var tris := []
 	var total := 0.0
-	for t in welded.tris.size() / 3:
-		var c := [welded.points[welded.tris[t * 3]], welded.points[welded.tris[t * 3 + 1]], welded.points[welded.tris[t * 3 + 2]]]
-		if part.size == Vector3.ZERO or part.has_point(own * ((c[0] + c[1] + c[2]) / 3.0)):
-			total += 0.5 * (c[1] - c[0]).cross(c[2] - c[0]).length()
+	for t in surface.tris.size() / 3:
+		var i := [surface.tris[t * 3], surface.tris[t * 3 + 1], surface.tris[t * 3 + 2]]
+		if part.size == Vector3.ZERO or part.has_point((surface.points[i[0]] + surface.points[i[1]] + surface.points[i[2]]) / 3.0):
+			total += 0.5 * (at[i[1]] - at[i[0]]).cross(at[i[2]] - at[i[0]]).length()
 			areas.append(total)
-			tris.append(c)
+			tris.append(i)
 	if tris.is_empty():
 		error = "no triangle of grow_on is inside `part`"
 		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var points := PackedVector3Array()
-	var follow: Node3D = get_node_or_null(held_by) if held_by != NodePath() else skin
+	var follow: Node3D = get_node_or_null(held_by) if held_by != NodePath() else ground
+	var moves := held_by == NodePath() and (surface.skinned or ground.get_blend_shape_count() > 0)
 	var step := length / (points_each - 1)
 	var around := _capsules()
 	_hold.clear()
+	_on_hold.clear()
+	_on = surface if moves else null
 	for s in strands:
-		var c: Array = tris[mini(areas.bsearch(rng.randf() * total), tris.size() - 1)]
+		var three: Array = tris[mini(areas.bsearch(rng.randf() * total), tris.size() - 1)]
+		var c := [at[three[0]], at[three[1]], at[three[2]]]
 		var u := sqrt(rng.randf())
 		var v := rng.randf()
-		var root: Vector3 = c[0] * (1.0 - u) + c[1] * (u * (1.0 - v)) + c[2] * (u * v)
+		var share := Vector3(1.0 - u, u * (1.0 - v), u * v)
+		var root: Vector3 = c[0] * share.x + c[1] * share.y + c[2] * share.z
 		var out: Vector3 = (c[2] - c[0]).cross(c[1] - c[0]).normalized()
 		var p := root + out * 0.002
 		var long := step * rng.randf_range(0.85, 1.0)
-		_hold_by(points.size(), follow, p)
+		if moves:
+			_hold_on(points.size(), three, share, 0.002)
+		else:
+			_hold_by(points.size(), follow, p)
 		for k in points_each:
 			points.append(p)
 			var to := p + out.lerp(Vector3.DOWN, hang * minf(1.0, (k + 1) / 4.0)).normalized() * long
@@ -104,7 +115,7 @@ func _after_step(dt: float) -> void:
 	var rest: PackedFloat32Array = _data.rod_seg_meta
 	var v := PackedFloat32Array()
 	var s := 0
-	for i in range(1, _solver.n):
+	for i in range(1, _of_its_own()):
 		if i % points_each == 0:
 			continue
 		var a := Vector3(x[i * 4 - 4], x[i * 4 - 3], x[i * 4 - 2])

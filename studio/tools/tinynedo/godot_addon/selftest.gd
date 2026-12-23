@@ -1,6 +1,8 @@
 extends SceneTree
-## Physical facts the nodes must show, on this computer's GPU. Prints one line per part; tests/test_tinynedo.py reads them.
-##   godot --path PROJECT --script res://addons/tinynedo/selftest.gd -- sheet|ball|hair|bone
+## Physical facts the nodes must show, on this computer's GPU. Prints one line of JSON.
+##   godot --path PROJECT --script res://addons/godot_tinynedo/selftest.gd -- sheet|ball|hair|bone|touch|skin|flag
+
+@warning_ignore_start("integer_division")      # meant: counts and indices
 
 var _here: String = get_script().resource_path.get_base_dir()
 
@@ -15,6 +17,9 @@ func _initialize() -> void:
 		"ball": out = _ball(world)
 		"hair": out = _hair(world)
 		"bone": out = _bone(world)
+		"touch": out = _touch(world)
+		"skin": out = await _skin(world)
+		"flag": out = _flag(world)
 	print("SELFTEST ", JSON.stringify(out))
 	quit()
 
@@ -121,6 +126,193 @@ func _bone(world: Node3D) -> Dictionary:
 		off = maxf(off, maxf(absf(high.y - 1.5), absf(high.x - 3 - bone.x) - 0.2))
 		fast = maxf(fast, s._solver.fastest())
 	return {"error": s.error, "held_off_m": off, "fastest": fast}
+
+
+## A sheet on a box that is lifted, a sheet on a soft ball, and hair on the first sheet: nothing goes through.
+func _touch(world: Node3D) -> Dictionary:
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	box.mesh.size = Vector3(0.6, 0.4, 0.6)
+	box.position = Vector3(0, 0.5, 0)
+	world.add_child(box)
+	var ball = load(_here + "/cloth.gd").new()
+	ball.kind = 1
+	ball.cells = 4
+	ball.mesh = SphereMesh.new()
+	ball.mesh.radius = 0.2
+	ball.mesh.height = 0.4
+	ball.mesh.radial_segments = 24
+	ball.mesh.rings = 12
+	ball.position = Vector3(2, 0.2, 0)
+	world.add_child(ball)
+	var sheets := []
+	for on: Node3D in [box, ball]:
+		var s = load(_here + "/cloth.gd").new()
+		s.mesh = PlaneMesh.new()
+		s.mesh.size = Vector2(0.9, 0.9)
+		s.mesh.subdivide_width = 23
+		s.mesh.subdivide_depth = 23
+		s.position = on.position + Vector3(0, 0.3, 0)
+		s.touch = [NodePath("../" + on.name)] as Array[NodePath]
+		world.add_child(s)
+		sheets.append(s)
+	var in_box := 0.0
+	var in_ball := 0.0
+	for f in 31:
+		box.position.y = 0.5 + 0.3 * smoothstep(12.0, 24.0, f)            # 0.9 m/s at the most
+		sheets[0].shot_time = f / 24.0
+		sheets[1].shot_time = f / 24.0                                     # takes the ball along
+		for p in sheets[0].points_now():
+			var d: Vector3 = Vector3(0.3, 0.2, 0.3) - (p - box.position).abs()
+			in_box = maxf(in_box, d[d.min_axis_index()])
+		var middle := Vector3.ZERO
+		var skin: PackedVector3Array = ball.points_now()
+		for p in skin:
+			middle += p / skin.size()
+		var least := INF
+		for p in skin:
+			least = minf(least, p.distance_to(middle))
+		for p in sheets[1].points_now():
+			in_ball = maxf(in_ball, least - p.distance_to(middle))
+	var top := -INF
+	for p in sheets[0].points_now():
+		top = maxf(top, p.y)
+	return {"error": sheets[0].error + sheets[1].error + ball.error, "in_box_m": in_box, "in_ball_m": in_ball, "rides_up_m": top - box.position.y - 0.2}
+
+
+## A mesh on a skeleton that is bent before the first frame. The surface is where Godot itself puts it, a cloth starts in that
+## pose and is held by it, and hair grows there.
+func _skin(world: Node3D) -> Dictionary:
+	var sk := Skeleton3D.new()
+	for k in 2:
+		sk.add_bone(["low", "high"][k])
+		sk.set_bone_rest(k, Transform3D(Basis.IDENTITY, Vector3(0, 0.5 * k, 0)))
+	sk.set_bone_parent(1, 0)
+	sk.reset_bone_poses()
+	sk.position = Vector3(0, 1, 0)
+	world.add_child(sk)
+	var plane := PlaneMesh.new()
+	plane.orientation = PlaneMesh.FACE_Z
+	plane.size = Vector2(0.4, 1.0)
+	plane.center_offset = Vector3(0, 0.5, 0)
+	plane.subdivide_width = 11
+	plane.subdivide_depth = 29
+	var arrays := plane.surface_get_arrays(0)
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+		var w := smoothstep(0.35, 0.65, v.y)
+		bones.append_array([0, 1, 0, 0])
+		weights.append_array([1.0 - w, w, 0.0, 0.0])
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var mesh := ArrayMesh.new()
+	mesh.add_blend_shape("wide")
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var wide := arrays[Mesh.ARRAY_VERTEX].duplicate() as PackedVector3Array
+	for i in wide.size():
+		wide[i].x *= 1.5
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [[wide, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_TANGENT]]])
+	var body := MeshInstance3D.new()
+	body.mesh = mesh
+	sk.add_child(body)
+	body.skeleton = NodePath("..")
+	var cloth = load(_here + "/cloth.gd").new()
+	cloth.mesh = mesh
+	cloth.held = [AABB(Vector3(-1, 0.99, -1), Vector3(2, 0.1, 2))] as Array[AABB]
+	sk.add_child(cloth)
+	cloth.skeleton = NodePath("..")
+	var hair = load(_here + "/hair.gd").new()
+	hair.grow_on = NodePath("../" + sk.name + "/" + body.name)
+	hair.strands = 40
+	world.add_child(hair)
+	var Surface: Script = load(_here + "/surface.gd")
+	var surface = Surface.new(body)
+	var off := 0.0
+	var roots := 0.0
+	var tip := 0.0
+	var longest := 0.0
+	for f in 13:
+		sk.set_bone_pose_rotation(1, Quaternion(Vector3.RIGHT, 1.2 + 0.05 * f))
+		cloth.shot_time = f / 24.0
+		hair.shot_time = f / 24.0
+		var at: PackedVector3Array = surface.now()
+		var now: PackedVector3Array = cloth.points_now()
+		for i in now.size():
+			if surface.points[i].y > 0.995:
+				off = maxf(off, now[i].distance_to(at[i]))
+			elif f == 0:
+				tip = maxf(tip, now[i].distance_to(at[i]))
+		var x: PackedFloat32Array = hair._solver.positions()
+		for i in range(0, 40 * 16, 16):
+			var p := Vector3(x[i * 4], x[i * 4 + 1], x[i * 4 + 2])
+			var least := INF
+			for q in at:
+				least = minf(least, p.distance_to(q))
+			roots = maxf(roots, least)
+		for t in cloth.tris.size() / 3:
+			longest = maxf(longest, now[cloth.tris[t * 3]].distance_to(now[cloth.tris[t * 3 + 1]]))
+	await process_frame
+	await process_frame
+	var theirs := body.bake_mesh_from_current_skeleton_pose()
+	var apart := 0.0
+	var mine: PackedVector3Array = surface.now()
+	var verts: PackedVector3Array = theirs.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in verts.size():
+		apart = maxf(apart, (sk.global_transform * verts[i]).distance_to(mine[surface.of[i]]))
+	sk.reset_bone_poses()
+	body.set_blend_shape_value(0, 0.6)
+	await process_frame
+	await process_frame
+	theirs = body.bake_mesh_from_current_blend_shape_mix()
+	mine = surface.now()
+	verts = theirs.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var wider := 0.0
+	for i in verts.size():
+		apart = maxf(apart, (sk.global_transform * verts[i]).distance_to(mine[surface.of[i]]))
+		wider = maxf(wider, absf(verts[i].x))
+	return {"error": cloth.error + hair.error, "surface_off_m": apart, "wide_m": wider, "held_off_m": off, "start_off_m": tip, "roots_off_m": roots, "longest_edge_m": longest}
+
+
+## A flag in a wind that is always the same: with `gusts` it still moves after five seconds.
+func _flag(world: Node3D) -> Dictionary:
+	var out := {"error": ""}
+	for gusts: float in [0.0, 0.4]:
+		var s = load(_here + "/cloth.gd").new()
+		s.mesh = PlaneMesh.new()
+		s.mesh.orientation = PlaneMesh.FACE_Z
+		s.mesh.size = Vector2(0.8, 0.5)
+		s.mesh.subdivide_width = 19
+		s.mesh.subdivide_depth = 11
+		s.position = Vector3(0, 2, 0)
+		s.weight = 0.08
+		s.bend = 3.0e-5
+		s.careful_folds = false
+		s.wind = Vector3(7, 0, 0.5)
+		s.gusts = gusts
+		s.held = [AABB(Vector3(-0.41, -1, -1), Vector3(0.02, 2, 2))] as Array[AABB]
+		world.add_child(s)
+		var far := 0.0
+		var lowest := INF
+		var highest := -INF
+		var before := PackedVector3Array()
+		for f in 121:
+			s.shot_time = f / 24.0
+			if f < 72:
+				continue
+			var now: PackedVector3Array = s.points_now()
+			var end := -INF
+			var way := 0.0
+			for i in now.size():
+				end = maxf(end, now[i].x)
+				way += now[i].distance_to(before[i]) / now.size() if not before.is_empty() else 0.0
+			before = now
+			far += way
+			lowest = minf(lowest, end)
+			highest = maxf(highest, end)
+		out["steady" if gusts == 0.0 else "gusts"] = {"way_m": far, "reach_least_m": lowest + 0.4, "reach_most_m": highest + 0.4}
+		out.error += s.error
+	return out
 
 
 ## A full head of hair that shakes for two and a half seconds: held at the roots, outside the head, not drawn out, and not

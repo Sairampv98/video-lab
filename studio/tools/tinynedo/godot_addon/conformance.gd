@@ -1,8 +1,10 @@
 extends SceneTree
 ## Runs tinyNeDO's own conformance scenes through solver.gd and writes the results for its compare.mjs.
-##   godot --path PROJECT --script res://addons/tinynedo/conformance.gd -- PACKS_DIR OUT_DIR
+##   godot --path PROJECT --script res://addons/godot_tinynedo/conformance.gd -- PACKS_DIR OUT_DIR
 ## The result folder is called vulkan-scalar_f16-godot: the same shaders as tinyNeDO's own Vulkan backend in that mode,
 ## so compare.mjs holds it to the same limits.
+
+@warning_ignore_start("integer_division")      # meant: counts and indices
 
 const Solver := preload("solver.gd")
 const Tnpk := preload("tnpk.gd")
@@ -29,7 +31,10 @@ func _scene(path: String, out: String) -> bool:
 	for k: String in pk:
 		if k.begins_with("p.") and k not in ["p.capsules", "p.ee_enabled"]:
 			var v = pk[k]
-			p[k.substr(2)] = v[0] if v.size() == 1 else (Vector3(v[0], v[1], v[2]) if v.size() == 3 else Vector4(v[0], v[1], v[2], v[3]))
+			match v.size():
+				1: p[k.substr(2)] = v[0]
+				3: p[k.substr(2)] = Vector3(v[0], v[1], v[2])
+				_: p[k.substr(2)] = Vector4(v[0], v[1], v[2], v[3])
 	var s := Solver.new()
 	var t0 := Time.get_ticks_msec()
 	var why := s.make(mesh, pk["p.ee_enabled"][0] != 0)
@@ -84,4 +89,4 @@ func _script(s: Solver, pk: Dictionary, frame: int) -> void:
 				for k in 3:
 					to[i * 4 + k] = rest[i * 4 + k] + pk["t.pin_vel"][k] * (frame * dt)
 				to[i * 4 + 3] = 1.0
-		s.set_pin_targets(to)
+		s.set_pin_targets(to.to_byte_array())

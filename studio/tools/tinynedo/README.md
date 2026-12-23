@@ -12,6 +12,9 @@ cloth, hair and soft bodies on the GPU. tinyNeDO's own Godot add-on never runs a
 | `selftest.gd` | Physical facts, read by `tests/test_tinynedo.py` |
 | `conformance.gd`, `tnpk.gd` | Run tinyNeDO's own test scenes through our solver |
 
+The weights file has no licence of its own in tinyNeDO's repository; we take it as covered by the repository's Apache-2.0. A
+related project is said to call the weights of the original NeDO non-commercial. tinyNeDO's are a different, smaller network.
+
 ## Use
 
 1. Copy `godot_addon` to `addons/tinynedo` in the Godot project. A shot does not need the plugin switched on; switching it
@@ -30,7 +33,7 @@ It needs a window and the Forward+ or Mobile renderer. With `--headless` there i
 
 - tinyNeDO's conformance suite: 92 of 92 checks in its 6 scenes, against its reference results.
 - Cost for a frame at 24 frames a second: a sheet of 2,300 points about 0.1 s, a soft ball about 0.25 s, 500 strands of
-  hair about 0.3 s. A shot of 120 frames with a cape rendered in under 45 s.
+  hair about 0.3 s. A shot of 120 frames with a cape rendered in 16 s.
 - The same frames give the same places, bit for bit, on the same computer. Not checked between different GPUs.
 
 To run the conformance suite, in a checkout of tinyNeDO at the commit above and with the plugin in a Godot project:

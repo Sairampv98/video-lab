@@ -420,6 +420,36 @@ class BeforeAndAfter(unittest.TestCase):
         self.assertEqual(got['facts'][0]['actions'][0]['moves'], 'whole body')
 
 
+class ContactFace(unittest.TestCase):
+    """somebody whose scene is one contact clip talks and blinks like anybody else (step 4 of docs/CLOUD_NEXT.md)"""
+
+    def test_the_jaw_moves_with_its_lines_and_the_eyes_blink(self):
+        import json
+        from types import SimpleNamespace
+        sys.path.insert(0, str(Path(CT.__file__).parent))
+        import script3d as S3
+        face = {'jaw': {'bone': 'jaw', 'open_deg': 22.0}, 'eyes': [{'bone': 'eye_l', 'closed_scale': 0.12}, {'bone': 'eye_r', 'closed_scale': 0.12}]}
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t)
+            (out / 'voice').mkdir(); (out / 'contacts').mkdir()
+            words = [{'w': 'hello', 'start': 1.0, 'end': 1.4}, {'w': 'there', 'start': 1.5, 'end': 1.9}]
+            (out / 'voice' / 's1.timing.json').write_text(json.dumps({'sentences': [{'who': 'sam', 'words': words}, {'who': 'mia', 'words': [
+                {'w': 'yes', 'start': 3.0, 'end': 3.3}]}]}), encoding='utf-8')
+            d, b = {'asset': {'version': '2.0'}, 'nodes': [{'name': n} for n in ('hips', 'jaw', 'eye_l')]}, bytearray()
+            RC.write_glb(out / 'contacts' / 'sam.glb', d, b)
+            s = SimpleNamespace(characters={'sam': {'id': 'sam', 'name': 'Sam'}, 'mia': {'id': 'mia', 'name': 'Mia'}})
+            sc = {'id': 's1', 'vo': [{'who': 'sam', 'text': 'Hello there.'}, {'who': 'mia', 'text': 'Yes.'}]}
+            m = {'pos': [0.2, 0.0, 0.76], 'deg': 0.0, 'glb': 'contacts/sam.glb'}
+            obj = S3.contact_object(s, sc, {'id': 'sam'}, {'face': face}, m, out, 0.0, 0.0, 8.0)
+            plain = S3.contact_object(s, sc, {'id': 'sam'}, {}, m, out, 0.0, 0.0, 8.0)
+        self.assertEqual(obj['clips'], {CT.CLIP: CT.CLIP}); self.assertNotIn('face', plain)
+        mouth = obj['face']['mouth']
+        opened = [k for k in mouth if k[1] > 0.3]
+        self.assertTrue(opened and all(1.0 <= k[0] <= 1.9 for k in opened), f'the jaw opens while Sam speaks, not while Mia does: {mouth}')
+        self.assertTrue(obj['face']['blinks'])
+        self.assertEqual([e['bone'] for e in obj['face']['eyes']], ['eye_l'], 'only the joints the contact clip kept')
+
+
 class DeskPage(unittest.TestCase):
     """the review desk's Movements page: one row per contact, saved into the script with the same checks"""
 

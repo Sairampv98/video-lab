@@ -8,6 +8,18 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 45 (23 Dec 2026, on a cloud machine): a face that talks during a contact
+
+Commit: `shots: somebody in a contact talks and blinks`. First half of step 4 of `docs/CLOUD_NEXT.md`.
+
+- A character whose scene is one clip from `tools/contacts.py` was put in the shot without its `face`, so its jaw stayed shut and its
+  eyes open. `contact_object` in `tools/script3d.py` now builds that object, with the face track of `face_track` when the model has
+  face joints and the contact clip's model still has them (`face_player.gd` poses them after the clip).
+- Not looked at in a render: no scene of `anim_check` has a spoken line. The jaw's track is the same as for anybody else.
+- Test: `test_contacts.ContactFace.test_the_jaw_moves_with_its_lines_and_the_eyes_blink` (`contact_object` did not exist before).
+  All tests: 369, 8 skipped, none failed.
+- Next in step 4: one light prop in one hand during a contact.
+
 ## Round 44 (23 Dec 2026, on a cloud machine): a jump the camera sees
 
 Commit: `contacts: jump onto a soft piece from where the camera sees it`. Step 3 of `docs/CLOUD_NEXT.md`. Only `tools/contacts.py`

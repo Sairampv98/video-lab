@@ -1336,6 +1336,26 @@ def face_track(s, sc, c, out, head, lead, total):
     return {'mouth': keys, 'blinks': blinks, 'spoken': [min(said), max(said)] if said else None}
 
 
+def contact_object(s, sc, c, info, m, out, head, lead, total):
+    """The shot object of a character whose whole scene is one clip made with what it touches (tools/contacts.py, `m` its entry).
+    Its face moves as anybody's: the jaw with its lines and the eyes blinking (face_player.gd poses them after the clip), when
+    the model has the face joints and the clip's model kept them."""
+    obj = {'name': c['id'], 'parent': None, 'pos': m['pos'], 'rot': [0, 0, m['deg'] - 90], 'group': 'lead', 'shapes': [],
+           'model': {'glb': f'assets/{m["glb"]}'}, 'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0}
+    face = info.get('face')
+    if face:
+        try:
+            doc, _ = CT.rc.read_glb(out / m["glb"])
+            names = {n.get('name') for n in doc.get('nodes', [])}
+        except (OSError, ValueError, KeyError):
+            names = set()
+        want = [face['jaw']['bone']] if face.get('jaw') else []
+        if want and all(b in names for b in want):
+            ft = face_track(s, sc, c, out, head, lead, total)
+            obj['face'] = dict(face, eyes=[e for e in face.get('eyes', []) if e['bone'] in names], mouth=ft['mouth'], blinks=ft['blinks'])
+    return obj
+
+
 def clip_keys(c, info, dur, head, total):
     """The clip track of a character with clips: idle, the walk whose speed is nearest the move's, idle; 'talk' while
     the cast entry's `talks` [start, end] (fractions of the scene) lasts; its `actions` over all of that."""
@@ -1561,8 +1581,7 @@ def cmd_shots(s, a):
             info = models[c['id']]
             if met and c['id'] in met['who']:                    # its whole scene is one clip, made with the surface it touches
                 m = met['who'][c['id']]
-                objs.append({'name': c['id'], 'parent': None, 'pos': m['pos'], 'rot': [0, 0, m['deg'] - 90], 'group': 'lead', 'shapes': [],
-                             'model': {'glb': f'assets/{m["glb"]}'}, 'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
+                objs.append(contact_object(s, sc, c, info, m, out, head, lead, total))
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
                 subjects.append({'id': c['id'], 'height': m['height'], 'keys': m.get('keys') or [[0.0, m['look']]]})    # the camera follows its walk
                 sources |= set(m.get('sources', []))

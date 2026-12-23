@@ -124,3 +124,8 @@ lowest jump wins and then the nearest, as before. When it sees none, it keeps th
 script has it. Only a camera with `"shot": "keys"` is known when the contact is planned; with any other shot the place is chosen as
 before. In `anim_check` scene `a01` Sam now jumps on from in front of the castle (-1.56, -2.66) and not from beside its left front
 tower (-3.06, -0.86). The bake's facts give `jump_at` and `jump_seen`.
+
+Done on 2026-12-23 (cloud machine), first half of step 4 of `docs/CLOUD_NEXT.md`: somebody whose scene is one contact clip gets the
+same face track as anybody else (`contact_object` in `tools/script3d.py`): the jaw opens with that character's words from the voice's
+word times, and the eyes blink. `face_player.gd` poses the jaw and the eyes after the clip, so the baked clip needs no change; only
+joints the contact clip's model kept are used. No talk clip for the arms during the contact, and no prop in its hands yet.

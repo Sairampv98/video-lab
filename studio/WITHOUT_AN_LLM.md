@@ -1,10 +1,11 @@
 # Making a video without an LLM
 
 SAI's question of 22 Dec 2026: can a person use video-lab with no LLM, and what makes that easy? This page holds what was
-tried, what a person can do today, and what has to be built (DECISIONS row 23).
+tried, what a person can do today, and what has to be built (DECISIONS row 23). Steps 1 and 2 of that list were built on 23 Dec.
 
-**Short answer:** yes. Every step after the script runs without an LLM. Writing the script and setting up a project by hand is
-what stops a person today. Menus and checks fix that; a small model does not.
+**Short answer:** yes. Every step after the script runs without an LLM. Setting up a project by hand was
+what stopped a person; a command does that now, and the checker names every mistake. Writing the script as JSON is what is
+left; a form with menus fixes that, a small model does not.
 
 ## What was tried on 22 Dec
 
@@ -24,7 +25,7 @@ One of the two env stops was a `*` tried in the middle of a path in `job.json`, 
 
 - **Without pictures the character is a block figure**, a stand-in. Good for timing, not for a finished video.
 
-### The checker on typical mistakes
+### The checker on typical mistakes (as it was on 22 Dec)
 
 | Mistake | `script3d.py check` says |
 |---|---|
@@ -37,7 +38,7 @@ One of the two env stops was a `*` tried in the middle of a path in `job.json`, 
 | height `60 cm` | a Python error |
 | a missing comma | a Python error |
 
-The checker has rules of its own and does not use `schemas/video_script.v1.json`.
+That checker had rules of its own and did not use `schemas/video_script.v1.json`. Since 23 Dec it does (step 1 below).
 
 ### A ready character
 
@@ -57,10 +58,11 @@ The checker has rules of its own and does not use `schemas/video_script.v1.json`
 
 ## What a person can do today
 
-1. Copy `projects/lion_and_rabbit` to a new folder. In `job.json` replace the name, and the names of its places and scenes.
-   Keep `look.json`.
-2. Write `script.json`; `templates/VIDEO_SCRIPT.md` explains every field. Take each choice from its list, letter for letter.
-3. `python -I tools/script3d.py check SCRIPT.json`
+1. `python -I tools/script3d.py new my_video --title "My video"` makes `projects/my_video` with a script of one scene that runs.
+2. Change `script.json`; `templates/VIDEO_SCRIPT.md` explains every field.
+3. `python -I tools/script3d.py check SCRIPT.json` names every mistake: where it is, what is wrong and what is allowed. It also
+   says when `job.json` no longer fits the script (a new place, a new scene with effects). Then run
+   `python -I tools/script3d.py new my_video --job`: it writes `job.json` again and keeps the old one.
 4. `python -I tools/pipeline.py run JOB.json --draft`
 5. Characters: the pictures stage writes prompts to `PICTURES.md` in the output folder; paste them into any image chat. Or upload a ready model.
 6. `python -I tools/pipeline.py desk JOB.json`. The desk needs no LLM for pictures, models, voices, pauses, captions, the
@@ -70,12 +72,18 @@ An image model is needed only for a new, original character.
 
 ## What has to be built, in this order
 
-A suggestion; SAI has not decided yet.
+SAI chose steps 1 and 2 on 23 Dec; both are done. The rest is a suggestion.
 
-1. **A checker that tells the truth.** Check every field against the schema, with one plain sentence for each mistake: where, what,
+1. **Done, 23 Dec: a checker that tells the truth.** Check every field against the schema, with one plain sentence for each mistake: where, what,
    and the allowed values. No Python errors. *Done when* all eight mistakes above get such a sentence.
-2. **`script3d.py new`.** Makes a project folder with `script.json`, `look.json` and a `job.json` whose file names come from the
+   Built: `tools/script_check.py`, with no new package. All eight get their sentence, in one run. 4,504 scripts with random damage
+   gave no Python error. The schema now also describes the entries of a page's lists, the camera keys and the transitions.
+   Not checked: whether a picture, a sound or a word named in `on_word` exists.
+2. **Done, 23 Dec: `script3d.py new`.** Makes a project folder with `script.json`, `look.json` and a `job.json` whose file names come from the
    script. *Done when* the one-scene project runs through at the first try.
+   Built: `tools/new_project.py` and `templates/job.json`. Two new projects ran through all their stages at the first try: one scene,
+   19 stages; and a scene with text plus an end card at 30 frames a second, 21 stages. The character is a plain stand-in figure
+   until its pictures are made. The optional Stable Audio stage is not in the new `job.json`.
 3. **A shelf of ready characters.** Pick one by its picture; it is scaled to the script's height and gets its own clips. Only
    CC0 ones, or the credit is written into the video's description. *Done when* the fox walks at 0.6 m.
 4. **A form on the desk that writes the script.** The schema's 23 closed lists become menus and its numbers sliders; the person types

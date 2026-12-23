@@ -8,6 +8,21 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 33 (23 Dec 2026, on SAI's computer): the truthful checker and `script3d.py new`, DECISIONS row 23 steps 1 and 2
+
+Commit: `script3d: a checker that names every mistake, and new projects that run at the first try (row 23)`.
+
+- `script3d.py check` (and every other `script3d.py` command) now tests each field against `schemas/video_script.v1.json`
+  through `studio/tools/script_check.py`. No new package. It lists all mistakes at once, names typing mistakes ("did you
+  mean camera?"), and names the line of a JSON mistake. `check` also compares the script with the `job.json` beside it.
+- A field the schema doesn't know gives a NOTE, not a mistake. A new field must be added to the schema, or the note stays.
+- The schema now describes the entries of page lists, camera keys and transitions, because the tools read them.
+- `script3d.py new FOLDER` writes `script.json`, `look.json` and `job.json`; `--job` writes `job.json` again after the
+  script's places or scenes changed. The stages come from `studio/templates/job.json`: a new pipeline stage has to be added
+  there too.
+- `tools/story/page.html`: an end card without a line on top drew a line of no width (`NaN`) and stopped the pages stage.
+- Tests: `tests/test_script_check.py` (10). The whole list on Windows: 200 tests, all pass. Not run on Linux yet.
+
 ## Round 32 (23 Dec 2026, on SAI's computer): the armpit step and the top picture, DECISIONS row 15b-16 step 2
 
 Commit: `sheet3d + Sculpta: no step above the armpit, a top picture that doesn't fit is left out (row 15b-16)`.

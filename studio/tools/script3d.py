@@ -1,6 +1,7 @@
 """From one video script (schemas/video_script.v1.json) to rendered 3D shots: pictures list, models, places, shots.
 
-    python -I tools/script3d.py check    SCRIPT.json
+    python -I tools/script3d.py new      FOLDER [--title T] [--job]              a project that runs: script.json, look.json, job.json
+    python -I tools/script3d.py check    SCRIPT.json                             every mistake, in plain sentences
     python -I tools/script3d.py pictures SCRIPT.json --out OUT [--pictures DIR]   picture prompts + what is still missing
     python -I tools/script3d.py models   SCRIPT.json --out OUT [--pictures DIR]   sheet3d builds (stand-ins where pictures are missing)
     python -I tools/script3d.py env      SCRIPT.json --out OUT [--only ID]       rootcause land, trees, rocks; sculta set pieces
@@ -37,6 +38,7 @@ sys.path.insert(0, str(HERE))
 from paths import P  # noqa: E402
 import model_edit as ME  # noqa: E402
 import mesh_quality as MQ  # noqa: E402
+import script_check as SC  # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -129,95 +131,99 @@ def hexc(rgb):
 class Script:
     def __init__(self, path):
         self.path = Path(path).resolve()
-        self.d = jload(path)
-        self.errors = []
-        self._check()
+        self.d, bad = SC.read(path)
+        self.errors, self.notes = [bad] if bad else [], []
+        if bad:
+            self.d = {'scenes': []}
+            return
+        self.errors, self.notes, clean, told = SC.schema_problems(self.d)
+        self._check(clean, told)
 
-    def _check(self):
-        d, e = self.d, self.errors
-        for x in [{'id': 'model_quality', 'quality': d.get('model_quality')}, *d.get('characters', []), *d.get('props', [])]:
-            if x.get('quality') not in (None, *MQ.LEVELS):
-                e.append(f'{x.get("id")}: quality must be one of {", ".join(MQ.LEVELS)}')
-        if d.get('format') != 'video_script.v1':
-            e.append('format must be "video_script.v1"')
-        for k in ('id', 'title', 'scenes'):
-            if k not in d:
-                e.append(f'missing "{k}"')
+    def _check(self, d, told):
+        """The names one part of the script gives another. `d` is the script without the values the schema check
+        (tools/script_check.py) refused; `told` holds the fields it reported, so nothing is said twice."""
+        e = self.errors
+
+        def new(x, k):
+            return (id(x), k) not in told and (id(x), '*') not in told
+
+        def missing(name, options, where):
+            near = SC.close_to(name, options)
+            return f'"{name}" is not {where}' + (f'; did you mean "{near}"?' if near else f' ({", ".join(options)})' if options else ' (there are none)')
         if any(kind_of(x) == '3d' for x in d.get('scenes', [])):
             for k in ('style', 'characters', 'environments'):
-                if k not in d:
-                    e.append(f'missing "{k}" (needed by 3d scenes)')
+                if k not in d and new(d, k):
+                    e.append(f'"{k}" is missing (3d scenes need it)')
+
+        def whole(k):       # a list with a refused entry, or one without its id, can't tell which names are wrong
+            return new(d, k) and all(x.get('id') for x in d.get(k, []))
         ids = {}
         for kind in ('characters', 'props', 'environments'):
             for x in d.get(kind, []):
                 i = x.get('id', '')
-                if not re.fullmatch(r'[a-z0-9_]+', i):
-                    e.append(f'{kind}: id "{i}" must be lower-case letters, digits and _')
-                if i in ids:
+                if i and i in ids:
                     e.append(f'id "{i}" is used twice ({ids[i]} and {kind})')
                 ids[i] = kind
+        props = [x['id'] for x in d.get('props', []) if x.get('id')]
+        actors = [x['id'] for x in d.get('characters', []) if x.get('id')] + props
         for c in d.get('characters', []):
-            if c.get('kind') not in ('biped', 'quadruped', 'legless', 'many-legs'):
-                e.append(f'character {c.get("id")}: kind must be biped, quadruped, legless (fish, snakes) or many-legs (spiders, crabs, octopuses)')
-            if not c.get('height_m', 0) > 0:
-                e.append(f'character {c.get("id")}: height_m must be above 0')
-            for p in c.get('wears', []) + c.get('holds', []):
-                if ids.get(p) != 'props':
-                    e.append(f'character {c["id"]}: "{p}" is not in props')
-        envs = {x['id']: x for x in d.get('environments', []) if 'id' in x}
+            for f in ('wears', 'holds'):
+                for p in c.get(f, []):
+                    if p is not None and p not in props and whole('props'):
+                        e.append(f'character {c.get("id")}: {f} {missing(p, props, "in props")}')
+        envs = {x['id']: x for x in d.get('environments', []) if x.get('id')}
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
-                if not any(k in sp_ for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan')):
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")} needs sculta, prop, rock, loverocks or floor_plan')
-                if 'floor_plan' in sp_ and not (isinstance(sp_['floor_plan'], dict) and sp_['floor_plan'].get('picture')
-                                                and float(sp_['floor_plan'].get('width_m', 0) or 0) > 0):
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: floor_plan needs a picture and width_m')
-                if 'prop' in sp_ and ids.get(sp_['prop']) != 'props':
-                    e.append(f'environment {env["id"]}: set piece {sp_.get("id")}: "{sp_["prop"]}" is not in props')
+                where = f'environment {env["id"]}, set piece {sp_.get("id")}'
+                if not any(k in sp_ or not new(sp_, k) for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan')):
+                    e.append(f'{where}: it needs one of sculta, prop, rock, loverocks, floor_plan')
+                if 'prop' in sp_ and sp_['prop'] not in props and whole('props'):
+                    e.append(f'{where}: prop {missing(sp_["prop"], props, "in props")}')
         seen = set()
         for s in d.get('scenes', []):
             sid = s.get('id', '')
-            if sid in seen:
+            if sid and sid in seen:
                 e.append(f'scene id "{sid}" is used twice')
             seen.add(sid)
             kind = kind_of(s)
-            if kind not in KINDS:
-                e.append(f'scene {sid}: kind must be one of {", ".join(KINDS)}')
+            if kind not in KINDS or not new(s, 'kind'):
                 continue
-            if not vo_text(s).strip():
-                e.append(f'scene {sid}: vo (narration) is empty')
-            for ln in (s['vo'] if isinstance(s.get('vo'), list) else []):
-                if not isinstance(ln, dict) or not ln.get('text'):
-                    e.append(f'scene {sid}: each vo line needs text')
-                elif ln.get('who') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
-                    e.append(f'scene {sid}: no voice for "{ln["who"]}" (add it to "voices")')
+            if isinstance(s.get('vo'), (str, list)) and not vo_text(s).strip() and all(new(x, 'text') for x in s['vo'] if isinstance(x, dict)):
+                e.append(f'scene {sid}: vo (the narration) is empty')
+            for n, ln in enumerate(s['vo'] if isinstance(s.get('vo'), list) else [], 1):
+                if isinstance(ln, dict) and ln.get('who') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
+                    e.append(f'scene {sid}, vo line {n}: there is no voice for "{ln["who"]}"; add it to "voices"')
             if kind == 'page':
-                pg = s.get('page') or {}
-                if pg.get('type') not in PAGE_TYPES:
-                    e.append(f'scene {sid}: page.type must be one of {", ".join(PAGE_TYPES)}')
+                if 'page' not in s and new(s, 'page'):
+                    e.append(f'scene {sid}: a page scene needs "page"; page.type is one of {", ".join(PAGE_TYPES)}')
                 continue
             if kind == 'layout':
-                lay = s.get('layout') or {}
-                if lay.get('type') not in LAYOUTS:
-                    e.append(f'scene {sid}: layout.type must be one of {", ".join(LAYOUTS)}')
-                ids = [x.get('id') for x in d.get('scenes', [])]
-                for pnl in lay.get('panels', []):
+                if 'layout' not in s and new(s, 'layout'):
+                    e.append(f'scene {sid}: a layout scene needs "layout"; layout.type is one of {", ".join(LAYOUTS)}')
+                others = [x['id'] for x in d.get('scenes', []) if x.get('id') and x['id'] != sid]
+                for pnl in (s.get('layout') or {}).get('panels', []):
                     pnl = pnl.get('scene') if isinstance(pnl, dict) else pnl
-                    if pnl not in ids or pnl == sid:
-                        e.append(f'scene {sid}: layout panel "{pnl}" is not another scene')
+                    if pnl is not None and pnl not in others and whole('scenes'):
+                        e.append(f'scene {sid}: layout panel {missing(pnl, others, "another scene")}')
                 continue
-            if s.get('environment') not in envs:
-                e.append(f'scene {sid}: environment "{s.get("environment")}" is not in environments')
-            pieces = {p['id'] for p in envs.get(s.get('environment'), {}).get('set_pieces', [])}
-            for c in s.get('cast', []):
-                if ids.get(c.get('id')) not in ('characters', 'props'):
-                    e.append(f'scene {sid}: cast "{c.get("id")}" is not a character or prop')
+            if 'environment' in s and s['environment'] not in envs:
+                if whole('environments'):
+                    e.append(f'scene {sid}: environment {missing(s["environment"], list(envs), "in environments")}')
+            elif 'environment' not in s and new(s, 'environment'):
+                e.append(f'scene {sid}: "environment" is missing (a 3d scene needs a place)')
+            pieces = [p['id'] for p in envs.get(s.get('environment'), {}).get('set_pieces', []) if p.get('id')]
+            cast = [c['id'] for c in s.get('cast', []) if c.get('id')]
+            for c in cast:
+                if c not in actors and whole('characters') and whole('props'):
+                    e.append(f'scene {sid}: cast {missing(c, actors, "a character or prop")}')
+            if 'camera' not in s and new(s, 'camera'):
+                e.append(f'scene {sid}: "camera" is missing; camera.shot is one of {", ".join(SHOTS)}')
             cam = s.get('camera', {})
-            if cam.get('shot') not in SHOTS:
-                e.append(f'scene {sid}: camera shot must be one of {", ".join(SHOTS)}')
-            for i in cam.get('on', []) + ([cam['from']] if cam.get('from') else []):
-                if i not in {c.get('id') for c in s.get('cast', [])} and i not in pieces:
-                    e.append(f'scene {sid}: camera "{i}" is not in this scene\'s cast or set pieces')
+            if 'camera' in s and 'shot' not in cam and new(cam, 'shot'):
+                e.append(f'scene {sid}: "camera.shot" is missing; it is one of {", ".join(SHOTS)}')
+            for i in [x for x in cam.get('on', []) if x is not None] + ([cam['from']] if cam.get('from') else []):
+                if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
+                    e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
 
     def ok(self):
         return not self.errors
@@ -1846,7 +1852,10 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'pages':    # its own options: tools/pages.py
         import pages
         return pages.main(sys.argv[2:])
-    ap.add_argument('cmd', choices=['check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'pages', 'vfx', 'mix', 'verify'])
+    if len(sys.argv) > 1 and sys.argv[1] == 'new':      # its own options: tools/new_project.py
+        import new_project
+        return new_project.main(sys.argv[2:])
+    ap.add_argument('cmd', choices=['new', 'check', 'pictures', 'models', 'env', 'vo', 'shots', 'godot', 'render', 'pages', 'vfx', 'mix', 'verify'])
     ap.add_argument('script')
     ap.add_argument('--out'); ap.add_argument('--pictures'); ap.add_argument('--only'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')
@@ -1859,9 +1868,15 @@ def main():
         print('SCRIPT has problems:\n  ' + '\n  '.join(s.errors))
         return 2
     if a.cmd == 'check':
+        for n in s.notes:
+            print(f'NOTE {n}')
+        bad = SC.job_problems(s.d, a.script)
+        if bad:
+            print('SCRIPT is right, but its project has problems:\n  ' + '\n  '.join(bad))
+            return 2
         print(f'SCRIPT ok: {len(s.characters)} characters, {len(s.props)} props, {len(s.envs)} places, {len(s.scenes)} scenes, '
               f'{sum(len(vo_text(x).split()) for x in s.scenes)} words of narration'
-              + (f', {len(s.scenes) - len(s.scenes3d)} page or layout scenes' if len(s.scenes3d) < len(s.scenes) else ''))
+              + (f', {len(s.scenes) - len(s.scenes3d)} page or layout scenes' if len(s.scenes3d) < len(s.scenes) else '') + ('' if s.scenes else '; no scenes, so only models can be made from it'))
         return 0
     if not a.out:
         print('--out is needed'); return 2

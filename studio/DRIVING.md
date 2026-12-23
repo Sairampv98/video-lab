@@ -73,4 +73,4 @@ studio/projects/lion_and_rabbit/job.json to the end with tools/driver.py." Set `
 
 ## With no LLM at all
 
-See `studio/WITHOUT_AN_LLM.md`: what a person can do today, what was tried, and what has to be built.
+Start with `python -I tools/script3d.py new my_video`. See `studio/WITHOUT_AN_LLM.md`: what a person can do today, what was tried, and what has to be built.

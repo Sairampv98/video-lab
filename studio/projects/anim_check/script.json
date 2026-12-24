@@ -63,9 +63,14 @@
  "scenes": [
   {
    "id": "a01",
-   "beat": "a tower hides the jump; a cape",
+   "beat": "a tower hides the jump; a cape; he talks through the bounce",
    "environment": "fair",
-   "vo": "One two three four five six seven eight nine ten eleven twelve.",
+   "vo": [
+    {
+     "who": "sam",
+     "text": "One two three four five six. Look at me, I can bounce. Seven eight nine ten eleven twelve."
+    }
+   ],
    "cast": [
     {
      "id": "sam",
@@ -104,8 +109,8 @@
       0.0
      ],
      "during": [
-      0.5,
-      0.78
+      0.3,
+      0.5
      ],
      "times": 2,
      "up_m": 0.4,
@@ -131,7 +136,7 @@
      }
     ]
    },
-   "hold_s": 8.0
+   "hold_s": 4.0
   },
   {
    "id": "a02",
@@ -190,7 +195,68 @@
      }
     ]
    }
+  },
+  {
+   "id": "a03",
+   "beat": "a ball from her left: she flinches the other way",
+   "environment": "fair",
+   "vo": "One two three four five six seven eight nine ten.",
+   "hold_s": 1.0,
+   "cast": [
+    {
+     "id": "sam",
+     "at": [
+      3.1,
+      -5
+     ],
+     "face_deg": -90,
+     "holds": [
+      "ball"
+     ],
+     "actions": [
+      {
+       "do": "throw",
+       "prop": "ball",
+       "to": "mia",
+       "during": [
+        0.1,
+        0.5
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mia",
+     "at": [
+      1.0,
+      -5
+     ],
+     "face_deg": 0
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       2.0,
+       -9.2,
+       0.9
+      ],
+      "target": [
+       2.0,
+       -5,
+       0.5
+      ],
+      "lens": 40
+     }
+    ]
+   }
   }
  ],
- "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film"
+ "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film",
+ "voices": {
+  "sam": "am_michael"
+ }
 }

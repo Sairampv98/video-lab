@@ -254,10 +254,10 @@ class BeforeAndAfter(unittest.TestCase):
         return {'characters': [{'id': 'sam'}], 'environments': [{'id': 'yard', 'set_pieces': [{'id': 'castle', 'at': [0, 0], 'soft': True}]}],
                 'scenes': [{'id': 's1', 'environment': 'yard', 'cast': [{'id': 'sam', 'at': [-4.0, -1.0], 'face_deg': 0, **(cast or {})}], 'contacts': [x]}]}
 
-    def plan(self, d, total=9.0):
+    def plan(self, d, total=9.0, around=(), models=None):
         self.said = []
-        got = CT.plan(d, d['scenes'][0], self.models, {'castle': {'id': 'castle', 'pos': [0, 0, 0], 'glb': 'castle.glb'}}, self.tmp, 0.0, total - 0.5, total, FPS,
-                      say=self.said.append)
+        got = CT.plan(d, d['scenes'][0], models or self.models, {'castle': {'id': 'castle', 'pos': [0, 0, 0], 'glb': 'castle.glb'}}, self.tmp, 0.0, total - 0.5, total, FPS,
+                      say=self.said.append, around=around)
         m = got['who']['sam']
         b = CT.CC.Body(self.tmp / m['glb']); an = b.doc['animations'][0]
         ts = RC.accessor(b.doc, b.bin, an['samplers'][0]['input'])[:, 0]
@@ -397,6 +397,38 @@ class BeforeAndAfter(unittest.TestCase):
         self.assertIs(f['jump_seen'], False)
         self.assertEqual(f['jump_at'], place, 'then the best place, as without a camera')
         self.assertTrue(any('the camera sees no place round castle' in s for s in self.said), self.said)
+
+    def test_it_takes_off_clear_of_trees_other_pieces_and_people(self):
+        """the place it would jump from gets a tree, then somebody standing there: it walks to another place, past them"""
+        d = self.script()
+        place = np.array(self.plan(d)[0]['facts'][0]['jump_at'])
+        tree = {'kind': 'tree', 'name': 'Tree_000', 'pos': [*place, 0.0], 'radius': 1.2}
+        f = self.plan(d, around=[tree])[0]['facts'][0]
+        self.assertGreater(np.linalg.norm(np.array(f['jump_at']) - place), 0.4, 'not at the trunk')
+        self.assertTrue(CT.walk_clear(CT.blockers([tree], self.tmp, [], place), np.array([-4.0, -1.0]), np.array(f['jump_at']), 0.2))
+        self.assertEqual(f['into_walls_m'], 0.0)
+        d['characters'].append({'id': 'mia'}); d['scenes'][0]['cast'].append({'id': 'mia', 'at': [float(place[0]), float(place[1])]})
+        f = self.plan(d, models={**self.models, 'mia': self.models['sam']})[0]['facts'][0]
+        self.assertGreater(np.linalg.norm(np.array(f['jump_at']) - place), 0.4, 'not where somebody stands')
+
+    def test_it_jumps_on_where_a_tree_does_not_hide_it(self):
+        d = self.script()
+        place = np.array(self.plan(d)[0]['facts'][0]['jump_at'])
+        out_ = (place - [0.3, 0.0]) / np.linalg.norm(place - [0.3, 0.0])
+        side = np.array([-out_[1], out_[0]])
+        cam = np.array([*(place + out_ * 6.0 + side * 2.0), 1.6])          # beyond the place, a little to the side, looking at the castle
+        d['scenes'][0]['camera'] = {'shot': 'keys', 'keys': [{'t': 0, 'position': cam.tolist(), 'target': [0, 0, 0.8]}]}
+        crown = {'kind': 'tree', 'name': 'Tree_001', 'pos': [*(place + (cam[:2] - place) * 0.3), 0.0], 'radius': 0.7}
+        assert not CT.sight_clear(CT.blockers([crown], self.tmp, [], place), cam, [*place, 1.2]), 'the tree stands in the way of that place'
+        f = self.plan(d, around=[crown])[0]['facts'][0]
+        self.assertTrue(f['jump_seen'])
+        self.assertTrue(CT.sight_clear(CT.blockers([crown], self.tmp, [], place), cam, [*f['jump_at'], 1.2]), f['jump_at'])
+
+    def test_a_shot_type_has_a_camera_to_plan_with(self):
+        d = self.script(); sc = d['scenes'][0]; sc['camera'] = {'shot': 'wide'}
+        cam = CT.shot_camera(sc, {c['id']: c for c in sc['cast']}, self.models, lambda x, y: 0.0, 9.0, 0.0, 8.5)
+        self.assertEqual(len(cam), 3); self.assertGreater(cam[2], 0.5)
+        self.assertGreater(np.linalg.norm(cam[:2] - [-4.0, -1.0]), 2.0, 'it stands back from who it frames')
 
     def test_a_body_too_big_for_its_place_is_named(self):
         d = self.script(at=[1.1, 0.0])                         # the arms held out reach over the wall

@@ -8,8 +8,10 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
-  character edit file: one writer, the desk's list, `clips`).
-- **Next:** step 6 (contact scenes), then the rest of 8. Step 5 is done except crawl, which waits for SAI (see Step 5).
+  character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
+  except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders).
+- **Next:** step 6a (props in a contact scene): it is big, so a short plan went to SAI first; meanwhile 8b, then 8c. Step 5's crawl
+  waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -303,3 +305,41 @@ Godot prints: `Godot Engine v4.8.stable.official.6b1d9928d` and `Vulkan 1.4.318 
 - For shared docs after the merge: DECISIONS_ANIMATION.md point 15 becomes "`sprint` was the measure (0.5 to 0.6% now); `crawl` and the
   dragon's `death` slide in the clips themselves (touch 69 to 78% on a hand, 66% on the body); the dragon's `attack` is 3.0% on the
   dragon built 24 Dec, its head brushes the floor (touch 27.7%); the T. rex's arms are too short for props."
+
+## Step 6b and 6c: the jump-on place sees the whole place; a contact talks and flinches, looked at
+
+Commit: `contacts: the jump-on place walks round trees, set pieces and people, and the camera must see past them (step 6b)`.
+
+- Before (DECISIONS_ANIMATION.md point 16): the place a character jumps onto a soft piece from was checked only against that piece; a
+  tree, another set piece or somebody standing there could be in the way of the walk, stand on the take-off place, or hide the jump
+  from the camera, and a camera given as a shot type (`wide`, `medium`) was not known when the contact was planned.
+- Changed, for every soft-piece contact: `contacts.plan` takes the place's other objects (env.json `objects`: trees and set pieces);
+  `blockers` turns them and the rest of the cast into upright cylinders (a tree: a thin trunk low down and its crown above a third of
+  its height; a set piece: as wide as its GLB; a person: 18% of the height round). The take-off place must be reachable from where the
+  character starts without walking through one (`walk_clear`), and the camera's line to the take-off and the flight must pass every
+  one (`sight_clear`), on top of the old check against the piece. A shot-type camera is worked out with script3d's own `camera_keys` from
+  where the cast stands (`shot_camera`); the final camera also follows the walk, so this is near it, not the same.
+- Tests (`test_contacts.py`, 3 new; the first two fail without the change): a tree, then a person, on the place it would jump from
+  moves the take-off away and the walk goes past them; a tree between the camera and that place moves the take-off to where the camera
+  sees it; a `wide` shot has a camera to plan with.
+- In a real place (the forest clearing, 70 trees), `wide` camera, side 30 degrees: the jump is seen (`jump_seen True`), at the same
+  place as before, since no tree is near the castle there.
+- 6c, looked at in renders (960x540, llvmpipe): a project like `anim_check` (`/mnt/project-files/cloud-studio/contact_look/script.json`):
+  - Sam talks through the walk, the bounce and the sitting, in one contact clip. Seen close up frame by frame against the word timings:
+    the jaw opens on the words and closes between them (`contact_talking_mouth.png`, `contact_talking_closeup.mp4`). 1.09 s a frame for
+    the wide shot, 1.62 s close up.
+  - A ball thrown at Mia from her right, then from her left (she faces the camera): she leans away from it, the right way both times
+    (`flinch_right_then_left.png`, the two mp4s). 0.43 to 0.55 s a frame.
+- `projects/anim_check`: scene a01 now has Sam's spoken line with the bounce inside it, and a new scene a03 throws the ball from Mia's
+  left; `run.sh` has the `vo` and `voice` steps, and no longer passes `ONLY` (a scene id) to `env`, whose `--only` is a place
+  (point 17). The whole check ran through `godot` with it.
+- Still wrong, seen in these renders, not fixed here: (1) in a03 the thrower's cape flies up over his head about 0.5 s after the throw
+  while he stands still (`cape_flies_up_after_throw.png`); it does not happen when he faces +X (a02). The cape is worked out by the plugin
+  (`studio/tools/tinynedo`, another session's), from capsules `bends.py` measures; not looked into. (2) The ball prop is a stand-in, a
+  cylinder that lands standing up, because the walker pictures have no ball. (3) The walker's face has a light and dark half split
+  down the nose (sheet3d's texture).
+- All tests: 460, 8 skipped (the same eight: no TRELLIS, filmcraft, soundcraft or texturecraft CLI, Windows only, no Blender Python, no
+  loverocks build, no Shotcut GUI), none failed.
+- For shared docs after the merge: DECISIONS_ANIMATION.md point 16 becomes fixed ("the jump-on place walks round and is seen past trees,
+  set pieces and people; a shot-type camera is planned with"), point 17 fixed in `run.sh`, point 18 seen ("the jaw moves with the words
+  in a contact, close up, 24 Dec"). New: "a cape flies up over the head after a throw when the thrower faces -X (a03)".

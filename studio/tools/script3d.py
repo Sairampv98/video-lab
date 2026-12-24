@@ -1619,7 +1619,8 @@ def cmd_shots(s, a):
         objs, tracks = [], []
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
-        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at)
+        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at,
+                      around=[o for o in env['objects'] if o.get('kind') in ('tree', 'set_piece')])
         for f in met['facts'] if met else []:
             print(f'CONTACT {sc["id"]}: ' + ', '.join(f'{k} {v}' for k, v in f.items()))
         hits, more = FL.scene(s, sc, hands, met, models, out, g, head, dur, total, fps, char_track)     # who a ball hits, and when

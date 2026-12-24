@@ -1224,8 +1224,10 @@ CC_INT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: 
 
 
 # ------------------------------------------------ one scene
-def plan(d, sc, models, pieces, out, head, dur, total, fps, ground=lambda x, y: 0.0, say=print):
-    """bakes the contacts of a scene. pieces: {id: the place's own object, with its pos, rot and glb}. Returns None, or
+def plan(d, sc, models, pieces, out, head, dur, total, fps, ground=lambda x, y: 0.0, say=print, around=()):
+    """bakes the contacts of a scene. pieces: {id: the place's own object, with its pos, rot and glb}. around: the place's
+    other objects (trees, set pieces: env.json "objects"), which a jump on a soft piece walks round and the camera must see
+    past. Returns None, or
     {'who': {character: {glb, pos, deg, height, clip}}, 'pieces': {set piece: glb}, 'more': [objects], 'facts': [...]}"""
     if not sc.get('contacts'):
         return None
@@ -1238,7 +1240,8 @@ def plan(d, sc, models, pieces, out, head, dur, total, fps, ground=lambda x, y: 
         t = time.time()
         mine = [x for x in sc['contacts'] if x['on'] == on]
         run = on_water if script[on].get('water') else on_soft
-        facts = run(d, sc, script[on], pieces[on], mine, cast, models, folder, got, ts, head, dur, total, fps, Path(out), say, ground=ground)
+        facts = run(d, sc, script[on], pieces[on], mine, cast, models, folder, got, ts, head, dur, total, fps, Path(out), say, ground=ground,
+                    around=[o for o in around if o is not pieces[on] and o.get('id', o.get('name')) != on])
         got['facts'] += [{**f, 'seconds': round(time.time() - t, 2)} for f in facts]
     return got
 
@@ -1247,7 +1250,7 @@ def actor_of(models, out, who):
     return Actor(out / models[who]['glb'])
 
 
-def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=None):
+def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=None, around=()):
     a, b, level = pond(piece)
     pos, tag = np.array(obj['pos'], float), f'{sc["id"]}__{piece["id"]}'
     sheet = Sheet([-a / 2, -b / 2], [a / 2, b / 2], 110, 0.75 * math.sqrt(G * 0.06 * min(a, b)), 0, 0.9, ellipse(a / 2 * 1.03, b / 2 * 1.03, 0.12))
@@ -1375,7 +1378,7 @@ def with_room(soft, room):
     return wide
 
 
-def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
+def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None, free=None):
     """how somebody who stands at `start` gets onto the piece at `spot` (both in the script): it walks to a place beside the
     piece, `reach` away from it, and jumps from there. Of the places round the piece it takes one where the jump is lowest,
     and of those the nearest. shape: points of its body in the script's axes, looking to +X, round the point that goes along
@@ -1383,7 +1386,8 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
     jump has to go. seen(place in the script, how high the jump goes): whether the camera sees it there and in the air; of
     the places it sees, the lowest jump wins, and only when it sees none, any place. Returns (the place, in the script; parts of
     the way of the jump, 0 to 1; how high its lowest point must be there so that no part of it touches the piece; how high the
-    jump goes; whether the camera sees it, None without `seen`), or None when `start` is on the piece"""
+    jump goes; whether the camera sees it, None without `seen`), or None when `start` is on the piece. free(place in the
+    script): False where it cannot stand or cannot walk there from `start` (a tree, another set piece, somebody standing)"""
     S, P0, lo, hi = home(start), home(spot), soft.lo[:2], soft.hi[:2]
     if (S > lo - 0.02).all() and (S < hi + 0.02).all():
         return None
@@ -1407,6 +1411,8 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
         walk = S + (E - S) * np.linspace(0, 1, 30)[:, None]    # and walks round it, not over it
         if ((walk > lo - 0.1) & (walk < hi + 0.1)).all(1).any():
             continue
+        if free is not None and not free(away(E)):             # nor through a tree, another piece or somebody
+            continue
         need = np.max(top_at(wide, (E + (P0 - E) * us[:, None])[:, None] + body[None]) - shape[None, :, 2], axis=1)
         best.append((apex(away(E), us, need), float(np.linalg.norm(E - S)), E, need))
     if not best:
@@ -1418,6 +1424,91 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
     low = min(x[0] for x in best)
     A, _, E, need = min((x for x in best if x[0] <= low + 0.15), key=lambda x: x[1])
     return away(E), us, need, A, shown
+
+
+GLB_SIZE = {}
+
+
+def glb_size(path):
+    """(width across, height) of a GLB from its accessors' bounds (glTF Y up), read once"""
+    if path not in GLB_SIZE:
+        try:
+            doc, _ = rc.read_glb(path)
+            lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+            for m in doc.get('meshes', []):
+                for pr in m['primitives']:
+                    a = doc['accessors'][pr['attributes']['POSITION']]
+                    if 'min' in a:
+                        lo, hi = np.minimum(lo, a['min']), np.maximum(hi, a['max'])
+            GLB_SIZE[path] = (float(max(hi[0] - lo[0], hi[2] - lo[2])), float(hi[1] - lo[1])) if np.isfinite(lo).all() else (1.0, 1.0)
+        except (OSError, ValueError, KeyError):
+            GLB_SIZE[path] = (1.0, 1.0)
+    return GLB_SIZE[path]
+
+
+def blockers(around, out, people, near_xy, far=25.0):
+    """what stands in the way, as upright cylinders [(x, y, radius on the ground, radius higher up, foot z, top z)], in the
+    script's space: trees (a trunk at the ground, the crown above a third of the height), other set pieces, and the people
+    standing in the scene (`people`: [(x, y, z, height)])"""
+    got = []
+    for o in around:
+        pos = np.array(o.get('pos', [0, 0, 0]), float)
+        if o.get('kind') not in ('tree', 'set_piece') or np.linalg.norm(pos[:2] - near_xy) > far:
+            continue
+        k = float(np.mean(o.get('scale', [1, 1, 1])))
+        wide, tall = glb_size(Path(out) / o['glb']) if o.get('glb') else (2 * float(o.get('radius', 0.5)), 2.0)
+        wide, tall = wide * k, tall * k
+        if o['kind'] == 'tree':
+            crown = float(o.get('radius', 0.5 * wide))
+            got.append((pos[0], pos[1], max(0.15, 0.06 * crown), 0.8 * crown, pos[2], pos[2] + tall, 0.35))
+        else:
+            got.append((pos[0], pos[1], 0.5 * wide, 0.5 * wide, pos[2], pos[2] + tall, 1.0))
+    for x, y, z, h in people:
+        got.append((x, y, 0.18 * h, 0.18 * h, z, z + h, 1.0))
+    return got
+
+
+def walk_clear(block, a, b, room):
+    """whether somebody `room` wide walks from a to b (the script's ground) past every blocker's foot"""
+    for x, y, r, _, _, _, _ in block:
+        c = np.array([x, y]); d = b - a
+        u = float(np.clip(np.dot(c - a, d) / max(np.dot(d, d), 1e-9), 0, 1))
+        if np.linalg.norm(a + u * d - c) < r + room:
+            return False
+    return True
+
+
+def sight_clear(block, cam, p, near=0.3):
+    """whether the line from the camera to p (the script's space) passes every blocker, but for its last `near` metres"""
+    cam, p = np.asarray(cam, float), np.asarray(p, float)
+    d = p - cam
+    for x, y, r0, r1, z0, z1, up in block:
+        for u in np.linspace(0, 1 - near / max(np.linalg.norm(d), near + 1e-6), 60):
+            q = cam + u * d
+            if not z0 <= q[2] <= z1:
+                continue
+            r = r0 if q[2] < z0 + up * (z1 - z0) else r1
+            if math.hypot(q[0] - x, q[1] - y) < r:
+                return False
+    return True
+
+
+def shot_camera(sc, cast, models, ground, total, head, dur):
+    """the camera of a scene given only as a shot type, from where the cast stands at the start (the final camera also
+    follows the walks, so this is near it, not the same): one place, or None"""
+    import script3d as S3
+    class G:
+        at = staticmethod(lambda x, y: ground(x, y))
+    subjects = []
+    for c in cast.values():
+        if c.get('id') in models:
+            at = list(c.get('at', [0, 0]))[:2]
+            subjects.append({'id': c['id'], 'height': float(models[c['id']].get('height_m', 1.7)), 'keys': [[0.0, [*at, ground(*at)]]]})
+    try:
+        keys = S3.camera_keys(sc, subjects, G, total, head, dur)
+    except (KeyError, ValueError, ZeroDivisionError, IndexError):
+        return None
+    return np.array(keys[0]['position'], float) if keys and 'position' in keys[0] else None
 
 
 def camera_at(sc, t):
@@ -1457,7 +1548,7 @@ def apex_over(ground, up, us, need, clear):
     return A
 
 
-def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=lambda x, y: 0.0):
+def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=lambda x, y: 0.0, around=()):
     import clip_source as CS                                  # an action's clip, and what marks a clip's source
     pos, a = np.array(obj['pos'], float), math.radians(obj.get('rot', [0, 0, 0])[2])
     back = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])     # the script's space to the piece's
@@ -1504,15 +1595,21 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             P = P[np.unique(np.round(P[:, :2] / (0.02 * tall)), axis=0, return_index=True)[1]]      # what hangs lowest, all over it
             half = float(np.abs(P[:, :2]).max())
             cam, seen = camera_at(sc, t0 - head), None
+            if cam is None and (sc.get('camera') or {}).get('shot'):     # a shot type: where it will stand, near enough
+                cam = shot_camera(sc, cast, models, ground, total, head, dur)
+            people = [(*np.array(o.get('at', [0, 0]), float)[:2], ground(*o.get('at', [0, 0])[:2]), float(models[o['id']].get('height_m', 1.7)))
+                      for o in cast.values() if o.get('id') != x['who'] and o.get('id') in models and 'at' in o]
+            block = blockers(around, out, people, spot)
             if cam is not None:                                 # the camera has to see the take-off and the flight
                 def seen(E, A):
                     g0 = ground(*E) - top_z
                     v, T = first_flight(g0, A)
                     at = [(E, g0 + k * tall) for k in (0.5, 0.9)] + [(E + (spot - E) * u, g0 + v * u * T - 0.5 * G * (u * T) ** 2 + 0.5 * tall)
                                                                      for u in (0.2, 0.4, 0.6, 0.8)]
-                    return all(in_sight(soft, home, top_z, cam, [*q, top_z + z]) for q, z in at)
+                    return all(in_sight(soft, home, top_z, cam, [*q, top_z + z]) and sight_clear(block, cam, [*q, top_z + z]) for q, z in at)
             way = way_on(soft, home, away, spot, start, half + 0.3, P, 0.03 * tall,      # with a run-up
-                         lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall), seen)
+                         lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall), seen,
+                         lambda E: walk_clear(block, start, np.asarray(E, float), half))
             if way is None:
                 say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it stands on {piece["id"]} in the cast, or cannot walk round it, so it starts at the contact\'s `at`')
             elif way[4] is False:

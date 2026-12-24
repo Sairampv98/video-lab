@@ -11,7 +11,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
   `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), all of 8c (macro camera, meadow, mist, rain, zoom through scales).
-- **Next:** the two proof films (8d) at full size: the half-size drafts are done and looked at (see Step 8d). Step 6a (props in a contact scene) is big, so
+- **Done too:** the two proof films (8d), at half size and then at full size (see Step 8d). Everything on SAI's list is built.
+- **Next:** waits on SAI: the props plan for step 6a, and the crawl in step 5. Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -564,3 +565,7 @@ Commit: `proof films: drafts of a fox in a shower and a zoom into a raindrop; bo
   fox's run in shot 2 is fast for its stride; the rain rings are many and even; a scene cannot change its place's sky; film 2's levels
   are simple made-up shapes.
 - Tests: `test_zoom.py` now also builds every kind (8 tests). All tests: 502, 8 skipped (the same eight), none failed.
+- **Full size (1920x1080)**, made with the same `run.sh` scripts: film 1 rendered in about 23 minutes (shot 1 1.75 s a frame,
+  shot 2 9.01 s a frame with motion blur), 9.1 s, -14.1 LUFS; film 2 in 85 s (0.32 s a frame), 11.25 s, -14.0 LUFS. Looked at
+  (`proof1_full_stills.png`, `proof2_full_stills.png`): the same as the drafts, sharper. Films: `proof1_fox_shower_1080p.mp4`,
+  `proof2_how_small_is_a_raindrop_1080p.mp4` in the project files (not in git).

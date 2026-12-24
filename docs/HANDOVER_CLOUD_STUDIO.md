@@ -7,8 +7,7 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 ## Where it stands
 
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`).
-- **Order since SAI's addition of 24 Dec:** merge `origin/linux-validation` once `b718641` is in it (check after every step), run all
-  tests; the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
+- **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
 - **Waiting on SAI:** a yes to the study before the proof films (8d).
@@ -73,3 +72,11 @@ Commit: `docs/FILMS_FROM_CODE.md: what films made from code need, what video-lab
 - The bench scene is outside git (`/root/work/bench/meadow` on the cloud machine); the meadow of 8c will be built in the repo from it.
 - Suggested order: the tool and skill (8b), the macro camera, the meadow, mist, rain, the zoom through scales.
 - Out by SAI's word: short fur (the plugin's `FastHair3D`). Out as tools: LYGIA (no commercial use); GSAP is SAI's decision.
+
+## The merge of linux-validation (SAI's one exception to "do not merge")
+
+Commit: `Merge remote-tracking branch 'origin/linux-validation' into cloud-studio` (`4fcae1a`), `origin/linux-validation` at `b718641`.
+
+- No conflict; no file this session owns was touched. It brought the newer Godot plugin (`studio/tools/tinynedo`) and its scenes.
+- All tests after the merge: **425 tests, 8 skipped, none failed** (418 s). Skipped, so not checked: TRELLIS, filmcraft-cli, soundcraft-cli,
+  texturecraft-cli, a loverocks build, Blender Python, a Windows-only window list, Shotcut's GUI.

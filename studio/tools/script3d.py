@@ -42,6 +42,7 @@ import script_check as SC  # noqa: E402
 import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
 import bends as BE         # noqa: E402
+import meadow as MD        # noqa: E402
 import contacts as CT      # noqa: E402
 import flinch as FL        # noqa: E402
 import char_edit as CE     # noqa: E402
@@ -235,7 +236,7 @@ class Script:
             for i in [x for x in cam.get('on', []) if x is not None] + ([cam['from']] if cam.get('from') else []):
                 if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
-        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d)
         e += SC.reference_problems(d, self.path, self.pictures)
 
     def ok(self):
@@ -1724,6 +1725,8 @@ def cmd_shots(s, a):
                          'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
             tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
         BE.add(s.d, sc, s.envs[sc['environment']], objs, out, models, met, g.at, head, dur)
+        if s.envs[sc['environment']].get('meadow') is not None:            # blades and flowers, planted by Godot (tools/meadow.py)
+            objs.append(MD.shot_object(s.envs[sc['environment']], env['objects'], g.at, cam_keys, *BE.wind_of(s.envs[sc['environment']])))
         spec = {'format': 'shotspec/1', 'id': sc['id'], 'title': sc.get('beat', sc['id']), 'fps': fps, 'duration_s': total, 'up': 'z', 'units': 'm',
                 'source': {'script': s.path.name, 'scene': sc['id'], 'environment': sc['environment'], 'head_s': head, 'tail_s': tail, 'use_s': dur,
                            'trees_left_out': dropped},

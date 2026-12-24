@@ -120,6 +120,7 @@ func _build(d: Dictionary, out: String) -> void:
 	if models:
 		_bends(d["nodes"])
 		_sway(d["nodes"])
+		_meadow(d["nodes"])
 
 	for lb in d["labels"]:
 		_label(lb)
@@ -448,6 +449,41 @@ func _sway(all: Array) -> void:
 	for n in trees:
 		paths.append(_rel(it, nodes[n["name"]]))
 	it.trees = paths
+
+
+## A meadow from the spec's 'meadow' (tools/meadow.py): blades and flowers planted when the scene opens (meadow.gd).
+func _meadow(all: Array) -> void:
+	for n in all.filter(func(x): return x.get("meadow") != null):
+		var m: Dictionary = n["meadow"]
+		var it: Node3D = load("res://addons/previz2godot/meadow.gd").new()
+		it.name = "Meadow_" + String(n["name"])
+		shot_root.add_child(it)
+		own(it)
+		it.add_to_group("shot_time", true)
+		it.seed = int(m.get("seed", 7))
+		it.centre = Vector2(float(m["centre"][0]), float(m["centre"][1]))
+		it.size = float(m.get("size_m", 20.0))
+		it.density = float(m.get("blades_per_m2", 300.0))
+		it.height = float(m.get("height_m", 0.35))
+		it.flowers = float(m.get("flowers_per_m2", 3.0))
+		it.near = float(m.get("near_m", 6.0))
+		var e: Array = m.get("eye", [0, 0, 0])
+		it.eye = Vector3(float(e[0]), float(e[1]), float(e[2]))
+		it.most = int(m.get("most", 250000))
+		it.grass = Color(String(m.get("grass", "#4f7f2a")))
+		it.tip = Color(String(m.get("tip", "#c9d87a")))
+		it.back = Color(String(m.get("back", "#9fc85a")))
+		var cols: Array = []
+		for c in m.get("bloom", []):
+			cols.append(Color(String(c)))
+		it.bloom = cols
+		var w: Array = m.get("wind", [0, 0, 0])
+		it.wind = Vector3(float(w[0]), float(w[1]), float(w[2]))
+		it.gusts = float(m.get("gusts", 0.4))
+		it.grid = PackedFloat32Array(m.get("grid", []))
+		it.grid_n = int(m.get("grid_n", 0))
+		it.clear = m.get("clear", [])
+		stats["meadow"] = stats.get("meadow", 0) + 1
 
 
 func _skeleton_of(node: Node3D) -> Skeleton3D:

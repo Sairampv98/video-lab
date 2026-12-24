@@ -3,10 +3,15 @@
     near, far = limits(lens_mm, f_stop, focus_m)      what is sharp, in metres (far is inf at and past the hyperfocal distance)
     disc(lens_mm, f_stop, focus_m, at_m)              how wide the blur disc of a point at `at_m` is, as a share of the
                                                       picture's width (0 where it is in focus)
+    godot(lens_mm, f_stop, focus_m, width_px)         Godot's depth of field for it (CameraAttributesPractical)
 
-The circle of confusion is the sensor's width over 1500 (0.024 mm): a point smaller than that on the sensor counts as sharp.
-previz2godot/godot_addon/shot_look.gd does the same sums in Godot every frame (keep the two the same; tests/test_macro_camera.py
-holds them together).
+Godot blurs with one strength for both sides, and its ramp from sharp to that strength is steep (measured 24 Dec: with the
+blur starting 3 m in front of a board, the board was 81% sharp when the ramp was 12 m long and fully blurred when it was 6 m:
+the blur is nearly all there half way along the ramp). So `godot` takes the disc of a point at a quarter of the focus distance
+(three times a far point's) as the strength, starts the blur at the near and far limits, reaches full strength at a quarter of
+the focus distance in front and at twice it behind. Behind, that is up to three times blurrier than a real lens; in front of a
+quarter of the distance, less blurred. Godot's blur is about PX_PER_AMOUNT pixels wide at strength 1, whatever the size of the
+picture (measured at 640 and 1280 wide), and stops at strength 1.
 """
 import math
 
@@ -33,3 +38,18 @@ def disc(lens_mm, f_stop, focus_m, at_m, sensor_mm=SENSOR_MM):
     s, d = max(focus_m, f * 1.001), max(at_m, f * 1.001)
     c = (f * f / f_stop) * abs(d - s) / (d * (s - f))       # metres on the sensor
     return c * 1000.0 / sensor_mm
+
+
+PX_PER_AMOUNT = 140.0
+
+
+def godot(lens_mm, f_stop, focus_m, width_px):
+    """{near, near_transition, far (None: no far blur), far_transition, amount} for CameraAttributesPractical"""
+    near, far = limits(lens_mm, f_stop, focus_m)
+    full = disc(lens_mm, f_stop, focus_m, focus_m / 4.0)
+    out = {'near': max(near, 0.0005), 'near_transition': max(near - focus_m / 4.0, 0.0005),
+           'amount': min(full * width_px / PX_PER_AMOUNT, 1.0), 'far': None, 'far_transition': 0.0}
+    if math.isfinite(far):
+        out['far'] = far
+        out['far_transition'] = max(2.0 * (2.0 * focus_m - far), 0.0005)     # nearly all there half way along (see above)
+    return out

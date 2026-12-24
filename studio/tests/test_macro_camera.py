@@ -119,6 +119,7 @@ func go() -> void:
 	var look = load("res://shot_look.gd")
 	out["limits"] = [look.lens_limits(50.0, 2.8, 3.0).x, look.lens_limits(50.0, 2.8, 3.0).y, look.lens_limits(100.0, 2.8, 0.3).x]
 	out["disc"] = look.lens_disc(50.0, 1.4, 3.0, 1.0e6)
+	out["godot"] = look.lens_godot(50.0, 2.0, 1.14, 480.0)
 	var drv = load("res://shot_driver.gd").new()
 	drv.fps = 24; drv._sub = 4; drv._shutter = 0.5
 	out["times"] = [drv.time_of(0), drv.time_of(1), drv.time_of(4), drv.time_of(5), drv.time_of(7)]
@@ -172,6 +173,9 @@ class InGodot(unittest.TestCase):
         self.assertAlmostEqual(self.got['limits'][0], n, places=4); self.assertAlmostEqual(self.got['limits'][1], f, places=4)
         self.assertAlmostEqual(self.got['limits'][2], LN.limits(100, 2.8, 0.3)[0], places=5)
         self.assertAlmostEqual(self.got['disc'], LN.disc(50, 1.4, 3.0, 1e6), places=5)
+        want = LN.godot(50, 2.0, 1.14, 480)
+        for k in ('near', 'near_transition', 'far', 'far_transition', 'amount'):
+            self.assertAlmostEqual(self.got['godot'][k], want[k], places=4, msg=k)
 
     def test_sub_frames_spread_over_half_a_frame_round_the_frame(self):
         t = self.got['times']

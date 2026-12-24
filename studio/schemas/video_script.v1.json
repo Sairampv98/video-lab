@@ -87,6 +87,7 @@
         "terrain": {"enum": ["gentle", "hilly", "mountain"], "default": "gentle"},
         "water": {"type": "boolean", "default": false, "description": "rivers and a lake from rootcause's water network"},
         "tree_density": {"type": "number", "minimum": 0, "maximum": 2, "default": 1.0},
+        "meadow": {"type": "object", "description": "thick grass and flowers that move in the wind (tools/meadow.py): size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, back, bloom, near_m, most, seed"},
         "wind": {"type": "object", "required": ["mps"], "additionalProperties": false, "description": "for the trees, flags, capes, hair and sheets", "properties": {"mps": {"type": "number", "minimum": 0, "maximum": 20}, "toward_deg": {"type": "number", "default": 90, "description": "where it blows to, as face_deg"}, "gusts": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.4}}},
         "clearing_m": {"type": "number", "default": 14, "description": "radius kept free of trees around the stage"},
         "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "default": "noon"},

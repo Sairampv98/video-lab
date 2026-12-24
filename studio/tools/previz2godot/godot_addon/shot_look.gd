@@ -299,23 +299,33 @@ static func lens_disc(lens_mm: float, f_stop: float, focus_m: float, at_m: float
 	return (f * f / f_stop) * absf(d - s) / (d * (s - f)) * 1000.0 / 36.0
 
 
+## Godot's depth of field for a thin lens: lens.py godot() (the same two points a side; keep them the same)
+static func lens_godot(lens_mm: float, f_stop: float, focus_m: float, width_px: float) -> Dictionary:
+	var lim := lens_limits(lens_mm, f_stop, focus_m)
+	var full := lens_disc(lens_mm, f_stop, focus_m, focus_m / 4.0)
+	var out := {"near": maxf(lim.x, 0.0005), "near_transition": maxf(lim.x - focus_m / 4.0, 0.0005),
+		"amount": minf(full * width_px / PX_PER_AMOUNT, 1.0), "far": -1.0, "far_transition": 0.0}
+	if is_finite(lim.y):
+		out["far"] = lim.y
+		out["far_transition"] = maxf(2.0 * (2.0 * focus_m - lim.y), 0.0005)
+	return out
+
+
 func _real_lens() -> void:
 	if _attr == null:
 		_attr = CameraAttributesPractical.new()
 		_cam.attributes = _attr
 	var lens := 18.0 / tan(deg_to_rad(_cam.fov) / 2.0)
-	var s := float(_cam.get_meta("focus_m"))
-	var n := float(_cam.get_meta("f_stop", 2.8))
-	var lim := lens_limits(lens, n, s)
-	_attr.dof_blur_near_enabled = true
-	_attr.dof_blur_near_distance = maxf(lim.x, 0.0005)
-	_attr.dof_blur_near_transition = maxf((s - lim.x) * 2.0, 0.0005)
-	_attr.dof_blur_far_enabled = is_finite(lim.y)
-	if is_finite(lim.y):
-		_attr.dof_blur_far_distance = lim.y
-		_attr.dof_blur_far_transition = maxf((lim.y - s) * 2.0, 0.0005)
 	var width := float(_cam.get_viewport().get_visible_rect().size.x)
-	_attr.dof_blur_amount = clampf(lens_disc(lens, n, s, 1.0e6) * width / PX_PER_AMOUNT, 0.0, 1.0)
+	var g := lens_godot(lens, float(_cam.get_meta("f_stop", 2.8)), float(_cam.get_meta("focus_m")), width)
+	_attr.dof_blur_near_enabled = true
+	_attr.dof_blur_near_distance = g["near"]
+	_attr.dof_blur_near_transition = g["near_transition"]
+	_attr.dof_blur_far_enabled = g["far"] > 0.0
+	if g["far"] > 0.0:
+		_attr.dof_blur_far_distance = g["far"]
+		_attr.dof_blur_far_transition = g["far_transition"]
+	_attr.dof_blur_amount = g["amount"]
 
 
 func _process(_delta: float) -> void:

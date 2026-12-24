@@ -10,8 +10,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
-  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera.
-- **Next:** the rest of 8c, one part a commit: the meadow, mist, rain, the zoom. Step 6a (props in a contact scene) is big, so
+  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera and meadow.
+- **Next:** the rest of 8c, one part a commit: mist, rain, the zoom. Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -410,3 +410,32 @@ Commit: `macro camera: a thin lens whose focus follows a subject and pulls to an
   body while it walks and jumps; the averaging of sub-frames costs a pass over the PNGs (about 0.05 s a frame here).
 - All tests: 475, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: `studio/METHODS.md` gets "a real lens and motion blur (camera focus_on, f_stop, motion_blur)".
+
+## Step 8c, part 2: the meadow
+
+Commit: `meadow: thick grass and flowers that move in the wind and let the light through (step 8c)`.
+
+- A place in a script may have `meadow` (`studio/tools/meadow.py`: size, blades a square metre, height, flowers, colours; all
+  optional). The shots step adds one object `Meadow` to each shot of the place with a 33 by 33 grid of the land's heights, the
+  bare circles of the set pieces, where the camera mostly is, and the place's wind; `previz2godot.py` passes it on and
+  `build_scene.gd` adds `godot_addon/meadow.gd`, which plants the blades (one MultiMesh, a narrow curved strip each) and the flower
+  heads on taller stalks (a second MultiMesh) from a seeded generator when the scene opens. The blades bend in the vertex shader
+  with the wind (a lean that grows with the wind's speed squared, gusts that run over the field, a flutter of their own), only as
+  a function of `shot_time`; the light comes through them from behind (`BACKLIGHT`), and they go from the grass colour at the foot
+  to the tip colour. Past `near_m` (6 m) from the camera only (near / distance)^2 of the blades are planted; 250,000 at most.
+- The lens of part 1 changed with it: Godot's far blur ramps in steeply (measured on a board 3 m past where the blur starts: 81%
+  sharp with a 12 m ramp, fully blurred with a 6 m one), so the blur strength is now the disc of a point at a quarter of the focus
+  distance and full blur comes at a quarter of the distance in front and twice it behind (`tools/lens.py godot`, the same in
+  `shot_look.gd`). Without it the grass right in front of the lens stayed sharp.
+- Looked at (`meadow/script.json` in the project files: the forest clearing at golden hour, 4 m/s of wind, a camera in the grass at
+  0.35 m with a 40 mm lens at f/4 focused on Mia 4.4 m away, about 62,000 blades and flowers): the grass in front is soft, Mia and
+  the castle are sharp, the trees behind soft, the blades move with the gusts and glow where the sun is behind them; six stills in
+  `meadow_stills.png`. 1.26 s a frame at 960x540 (Forward+, llvmpipe). The same-time check (`film.py same`, frame 48): equal files.
+- Tests (`test_meadow.py`, 6): mistakes in the script are named; the shot object stands on the land, keeps set pieces bare and
+  knows where the camera is; far from the camera fewer blades are planted; in Godot every blade stands on the ground (to 1e-4 m),
+  none in the bare circle, the same seed plants the same field, the near part is as thick as asked and past 4 m it is under 40% of
+  that, and the field is still without wind, moves with it, and the same moment looks the same again.
+- Still wrong: the flower heads are small round balls (no petals); the grass ends at the edge of the square and the land beyond it
+  is bare; blades poke through feet and through low set pieces that are not in the bare circles; a meadow on water is not left out.
+- All tests: 481, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: `studio/METHODS.md` gets "a meadow (environment meadow)".

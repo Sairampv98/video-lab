@@ -144,6 +144,11 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     "keys": [{"t": 0, ..., "lens": 85, "focus_on": "bee"}, {"t": 1.2, ..., "focus_on": "bee"}, {"t": 2.0, ...,
     "focus_on": "dog"}]}` holds on the bee and pulls to the dog between 1.2 and 2.0 s. Godot can blur a background only
     so far (a disc about 140 px wide), less than a real macro lens.
+  * A `meadow` on the scene's environment (tools/meadow.py) is thick grass and flowers that move in the place's `wind` and let
+    the low sun through, planted round the stage centre: `{"size_m": 24, "blades_per_m2": 300, "height_m": 0.35,
+    "flowers_per_m2": 3, "grass": "#4f7f2a", "tip": "#c9d87a", "bloom": ["#f4f1e6", "#f2c94c"]}`, every key optional. Set
+    pieces keep a bare circle; past 6 m from the camera fewer blades are planted. A camera in the grass (z 0.3 m, a
+    `focus_on` and `f_stop` 2 to 4) gives the macro look. Measured: 1.26 s a frame at 960x540 with about 62,000 blades.
   * `motion_blur`: sub-frames averaged into each frame (4 is plenty), with a shutter of half a frame. The render takes
     that many times longer (measured: 0.34 s a frame plain, 1.07 s with the lens and 4 sub-frames, at 480x270).
   * `transition`: the join into the next scene, as in `scenes.v1` (`cut`, `dissolve`, `fadeblack`, `whip`, `flash`,
@@ -246,6 +251,8 @@ Rules:
   face_deg} plus either "rock": granite | sandstone | limestone | basalt | slate with size_m, or "sculta": a short model
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
+  An environment may have meadow {size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, bloom: [colours]} (thick
+  grass and flowers in its wind; all keys optional) and wind {mps, toward_deg, gusts}.
 - A scene may instead be "kind": "page" with page {type: map | words | strip | end_card, ...} (no environment, cast or
   camera), or "kind": "layout" with layout {type: split, panels: [two scene ids]}; any scene may have cards [{text,
   style, on_word, at}]. Use pages for history, places and lists, 3D for the story itself.

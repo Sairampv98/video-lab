@@ -76,6 +76,8 @@ def build_json(spec, models, project):
             n['bends'], n['body'] = o.get('bends', []), o.get('body', [])
         if o.get('sway'):                            # a tree in the wind (tree_wind.gd)
             n['sway'] = o['sway']
+        if o.get('meadow'):                          # blades and flowers (meadow.gd, tools/meadow.py)
+            n['meadow'] = o['meadow']
         if o.get('face'):
             n['face'] = o['face']          # jaw and blinks from the voice (face_player.gd)
         for sh in o.get('shapes', []):

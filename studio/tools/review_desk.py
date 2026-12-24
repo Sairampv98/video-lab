@@ -1073,7 +1073,7 @@ class Desk:
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
                 extra = {}
                 if kind == 'character':
-                    extra = self.layer_info(c)
+                    extra = {**self.layer_info(c), 'edits': self.edits(c['id'])}
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
@@ -1085,6 +1085,27 @@ class Desk:
                'maps': sorted(f.relative_to(self.here).as_posix() for f in mdir.iterdir() if f.is_dir() and MT.find_maps(f)) if mdir.exists() else []}
         return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets,
                 'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix()}
+
+    def edits(self, cid):
+        """the hand edits of a character's edit file (tools/char_edit.py) as the desk lists them: [{n, section, words}]"""
+        import char_edit as CE
+        try:
+            x = CE.read(self.here, cid) or {}
+        except (SystemExit, Exception) as e:
+            return [{'n': 0, 'section': 'problem', 'words': str(e)[:200]}]
+        return [{'n': i + 1, 'section': s, 'words': w} for i, (s, _, w) in enumerate(CE.items(x))]
+
+    def edit_add(self, cid, section, value, what=None):
+        """add an edit through char_edit.py, the one writer of edit files"""
+        import char_edit as CE
+        CE.add(self.here, self.script() or {}, cid, section, value, by='desk', what=what)
+        return {'ok': True, 'edits': self.edits(cid)}
+
+    def edit_drop(self, cid, n):
+        """take one edit out through char_edit.py"""
+        import char_edit as CE
+        words = CE.drop(self.here, self.script() or {}, cid, int(n), by='desk')
+        return {'ok': True, 'removed': words, 'edits': self.edits(cid)}
 
     def layer_info(self, c):
         """the clothes-and-hair choice of a character: its setting, the base body pictures found, and the colour parts
@@ -1655,6 +1676,10 @@ def make_handler(desk, key):
                     if d['status'] not in ('kept', 'saved', 'open'):
                         return self.send(400, {'error': 'status'})
                     return self.send(200, desk.decide(d['file'], d['status']))
+                if u.path == '/api/edit_add':
+                    return self.send(200, desk.edit_add(d['id'], d['section'], d['value'], d.get('what')))
+                if u.path == '/api/edit_drop':
+                    return self.send(200, desk.edit_drop(d['id'], d['n']))
                 if u.path == '/api/approve':
                     return self.send(200, self.pipe('approve', d['stage']))
                 if u.path == '/api/note':

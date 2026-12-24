@@ -568,10 +568,23 @@ def clip_name(name, rig):
         + '__'.join(plain(x) for x in str(name).rpartition('/')[2].split('+'))
 
 
-def play_on(model, out, names, stands=()):
+def edits_for(name, extra):
+    """the changes an edit file's "clips" makes on a played name: those for its script (walk) first, then those for exactly
+    this name (walk+tired), so an edit of the walk also goes on every styled walk"""
+    extra = extra or {}
+    base = split(name)[0]
+    return list(extra.get(base) or []) + (list(extra.get(name) or []) if name != base else [])
+
+
+def play_on(model, out, names, stands=(), extra=None):
     """add scripts to a character as clips; returns {name: {clip, length_s, loops, speed_mps, licence}}. `stands`: those in
-    which it only stands, on straighter legs than the clip's own"""
+    which it only stands, on straighter legs than the clip's own. `extra`: {name: [changes]} made on top of a script for this
+    character only (its edit file's "clips", tools/char_edit.py); the clip keeps its name"""
     got = {n: motion(n) for n in names}
+    mine = {n: edits_for(n, extra) for n in names}
+    for n, ch in mine.items():
+        for c in ch:
+            got[n].change(c)
     doc, binc = rc.read_glb(model)
     new = {n: clip_name(n, m.rig) for n, m in got.items()}
     if any(a.get('name') in new.values() for a in doc.get('animations', [])):
@@ -587,6 +600,8 @@ def play_on(model, out, names, stands=()):
         turn, move, _, speed = R.carry(tg, body, m.rest(), W, m.loops, not m.in_air)
         R.add_clip(doc, binc, tg, new[n], turn, move)
         report[n] = {'clip': new[n], 'length_s': round((len(move) - 1) / FPS, 3), 'loops': m.loops, 'speed_mps': round(float(speed), 3), 'licence': m.licence, 'rig': m.rig}
+        if mine[n]:
+            report[n]['edited'] = mine[n]
         info.setdefault('lengths_s', {})[new[n]] = report[n]['length_s']
         info.setdefault('retargeted', {})[new[n]] = {k: report[n][k] for k in ('length_s', 'loops', 'speed_mps')} | {'source': f'motion script {n}', 'credit': m.licence}
     rc.write_glb(out, doc, binc)

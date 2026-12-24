@@ -7,8 +7,9 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 ## Where it stands
 
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
-  the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`).
-- **Next:** write up the plugin runs (done, see below), then old steps 3, 4, 5, 6, then the rest of 8.
+  the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
+  character edit file: one writer, the desk's list, `clips`).
+- **Next:** step 4 (the CC0 shelf, then the desk form), then steps 5 and 6, then the rest of 8.
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -131,3 +132,69 @@ no new package.
 - For `studio/LAYERS.md` (the sheet3d session's file) after the merge: a line under "In a script" or "By hand":
   `python -I tools/garment_sheet.py layered.glb --out with_sheets.glb` makes the light cloth sheet the plugin moves.
 - All tests: 436, 8 skipped (the same eight), none failed.
+
+## The plugin runs (SAI's addition, part 4: run and report only)
+
+Run on 24 Dec after the merge, from `studio/` with nothing in `tools/tinynedo` changed, one process at a time (`--jobs 1`).
+Godot prints: `Godot Engine v4.8.stable.official.6b1d9928d` and `Vulkan 1.4.318 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 20.1.2, 256 bits)`
+(software Vulkan on the CPU; there is no GPU here).
+
+- `python -m unittest tests.test_tinynedo`: 34 tests, OK, none skipped. 323 s.
+- `python tools/tinynedo/scenes/run_scenes.py physics hard coarse net born --jobs 1`: 548 s.
+  - physics (Jolt): 30 fps 1 wrong, 60 fps 1 wrong, 120 fps 0, 240 fps 0. Windows: 0 to 1 per fps, so the same.
+    - 30 fps: `PHYS WRONG strip in a flow of 0.0 m/s goes along, m: -0.033 (-0.03 to 0.03)`
+    - 60 fps: `PHYS WRONG strip in a flow of 0.0 m/s goes along, m: -0.034 (-0.03 to 0.03)`
+  - hard: Jolt 1 wrong, GodotPhysics3D 3 wrong. Windows: 1 and 3, the same.
+    - Jolt: `PHYS WRONG   fastest point m/s: 2.186 (0.0 to 1.0)`
+    - GodotPhysics3D: `PHYS WRONG ball at 3.0 m/s into a curtain, longest edge: 1.344 (0.9 to 1.3)`;
+      `PHYS WRONG ball at 10.0 m/s into a curtain, longest edge: 1.369 (0.9 to 1.3)`; `PHYS WRONG   fastest point m/s: 1.964 (0.0 to 1.0)`
+  - coarse (Jolt): 14 wrong. Windows: 13, one more here. All are sheets of 2 or 4 points falling through a shape:
+    - `sheet of 2 points on a ball, height m: -27.976 (-0.5 to 0.6)`, then `fastest point m/s: 24.291 (0.0 to 1.5)` and `2.041 (0.0 to 1.5)`
+    - `sheet of 2 points on a capsule, height m: -19.772 (-0.5 to 0.6)`, then `fastest point m/s: 20.473` and `1.541`
+    - `sheet of 2 points on a cylinder, height m: -21.859 (-0.5 to 0.6)`, then `fastest point m/s: 21.326` and `1.817`
+    - `sheet of 2 points on a convex, height m: -31.228 (-0.5 to 0.6)`, then `fastest point m/s: 25.472`
+    - `sheet of 4 points on a convex, height m: -42.374 (-0.5 to 0.6)`, then `fastest point m/s: 30.059` and `1.849`
+    (every line begins `PHYS WRONG`; the fastest-point lines all have the range 0.0 to 1.5)
+  - net (Jolt): all three runs (5 at 60 fps; 3 at 120 fps; 2 at 240 fps) ended `WRONG no end after 120 s`, exit 1: the CPU renderer is too
+    slow for the runner's 120 s limit. Run again alone with `--limit 1200`: 493 s, exit 0, **3 of 135 fell, 0 of them inside the edge**
+    (Windows: 2 of 135):
+    - 60 fps: `NET 1 of 45 fell`, the one in `NET points 1024 kg 0.1 fell 1/5, fastest up 0.9, speed at the end 0.02`
+    - 120 fps: `NET 2 of 45 fell`, in `NET points 16 kg 0.1 fell 1/5, fastest up 1.8, speed at the end 0.17` and
+      `NET points 1024 kg 0.5 fell 1/5, fastest up 2.7, speed at the end 0.1`
+    - 240 fps: `NET 0 of 45 fell`
+  - born: the runner prints no wrong or right here, only these lines (end below 0 means it fell through the floor):
+    - Jolt, gpu: slab_half_0 end 0.52, slab_half_6 end -9.68, slab_little_0 0.52, slab_little_6 0.51, ball_inside_0 -0.08, ball_inside_6 -19.16
+    - Jolt, godot: slab_half_0 0.50, slab_half_6 -13.49, slab_little_0 0.50, slab_little_6 0.15, ball_inside_0 -19.18, ball_inside_6 -19.18
+    - GodotPhysics3D, gpu: slab_half_0 -0.50, slab_half_6 0.99, slab_little_0 0.52, slab_little_6 0.51, ball_inside_0 -0.08, ball_inside_6 -19.16
+    - GodotPhysics3D, godot: slab_half_0 -17.69, slab_half_6 -10.52, slab_little_0 0.54, slab_little_6 -7.77, ball_inside_0 -13.60, ball_inside_6 -13.60
+- `python tools/tinynedo/scenes/run_scenes.py quality --quality 0.25 --jobs 1 --limit 600`: 443 s, exit 0. It ran all 20 (cloth, hair, skin,
+  fire, water at 0.25, 0.5, 1 and 2) and each printed `QUALITY <kind> <q> filmed`; it prints no other verdict.
+- For the plugin session: on this machine the net runs need a limit above 120 s; otherwise the counts match Windows except coarse (14
+  against 13) and net (3 against 2 of 135). Dancer, fox and hair were left out, as SAI said.
+
+## Step 3: the character edit file has one writer, a desk list, and clips
+
+- Found: `tools/char_edit.py` could only make an empty file (`new`), `check` and `show`; nothing wrote edits, the desk did not show them, and
+  there is **no rig editor in video-lab** (Mesh2Motion's web editor is planned as the last step in DECISIONS_ANIMATION.md, row "Rig editor for
+  people"). So "the rig editor goes through char_edit.py" is ready for it (`char_edit.add` / `drop`) but there was nothing to wire.
+- One writer: `char_edit.add(project, script, character, section, value, by, what)` and `drop(..., number)`, and on the command line `add`,
+  `drop` and `list`. Each checks the whole file before writing and writes nothing on a mistake, adds a `log` line (who and what), and writes
+  the same fixed layout every time.
+- The desk (Models page, under each character): every edit with a **Remove** button, and an **Add** line (section, the change as JSON, words
+  for the log). Both call `char_edit.add` / `drop`; the desk writes no edit file itself (tested). The page was looked at in Chrome before and
+  after a Remove. A change alters the build's cache key, so the next Run on / re-render builds that character again.
+- `clips`: `{motion script: [changes]}` in the motion script's own words, made on top of the script each time the clips are built, for this
+  character only. An edit of `walk` also goes on `walk+tired` (rule for every styled script, not for the walk). `check` and `add` make the
+  changes once, so `"pace": 9` or a change the script cannot take is named at once. The clips step prints which clips it changed, and a WARN
+  for an edit of a clip the character does not play or for a character whose clips are all ready-made (Mesh2Motion clips take no changes).
+- Changed: `studio/tools/char_edit.py`, `motion_script.py` (`play_on(extra=)`, `edits_for`), `clip_source.py` (`add`/`scripted` take
+  `edits`), `script3d.py` (hands the edit file's clips to the clips step), `review_desk.py` and `review_desk/desk.html`,
+  `docs/CHARACTER_EDIT_FILE.md`.
+- Tests (`test_char_edit.py`, 5 new): add, list, drop and the log, with seven kinds of mistake writing nothing; the command line; a clip edit
+  survives two rebuilds, goes on the tired walk, is gone once removed, and the two WARN cases; script3d hands the clips over; the desk adds and
+  removes through char_edit and writes nothing itself. Without the change they fail (the functions and endpoints are new).
+- Still not built: `shape` strokes (they need sheet3d, the other session's); the rig editor.
+- For shared docs after the merge: CLOUD_NEXT.md point 7 "Still to build: shape strokes, clip changes, the rig editor and the desk" becomes
+  "Still to build: shape strokes and the rig editor"; HANDOVER_CLOUD_ROUNDS.md line "Not built: `shape` strokes, `clips` changes, the rig editor
+  writing to it, a list on the desk's Models page" becomes "Not built: `shape` strokes, the rig editor".
+- All tests: 441, 8 skipped (the same eight), none failed. www.google.com was tried by a test and blocked (403); no test failed by it.

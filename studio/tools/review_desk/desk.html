@@ -400,7 +400,7 @@ async function drawModels(m) {
       <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
       <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
-        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? layerRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
   m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
     const fields = {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value, model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}};
     fields.materials = {};
@@ -417,6 +417,21 @@ async function drawModels(m) {
   m.querySelectorAll('[data-unup]').forEach(b => b.onclick = async () => { await api('/api/model_unupload', {id: d.assets[+b.dataset.unup].id}); drawModels(m); });
   m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const a = d.assets[+inp.dataset.up], f = inp.files[0]; if (!f) return;
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
+  m.querySelectorAll('[data-edrop]').forEach(b => b.onclick = async () => { const [i, n] = b.dataset.edrop.split(':');
+    await api('/api/edit_drop', {id: d.assets[+i].id, n: +n}); drawModels(m); });
+  m.querySelectorAll('[data-eadd]').forEach(b => b.onclick = async () => { const i = +b.dataset.eadd; let value;
+    try { value = JSON.parse($('#ev' + i).value); } catch (e) { return toast('the change is not JSON: ' + e.message); }
+    await api('/api/edit_add', {id: d.assets[i].id, section: $('#es' + i).value, value, what: $('#ew' + i).value || null}); drawModels(m); });
+}
+// the character's edit file (tools/char_edit.py writes it, the desk only asks): every edit with Remove, and one to add
+function editRow(a, i) {
+  const box = 'display:inline-block;margin:2px 6px 2px 0;padding:2px 2px 2px 8px;border:1px solid var(--line,#666);border-radius:6px';
+  const list = a.edits.length ? a.edits.map(e => `<span style="${box}">${e.n ? '' : '⚠ '}${esc(e.words)} ${e.n ? `<button data-edrop="${i}:${e.n}">Remove</button>` : ''}</span>`).join('')
+    : '<span class="dim">no edits yet</span>';
+  return `<tr><td></td><td colspan="3">Edits <small class="dim">kept over every rebuild (edits/${esc(a.id)}.json)</small><div>${list}</div>
+    <div style="margin-top:4px">Add <select id="es${i}">${['clips', 'face', 'grips', 'bones', 'moves'].map(x => `<option>${x}</option>`).join('')}</select>
+      <input id="ev${i}" size="40" placeholder='e.g. {"walk": [{"stride": 0.9}]}'> <input id="ew${i}" size="18" placeholder="in words (optional)">
+      <button data-eadd="${i}">Add</button></div></td></tr>`;
 }
 // ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
 const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['script', 'motion scripts (people only)'], ['unimate', 'UniMate (from words, not for commercial use)']];

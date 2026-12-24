@@ -823,7 +823,8 @@ def cmd_models(s, a):
             os.replace(tmp, glb)
             res[c['id']]['clips'] = jload(rep)
             print(log.strip().splitlines()[-1])
-            CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None))     # clips from Mesh2Motion or UniMate, when asked for
+            CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None),     # clips from Mesh2Motion or UniMate, when asked for
+                   edits=CE.clips(s.path.parent, c['id']))                        # and the edit file's clip changes
             FL.add(c, s.d, res[c['id']], glb)                                      # flinching, for who a ball can hit
             HD.add(c, CE.script_for(s.d, s.path.parent, c['id']), res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
         else:

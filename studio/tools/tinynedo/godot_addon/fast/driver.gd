@@ -96,8 +96,8 @@ func _take() -> String:
 	var rid := body.get_physics_rid()
 	var at := body.global_transform
 	soft.rest = Transform3D(at.basis, Vector3.ZERO) * topo.points
-	if body.top_level and at == Transform3D.IDENTITY and body.get_point_count() > 0 and PhysicsServer3D.soft_body_get_space(rid).is_valid() and Engine.get_physics_frames() > 2:
-		soft.points = topo.points.duplicate()  # it is already on its way
+	if body.top_level and at == Transform3D.IDENTITY and _godot_has_it(rid):
+		soft.points = topo.points.duplicate()  # Godot has already put the place of the node into its points
 		for v in mini(topo.of.size(), body.get_point_count()):
 			soft.points[topo.of[v]] = PhysicsServer3D.soft_body_get_point_global_position(rid, v)
 	else:
@@ -122,6 +122,18 @@ func _take() -> String:
 	for f in _lies_on:
 		world.lie_on(f[0], f[1], soft)
 	return ""
+
+
+
+## Whether Godot's own body has its points: until then they are all zero.
+func _godot_has_it(rid: RID) -> bool:
+	if body.get_point_count() == 0 or not PhysicsServer3D.soft_body_get_space(rid).is_valid():
+		return false
+	var first := PhysicsServer3D.soft_body_get_point_global_position(rid, 0)
+	for v in range(1, body.get_point_count()):
+		if not PhysicsServer3D.soft_body_get_point_global_position(rid, v).is_equal_approx(first):
+			return true
+	return false
 
 
 var _lies_on: Array = []

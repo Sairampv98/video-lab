@@ -73,8 +73,22 @@ var _world: Node
 var _own: ArrayMesh
 
 
+## Its mesh is made when the game runs. The editor gives every new mesh node a cube, which would only be in the way,
+## and warns when there is none.
+func _validate_property(property: Dictionary) -> void:
+	if property.name == "mesh":
+		property.usage = PROPERTY_USAGE_NONE
+
+
+func _no_cube() -> void:
+	if mesh == null or mesh is BoxMesh:
+		mesh = ArrayMesh.new()
+
+
 func _ready() -> void:
-	if not Engine.is_editor_hint():
+	if Engine.is_editor_hint():
+		_no_cube.call_deferred()
+	else:
 		_grow.call_deferred()
 
 

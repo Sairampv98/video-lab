@@ -15,6 +15,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 ## Contents
 
 [When to use it](#when-to-use-it) · [Install](#install) · [Quick start](#quick-start) · [Walkthrough](#walkthrough-from-an-empty-project-to-a-wet-fox) ·
+[Walkthrough without a script](#the-same-walkthrough-in-the-editor-without-a-script) ·
 [On and off](#on-and-off) ·
 [What changes](#what-changes-when-it-is-on) · [Performance](#performance) · [Nodes and options](#nodes-and-options) ·
 [In code](#in-code) · [Limits](#limits) · [Problems](#problems) · [tinyNeDO nodes](#the-tinynedo-nodes) · [Tests](#tests) ·
@@ -41,10 +42,10 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 Needed: Godot 4.8, the Forward+ or Mobile renderer, and a Vulkan or Direct3D 12 driver with compute shaders.
 
 1. Copy the folder `addons/godot_tinynedo` into the `addons` folder of your project.
-2. Project > Project Settings > Plugins: tick **Enable**.
+2. Project > Project Settings > Addons > Plugins: tick **On** in the column Enabled.
 3. Run the game. There is no panel: everything is in the Inspector, the Project Settings and the Create New Node window.
 
-**From version 1.1 or older:** replace the folder, then switch the plugin off and on once in the Plugins tab. Only that adds the
+**From version 1.1 or older:** replace the folder, then switch the plugin off and on once in Project Settings > Addons > Plugins. Only that adds the
 part that takes over `SoftBody3D` nodes.
 
 Leave the plugin switched on when you export. It puts its shaders into the game.
@@ -240,16 +241,105 @@ func _grid(points: PackedVector3Array, columns: int) -> ArrayMesh:
 	return made.commit()
 ```
 
-Everything the script makes can also be made in the editor: `FastHair3D` as a child of the body mesh, `BoneAttachment3D` under the
-skeleton, `FastSoftBody3D` with pinned points and `body_meshes`, and `FluidArea3D` with a `CollisionShape3D`. On the AMD integrated
-GPU of the tables below, this scene took about 10 ms for a whole frame, with 15,000 strands and 625 points of cloth.
+The next section makes the same scene without a script. On the AMD integrated GPU of the tables below, this scene took about 10 ms for a whole frame, with 15,000 strands and 625 points of cloth.
+
+## The same walkthrough in the editor, without a script
+
+The same fox with nodes and the Inspector only. The numbers in the pictures are explained under each of them. The values fit the
+model in the pictures, which is about 1 m long and looks along +X. For another model, change the bone, the collar and the place of the cape.
+
+![The scene made in these steps, running](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/result.gif)
+
+### 1. Switch the plugin on
+
+Copy `addons/godot_tinynedo` and your `animal.glb` into a new Forward+ project. Open Project > Project Settings > Addons > Plugins and tick **On**.
+
+![Step 1: Switch the plugin on](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/01.jpg)
+
+### 2. Let the run repeat
+
+Double-click `animal.glb` in the FileSystem dock. Choose the animation `run`, set **Loop Mode** to Linear and press **Reimport**. The names of the bones are in this window too.
+
+![Step 2: Let the run repeat](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/02.jpg)
+
+### 3. Make the scene
+
+Choose **3D Scene** as the root and call it `Main`. Drag `animal.glb` onto it and call it `Animal`. Right-click `Animal` and tick **Editable Children**, so that its skeleton and its mesh show in the tree.
+
+![Step 3: Make the scene](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/03.jpg)
+
+### 4. Add the fur
+
+Select the mesh `body`, press **+**, type `FastHair3D` and press **Create**. Every other node below is added the same way.
+
+![Step 4: Add the fur](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/04.jpg)
+
+### 5. Set the fur
+
+`Strands` 15000, `Length` 0.035, under Shape `Comb` (-1, -0.4, 0), and under Movement `Dry Seconds` 6. The fur is made when the game runs, so the editor does not show it.
+
+![Step 5: Set the fur](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/05.jpg)
+
+### 6. Add a holder that follows the neck
+
+Add a `BoneAttachment3D` under `Skeleton3D` and choose the bone `neck_1`.
+
+![Step 6: Add a holder that follows the neck](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/06.jpg)
+
+### 7. Make the collar
+
+Under the `BoneAttachment3D` add a `MeshInstance3D` called `Collar`. Its mesh is a New TorusMesh with `Inner Radius` 0.18 and `Outer Radius` 0.2; its position is (-0.01, 0.165, 0) and its rotation (0, 0, -22). Give the mesh a New StandardMaterial3D with a red albedo and **Cull Mode** Disabled. For the knot add a second one with a SphereMesh, `Radius` 0.022 and `Height` 0.04, at (0.17, 0.09, 0).
+
+![Step 7: Make the collar](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/07.jpg)
+
+### 8. Make the cape
+
+Add a `FastSoftBody3D` called `Cape` under `Main`. Its mesh is a **New GarmentMesh**, which comes with this plugin: `Top Radius` 0.2, `Bottom Radius` 0.6, `Height` 0, `Arc` 160, and the same red material. Set `Total Mass` 0.15, the position (0.33, 0.62, 0) and the rotation (-22, -90, 0).
+
+![Step 8: Make the cape](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/08.jpg)
+
+### 9. Tie it to the neck
+
+Save the scene as `main.tscn`, then close and reopen it: Godot works out the offsets of the pins from the points it had when the scene was opened. Then add 0, 6, 12, 18 and 24 to `Pinned Points`. Under Attachments choose the `BoneAttachment3D` as **Spatial Attachment Path** in each of the five. Godot fills in the offsets.
+
+![Step 9: Tie it to the neck](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/09.jpg)
+
+### 10. Keep it outside the body
+
+Under GPU only set `Dry Seconds` 6, add one element to `Body Meshes` and choose `body`.
+
+![Step 10: Keep it outside the body](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/10.jpg)
+
+### 11. Add the pool
+
+Add a `FluidArea3D` called `Pool` under `Main` at (2.5, 0.5, 0). Give it a `CollisionShape3D` with a BoxShape3D of (2, 1, 3), and a `MeshInstance3D` called `Water` with a BoxMesh of the same size. The material of the water has a blue albedo with an alpha of 0.35 and **Transparency** Alpha.
+
+![Step 11: Add the pool](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/11.jpg)
+
+### 12. Add light and a camera
+
+Under `Main` add a `DirectionalLight3D` with the rotation (-50, 30, 0) and a `WorldEnvironment` with a New Environment: background Custom Color, ambient light from Color, white, energy 0.5. Under `Animal` add a `Camera3D`: position (0.6, 1.5, 2.6), rotation (-20, 13, 0), `FOV` 40.
+
+![Step 12: Add light and a camera](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/12.jpg)
+
+### 13. Move the animal
+
+Add an `AnimationPlayer` called `Mover` under `Main`. In the Animation panel make a new animation, 7 seconds long, with a property track for the `position` of `Animal`: (0, 0, 0) at the start and (7, 0, 0) at the end. Press **Autoplay on Load**.
+
+![Step 13: Move the animal](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/13.jpg)
+
+### 14. Let it run
+
+Select the animal's own `AnimationPlayer`, choose `run` in the Animation panel and press **Autoplay on Load**. Save, and run with F5.
+
+![Step 14: Let it run](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/14.jpg)
 
 ## On and off
 
 | What to switch | Where | When it takes effect |
 |---|---|---|
 | Everything | Project Settings > `tinynedo/soft_bodies_on_gpu` | next start of the game |
-| Everything, and no shaders in the export | Project Settings > Plugins | next start of the game |
+| Everything, and no shaders in the export | Project Settings > Addons > Plugins | next start of the game |
 | One node, in the editor | Inspector > Add Metadata > `godot_physics` (any value) | next start of the game |
 | One `FastSoftBody3D`, in the editor | Inspector > `solver` = Godot | next start of the game |
 | One node, while the game runs | `node.set("solver", 1)` for Godot, `node.set("solver", 0)` for the GPU | after a few ticks |
@@ -343,6 +433,9 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer is too much
 
 **`FluidArea3D`**: water, oil, honey or thin air. `density` in kg/m³, `flow` in m/s, `drag` (honey: 20). It has no waves, and rigid
 bodies do not notice it.
+
+**`GarmentMesh`**: a mesh for cloth that goes around something, such as a cape (an arc of 180 degrees) or a skirt (360).
+`top_radius`, `bottom_radius`, `height`, `arc`, `around` and `down`. Its points 0 to `around` are the upper edge: pin those.
 
 **Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³).
 

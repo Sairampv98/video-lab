@@ -98,3 +98,13 @@ The order is a suggestion; the user has not set one.
 - Tools stay at their versions, and there are no forks.
 - The user puts the plugin into the Godot store themselves.
 - The approval of 2026-12-24 was for the commits of version 1.2.0 only. Both repositories are public.
+
+## Added after 1.2.0: the walkthrough without a script (2026-12-24)
+
+- The plugin's README has a second walkthrough with 14 editor pictures. They are in `media/editor/` of the plugin repo; the scripts that
+  made them are in `studio/tools/tinynedo/editor_pictures/`.
+- Fixed: a soft body saved in a scene file away from the origin started with its position applied twice, which threw it off its pins.
+  Test: `test_cloth_placed_in_the_editor_starts_where_it_was_placed`.
+- Fixed: a new `FastHair3D` showed a cube in the editor.
+- New: `GarmentMesh`, a mesh for capes and skirts.
+- Godot itself recalculates the attachment offsets of a `SoftBody3D` when a scene is opened, so offsets typed by hand do not last.

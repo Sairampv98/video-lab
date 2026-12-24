@@ -149,6 +149,42 @@ class OnTheGpu(unittest.TestCase):
 
 
 
+PLACED = """[gd_scene format=3]
+[ext_resource type="Script" path="res://placed.gd" id="1"]
+[ext_resource type="Script" path="res://addons/godot_tinynedo/fast/takeover.gd" id="2"]
+[ext_resource type="Script" path="res://addons/godot_tinynedo/soft_body.gd" id="3"]
+[ext_resource type="Script" path="res://addons/godot_tinynedo/garment_mesh.gd" id="4"]
+[sub_resource type="PrimitiveMesh" id="5"]
+script = ExtResource("4")
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+[node name="Takeover" type="Node" parent="."]
+script = ExtResource("2")
+[node name="Cape" type="SoftBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 5, 0)
+mesh = SubResource("5")
+script = ExtResource("3")
+"""
+PLACED_GD = """extends Node3D
+var ticks := 0
+func _physics_process(_delta: float) -> void:
+	ticks += 1
+	if ticks != 5:
+		return
+	var cape: SoftBody3D = $Cape
+	var d = load("res://addons/godot_tinynedo/fast/takeover.gd").driver(cape)
+	var got := {"error": "", "on_gpu": d != null}
+	if d != null:
+		# a mesh of its own: the one of the node holds the moved points by now
+		var p: PackedVector3Array = load("res://addons/godot_tinynedo/garment_mesh.gd").new().get_mesh_arrays()[Mesh.ARRAY_VERTEX]
+		got.off_mm = 1000.0 * d.world.points_of(d.soft)[d.soft.topo.of[12]].distance_to(p[12] + Vector3(3, 5, 0))
+		got.edge_m = p[0].length()
+		got.back_m = p[12].z
+	print("SELFTEST ", JSON.stringify(got))
+	get_tree().quit()
+"""
+
+
 @unittest.skipUnless(godot(), 'Godot is not installed (GODOT in studio.env)')
 class DropIn(unittest.TestCase):
     """The plain GPU solver (godot_addon/fast): SoftBody3D nodes as they are, clothes, fur, water."""
@@ -160,14 +196,17 @@ class DropIn(unittest.TestCase):
             'config_version=5\n[application]\nconfig/name="soft bodies test"\n[display]\nwindow/size/viewport_width=160\n'
             'window/size/viewport_height=90\n', encoding='utf-8')
 
+        (cls.dir / 'placed.gd').write_text(PLACED_GD, encoding='utf-8')
+        (cls.dir / 'placed.tscn').write_text(PLACED, encoding='utf-8')
+
         def run(part):
+            what = ['res://placed.tscn'] if part == 'placed' else ['--script', 'res://addons/godot_tinynedo/fast/selftest.gd', '--', part]
             more = ['--rendering-method', 'gl_compatibility'] if part == 'fallback' else []
-            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--fixed-fps', '60', *more, '--script',
-                                'res://addons/godot_tinynedo/fast/selftest.gd', '--', part],
+            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--fixed-fps', '60', *more, *what],
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fallback')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -233,6 +272,13 @@ class DropIn(unittest.TestCase):
         g = self.part('fur')
         self.assertEqual(g['bad'], 0)
         self.assertLess(g['farthest_m'], 0.65)
+
+    def test_cloth_placed_in_the_editor_starts_where_it_was_placed(self):
+        g = self.part('placed')                                 # from a scene file Godot has moved it before we see it
+        self.assertTrue(g['on_gpu'])
+        self.assertLess(g['off_mm'], 30)
+        self.assertAlmostEqual(g['edge_m'], 0.2, places=4)       # GarmentMesh: the first points are its upper edge
+        self.assertAlmostEqual(g['back_m'], 0.2, places=4)
 
     def test_without_compute_shaders_godot_moves_it(self):
         g = self.part('fallback')

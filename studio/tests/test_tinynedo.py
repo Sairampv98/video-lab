@@ -148,5 +148,97 @@ class OnTheGpu(unittest.TestCase):
         self.assertGreater(g['gusts']['way_m'], 5 * g['steady']['way_m'])
 
 
+
+@unittest.skipUnless(godot(), 'Godot is not installed (GODOT in studio.env)')
+class DropIn(unittest.TestCase):
+    """The plain GPU solver (godot_addon/fast): SoftBody3D nodes as they are, clothes, fur, water."""
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = Path(tempfile.mkdtemp(prefix='softgpu_'))
+        shutil.copytree(ADDON, cls.dir / 'addons' / 'godot_tinynedo')
+        (cls.dir / 'project.godot').write_text(
+            'config_version=5\n[application]\nconfig/name="soft bodies test"\n[display]\nwindow/size/viewport_width=160\n'
+            'window/size/viewport_height=90\n', encoding='utf-8')
+
+        def run(part):
+            more = ['--rendering-method', 'gl_compatibility'] if part == 'fallback' else []
+            r = subprocess.run([str(godot()), '--path', str(cls.dir), '--fixed-fps', '60', *more, '--script',
+                                'res://addons/godot_tinynedo/fast/selftest.gd', '--', part],
+                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
+            return part, r.stdout + r.stderr
+        with ThreadPoolExecutor(3) as pool:
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fallback')))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def part(self, name):
+        m = re.search(r'^SELFTEST (\{.*\})', self.logs[name], re.M)
+        self.assertTrue(m, self.logs[name][-1500:])
+        got = json.loads(m.group(1))
+        self.assertEqual(got['error'], '')
+        return got
+
+    def test_a_plain_soft_body_is_taken_over_and_given_back(self):
+        g = self.part('dropin')
+        self.assertLess(g['blown_m'], -1)                      # an area's wind blows along -Z of its source, as in Godot
+        self.assertLess(g['other_mesh_y'], 3)                  # born half inside a slab, it is not thrown out
+        for k in ('on_gpu', 'left_alone', 'given_back'):
+            self.assertTrue(g[k], k)
+        self.assertLess(g['pin_mm'], 1)
+        self.assertLess(g['hook_mm'], 1, 'a pinned point does not follow the node it is attached to')
+        self.assertAlmostEqual(g['sent_m'], 30, delta=0.1)
+        self.assertGreater(g['kicked_m'], 2)
+
+    def test_it_lies_on_every_shape_and_on_other_cloth(self):
+        g = self.part('contact')
+        for k in ('box', 'sphere', 'cylinder', 'capsule', 'convex', 'level', 'hills'):
+            self.assertGreater(g[k + '_top_mm'], 0, k)
+            self.assertLess(g[k + '_top_mm'], 40, k)
+        self.assertGreater(g['layers_mm'], 0, 'the upper sheet slid off or went through')
+        self.assertGreater(g['weight_y'], 0.8, 'the ball fell through the net')
+
+    def test_rays_and_areas_find_the_cloth(self):
+        g = self.part('seen')
+        for k in ('ray_finds_it', 'entered_once', 'gone'):
+            self.assertTrue(g[k], k)
+        self.assertLess(g['ray_y'], 0)
+        self.assertAlmostEqual(g['ball_m'], 27.5, delta=1)          # 20 m/s for 1.5 s, less Godot's own damping
+
+    def test_nets_hold_bodies_and_forces_arrive(self):
+        g = self.part('net')
+        self.assertEqual(g['held'], g['of'], 'a body fell through a net')
+        self.assertAlmostEqual(g['forced_m'], 1.27, delta=0.1)          # 2 N on 0.2 kg for half a second
+
+    def test_heavy_cloth_is_moved_less_by_wind_and_water(self):
+        g = self.part('weight')
+        for where in ('air', 'water'):
+            self.assertLess(g[where + '_heavy_m'], 0.8 * g[where + '_light_m'])
+            self.assertLess(g[where + '_half_heavy_m'], 0.8 * g[where + '_half_light_m'], 'two weights in one mesh')
+
+    def test_wet_cloth_and_hair_are_moved_less_by_wind_until_dry(self):
+        g = self.part('wet')
+        for k in ('cloth', 'hair'):
+            self.assertLess(g[k + '_wet_soon_mm'], 0.8 * g[k + '_dry_soon_mm'])
+            self.assertAlmostEqual(g[k + '_wet_later_mm'], g[k + '_dry_later_mm'], delta=0.05 * g[k + '_dry_later_mm'])
+
+    def test_clothes_stay_outside_a_moving_body(self):
+        g = self.part('wear')
+        self.assertLess(g['inside_mm'], 2)
+        self.assertLess(g['stretch'], 1.1)
+        self.assertLess(g['stretch_after_jump'], 1.2)
+
+    def test_fur_stays_on(self):
+        g = self.part('fur')
+        self.assertEqual(g['bad'], 0)
+        self.assertLess(g['farthest_m'], 0.65)
+
+    def test_without_compute_shaders_godot_moves_it(self):
+        g = self.part('fallback')
+        self.assertFalse(g['on_gpu'])
+        self.assertTrue(g['godot_moves_it'])
+
+
 if __name__ == '__main__':
     unittest.main()

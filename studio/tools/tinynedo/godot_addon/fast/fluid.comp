@@ -1,0 +1,21 @@
+// What a point is in: air, or a fluid.gd volume. world.gd puts this into both solvers where they say "// fluid.comp".
+struct Fluid { vec4 t; vec4 size; vec4 p; vec4 q; vec4 flow; };                // t: kind of shape, kg/m³, how much it drags, 0
+layout(set = 0, binding = 27, std430) readonly buffer B27 { Fluid fluid[]; };
+vec3 turn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+struct Medium { float density, drag, wet, depth; vec3 flow; };
+
+Medium medium(vec3 p, vec3 wind, float drag) {
+    Medium m = Medium(g.air, drag, 0.0, 0.0, wind);
+    for (uint k = 0u; k < g.fluids; ++k) {
+        Fluid f = fluid[k]; vec3 l = turn(vec4(-f.q.xyz, f.q.w), p - f.p.xyz); float h, top = f.size.y - l.y;
+        if (f.t.x < 0.5) { h = length(l) - f.size.x; top = sqrt(max(f.size.x * f.size.x - dot(l.xz, l.xz), 0.0)) - l.y; }
+        else if (f.t.x < 1.5) { vec3 q = l; q.y -= clamp(q.y, -f.size.y, f.size.y); h = length(q) - f.size.x; top += f.size.x; }
+        else if (f.t.x < 2.5) { vec3 a = abs(l) - f.size.xyz; h = max(a.x, max(a.y, a.z)); }
+        else h = max(length(l.xz) - f.size.x, abs(l.y) - f.size.y);
+        float s = clamp(0.5 - h / 0.02, 0.0, 1.0);                             // the surface is 2 cm thick, so nothing jumps
+        if (s == 0.0) continue;
+        m.density = mix(m.density, f.t.y, s); m.flow = mix(m.flow, f.flow.xyz, s); m.drag = mix(m.drag, max(drag, 1.0) * f.t.z, s);
+        if (f.t.y > 100.0) { m.wet = max(m.wet, s); m.depth = max(m.depth, max(top, 0.0) * s); }
+    }
+    return m;
+}

@@ -1,0 +1,602 @@
+// The plain solver: position based, small steps. world.gd puts "#version 450" and "#define OP_..." in front and makes one
+// pipeline of every OP. All soft bodies of a world are in the same buffers, so they touch each other.
+//
+// Points: first those of the soft bodies (g.n of them), then, from g.high on, those of the meshes they lie on, which only follow.
+// All numbers in the vec4s are floats, also the indices: they are exact up to 16 million.
+
+layout(local_size_x = 64) in;
+
+const uint K = 10u;                         // triangles a point can touch at once
+const uint NONE = 0xffffffffu;
+const uint FOLLOWS = 0x10000u;              // in tri.w: a mesh that only follows, the rest is its slot
+const float FINE = 67108864.0;
+const float CATCH_UP = 0.10;               // of the thickness, in one small step
+
+struct Body {
+    vec4 gravity;                           // w: damping
+    vec4 press;                             // the push of Area3D winds on a surface; w: gas inside, as in Jolt
+    vec4 wind;                              // how fast the air goes; w: how much it resists
+    vec4 a;                                 // half the thickness of the cloth, friction, 1 if it touches itself, 1 if it stands still
+    vec4 give;                              // of edges, of the other diagonals, of bending; w: lengths are this much of those at rest
+    vec4 kick;                              // speed added once; w: volume at rest
+    vec4 d;                                 // first point, points, constraints to solve one after the other: from, to
+    vec4 f;                                 // kg/m³ of what it is made of, water it takes up (times its weight), seconds to dry, outfit (0: none)
+    vec4 m0, m1, m2;                        // moves all of it at once, see OP_MOVE
+    mat4 to_local;
+};
+struct Shape {
+    vec4 t;                                 // kind, first plane, planes, friction
+    vec4 size;                              // w: 1 if it can be pushed
+    vec4 p0, p1, q0, q1;                    // where it is at the start and the end of the tick; p0.w: half its smallest size, 0: endless or a level
+};
+
+layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, pad3; } g;
+layout(set = 0, binding = 1, std430) buffer B1 { vec4 pos[]; };            // w: 1 / mass, 0 is held
+layout(set = 0, binding = 2, std430) buffer B2 { vec4 prev[]; };
+layout(set = 0, binding = 3, std430) buffer B3 { vec4 vel[]; };            // w: how far it may go from its place in the pose, < 0 for no limit
+layout(set = 0, binding = 4, std430) readonly buffer B4 { uvec2 link[]; };
+layout(set = 0, binding = 5, std430) readonly buffer B5 { uvec4 tri[]; };  // three points, slot
+layout(set = 0, binding = 6, std430) buffer B6 { uvec4 info[]; };          // slot, its triangles in adj: from, to, 0. After all points, one for each body: w is 1 if it started inside something
+layout(set = 0, binding = 7, std430) readonly buffer B7 { uint adj[]; };
+layout(set = 0, binding = 8, std430) readonly buffer B8 { Body body[]; };
+layout(set = 0, binding = 9, std430) readonly buffer B9 { Shape shape[]; };
+layout(set = 0, binding = 10, std430) readonly buffer B10 { vec4 plane[]; };
+layout(set = 0, binding = 11, std430) buffer B11 { uint cand[]; };         // K for every point; the highest bit: it is behind that triangle
+layout(set = 0, binding = 12, std430) buffer B12 { uint head[]; };         // of every cell, its first entry
+layout(set = 0, binding = 13, std430) buffer B13 { vec4 delta[]; };
+layout(set = 0, binding = 14, std430) buffer B14 { vec4 move0[]; };
+layout(set = 0, binding = 15, std430) buffer B15 { vec4 move1[]; };        // w: 1 if it has a place to go to
+layout(set = 0, binding = 16, std430) readonly buffer B16 { vec4 skin[]; };   // 5 for each: place at rest and point, bones, bones, weights, weights
+layout(set = 0, binding = 17, std430) readonly buffer B17 { vec4 bone[]; };   // 3 rows for each
+layout(set = 0, binding = 18, std430) buffer B18 { int report[]; };        // 8 for each slot, then 8 for each shape
+layout(set = 0, binding = 19, std430) readonly buffer B19 { vec4 rest[]; };
+layout(set = 0, binding = 20, std430) readonly buffer B20 { vec4 list[]; };   // held points: place, point; then kicks: speed for 1 kg, point
+layout(set = 0, binding = 21, std430) readonly buffer B21 { vec4 draw[]; };   // point, a neighbour, the tangent as seen from there: cos, sin
+layout(set = 0, binding = 22, std430) buffer B22 { vec4 nrm[]; };          // w: area
+layout(set = 0, binding = 23, std430) readonly buffer B23 { uvec4 who[]; };   // bit by bit, which slots it is for: the shapes, then the slots
+layout(set = 0, binding = 24, std430) readonly buffer B24 { vec4 entry[]; };  // triangle, and a place on it: the shares of its first two points
+layout(set = 0, binding = 25, std430) readonly buffer B25 { vec2 len[]; };    // of a link: length at rest, kind (0 edge, 1 diagonal, 2 bending)
+layout(set = 0, binding = 29, std430) buffer B29 { vec4 aim[]; };          // where a point would be without anything in its way
+layout(set = 0, binding = 30, std430) buffer B30 { vec4 last[]; };         // how fast a point went at the end of the step before
+layout(set = 0, binding = 34, std430) writeonly buffer B34 { float face[]; };     // nine for a triangle: its corners, as Godot's shapes want them
+layout(set = 0, binding = 31, std430) readonly buffer B31 { vec4 load[]; };       // two for a shape: middle of its body's mass, 1 / mass; 1 / inertia, the first shape of its body
+layout(set = 0, binding = 32, std430) buffer B32 { vec4 ride[]; };         // four for a body: what the cloth did to it in this tick. Speed (w: points on it), turning, way, turned by
+layout(set = 0, binding = 33, std430) buffer B33 { int hit[]; };           // eight for a body: push, turning push, points, in this small step
+layout(set = 0, binding = 28, std430) buffer B28 { float wet[]; };         // 0 dry to 1
+layout(set = 0, binding = 26, std430) buffer B26 { uvec4 spot[]; };        // where an entry is (floats), the next one in its cell
+#ifdef OP_DRAW
+layout(set = 1, binding = 0, std430) writeonly buffer V { uint vert[]; };
+#endif
+layout(push_constant) uniform PC { uint first, count, a, b; float u0, u1, dt, x; } pc;
+
+bool meets(uint what, uint slot) { return slot < 128u && (who[what][slot / 32u] & (1u << (slot % 32u))) != 0u; }
+// fluid.comp
+uint cell_of(ivec3 c) { return ((uint(c.x) * 73856093u) ^ (uint(c.y) * 19349663u) ^ (uint(c.z) * 83492791u)) % g.cells; }
+
+// how much of a, b and c is in the point of the triangle nearest to p (Ericson, Real-Time Collision Detection)
+vec3 nearest(vec3 p, vec3 a, vec3 b, vec3 c) {
+    vec3 ab = b - a, ac = c - a, ap = p - a;
+    float d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0.0 && d2 <= 0.0) return vec3(1, 0, 0);
+    vec3 bp = p - b; float d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0.0 && d4 <= d3) return vec3(0, 1, 0);
+    float vc = d1 * d4 - d3 * d2;
+    if (vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0) { float v = d1 / max(d1 - d3, 1e-20); return vec3(1.0 - v, v, 0); }
+    vec3 cp = p - c; float d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0.0 && d5 <= d6) return vec3(0, 0, 1);
+    float vb = d5 * d2 - d1 * d6;
+    if (vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0) { float w = d2 / max(d2 - d6, 1e-20); return vec3(1.0 - w, 0, w); }
+    float va = d3 * d6 - d5 * d4;
+    if (va <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0) { float w = (d4 - d3) / max((d4 - d3) + (d5 - d6), 1e-20); return vec3(0, 1.0 - w, w); }
+    float s = 1.0 / max(va + vb + vc, 1e-20);
+    return vec3(1.0 - (vb + vc) * s, vb * s, vc * s);
+}
+
+// ---------------------------------------------------------------- once a tick
+
+#ifdef OP_SHIFT
+void main() { uint i = pc.first + gl_GlobalInvocationID.x; if (gl_GlobalInvocationID.x < pc.count) move0[i] = move1[i]; }
+#endif
+
+#ifdef OP_SKIN
+void main() {                               // pc.a: 1 it starts here, 2 so do its points
+    uint e = pc.first + gl_GlobalInvocationID.x;
+    if (gl_GlobalInvocationID.x >= pc.count) return;
+    vec4 at = skin[e * 5u]; vec4 r = vec4(at.xyz, 1.0); vec3 p = vec3(0);
+    uint i = uint(at.w);
+    for (uint k = 0u; k < 8u; ++k) {
+        float w = skin[e * 5u + 3u + k / 4u][k % 4u];
+        if (w > 0.0) { uint b = 3u * uint(skin[e * 5u + 1u + k / 4u][k % 4u]); p += w * vec3(dot(bone[b], r), dot(bone[b + 1u], r), dot(bone[b + 2u], r)); }
+    }
+    move1[i] = vec4(p, 1.0);
+    if (pc.a > 0u) move0[i] = move1[i];
+    if (pc.a == 2u) { pos[i].xyz = p; prev[i] = pos[i]; vel[i].xyz = vec3(0); }
+}
+#endif
+
+#ifdef OP_PINS
+void main() {
+    uint e = gl_GlobalInvocationID.x;
+    if (e >= pc.count) return;
+    uint i = uint(list[e].w);
+    if (move1[i].w == 0.0) move0[i] = vec4(pos[i].xyz, 1.0);      // from now on
+    move1[i] = vec4(list[e].xyz, 1.0);
+}
+#endif
+
+#ifdef OP_KICK
+void main() {
+    uint e = gl_GlobalInvocationID.x;
+    if (e >= pc.count) return;
+    vec4 k = list[pc.first + e]; uint i = uint(k.w);
+    vel[i].xyz += k.xyz * pos[i].w;
+}
+#endif
+
+#ifdef OP_MOVE
+void main() {                               // somebody has put it elsewhere, or it goes along with its character
+    uint i = pc.first + gl_GlobalInvocationID.x;
+    if (gl_GlobalInvocationID.x >= pc.count) return;
+    Body b = body[pc.a]; mat3 r = transpose(mat3(b.m0.xyz, b.m1.xyz, b.m2.xyz)); vec3 t = vec3(b.m0.w, b.m1.w, b.m2.w);
+    pos[i].xyz = r * pos[i].xyz + t; prev[i] = pos[i];
+    vel[i].xyz = r * vel[i].xyz;
+    if (move1[i].w > 0.0) move0[i].xyz = r * move0[i].xyz + t;
+}
+#endif
+
+#ifdef OP_FORGET
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    int k = int(i % 8u);
+    report[i] = i < g.slots * 8u ? (k < 3 ? 2147483647 : (k < 6 ? -2147483647 : 0)) : 0;
+    if (i < g.shapes * 8u) { hit[i] = 0; if (i % 2u == 0u) ride[i / 2u] = vec4(0, 0, 0, i % 8u == 0u ? 16.0 : 0.0); }
+}
+#endif
+
+#ifdef OP_CLEAR
+void main() { uint i = gl_GlobalInvocationID.x; if (i < pc.count) head[i] = NONE; }
+#endif
+
+// where a point will be in the middle of the tick, about
+vec3 half_way(uint i) {
+    if (move1[i].w > 0.0 && pos[i].w == 0.0) return 0.5 * (move0[i].xyz + move1[i].xyz);
+    return pos[i].xyz + 0.5 * g.dt * vel[i].xyz;
+}
+
+#ifdef OP_HASH
+void main() {
+    uint e = gl_GlobalInvocationID.x;
+    if (e >= pc.count) return;
+    vec4 at = entry[e]; uvec4 t = tri[uint(at.x)];
+    vec3 c = at.y * half_way(t.x) + at.z * half_way(t.y) + (1.0 - at.y - at.z) * half_way(t.z);
+    spot[e] = uvec4(floatBitsToUint(c), atomicExchange(head[cell_of(ivec3(floor(c / g.cell)))], e));
+}
+#endif
+
+#ifdef OP_FIND
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    uint found[K]; float far[K]; uint n = 0u;
+    if (pos[i].w > 0.0) {
+        uint me = info[i].x; bool itself = body[me].a.z > 0.5; float thick = body[me].a.x;
+        vec3 p = half_way(i), p0 = pos[i].xyz; ivec3 at = ivec3(floor(p / g.cell));
+        for (int z = 0; z < 27; ++z) {
+            int c = (z + 13) % 27; uint next;       // its own cell first: what is near makes the rest quick to refuse
+            for (uint e = head[cell_of(at + ivec3(c % 3, (c / 3) % 3, c / 9) - 1)]; e != NONE; e = next) {
+                uvec4 sp = spot[e]; next = sp.w;
+                float least = distance(p, uintBitsToFloat(sp.xyz)) - g.spread;                       // no part of it is nearer
+                if (least > g.reach + g.deep || (n == K && least > far[K - 1u])) continue;           // most of them, for one read
+                uint t = uint(entry[e].x); uvec4 f = tri[t]; uint other = f.w & 0xffffu; bool follows = f.w >= FOLLOWS;
+                if (f.x == i || f.y == i || f.z == i || (!follows && least > g.reach)) continue;
+                if (other == me ? !itself : !meets(g.most_shapes + other, me)) continue;
+                vec3 a = half_way(f.x), b = half_way(f.y), d = half_way(f.z);
+                vec3 s = nearest(p, a, b, d); float l = distance(p, s.x * a + s.y * b + s.z * d);
+                if (l > (follows ? g.reach + g.deep : g.reach)) continue;
+                if (other == me) {          // what lies next to it at rest is no contact
+                    float near = min(distance(rest[i].xyz, rest[f.x].xyz), min(distance(rest[i].xyz, rest[f.y].xyz), distance(rest[i].xyz, rest[f.z].xyz)));
+                    if (near < 3.0 * thick) continue;
+                }
+                bool again = false;
+                for (uint k = 0u; k < n; ++k) again = again || (found[k] & 0x7fffffffu) == t;
+                if (again) continue;
+                vec3 a0 = follows ? move0[f.x].xyz : pos[f.x].xyz, b0 = follows ? move0[f.y].xyz : pos[f.y].xyz, d0 = follows ? move0[f.z].xyz : pos[f.z].xyz;
+                uint id = t | (dot(p0 - a0, cross(d0 - a0, b0 - a0)) < 0.0 ? 0x80000000u : 0u);
+                // the nearest ones, and by number where they are equally near: the order in a cell is not always the same
+                uint k = min(n, K - 1u);
+                if (n == K && !(l < far[k] || (l == far[k] && t < (found[k] & 0x7fffffffu)))) continue;
+                while (k > 0u && (l < far[k - 1u] || (l == far[k - 1u] && t < (found[k - 1u] & 0x7fffffffu)))) { found[k] = found[k - 1u]; far[k] = far[k - 1u]; --k; }
+                found[k] = id; far[k] = l; n = min(n + 1u, K);
+            }
+        }
+    }
+    // Which side of other cloth it is on it remembers from the tick before, as long as it is as near as a contact: one that has
+    // slipped through is brought back. Who goes round a hem keeps more distance than that, and is asked afresh.
+    uint old[K];
+    for (uint k = 0u; k < K; ++k) old[k] = cand[i * K + k];
+    for (uint k = 0u; k < n; ++k) {
+        uvec4 f = tri[found[k] & 0x7fffffffu];
+        if (f.w >= FOLLOWS) continue;
+        vec3 a0 = pos[f.x].xyz, nn = cross(pos[f.z].xyz - a0, pos[f.y].xyz - a0);
+        if (abs(dot(pos[i].xyz - a0, nn)) > (body[info[i].x].a.x + body[f.w].a.x) * length(nn)) continue;
+        for (uint o = 0u; o < K && old[o] != NONE; ++o) {
+            uvec4 e = tri[old[o] & 0x7fffffffu];
+            if (e.w == f.w && (any(equal(e.xyz, f.xxx)) || any(equal(e.xyz, f.yyy)) || any(equal(e.xyz, f.zzz)))) {
+                found[k] = (found[k] & 0x7fffffffu) | (old[o] & 0x80000000u);
+                if ((old[o] & 0x7fffffffu) == (found[k] & 0x7fffffffu)) break;
+            }
+        }
+    }
+    for (uint k = 0u; k < K; ++k) cand[i * K + k] = k < n ? found[k] : NONE;
+}
+#endif
+
+// ---------------------------------------------------------------- in every small step
+
+#ifdef OP_PREDICT
+void main() {
+    uint i = pc.first + gl_GlobalInvocationID.x;
+    if (gl_GlobalInvocationID.x >= pc.count) return;
+    if (i >= g.n || pos[i].w == 0.0) {
+        prev[i] = pos[i];
+        if (move1[i].w > 0.0) { if (i >= g.n && pc.a == 0u) prev[i].xyz = move0[i].xyz; pos[i].xyz = mix(move0[i].xyz, move1[i].xyz, pc.u1); }
+        return;
+    }
+    Body b = body[info[i].x];
+    prev[i] = pos[i];
+    if (b.a.w > 0.5) { vel[i].xyz = vec3(0); return; }
+    Medium m = medium(pos[i].xyz, b.wind.xyz, b.wind.w);
+    if (pc.a == 0u) wet[i] = max(m.wet, wet[i] * exp(-g.dt / max(b.f.z, 0.01)));
+    float light = pos[i].w / (1.0 + b.f.y * wet[i]);            // 1 / mass, with the water in it
+    // it weighs less by what it pushes aside; the water it has taken up weighs nothing in water
+    float lift = m.density > 100.0 && b.press.w == 0.0 ? 1.0 - m.density / max(b.f.x, 1.0) : 1.0;
+    float pulls = mix(1.0, light / pos[i].w, m.wet) * clamp(lift, -10.0, 1.0);
+    vec3 v = (vel[i].xyz + (pc.a == 0u ? b.kick.xyz : vec3(0))) * exp(-b.gravity.w * pc.dt) + b.gravity.xyz * (pulls * pc.dt);
+    vec3 n = nrm[i].xyz; float area = nrm[i].w;
+    v += n * (dot(n, b.press.xyz) * area * light * pc.dt);
+    if (b.press.w > 0.0) v -= n * (m.density * length(b.gravity.xyz) * m.depth * area * light * pc.dt);    // hollow: the water presses from outside
+    if (m.drag > 0.0 && area > 0.0) {        // half density times speed squared: mostly against the surface, a little along it
+        vec3 rel = m.flow - v; float across = dot(rel, n), k = 0.5 * m.density * m.drag * area * light * pc.dt, ka = k * abs(across), kt = 0.05 * k * length(rel);
+        v += n * (across * ka / (1.0 + ka)) + (rel - n * across) * (kt / (1.0 + kt));
+    }
+    float speed = length(v), most = g.cell / pc.dt;
+    v *= speed > most ? most / speed : 1.0;
+    pos[i].xyz += v * pc.dt; vel[i].xyz = v; aim[i] = pos[i];
+}
+#endif
+
+#if defined(OP_SOLVE) || defined(OP_SERIAL)
+void solve(uint e) {
+    uint a = link[e].x, b = link[e].y; vec4 give = body[info[a].x].give; vec2 r = len[e];
+    vec3 d = pos[b].xyz - pos[a].xyz; float l = length(d), w = pos[a].w + pos[b].w, g_ = give[uint(r.y)];
+    if (w == 0.0 || l < 1e-9 || g_ < 0.0) return;
+    // the give is in parts of the weight and for a step of 1/600 s, so it is the same for light and heavy things
+    vec3 m = d * ((l - r.x * give.w) / (l * w * (1.0 + g_ * 2.7777778e-6 / (pc.dt * pc.dt))));
+    pos[a].xyz += m * pos[a].w; pos[b].xyz -= m * pos[b].w;
+}
+#endif
+#ifdef OP_SOLVE
+void main() { if (gl_GlobalInvocationID.x < pc.count) solve(pc.first + gl_GlobalInvocationID.x); }
+#endif
+#ifdef OP_SERIAL                            // one invocation for each body: where too many constraints share a point
+void main() {
+    uint s = gl_GlobalInvocationID.x;
+    if (s >= pc.count) return;
+    for (uint e = uint(body[s].d.z); e < uint(body[s].d.w); ++e) solve(e);
+}
+#endif
+
+#if defined(OP_VOLUME) || defined(OP_NORMALS)
+vec3 around(uint i) {                       // the areas of its triangles, as a vector
+    vec3 s = vec3(0);
+    for (uint k = info[i].y; k < info[i].z; ++k) { uvec4 t = tri[adj[k]]; vec3 a = pos[t.x].xyz; s += cross(pos[t.z].xyz - a, pos[t.y].xyz - a); }
+    return 0.5 * s;
+}
+#endif
+
+#ifdef OP_VOLUME
+void main() {                               // what each point adds to the volume
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    uint me = info[i].x; Body b = body[me];
+    if (b.press.w == 0.0) return;
+    vec3 s = around(i) / 3.0;
+    delta[i] = vec4(s, 0);
+    atomicAdd(report[me * 8u + 6u], int(round(dot(pos[i].xyz - pos[uint(b.d.x)].xyz, s) / b.kick.w * FINE)));
+}
+#endif
+
+#ifdef OP_INFLATE
+void main() {                               // p = n R T / V
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    uint me = info[i].x; Body b = body[me];
+    if (b.press.w == 0.0 || b.a.w > 0.5) return;
+    float v = max(float(report[me * 8u + 6u]) / FINE, 0.1) * b.kick.w;
+    pos[i].xyz += delta[i].xyz * (b.press.w / v * pos[i].w * pc.dt * pc.dt);
+}
+#endif
+
+#ifdef OP_DRAIN
+void main() { uint i = gl_GlobalInvocationID.x; if (i < pc.count) report[i * 8u + 6u] = 0; }
+#endif
+
+#ifdef OP_TOUCH
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    vec3 sum = vec3(0), rub = vec3(0); float many = 0.0, fast = 0.0;    // fast: how fast it came, seen from what it met
+    if (pos[i].w > 0.0) {
+        Body b = body[info[i].x]; vec3 p = pos[i].xyz, went = p - prev[i].xyz;
+        float best = 1e9; vec3 skin_n = vec3(0), skin_q = vec3(0), skin_v = vec3(0);
+        for (uint k = 0u; k < K; ++k) {
+            uint id = cand[i * K + k];
+            if (id == NONE) break;
+            uvec4 f = tri[id & 0x7fffffffu];
+            vec3 x = pos[f.x].xyz, y = pos[f.y].xyz, z = pos[f.z].xyz;
+            vec3 s = nearest(p, x, y, z), q = s.x * x + s.y * y + s.z * z, d = p - q; float l = length(d);
+            vec3 n = cross(z - x, y - x); float ln = length(n);
+            if (ln < 1e-12) continue;
+            n /= ln;
+            vec3 v = q - (s.x * prev[f.x].xyz + s.y * prev[f.y].xyz + s.z * prev[f.z].xyz);
+            if (f.w >= FOLLOWS) {           // a closed body: out of it, on the side its nearest triangles face
+                if (l < best - 1e-5) { best = l; skin_n = n; skin_q = q; skin_v = v; }
+                else if (l < best + 1e-5) skin_n += n;
+                continue;
+            }
+            float thick = b.a.x + body[f.w].a.x;
+            if (f.w == info[i].x) thick = min(thick, 0.5 * min(distance(rest[i].xyz, rest[f.x].xyz), min(distance(rest[i].xyz, rest[f.y].xyz), distance(rest[i].xyz, rest[f.z].xyz))));
+            // layers of one outfit keep no more distance than they were made with, or a tight waist would never come to rest
+            else if (b.f.w > 0.0 && body[f.w].f.w == b.f.w)
+                thick = min(thick, max(0.8 * distance(rest[i].xyz, s.x * rest[f.x].xyz + s.y * rest[f.y].xyz + s.z * rest[f.z].xyz), 0.001));
+            bool inside = s.x > 0.0 && s.y > 0.0 && s.z > 0.0;
+            if ((id & 0x80000000u) != 0u) n = -n;
+            vec3 push;
+            if (inside) { float h = dot(d, n); if (h >= thick || h < -4.0 * thick) continue; push = n * min(thick - h, max(0.0, dot(v - went, n)) + CATCH_UP * thick); }   // it stops what comes; the rest not all at once: that tears at its neighbours
+            // beside the triangle: also along its normal. Straight away from its edge would push sideways at every hem, and two
+            // sheets that lie on each other would shove each other off
+            else { float h = dot(d, n); if (l >= thick || l < 1e-9 || h < 0.0) continue; push = n * ((thick - l) * h / l); }
+            // both sides see the same contact, each from its own points: their shares add up to one, for the push and for the rubbing.
+            // If they were more together, every hit would come back harder than it went in
+            float wt = s.x * pos[f.x].w + s.y * pos[f.y].w + s.z * pos[f.z].w;
+            float mine = pos[i].w / (pos[i].w + wt); push *= mine;
+            fast = max(fast, length(went - v));
+            // it rubs on how the other one went after everything had acted on it. What that one does in this step it does not
+            // know yet: gravity still pulls it downhill, although it lies on something that will stop it
+            vec3 t = went - (s.x * last[f.x].xyz + s.y * last[f.y].xyz + s.z * last[f.z].xyz) * pc.dt; t -= n * dot(t, n);
+            sum += push; rub -= t * min(mine, b.a.y * length(push) / max(length(t), 1e-9)); many += 1.0;
+        }
+        sum = (sum + rub) / max(many, 1.0);
+        if (best < 1e8) {
+            vec3 d = p - skin_q; vec3 n = normalize(skin_n); float h = dot(d, n);
+            vec3 way = h >= 0.0 && best > 1e-7 ? d / best : n; float apart = h >= 0.0 ? best : -best;
+            bool lost = false;               // it has gone through a limb: its cloth is stretched, and the skin holds it away from where it belongs
+            if (move1[i].w > 0.0) {
+                vec3 home = mix(move0[i].xyz, move1[i].xyz, pc.u1) - p; float most = 0.0;
+                if (dot(home, way) < 0.0 && length(home) > 4.0 * b.a.x) for (uint e = info[i].y; e < info[i].z; ++e) {
+                    uvec4 f = tri[adj[e]]; uint o = f.x == i ? f.y : f.x, r = f.z == i ? f.y : f.z;
+                    most = max(most, max(distance(p, pos[o].xyz) / max(distance(rest[i].xyz, rest[o].xyz), 1e-6), distance(p, pos[r].xyz) / max(distance(rest[i].xyz, rest[r].xyz), 1e-6)));
+                }
+                lost = most > 1.25;
+            }
+            if (!lost && apart < b.a.x && apart > -g.deep) {
+                vec3 push = way * (h >= 0.0 ? b.a.x - best : b.a.x) + (h >= 0.0 ? vec3(0) : skin_q - p);
+                vec3 t = went - skin_v; fast = max(fast, length(t)); t -= way * dot(t, way);     // wet cloth clings
+                sum = sum - way * min(0.0, dot(sum, way)) + push - t * min(1.0, b.a.y * (1.0 + b.to_local[0].w * wet[i]) * length(push) / max(length(t), 1e-9));
+            }
+        }
+    }
+    delta[i] = vec4(sum, fast / pc.dt + 0.5);
+}
+#endif
+
+#if defined(OP_FINISH) || defined(OP_COVER)
+// how far outside a shape a place is, in the shape's own coordinates, and which way is out
+float outside(Shape s, vec3 p, out vec3 n) {
+    if (s.t.x < 0.5) { float l = length(p); n = l > 1e-9 ? p / l : vec3(0, 1, 0); return l - s.size.x; }
+    if (s.t.x < 1.5) { vec3 q = p; q.y -= clamp(q.y, -s.size.y, s.size.y); float l = length(q); n = l > 1e-9 ? q / l : vec3(1, 0, 0); return l - s.size.x; }
+    if (s.t.x < 2.5) {
+        vec3 a = abs(p) - s.size.xyz, sg = vec3(p.x < 0.0 ? -1 : 1, p.y < 0.0 ? -1 : 1, p.z < 0.0 ? -1 : 1);
+        if (max(a.x, max(a.y, a.z)) > 0.0) { vec3 o = max(a, vec3(0)); float l = length(o); n = sg * o / l; return l; }
+        if (a.x > a.y && a.x > a.z) { n = vec3(sg.x, 0, 0); return a.x; }
+        if (a.y > a.z) { n = vec3(0, sg.y, 0); return a.y; }
+        n = vec3(0, 0, sg.z); return a.z;
+    }
+    if (s.t.x < 3.5) {                      // cylinder
+        float r = length(p.xz); vec2 a = vec2(r - s.size.x, abs(p.y) - s.size.y); float sy = p.y < 0.0 ? -1.0 : 1.0;
+        vec3 side = r > 1e-9 ? vec3(p.x / r, 0, p.z / r) : vec3(1, 0, 0);
+        if (a.x > 0.0 && a.y > 0.0) { float l = length(a); n = (side * a.x + vec3(0, sy * a.y, 0)) / l; return l; }
+        if (a.x > a.y) { n = side; return a.x; }
+        n = vec3(0, sy, 0); return a.y;
+    }
+    uint from = uint(s.t.y);
+    if (s.t.x > 4.5) {                      // one triangle of a level, from its front
+        vec3 a = plane[from].xyz, b = plane[from + 1u].xyz, c = plane[from + 2u].xyz, r = nearest(p, a, b, c), d = p - (r.x * a + r.y * b + r.z * c);
+        n = normalize(cross(c - a, b - a)); float h = dot(p - a, n), l = length(d);
+        if (h < 0.0) return h > -g.deep && r.x > 0.0 && r.y > 0.0 && r.z > 0.0 ? h : 1e9;
+        if (l > 1e-6) n = d / l;
+        return l;
+    }
+    float most = -1e9; n = vec3(0, 1, 0);   // planes: a convex shape, or one endless plane
+    for (uint k = from; k < from + uint(s.t.z); ++k) { float h = dot(plane[k].xyz, p) - plane[k].w; if (h > most) { most = h; n = plane[k].xyz; } }
+    return most;
+}
+#endif
+
+#if defined(OP_FINISH) || defined(OP_COVER)
+struct Place { vec4 q0, q1; vec3 c0, c1; };
+vec4 after(vec3 r, vec4 q) { vec4 a = normalize(vec4(r * 0.5, 1)); return vec4(a.w * q.xyz + q.w * a.xyz + cross(a.xyz, q.xyz), a.w * q.w - dot(a.xyz, q.xyz)); }
+// where a shape is at the start and the end of this small step: on its way, and as far off it as the cloth has pushed it
+Place place(uint k, Shape s) {
+    Place o; o.q0 = normalize(mix(s.q0, s.q1, pc.u0)); o.q1 = normalize(mix(s.q0, s.q1, pc.u1)); o.c0 = mix(s.p0.xyz, s.p1.xyz, pc.u0); o.c1 = mix(s.p0.xyz, s.p1.xyz, pc.u1);
+    if (s.size.w > 0.0) {
+        uint b = uint(load[k * 2u + 1u].y) * 4u; vec3 way = s.p1.xyz - s.p0.xyz, m0 = load[k * 2u].xyz - way * (1.0 - pc.u0), m1 = load[k * 2u].xyz - way * (1.0 - pc.u1);
+        vec3 r0 = ride[b + 3u].xyz, r1 = r0 + ride[b + 1u].xyz * pc.dt;
+        o.c0 = m0 + ride[b + 2u].xyz + turn(after(r0, vec4(0, 0, 0, 1)), o.c0 - m0); o.q0 = after(r0, o.q0);
+        o.c1 = m1 + ride[b + 2u].xyz + ride[b].xyz * pc.dt + turn(after(r1, vec4(0, 0, 0, 1)), o.c1 - m1); o.q1 = after(r1, o.q1);
+    }
+    return o;
+}
+// how easily the body gives way there, with all the points that are on it pushing at once
+float yields(uint k, vec3 at, vec3 n) {
+    vec3 r = cross(at - load[k * 2u].xyz, n);
+    return (load[k * 2u].w + load[k * 2u + 1u].x * dot(r, r)) * max(1.0, ride[uint(load[k * 2u + 1u].y) * 4u].w);
+}
+void pushed(uint k, uint i, vec3 at, vec3 push, float points) {     // what moves the cloth one way moves the body the other way
+    vec3 j = -push / (pos[i].w * pc.dt), r = cross(at - load[k * 2u].xyz, j); uint to = uint(load[k * 2u + 1u].y) * 8u;
+    for (uint x = 0u; x < 3u; ++x) { atomicAdd(hit[to + x], int(round(j[x] * 1e6))); atomicAdd(hit[to + 3u + x], int(round(r[x] * 1e6))); }
+    atomicAdd(hit[to + 6u], int(round(points * 1000.0)));
+}
+#endif
+
+#ifdef OP_FACES
+void main() {
+    uint t = pc.first + gl_GlobalInvocationID.x; if (gl_GlobalInvocationID.x >= pc.count) return;
+    for (uint c = 0u; c < 3u; ++c) { vec3 p = pos[tri[t][c]].xyz; for (uint x = 0u; x < 3u; ++x) face[t * 9u + c * 3u + x] = p[x]; }
+}
+#endif
+
+#ifdef OP_BEAR
+void main() {
+    uint k = gl_GlobalInvocationID.x, b = k * 4u, h = k * 8u, to = g.slots * 8u + k * 16u;
+    if (k >= pc.count || load[k * 2u].w <= 0.0 || uint(load[k * 2u + 1u].y) != k) return;
+    vec3 j = vec3(hit[h], hit[h + 1u], hit[h + 2u]) * 1e-6, r = vec3(hit[h + 3u], hit[h + 4u], hit[h + 5u]) * 1e-6;
+    ride[b] = vec4(ride[b].xyz + j * load[k * 2u].w, hit[h + 6u] * 0.001); ride[b + 1u].xyz += r * load[k * 2u + 1u].x;
+    ride[b + 2u].xyz += ride[b].xyz * pc.dt; ride[b + 3u].xyz += ride[b + 1u].xyz * pc.dt;
+    for (uint x = 0u; x < 3u; ++x) {
+        report[to + x] += int(round(j[x] * g.scale)); report[to + 3u + x] += int(round(r[x] * g.scale));
+        report[to + 6u + x] = int(round(ride[b + 2u][x] * 1e5)); report[to + 9u + x] = int(round(ride[b + 3u][x] * 1e5));
+    }
+    for (uint x = 0u; x < 7u; ++x) hit[h + x] = 0;
+}
+#endif
+
+// What comes is stopped at once. What was inside already, as it started there, comes out this fast in m/s: out in one step it would
+// press the cloth together, and that would throw all of it into the air. That goes for the whole body, in its first two seconds:
+// a.w is 0.3 in the first ticks, when it shows whether it started inside, and 0.2 from then on.
+#define OUT 1.0
+#define BORN (b.a.w > 0.25 || (b.a.w > 0.1 && info[pc.count + me].w == 1u))
+
+#ifdef OP_COVER
+// The gaps of a coarse mesh can be wider than what it lies on, and then no point of it is ever touched. So this looks for the
+// deepest place of every such triangle and shares the push among its three points. pc.a: 1 if OP_TOUCH has filled delta.
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    vec3 sum = vec3(0); float many = 0.0, fast = 0.0; uint me = info[i].x; Body b = body[me];
+    if (pos[i].w > 0.0 && b.a.w < 0.5) for (int look = 0; look < 2 && (look == 0 || many > 0.0); ++look) for (uint e = info[i].y; e < info[i].z; ++e) {   // first it counts
+        uvec4 f = tri[adj[e]]; vec3 x = pos[f.x].xyz, y = pos[f.y].xyz, z = pos[f.z].xyz;
+        float wide = max(distance(x, y), max(distance(y, z), distance(z, x)));
+        vec3 w = vec3(pos[f.x].w, pos[f.y].w, pos[f.z].w), mid = (x + y + z) / 3.0;
+        for (uint k = 0u; k < g.shapes; ++k) {
+            Shape s = shape[k];
+            if (s.p0.w == 0.0 || wide < s.p0.w || !meets(k, me)) continue;
+            Place o = place(k, s); vec4 q = o.q1, back = vec4(-q.xyz, q.w); vec3 c = o.c1, n;
+            if (distance(mid, c) > wide + length(s.size.xyz) + b.a.x) continue;
+            vec3 x1 = turn(back, x - c), y1 = turn(back, y - c), z1 = turn(back, z - c), r = vec3(1.0 / 3.0), at; float h;
+            // by turns to the nearest place inside the shape and to the nearest one on the triangle
+            for (int turns = 0; turns < 8; ++turns) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); r = nearest(at - n * (h + s.p0.w), x1, y1, z1); }
+            at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n);
+            if (h >= b.a.x || max(r.x, max(r.y, r.z)) > 0.999) continue;                // a corner: OP_FINISH sees to that
+            float share = f.x == i ? r.x : f.y == i ? r.y : r.z, all = dot(w, r * r);
+            if (all <= 0.0) continue;
+            if (look == 0) { many += 1.0; continue; }
+            n = turn(q, n);
+            vec3 went = r.x * (x - prev[f.x].xyz) + r.y * (y - prev[f.y].xyz) + r.z * (z - prev[f.z].xyz);
+            vec3 push, t = went - (c + turn(q, at) - o.c0 - turn(o.q0, at));
+            bool born = BORN;
+            float came = (born ? max(0.0, -dot(t, n)) : abs(dot(t, n))) + 0.5 * pc.dt, deep = b.a.x - h;
+            if (born) deep = min(deep, came + OUT * pc.dt);
+            push = n * deep;
+            fast = max(fast, length(t)); t -= n * dot(t, n);
+            push -= t * min(1.0, sqrt(b.a.y * s.t.w) * deep / max(length(t), 1e-9));
+            float mine = 1.0; vec3 there = r.x * x + r.y * y + r.z * z;
+            if (s.size.w > 0.0) mine = all / (all + yields(k, there, n));
+            push *= mine * share * pos[i].w / (all * many); sum += push;
+            if (s.size.w > 0.0) pushed(k, i, there, push * min(1.0, came / deep), share);
+        }
+    }
+    if (pc.a == 0u) delta[i] = vec4(sum, fast / pc.dt + 0.5);
+    else if (many > 0.0) { delta[i].xyz += sum; delta[i].w = max(delta[i].w, fast / pc.dt + 0.5); }
+}
+#endif
+
+#ifdef OP_FINISH
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    if (pos[i].w == 0.0) { vel[i].xyz = (pos[i].xyz - prev[i].xyz) / pc.dt; last[i] = vel[i]; return; }
+    uint me = info[i].x; Body b = body[me];
+    if (b.a.w > 0.5) { pos[i] = prev[i]; return; }
+    bool born = BORN;
+    vec3 p = pos[i].xyz, free = aim[i].xyz, way = vec3(0), ground = vec3(0);
+    if (pc.a == 1u) {                       // a contact may stop a point, never throw it: what is more than that only moves it
+        vec3 push = delta[i].xyz; float l = length(push) / pc.dt;
+        p += push; if (l > delta[i].w) free += push * (1.0 - delta[i].w / l);
+    }
+    for (uint k = 0u; k < g.shapes; ++k) {
+        Shape s = shape[k];
+        if (!meets(k, me)) continue;
+        Place o = place(k, s); vec4 q = o.q1; vec3 c = o.c1, n;
+        vec3 at = turn(vec4(-q.xyz, q.w), p - c); float h = outside(s, at, n);
+        if (h >= b.a.x) continue;
+        n = turn(q, n); float deep = b.a.x - h, mine = 1.0;
+        if (s.size.w > 0.0) mine = pos[i].w / (pos[i].w + yields(k, p, n));
+        vec3 t = (p - prev[i].xyz) - (p - (o.c0 + turn(o.q0, at)));
+        float came = (born ? max(0.0, -dot(t, n)) : abs(dot(t, n))) + 0.5 * pc.dt;
+        if (born && deep > came + OUT * pc.dt) { info[pc.count + me].w = 1u; deep = came + OUT * pc.dt; way = n; ground = (c + turn(q, at) - o.c0 - turn(o.q0, at)) / pc.dt; }
+        t -= n * dot(t, n);
+        vec3 rub = -t * min(1.0, sqrt(b.a.y * s.t.w) * deep / max(length(t), 1e-9));
+        if (deep > came) free += n * ((deep - came) * mine);
+        p += (n * deep + rub) * mine;
+        if (s.size.w > 0.0) pushed(k, i, p, (n * min(deep, came) + rub) * mine, 1.0);
+    }
+    if (vel[i].w >= 0.0 && move1[i].w > 0.0) {   // not further from its place in the pose than it may
+        vec3 c = mix(move0[i].xyz, move1[i].xyz, pc.u1), d = p - c; float l = length(d);
+        if (l > vel[i].w) p = c + d * (vel[i].w / l);
+    }
+    if (any(isnan(p)) || any(isinf(p))) p = prev[i].xyz;
+    pos[i].xyz = p;
+    // not (p - prev) / dt: high above the origin a small step is hardly more than what a float can tell apart
+    vel[i].xyz += (p - free) / pc.dt;
+    vel[i].xyz -= way * max(0.0, dot(vel[i].xyz - ground, way) - OUT);      // still inside: no faster than that either
+    last[i] = vel[i];
+}
+#endif
+
+// ---------------------------------------------------------------- after the last small step
+
+#ifdef OP_NORMALS
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    vec3 s = around(i); float l = length(s);
+    nrm[i] = vec4(l > 1e-12 ? s / l : vec3(0, 1, 0), l / 3.0);
+    uint to = info[i].x * 8u; ivec3 mm = ivec3(clamp(pos[i].xyz, vec3(-2e6), vec3(2e6)) * 1000.0);
+    for (uint x = 0u; x < 3u; ++x) { atomicMin(report[to + x], mm[x]); atomicMax(report[to + 3u + x], mm[x]); }
+    atomicMax(report[to + 7u], int(min(length(vel[i].xyz), 1e6) * 1000.0));
+}
+#endif
+
+#ifdef OP_DRAW
+vec2 oct(vec3 n) {
+    n /= abs(n.x) + abs(n.y) + abs(n.z);
+    vec2 o = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1 : -1, n.y >= 0.0 ? 1 : -1);
+    return o * 0.5 + 0.5;
+}
+uint pack(vec2 v) { uvec2 u = uvec2(clamp(v, 0.0, 1.0) * 65535.0); return u.x | (u.y << 16); }
+void main() {
+    uint v = gl_GlobalInvocationID.x;
+    if (v >= pc.count) return;
+    vec4 d = draw[pc.first + v]; uint i = uint(d.x), j = uint(d.y); mat4 to = body[info[i].x].to_local;
+    vec3 p = (to * vec4(pos[i].xyz, 1)).xyz; mat3 r = transpose(inverse(mat3(to)));
+    vec3 n = normalize(r * nrm[i].xyz) * pc.x, e = (to * vec4(pos[j].xyz, 1)).xyz - p; e -= n * dot(n, e);
+    e = length(e) > 1e-9 ? normalize(e) : normalize(cross(n, abs(n.y) < 0.9 ? vec3(0, 1, 0) : vec3(1, 0, 0)));
+    float sg = d.z > 1.5 ? -1.0 : 1.0; float co = d.z > 1.5 ? d.z - 4.0 : d.z;
+    vec2 t = oct(normalize(e * co + cross(n, e) * d.w)); t.y = t.y * 0.5 + 0.5; if (sg < 0.0) t.y = 1.0 - t.y;
+    vert[v * 3u] = floatBitsToUint(p.x); vert[v * 3u + 1u] = floatBitsToUint(p.y); vert[v * 3u + 2u] = floatBitsToUint(p.z);
+    uint at = pc.b * 3u + v * 2u;
+    vert[at] = pack(oct(n)); vert[at + 1u] = pack(t);
+}
+#endif

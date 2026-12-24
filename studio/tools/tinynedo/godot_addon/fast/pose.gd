@@ -1,0 +1,156 @@
+extends RefCounted
+## Where the bones of a skinned mesh are, after everything that changes them (animation, IK, spring bones), or where a mesh
+## without a skeleton is. And which bones move which of its points.
+
+const Parts := preload("parts.gd")
+
+var node: MeshInstance3D
+var skeleton: Skeleton3D
+var skin: Skin
+var bones: Array[Transform3D] = []             # in the skeleton's coordinates, times the bind pose
+var first := 0                                 # its first row in the world's buffer
+var _binds: Array[Transform3D] = []
+var _of := PackedInt32Array()
+var _fresh := false
+
+
+func _init(of: MeshInstance3D) -> void:
+	node = of
+	skeleton = of.get_node_or_null(of.skeleton) as Skeleton3D if not of.skeleton.is_empty() else null
+	if skeleton == null or not has_bones(of.mesh):
+		skeleton = null
+		return
+	skin = of.skin if of.skin != null else skeleton.create_skin_from_rest_transforms()
+	for b in skin.get_bind_count():
+		var bone := skin.get_bind_bone(b)
+		if bone < 0:
+			bone = skeleton.find_bone(skin.get_bind_name(b))
+		_of.append(bone)
+		_binds.append(skin.get_bind_pose(b))
+	skeleton.skeleton_updated.connect(_updated)
+	_updated()
+
+
+static func has_bones(mesh: Mesh) -> bool:
+	return mesh is ArrayMesh and mesh.get_surface_count() > 0 and mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_BONES != 0
+
+
+## Asked while the skeleton still has what its modifiers made of it: afterwards it forgets that.
+func _updated() -> void:
+	bones.resize(_of.size())
+	for b in _of.size():
+		bones[b] = skeleton.get_bone_global_pose(_of[b]) * _binds[b] if _of[b] >= 0 else Transform3D.IDENTITY
+
+
+func count() -> int:
+	return maxi(_of.size(), 1)
+
+
+func place() -> Transform3D:
+	return skeleton.global_transform if skeleton != null else node.global_transform
+
+
+## Three rows for every bone, in the world. `into` 0 is the rest pose, 1 the pose it is in, and between them it is on its way.
+func rows(out: PackedFloat32Array, into := 1.0) -> void:
+	var to := place()
+	if skeleton != null and into < 1.0:
+		var all: Array[Transform3D] = []
+		all.resize(skeleton.get_bone_count())
+		var done := PackedByteArray()
+		done.resize(all.size())
+		for b in _of.size():
+			_rows(out, to * (_on_the_way(_of[b], into, all, done) * _binds[b] if _of[b] >= 0 else Transform3D.IDENTITY))
+		return
+	if skeleton == null:
+		_rows(out, to)
+		return
+	for b in bones:
+		_rows(out, to * b)
+
+
+func _on_the_way(b: int, into: float, all: Array[Transform3D], done: PackedByteArray) -> Transform3D:
+	if not done[b]:
+		var one := skeleton.get_bone_rest(b).interpolate_with(skeleton.get_bone_pose(b), into)
+		var up := skeleton.get_bone_parent(b)
+		all[b] = _on_the_way(up, into, all, done) * one if up >= 0 else one
+		done[b] = 1
+	return all[b]
+
+
+func _rows(out: PackedFloat32Array, t: Transform3D) -> void:
+	for r in 3:
+		out.append(t.basis.x[r])
+		out.append(t.basis.y[r])
+		out.append(t.basis.z[r])
+		out.append(t.origin[r])
+
+
+## Where its bones are now, as a box around them.
+func box() -> AABB:
+	if skeleton == null:
+		return node.global_transform * node.mesh.get_aabb()
+	var to := place()
+	var out := AABB(to * skeleton.get_bone_global_pose(0).origin, Vector3.ZERO)
+	for b in skeleton.get_bone_count():
+		out = out.expand(to * skeleton.get_bone_global_pose(b).origin)
+	return out
+
+
+## For points of the mesh, as Parts.of_mesh() counts them: place at rest, which point of the body, up to 8 bones and weights.
+func skin_rows(topo: Dictionary, only: PackedInt32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(only.size() * 20)
+	var vertex := PackedInt32Array()           # point -> a vertex of it
+	vertex.resize(topo.points.size())
+	for v in range(topo.of.size() - 1, -1, -1):
+		vertex[topo.of[v]] = v
+	var arrays := []
+	var from := PackedInt32Array()
+	var at := 0
+	for s in node.mesh.get_surface_count():
+		arrays.append(node.mesh.surface_get_arrays(s))
+		from.append(at)
+		at += arrays[-1][Mesh.ARRAY_VERTEX].size()
+	for k in only.size():
+		var p: Vector3 = topo.points[only[k]]
+		out[k * 20] = p.x
+		out[k * 20 + 1] = p.y
+		out[k * 20 + 2] = p.z
+		out[k * 20 + 3] = k
+		var v := vertex[only[k]]
+		var s := from.size() - 1
+		while from[s] > v:
+			s -= 1
+		v -= from[s]
+		var b = arrays[s][Mesh.ARRAY_BONES]
+		if skeleton == null or b == null or b.is_empty():
+			out[k * 20 + 12] = 1.0
+			continue
+		var w: PackedFloat32Array = arrays[s][Mesh.ARRAY_WEIGHTS]
+		var per: int = b.size() / arrays[s][Mesh.ARRAY_VERTEX].size()
+		var sum := 0.0
+		for x in per:
+			sum += w[v * per + x]
+		for x in mini(per, 8):
+			out[k * 20 + 4 + x] = b[v * per + x]
+			out[k * 20 + 12 + x] = w[v * per + x] / maxf(sum, 1e-6)
+	return out
+
+
+## Every point at this moment, on the CPU: only for the start and for tests.
+func points(rows_: PackedFloat32Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var to := place()
+	var b: Array[Transform3D] = []
+	if skeleton == null:
+		b.append(to)
+	for x in bones:
+		b.append(to * x)
+	for k in rows_.size() / 20:
+		var p := Vector3(rows_[k * 20], rows_[k * 20 + 1], rows_[k * 20 + 2])
+		var q := Vector3.ZERO
+		for x in 8:
+			if rows_[k * 20 + 12 + x] > 0.0:
+				q += b[int(rows_[k * 20 + 4 + x])] * p * rows_[k * 20 + 12 + x]
+		out.append(q)
+	return out

@@ -8,6 +8,19 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 57 (24 Dec 2026, on SAI's computer): words and picture models for the sheets, and a free one on Colab
+
+Commit: `Character sheets: measured prompts, and Qwen-Image-Edit on a free Colab T4`. No program changed.
+
+- `sheet3d/devtools/prompt_lab.py` draws sheets with different words and picture models and scores them. The table is in
+  `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md`, end of section 10. The words of `sheet_pictures.py repaint` stay as they are: they gave the right
+  angles with every model, and Nano Banana 2.1 draws fingers with them (one try on each of two people).
+- `studio/tools/colab_qwen` paints the same nine views on a free T4 (`studio/guides/qwen-on-colab.md`). Open: `--lora` in the cleaned-up
+  script and the last four views of the police officer, because the runtime vanished.
+- Better pictures alone do not make better models. Still to do in sheet3d: hands stay blocks where the pictures show fingers, dark patches
+  on the crown and behind the shoulders, a jagged edge on the baker's skirt beside the hand.
+- Tests: four in `test_qwen_jobs.py`.
+
 ## Round 56 (24 Dec 2026, on SAI's computer): no white slab between the legs of a sheet drawn at exact angles
 
 Commit: `sheet3d: a narrow slit between the legs is opened in the 45 degree pictures (row 15b-16)`.

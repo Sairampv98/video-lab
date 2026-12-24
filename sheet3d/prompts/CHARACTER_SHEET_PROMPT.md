@@ -446,6 +446,27 @@ Give back picture 1 with its surface cleaned. Keep the outline exactly: the same
 5. If one or two views are wrong, tell the same chat which cell and what is wrong. If more are wrong, start a new chat. If the
    shape itself is wrong, the rough model is: take another one, because painting never repairs a shape.
 
+### Which words and which picture model (measured Dec 24, round 56)
+
+Every sheet below was drawn from the front picture of the same two people, a trader with a beard and a baker in an apron
+dress, built with sheet3d and scored against its own pictures at the angles they were really drawn from (outline / colour,
+mean of the tries). The sheets painted over our own first model agree partly with themselves, so look at the pictures too.
+
+| Words | Camera guide | Picture model | Trader | Baker | What is seen |
+|---|---|---|---|---|---|
+| section 1 on one sheet (first drawings) | none | Nano Banana 3 | 94.0 / 91.5 | 93.3 / 93.5 | "45 degrees" is drawn at 25 to 30 |
+| the same, with a grey mannequin | mannequin | Nano Banana 3 | 94.0 / 92.1 | 93.6 / 93.3 | right angles, but everybody gets the slim build of the mannequin |
+| section 10 (`repaint`) | own first model | Nano Banana 3 | 96.3 / 96.9 | 94.4 / 94.6 | right angles and build; block hands stay in some views |
+| **section 10 (`repaint`)** | own first model | **Nano Banana 2.1** | 95.9 / 94.0 | 95.6 / 96.8 | right angles and build, fingers in every view but the top; one try each |
+| own model + first sheet as picture 2 | own first model | Nano Banana 3 | 95.8 / 91.9 | 93.7 / 92.9 | the best hands of Nano Banana 3 |
+| own model + first sheet as picture 2 | own first model | Nano Banana 2.1 | 94.1 / 90.4 | 93.5 / 94.9 | copies the cameras of the first sheet; the top view was rejected both times |
+| one view at a time, `studio/tools/colab_qwen/qwen_jobs.py` | own first model | Qwen-Image-Edit 2509 on a free T4 | 96.4 / 95.1 | 96.8 / 97.2 | right angles and build; block hands in the side views; the baker's top view was wrong (`studio/guides/qwen-on-colab.md`) |
+
+- Words alone don't turn the camera. The guide has to be the character's own first model.
+- A sheet costs about $0.05 with Nano Banana 3 and $0.07 with Nano Banana 2.1 at 2K.
+- Better pictures alone did not make better hands: sheet3d still builds a block where the pictures show fingers.
+- `sheet3d/devtools/prompt_lab.py` draws, scores and lists such sheets. Add a line here when a new picture model is tried.
+
 ## Round 11 notes (Dec 21): grey clay pictures and long ears
 
 - A plain grey or white clay render (no colours, no clothes) on a pure white background now builds: the models step

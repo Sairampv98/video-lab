@@ -8,6 +8,15 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 58 (24 Dec 2026, on SAI's computer): material maps on the free T4, and a notebook
+
+Commit: `Qwen on Colab: material maps, a notebook and the list of models`. No program changed.
+
+- `qwen_t4.py maps` runs the five Comfy Tatami LoRAs at full size on a T4. Colour, height and shadow are usable, normals too shallow, roughness not.
+- `studio/tools/colab_qwen/qwen_on_colab.ipynb` holds all scripts. Models, sizes, traps and scores: `studio/guides/qwen-on-colab.md`. Read it first.
+- The two open points of round 57 are done: the police officer has nine views (93.7 / 94.8) and `--lora` works in `qwen_t4.py`.
+- Open: textures that tile; nothing in video-lab uses the maps yet.
+
 ## Round 57 (24 Dec 2026, on SAI's computer): words and picture models for the sheets, and a free one on Colab
 
 Commit: `Character sheets: measured prompts, and Qwen-Image-Edit on a free Colab T4`. No program changed.

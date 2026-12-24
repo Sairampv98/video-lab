@@ -1,7 +1,7 @@
 #!/bin/bash
 # Puts Qwen-Image-Edit 2509 on a fresh Colab T4 (about 17 GB of models and 7 GB of Python packages, 4 minutes). Run it from a cell, detached:
 #   subprocess.Popen("bash /content/setup.sh > /content/setup.log 2>&1", shell=True, start_new_session=True)
-# The last line of the log is READY. The text encoder runs in Colab's own Python, the picture model in /content/nk,
+# "bash /content/setup.sh maps" also gets what `qwen_t4.py maps` needs. The last line of the log is READY. The text encoder runs in Colab's own Python, the picture model in /content/nk,
 # because Nunchaku's wheel is built for torch 2.10. All parts are Apache-2.0.
 set -e
 cd /content
@@ -20,5 +20,13 @@ from huggingface_hub import hf_hub_download
 hf_hub_download('nunchaku-ai/nunchaku-qwen-image-edit-2509', 'lightning-251115/svdq-int4_r32-qwen-image-edit-2509-lightning-4steps-251115.safetensors', local_dir='nkmodel')" &
 C=$!
 wait $A; wait $B; wait $C
+if [ "$1" = maps ]; then          # 20 GB more: the model with all its steps, and Comfy Tatami's five material LoRAs
+  python -c "
+from huggingface_hub import hf_hub_download as get
+get('nunchaku-ai/nunchaku-qwen-image-edit-2509', 'svdq-int4_r32-qwen-image-edit-2509.safetensors', local_dir='nkmodel')
+for m in ('basecolor', 'normal', 'height', 'roughness', 'ao'): get('Comfy-Org/Comfy-Tatami', f'loras/comfy_tatami_{m}.safetensors', local_dir='tatami')
+for m in ('albedo', 'normals', 'depth'): get('Comfy-Org/Comfy-Tatami', f'embeddings/marigold_v2_{m}_conditioning.safetensors', local_dir='tatami')
+for m in ('albedo', 'normals', 'depth_log_stage2'): get('Comfy-Org/Comfy-Tatami', f'vae/marigold_v2_{m}_vae.safetensors', local_dir='tatami')"
+fi
 nk/bin/python -c "import nunchaku, torch; print(torch.__version__, torch.cuda.get_device_name(0))"
 echo READY

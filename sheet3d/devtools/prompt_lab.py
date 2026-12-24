@@ -25,6 +25,8 @@ PRICE = {'gemini-nano-banana-3': (30, 0.06, 0.12), 'gemini-nano-banana-2.1': (30
 WHO = {
     'person': dict(kind='person', height=1.75, about='an adult market trader, 1.75 m tall, average build, short brown hair, short beard, rust-red long-sleeved shirt, '
                    'dark green waistcoat, brown belt, navy trousers, black ankle boots'),
+    'police': dict(kind='person', height=1.70, about='a police officer, brown hair tied back, short-sleeved dark navy uniform shirt with a silver star badge, '
+                   'black belt with pouches, dark navy trousers, black shoes'),
     'baker': dict(kind='person', height=1.62, about='an adult woman baker, 1.62 m tall, stocky build, black hair in a low bun, short-sleeved cream blouse, blue knee-length '
                   'apron dress, bare lower legs, brown clogs'),
 }

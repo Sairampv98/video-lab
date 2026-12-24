@@ -460,7 +460,7 @@ mean of the tries). The sheets painted over our own first model agree partly wit
 | **section 10 (`repaint`)** | own first model | **Nano Banana 2.1** | 95.9 / 94.0 | 95.6 / 96.8 | right angles and build, fingers in every view but the top; one try each |
 | own model + first sheet as picture 2 | own first model | Nano Banana 3 | 95.8 / 91.9 | 93.7 / 92.9 | the best hands of Nano Banana 3 |
 | own model + first sheet as picture 2 | own first model | Nano Banana 2.1 | 94.1 / 90.4 | 93.5 / 94.9 | copies the cameras of the first sheet; the top view was rejected both times |
-| one view at a time, `studio/tools/colab_qwen/qwen_jobs.py` | own first model | Qwen-Image-Edit 2509 on a free T4 | 96.4 / 95.1 | 96.8 / 97.2 | right angles and build; block hands in the side views; the baker's top view was wrong (`studio/guides/qwen-on-colab.md`) |
+| one view at a time, `studio/tools/colab_qwen/qwen_jobs.py` | own first model | Qwen-Image-Edit 2509 on a free T4 | 96.4 / 95.1 | 96.8 / 97.2 | right angles and build; block hands in the side views; the baker's top view was wrong; a third person, a police officer: 93.7 / 94.8 (`studio/guides/qwen-on-colab.md`) |
 
 - Words alone don't turn the camera. The guide has to be the character's own first model.
 - A sheet costs about $0.05 with Nano Banana 3 and $0.07 with Nano Banana 2.1 at 2K.

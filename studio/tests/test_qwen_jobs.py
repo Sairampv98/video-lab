@@ -64,5 +64,33 @@ class Jobs(unittest.TestCase):
         self.assertFalse((self.d / 'front.jpg').exists())
 
 
+class Maps(unittest.TestCase):
+    def test_colour_becomes_srgb_and_height_is_bright_where_it_is_near(self):
+        import numpy as np
+        import qwen_t4 as T
+        y = np.zeros((3, 2, 2))
+        y[:, 0] = 0.2140                                       # linear light of a middle grey
+        self.assertEqual(T.finished('basecolor', y)[0, 0].tolist(), [127, 127, 127])
+        self.assertEqual(T.finished('basecolor', y).shape, (2, 2, 3))
+        self.assertEqual(T.finished('height', y).tolist(), [[200, 200], [255, 255]])
+        self.assertEqual(T.finished('roughness', y).tolist(), [[55, 55], [0, 0]])
+        self.assertEqual(T.finished('normal', y)[0, 0].tolist(), [55, 55, 55])
+
+
+class Notebook(unittest.TestCase):
+    def test_it_holds_the_scripts_of_today_and_its_cells_compile(self):
+        import importlib.util
+        d = TOOLS / 'colab_qwen'
+        spec = importlib.util.spec_from_file_location('qwen_notebook', d / 'make_notebook.py')
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        there = json.loads((d / 'qwen_on_colab.ipynb').read_text(encoding='utf-8'))
+        self.assertEqual(there, m.notebook(), 'run make_notebook.py')
+        for c in there['cells']:
+            text = ''.join(c['source'])
+            if c['cell_type'] == 'code' and not text.startswith('%%'):
+                compile('\n'.join(x for x in text.splitlines() if not x.startswith('!')), c['id'], 'exec')
+
+
 if __name__ == '__main__':
     unittest.main()

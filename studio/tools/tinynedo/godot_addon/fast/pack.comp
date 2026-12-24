@@ -1,0 +1,55 @@
+// Makes what the GPU has just computed small enough to keep: rounds it, so that it packs well, and lays it out as it is played.
+// The first lines (#version, #define OP_...) come from pack.gd.
+layout(local_size_x = 64) in;
+#ifndef OP_BOX
+layout(set = 0, binding = 1, std430) buffer Out { uint to[]; };
+#endif
+layout(push_constant, std430) uniform Pc { vec4 box; ivec4 n; } pc;      // box: corner and side; n: see each part
+
+#ifdef OP_GRID                              // n: cells, and channels (1 or 4)
+layout(set = 0, binding = 0) uniform sampler3D grid;
+vec4 at(uint i) {
+    uint line = uint(pc.n.x), sheet = line * uint(pc.n.y);
+    if (i >= sheet * uint(pc.n.z)) return vec4(0);
+    vec4 v = texelFetch(grid, ivec3(i % line, i % sheet / line, i / sheet), 0);
+    return mix(v, vec4(0), lessThan(abs(v), vec4(0.002)));
+}
+uint less(vec2 v) { return (packHalf2x16(v) + 0x00080008u) & 0xfff0fff0u; }      // 64 steps between 1 and 2
+void main() {
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u;
+    uint all = uint(pc.n.x * pc.n.y * pc.n.z);
+    if (pc.n.w == 4) { if (i < all) { vec4 v = at(i); to[i * 2u] = less(v.xy); to[i * 2u + 1u] = less(v.zw); } }
+    else if (i * 2u < all) to[i] = less(vec2(at(i * 2u).x, at(i * 2u + 1u).x));
+}
+#else
+layout(set = 0, binding = 0, std430) readonly buffer In { uint v[]; };           // Godot's vertices: all places, then normal and tangent
+vec3 place(uint i) { return vec3(uintBitsToFloat(v[i * 3u]), uintBitsToFloat(v[i * 3u + 1u]), uintBitsToFloat(v[i * 3u + 2u])); }
+#endif
+
+#ifdef OP_WET                               // n: vertices, where it is and how far apart, in floats
+void main() {
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u, n = uint(pc.n.x), four = 0u;
+    if (i * 4u >= n) return;
+    for (uint k = 0u; k < 4u && i * 4u + k < n; ++k) four |= (uint(clamp(uintBitsToFloat(v[uint(pc.n.y) + (i * 4u + k) * uint(pc.n.z)]), 0.0, 1.0) * 63.0 + 0.5) << 2u) << (8u * k);
+    to[i] = four;
+}
+#endif
+#ifdef OP_MESH                              // n.x: vertices
+void main() {
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u, n = uint(pc.n.x);
+    if (i >= n) return;
+    vec3 p = round(place(i) * 8192.0) / 8192.0;
+    for (uint k = 0u; k < 3u; ++k) to[i * 3u + k] = floatBitsToUint(p[k]);
+    for (uint k = 0u; k < 2u; ++k) to[n * 3u + i * 2u + k] = v[n * 3u + i * 2u + k] & 0xffc0ffc0u;
+}
+#endif
+
+#ifdef OP_BOX                               // n.x: points of strands, four numbers each; out: lowest and highest corner in mm
+layout(set = 0, binding = 2, std430) buffer Box { int lo[3]; int hi[3]; };
+void main() {
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u;
+    if (i >= uint(pc.n.x)) return;
+    uint at = i * 4u; ivec3 p = ivec3(floor(vec3(uintBitsToFloat(v[at]), uintBitsToFloat(v[at + 1u]), uintBitsToFloat(v[at + 2u])) * 1000.0));
+    for (uint k = 0u; k < 3u; ++k) { atomicMin(lo[k], p[k]); atomicMax(hi[k], p[k] + 1); }
+}
+#endif

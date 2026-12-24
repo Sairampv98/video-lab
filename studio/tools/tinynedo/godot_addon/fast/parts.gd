@@ -11,8 +11,11 @@ static var _known := {}                        # mesh -> what topology() gave; w
 
 ## Points that share a place are one. Indices and colours of the constraints, and which triangles each point is in:
 ## the same for every size of the mesh. {of, points, tris, faces_from, faces, colours: [[links, kinds]], serial: [links, kinds]}
-static func of_mesh(mesh: Mesh) -> Dictionary:
+static func of_mesh(mesh: Mesh, cloth := true) -> Dictionary:     # not cloth: without what only a mesh that is cloth itself needs, most of the time it takes
 	if _known.has(mesh) and _known[mesh].same == _mark(mesh):
+		if cloth and not _known[mesh].has("edges"):
+			_faces(_known[mesh])
+			_links(_known[mesh])
 		return _known[mesh]
 	var points := PackedVector3Array()
 	var of := PackedInt32Array()
@@ -42,8 +45,9 @@ static func of_mesh(mesh: Mesh) -> Dictionary:
 				tris.append(b)
 				tris.append(c)
 	var out := {"same": _mark(mesh), "of": of, "points": points, "tris": tris}
-	_faces(out)
-	_links(out)
+	if cloth:
+		_faces(out)
+		_links(out)
 	if _known.size() > 64:
 		_known.clear()
 	_known[mesh] = out
@@ -274,6 +278,21 @@ static func hull(all: PackedVector3Array) -> Array[Plane]:
 	return out
 
 
+## Those of the points that are corners of the convex shape with these planes.
+static func corners(all: PackedVector3Array, planes: Array[Plane]) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var size := AABB(all[0], Vector3.ZERO) if all.size() > 0 else AABB()
+	for p in all:
+		size = size.expand(p)
+	for p in all:
+		var on := 0
+		for q in planes:
+			on += int(absf(q.distance_to(p)) < 1.0e-4 * size.size.length())
+		if on >= 3 and not out.has(p):
+			out.append(p)
+	return out
+
+
 static func _face(p: PackedVector3Array, a: int, b: int, c: int, inside: Vector3) -> Array:
 	var n := (p[b] - p[a]).cross(p[c] - p[a]).normalized()
 	var plane := Plane(n, n.dot(p[a]))
@@ -363,4 +382,4 @@ static func coarse(topo: Dictionary, size: float, scale: float) -> Array:
 			tris.append(a)
 			tris.append(b)
 			tris.append(c)
-	return [only, tris]
+	return [only, tris, to]

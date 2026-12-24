@@ -10,7 +10,7 @@ struct Shape {
 };
 
 
-layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, pad3; } g;
+layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, worn; } g;
 // fluid.comp
 layout(set = 0, binding = 5, std430) readonly buffer B5 { uvec4 tri[]; };
 layout(set = 0, binding = 9, std430) readonly buffer B9 { Shape shape[]; };
@@ -20,10 +20,10 @@ layout(set = 0, binding = 12, std430) readonly buffer B12 { uint head[]; };
 layout(set = 0, binding = 26, std430) readonly buffer B26 { uvec4 spot[]; };
 layout(set = 0, binding = 14, std430) readonly buffer B14 { vec4 move0[]; };
 layout(set = 0, binding = 15, std430) readonly buffer B15 { vec4 move1[]; };
-layout(set = 0, binding = 30, std430) buffer H0 { vec4 pos[]; };
+layout(set = 0, binding = 30, std430) buffer H0 { vec4 pos[]; };             // w: how much it sticks to its neighbours, being wet
 layout(set = 0, binding = 31, std430) buffer H1 { vec4 vel[]; };
-layout(set = 0, binding = 32, std430) readonly buffer H2 { vec4 root[]; };   // 2 for each strand: three points and length of a piece, shares and height
-layout(set = 0, binding = 33, std430) readonly buffer H3 { vec4 rest[]; };   // the combed strand, as seen from its root; w: distance over two pieces
+layout(set = 0, binding = 32, std430) readonly buffer H2 { vec4 root[]; };   // 2 for each strand: three points and length of a piece, shares and the strand that leads its lock when it is wet
+layout(set = 0, binding = 33, std430) readonly buffer H3 { vec4 rest[]; };   // the combed strand, as seen from its root; w: distance over two pieces, below 0: tied down, moves with the root
 layout(set = 0, binding = 34, std430) buffer H4 { uint near[]; };
 layout(set = 0, binding = 35, std430) readonly buffer H5 {
     vec4 gravity;            // w: damping
@@ -33,8 +33,12 @@ layout(set = 0, binding = 35, std430) readonly buffer H5 {
     vec4 camera;             // w: its own slot
     mat4 to_local;
     vec4 f;                  // kg/m³ of a hair, water it takes up (times its weight), seconds to dry, how much less wind it catches wet
+    vec4 c;                  // see hair_shape.gdshaderinc: shape
+    vec4 d;                  // drawn hairs for each strand, drawn pieces for each of its pieces, frizz, half a pixel at 1 m
+    vec4 e;                  // how much shorter a drawn hair may be, from one thick wet lock to the next in m
 } h;
-#ifdef OP_DRAW
+#if defined(OP_DRAW) || defined(OP_KEEP)
+// hair_shape.gdshaderinc
 layout(set = 1, binding = 0, std430) writeonly buffer V { uint vert[]; };
 #endif
 layout(push_constant) uniform PC { uint first, count, substeps, fresh; float dt, time, x, y; } pc;
@@ -44,7 +48,7 @@ void frame(uint s, float u, out vec3 at, out mat3 f) {
     vec4 r = root[s * 2u], w = root[s * 2u + 1u]; uvec3 i = uvec3(r.xyz);
     vec3 a = mix(move0[i.x].xyz, move1[i.x].xyz, u), b = mix(move0[i.y].xyz, move1[i.y].xyz, u), c = mix(move0[i.z].xyz, move1[i.z].xyz, u);
     vec3 n = normalize(cross(c - a, b - a)), t = normalize(b - a);
-    at = a * w.x + b * w.y + c * w.z + n * w.w; f = mat3(t, n, cross(t, n));
+    at = a * w.x + b * w.y + c * w.z; f = mat3(t, n, cross(t, n));
 }
 
 #ifdef OP_NEAR
@@ -54,15 +58,19 @@ void main() {                               // the triangle of the body nearest 
     if (i >= pc.count || (pc.substeps < 2u && ((i ^ (i / POINTS)) & 1u) != pc.substeps)) return;   // every other point in turn
     uint best = NONE; float least = 1e9;
     if (i % POINTS > 1u) {
-        vec3 p = pos[i].xyz + 0.5 * g.dt * vel[i].xyz; ivec3 at = ivec3(floor(p / g.cell - 0.5)); uint next;
-        for (int c = 0; c < 8; ++c)          // half a cell far: enough for hair
-            for (uint e = head[cell_of(at + ivec3(c & 1, (c >> 1) & 1, c >> 2))]; e != NONE; e = next) {
-                uvec4 sp = spot[e]; next = sp.w; float l = distance(p, uintBitsToFloat(sp.xyz));
+        vec3 p = pos[i].xyz + 0.5 * g.dt * vel[i].xyz; float size = 0.5 * g.cell; uint next;   // the cells of soft.comp
+        for (int z = 0; z < 27; ++z) {       // one cell far: enough for hair. Its own first, and none that is further than what it has
+            int c = (z + 13) % 27; ivec3 at = ivec3(floor(p / size)) + ivec3(c % 3, (c / 3) % 3, c / 9) - 1;
+            if (length(max(max(vec3(at) * size - p, p - vec3(at + 1) * size), vec3(0))) > least) continue;
+            for (uint e = head[cell_of(at)] & 0xffffffu; e != 0xffffffu; e = next) {
+                uvec4 sp = spot[e]; next = sp.w & 0xffffffu;
+                if (sp.w < 0x80000000u || !meets(g.most_shapes + ((sp.w >> 24) & 0x7fu))) continue;
+                float l = distance(p, uintBitsToFloat(sp.xyz));
                 if (l > least) continue;
-                uint t = uint(entry[e].x); uvec4 f = tri[t];
-                if (f.w < 0x10000u || !meets(g.most_shapes + (f.w & 0xffffu))) continue;
+                uint t = uint(entry[e].x);
                 if (l < least || (l == least && t < best)) { least = l; best = t; }
             }
+        }
     }
     near[i] = best;
 }
@@ -92,6 +100,12 @@ void leave(inout vec3 p, inout vec3 aim, inout vec3 v, vec3 push, vec3 n, vec3 i
     p += push; aim += push; v -= n * min(0.0, dot(v - its_speed, n));
 }
 
+#ifdef OP_TIED                              // the same with points that are tied down. Asking for each hair whether it is, even once,
+#define OP_STEP                             // made this pass take 7.2 ms instead of 4.1 for hair that is not: so it is there twice
+const bool tied = true;
+#else
+const bool tied = false;
+#endif
 #ifdef OP_STEP
 void main() {
     uint s = gl_GlobalInvocationID.x;
@@ -107,6 +121,7 @@ void main() {
     f0 = f;
     for (uint z = 1u; z <= pc.substeps; ++z) {
         float u = float(z) / float(pc.substeps); frame(s, u, at, f);
+        float most = 0.0;
         vec3 along = (at - was) * (1.0 - h.a.z), from = was + along, along0 = (at - was) / pc.dt; was = at;
         for (uint k = 0u; k < POINTS; ++k) q[k] = p[k];
         p[0] = at; p[1] = at + f * rest[base + 1u].xyz;
@@ -114,22 +129,27 @@ void main() {
             q[k] += along;
             Medium m = medium(q[k], h.wind.xyz, h.wind.w);
             wet[k] = max(m.wet, wet[k] * exp(-pc.dt / max(h.f.z, 0.01)));
-            float heavy = 1.0 + h.f.y * wet[k];
+            float heavy = 1.0 + h.f.y * wet[k], stuck = wet[k] * (1.0 - m.wet);
+            if (z == pc.substeps) pos[base + k].w = stuck;
             vec3 a = h.gravity.xyz * (m.density > 100.0 ? clamp(1.0 - m.density / max(h.f.x, 1.0), -10.0, 1.0) / mix(1.0, heavy, m.wet) : 1.0);
+            // soaked hair is soft: out of the water, where nothing carries it, it lies down flat
             // a spring back to how it was combed, as fast as `stiff` in 1/s, and half as much of what stops it swinging
-            float stiff = mix(h.a.x, h.a.y, float(k) / float(POINTS - 1u)) * pc.dt / sqrt(heavy); vec3 r = rest[base + k].xyz, goal = at + f * r;
-            v[k] = mix((goal - from - f0 * r) / pc.dt, v[k], exp(-stiff)) * exp(-h.gravity.w * pc.dt) + a * pc.dt;
+            float stiff = mix(h.a.x, h.a.y, float(k) / float(POINTS - 1u)) * pc.dt / sqrt(heavy) * (1.0 - 0.8 * h.f.w * stuck); vec3 r = rest[base + k].xyz, goal = at + f * r;
+            vec3 rigid = (goal - from - f0 * r) / pc.dt; most = max(most, length(rigid));
+            v[k] = mix(rigid, v[k], exp(-stiff)) * exp(-h.gravity.w * pc.dt) + a * pc.dt;
             // so thin a thing is held by how sticky the fluid is: water 55 times as much as air, for 830 times the density
-            // out of the water wet hairs stick together, and a clump offers the wind far less surface than its hairs did
-            float bare = 1.0 - h.f.w * wet[k] * (1.0 - m.wet);
+            // out of the water wet hairs stick together, and a clump offers the wind far less surface than its hairs did:
+            // at this size drag hardly depends on thickness, so many hairs together are held about as much as one
+            float bare = 1.0 - h.f.w * stuck; bare *= bare;
             vec3 rel = m.flow - v[k]; v[k] += rel * (1.0 - exp(-m.drag * bare * pow(m.density / 1.2, 0.6) * (1.0 + 0.2 * length(rel)) / heavy * pc.dt));
-            p[k] = q[k] + v[k] * pc.dt; aim[k] = p[k];
+            p[k] = q[k] + v[k] * pc.dt; aim[k] = p[k]; most = max(most, length(v[k]));
             p[k] += (goal - p[k]) * (stiff * stiff / (1.0 + stiff * stiff));
         }
         f0 = f;
         for (uint it = 0u; it < 2u; ++it) {
+            if (tied) for (uint k = 2u; k < POINTS; ++k) if (rest[base + k].w < 0.0) p[k] = at + f * rest[base + k].xyz;      // tied down
             for (uint k = 2u; k < POINTS; ++k) {
-                vec3 d = p[k] - p[k - 2u]; float l = max(length(d), 1e-9), w = k > 3u ? 1.0 : 0.0; float m = 0.3 * (l - rest[base + k].w) / (l * (w + 1.0));
+                vec3 d = p[k] - p[k - 2u]; float l = max(length(d), 1e-9), w = k > 3u ? 1.0 : 0.0; float m = 0.3 * (l - abs(rest[base + k].w)) / (l * (w + 1.0));
                 p[k - 2u] += d * m * w; p[k] -= d * m;
                 d = p[k] - p[k - 1u]; l = max(length(d), 1e-9); w = k > 2u ? 1.0 : 0.0; m = (l - piece) / (l * (w + 1.0));
                 p[k - 1u] += d * m * w; p[k] -= d * m;
@@ -160,9 +180,12 @@ void main() {
                 }
             }
         }
-        for (uint k = 2u; k < POINTS; ++k) { vec3 d = p[k] - p[k - 1u]; float l = length(d); if (l > piece * 1.02) p[k] = p[k - 1u] + d * (piece * 1.02 / l); }
+        if (tied) for (uint k = 2u; k < POINTS; ++k) if (rest[base + k].w < 0.0) p[k] = at + f * rest[base + k].xyz;
+        for (uint k = 2u; k < POINTS; ++k) { vec3 d = p[k] - p[k - 1u]; float l = length(d); if (l > piece * 1.02 && (!tied || rest[base + k].w > 0.0)) p[k] = p[k - 1u] + d * (piece * 1.02 / l); }
         for (uint k = 0u; k < POINTS; ++k) {
-            v[k] = k < 2u ? (p[k] - q[k]) / pc.dt : v[k] + (p[k] - aim[k]) / pc.dt; float l = length(v[k]); if (l > 30.0) v[k] *= 30.0 / l;
+            v[k] = k < 2u || (tied && rest[base + k].w < 0.0) ? (p[k] - q[k]) / pc.dt : v[k] + (p[k] - aim[k]) / pc.dt; float l = length(v[k]);
+            // what pulls a strand together hands its speed on, but makes none: else a contact deep in the skin would crack it like a whip
+            most = min(most, 30.0); if (l > most) v[k] *= most / l;
             if (any(isnan(p[k]))) { p[k] = at + f * rest[base + k].xyz; v[k] = vec3(0); }
         }
     }
@@ -170,27 +193,62 @@ void main() {
 }
 #endif
 
-#ifdef OP_DRAW
+#if defined(OP_DRAW) || defined(OP_KEEP)
 vec2 oct(vec3 n) {
     n /= abs(n.x) + abs(n.y) + abs(n.z);
     vec2 o = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1 : -1, n.y >= 0.0 ? 1 : -1);
     return o * 0.5 + 0.5;
 }
+#endif
+#if defined(OP_DRAW) || defined(OP_KEEP)
+vec3 along(uint s, float t) { uint k = uint(clamp(t, 0.0, float(POINTS - 2u))); return mix(pos[s * POINTS + k].xyz, pos[s * POINTS + k + 1u].xyz, t - float(k)); }
+// Where a point is drawn. Water pulls a wet strand to the one that leads the lock, more so towards the tip, if that is near enough.
+// Only drawn so: in the solver it would have to read what others are just writing.
+vec3 joined(uint s, uint k) {
+    vec3 p = pos[s * POINTS + k].xyz; uint lead = uint(root[s * 2u + 1u].w); float wet = min(1.0, 1.4 * h.f.w * pos[s * POINTS + k].w);
+    if (k < 2u || wet < 0.01 || lead == s) return p;
+    float last = float(POINTS - 1u), here = root[s * 2u].w, there = root[lead * 2u].w, t = float(k) * here / there;     // as far from the skin on both
+    vec3 d = t <= last ? along(lead, t) - p : along(lead, last) - along(s, last * there / here);                       // longer than that one: its end goes along
+    float from = 0.1 + 0.3 * hair_dice(s, 11u), u = float(k) / last;
+    return p + d * (wet * smoothstep(from, from + 0.4, u) * (0.8 + 0.2 * hair_dice(s, 12u)) * (1.0 - smoothstep(2.0, 5.0, length(d) / max(h.e.y, 1e-4))));
+}
+#endif
+#ifdef OP_DRAW
 uint pack(vec2 v) { uvec2 u = uvec2(clamp(v, 0.0, 1.0) * 65535.0); return u.x | (u.y << 16); }
-void main() {                               // two vertices for each point, turned to the camera
-    uint i = gl_GlobalInvocationID.x;
+vec3 place(uint s, int k) {
+    if (k < 0) return 2.0 * pos[s * POINTS].xyz - pos[s * POINTS + 1u].xyz;
+    if (k >= int(POINTS)) return 2.0 * joined(s, POINTS - 1u) - joined(s, POINTS - 2u);
+    return joined(s, uint(k));
+}
+void main() {                               // two vertices for each drawn point, turned to the camera
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u;
     if (i >= pc.count) return;
-    uint k = i % POINTS, s = i / POINTS; vec3 at; mat3 f; frame(s, 1.0, at, f);
-    vec3 p = pos[i].xyz, d = normalize((k + 1u < POINTS ? pos[i + 1u].xyz : p) - (k > 0u ? pos[i - 1u].xyz : p) + vec3(1e-9));
+    uint copies = uint(h.d.x), each = (POINTS - 1u) * uint(h.d.y) + 1u, k = i % each, hair = i / each, s = hair / copies; vec3 at; mat3 f; frame(s, 1.0, at, f);
+    float full = float(k) / float(each - 1u), u = full * (copies > 1u ? 1.0 - h.e.x * hair_dice(hair, 9u) : 1.0), t = u * float(POINTS - 1u);
+    int z0 = min(int(t), int(POINTS) - 2); t -= float(z0);
+    vec3 a = place(s, z0 - 1), b = place(s, z0), c = place(s, z0 + 1), e = place(s, z0 + 2), d = hair_way(a, b, c, e, t);
+    float wet = mix(pos[s * POINTS + max(uint(z0), 2u)].w, pos[s * POINTS + max(uint(z0) + 1u, 2u)].w, t);
+    vec3 p = hair_line(a, b, c, e, t) + hair_beside(s, hair % copies, copies, u, f[0], normalize(place(s, 1) - place(s, 0) + vec3(1e-7)), d, hair_wet(h.c, wet * min(1.0, 1.4 * h.f.w)), h.d.z * (1.0 - wet * min(1.0, 1.4 * h.f.w)));
     vec3 side = cross(d, normalize(h.camera.xyz - p)); side /= max(length(side), 1e-6);
-    float wide = mix(h.b.x, h.b.y, float(k) / float(POINTS - 1u));
+    float wide = max(mix(h.b.x, h.b.y, copies > 1u ? full * full : full), h.d.w * distance(h.camera.xyz, p));    // thinner than a pixel, it would flicker
     // lit by the skin's own normal bent along the strand: single strands would glitter
     vec3 n = f[1] - d * dot(f[1], d) * 0.7; n = normalize(mat3(h.to_local) * (length(n) > 1e-4 ? n : f[1])); vec3 tg = normalize(mat3(h.to_local) * d);
     for (uint z = 0u; z < 2u; ++z) {
         uint v = i * 2u + z; vec3 o = (h.to_local * vec4(p + side * (z == 0u ? -wide : wide), 1)).xyz;
         vert[v * 3u] = floatBitsToUint(o.x); vert[v * 3u + 1u] = floatBitsToUint(o.y); vert[v * 3u + 2u] = floatBitsToUint(o.z);
-        vec2 t = oct(tg); t.y = t.y * 0.5 + 0.5;
-        vert[pc.first * 3u + v * 2u] = pack(oct(n)); vert[pc.first * 3u + v * 2u + 1u] = pack(t);
+        vec2 q = oct(tg); q.y = q.y * 0.5 + 0.5; if (wet > hair_dice(hair, 10u)) q.y = 1.0 - q.y;      // the sign of the binormal tells hair.gdshader
+        vert[pc.first * 3u + v * 2u] = pack(oct(n)); vert[pc.first * 3u + v * 2u + 1u] = pack(q);
     }
+}
+#endif
+
+#ifdef OP_KEEP                              // for a recording: points, the skin's normal at the first and its side at the second. See pack.gd
+uint small(vec3 n) { uvec2 u = uvec2(oct(n) * 255.0 + 0.5); return u.x | (u.y << 8); }
+void main() {                               // first: rows of the picture, substeps: its width; dt, time, x: corner of the box, y: its side
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u;
+    if (i >= pc.count) return;
+    uint k = i % POINTS, s = i / POINTS, cell = (s % pc.first) * pc.substeps + s / pc.first * POINTS + k; vec3 at; mat3 f; frame(s, 1.0, at, f);
+    uvec3 q = min(uvec3(clamp((joined(s, k) - vec3(pc.dt, pc.time, pc.x)) / pc.y, 0.0, 1.0) * 65535.0 + 0.5) + 4u, uvec3(65535)) & 0xfff8u;     // an eighth of a millimetre in a box of 1 m
+    vert[cell * 2u] = q.x | (q.y << 16); vert[cell * 2u + 1u] = q.z | ((k == 0u ? small(f[1]) : k == 1u ? small(f[0]) : uint(clamp(pos[i].w, 0.0, 1.0) * 65535.0)) << 16);
 }
 #endif

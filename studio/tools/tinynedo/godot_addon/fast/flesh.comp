@@ -1,0 +1,168 @@
+// ---------------------------------------------------------------- flesh, a part of soft.comp
+//
+// The skin of a character, held softly to where the skeleton puts it. Its points are among those of the meshes that clothes lie
+// on, so clothes feel every dent; of those meshes only flesh has a mass. What has bent is written into the mesh as it is before
+// the skeleton moves it, so Godot goes on doing everything it does with a character.
+
+#if defined(OP_HOME) || defined(OP_SWING) || defined(OP_PRESS) || defined(OP_YIELD) || defined(OP_DENT)
+struct Flesh {
+    vec4 a;                                 // pull to its place, to its neighbours (both 1/s²), how deep it can go, damping in 1/s
+    vec4 b;                                 // how much of a dent comes out around it, how far (0 far to 1), friction, 0
+    uvec4 r;                                // its neighbours in ring: from, to; its triangles there, two points for each: from, to
+};
+layout(set = 1, binding = 0, std430) readonly buffer F0 { Flesh flesh[]; };
+layout(set = 1, binding = 1, std430) readonly buffer F1 { uint ring[]; };
+vec3 facing(uint e, bool home) {            // out of the body, as its triangles are now or as the pose has them
+    uint i = pc.first + e; vec3 a = home ? move1[i].xyz : pos[i].xyz, s = vec3(0);
+    for (uint k = flesh[e].r.z; k < flesh[e].r.w; k += 2u) {
+        uint y = pc.first + ring[k], z = pc.first + ring[k + 1u];
+        s += home ? cross(move1[z].xyz - a, move1[y].xyz - a) : cross(pos[z].xyz - a, pos[y].xyz - a);
+    }
+    return s / max(length(s), 1e-12);
+}
+#endif
+#if defined(OP_HOME) || defined(OP_SWING) || defined(OP_PRESS) || defined(OP_YIELD) || defined(OP_DENT) || defined(OP_SHOW)
+// five for each: how far it is from its place, w: how much is pressed in around it; the push of this step, w: how fast that came;
+// which way is out, w: the next w of the first; then for the mesh before the skeleton moves it: the way, the change of the normal
+layout(set = 1, binding = 2, std430) buffer F2 { vec4 dent[]; };
+#endif
+
+#ifdef OP_HOME
+void main() { uint e = gl_GlobalInvocationID.x; if (e < pc.count) dent[e * 5u + 2u].xyz = facing(e, true); }
+#endif
+
+#ifdef OP_SWING
+void main() {
+    uint e = gl_GlobalInvocationID.x, i = pc.first + e;
+    if (e >= pc.count) return;
+    Flesh f = flesh[e]; vec3 h0 = mix(move0[i].xyz, move1[i].xyz, pc.u0), h = mix(move0[i].xyz, move1[i].xyz, pc.u1);
+    prev[i].xyz = pos[i].xyz;
+    vec3 near = vec3(0), n = dent[e * 5u + 2u].xyz, push; float q = 0.0, many = float(max(f.r.y - f.r.x, 1u));
+    for (uint k = f.r.x; k < f.r.y; ++k) { uint o = ring[k] * 5u; vec4 d = dent[o]; near += d.xyz - dent[o + 2u].xyz * (f.b.x * d.w); q += d.w; }    // what has come out is no pull
+    near /= many; q = min(mix(q / many, max(0.0, f.b.x * dent[e * 5u].w - dot(dent[e * 5u].xyz, n)), f.b.y), f.a.z);
+    dent[e * 5u + 2u].w = q;
+    uint at = g.most_shapes * 8u + (i - g.high) * 4u;          // what clothes have pushed since the last step
+    for (uint x = 0u; x < 3u; ++x) push[x] = float(atomicExchange(hit[at + x], 0)) * 1e-9;
+    // the pull is that of the end of the step, so it is never too stiff for the step
+    vec3 x = pos[i].xyz, v = vel[i].xyz + push * pos[i].w; float dt = pc.dt;
+    h += n * (f.b.x * q); h0 += n * (f.b.x * q);
+    // the nearer the bone, or the further out, the harder: so a swing ends softly
+    float far = min(length(dent[e * 5u].xyz) / f.a.z, 0.95), pull = f.a.x * (1.0 + 3.0 * far * far / (1.0 - far * far));
+    v = (v + dt * (pull * (h - x) + f.a.y * (h + near - x) + f.a.w * (h - h0) / dt)) / (1.0 + dt * f.a.w + dt * dt * (pull + f.a.y));
+    vel[i].xyz = v; pos[i].xyz = x + v * dt;
+}
+#endif
+
+#ifdef OP_PRESS
+// how much of its mass gives way there: less and less towards the bone, where what presses is stopped
+float gives(uint e, vec3 way) {
+    float deep = flesh[e].a.z; vec3 n = dent[e * 5u + 2u].xyz;
+    return dot(way, n) >= 0.0 ? 1.0 : clamp((deep + dot(dent[e * 5u].xyz, n)) / (0.3 * deep), 0.01, 1.0);
+}
+void back(uint k, vec3 at, vec3 j, float points) {      // N s, on the body that presses, from so many points
+    vec3 r = cross(at - middle(k), j); uint to = uint(load[k * 2u + 1u].y) * 8u;
+    for (uint x = 0u; x < 3u; ++x) { atomicAdd(hit[to + x], int(round(j[x] * 1e6))); atomicAdd(hit[to + 3u + x], int(round(r[x] * 1e6))); }
+    atomicAdd(hit[to + 6u], int(round(points * 1000.0)));
+}
+// Skin has one side only. What has its middle below it already still has to come out the way it went in: h and n (in the world) are
+// changed from the nearest way out of the shape to the way out through the bottom of it.
+void inward(Shape s, Place o, vec3 p, vec3 skin_out, inout float h, inout vec3 n) {
+    if (dot(n, skin_out) < 0.3) return;
+    vec4 back = vec4(-o.q1.xyz, o.q1.w); vec3 way = turn(back, -skin_out), at = turn(back, p - o.c1), m; float far = 0.0, d = h;
+    for (int k = 0; k < 8 && d < -1e-4; ++k) { far -= d; d = outside(s, at + way * far, m); }
+    h = -far; n = -skin_out;
+}
+void main() {                               // pc.a: its slot
+    uint e = gl_GlobalInvocationID.x, i = pc.first + e;
+    if (e >= pc.count) return;
+    vec3 sum = vec3(0); float many = 0.0, fast = 0.0; Flesh f = flesh[e];
+    // first the triangles: what is smaller than the gaps between the points
+    for (int look = 0; look < 2 && (look == 0 || many > 0.0); ++look) for (uint c = f.r.z; c < f.r.w; c += 2u) {
+        uint ey = ring[c], ez = ring[c + 1u], iy = pc.first + ey, iz = pc.first + ez;
+        vec3 x = pos[i].xyz, y = pos[iy].xyz, z = pos[iz].xyz; float wide = max(distance(x, y), max(distance(y, z), distance(z, x)));
+        for (uint k = 0u; k < g.shapes; ++k) {
+            Shape s = shape[k];
+            if (!meets(k, pc.a) || !gappy(s, wide)) continue;
+            Place o = place(k, s); vec3 r, at, n; float h;
+            if (!deepest(s, o, x, y, z, wide, 0.0, r, at, n, h)) continue;
+            n = turn(o.q1, n); inward(s, o, r.x * x + r.y * y + r.z * z, dent[e * 5u + 2u].xyz, h, n);
+            vec3 w = vec3(pos[i].w * gives(e, n), pos[iy].w > 0.0 ? pos[iy].w * gives(ey, n) : 0.0, pos[iz].w > 0.0 ? pos[iz].w * gives(ez, n) : 0.0);
+            float all = dot(w, r * r);
+            if (all <= 0.0) continue;
+            if (look == 0) { many += 1.0; continue; }
+            vec3 there = r.x * x + r.y * y + r.z * z, went = there - r.x * prev[i].xyz - r.y * prev[iy].xyz - r.z * prev[iz].xyz;
+            vec3 t = went - (o.c1 + turn(o.q1, at) - o.c0 - turn(o.q0, at)); fast = max(fast, length(t));
+            float came = abs(dot(t, n)) + 0.5 * pc.dt; t -= n * dot(t, n);
+            vec3 push = -h * n - t * min(1.0, sqrt(f.b.z * s.t.w) * -h / max(length(t), 1e-9));
+            push *= r.x / ((all + (s.size.w > 0.0 ? yields(k, there, n) : 0.0)) * many);
+            sum += push * w.x;
+            if (s.size.w > 0.0) back(k, there, push * (-min(1.0, came / -h) / pc.dt), r.x / many);      // only what comes: what is inside already is not thrown out
+        }
+    }
+    vec3 p = pos[i].xyz + sum;
+    for (uint k = 0u; k < g.shapes; ++k) {
+        Shape s = shape[k];
+        if (!meets(k, pc.a)) continue;
+        Place o = place(k, s); vec3 n, at = turn(vec4(-o.q1.xyz, o.q1.w), p - o.c1); float h = outside(s, at, n);
+        if (h >= 0.0) continue;
+        n = turn(o.q1, n); inward(s, o, p, dent[e * 5u + 2u].xyz, h, n); float w = pos[i].w * gives(e, n);
+        vec3 t = p - prev[i].xyz - (p - (o.c0 + turn(o.q0, at))); fast = max(fast, length(t));
+        float came = abs(dot(t, n)) + 0.5 * pc.dt; t -= n * dot(t, n);
+        vec3 push = (-h * n - t * min(1.0, sqrt(f.b.z * s.t.w) * -h / max(length(t), 1e-9))) / (w + (s.size.w > 0.0 ? yields(k, p, n) : 0.0));
+        p += push * w;
+        if (s.size.w > 0.0) back(k, p, push * (-min(1.0, came / -h) / pc.dt), 1.0);
+    }
+    dent[e * 5u + 1u] = vec4(p - pos[i].xyz, fast / pc.dt + 0.5);
+}
+#endif
+
+#ifdef OP_YIELD
+void main() {
+    uint e = gl_GlobalInvocationID.x, i = pc.first + e;
+    if (e >= pc.count) return;
+    vec3 h0 = mix(move0[i].xyz, move1[i].xyz, pc.u0), h = mix(move0[i].xyz, move1[i].xyz, pc.u1), n = dent[e * 5u + 2u].xyz;
+    vec4 push = dent[e * 5u + 1u]; float l = length(push.xyz) / pc.dt, deep = flesh[e].a.z;
+    vel[i].xyz += push.xyz * (min(1.0, push.w / max(l, 1e-9)) / pc.dt);     // stopped, never thrown
+    vec3 d = pos[i].xyz + push.xyz - h; float c = dot(d, n); vec3 along = d - n * c; float far = length(along);
+    vec3 v = vel[i].xyz - (h - h0) / pc.dt;
+    if (abs(c) > deep) { v -= n * (c < 0.0 ? min(0.0, dot(v, n)) : max(0.0, dot(v, n))); c = clamp(c, -deep, deep); }   // the bone, or as far as skin goes
+    if (far > deep) { along *= deep / far; vec3 a = along / deep; v -= a * max(0.0, dot(v, a)); }
+    d = along + n * c;
+    if (any(isnan(d)) || any(isinf(d)) || any(isnan(v)) || any(isinf(v))) { d = vec3(0); v = vec3(0); }
+    pos[i].xyz = h + d; vel[i].xyz = v + (h - h0) / pc.dt;
+    dent[e * 5u] = vec4(d, dent[e * 5u + 2u].w);
+}
+#endif
+
+#ifdef OP_DENT
+void main() {                               // pc.a: its first place in skin
+    uint e = gl_GlobalInvocationID.x, at = (pc.a + e) * 5u;
+    if (e >= pc.count) return;
+    vec3 x = vec3(0), y = vec3(0), z = vec3(0);
+    for (uint k = 0u; k < 8u; ++k) {
+        float w = skin[at + 3u + k / 4u][k % 4u];
+        if (w > 0.0) { uint b = 3u * uint(skin[at + 1u + k / 4u][k % 4u]); x += w * bone[b].xyz; y += w * bone[b + 1u].xyz; z += w * bone[b + 2u].xyz; }
+    }
+    mat3 back = mat3(x, y, z);              // the skeleton's, turned round: that is how normals go back
+    dent[e * 5u + 3u].xyz = inverse(transpose(back)) * dent[e * 5u].xyz;
+    vec3 was = back * dent[e * 5u + 2u].xyz, now = back * facing(e, false); float a = length(was), b = length(now);
+    dent[e * 5u + 4u].xyz = a > 1e-9 && b > 1e-9 ? now / b - was / a : vec3(0);     // triangles without an area face nowhere
+}
+#endif
+
+#ifdef OP_SHOW
+struct Fine { vec4 p, n; uvec4 k; };        // a vertex and its normal as they were made, n.w: which one it is; three points of the flesh, the shares of two of them
+layout(set = 1, binding = 0, std430) readonly buffer F3 { Fine fine[]; };
+layout(set = 1, binding = 1, std430) writeonly buffer F4 { uint vert[]; };
+void main() {
+    uint e = pc.first + gl_GlobalInvocationID.x;
+    if (gl_GlobalInvocationID.x >= pc.count) return;
+    Fine f = fine[e]; uint v = uint(f.n.w); vec3 s = vec3(unpackUnorm2x16(f.k.w), 0); s.z = 1.0 - s.x - s.y;
+    uvec3 k = f.k.xyz * 5u + 3u;
+    vec3 p = f.p.xyz + s.x * dent[k.x].xyz + s.y * dent[k.y].xyz + s.z * dent[k.z].xyz;
+    vec3 n = f.n.xyz + s.x * dent[k.x + 1u].xyz + s.y * dent[k.y + 1u].xyz + s.z * dent[k.z + 1u].xyz;
+    n = dot(n, n) > 1e-6 ? normalize(n) : f.n.xyz;
+    vert[v * 3u] = floatBitsToUint(p.x); vert[v * 3u + 1u] = floatBitsToUint(p.y); vert[v * 3u + 2u] = floatBitsToUint(p.z);
+    vert[pc.b * 3u + v * 2u] = pack(oct(n));
+}
+#endif

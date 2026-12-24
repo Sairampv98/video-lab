@@ -2,7 +2,7 @@
 
 Switch the plugin on and every `SoftBody3D` in your project is simulated on the GPU, without a change to your scenes. Cloth
 then lies on cloth, stretches less and covers what it lies on. New nodes add fur and hair, clothes on animated characters,
-water, wetness and drying. Where the GPU cannot do it, Godot's own physics carries on.
+wetness and drying, fire, smoke and explosions, moving water, and things that break. Where the GPU cannot do it, Godot's own physics carries on.
 
 ![Left: plugin off, the ball shows through the cloth. Right: plugin on](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/off_on.gif)
 
@@ -28,6 +28,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Layers of cloth, or cloth that must not go through itself | the plugin |
 | Clothes on a skinned, animated character | the plugin, `FastSoftBody3D` with `body_meshes` |
 | Fur or hair that moves | the plugin, `FastHair3D` |
+| Skin that dents where something touches it | the plugin, `FastFlesh3D`; for plain wobble Godot's `SpringBoneSimulator3D` |
 | Cloth in water or oil, that gets wet and dries | the plugin, `FluidArea3D` |
 | Cloth that is light in one place and heavy in another | the plugin, `heaviest` |
 | GodotPhysics3D and one fine sheet | the plugin; it was about three times as fast in our test |
@@ -35,7 +36,10 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Many soft bodies on a weak or integrated GPU | **Godot alone** |
 | The Compatibility renderer, web, or a server without a GPU | **Godot alone.** The plugin can do nothing there |
 | A game that must behave the same on every computer, such as lockstep multiplayer | **Godot alone.** GPUs round differently |
-| Tearing cloth, waves, splashes | neither; this plugin has none of them |
+| Fire, smoke, explosions | the plugin, `FastFire3D` |
+| Water that splashes, pours or carries things, in a box of a few metres | the plugin, `FastWater3D` |
+| Glass, walls, beams that break | the plugin, `FastBreakable3D`; it needs no GPU |
+| Tearing cloth, an open sea | neither; this plugin has none of them |
 
 ## Install
 
@@ -51,7 +55,7 @@ part that takes over `SoftBody3D` nodes.
 Leave the plugin switched on when you export. It puts its shaders into the game.
 
 **To remove it:** change every `FastSoftBody3D` back to `SoftBody3D` (right-click > Change Type), delete the `FastHair3D`,
-`FluidArea3D`, `TinyNedoCloth` and `TinyNedoHair` nodes, switch the plugin off, and delete the folder.
+`FluidArea3D`, `FastFire3D`, `FastWater3D`, `FastBreakable3D`, `TinyNedoCloth` and `TinyNedoHair` nodes, switch the plugin off, and delete the folder.
 
 ## Quick start
 
@@ -334,6 +338,99 @@ Select the animal's own `AnimationPlayer`, choose `run` in the Animation panel a
 
 ![Step 14: Let it run](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/14.jpg)
 
+## Soft skin
+
+Add a `FastFlesh3D` as a child of the character's `MeshInstance3D`. The skin then gives way to physics bodies and to tight clothes that lie on
+this mesh (`body_meshes`), comes out a little around them, and swings when the character lands. Mesh, skeleton, animations and materials stay.
+
+- **How soft each part is** comes from the names of the bones: belly and thighs are soft, a head nearly hard, hands and feet hard. `parts` changes
+  that, for example `{"head": 0.6}` for softer cheeks. `painted` takes it from a colour of the vertices as well.
+- **`max_depth`** is how deep something can press in, 4 cm. **`firmness`** makes that harder, **`swing`** and **`damping`** are for the wobble.
+- **`cell`** is the distance between the computed points. On an AMD integrated GPU a whole person takes 0.5 ms at 2.5 cm and 0.9 ms at 1.5 cm.
+- The character's own capsule, its ragdoll and hit boxes on its bones do not press into it.
+
+There are no muscles, and the volume is not kept exactly: the bulge is an approximation. A heavy ball that lies on it creeps a few millimetres.
+Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` does not record flesh yet.
+
+**Light in the skin** is Godot's own: `subsurf_scatter_enabled` and `subsurf_scatter_skin_mode` in the `StandardMaterial3D`. It works with
+`FastFlesh3D`, only in Forward+, and took 1.2 ms for a body close to the camera. Leave `subsurf_scatter_transmittance_enabled` off if the game
+also runs in the Mobile renderer: in Godot 4.8 the skin turns white there.
+
+## Quality
+
+One number for everything the plugin computes and draws, from 0.1 to 2. **Project Settings > Tinynedo > Quality**: 1 is what the nodes say, 0.25 is
+for a weak GPU or none, 2 for a strong one. Like every project setting it can differ for each platform. In a game's own options menu:
+
+```gdscript
+FastQuality.value = 0.5          # 0: what the project settings say
+FastQuality.automatic = true     # or let it find its own way
+```
+
+A node with its own `quality` goes by that. Cloth, skin and hair follow at once, though hair grows anew; fire and water follow when they start the next time.
+
+| | What changes |
+|---|---|
+| Cloth, soft bodies | small steps in a tick, not below 8 (6 under 0.25); below 0.6 only half of the points look for contacts in each tick |
+| Hair | number of strands; fewer are drawn thicker |
+| Soft skin | small steps, at least 2; distance between its points |
+| Fire, water | cells of the grid and steps of the rays that draw it |
+
+Whole frames in ms at 960×720, median, on the AMD Radeon integrated GPU of a Ryzen 5 5600H, each thing alone in its scene:
+
+| | 0.1 | 0.25 | 0.5 | 1 | 2 |
+|---|---|---|---|---|---|
+| Two sheets on a ball, 4,608 points | 4.6 | 4.6 | 4.5 | 4.8 | 6.9 |
+| The same with 16,928 points | 12.1 | 12.2 | 13.4 | 13.5 | 17.3 |
+| Long hair, 15,400 hairs at 1 | 1.7 | 2.1 | 2.8 | 4.5 | 8.2 |
+| Soft skin | 1.4 | 1.4 | 1.4 | 1.3 | 1.6 |
+| Fire | 1.6 | 1.8 | 1.9 | 2.2 | 2.7 |
+| Water | 2.3 | 2.9 | 3.8 | 5.2 | 8.0 |
+
+**Cloth gains little**, because looking for contacts costs more than the steps. What helps there is a mesh with fewer points.
+
+**What it looks like.** At 0.25 everything still looks right, with less detail in hair, flames and waves. At 0.1 skin shows between the hairs, and fire and
+water have visible steps. At 0.25 clothes on a moving person go through each other a little more often, and a curtain or strip in the physics scenes is
+somewhat longer than it should be.
+
+**Without a GPU** the plugin runs on Mesa's lavapipe, which computes Vulkan on the processor. All its self-tests pass there. Whole frames on the six cores
+of the same Ryzen, first 40 ticks:
+
+| | 0.1 | 0.25 | 1 |
+|---|---|---|---|
+| Two sheets on a ball, 4,608 points | 31 | 32 | 39 |
+| Long hair | 66 | 127 | 455 |
+| Soft skin | 25 | 25 | 26 |
+| Fire | 16 | 17 | 21 |
+| Water | 21 | 23 | 32 |
+
+Most of that is Godot drawing the picture, about 17 ms for the sheets.
+
+**Automatic** (`quality_automatic` in the project settings) goes down when solving and drawing take the GPU more than 90 % of a frame for a second,
+and up again, at most to what is set, when they stay below 45 % for four seconds. It never moves while a film is written or `FastReplay3D` records. It
+only sees what the plugin and the view cost, and it cannot help when something else is slow.
+
+## Record once, play anywhere
+
+`FastReplay3D` records what the plugin computes, and plays it without computing it again: cloth and soft bodies, hair, fire, water, and
+rigid bodies with the pieces that break off. For a film or a comic, compute it once at the highest quality; for a game, show an
+expensive effect cheaply. It looks the same every time, and `time` jumps to any moment.
+
+1. Put a `FastReplay3D` next to what is to be recorded, or name that in `source`. Set `mode` to Record, and `seconds` and `rate`.
+2. Run the scene with `godot --path PROJECT --fixed-fps 60 SCENE.tscn`. A slow computer then takes longer, but drops nothing.
+3. Set `mode` to Play. The nodes stay in the scene; they are hidden and compute nothing.
+
+| Scene `replay.gd`, 1280×720, AMD Radeon integrated GPU | Median | 19 of 20 frames under | Start |
+|---|---|---|---|
+| computed | 5.4 ms | 8.8 | 22 ms |
+| played | 2.9 | 3.6 | 143 |
+| played with the Compatibility renderer, which has no compute shaders | 2.4 | 2.9 | 129 |
+
+Played and computed pictures differ by next to nothing (59 dB). Five seconds at 30 pictures a second take 97 MB: 10,000 strands of fur 80,
+the fire 9, the cloth 5, the water 2. How wet cloth and hair are is recorded too. The whole recording is held in memory, so keep hair short or few for long ones. What a skeleton moves
+is not recorded, it goes on by itself: start its animation together with the recording. A `SoftBody3D` that Godot computes itself is
+not recorded either. With Compatibility the light differs, as it does for everything else in Godot. It was not yet tried on a computer
+without a GPU.
+
 ## On and off
 
 | What to switch | Where | When it takes effect |
@@ -374,30 +471,75 @@ integrated GPU, Windows, Vulkan, Forward+. Median in milliseconds, less is bette
 
 | Scene | Jolt, off | Jolt, on | GodotPhysics3D, off | GodotPhysics3D, on |
 |---|---|---|---|---|
-| 1 sheet, 576 points | **0.7** | 1.7 | | |
-| 1 sheet, 2,304 points | **1.0** | 1.7 | 4.7 | **1.6** |
-| 1 sheet, 9,216 points | **2.0** | 3.5 | | |
-| 2 sheets, 2,304 points each | | | 6.5 | 6.3 |
-| 4 sheets, 2,304 points each | **1.5** | 16.9 | | |
+| 1 sheet, 576 points | **0.7** | 1.5 | 1.2 | **1.1** |
+| 1 sheet, 2,304 points | **1.0** | 1.5 | 4.7 | **1.4** |
+| 1 sheet, 9,216 points | **2.0** | 3.1 | 22.4 | **3.3** |
+| 4 sheets, 2,304 points each | **1.4** | 8.6 | 9.9 | **8.1** |
 
-The sheets in the last two rows touch each other. Without the plugin they pass through each other, which costs nothing, so those
-rows do not compare the same work. Layers are what costs most here. Single frames take longer: 1 in 20 took 5 ms or more with
-one sheet of 2,304 points, and 18 ms with 9,216.
+The sheets in the last row touch each other. Without the plugin they pass through each other, which costs nothing, so that row does not
+compare the same work. Layers are what costs most here; version 1.2 took 16.9 ms for them with Jolt. Single frames take longer: 1 in 20
+took 4 ms or more with one sheet of 2,304 points, and 15 ms with 9,216.
+
+**Against what Godot offers itself**, each set up as well as we know. The same computer at 1280×720, whole frames, median of three rounds in
+milliseconds:
+
+| Task | Empty scene | Godot's own | Plugin | What the pictures and checks show |
+|---|---|---|---|---|
+| Two sheets on a ball, 2,304 points each | 0.72 | **1.05** | 4.57 | Godot's sheets pass through each other at 90 of 240 points looked at, the plugin's at 0 of 330 |
+| Hair on a moving head | 0.76 | **1.85** (200 cards on spring bones) | 5.9 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. More styles and what they look like: the next table |
+| Fire with a ball moving through it | 0.81 | **1.35** (350 particles) | 2.02 | the plugin's flame parts at the ball and closes above it; Godot's reads as puffs, but looks good from afar |
+| Water that breaks loose, with a cork | 0.82 | 2.80 (8,000 particles) | **2.52** | Godot's drops end in one layer 0.07 m high and the cork lies on the ground; the plugin's level is 0.33 m (0.32 expected) and the cork floats |
+| A ball through a window pane | 0.81 | 0.86 (cut beforehand) | 0.87 (30 pieces) | Godot's whole pane falls into squares at once and does not slow the ball; the plugin's breaks where it is hit and slows it |
+
+The first use costs more: the plugin needs 155 ms to start for the sheets, 111 for the hair and 52 for the pane; Godot 18, 11 and 3. Scene:
+`versus.gd`, times: `compare_builtin.py`.
+
+**Hair of eight kinds.** A head turns to and fro and stops, with several layers of hair and many hairs on every root, on both sides. Godot's are
+cards on `SpringBoneSimulator3D`, made by the test, not by an artist, who would make better ones. Whole frames, 1280×720, median of
+two rounds in milliseconds; the scene without hair takes 1.5 to 1.8.
+
+| Style | Godot | Plugin | | Style | Godot | Plugin |
+|---|---|---|---|---|---|---|
+| long, parted | **5.6** | 9.5 | | short | **2.5** | 6.4 |
+| wavy | **5.6** | 10.6 | | tail | **2.6** | 8.7 |
+| curly | **4.7** | 12.4 | | pigtails | **2.4** | 10.4 |
+| afro | **5.5** | 13.1 | | beard | **2.3** | 4.6 |
+
+Godot is 1.7 to 4.3 times as fast. The plugin's hair covers the head, and keeps its parting and curls. In the head are less than 0.05 % of its
+points, at most 4 mm deep; of Godot's long, wavy and curly hair about 0.5 %, up to 8 mm, and in wind 4 to 5 %, up to 14 mm. Spring bones know no liquid: under water, in honey and after a bath their gravity and drag
+were set by hand. The plugin takes them from `FluidArea3D`: hair spreads and floats under water, hardly moves in honey, and comes out dark, limp and in
+locks. For hair far from the camera, or many people, use Godot's. Scene: `hair.gd`.
+
+**Everything at once** on the same computer, at 1280×720: a sheet of 2,304 points on a ball, 10,000 strands of fur, a fire of 64 cells,
+moving water of 32 cells with a floating ball, and a pane of glass that a ball breaks. A whole frame took 5.3 ms, 19 of 20 frames less
+than 8.7, the worst just under 10. The empty scene took 0.7. Scene: `all.gd`.
+
+**Things that break** cost the CPU, not the GPU. A pane, a wall and a beam of 60 pieces each took 35 to 57 ms each to cut at the start. The frames in
+which they broke took up to 4 ms with Jolt and 10 ms with GodotPhysics3D.
 
 **GPU time alone**, in milliseconds for one physics tick at 60 ticks a second:
 
 | | AMD Radeon integrated | Tesla T4 |
 |---|---|---|
-| 1 cloth, 2,304 points | 0.8 | 0.6 |
-| 1 cloth, 9,216 points | 2.4 | 0.7 |
-| 2 cloths that touch, 2,304 points each | 5.5 | 2.5 |
+| 1 cloth, 2,304 points | 1.0 | 0.6 |
+| 1 cloth, 9,216 points | 2.6 | 0.7 |
+| 2 cloths that touch, 2,304 points each | 4.5 | 2.5 |
 | 10,000 strands of fur | 0.5 | 0.35 |
 | 50,000 strands of fur | 1.9 | 0.9 |
-| A dancer: three skirts, two sleeves, a cape, long hair; 5,788 points | 20 | 7 |
+| A dancer: three skirts, two sleeves, a cape, long hair; 5,788 points | 15 | 7 |
+| Fire, 32×64×32 cells | 0.3 | |
+| Fire, 48×96×48 cells | 1.3 | |
+| Explosion, 64×64×64 cells | 1.5 | |
+| Water, 32×16×32 cells, 39,000 drops | 1.0 | |
+| Water, 48×24×48 cells, 133,000 drops | 2.8 | |
+| Water, 64×32×64 cells, 315,000 drops | 6.8 | |
 
-At 60 frames a second a frame has 16.7 ms for everything. The dancer is too much for the integrated GPU.
+The figures for the T4 are from version 1.2; nothing newer was measured there. To draw fire or water adds to this what they cover of the
+picture; the scenes with one of them took less than 1 ms for the whole view.
 
-**To make it faster:** use fewer points; put cloth that never touches other cloth on layers that do not meet; leave
+At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next to nothing of that on the integrated GPU.
+
+**To make it faster:** lower the [quality](#quality); use fewer points; put cloth that never touches other cloth on layers that do not meet; leave
 `self_collision` off; switch `tinynedo/found_by_rays` off when nothing looks for the cloth; hand distant cloth to Godot with
 `solver`.
 
@@ -417,7 +559,8 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer is too much
 | `density` | 1500 | of the material in kg/m³: cotton 1500, wool 1300, cork 200. Lighter than the liquid floats. `total_mass` sets the weight |
 | `heaviest` | 1 | where the green of the vertex colour is 1, the cloth is this many times as heavy as where it is 0 |
 | `soak` | 1.5 | how much water it takes up, in parts of its own weight |
-| `dry_seconds` | 20 | how long it takes to dry |
+| `dry_seconds` | 20 | how long it takes to dry. The water also sinks to the lower edge, which dries last |
+| `wet_darker` | 0.45 | how much darker it is where it is wet; the dark part shrinks as it dries. 0: it does not show. A `material_overlay` of your own takes its place |
 | `wet_cling` | 1 | how much more it rubs when soaked; 1 is twice as much |
 | `bend_give` | 0.02 | how easily it folds: 0 cardboard, 0.02 cotton, 1 silk |
 | `max_distance` | 0 | clothes: how far a point may go from its place on the skin, times the red of its vertex colour; 0 is anywhere |
@@ -426,10 +569,29 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer is too much
 | `wind` | 0 | speed of the air in m/s, besides the wind of areas |
 | `air_drag` | 0 | more resistance of the air |
 
+**`FastFlesh3D`**: soft skin of a character. `body` (empty: the parent), `softness`, `max_depth`, `parts`, `painted`, `firmness`, `reach` (how far
+a dent goes around what presses), `bulge`, `friction`, `swing`, `damping`, `collision_layer`, `collision_mask`, `cell`, `precision`. `on_gpu()` and
+`error` say whether it works and why not.
+
 **`FastHair3D`**: hair or fur on a mesh. `grow_on` (empty: the parent), `strands`, `points_each`, `length`, `uneven`, `comb`, `lie`,
 `half_width`, `root_tint` and `tip_tint` shape it; `only_bones`, `bald_bones` and `only_boxes` say where; `stiffness`, `damping`,
 `inertia`, `gravity_scale`, `density`, `wind`, `air_drag`, `friction`, `radius`, `touch_body` and the collision layers move it;
-`soak`, `dry_seconds` and `wet_clump` are for water. Without compute shaders it follows the skeleton and does not swing.
+`soak`, `dry_seconds`, `wet_clump` and `wet_locks` are for water. Without compute shaders it follows the skeleton and does not swing.
+
+Few strands are computed, many hairs are drawn around each: `hairs_each` (1 for fur, 8 to 20 for a head), `lock_width`, `curl`, `curl_turns`, `frizz` and
+`hairs_uneven`. `parting` combs both sides away from the middle. `tied` leads all of it over the skin to `tie_at`: a tail, or pigtails with
+two nodes. `shadows` lets it cast some. The material can be changed in `material_override`: `shine`, `sharpness`, `dark_roots`,
+`uneven_colour`, `wet_darker`.
+
+| Hair | Settings to start from |
+|---|---|
+| long and straight, 0.42 m | `strands` 1100, `hairs_each` 14, `points_each` 16, `lie` 0.96, `stiffness` (7, 0), `half_width` 0.00035, `parting` (0.8, 0, 0), `comb` (0, -0.5, -0.9), `shadows` |
+| wavy, 0.36 m | the same with `curl` 0.007, `curl_turns` 2.5, `frizz` 0.003 |
+| curly, 0.26 m | `curl` 0.011, `curl_turns` 5, `frizz` 0.004, `lie` 0.85, `stiffness` (11, 3) |
+| afro, 0.085 m | `strands` 2600, `hairs_each` 8, `points_each` 6, `curl` 0.006, `lie` 0.05, `stiffness` (60, 45) |
+| short, 0.045 m | `strands` 3000, `hairs_each` 6, `points_each` 6, `lie` 0.75, `stiffness` (70, 40) |
+| beard, 0.05 m | `strands` 1600, `hairs_each` 6, `points_each` 6, `curl` 0.003, `lie` 0.7, `stiffness` (60, 25), `only_boxes` around the jaw |
+| tail | `strands` 900, `hairs_each` 14, `points_each` 18, `tied`, `tie_at` behind the head and outside of it, `stiffness` (9, 0) |
 
 **`FluidArea3D`**: water, oil, honey or thin air. `density` in kg/m³, `flow` in m/s, `drag` (honey: 20). It has no waves, and rigid
 bodies do not notice it.
@@ -437,7 +599,31 @@ bodies do not notice it.
 **`GarmentMesh`**: a mesh for cloth that goes around something, such as a cape (an arc of 180 degrees) or a skirt (360).
 `top_radius`, `bottom_radius`, `height`, `arc`, `around` and `down`. Its points 0 to `around` are the upper edge: pin those.
 
-**Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³).
+**`FastFire3D`**: fire, smoke and explosions in a box that stands on the node. A grid of the air is computed on the GPU: hot gas
+rises, whirls, swells where fuel burns, and goes around balls, boxes, capsules and cylinders.
+
+| Property | What it does |
+|---|---|
+| `size`, `cells` | the box in metres; cells along its height, 64 for a small GPU |
+| `rate` | steps in a second, 60 at most; fewer cost less |
+| `emitting`, `radius`, `fuel`, `heat`, `smoke` | the source at the node. `fuel` 0 with some `heat` is smoke alone |
+| `wind` | in m/s |
+| `light_energy` | a lamp that flickers with the fire; 0: none |
+| `burst(at, how_large, strength)` | an explosion at a place in the world |
+| `steps` | samples along each line of sight; fewer is faster |
+
+**`FastWater3D`**: water that moves, in a box that holds it. Rigid bodies float in it or sink, by their weight. `fill_from` and `fill_to`
+say which part of the box is full at the start, `tap` lets more in, `lively` below 1 makes it thick like oil or honey, `cells` is
+the fineness. Bodies can leave the box through its sides: put walls there. It does not wet cloth or fur; put a `FluidArea3D` in the same
+place for that.
+
+**`FastBreakable3D`** is a `RigidBody3D` that breaks where something hits it too hard. Give it a convex `mesh`, a `material`, one for the
+`inside`, a `kind` (stone, glass, wood), a number of `pieces` and a `strength`. Set its `mass`. With `freeze` on it is a wall that stands on
+the ground and loses pieces. `hit(at, push)` is a blow from your code, the signal `broke` tells when it happens. It is cut
+when the scene starts; the pieces are bodies of the physics engine you use, and `clean_up` removes them after some seconds.
+
+**Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³), `quality` and `quality_automatic`,
+see [Quality](#quality).
 
 ## In code
 
@@ -450,19 +636,28 @@ bodies do not notice it.
 ## Limits
 
 - At most 128 soft bodies, skinned bodies they lie on and hairs together, 256 collision shapes and 16 fluid shapes in one world.
-- **Coarse meshes.** A sheet of 2×2 points can fall past a small ball, and one of up to 8×8 past a small convex shape. A ball on a net of
-  16 points held only at its corners can get through. Keep the edges shorter than what the cloth lies on.
+- **Coarse meshes.** A sheet of 2×2 points tips off a small ball, capsule or convex shape unless it lands on it in the middle, and one of 4×4
+  points slides off the tip of a small convex shape. A heavy ball on a light sheet can still roll over the rim. Keep the
+  edges shorter than what the cloth lies on.
 - **Fast dances.** Single points of a skirt go 2 or 3 cm into the body for a moment, single edges stretch to several times their
   length, and up to 3 % of the edges of one layer show through the next. Cut sleeves to the arm: a narrower one tears. Skirts
   that leave water mix in places. The figures are under [Tests](#tests).
 - **Fast hits.** Something that hits cloth at 10 m/s stretches single edges to 1.5 times their length for a moment.
 - Cloth pressed between two bodies trembles.
-- Long hair that moves fast shows loose specks around the head; the cause is not known yet.
+- Hairs are drawn at least about one pixel wide, so from afar thin fur looks coarser than it is.
+- Wet locks are drawn together, not computed so: they do not push each other. Hair does not collide with hair.
 - Tightly gathered cloth gets too thin: a sheet of 1 m is stopped by a hole of 5 cm, but can be pulled
   through one of 10 cm, and through a thin ring of 5 cm.
 - A soft body that starts inside something solid is pushed out: it hops up to about 0.6 m, or drops out below. Do not start it there.
 - While cloth and a rigid body that it can push are near each other, every tick waits for the GPU, and heavy bodies on fine cloth
   get up to six times as many small steps.
+- **Fire** ends at the sides of its box and fades out before them. At most 16 solids and 8 sources are in one. A `FastFire3D` does not set
+  anything on fire, does not push bodies, and its light on the smoke comes from the first `DirectionalLight3D` only.
+- **Water** pushes only bodies made of balls, boxes, capsules and cylinders, at most 16. Drops finer than a cell are not drawn, there is no
+  foam, and a transparent object behind the water is not seen through it. A still basin keeps its
+  level within 2 %; 5 seconds after a dam broke it stood 5 % too high, and 3.5 cm too high in 15 cm of water with a tap running.
+- **Things that break** are cut from the convex hull of their mesh, along flat faces. Pieces fit exactly, so in a thick wall loose ones can stay
+  wedged between the others. The body that hits a frozen one stands still for one tick before it goes on. Cutting takes about 1 ms a piece, once.
 - Some 5 km from the origin the cloth trembles a little, as 32-bit numbers get coarse there.
 
 ## Problems
@@ -543,13 +738,15 @@ same on both sides; only the plugin is off or on.
 
 ![Left: skirts and sleeves drop through the body. Right: they stay on it, one over the other](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/dance.gif)
 
-Four seconds of each dance, all points of all clothes looked at in every frame:
+Four seconds of each dance, all points of all clothes looked at in every frame. No two runs are the same; these are the lowest and highest of three:
 
 | Dance | Points inside the body | Deepest | Middle skirt through the inner one | Outer through the middle one | Longest single edge |
 |---|---|---|---|---|---|
-| Kick and spin | 0.9 % | 31 mm | 1.9 % of its edges | 0.7 % | 2.9 times its length |
-| Charleston | 0.2 % | 15 mm | 0.4 % | 0.1 % | 2.6 times |
-| Standing, moving a little | 0.2 % | 15 mm | 1.8 % | 0.6 % | 1.7 times |
+| Kick and spin | 0.5 to 0.8 % | 21 to 28 mm | 1.3 to 1.9 % of its edges | 0.7 to 0.8 % | 4.2 to 5.3 times its length |
+| Charleston | 0.1 to 0.2 % | 8 to 14 mm | 0.7 to 1.1 % | up to 0.1 % | 2.6 to 3.7 times |
+| Standing, moving a little | under 0.1 % | up to 17 mm | 0.6 to 1.0 % | 0.2 to 0.6 % | 2.5 to 3.0 times |
+
+On average an edge is 1.5 to 3.2 % longer or shorter than it should be. Single edges of the sleeves get much longer in the kick.
 
 ### Flying, sinking, diving, drying
 
@@ -570,10 +767,10 @@ with a known force. At 30, 60, 120 and 240 ticks a second:
 | Physics, 60, 120 and 240 ticks | all within their limits |
 | Physics, 30 ticks | one outside: a strip in still water drifts 33 mm, 30 allowed |
 | 2 N on a sheet of 0.2 kg for 0.5 s | moved 1.29 m; 1.25 m expected |
-| 45 bodies on nets held all round: 5 shapes, 0.1 to 5 kg, 16 to 1,024 points | none went through the net, 3 to 5 rolled over its rim |
+| 45 bodies on nets held all round: 5 shapes, 0.1 to 5 kg, 16 to 1,024 points | none went through the net or rolled over its rim, in three settings |
 | Ball at 10 m/s into a curtain, longest edge | 1.28 times with Jolt, 1.38 with GodotPhysics3D |
 | Cloth pressed between two boxes | trembles at up to 2 m/s |
-| Coarse sheets and nets on small shapes | sheets of 2×2 points fall past a ball, a capsule and a convex shape, of 4×4 and 8×8 past the convex shape; a net of 16 points held at its corners lets a ball through |
+| Coarse sheets and nets on small shapes | sheets of 2×2 points fall past a ball, a capsule and a convex shape, of 4×4 past the convex shape; a ball on a net of 16 points held at its corners stays on it |
 | 1 m of cloth pulled through a hole in a plate, 3 N and 10 N | goes through 40, 20 and 10 cm; stopped at 5 cm |
 | The same cloth, dipped into water | wetness 1.00; 0.17 after 3.5 s in air with `dry_seconds` 2 |
 | Wind on cloth, wet and dry | pushed 165 mm wet, 256 mm dry; the same again once it has dried |
@@ -589,7 +786,7 @@ Check your own computer with
 
     godot --path PROJECT --fixed-fps 60 --script res://addons/godot_tinynedo/fast/selftest.gd -- dropin
 
-or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `fallback`. These need no model. The person and the fox in the pictures
+or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `longhair`, `flesh`, `quality`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
 are not part of the plugin; the dances are CC0 animations of [Mesh2Motion](https://mesh2motion.org).
 
 ### The tinyNeDO nodes
@@ -601,6 +798,7 @@ are not part of the plugin; the dances are CC0 animations of [Mesh2Motion](https
 
 - The demo runs from an exported pack.
 
+Fire, water and breaking were tested on Windows with the GPU above only, breaking with both physics engines; an exported pack ran them.
 Nothing was tested on Intel GPUs, macOS or phones, nor with Godot's release export templates.
 
 `selftest.gd` checks physical facts on your computer:
@@ -616,7 +814,8 @@ To run tinyNeDO's suite, in a checkout of tinyNeDO at the commit below:
 ## Licence
 
 Apache-2.0, see `LICENSE` and `NOTICE`. The shaders and the network's weights in `upstream/` are tinyNeDO's own, unmodified, from
-commit `4add69b0a58375a8cace0a77036ca5d99e071dfa` (2026-12-15); `SHA256SUMS.txt` lists them. `solver.gd` follows tinyNeDO's
+commit `4add69b0a58375a8cace0a77036ca5d99e071dfa` (2026-12-15); `SHA256SUMS.txt` lists them. Fire, water and breaking are written for this plugin from
+published methods (Stam 1999, Harlow and Welch 1965, Jiang and others 2015, Voronoi cells); no code of another project is in them. `solver.gd` follows tinyNeDO's
 Vulkan solver, `mesh_builder.gd` its `mesh.js` and `demo.js`.
 
 The weights file has no licence of its own in tinyNeDO's repository. It is taken here as covered by the repository's Apache-2.0.

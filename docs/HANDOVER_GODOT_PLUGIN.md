@@ -1,25 +1,28 @@
 # Handover: the Godot plugin (cloth, hair, soft bodies on the GPU)
 
-State of 2026-12-24, version 1.2.0. For a session that goes on with the plugin after branch `tinynedo-gpu` has been merged with
-the other branches of video-lab.
+State of 2026-12-24, version 1.4.0. For a session that goes on with the plugin. **What the user wants, how far each wish is, and all sources
+with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 
 ## Prompt to paste
 
-> Go on with our Godot 4.8 plugin for cloth, hair and soft bodies. Its public repository is
-> https://github.com/Sairampv98/godot-tinynedo (local clone `C:\Users\user\work\godot-tinynedo`). It is developed in video-lab under
-> `studio/tools/tinynedo/godot_addon` and copied from there.
+> Go on with our Godot 4.8 plugin for cloth, hair, soft bodies, fire, water and things that break. Its public repository is
+> https://github.com/Sairampv98/godot-tinynedo (local clone `C:\Users\user\work\godot-tinynedo`). It is developed in the worktree
+> `C:\Users\user\work\video-lab-nedo` (branch `tinynedo-gpu`) under `studio/tools/tinynedo/godot_addon` and copied from there.
 >
-> First read `docs/HANDOVER_GODOT_PLUGIN.md` in video-lab, then the plugin's `README.md`, sections "Limits" and "Tests". Then do the
-> checks under "Before you change anything" in the handover and tell me whether the merge kept the plugin whole.
+> First read `docs/GODOT_PLUGIN_REQUIREMENTS.md` and `docs/HANDOVER_GODOT_PLUGIN.md` there, then the plugin's `README.md`, sections "Limits" and
+> "Tests". Then do the checks under "Before you change anything" in the handover.
 >
-> After that, work on the list "What is still wrong" from the top. For each point: measure it first, change it, and run the
-> scenes again that the handover names, so that nothing else gets worse. Put new figures into the README, also when they are bad.
+> After that, ask me whether to start with "The order from here" in the requirements. For each point: measure it first, change
+> it, and run the scenes again that the handover names, so that nothing else gets worse. Put new figures into the README, also when they
+> are bad.
+>
+> Ask me before you commit or push. Both repositories are public.
 
 ## Where things are
 
 | What | Where |
 |---|---|
-| The plugin, where it is worked on | video-lab, `studio/tools/tinynedo/godot_addon` |
+| The plugin, where it is worked on | worktree `video-lab-nedo`, `studio/tools/tinynedo/godot_addon` |
 | Its public repository, with a demo and the films | `godot-tinynedo`, `addons/godot_tinynedo`, `media/` |
 | Tests that belong to the suite | `studio/tests/test_tinynedo.py`; they run `fast/selftest.gd` and need a GPU and Godot |
 | Bigger scenes, behind the figures in the README | `studio/tools/tinynedo/scenes`, started with `run_scenes.py` |
@@ -52,34 +55,66 @@ round 51 were kept. Checked after the merge, on the user's computer:
 
 Do not build or commit `sheet3d.exe` and `sculpta.exe` on the plugin's branch: that is what conflicted.
 
+Version 1.3.0 came after that merge. It is on `tinynedo-gpu`, made in the worktree `video-lab-nedo`, and in the public repository, but not yet in
+`linux-validation`. Checked for it: the 26 tests of `test_tinynedo.py` and the scenes, not the whole suite.
+
 ## Before you change anything
 
-1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.2.0.
+1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.3.0 (`9c36638`).
 2. Compare `godot_addon` with `addons/godot_tinynedo` of the public repository. Only the `.uid` files may differ, which are kept
    there only. If the merge changed something, find out which side is right before you copy.
 3. From `studio/`: `python tests/test_tinynedo.py`, then `python tools/tinynedo/scenes/run_scenes.py`. Both need `GODOT` in
    `studio.env`. In a worktree without that file, set `STUDIO_ENV` to the one of the main clone.
 4. Expected from the scenes: `physics` 1 wrong at 30 ticks and 0 at 60, 120 and 240; `hard` 1 wrong with Jolt and 2 with
-   GodotPhysics3D; `coarse` 16 wrong; `net` a few bodies over the rim and 0 inside the edge.
+   GodotPhysics3D; `coarse` 10 wrong (15 up to 1.4.0); `net` 0 of 135 fallen (5 at 1.4.0, all over the rim).
 
 ## What is still wrong
 
-The order is a suggestion; the user has not set one.
+The order is a suggestion; the user has not set one. Version 1.3.0 of the same day changed this list.
 
-1. **A sheet of 8×8 points falls past the small convex shape.** This came with the last change: the limit on how fast a body that starts
-   inside something comes out (`OUT` and `BORN` in `soft.comp`, `age` in `world.gd`). Marking only bodies that are more than 20 mm deep did
-   not help. Scenes: `coarse`, and `born` for what the limit is there for.
-2. **Other coarse meshes.** 2×2 points fall past a ball, a capsule and a convex shape, 4×4 past the convex shape; a ball falls through
-   a net of 16 points held at its corners. Scene: `coarse`.
-3. **The dancer costs about 20 ms of GPU time** on the AMD integrated GPU, 11 to 13 of them for finding contacts (`FIND` in
-   `soft.comp`), and about 7 ms on a T4. Layers are what costs. Scenes: `dancer`, `cost`.
-4. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
-5. **Loose specks around the head** when long hair moves fast. Seen in the film; the cause is not known.
-6. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`.
-7. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
-8. **One sheet of simple cloth is slower than with Jolt alone**: 1.7 against 1.0 ms a frame. Scene: `side`.
-9. **Not tested:** the final version on a T4 or on Linux (an earlier one passed there), Intel GPUs, macOS, phones, and the
-   `colab-mcp` way of the Colab guide.
+1. **The dancer costs about 15 ms of GPU time** on the AMD integrated GPU (22 before in the same runs), 6 of them for finding contacts (`FIND` in
+   `soft.comp`, 13 before), 5 for the steps, 4 for hair. Compare two copies by turns with `scenes/compare_cost.py`: a warm laptop
+   changes single runs by a third. Tried without gain: entries 0.7 of an edge apart (two sheets 1.8 to 3.3 ms).
+2. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
+3. **Loose specks around the head** when long hair moves fast: one cause is found and gone. A point deep in the skin pulled its strand out so hard that
+   the strand cracked like a whip (up to 5 m/s, 2 of 1,100 strands). `strands.comp` lets nothing that holds a strand together make speed now. Not looked for again in the dancer's film.
+4. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`. Tried without any effect: to measure in `OP_FINISH` how fast a point
+   came before any shape has pushed it, so that the push of one box is not speed towards the other.
+5. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
+6. **One sheet of simple cloth is slower than with Jolt alone**: 1.5 against 1.0 ms a frame. Scene: `side`.
+7. **Not tested:** 1.3.0 on a T4 or on Linux, Intel GPUs, macOS, phones, and the `colab-mcp` way of the Colab guide.
+
+Solved in 1.3.0: a sheet of 8×8 points no longer falls past the small convex shape (its corners are contacts of their own now, see `OP_COVER`).
+What `coarse` still calls wrong with 2×2 and 4×4 points are things that tip, slide or roll off; `tip.gd` shows it.
+
+### New in 1.4.0
+
+| File | What it does |
+|---|---|
+| `replay.gd`, `recording.gd`, `fast/pack.*`, `fast/replay_hair.gdshader` | `FastReplay3D`: records cloth, hair, fire, water and bodies, and plays them without computing |
+| `fast/hair.gdshader`, `fast/hair_look.gdshaderinc` | light on hair, the default material of `FastHair3D` |
+| `fast/hair_shape.gdshaderinc` | where the drawn hairs of a strand lie; the same text for `strands.comp` and the replay |
+| `fast/wet.gd`, `fast/wet.gdshader` | darkens cloth where it is wet, as an overlay on the node's own material. `OP_SEEP` in `soft.comp` lets the water sink |
+
+- `strands.comp` is compiled once as `STEP` and once as `TIED`. With one shader that asks whether a strand is tied, every hair paid for it: 7.2 ms
+  of GPU time against 4.1. Measure `OP_STEP` with the plugin's own marks (`world.profile`), which other programs disturb little.
+- `root[s * 2 + 1].w` is the strand that leads the lock when it is wet. `rest.w < 0` means tied.
+- Fixed on the way, also wrong in 1.3.0: a cloth handed back to Godot lost the materials set for its surfaces (`_base` in `driver.gd`).
+- `physics` and `hard` call the same 4 lines wrong as at `5412fba`; none is new.
+- An exported pack was run with `wet` and `hair`: both work. Its shaders are in it.
+- Scenes: `hair` (eight styles, five fluids, Godot against the plugin), `hair_time`, `wet`, `replay`, `replay_check`, `replay_time`.
+
+### New in 1.3.0
+
+| File | What it does |
+|---|---|
+| `fire.gd`, `fast/gas.*` | `FastFire3D`: grid of hot gas, drawn by ray marching |
+| `water.gd`, `fast/liquid.*` | `FastWater3D`: drops and a grid (APIC). The drops are sorted by cell every 100 steps; out of order it takes 3 to 4 times as long |
+| `fast/solids.gd` | the bodies that stand in either |
+| `breakable.gd` | `FastBreakable3D`: Voronoi pieces with bonds, on the CPU |
+
+Scenes: `fire`, `water`, `break`, `all`, and `versus` (Godot's own nodes against the plugin; times with `scenes/compare_builtin.py`, alone on the
+computer). What is missing in them, and the wishes that are not begun, are in `GODOT_PLUGIN_REQUIREMENTS.md`.
 
 ## Things that cost us time
 
@@ -103,7 +138,35 @@ The order is a suggestion; the user has not set one.
 - Nothing about drying is fixed in the code; it is a setting.
 - Tools stay at their versions, and there are no forks.
 - The user puts the plugin into the Godot store themselves.
-- The approval of 2026-12-24 was for the commits of version 1.2.0 only. Both repositories are public.
+- A quality slider from Mesa's lavapipe (no GPU) up to strong GPUs; 1.3.0 gets a tag, a release and an updated README. Replay and the wide hair test
+  came first (both done on 2026-12-24), flesh comes next. Work has started. Details in `GODOT_PLUGIN_REQUIREMENTS.md`.
+- Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
+- The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
+
+## Quality slider and lavapipe, after 1.4.0 (2026-12-24)
+
+- `quality.gd` (`FastQuality`) holds all rules: `now(own)`, `steps`, `cells`, `rays`, and `watch`/`report` for the automatic mode. Every node has a
+  `quality` of its own, 0 = as set for all. Tests: self-test part `quality`, scenes `quality` and `quality_time`, and `run_scenes.py --quality 0.25` for
+  every other scene.
+- Cloth never gets fewer than 8 small steps from 0.25 on: with 6 a curtain hit by a ball at 3 m/s grew to 1.65 times its length.
+- **A GPU hang that came with the soft skin (`2c4d9d6`), in no release:** hair with `touch_body` and no cloth in the scene. The table of the contact
+  search was not filled any more, and an empty table of zeros is a list without an end. Windows then resets the driver ("Vulkan device was lost"). Fixed in `world.gd`: the table is
+  filled for hair too, and starts as 0xff. Self-test part `longhair`. Try such things on lavapipe first: there an endless loop stops nothing else.
+- lavapipe on Windows: `mesa-dist-win`, set `VK_DRIVER_FILES` and `VK_ICD_FILENAMES` to `lvp_icd.x86_64.json` with a **Windows** path. With a Git Bash
+  path Vulkan does not load and Godot goes to Direct3D 12 without a word.
+
+## Flesh, work in progress after 1.4.0 (2026-12-24)
+
+- `flesh.gd` (`FastFlesh3D`), `fast/flesh.comp` (put into `soft.comp`), class `Flesh` in `fast/world.gd`. The soft points are the first points of the
+  `Follow` that clothes lie on, so clothes feel every dent. The dent is taken back to the pose the mesh was made in and written into the vertex buffer;
+  Godot then moves the mesh with the skeleton as always. For that a bone is set again every frame, or Godot does not look at the buffer.
+- Bone names say how soft a part is (`SOFT` in `flesh.gd`). Without a hand or foot bone the end of the forearm or shin is hard.
+- Traps met: triangles without an area have no normal; triangles back to back cancel each other's normal (in `OP_TOUCH`: this threw points about); the
+  lever arm of a push on a rigid body has to come from the middle of the body in the small step, not at the end of the tick. The last one was also wrong
+  for cloth in 1.4.0: a 2 kg ball fell off a sheet of 0.3 kg in 4 of 5 starts, now in 0 of 5, but it still rolls.
+- Cost of a person with 3,186 soft points: 0.5 ms on the GPU. Start: about 1.7 s for a character of 185,000 vertices.
+- Not good yet: heavy balls creep 1 to 4 mm in two seconds; with `friction` 0 they slide away; 15 kg can slip off at some values of `precision`.
+- `scenes/dancer.gd` has the switch `FLESH=0.025` (environment). Solving the dancer costs 5.8 to 6.3 ms with it and 4.5 to 4.8 ms without.
 
 ## Added after 1.2.0: the walkthrough without a script (2026-12-24)
 

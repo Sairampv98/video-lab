@@ -4,6 +4,8 @@ extends Node
 ## never runs; give_back() lets it go on from where the GPU has left it.
 
 const World := preload("world.gd")
+const Wet := preload("wet.gd")
+const Quality := preload("../quality.gd")
 const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
 const StandIn := preload("stand_in.gd")
@@ -16,6 +18,9 @@ var soft: World.Soft
 var world: Node
 var error := ""
 var _mesh: Mesh                                # of the node
+var _darker := 0.0                             # how much darker it is where it is wet
+var _over: ShaderMaterial
+var _damp := false                             # and whether that is drawn now
 var _own: ArrayMesh                            # drawn in its place, the GPU writes into it
 var _was: Array = []                           # three points of Godot's body: they tell when somebody moves the node
 var _three := PackedInt32Array()
@@ -63,8 +68,10 @@ func give_back() -> void:
 ## The node is as it was without the GPU.
 func _leave() -> void:
 	_unpark(body.get_world_3d().space)
-	RenderingServer.instance_set_base(body.get_instance(), body.mesh.get_rid() if body.mesh != null else RID())
+	_base(body.mesh)
 	RenderingServer.instance_set_custom_aabb(body.get_instance(), body.custom_aabb)
+	if _damp:
+		_show_wet(false)
 	_handler(true)
 	if soft != null and is_instance_valid(world):
 		world.remove(soft)
@@ -193,14 +200,24 @@ func _make_mesh() -> void:
 			arrays[Mesh.ARRAY_TANGENT] = PackedFloat32Array()
 			for v in count:
 				arrays[Mesh.ARRAY_TANGENT].append_array([1.0, 0.0, 0.0, 1.0])
-		_own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER)
+		var flags := Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER
+		if _mesh is ArrayMesh:                 # what CUSTOM0 to 3 are made of
+			flags |= _mesh.surface_get_format(s) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var wet: bool = soft.soak > 0.0 and _darker > 0.0 and arrays[Mesh.ARRAY_CUSTOM3] == null
+		if wet:
+			arrays[Mesh.ARRAY_CUSTOM3] = PackedFloat32Array()
+			arrays[Mesh.ARRAY_CUSTOM3].resize(count)
+			flags |= Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
+		_own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		_own.surface_set_material(s, _mesh.surface_get_material(s))
-		soft.surfaces.append([RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(_own.get_rid(), s), count, _tangents(arrays, base)])
+		var at := 0
+		if wet:
+			var format := _own.surface_get_format(s)
+			at = RenderingServer.mesh_surface_get_format_offset(format, count, Mesh.ARRAY_CUSTOM3) / 4 | RenderingServer.mesh_surface_get_format_attribute_stride(format, count) / 4 << 16
+		soft.surfaces.append([RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(_own.get_rid(), s), count, _tangents(arrays, base),
+			RenderingServer.mesh_surface_get_attribute_buffer_rd_rid(_own.get_rid(), s) if wet else RID(), at])
 		base += count
-	RenderingServer.instance_set_base(body.get_instance(), _own.get_rid())
-	for s in body.get_surface_override_material_count():
-		if body.get_surface_override_material(s) != null:
-			RenderingServer.instance_set_surface_override_material(body.get_instance(), s, body.get_surface_override_material(s).get_rid())
+	_base(_own)
 
 
 ## Every vertex: its point, one next to it, and how its tangent lies as seen from there, so that it turns with the cloth.
@@ -248,11 +265,31 @@ func _physics_process(_dt: float) -> void:
 	if _stand != null and _ticks % 2 == 0:
 		_stand.layer(body)
 		_stand.let_through(soft.box, world._all.map(func(s: World.Soft) -> RID: return s.stand))
+	if (soft.damp > 0.0) != _damp:
+		_show_wet(soft.damp > 0.0)
 	if _ticks % 30 == 0:
 		for s in _own.get_surface_count():
 			if _own.surface_get_material(s) != _mesh.surface_get_material(s):
 				_own.surface_set_material(s, _mesh.surface_get_material(s))
 	RenderingServer.instance_set_custom_aabb(body.get_instance(), soft.box.grow(0.1 + soft.box.get_longest_axis_size() * 0.1) if body.custom_aabb == AABB() else body.custom_aabb)
+
+
+## What is drawn. Another mesh makes the instance forget the materials set for its surfaces.
+func _base(mesh: Mesh) -> void:
+	RenderingServer.instance_set_base(body.get_instance(), mesh.get_rid() if mesh != null else RID())
+	for s in body.get_surface_override_material_count():
+		if body.get_surface_override_material(s) != null:
+			RenderingServer.instance_set_surface_override_material(body.get_instance(), s, body.get_surface_override_material(s).get_rid())
+
+
+## Darker where it is wet, over the node's own material. Something else that lies over it stays.
+func _show_wet(on: bool) -> void:
+	_damp = on
+	if body.material_overlay != null or _darker <= 0.0 or soft.surfaces.is_empty() or not soft.surfaces[0][3].is_valid():
+		return
+	if on:                                     # anew each time: it may be made of something else by now
+		_over = Wet.over(body.get_active_material(0), _darker)
+	RenderingServer.instance_geometry_set_material_overlay(body.get_instance(), _over.get_rid() if on else RID())
 
 
 func _no_stand() -> void:
@@ -303,7 +340,7 @@ func _read(first: bool) -> void:
 		soft.exclude.assign(body.get_collision_exceptions().map(func(b: PhysicsBody3D) -> RID: return b.get_rid()))
 	soft.still = not body.can_process() and body.disable_mode != CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	var now := [body.total_mass, body.linear_stiffness, body.simulation_precision, body.shrinking_factor, body.pressure_coefficient,
-		body.damping_coefficient, body.drag_coefficient, _extra("heaviest", 1.0)]
+		body.damping_coefficient, body.drag_coefficient, _extra("heaviest", 1.0), Quality.now(_extra("quality", 0.0))]
 	if now != _params:
 		var n := soft.inv_mass.size()
 		var light := n / maxf(body.total_mass, 1.0e-4)
@@ -314,7 +351,8 @@ func _read(first: bool) -> void:
 		# as stiff in N/m as Jolt makes it; the shader wants it in parts of the weight, see solve() there
 		var give := 1.0 / maxf(pow(body.linear_stiffness, 3.0) * 1.0e5, 1.0e-6) / (light * 2.7777778e-6)
 		soft.give = Vector3(give, give, maxf(_extra("bend_give", 0.02), give))
-		soft.substeps = clampi(body.simulation_precision * 2, 2, 60)
+		soft.thrifty = now[8] < 0.6
+		soft.substeps = Quality.steps(clampi(body.simulation_precision * 2, 2, 60), now[8], 8 if now[8] >= 0.25 else 6, 60)     # with 6 a curtain that a ball hits gets 1.6 times as long
 		soft.shrink = 1.0 - body.shrinking_factor
 		soft.gas = body.pressure_coefficient
 		soft.damping = body.damping_coefficient
@@ -327,6 +365,7 @@ func _read(first: bool) -> void:
 	soft.soak = _extra("soak", 1.5) if body.pressure_coefficient == 0.0 else 0.0    # hollow: rubber, not cloth
 	soft.dry = _extra("dry_seconds", 20.0)
 	soft.cling = _extra("wet_cling", 1.0)
+	_darker = _extra("wet_darker", 0.45)
 	soft.thick = _extra("thickness", 0.0)
 	if soft.thick <= 0.0:
 		soft.thick = minf(0.25 * Parts.mean_edge(soft.topo.tris, soft.rest), 0.02) if first else _thick

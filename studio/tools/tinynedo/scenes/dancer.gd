@@ -1,5 +1,6 @@
 extends "res://hard_base.gd"
 # -- CLIP SECONDS [precision] : a person in three skirts, two sleeves, a cape and long hair, dancing
+# With FLESH=0.025 in the environment the body is soft, its computed points that many metres apart
 const Dress := preload("res://dress.gd")
 const PATH := [[0.0, 8.0, 0.0, "flying_forward"], [2.0, 8.0, 28.0, "flying_forward"], [4.5, 3.2, 41.0, "glide"], [5.6, 2.0, 42.0, "freefall"], [6.2, -1.9, 42.3, "freefall"], [8.2, -2.2, 42.5, "swim_idle"], [9.4, 0.35, 42.7, "idle_subtle"], [14.0, 0.35, 42.7, "idle_subtle"]]
 func way(t: float) -> Array:                  # height, along, clip
@@ -95,13 +96,16 @@ func _initialize() -> void:
 		for k in clothes: clothes[k].dry_seconds = 2.0; clothes[k].air_drag = 1.0
 		hair.dry_seconds = 2.0
 		fur.strands = 9000; fur.length = 0.05; fur.density = 900.0; fur.dry_seconds = 2.0; fur.comb = Vector3(0, -1, 0); fur.root_tint = Color(0.5, 0.35, 0.2); fur.tip_tint = Color(1.0, 0.85, 0.6); fur.only_bones = PackedStringArray(["arm_", "leg_"]); body.add_child(fur)
+	var flesh: Node = null
+	if OS.get_environment("FLESH") != "":
+		flesh = load("res://addons/godot_tinynedo/flesh.gd").new(); flesh.cell = float(OS.get_environment("FLESH")); body.add_child(flesh)
 	ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR; ap.play(clip)
 	cam.position = Vector3(2.3, 1.15, 1.3); cam.look_at(Vector3(0, 0.88, 0)); cam.fov = 56
 	for k in 4:
 		await process_frame
 		print("TIME frame ", k, " ", Time.get_ticks_msec())
 	var on := {}; for k in clothes: on[k] = clothes[k].on_gpu()
-	print("DANCER ", clip, " on gpu ", on, " hair ", hair.on_gpu(), " ", hair.error)
+	print("DANCER ", clip, " on gpu ", on, " hair ", hair.on_gpu(), " ", hair.error, " flesh ", flesh != null and flesh.on_gpu())
 	var SHOTS := 14 if dive else 8; var pics := []; var frames := int(float(a[1]) * 60); var dump := PackedByteArray(); var rest := PackedByteArray(); var info := {"garments": {}, "bone": []}
 	var from := Dress.Pose.new(body); var world: Node = null
 	for t in frames:
@@ -136,7 +140,15 @@ func _initialize() -> void:
 		if t % (frames / SHOTS) == frames / SHOTS - 1:
 			await RenderingServer.frame_post_draw
 			pics.append(root.get_texture().get_image())
-			dump.append_array(from.points(d.rows).to_byte_array())
+			var skin: PackedFloat32Array = d.rows.duplicate()
+			if flesh != null:                      # the skin as the GPU has bent it
+				var bent := RenderingServer.get_rendering_device().buffer_get_data(RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(flesh._own.get_rid(), 0)).to_float32_array(); var far := 0.0
+				for v in d.topo.of.size():
+					var i: int = d.topo.of[v]
+					far = maxf(far, Vector3(bent[v * 3], bent[v * 3 + 1], bent[v * 3 + 2]).distance_to(d.topo.points[i]))
+					for c in 3: skin[i * 20 + c] = bent[v * 3 + c]
+				print("FLESH bent %.1f mm at most" % (1700.0 * far))
+			dump.append_array(from.points(skin).to_byte_array())
 			for k in clothes:
 				var dr = load("res://addons/godot_tinynedo/fast/takeover.gd").driver(clothes[k])
 				dump.append_array(dr.world.points_of(dr.soft).to_byte_array())

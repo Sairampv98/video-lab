@@ -11,6 +11,8 @@ extends MeshInstance3D
 const World := preload("fast/world.gd")
 const Parts := preload("fast/parts.gd")
 const Pose := preload("fast/pose.gd")
+const LOOK := preload("fast/hair.gdshader")
+const Quality := preload("quality.gd")
 
 ## The mesh it grows on. Empty: the parent.
 @export_node_path("MeshInstance3D") var grow_on := NodePath()
@@ -23,6 +25,30 @@ const Pose := preload("fast/pose.gd")
 @export_range(0.0, 1.0, 0.01) var uneven := 0.3
 @export var seed_ := 1
 
+@export_group("Hairs")
+## Hairs that are drawn for each strand that is computed. Few strands with many hairs cost less than the other way round, and look like
+## locks: 1 for fur, 8 to 20 for a head.
+@export_range(1, 64) var hairs_each := 1
+## 0: as FastQuality and the project settings say. Otherwise this node's own, 0.1 to 2, see FastQuality.
+@export_range(0.0, 2.0, 0.05) var quality := 0.0
+## How far the hairs are from their strand at the root and at the tip, in metres. Less at the tip: pointed locks.
+@export var lock_width := Vector2(0.012, 0.004)
+## Radius of a curl in metres, 0: straight.
+@export_range(0.0, 0.1, 0.0005, "or_greater") var curl := 0.0
+## How many times it turns between root and tip.
+@export_range(0.0, 20.0, 0.1, "or_greater") var curl_turns := 4.0
+## How far single hairs stray, in metres.
+@export_range(0.0, 0.05, 0.0005, "or_greater") var frizz := 0.0
+## How much shorter single hairs of a strand are.
+@export_range(0.0, 1.0, 0.01) var hairs_uneven := 0.2
+
+@export_group("Tied")
+## All strands are led over the skin to `tie_at` and hang from there: a tail, a bun, pigtails with two nodes.
+@export var tied := false
+## Where the band is, in the coordinates of the mesh. It has to be outside of it.
+@export var tie_at := Vector3.ZERO
+@export_range(0.001, 0.1, 0.001, "or_greater") var tie_radius := 0.015
+
 @export_group("Where")
 ## Only where one of these bones moves the skin most. Empty: everywhere. The start of the name is enough: "tail".
 @export var only_bones: PackedStringArray = []
@@ -34,12 +60,17 @@ const Pose := preload("fast/pose.gd")
 @export_group("Shape")
 ## Which way it is combed, in the coordinates of the mesh.
 @export var comb := Vector3(0, -1, 0)
+## Parted: on one side it is combed along this as well, on the other side against it. (1, 0, 0) is a parting in the middle of a head
+## that looks along z. Its length counts against that of `comb`.
+@export var parting := Vector3.ZERO
 ## 0 stands up straight, 1 lies flat.
 @export_range(0.0, 1.0, 0.01) var lie := 0.6
 ## Half as wide as a strand is at its root, in metres.
 @export_range(0.0001, 0.02, 0.0001, "or_greater") var half_width := 0.0015
 @export var root_tint := Color(0.75, 0.75, 0.75)
 @export var tip_tint := Color.WHITE
+## They cast a shadow of their own. For long hair; with fur the body's shadow is enough.
+@export var shadows := false
 
 @export_group("Movement")
 ## How fast it swings back to how it is combed, at the root and at the tip, in 1/s. Gravity bends it by 9.8 / stiffness²
@@ -54,8 +85,11 @@ const Pose := preload("fast/pose.gd")
 ## How much water it takes up, in parts of its own weight: wet hair hangs down until it is dry.
 @export_range(0.0, 10.0, 0.01, "or_greater") var soak := 2.0
 @export_range(0.1, 120.0, 0.1, "or_greater") var dry_seconds := 20.0
-## Soaked hairs stick together, and the wind finds less to push on: 0 is as dry, 1 not moved by it at all.
+## Soaked hairs stick together and turn soft, and the wind finds less to push on: 0 is as dry, 1 not moved by it at all.
 @export_range(0.0, 1.0, 0.01) var wet_clump := 0.7
+## Then neighbouring strands run together to thick locks, with gaps between them: about so far from one to the next, in metres.
+## Only read at the start. Fur makes finer ones: 0.006.
+@export_range(0.002, 0.05, 0.001, "or_greater") var wet_locks := 0.022
 @export var wind := Vector3.ZERO
 @export_range(0.0, 20.0, 0.1, "or_greater") var air_drag := 1.0
 
@@ -71,6 +105,7 @@ var error := ""                                # why it does not swing, or ""
 var _hair: World.Hair
 var _world: Node
 var _own: ArrayMesh
+var _q := 1.0                                  # the quality it has grown with: so many times the strands, each the thicker
 
 
 ## Its mesh is made when the game runs. The editor gives every new mesh node a cube, which would only be in the way,
@@ -88,7 +123,7 @@ func _no_cube() -> void:
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		_no_cube.call_deferred()
-	else:
+	elif not has_meta("replayed"):
 		_grow.call_deferred()
 
 
@@ -114,7 +149,8 @@ func _grow() -> void:
 		error = "it has no mesh to grow on"
 		push_error("%s: %s" % [name, error])
 		return
-	var topo := Parts.of_mesh(ground.mesh)
+	_q = Quality.now(quality)
+	var topo := Parts.of_mesh(ground.mesh, false)
 	var pose := Pose.new(ground)
 	var all := pose.skin_rows(topo, PackedInt32Array(range(topo.points.size())))
 	var scale_ := pose.place().basis.get_scale().x
@@ -123,8 +159,8 @@ func _grow() -> void:
 		error = "there is no skin where it should grow"
 		push_error("%s: %s" % [name, error])
 		return
-	_draw_mesh(ground, topo, made, pose, all, scale_)
 	error = World.why_not() if not get_meta("still", false) else "it is told to be still"
+	_draw_mesh(ground, topo, made, hairs_each if error == "" else 1, _smooth() if error == "" else 1)
 	if error != "":
 		_still(ground, pose, made, all, scale_)
 		return
@@ -138,6 +174,9 @@ func _grow() -> void:
 	h.rest = made.rest
 	h.own_skin = not touch_body
 	h.length = length
+	h.copies = hairs_each
+	h.tied = tied
+	h.smooth = _smooth()
 	h.vertex_buffer = RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(_own.get_rid(), 0)
 	h.ground = World.Follow.new()
 	h.ground.pose = pose
@@ -167,15 +206,32 @@ func _read() -> void:
 	_hair.soak = soak
 	_hair.dry = dry_seconds
 	_hair.clump = wet_clump
-	_hair.width = Vector2(half_width, half_width * 0.15)
+	_hair.locks = wet_locks
+	_hair.width = Vector2(1.0, 0.15) * half_width * _thicker()
+	_hair.shape = Vector4(lock_width.x / sqrt(_q), lock_width.y / sqrt(_q), curl, curl_turns)
+	_hair.frizz = frizz
+	_hair.uneven = hairs_uneven
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		_hair.camera = cam.global_position
+		_hair.pixel = 0.7 * tan(deg_to_rad(cam.fov) * 0.5) / maxf(get_viewport().get_visible_rect().size.y, 1.0) if cam.projection == Camera3D.PROJECTION_PERSPECTIVE else 0.0
 
 
 func _process(_dt: float) -> void:
-	if _hair != null:
+	if _hair != null and Quality.now(quality) != _q:
+		grow()
+	elif _hair != null:
 		_read()
+
+
+## Fewer hairs are thicker, so that no skin shows through.
+func _thicker() -> float:
+	return minf(pow(_q, -0.8), 4.0)
+
+
+## Drawn pieces for each computed one: enough for the curls to be round.
+func _smooth() -> int:
+	return clampi(ceili(maxf(8.0 * curl_turns if curl > 0.0 else 0.0, 12.0 if hairs_each > 1 else 0.0) / (points_each - 1)), 1, 8)
 
 
 ## Where each strand grows and how it lies: {root, rest, place: [three points, shares]}. The same seed gives the same hair.
@@ -215,8 +271,11 @@ func _strands(ground: MeshInstance3D, topo: Dictionary, pose: Pose, rows: Packed
 	var out := {"root": PackedFloat32Array(), "rest": PackedFloat32Array(), "tri": tris, "of": PackedInt32Array()}
 	if tris.is_empty():
 		return out
-	var combed := comb.normalized()
-	for s in strands:
+	var mid := Vector3.ZERO                    # what tied hair is led around, and where the parting is
+	if tied or parting != Vector3.ZERO:
+		for t in tris:
+			mid += (topo.points[topo.tris[t * 3]] + topo.points[topo.tris[t * 3 + 1]] + topo.points[topo.tris[t * 3 + 2]]) / (3.0 * tris.size())
+	for s in maxi(1, roundi(strands * _q)):
 		var t := tris[mini(upto.bsearch(dice.randf() * area), tris.size() - 1)]
 		var a: int = topo.tris[t * 3]
 		var b: int = topo.tris[t * 3 + 1]
@@ -230,6 +289,7 @@ func _strands(ground: MeshInstance3D, topo: Dictionary, pose: Pose, rows: Packed
 		var tx: Vector3 = (topo.points[b] - pa).normalized()
 		var n: Vector3 = (topo.points[c] - pa).cross(topo.points[b] - pa).normalized()
 		var f := Basis(tx, n, tx.cross(n))
+		var combed := (comb + parting * signf((pa * (1.0 - u - v) + topo.points[b] * u + topo.points[c] * v - mid).dot(parting))).normalized()
 		var way := combed - n * combed.dot(n)
 		way = way.normalized() if way.length() > 0.05 else f.z
 		way = way.rotated(n, dice.randfn(0.0, 0.18))
@@ -238,45 +298,140 @@ func _strands(ground: MeshInstance3D, topo: Dictionary, pose: Pose, rows: Packed
 		out.of.append(t)
 		var at := Vector3.ZERO
 		var line := PackedVector3Array([at])
-		for k in points_each - 1:
+		var held := 0                          # points up to the band
+		if tied:
+			var got := _to_band(pa * (1.0 - u - v) + topo.points[b] * u + topo.points[c] * v, mid, dice)
+			line = got.line
+			held = got.held
+			piece = got.piece
+			out.root[-5] = piece
+		for k in points_each - 1 if not tied else 0:
 			var flat := lie * (0.55 + 0.45 * minf(1.0, 2.0 * k / (points_each - 1)))
 			at += (n * (1.0 - flat) + way * flat).normalized() * piece
 			line.append(at)
 		for k in points_each:
 			var q := line[k] * f                # as seen from the root
-			out.rest.append_array([q.x, q.y, q.z, line[k].distance_to(line[k - 2]) if k > 1 else piece])
+			out.rest.append_array([q.x, q.y, q.z, (line[k].distance_to(line[k - 2]) if k > 1 else piece) * (-1.0 if k < held else 1.0)])
+	_lead(out, topo, mid, area * 0.5 * scale_ * scale_, scale_)
 	return out
 
 
+## Which strand leads the lock that each one joins when it is wet: the nearest of a few, on the same side of a parting.
+func _lead(out: Dictionary, topo: Dictionary, mid: Vector3, area: float, scale_: float) -> void:
+	var many: int = out.root.size() / 8
+	var leaders := clampi(int(area / (wet_locks * wet_locks)), ceili(many / 24.0), ceili(many / 3.0))
+	var cell := maxf(sqrt(area / leaders) / scale_, 1e-6)
+	var cells := {}
+	var at := PackedVector3Array()
+	for s in many:
+		var r: PackedFloat32Array = out.root.slice(s * 8, s * 8 + 7)
+		at.append(topo.points[int(r[0])] * r[4] + topo.points[int(r[1])] * r[5] + topo.points[int(r[2])] * r[6])
+		if s < leaders:                        # they grow at random places, so the first ones will do
+			cells.get_or_add(Vector3i((at[s] / cell).floor()), []).append(s)
+	for s in many:
+		var best := s
+		var least := INF
+		if s >= leaders:
+			var c := Vector3i((at[s] / cell).floor())
+			for x in range(-1, 2):
+				for y in range(-1, 2):
+					for z in range(-1, 2):
+						for l: int in cells.get(c + Vector3i(x, y, z), []):
+							var d := at[s].distance_squared_to(at[l])
+							if d < least and (parting == Vector3.ZERO or ((at[s] - mid).dot(parting) < 0.0) == ((at[l] - mid).dot(parting) < 0.0)):
+								least = d
+								best = l
+		out.root[s * 8 + 7] = best
+
+
+## A strand from its root over the skin to the band and on from there, as seen from the root in the coordinates of the mesh.
+func _to_band(root: Vector3, mid: Vector3, dice: RandomNumberGenerator) -> Dictionary:
+	var out_ := (tie_at - mid).normalized()
+	var round_ := Basis(Quaternion(Vector3.UP, out_)) if out_.y > -0.99 else Basis(Vector3.RIGHT, PI)
+	var turn := dice.randf() * TAU
+	var band := tie_at + round_ * Vector3(cos(turn), 0, sin(turn)) * tie_radius * sqrt(dice.randf())
+	var a := root - mid
+	var b := band - mid
+	var lift := radius + 0.012 * dice.randf()  # they lie on each other
+	var way := PackedVector3Array()
+	for k in 33:
+		var t := k / 32.0
+		way.append(mid + a.normalized().slerp(b.normalized(), t) * (lerpf(a.length(), b.length(), t) + lift * sin(PI * minf(t * 3.0, 0.5))) - root)
+	var long := 0.0
+	for k in 32:
+		long += way[k].distance_to(way[k + 1])
+	var piece := maxf(length * (1.0 - uneven * dice.randf()), long * 1.25) / (points_each - 1)
+	var ahead := out_
+	var line := PackedVector3Array([Vector3.ZERO])
+	var held := 1
+	var k := 0
+	var at := Vector3.ZERO
+	while line.size() < points_each:
+		var left := piece
+		while k < 32 and left > 0.0:
+			var d := at.distance_to(way[k + 1])
+			if d > left:
+				at = at.move_toward(way[k + 1], left)
+				left = 0.0
+			else:
+				at = way[k + 1]
+				left -= d
+				k += 1
+		if k < 32:
+			held += 1
+		elif left > 0.0:
+			at += ahead * left
+			ahead = (ahead + comb.normalized() * 0.5 + Vector3(dice.randfn(), dice.randfn(), dice.randfn()) * 0.05).normalized()
+		line.append(at)
+	return {"line": line, "held": held + 1, "piece": piece}
+
+
 ## Ribbons, two vertices for each point. Their colour is that of the skin at the root.
-func _draw_mesh(ground: MeshInstance3D, topo: Dictionary, made: Dictionary, _pose: Pose, _all: PackedFloat32Array, _scale: float) -> void:
+func _draw_mesh(ground: MeshInstance3D, topo: Dictionary, made: Dictionary, copies: int, smooth_: int) -> void:
 	var many: int = made.root.size() / 8
+	var each := (points_each - 1) * smooth_ + 1
+	var all := many * copies
 	var colours := PackedColorArray()
 	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
 	var index := PackedInt32Array()
 	var skin_colour := _skin_colours(ground, topo)
-	colours.resize(many * points_each * 2)
-	uv.resize(many * points_each * 2)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_
+	var row := PackedColorArray()
+	row.resize(each * 2)
+	var own := PackedVector2Array()
+	own.resize(each * 2)
+	var line := PackedVector2Array()
+	for k in each:
+		line.append(Vector2(0, k / float(each - 1)))
+		line.append(Vector2(1, k / float(each - 1)))
+	index.resize(all * (each - 1) * 6)
+	var n := 0
 	for s in many:
 		var c := Color(0, 0, 0)
 		for k in 3:
 			c += skin_colour[int(made.root[s * 8 + k])] * made.root[s * 8 + 4 + k]
-		for k in points_each:
-			var u := k / float(points_each - 1)
-			var i := (s * points_each + k) * 2
-			var tint := c * root_tint.lerp(tip_tint, u)
+		for k in each:
+			var tint := c * root_tint.lerp(tip_tint, k / float(each - 1))
 			tint.a = 1.0
-			colours[i] = tint
-			colours[i + 1] = tint
-			uv[i] = Vector2(0, u)
-			uv[i + 1] = Vector2(1, u)
-			if k < points_each - 1:
-				index.append(i)
-				index.append(i + 1)
-				index.append(i + 2)
-				index.append(i + 1)
-				index.append(i + 3)
-				index.append(i + 2)
+			row[k * 2] = tint
+			row[k * 2 + 1] = tint
+		for z in copies:
+			colours.append_array(row)
+			uv.append_array(line)
+			own.fill(Vector2(dice.randf(), 0))
+			uv2.append_array(own)
+			var i := (s * copies + z) * each * 2
+			for k in each - 1:
+				index[n] = i
+				index[n + 1] = i + 1
+				index[n + 2] = i + 2
+				index[n + 3] = i + 1
+				index[n + 4] = i + 3
+				index[n + 5] = i + 2
+				i += 2
+				n += 6
 	var at := PackedVector3Array()
 	at.resize(colours.size())
 	var up := PackedVector3Array()
@@ -294,18 +449,19 @@ func _draw_mesh(ground: MeshInstance3D, topo: Dictionary, made: Dictionary, _pos
 	arrays[Mesh.ARRAY_TANGENT] = tangents
 	arrays[Mesh.ARRAY_COLOR] = colours
 	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	arrays[Mesh.ARRAY_INDEX] = index
 	_own = ArrayMesh.new()
 	_own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER)
 	set_meta("arrays", arrays)
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF    # the body casts it; strands would speckle themselves
+	# fur would speckle itself, and the body casts its shadow
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh = _own
 	if material_override == null:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = false
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.75
+		var m := ShaderMaterial.new()
+		m.shader = LOOK
+		if hairs_each == 1:                    # thin fur: light gets down to the skin, dark roots would only be specks on it
+			m.set_shader_parameter("dark_roots", 0.1)
 		material_override = m
 
 
@@ -343,7 +499,7 @@ func _skin_colours(ground: MeshInstance3D, topo: Dictionary) -> PackedColorArray
 ## The fallback: an ordinary mesh with the bones of the skin under each root. Crossed ribbons, as nothing turns them to the camera.
 func _still(ground: MeshInstance3D, pose: Pose, made: Dictionary, all: PackedFloat32Array, _scale: float) -> void:
 	var arrays: Array = get_meta("arrays")
-	var topo := Parts.of_mesh(ground.mesh)
+	var topo := Parts.of_mesh(ground.mesh, false)
 	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var bones := PackedInt32Array()
@@ -357,7 +513,7 @@ func _still(ground: MeshInstance3D, pose: Pose, made: Dictionary, all: PackedFlo
 		var n := (c - a).cross(b - a).normalized()
 		var f := Basis(tx, n, tx.cross(n))
 		var root: Vector3 = a * made.root[s * 8 + 4] + b * made.root[s * 8 + 5] + c * made.root[s * 8 + 6]
-		var side := (tx if s % 2 == 0 else tx.cross(n)) * half_width
+		var side := (tx if s % 2 == 0 else tx.cross(n)) * half_width * _thicker()
 		var near: int = i[0]
 		for k in points_each:
 			var r: int = (s * points_each + k) * 4

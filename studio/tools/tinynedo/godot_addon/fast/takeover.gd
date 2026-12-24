@@ -37,7 +37,7 @@ func _take(node: SoftBody3D) -> void:
 
 
 static func wanted(node: SoftBody3D) -> bool:
-	return ProjectSettings.get_setting(SETTING, true) and not node.has_meta("godot_physics") and node.get("solver") != 1
+	return ProjectSettings.get_setting(SETTING, true) and not node.has_meta("godot_physics") and not node.has_meta("replayed") and node.get("solver") != 1
 
 
 static func take(node: SoftBody3D) -> Node:

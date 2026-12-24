@@ -1,0 +1,74 @@
+shader_type spatial;
+// Finds the surface in the grid of liquid.comp and shows what is behind it, bent and dimmed by the depth of the water.
+render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled;
+
+uniform sampler3D full : filter_linear, repeat_disable;
+uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D depth : hint_depth_texture, filter_nearest;
+
+float clip(float d) {                       // the Compatibility renderer keeps depth in another range
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return d * 2.0 - 1.0;
+#else
+	return d;
+#endif
+}
+uniform vec3 size = vec3(1.0);
+uniform vec3 cells = vec3(32.0);
+uniform int steps = 64;
+uniform float edge = 0.45;
+uniform vec3 tint : source_color = vec3(0.35, 0.75, 0.8);
+uniform float murk = 1.2;
+uniform float bend = 0.04;
+uniform vec3 to_sun = vec3(0.3, 0.9, 0.2);
+uniform vec3 sun = vec3(1.0);
+uniform vec3 sky : source_color = vec3(0.6, 0.75, 0.9);
+
+varying vec3 there;
+varying vec3 eye;
+
+void vertex() {
+	there = VERTEX;
+	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
+
+float much(vec3 p) {
+	vec3 uv = vec3(p.x / size.x + 0.5, p.y / size.y, p.z / size.z + 0.5);
+	return any(lessThan(uv, vec3(0.0))) || any(greaterThan(uv, vec3(1.0))) ? 0.0 : texture(full, uv).x;
+}
+
+void fragment() {
+	vec3 way = normalize(there - eye);
+	vec3 low = (vec3(-0.5 * size.x, 0.0, -0.5 * size.z) - eye) / way, high = (vec3(0.5 * size.x, size.y, 0.5 * size.z) - eye) / way;
+	vec3 a = min(low, high), b = max(low, high);
+	float from = max(max(a.x, a.y), max(a.z, 0.0)), to = min(b.x, min(b.y, b.z));
+	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, clip(texture(depth, SCREEN_UV).x), 1.0);
+	mat4 back = inverse(MODEL_MATRIX) * INV_VIEW_MATRIX;
+	to = min(to, dot((back * vec4(seen.xyz / seen.w, 1.0)).xyz - eye, way));
+	if (to <= from) { discard; }
+	float one = max((to - from) / float(steps), 0.4 * size.y / cells.y), at = from + 0.001, first = -1.0, deep = 0.0;
+	for (int k = 0; k < steps && at < to; ++k, at += one) {
+		if (much(eye + way * at) < edge) { continue; }
+		if (first < 0.0) {                                     // between here and the step before
+			float x = max(from, at - one), y = at;
+			for (int t = 0; t < 5; ++t) { float mid = 0.5 * (x + y); if (much(eye + way * mid) < edge) { x = mid; } else { y = mid; } }
+			first = y;
+		}
+		deep += one;
+	}
+	if (first < 0.0) { discard; }
+	vec3 p = eye + way * first; float e = size.y / cells.y;
+	vec3 n = -vec3(much(p + vec3(e, 0, 0)) - much(p - vec3(e, 0, 0)), much(p + vec3(0, e, 0)) - much(p - vec3(0, e, 0)), much(p + vec3(0, 0, e)) - much(p - vec3(0, 0, e)));
+	n = length(n) > 1e-5 ? normalize(n) : -way;
+	if (dot(n, way) > 0.0) { n = normalize(n - 1.02 * dot(n, way) * way); }
+	vec3 nv = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
+	vec2 uv = SCREEN_UV - vec2(nv.x, -nv.y) * bend * min(1.0, deep * 4.0);
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, clip(texture(depth, uv).x), 1.0);
+	if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; }                            // what stands in front of the water is not bent into it
+	vec3 through = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb * exp(-(1.0 - tint) * deep * murk * 4.0);
+	through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));
+	float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
+	vec3 r = reflect(way, n);
+	vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0;
+	ALBEDO = mix(through, mirrored, f);
+}

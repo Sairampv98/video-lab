@@ -7,8 +7,11 @@ extends Node
 const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
 const OPS: Array[String] = ["SHIFT", "SKIN", "PINS", "KICK", "MOVE", "FORGET", "CLEAR", "HASH", "FIND", "PREDICT", "SOLVE", "SERIAL",
-	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "DRAW"]
-const STRAND_OPS: Array[String] = ["NEAR", "STEP", "DRAW"]
+	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "SEEP", "DRAW"]
+const Quality := preload("../quality.gd")
+const HAIR_SHAPE := preload("hair_shape.gdshaderinc")      # so that an exported game has it, however little is exported
+const FLESH_OPS: Array[String] = ["HOME", "SWING", "PRESS", "YIELD", "DENT", "SHOW"]
+const STRAND_OPS: Array[String] = ["NEAR", "STEP", "TIED", "DRAW", "KEEP"]
 const TOUCHES := 10                            # K in soft.comp
 const SLOTS := 128
 const SHAPES := 256
@@ -46,11 +49,13 @@ class Soft:
 	var shrink := 1.0
 	var kick := Vector3.ZERO
 	var substeps := 10
+	var thrifty := false                       # low quality: half of the points look for what they touch, by turns
 	var pins := {}                             # point -> where to
 	var kicks := {}                            # point -> N s
 	var to_local := Transform3D.IDENTITY
 	var move := Transform3D.IDENTITY
-	var surfaces := []                         # [vertex buffer, vertices, draw rows]
+	var surfaces := []                         # [vertex buffer, vertices, draw rows, attribute buffer or RID(), where the wetness is in it and how far apart]
+	var damp := 0.0                            # seconds for which it may still be wet
 	var areas := true                          # Area3D nodes change its gravity, damping and wind
 	var remass := false                        # inv_mass has changed
 	var first_face := 0
@@ -88,6 +93,29 @@ class Follow:
 	var first := 0
 	var _last := Transform3D.IDENTITY
 
+## Skin that gives way: some of the points of a Follow, its first ones. See flesh.comp.
+class Flesh:
+	var ground: Follow
+	var count := 0                             # how many of its points
+	var inv_mass := PackedFloat32Array()
+	var rows := PackedByteArray()              # `Flesh` in flesh.comp, one for each
+	var ring := PackedInt32Array()
+	var fine := PackedByteArray()              # `Fine` there, the vertices of all surfaces
+	var surfaces := []                         # [vertex buffer, its vertices, first in `fine`, how many there]
+	var substeps := 4
+	var layer := 1
+	var mask := 1
+	var exclude: Array[RID] = []
+	var bones := RID()                         # the skeleton of the renderer
+	var changed := false                       # `rows` or `inv_mass`
+	var watch := Callable()                    # for tests: gets `dent` after every tick
+	var slot: int:
+		get: return ground.slot
+	var _buf := {}
+	var _set := RID()
+	var _shows: Array[RID] = []
+
+
 ## Hair or fur, grown from a Follow without triangles.
 class Hair:
 	var ground: Follow
@@ -110,6 +138,14 @@ class Hair:
 	var inertia := 0.5
 	var radius := 0.002
 	var width := Vector2(0.001, 0.0002)
+	var copies := 1                            # drawn hairs for each strand
+	var smooth := 1                            # drawn pieces for each of its pieces
+	var shape := Vector4.ZERO                  # see hair_shape.gdshaderinc
+	var frizz := 0.0
+	var uneven := 0.0
+	var tied := false                          # some points move with the root, see `rest`
+	var locks := 0.022                         # metres from one thick wet lock to the next
+	var pixel := 0.0                           # half of one, 1 m from the camera
 	var own_skin := true
 	var friction := 0.5
 	var length := 0.05
@@ -123,9 +159,14 @@ class Hair:
 	var _new := true
 	var _first_look := true
 
+	func drawn() -> int:
+		return strands * copies * ((points - 1) * smooth + 1)
+
 var error := ""
 ## For measuring: true fills `cost` with milliseconds, phase by phase. "cpu ..." is this script, the rest the GPU.
 var profile := false
+var _whole := 2                                # so many ticks everything looks for what it touches, also what is thrifty
+var _watching := false                         # by FastQuality, when it goes up and down by itself
 var cost := {}
 var _rd: RenderingDevice
 var _shader := {}
@@ -135,6 +176,7 @@ var _buf := {}
 var _all: Array[Soft] = []
 var _follows: Array[Follow] = []
 var _hairs: Array[Hair] = []
+var _fleshes: Array[Flesh] = []
 var _poses: Array[Pose] = []
 var _strand_ops := {}                         # points of a strand -> [shaders, pipelines]
 var _total := 0                               # points, with those that only follow
@@ -191,12 +233,15 @@ func _init() -> void:
 
 func _source(file: String) -> String:
 	var here := (get_script() as Script).resource_path.get_base_dir()
-	return FileAccess.get_file_as_string(here.path_join(file)).replace("// fluid.comp\n", FileAccess.get_file_as_string(here.path_join("fluid.comp")))
+	var out := FileAccess.get_file_as_string(here.path_join(file))
+	for part: String in ["fluid.comp", "flesh.comp"]:
+		out = out.replace("// %s\n" % part, FileAccess.get_file_as_string(here.path_join(part)))
+	return out
 
 
-func _compile() -> void:
+func _compile(ops := OPS) -> void:
 	var text := _source("soft.comp")
-	for op in OPS:
+	for op in ops:
 		var src := RDShaderSource.new()
 		src.source_compute = "#version 450\n#define OP_%s\n%s" % [op, text]
 		var spirv := _rd.shader_compile_spirv_from_source(src)
@@ -213,6 +258,14 @@ func add(one: RefCounted) -> void:
 		_all.append(one)
 	elif one is Follow:
 		_follows.append(one)
+	elif one is Flesh:
+		for f: Follow in _follows.duplicate():     # what lies on this mesh already
+			if f.pose.node == one.ground.pose.node and f.tris.size() > 0:
+				one.ground.wearers.append_array(f.wearers)
+				_follows.erase(f)
+		one.ground.wearers.append(one)
+		_follows.append(one.ground)
+		_fleshes.append(one)
 	else:
 		_hairs.append(one)
 	_dirty = true
@@ -224,7 +277,14 @@ func remove(one: RefCounted) -> void:
 	elif one is Follow:
 		_follows.erase(one)
 	else:
-		_hairs.erase(one)
+		if one is Flesh:
+			_fleshes.erase(one)
+			_follows.erase(one.ground)             # what lay on it lies on the mesh as it is
+			for w: RefCounted in one.ground.wearers:
+				if w != one:
+					lie_on(one.ground.pose.node, one.ground.size, w)
+		else:
+			_hairs.erase(one)
 		for k in one._buf:
 			_rd.free_rid(one._buf[k])
 		one._buf.clear()
@@ -238,14 +298,14 @@ func remove(one: RefCounted) -> void:
 ## A mesh as something to lie on, as coarse as is good for what lies on it. All that lie on the same mesh share it.
 func lie_on(m: MeshInstance3D, size: float, wearer: RefCounted) -> void:
 	for f in _follows:
-		if f.pose.node == m and f.tris.size() > 0 and f.size <= size * 1.5:
+		if f.pose.node == m and f.tris.size() > 0 and (f.size <= size * 1.5 or _fleshes.any(func(o: Flesh) -> bool: return o.ground == f)):
 			f.wearers.append(wearer)
 			return
 	var one := Follow.new()
 	one.pose = Pose.new(m)
 	one.size = size
 	one.wearers = [wearer]
-	var topo := Parts.of_mesh(m.mesh)
+	var topo := Parts.of_mesh(m.mesh, false)
 	var less := Parts.coarse(topo, size, one.pose.place().basis.get_scale().x)
 	one.skin = one.pose.skin_rows(topo, less[0])
 	one.tris = less[1]
@@ -267,6 +327,15 @@ func _ready() -> void:
 
 
 func _frame() -> void:
+	if Quality.is_automatic() and is_inside_tree():
+		_watching = true
+		var ms := 0.0
+		for k: String in cost:
+			if k not in ["cpu shapes", "cpu tick", "points", "entries"]:
+				ms += cost[k]
+		Quality.report(self, ms)
+	elif _watching:
+		_watching = false
 	if error == "" and is_inside_tree() and _with_frames() and not get_tree().paused:
 		_now(minf(get_process_delta_time(), 0.05))
 	_draw()
@@ -288,7 +357,7 @@ func _free_all() -> void:
 		for op in _strand_ops[k][0]:
 			_rd.free_rid(_strand_ops[k][0][op])
 	_strand_ops.clear()
-	for h in _hairs:
+	for h in _hairs + _fleshes:
 		for k in h._buf:
 			_rd.free_rid(h._buf[k])
 		h._buf.clear()
@@ -312,6 +381,7 @@ func _store(k: String, bytes: PackedByteArray, least := 16) -> void:
 
 func _rebuild() -> void:
 	_dirty = false
+	_whole = 2
 	var old := _buf
 	_buf = {}
 	var was := _state
@@ -439,6 +509,9 @@ func _rebuild() -> void:
 			entry.append_array(Parts.entries(f.tris, f.pose.points(f.skin), maxf(edge, 0.02), at))
 	pos.resize(maxi(_total, 1) * 4)
 	vel.resize(maxi(_total, 1) * 4)
+	for one in _fleshes:
+		for e in one.count:
+			pos[(one.ground.first + e) * 4 + 3] = one.inv_mass[e]
 	_colours = []
 	var link := PackedInt32Array()
 	var len_ := PackedFloat32Array()
@@ -469,7 +542,10 @@ func _rebuild() -> void:
 	none.resize(many * TOUCHES * 4)
 	none.fill(255)
 	_store("cand", none)
-	_store("head", PackedByteArray(), _cells * 4)
+	var heads := PackedByteArray()              # empty lists: zeros would be a list that never ends, and stop the GPU
+	heads.resize(_cells * 4)
+	heads.fill(0xff)
+	_store("head", heads, heads.size())
 	_store("spot", PackedByteArray(), _entries * 16)
 	_store("delta", PackedByteArray(), many * 16)
 	_store("move0", PackedByteArray(), maxi(_total, 1) * 16)
@@ -480,13 +556,14 @@ func _rebuild() -> void:
 	_store("load", PackedByteArray(), SHAPES * 32)
 	_store("ride", PackedByteArray(), SHAPES * 64)
 	_store("face", PackedByteArray(), soft_faces * 36)
-	_store("hit", PackedByteArray(), SHAPES * 32)
+	_store("hit", PackedByteArray(), SHAPES * 32 + (0 if _fleshes.is_empty() else (_total - _n) * 16))
 	_store("rest", rest.to_byte_array())
 	_store("list", PackedByteArray(), many * 32)
 	_store("nrm", PackedByteArray(), many * 16)
 	_store("aim", pos.to_byte_array())
 	_store("last", PackedByteArray(), many * 16)
-	_store("wet", PackedByteArray(), many * 4)
+	_store("wet", PackedByteArray(), many * 8)
+	_store("nothing", PackedByteArray())
 	_store("fluid", PackedByteArray(), FLUIDS * 80)
 	_store("who", PackedByteArray(), (SHAPES + SLOTS) * 16)
 	_store("entry", entry.to_byte_array())
@@ -496,7 +573,7 @@ func _rebuild() -> void:
 	for one in _all:
 		one._draws = []
 		for s in one.surfaces:
-			one._draws.append([RID(), draw.size() / 4, s[1], s[0]])
+			one._draws.append([RID(), draw.size() / 4, s[1], s[0], s[3], s[4]])
 			var rows: PackedFloat32Array = s[2].duplicate()
 			for k in rows.size() / 4:
 				rows[k * 4] += one.first
@@ -529,7 +606,11 @@ func _rebuild() -> void:
 		_rd.free_rid(old[k])
 	var names := ["g", "pos", "prev", "vel", "link", "tri", "info", "adj", "body", "shape", "plane", "cand", "head", "delta", "move0",
 		"move1", "skin", "bone", "report", "rest", "list", "draw", "nrm", "who", "entry", "len", "spot", "fluid", "wet", "aim", "last", "load", "ride", "hit", "face"]
-	for op in OPS:
+	if not _fleshes.is_empty() and not _pipe.has(FLESH_OPS[-1]):
+		_compile(FLESH_OPS)
+		if error != "":
+			return
+	for op in OPS + (FLESH_OPS if not _fleshes.is_empty() else [] as Array[String]):
 		var list: Array[RDUniform] = []
 		for b in names.size():
 			var u := RDUniform.new()
@@ -544,14 +625,42 @@ func _rebuild() -> void:
 			u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
 			u.binding = 0
 			u.add_id(d[3])
-			d[0] = _rd.uniform_set_create([u], _shader["DRAW"], 1)
+			var w := RDUniform.new()
+			w.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+			w.binding = 1
+			w.add_id(d[4] if d[4].is_valid() else _buf.nothing)
+			d[0] = _rd.uniform_set_create([u, w], _shader["DRAW"], 1)
 	for h in _hairs:
 		_hair_sets(h)
+	for one in _fleshes:
+		if one._buf.is_empty():
+			_flesh_sets(one)
+
+
+## These stay as long as the flesh does: they count its points from its own first one.
+func _flesh_sets(one: Flesh) -> void:
+	var still := PackedByteArray()
+	still.resize(one.ground.skin.size() / 20 * 80)
+	for k in [["rows", one.rows], ["ring", one.ring.to_byte_array()], ["dent", still], ["fine", one.fine]]:
+		one._buf[k[0]] = _rd.storage_buffer_create(maxi(k[1].size(), 16), k[1] if k[1].size() >= 16 else PackedByteArray())
+	var made := func(buffers: Array, op: String) -> RID:
+		var list: Array[RDUniform] = []
+		for b in 3:
+			var u := RDUniform.new()
+			u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+			u.binding = b
+			u.add_id(buffers[b])
+			list.append(u)
+		return _rd.uniform_set_create(list, _shader[op], 1)
+	one._set = made.call([one._buf.rows, one._buf.ring, one._buf.dent], "PRESS")
+	one._shows.clear()
+	for s in one.surfaces:
+		one._shows.append(made.call([one._buf.fine, s[0], one._buf.dent], "SHOW"))
 
 
 func _strand_pipes(points: int) -> Array:
 	if not _strand_ops.has(points):
-		var text := _source("strands.comp")
+		var text := _source("strands.comp").replace("// hair_shape.gdshaderinc\n", HAIR_SHAPE.code)
 		var made := [{}, {}]
 		for op in STRAND_OPS:
 			var src := RDShaderSource.new()
@@ -573,7 +682,7 @@ func _hair_sets(h: Hair) -> void:
 		return
 	if h._buf.is_empty():
 		var many := h.strands * h.points
-		for b in [["pos", many * 16, null], ["vel", many * 16, null], ["root", 0, h.root], ["rest", 0, h.rest], ["near", many * 4, null], ["h", 160, null]]:
+		for b in [["pos", many * 16, null], ["vel", many * 16, null], ["root", 0, h.root], ["rest", 0, h.rest], ["near", many * 4, null], ["h", 208, null]]:
 			var bytes: PackedByteArray = b[2].to_byte_array() if b[2] != null else PackedByteArray()
 			if b[2] == null:
 				bytes.resize(b[1])
@@ -688,8 +797,8 @@ func _shapes(space: PhysicsDirectSpaceState3D, dt: float) -> Dictionary:
 	var ask := PhysicsShapeQueryParameters3D.new()
 	ask.shape = box
 	ask.collision_mask = 0xffffffff
-	for one in _all + _hairs:
-		var about: AABB = _about(one, dt) if one is Soft else one.ground.pose.box().grow(one.length + 0.3)
+	for one in _all + _hairs + _fleshes:
+		var about: AABB = _about(one, dt) if one is Soft else one.ground.pose.box().grow(one.length + 0.3 if one is Hair else 0.25)
 		box.size = about.size
 		ask.transform = Transform3D(Basis.IDENTITY, about.get_center())
 		ask.exclude = one.exclude + stands
@@ -714,6 +823,15 @@ func _shapes(space: PhysicsDirectSpaceState3D, dt: float) -> Dictionary:
 
 
 ## Every fluid_area.gd, and every Area3D with the metadata `fluid_density`, in the order of their priority.
+## Only roughly: whether it is worth looking at how wet it is.
+func _in_liquid(box: AABB, fluids: PackedFloat32Array) -> bool:
+	for k in range(0, fluids.size(), 20):
+		var middle := Vector3(fluids[k + 8], fluids[k + 9], fluids[k + 10])
+		if fluids[k + 1] > 100.0 and middle.clamp(box.position, box.end).distance_to(middle) <= Vector3(fluids[k + 4], fluids[k + 5], fluids[k + 6]).length() + fluids[k + 5]:
+			return true
+	return false
+
+
 func _fluids() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var areas := get_tree().get_nodes_in_group("tinynedo_fluids") if is_inside_tree() else []
@@ -777,6 +895,7 @@ func _shape_rows(rid: RID, index: int, near: AABB, rows: PackedFloat32Array, pla
 	var kind := -1
 	var size := Vector3.ZERO
 	var sets := []                             # [first plane, planes]
+	var corners := 0                           # of a convex shape
 	var most := maxf(scale.x, maxf(scale.y, scale.z))
 	match PhysicsServer3D.shape_get_type(shape):
 		PhysicsServer3D.SHAPE_SPHERE:
@@ -794,12 +913,24 @@ func _shape_rows(rid: RID, index: int, near: AABB, rows: PackedFloat32Array, pla
 		PhysicsServer3D.SHAPE_CONVEX_POLYGON:
 			kind = 4
 			if not _hulls.has(shape) or _hulls[shape][0] != data:
-				_hulls[shape] = [data, Parts.hull(data)]
+				var hull := Parts.hull(data)
+				_hulls[shape] = [data, hull, Parts.corners(data, hull)]
 			var from := planes.size() / 4
 			for p: Plane in _hulls[shape][1]:
 				var q := Transform3D(Basis.from_scale(scale), Vector3.ZERO) * p
 				_vec(planes, q.normal, q.d)
 			sets.append([from, planes.size() / 4 - from])
+			# behind the planes: its middle and how far it reaches from there, then its corners, see OP_COVER
+			var middle := Vector3.ZERO
+			for v: Vector3 in _hulls[shape][2]:
+				middle += scale * v / _hulls[shape][2].size()
+			var far := 0.0
+			for v: Vector3 in _hulls[shape][2]:
+				far = maxf(far, middle.distance_to(scale * v))
+			_vec(planes, middle, far)
+			for v: Vector3 in _hulls[shape][2]:
+				_vec(planes, scale * v, 0.0)
+			corners = _hulls[shape][2].size()
 		PhysicsServer3D.SHAPE_WORLD_BOUNDARY:
 			kind = 4
 			var from := planes.size() / 4
@@ -855,7 +986,7 @@ func _shape_rows(rid: RID, index: int, near: AABB, rows: PackedFloat32Array, pla
 		rows.append_array([kind, s[0], s[1], friction])
 		_vec(rows, size, pushable)
 		_vec(rows, last.origin, small)
-		_vec(rows, turned.origin, 0.0)
+		_vec(rows, turned.origin, corners)
 		rows.append_array([q0.x, q0.y, q0.z, q0.w, q1.x, q1.y, q1.z, q1.w])
 	return out
 
@@ -884,7 +1015,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _now(dt: float) -> void:
-	if _all.is_empty() and _hairs.is_empty() or dt <= 0.0:
+	if _all.is_empty() and _hairs.is_empty() and _fleshes.is_empty() or dt <= 0.0:
 		return
 	tick(dt, PhysicsServer3D.space_get_direct_state(_space if _space.is_valid() else get_viewport().find_world_3d().space))
 
@@ -907,6 +1038,10 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		_airs(space)
 	var hits := _shapes(space, dt) if space != null else {"rows": PackedFloat32Array(), "planes": PackedFloat32Array(), "who": PackedInt32Array(), "owners": [], "cover": false, "loads": PackedFloat32Array(), "keys": []}
 	hits["fluids"] = _fluids()
+	hits["damp"] = false
+	for one in _all:
+		one.damp = one.dry * 4.0 if one.soak > 0.0 and _in_liquid(one.box, hits.fluids) else maxf(one.damp - dt, 0.0)
+		hits.damp = hits.damp or one.damp > 0.0
 	var t1 := Time.get_ticks_usec()
 	_carry()
 	# Clothes were made for the rest pose. Straight in another one a hand may be inside a skirt, and it would stay caught there:
@@ -919,7 +1054,7 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 	for k in way:
 		RenderingServer.call_on_render_thread(_tick.bind(1.0 / 60.0, hits, smoothstep(0.0, 0.8, float(k) / way)))
 	RenderingServer.call_on_render_thread(_tick.bind(dt, hits))
-	if profile:
+	if profile or _watching:
 		cost["cpu shapes"] = (t1 - t0) / 1000.0
 		cost["cpu tick"] = (Time.get_ticks_usec() - t1) / 1000.0
 		cost["points"] = _n
@@ -952,7 +1087,7 @@ func _outfit(one: Soft) -> float:
 
 
 func _mark(l: int, what: String) -> int:
-	if not profile:
+	if not (profile or _watching):
 		return l
 	_rd.compute_list_end()
 	_rd.capture_timestamp("soft " + what)
@@ -1030,7 +1165,14 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		for i: int in one.kicks:
 			_vec(kicks, one.kicks[i], one.first + i)
 		one.kicks.clear()
-	_touching = _touching or _all.size() > 1 or not _follows.is_empty()
+	_touching = _touching or _all.size() > 1 or not _follows.is_empty() and not (_all.is_empty() and _hairs.is_empty())      # flesh alone needs no search, hair on a body does
+	for one in _fleshes:
+		most = maxi(most, one.substeps)
+		if one.changed:
+			one.changed = false
+			_rd.buffer_update(one._buf.rows, 0, one.rows.size(), one.rows)
+			for e in one.count:
+				_rd.buffer_update(_buf.pos, (one.ground.first + e) * 16 + 12, 4, one.inv_mass.slice(e, e + 1).to_byte_array())
 	if not _poses.is_empty():
 		var rows := PackedFloat32Array()
 		for p in _poses:
@@ -1057,7 +1199,8 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	g.resize(64)
 	for v in [[0, _n], [4, _n], [8, _entries], [12, _cells], [32, shapes], [36, SLOTS], [40, SHAPES], [44, hits.fluids.size() / 20]]:
 		g.encode_u32(v[0], v[1])
-	for v in [[16, _cell], [20, _reach], [24, _deep], [28, dt], [48, SCALE], [52, _cell - _reach - _deep], [56, ProjectSettings.get_setting("tinynedo/air_density", 1.2)]]:
+	for v in [[16, _cell], [20, _reach], [24, _deep], [28, dt], [48, SCALE], [52, _cell - _reach - _deep], [56, ProjectSettings.get_setting("tinynedo/air_density", 1.2)],
+			[60, float(_follows.any(func(f: Follow) -> bool: return f.tris.size() > 0))]]:
 		g.encode_float(v[0], v[1])
 	_write("g", g)
 	_write("body", body.to_byte_array())
@@ -1070,7 +1213,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		_write("list", list.to_byte_array())
 	var step := dt / most
 	var pushes: bool = hits.owners.any(func(o: RID) -> bool: return o.is_valid())
-	if profile:
+	if profile or _watching:
 		_read_marks()
 		_rd.capture_timestamp("soft start")
 	var l := _rd.compute_list_begin()
@@ -1087,6 +1230,8 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 			if o is Follow:
 				if how == 0 and o._last.origin.distance_to(o.pose.place().origin) > 1.0:
 					how = 1                    # put elsewhere: nothing on its way there is hit
+				if how > 0 and _fleshes.any(func(f: Flesh) -> bool: return f.ground == o):
+					how = 2
 				o._last = o.pose.place()
 			_run(l, "SKIN", o.skin.size() / 20, o.get_meta("skin_first"), how)
 		if _state[o].size() > 2:
@@ -1104,17 +1249,23 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		_rd.compute_list_add_barrier(l)
 		_rd.compute_list_add_barrier(l)
 		l = _mark(l, "move and hash")
-		_run(l, "FIND", _n)
+		_run(l, "FIND", _n, 0, 1 + _clock % 2 if _whole < 0 and not _all.is_empty() and _all.all(func(o: Soft) -> bool: return o.thrifty) else 0)
+		_whole -= 1
 		_rd.compute_list_add_barrier(l)
 		l = _mark(l, "find")
+	else:
+		_whole = 2
 	for hair in _hairs:
 		_hair_run(l, hair, dt)
 	l = _mark(l, "hair")
-	for s in most if _n > 0 else 0:
+	_flesh_run(l, "HOME")
+	for s in most if _n > 0 or not _fleshes.is_empty() else 0:
 		var u0 := float(s) / most
 		var u1 := float(s + 1) / most
 		_run(l, "PREDICT", _total, 0, s, 0, u0, u1, step)
 		_rd.compute_list_add_barrier(l)
+		for op: String in ["SWING", "PRESS", "YIELD"]:
+			_flesh_run(l, op, u0, u1, step)
 		if gas:
 			_run(l, "DRAIN", SLOTS)
 			_rd.compute_list_add_barrier(l)
@@ -1139,14 +1290,19 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 			_rd.compute_list_add_barrier(l)
 			_run(l, "BEAR", shapes, 0, 0, 0, u0, u1, step)
 		_rd.compute_list_add_barrier(l)
+	_flesh_run(l, "DENT")
 	_run(l, "NORMALS", _n)
+	if hits.damp:
+		for turn in 2:
+			_rd.compute_list_add_barrier(l)
+			_run(l, "SEEP", _n, 0, turn)
 	var shown := _all.filter(func(o: Soft) -> bool: return o.stood.is_valid() and (_clock + o.slot) % STAND == 0)
 	for one: Soft in shown:
 		_run(l, "FACES", one.topo.tris.size() / 3, one.first_face)
 	_rd.compute_list_end()
 	for one: Soft in shown:
 		_rd.buffer_get_data_async(_buf.face, one.stood, one.first_face * 36, one.topo.tris.size() * 12)
-	if profile:
+	if profile or _watching:
 		_rd.capture_timestamp("soft steps")
 	# With something near that the cloth can push it is worth waiting for the GPU: an answer that comes two ticks later finds a
 	# ball that has long fallen on, and the two never agree
@@ -1157,7 +1313,17 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	for one in _all:
 		if one.watch:
 			_rd.buffer_get_data_async(_buf.pos, _watched.bind(one), one.first * 16, one.points.size() * 16)
+	for one in _fleshes:
+		if one.watch.is_valid():
+			_rd.buffer_get_data_async(one._buf.dent, one.watch, 0, one.count * 80)
 	_draw_pending = true
+
+
+func _flesh_run(l: int, op: String, u0 := 0.0, u1 := 1.0, step := 0.0) -> void:
+	for one in _fleshes:
+		_run(l, op, one.count, one.ground.first, one.ground.get_meta("skin_first") if op == "DENT" else one.slot, 0, u0, u1, step, 1.0, one._set)
+	if not _fleshes.is_empty():
+		_rd.compute_list_add_barrier(l)
 
 
 ## Small steps make cloth stiff. A body that weighs far more than the few points it lies on would stretch it until it falls
@@ -1190,7 +1356,8 @@ func _hair_params(h: Hair) -> void:
 	_vec(f, h.camera, h.slot)
 	f.append_array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
 	f.append_array([h.density, h.soak, h.dry, h.clump])
-	_rd.buffer_update(h._buf.h, 0, 160, f.to_byte_array())
+	f.append_array([h.shape.x, h.shape.y, h.shape.z, h.shape.w, h.copies, h.smooth, h.frizz, h.pixel, h.uneven, h.locks, 0, 0])
+	_rd.buffer_update(h._buf.h, 0, 208, f.to_byte_array())
 
 
 func _hair_run(l: int, h: Hair, dt: float) -> void:
@@ -1200,15 +1367,40 @@ func _hair_run(l: int, h: Hair, dt: float) -> void:
 		h._first_look = false
 		_rd.compute_list_add_barrier(l)
 	var steps := clampi(ceili(h.substeps * dt * 60.0 - 0.01), 1, 32)
-	_strand(l, pipes, h, "STEP", h.strands, steps, int(h._new), dt / steps)
+	_strand(l, pipes, h, "TIED" if h.tied else "STEP", h.strands, steps, int(h._new), dt / steps)
 	h._new = false
 	_rd.compute_list_add_barrier(l)
+
+
+## The points of a hair as a picture, for a recording: see pack.gd.
+func keep_hair(h: Hair, picture: Vector2i, corner: Vector3, side: float) -> PackedByteArray:
+	var size := picture.x * picture.y * 8
+	var out := _rd.storage_buffer_create(size)
+	var made: Array = _strand_ops[h.points]
+	var u := RDUniform.new()
+	u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	u.binding = 0
+	u.add_id(out)
+	var bound := _rd.uniform_set_create([u], made[0]["KEEP"], 1)
+	var count := h.points * h.strands
+	var pc := PackedInt32Array([picture.y, count, picture.x, 0]).to_byte_array()
+	pc.append_array(PackedFloat32Array([corner.x, corner.y, corner.z, side]).to_byte_array())
+	var l := _rd.compute_list_begin()
+	_rd.compute_list_bind_compute_pipeline(l, made[1]["KEEP"])
+	_rd.compute_list_bind_uniform_set(l, h._set["KEEP"], 0)
+	_rd.compute_list_bind_uniform_set(l, bound, 1)
+	_rd.compute_list_set_push_constant(l, pc, 32)
+	_rd.compute_list_dispatch(l, mini(1024, (count + 63) / 64), ceili(count / 65536.0), 1)
+	_rd.compute_list_end()
+	var got := _rd.buffer_get_data(out)
+	_rd.free_rid(out)                          # and the set with it
+	return got
 
 
 func _strand(l: int, pipes: Dictionary, h: Hair, op: String, count: int, steps: int, fresh: int, dt: float) -> void:
 	var pc := PackedByteArray()
 	pc.resize(32)
-	pc.encode_u32(0, h.strands * h.points * 2)
+	pc.encode_u32(0, h.drawn() * 2)
 	pc.encode_u32(4, count)
 	pc.encode_u32(8, steps)
 	pc.encode_u32(12, fresh)
@@ -1218,7 +1410,7 @@ func _strand(l: int, pipes: Dictionary, h: Hair, op: String, count: int, steps: 
 	if op == "DRAW":
 		_rd.compute_list_bind_uniform_set(l, h._draw, 1)
 	_rd.compute_list_set_push_constant(l, pc, 32)
-	_rd.compute_list_dispatch(l, (count + 63) / 64, 1, 1)
+	_rd.compute_list_dispatch(l, mini(1024, (count + 63) / 64) if op == "DRAW" else (count + 63) / 64, ceili(count / 65536.0) if op == "DRAW" else 1, 1)
 
 
 func _run(l: int, op: String, count: int, first := 0, a := 0, b := 0, u0 := 0.0, u1 := 1.0, dt := 0.0, x := 1.0, extra := RID()) -> void:
@@ -1251,10 +1443,16 @@ func _draw() -> void:
 	for one in _all:
 		for d in one._draws:
 			if _rd.uniform_set_is_valid(d[0]):
-				_run(l, "DRAW", d[2], d[1], 0, d[2], 0.0, 1.0, 0.0, 1.0, d[0])
+				_run(l, "DRAW", d[2], d[1], d[5] if one.damp > 0.0 else 0, d[2], 0.0, 1.0, 0.0, 1.0, d[0])
 	for h in _hairs:
-		_strand(l, _strand_ops[h.points][1], h, "DRAW", h.strands * h.points, 0, 0, 0.0)
+		_strand(l, _strand_ops[h.points][1], h, "DRAW", h.drawn(), 0, 0, 0.0)
+	for one in _fleshes:
+		for k in one.surfaces.size():
+			_run(l, "SHOW", one.surfaces[k][3], one.surfaces[k][2], 0, one.surfaces[k][1], 0.0, 1.0, 0.0, 1.0, one._shows[k])
 	_rd.compute_list_end()
+	for one in _fleshes:                       # Godot moves the mesh again only when a bone has moved
+		if one.bones.is_valid():
+			RenderingServer.skeleton_bone_set_transform(one.bones, 0, RenderingServer.skeleton_bone_get_transform(one.bones, 0))
 
 
 ## A frame or two later: how large they are, and what they pushed.

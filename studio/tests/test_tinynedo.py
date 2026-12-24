@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'longhair', 'flesh', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -262,6 +262,14 @@ class DropIn(unittest.TestCase):
             self.assertLess(g[k + '_wet_soon_mm'], 0.8 * g[k + '_dry_soon_mm'])
             self.assertAlmostEqual(g[k + '_wet_later_mm'], g[k + '_dry_later_mm'], delta=0.05 * g[k + '_dry_later_mm'])
 
+    def test_wet_cloth_and_hair_are_darker_until_dry(self):
+        g = self.part('wet')
+        self.assertGreater(g['dark'], 0.8)
+        self.assertEqual(g['dark_dry'], 0)
+        self.assertLess(g['dark_later'], 0.12, 'where wet.gdshader begins to darken')
+        self.assertGreater(g['hair_dark'], 0.8)
+        self.assertGreater(g['led'], 0.6, 'strands that join the lock of another')
+
     def test_clothes_stay_outside_a_moving_body(self):
         g = self.part('wear')
         self.assertLess(g['inside_mm'], 2)
@@ -280,10 +288,108 @@ class DropIn(unittest.TestCase):
         self.assertAlmostEqual(g['edge_m'], 0.2, places=4)       # GarmentMesh: the first points are its upper edge
         self.assertAlmostEqual(g['back_m'], 0.2, places=4)
 
+    def test_fire_rises_drifts_and_goes_around_things(self):
+        g = self.part('fire')
+        self.assertGreater(g['still_top_m'], 1.5)
+        self.assertLess(abs(g['still_aside_m']), 0.05)
+        self.assertGreater(g['wind_aside_m'], 0.1)
+        self.assertGreater(g['still_in_ball'], 0.2)            # where the ball would be there is flame
+        self.assertEqual(g['ball_in_ball'], 0)
+        self.assertEqual(g['off_all'], 0)
+        self.assertLess(g['left_over'], 0.15)                  # what the pressure did not take away
+
+    def test_water_keeps_its_volume_and_carries_what_is_light(self):
+        g = self.part('water')
+        for k in ('basin', 'dam', 'tap'):
+            self.assertAlmostEqual(g[k + '_level_m'], g[k + '_litres'] / 1000, delta=0.02, msg=k)     # the box is 1 m x 1 m
+        self.assertGreater(g['dam_went_to'], 0.9)
+        self.assertGreater(g['light_ball_m'], 0.22)
+        self.assertLess(g['heavy_ball_m'], 0.14)
+
+    def test_long_hair_on_a_body_without_any_cloth(self):
+        g = self.part('longhair')              # once this never ended and stopped the GPU
+        self.assertEqual(g['points'], 3600)
+        self.assertLess(g['inside'] / g['points'], 0.01)
+
+    def test_one_slider_changes_what_every_node_computes(self):
+        g = self.part('quality')
+        low, full, high = g['at_25'], g['at_100'], g['at_200']
+        for x in (low, full, high):
+            self.assertEqual(x['errors'], '')
+            self.assertEqual(x['own_steps'], 10, 'a node with its own quality goes by that')
+        for k in ('steps', 'strands', 'skin_points', 'skin_steps', 'fire_cells'):
+            self.assertLess(low[k], full[k], k)
+            self.assertLess(full[k], high[k], k)
+        self.assertGreater(low['water_mm'], full['water_mm'])
+        self.assertGreater(low['hair_mm'], full['hair_mm'], 'fewer hairs have to be thicker')
+        self.assertEqual((full['steps'], full['strands'], full['fire_cells']), (10, 1000, 64), '1 is what the nodes say')
+
+    def test_automatic_quality_goes_down_and_comes_back_without_flapping(self):
+        g = self.part('quality')
+        first, down, between, up = g['automatic']
+        self.assertAlmostEqual(first, 0.707, delta=0.01)
+        self.assertAlmostEqual(down, 0.1)
+        self.assertAlmostEqual(between, 0.1)
+        self.assertAlmostEqual(up, 1.0)
+        self.assertEqual(g['held'], up, 'it must not change while something is recorded')
+        self.assertLessEqual(g['turns_at_the_edge'], 5)
+        self.assertEqual(g['automatic_off'], 1.0)
+        before, after, ms = g['fire_alone']
+        self.assertGreater(ms, 0.0)
+        self.assertLess(after, before, 'a fire alone has to be heard too')
+
+    def test_flesh_gives_way_and_comes_back(self):
+        g = self.part('flesh')
+        self.assertTrue(g['material_kept'])
+        self.assertAlmostEqual(g['pressed']['in_mm'], 20, delta=8, msg='the ball is 20 mm deep in it')
+        self.assertLess(g['pressed']['in_ball_mm'], 0.5)
+        self.assertGreater(g['pressed']['out_mm'], 0.3, 'nothing comes out around it')
+        self.assertLess(g['too_deep']['in_mm'], 40.1, 'deeper than max_depth')
+        self.assertGreater(g['too_deep']['in_mm'], 33)
+        self.assertLess(g['after']['in_mm'] + g['after']['out_mm'], 0.1)
+        self.assertTrue(g['given_back'])
+
+    def test_a_heavy_ball_comes_to_rest_on_flesh(self):
+        g = self.part('flesh')
+        self.assertLess(g['rests_at_mm'], -5)
+        self.assertGreater(g['rests_at_mm'], -40)
+        self.assertLess(g['still_bobs_mm'], 1.0)
+        self.assertLess(g['still_creeps_mm'], 5.0, 'in the last second')
+
+    def test_a_tight_ring_presses_into_an_arm_but_a_hand_is_hard(self):
+        g = self.part('flesh')
+        self.assertGreater(g['soft_points'], 100)
+        self.assertEqual(g['soft_in_hand'], 0)
+        self.assertGreater(g['ring_in_mm'], 3)
+        self.assertLess(g['ring_twitch_mm'], 1.0)
+
+    def test_a_recording_shows_the_same_without_computing_it(self):
+        g = self.part('replay')
+        self.assertEqual(g['replay_why_not'], '')
+        self.assertEqual(sorted(g['kinds']), ['body', 'hair', 'soft', 'volume', 'volume'])
+        self.assertEqual(g['shown'], 5)
+        self.assertLess(g['cloth_off_m'], 0.001)
+        self.assertLess(g['ball_off_m'], 0.001)
+        self.assertFalse(g['computed_again'])
+        self.assertEqual(g['ended'], 1)
+
+    def test_what_breaks_keeps_its_volume_and_weight(self):
+        g = self.part('break')
+        self.assertAlmostEqual(g['volume'], 1, delta=0.001)
+        self.assertEqual(g['one_sided_bonds'], 0)
+        self.assertEqual(g['laid_bodies'], 1)                  # its own weight does not break it
+        self.assertEqual(g['touched_bodies'], 1)
+        self.assertTrue(g['ball_goes_on'])
+        for k, kg in (('dropped', 200), ('shot', 200), ('wall', 200), ('hit', 25)):
+            self.assertGreater(g[k + '_bodies'], 2, k)
+            self.assertAlmostEqual(g[k + '_kg'], kg, delta=0.1, msg=k)
+        self.assertTrue(g['wall_stands'])
+
     def test_without_compute_shaders_godot_moves_it(self):
         g = self.part('fallback')
         self.assertFalse(g['on_gpu'])
         self.assertTrue(g['godot_moves_it'])
+        self.assertIn('compute shaders', g['fire_why_not'])
 
 
 if __name__ == '__main__':

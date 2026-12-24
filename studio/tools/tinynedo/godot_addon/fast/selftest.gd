@@ -1,12 +1,18 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
 const Hair := preload("../strands.gd")
 const SoftNode := preload("../soft_body.gd")
+const Fire := preload("../fire.gd")
+const Water := preload("../water.gd")
+const Breakable := preload("../breakable.gd")
+const Replay := preload("../replay.gd")
+const Flesh := preload("../flesh.gd")
+const Quality := preload("../quality.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -353,6 +359,19 @@ func _weight() -> void:
 			got[("water_" if wet else "air_") + k + "_m"] = snappedf(sum[k].x / sum[k].y, 0.001)
 
 
+## How wet the drawn vertices are, in the mean: what wet.gdshader sees.
+func _shown_wet(s: SoftBody3D) -> float:
+	var d := Takeover.driver(s)
+	var one: Array = d.soft.surfaces[0]
+	if not one[3].is_valid() or not d._damp:
+		return 0.0
+	var all := RenderingServer.get_rendering_device().buffer_get_data(one[3]).to_float32_array()
+	var sum := 0.0
+	for v in one[1]:
+		sum += all[(one[4] & 0xffff) + v * (one[4] >> 16)]
+	return snappedf(sum / one[1], 0.001)
+
+
 ## Dipped in water and taken out: the wind moves wet cloth and wet hair less than dry, until they have dried.
 func _wet() -> void:
 	var strips := {}
@@ -399,6 +418,17 @@ func _wet() -> void:
 	stage.add_child(pool)
 	await _ticks(30)
 	pool.free()
+	await _ticks(5)
+	got["dark"] = _shown_wet(strips.wet)       # as the vertices have it that are drawn
+	got["dark_dry"] = _shown_wet(strips.dry)
+	var h0: MeshInstance3D = hairs.wet_still
+	var rd := RenderingServer.get_rendering_device()
+	var pos := rd.buffer_get_data(h0._hair._buf.pos).to_float32_array()
+	got["hair_dark"] = snappedf(pos[(h0._hair.points - 1) * 4 + 3], 0.01)
+	var led := 0
+	for s in h0._hair.strands:
+		led += int(int(h0._hair.root[s * 8 + 7]) != s)
+	got["led"] = snappedf(float(led) / h0._hair.strands, 0.01)
 	for when in ["soon", "later"]:
 		await _ticks(90 if when == "soon" else 900)
 		var sum := {}
@@ -414,6 +444,8 @@ func _wet() -> void:
 					for i in range(n - 1, p.size() / 4, n):
 						z += p[i * 4 + 2] * n * 4.0 / p.size()
 					sum[k] = sum.get(k, 0.0) + z / 6.0
+		if when == "later":
+			got["dark_later"] = _shown_wet(strips.wet)
 		for k in strips:
 			got["cloth_%s_%s_mm" % [k, when]] = snappedf(sum["cloth_" + k] * 1000.0, 0.1)
 			got["hair_%s_%s_mm" % [k, when]] = snappedf((sum[k + "_blown"] - sum[k + "_still"]) * 1000.0, 0.1)
@@ -516,8 +548,532 @@ func _fur() -> void:
 		got["farthest_m"] = far
 
 
+## Long hair that lies on a body, and no cloth anywhere.
+func _longhair() -> void:
+	var skull := MeshInstance3D.new()
+	skull.mesh = SphereMesh.new()
+	skull.mesh.radius = 0.1
+	skull.mesh.height = 0.2
+	stage.add_child(skull)
+	var hair := Hair.new()
+	hair.strands = 300
+	hair.length = 0.3
+	hair.points_each = 12
+	hair.touch_body = true
+	hair.lie = 0.8
+	skull.add_child(hair)
+	var from := Time.get_ticks_msec()
+	for t in 90:
+		await physics_frame
+		await process_frame
+	got["on_gpu"] = hair.on_gpu()
+	got["points"] = 0
+	got["inside"] = 0
+	var pos := RenderingServer.get_rendering_device().buffer_get_data(hair._hair._buf.pos).to_float32_array()
+	for k in pos.size() / 4:
+		got["points"] += 1
+		got["inside"] += int(k % 12 > 1 and Vector3(pos[k * 4], pos[k * 4 + 1], pos[k * 4 + 2]).length() < 0.095)
+	got["seconds"] = (Time.get_ticks_msec() - from) / 1000.0
+
+
+## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
+func _quality() -> void:
+	var cloth := _sheet(Vector3(0, 1, 0), 16, 1.0, SoftNode)
+	var own := _sheet(Vector3(2, 1, 0), 16, 1.0, SoftNode)
+	own.quality = 1.0
+	stage.add_child(cloth)
+	stage.add_child(own)
+	var skin := MeshInstance3D.new()
+	skin.mesh = SphereMesh.new()
+	stage.add_child(skin)
+	var hair := Hair.new()
+	hair.strands = 1000
+	hair.hairs_each = 4
+	skin.add_child(hair)
+	var slab := MeshInstance3D.new()
+	slab.mesh = PlaneMesh.new()
+	slab.mesh.size = Vector2(0.5, 0.5)
+	slab.mesh.subdivide_width = 60
+	slab.mesh.subdivide_depth = 60
+	slab.position = Vector3(4, 0, 0)
+	stage.add_child(slab)
+	var flesh := Flesh.new()
+	slab.add_child(flesh)
+	for q: float in [1.0, 0.25, 2.0]:
+		Quality.value = q
+		var fire := Fire.new()                 # these two take it when they start
+		fire.position = Vector3(8, 0, 0)
+		stage.add_child(fire)
+		var water := Water.new()
+		water.position = Vector3(12, 0, 0)
+		stage.add_child(water)
+		flesh.start()
+		for t in 12:
+			await physics_frame
+			await process_frame
+		var d := Takeover.driver(cloth)
+		got["at_%d" % int(q * 100)] = {"steps": d.soft.substeps, "own_steps": Takeover.driver(own).soft.substeps, "strands": hair._hair.strands,
+			"hair_mm": 1000.0 * hair._hair.width.x, "skin_points": flesh._flesh.count, "skin_steps": flesh._flesh.substeps,
+			"fire_cells": fire._gas.n.y if fire._gas != null else 0, "water_mm": 1000.0 * water.cell(), "low": _low(cloth), "errors": fire.why_not + water.why_not + hair.error + flesh.error}
+		fire.queue_free()
+		water.queue_free()
+	Quality.value = 0.0
+	got["project"] = Quality.now()
+	# the automatic one, told how long the GPU took: too long, then in between, then next to nothing
+	Quality.automatic = true
+	var fps := float(Engine.max_fps) if Engine.max_fps > 0 else DisplayServer.screen_get_refresh_rate()
+	var frame := 1000.0 / (fps if fps > 0.0 else 60.0)
+	var after := func(part: float, seconds: float) -> float:
+		for k in int(seconds * 10.0):
+			Quality.watch(frame * part, 0.1)
+		return Quality.now()
+	got["automatic"] = [after.call(1.5, 1.5), after.call(1.5, 30.0), after.call(0.7, 30.0), after.call(0.1, 200.0)]
+	Quality.held += 1                          # as a recording does
+	got["held"] = after.call(1.5, 30.0)
+	Quality.held -= 1
+	# exactly on the edge it must not go up and down for ever
+	var turns := 0
+	var last := Quality.now()
+	for k in 1200:                             # two minutes; the work goes with the quality, and 1 is a little too much
+		if Quality.watch(frame * 0.95 * Quality.now(), 0.1):
+			turns += 1
+	got["turns_at_the_edge"] = turns
+	# and with a real fire alone, which never reaches a million frames a second
+	cloth.queue_free()
+	own.queue_free()
+	skin.queue_free()
+	slab.queue_free()
+	var alone := Fire.new()
+	stage.add_child(alone)
+	var before := Quality.now()
+	Engine.max_fps = 1000000
+	for t in 200:
+		await process_frame
+	Engine.max_fps = 0
+	got["fire_alone"] = [before, Quality.now(), alone.cost]
+	Quality.automatic = false
+	Quality.watch(0.0, 0.0)
+	got["automatic_off"] = Quality.now()
+
+
+## Skin that gives way: a slab, a ball pressed into it and taken away, a heavy ball put down on it, and a limb in a tight ring.
+func _flesh() -> void:
+	var slab := MeshInstance3D.new()
+	slab.mesh = PlaneMesh.new()
+	slab.mesh.size = Vector2(0.6, 0.6)
+	slab.mesh.subdivide_width = 58
+	slab.mesh.subdivide_depth = 58
+	var red := StandardMaterial3D.new()
+	slab.mesh.material = red
+	stage.add_child(slab)
+	var f := Flesh.new()
+	slab.add_child(f)
+	var ball := AnimatableBody3D.new()
+	ball.sync_to_physics = false
+	_solid(ball, SphereShape3D.new(), Vector3(0, 0.1, 0))
+	ball.get_child(0).shape.radius = 0.04
+	await process_frame
+	await process_frame
+	got["on_gpu"] = f.on_gpu()
+	if not f.on_gpu():
+		got["why"] = f.error
+		return
+	got["material_kept"] = f._own.surface_get_material(0) == red
+	var dent := [PackedFloat32Array()]
+	f._flesh.watch = func(b: PackedByteArray) -> void: dent[0] = b.to_float32_array()
+	var look := func(what: String, middle: Vector3) -> void:       # how far in and out the skin is, and how deep in the ball
+		var low := 0.0
+		var high := 0.0
+		var inside := 0.0
+		var home: PackedVector3Array = f._flesh.ground.pose.points(f._flesh.ground.skin)
+		for e in dent[0].size() / 20:
+			var d := Vector3(dent[0][e * 20], dent[0][e * 20 + 1], dent[0][e * 20 + 2])
+			low = minf(low, d.y)
+			high = maxf(high, d.y)
+			inside = maxf(inside, 0.04 - middle.distance_to(home[e] + d))
+		got[what] = {"in_mm": -1000.0 * low, "out_mm": 1000.0 * high, "in_ball_mm": 1000.0 * inside}
+	for t in 120:
+		await physics_frame
+		await process_frame
+		ball.position.y = lerpf(0.1, 0.02, minf(t / 60.0, 1.0))
+	await look.call("pressed", ball.position)
+	for t in 60:                               # deeper than it can go
+		await physics_frame
+		await process_frame
+		ball.position.y = lerpf(0.02, -0.015, minf(t / 40.0, 1.0))
+	await look.call("too_deep", ball.position)
+	ball.position = Vector3(5, 5, 0)
+	for t in 90:
+		await physics_frame
+		await process_frame
+	await look.call("after", ball.position)
+	var heavy := RigidBody3D.new()
+	heavy.mass = 2.0
+	_solid(heavy, SphereShape3D.new(), Vector3(0, 0.05, 0))
+	heavy.get_child(0).shape.radius = 0.04
+	var way := AABB()
+	for t in 240:
+		await physics_frame
+		await process_frame
+		if t == 180:
+			way = AABB(heavy.position, Vector3.ZERO)
+		elif t > 180:
+			way = way.expand(heavy.position)
+	got["rests_at_mm"] = 1000.0 * (heavy.position.y - 0.04)
+	got["still_bobs_mm"] = 1000.0 * way.size.y
+	got["still_creeps_mm"] = 1000.0 * Vector2(way.size.x, way.size.z).length()
+	heavy.queue_free()
+	var world: Node = f._world
+	f.stop()
+	got["given_back"] = not f.on_gpu() and f._own == null and world._fleshes.is_empty() and world._follows.is_empty()
+	slab.queue_free()
+	# a limb of two bones, the lower one a hand; a ring of cloth is pulled tight around the upper one
+	var bones := Skeleton3D.new()
+	bones.add_bone("arm_1_l")
+	bones.add_bone("hand_l")
+	bones.set_bone_parent(1, 0)
+	bones.set_bone_rest(1, Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)))
+	bones.reset_bone_poses()
+	stage.add_child(bones)
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.1
+	tube.bottom_radius = 0.1
+	tube.height = 1.0
+	tube.rings = 48
+	tube.radial_segments = 48
+	var arrays := tube.get_mesh_arrays()
+	var which := PackedInt32Array()
+	var share := PackedFloat32Array()
+	for q: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+		which.append_array([1 if q.y > 0.0 else 0, 0, 0, 0])
+		share.append_array([1.0, 0.0, 0.0, 0.0])
+	for v in arrays[Mesh.ARRAY_VERTEX].size():
+		arrays[Mesh.ARRAY_VERTEX][v].y += 0.5
+	arrays[Mesh.ARRAY_BONES] = which
+	arrays[Mesh.ARRAY_WEIGHTS] = share
+	var limb := MeshInstance3D.new()
+	limb.mesh = ArrayMesh.new()
+	limb.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	limb.skin = bones.create_skin_from_rest_transforms()
+	bones.add_child(limb)
+	limb.skeleton = NodePath("..")
+	f = Flesh.new()
+	limb.add_child(f)
+	await process_frame
+	await process_frame
+	got["limb_on_gpu"] = f.on_gpu()
+	var hand := 0
+	for e in f._flesh.count:
+		hand += int(f._flesh.ground.pose.points(f._flesh.ground.skin)[e].y > 0.51)
+	got["soft_points"] = f._flesh.count
+	got["soft_in_hand"] = hand
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.12
+	ring.bottom_radius = 0.12
+	ring.height = 0.03
+	ring.rings = 2
+	ring.radial_segments = 48
+	ring.cap_top = false
+	ring.cap_bottom = false
+	var tight: SoftBody3D = SoftNode.new()
+	tight.mesh = ring
+	tight.position.y = 0.25
+	tight.total_mass = 0.1
+	tight.gravity_scale = 0.0
+	tight.linear_stiffness = 1.0
+	tight.simulation_precision = 10
+	tight.body_meshes = [limb.get_path()] as Array[NodePath]
+	stage.add_child(tight)
+	dent[0] = PackedFloat32Array()
+	f._flesh.watch = func(b: PackedByteArray) -> void: dent[0] = b.to_float32_array()
+	var before := PackedFloat32Array()
+	var most := 0.0
+	for t in 240:
+		await physics_frame
+		await process_frame
+		tight.shrinking_factor = 0.35 * smoothstep(0, 120, t)
+		if t > 180:
+			for e in mini(before.size(), dent[0].size()) / 20:
+				most = maxf(most, Vector3(dent[0][e * 20] - before[e * 20], dent[0][e * 20 + 1] - before[e * 20 + 1], dent[0][e * 20 + 2] - before[e * 20 + 2]).length())
+			before = dent[0]
+	var deep := 0.0
+	for e in dent[0].size() / 20:
+		deep = maxf(deep, -Vector3(dent[0][e * 20], dent[0][e * 20 + 1], dent[0][e * 20 + 2]).dot(Vector3(dent[0][e * 20 + 8], dent[0][e * 20 + 9], dent[0][e * 20 + 10])))
+	got["ring_in_mm"] = 1000.0 * deep
+	got["ring_twitch_mm"] = 1000.0 * most
+
+
 ## Without compute shaders: the same nodes, Godot's own physics, no errors.
+## What is in the grid of a fire: four numbers for each cell.
+func _cells(f: Node3D, name_: String) -> PackedFloat32Array:
+	var bytes: PackedByteArray = f._gas._rd.texture_get_data(f._gas._tex[name_], 0)
+	var out := PackedFloat32Array()
+	out.resize(bytes.size() / 2)
+	for i in out.size():
+		out[i] = bytes.decode_half(i * 2)
+	return out
+
+
+func _fire() -> void:
+	var fires := []
+	for k in 4:                                # still air, wind, a ball in the way, nothing burns
+		var f := Fire.new()
+		f.cells = 48
+		f.position = Vector3(5.0 * k, 0, 0)
+		f.light_energy = 0.0
+		f.wind = Vector3(1.5, 0, 0) if k == 1 else Vector3.ZERO
+		f.emitting = k != 3
+		stage.add_child(f)
+		fires.append(f)
+	var ball := SphereShape3D.new()
+	ball.radius = 0.3
+	_solid(StaticBody3D.new(), ball, Vector3(10, 1.0, 0))
+	for t in 90:
+		await process_frame
+	for k in 4:
+		var f = fires[k]
+		var n: Vector3i = f._gas.n
+		var h: float = f.size.y / n.y
+		var g := _cells(f, "gas%d" % f._gas._turn)
+		var top := 0.0
+		var aside := 0.0
+		var all := 0.0
+		var in_ball := 0.0
+		for i in g.size() / 4:
+			var c := Vector3(i % n.x + 0.5 - 0.5 * n.x, i / n.x % n.y + 0.5, i / (n.x * n.y) + 0.5 - 0.5 * n.z) * h
+			var much := g[i * 4] + g[i * 4 + 1]
+			if much > 0.05:
+				top = maxf(top, c.y)
+			aside += much * c.x
+			all += much
+			if c.distance_to(Vector3(0, 1.0, 0)) < 0.3 - 1.5 * h:
+				in_ball = maxf(in_ball, much)
+		var what: String = ["still", "wind", "ball", "off"][k]
+		got[what + "_top_m"] = top
+		got[what + "_aside_m"] = aside / maxf(all, 1.0e-6)
+		got[what + "_all"] = all
+		got[what + "_in_ball"] = in_ball
+	# what the pressure leaves of the swelling and shrinking, against how much the speeds change from cell to cell at all
+	var f = fires[1]
+	var n: Vector3i = f._gas.n
+	var v := _cells(f, "vel0")
+	var left := 0.0
+	var turns := 0.0
+	for z in range(2, n.z - 2):
+		for y in range(n.y * 3 / 5, n.y - 2):      # above the flame, where nothing burns and swells
+			for x in range(2, n.x - 2):
+				var i := (x + n.x * (y + n.y * z)) * 4
+				var d := v[i + 4] - v[i - 4] + v[i + 4 * n.x + 1] - v[i - 4 * n.x + 1] + v[i + 4 * n.x * n.y + 2] - v[i - 4 * n.x * n.y + 2]
+				left += pow(d / (2.0 * f.size.y / n.y), 2.0)
+				turns += pow(v[i + 3], 2.0)
+	got["left_over"] = sqrt(left / maxf(turns, 1.0e-9))
+
+
+func _water() -> void:
+	var made := {}
+	for k: String in ["basin", "dam", "tap", "float"]:
+		var w := Water.new()
+		w.size = Vector3(1, 0.6, 1)
+		w.cells = 24
+		w.position = Vector3(4.0 * made.size(), 0, 0)
+		if k == "dam":
+			w.fill_to = Vector3(0.4, 0.8, 1)
+		if k == "tap":
+			w.fill_to = Vector3.ZERO
+			w.tap = 40.0
+			w.tap_at = Vector3(0, 0.5, 0)
+		stage.add_child(w)
+		made[k] = w
+	var balls := []
+	for k in 2:                                # one that floats and one that does not
+		var s := SphereShape3D.new()
+		s.radius = 0.12
+		var b: RigidBody3D = _solid(RigidBody3D.new(), s, Vector3(12.0 - 0.25 + 0.5 * k, 0.45, 0))
+		b.mass = [0.3, 2.5][k] * 1000.0 * 4.18879 * pow(0.12, 3.0)
+		b.axis_lock_linear_x = true
+		b.axis_lock_linear_z = true
+		balls.append(b)
+	_solid(StaticBody3D.new(), WorldBoundaryShape3D.new(), Vector3.ZERO)
+	var highest := 0.0
+	var bob := 0.0
+	for t in 300:
+		await physics_frame
+		if t == 40:
+			for p in made.dam._liquid.drops():
+				highest = maxf(highest, p.x / made.dam._liquid.n.x)
+		if t >= 200:
+			bob += balls[0].position.y / 100.0
+	got["dam_went_to"] = highest                # 1: the far wall
+	for k in made:
+		var w = made[k]
+		var mean := 0.0
+		var d: PackedVector3Array = w._liquid.drops()
+		for p in d:
+			mean += p.y * w.cell() / d.size()
+		got[k + "_level_m"] = 2.0 * mean
+		got[k + "_litres"] = d.size() / float(Water.DROPS) * pow(w.cell(), 3.0) * 1000.0
+	got["light_ball_m"] = bob
+	got["heavy_ball_m"] = balls[1].position.y
+
+
+func _break() -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(1, 0.5, 0.25)
+	var whole := 0.0
+	var dice := RandomNumberGenerator.new()
+	var seeds := PackedVector3Array()
+	for i in 40:
+		seeds.append(Vector3(dice.randf_range(-0.5, 0.5), dice.randf_range(-0.25, 0.25), dice.randf_range(-0.125, 0.125)))
+	var t0 := Time.get_ticks_usec()
+	var cut: Array = Breakable.cut(box, seeds)
+	got["cut_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
+	var one_sided := 0
+	for i in cut.size():
+		whole += cut[i].volume
+		for j in cut[i].bonds:
+			one_sided += int(not cut[j].bonds.has(i) or absf(cut[j].bonds[i] - cut[i].bonds[j]) > 1.0e-3)
+	got["volume"] = whole / 0.125
+	got["pieces"] = cut.size()
+	got["one_sided_bonds"] = one_sided
+	_solid(StaticBody3D.new(), WorldBoundaryShape3D.new(), Vector3.ZERO)
+	var made := []
+	for k in 6:                                # laid down, dropped from 6 m, shot at, a wall that is shot at, a pane that a ball goes through, a wall that it only touches
+		var b := Breakable.new()
+		b.mesh = box
+		b.mass = 200.0
+		b.strength = 800.0
+		b.position = Vector3(12.0 * k, [0.26, 6.0, 0.26, 0.25, 0.25, 0.25][k], 0)
+		b.freeze = k >= 3
+		if k == 4:
+			b.mesh = BoxMesh.new()
+			b.mesh.size = Vector3(1, 0.5, 0.02)
+			b.kind = Breakable.Kind.GLASS
+			b.strength = 150.0
+			b.mass = 25.0
+		stage.add_child(b)
+		made.append(b)
+	var balls := []
+	for k in 2:
+		var s := SphereShape3D.new()
+		s.radius = 0.1
+		var ball: RigidBody3D = _solid(RigidBody3D.new(), s, Vector3(48.0 + 12.0 * k, 0.35, 1.5))
+		ball.mass = 30.0
+		ball.continuous_cd = true
+		ball.linear_velocity = Vector3(0, 0, [-15.0, -2.0][k])
+		balls.append(ball)
+	for t in 20:
+		await physics_frame
+	got["ball_goes_on"] = balls[0].position.z < -0.2
+	for k in [2, 3]:
+		made[k].hit(made[k].position + Vector3(0, 0.15, 0.125), Vector3(0, 0, -400))
+	for t in 160:
+		await physics_frame
+	for k in 6:
+		var bodies := 0
+		var kg := 0.0
+		var fastest := 0.0
+		for n in stage.get_children():
+			if n is RigidBody3D and not n in balls and absf(n.position.x - 12.0 * k) < 6.0:
+				bodies += 1
+				kg += n.mass
+				fastest = maxf(fastest, n.linear_velocity.length())
+		var what: String = ["laid", "dropped", "shot", "wall", "hit", "touched"][k]
+		got[what + "_bodies"] = bodies
+		got[what + "_kg"] = kg
+		got[what + "_fastest"] = fastest
+	got["wall_stands"] = is_instance_valid(made[3]) and made[3].freeze and made[3].parts.size() > 0
+
+
+## Records a second of everything, builds the same scene again and plays it: the cloth has to be where it was.
+func _replay() -> void:
+	var file := "user://selftest_replay_%d.res" % OS.get_process_id()
+	var was := PackedVector3Array()
+	var fell := 0.0
+	for round_ in 2:
+		var all := Node3D.new()
+		var s := _sheet(Vector3(0, 1.2, 0), 16, 1.0, SoftNode)
+		s.name = "Sheet"
+		all.add_child(s)
+		var skull := MeshInstance3D.new()
+		skull.name = "Skull"
+		skull.mesh = SphereMesh.new()
+		skull.position = Vector3(3, 1, 0)
+		all.add_child(skull)
+		var h := Hair.new()
+		h.name = "Fur"
+		h.strands = 500
+		skull.add_child(h)
+		for z in [[Fire, "Fire", Vector3(-3, 0, 0)], [Water, "Water", Vector3(-6, 0, 0)]]:
+			var n: Node3D = z[0].new()
+			n.name = z[1]
+			n.position = z[2]
+			n.cells = 16
+			all.add_child(n)
+		var ball := RigidBody3D.new()
+		ball.name = "Ball"
+		var c := CollisionShape3D.new()
+		c.shape = SphereShape3D.new()
+		ball.add_child(c)
+		var see := MeshInstance3D.new()
+		see.name = "Look"
+		see.mesh = SphereMesh.new()
+		ball.add_child(see)
+		ball.position = Vector3(6, 9, 0)
+		all.add_child(ball)
+		var r := Replay.new()
+		r.name = "Replay"
+		r.mode = Replay.Mode.RECORD if round_ == 0 else Replay.Mode.PLAY
+		r.file = file
+		r.seconds = 1.0
+		all.add_child(r)
+		stage.add_child(all)
+		if round_ == 0:
+			while r.why_not == "" and (r.recording == null or r.recording.count < 30):
+				await RenderingServer.frame_post_draw
+				if r.recording.count == 21 and was.is_empty():
+					was = _points(s)
+					fell = ball.position.y
+			got["kinds"] = r.recording.tracks.map(func(t: Dictionary) -> String: return t.kind)
+			got["late"] = r.late
+		else:
+			r.playing = false
+			r.time = 20.5 / 30.0
+			await _ticks(6)
+			var node: MeshInstance3D
+			for k in r.recording.tracks.size():
+				var t: Dictionary = r.recording.tracks[k]
+				if t.kind == "soft":
+					node = r._shown[k].node
+				if t.kind == "body":
+					got["ball_off_m"] = absf(r._shown[k].node.global_position.y - fell)
+			var off := 0.0
+			for v: Vector3 in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var near := INF
+				for p in was:
+					near = minf(near, p.distance_to(node.global_transform * v))
+				off = maxf(off, near)
+			got["cloth_off_m"] = off
+			got["computed_again"] = s.on_gpu() or h._hair != null or ball.can_process()
+			got["shown"] = r._shown.filter(func(z: Dictionary) -> bool: return z.node.visible).size()
+			r.speed = 3.0
+			r.loop = false
+			var ends := [0]
+			r.ended.connect(func() -> void: ends[0] += 1)
+			r.playing = true
+			await _ticks(60)
+			got["ended"] = ends[0]
+		got["replay_why_not"] = r.why_not
+		all.queue_free()
+		await process_frame
+	DirAccess.remove_absolute(file)
+
+
 func _fallback() -> void:
+	var fire := Fire.new()
+	stage.add_child(fire)
+	await process_frame
+	await process_frame
+	got["fire_why_not"] = fire.why_not
 	var plain := _sheet(Vector3(0, 2, 0))
 	var ours := _sheet(Vector3(3, 2, 0), 16, 1.0, SoftNode)
 	stage.add_child(plain)

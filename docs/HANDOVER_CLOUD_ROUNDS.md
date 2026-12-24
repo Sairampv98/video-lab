@@ -8,6 +8,17 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## After round 51 (24 Dec 2026, on SAI's computer): the Windows programs
+
+Commit: `sheet3d: Windows programs of round 51`. No source is changed.
+
+- `sheet3d.exe` (round 51) and `sculpta.exe` (round 43) are built from the source in git. `mk.sh` keeps an engine source that is already unpacked, so
+  the newer one had to be unpacked over it first; `docs/HANDOVER_NEXT_SESSION.md` says how.
+- All nine characters were built: every score is the same as on Linux to the hundredth, also at the true angles (hare 91.71, lion 92.16).
+- All tests on Windows: 380, 6 skipped, none failed.
+- Looked at: the hare and the lion. The tab behind the hare's ear and the shelf at its tail are gone. New in the list of open things: the
+  lion's tail starts with a flat cut at the belt; it did before round 42 as well.
+
 ## Round 51 (24 Dec 2026, on a cloud machine): the hare's tail
 
 Commit: `sheet3d: a short round tail hidden from the front is a ball, not a shelf as wide as the hips`. Step 5 of

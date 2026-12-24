@@ -19,8 +19,9 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: Linux is round 47 (sheet3d; Sculpta of round 43), Windows is still round 41** (not built on the cloud machine). On Windows run `mk.sh` first, or
-  the tests of rounds 42 and 43 fail.
+- **Programs in git: Linux and Windows are both of round 51** (sheet3d; Sculpta of round 43). When you pull a newer engine source, unpack it
+  before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
+  changes there first).
 - Open question to SAI: number 24 in `docs/DECISIONS.md`, drawn or built hands. Until SAI answers, drawn hands stay.
 - What can still be seen after the first seven faults: the table in `docs/DECISIONS.md`. Decisions about animation:
   `docs/DECISIONS_ANIMATION.md`.
@@ -171,7 +172,8 @@ Not faults of the shape, but open too:
 
 - `match_views.py` counts a gap that is closed all round (between the shins, when the shoes touch) as body, so a 45 degree
   outline score can jump by 3% without a visible change. See round 35.
-- The lion's tail has no bones, so it only moves with the body.
+- The lion's tail has no bones, so it only moves with the body. It also starts with a flat cut at the belt, while the drawing shows it
+  coming from the waist (seen from the side; the same before round 42).
 - Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI has not chosen them yet.
 - `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
 

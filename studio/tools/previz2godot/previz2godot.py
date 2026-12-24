@@ -78,6 +78,8 @@ def build_json(spec, models, project):
             n['sway'] = o['sway']
         if o.get('meadow'):                          # blades and flowers (meadow.gd, tools/meadow.py)
             n['meadow'] = o['meadow']
+        if o.get('rain'):                            # streaks, crowns, rings and lying drops (rain.gd, tools/rain.py)
+            n['rain'] = dict(o['rain'], streak_s=round(0.5 / spec.fps, 5))
         if o.get('face'):
             n['face'] = o['face']          # jaw and blinks from the voice (face_player.gd)
         for sh in o.get('shapes', []):

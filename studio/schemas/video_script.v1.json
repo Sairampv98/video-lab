@@ -87,6 +87,7 @@
         "terrain": {"enum": ["gentle", "hilly", "mountain"], "default": "gentle"},
         "water": {"type": "boolean", "default": false, "description": "rivers and a lake from rootcause's water network"},
         "tree_density": {"type": "number", "minimum": 0, "maximum": 2, "default": 1.0},
+        "rain": {"type": ["object", "boolean"], "description": "rain (tools/rain.py): rate, speed_mps, drop_mm, area_m, high_m, lying_on, lying_per_m2, lying_mm"},
         "mist": {"type": ["object", "boolean"], "description": "mist with shafts of sun (tools/mist.py): density, height_m, color, shafts, length_m; Forward+"},
         "meadow": {"type": "object", "description": "thick grass and flowers that move in the wind (tools/meadow.py): size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, back, bloom, near_m, most, seed"},
         "wind": {"type": "object", "required": ["mps"], "additionalProperties": false, "description": "for the trees, flags, capes, hair and sheets", "properties": {"mps": {"type": "number", "minimum": 0, "maximum": 20}, "toward_deg": {"type": "number", "default": 90, "description": "where it blows to, as face_deg"}, "gusts": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.4}}},
@@ -230,6 +231,7 @@
         "transition": {"type": "object", "required": ["type"], "properties": {"type": {"enum": ["cut", "match", "fade", "dissolve", "slide-left", "slide-right", "slide-up", "slide-down", "wipe-left", "wipe-right", "wipe-up", "wipe-down", "fadeblack", "fadewhite", "hblur", "whip", "zoomblur", "glitch", "luma", "flash", "dip"]}, "length_s": {"type": "number", "minimum": 0}, "anchor": {"type": "string"}, "direction": {"enum": ["left", "right", "up", "down"], "description": "whip"}, "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "flash, dip"}, "amount": {"type": "number", "description": "zoomblur"}, "push": {"type": "number", "description": "flash"}, "seed": {"type": "integer"}}, "default": {"type": "dissolve", "length_s": 0.5}},
         "time_of_day": {"enum": ["morning", "noon", "golden_hour", "dusk", "night"], "description": "overrides the environment's"},
         "mist": {"type": ["object", "boolean"], "description": "overrides the environment's mist; false: none in this scene"},
+        "rain": {"type": ["object", "boolean"], "description": "overrides the environment's rain; false: none in this scene"},
         "sun_from": {"enum": ["front", "front_left", "front_right", "left", "right", "back", "original"], "description": "overrides the environment's: where the sun stands as the default camera (-Y) sees it: front lights the faces, back puts them in shade; original: where the place's own sky puts it, with no fill, as before sun_from"}
       }
     }

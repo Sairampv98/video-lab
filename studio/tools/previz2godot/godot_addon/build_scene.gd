@@ -121,6 +121,7 @@ func _build(d: Dictionary, out: String) -> void:
 		_bends(d["nodes"])
 		_sway(d["nodes"])
 		_meadow(d["nodes"])
+		_rain(d["nodes"])
 
 	for lb in d["labels"]:
 		_label(lb)
@@ -484,6 +485,32 @@ func _meadow(all: Array) -> void:
 		it.grid_n = int(m.get("grid_n", 0))
 		it.clear = m.get("clear", [])
 		stats["meadow"] = stats.get("meadow", 0) + 1
+
+
+## Rain from the spec's 'rain' (tools/rain.py): every drop worked out in the shaders from shot_time (rain.gd).
+func _rain(all: Array) -> void:
+	for n in all.filter(func(x): return x.get("rain") != null):
+		var r: Dictionary = n["rain"]
+		var it: Node3D = load("res://addons/previz2godot/rain.gd").new()
+		it.name = "Rain_" + String(n["name"])
+		shot_root.add_child(it)
+		own(it)
+		it.add_to_group("shot_time", true)
+		it.seed = int(r.get("seed", 11))
+		it.centre = Vector2(float(r["centre"][0]), float(r["centre"][1]))
+		it.size = float(r.get("size_m", 12.0))
+		it.rate = float(r.get("rate", 60.0))
+		it.speed = float(r.get("speed_mps", 7.0))
+		it.high = float(r.get("high_m", 6.0))
+		it.drop_mm = float(r.get("drop_mm", 2.0))
+		it.streak = float(r.get("streak_s", 0.021))
+		var w: Array = r.get("wind", [0, 0, 0])
+		it.wind = Vector3(float(w[0]), float(w[1]), float(w[2]))
+		it.grid = PackedFloat32Array(r.get("grid", []))
+		it.grid_n = int(r.get("grid_n", 0))
+		it.water = r.get("water", [])
+		it.lying = r.get("lying", [])
+		stats["rain"] = stats.get("rain", 0) + 1
 
 
 func _skeleton_of(node: Node3D) -> Skeleton3D:

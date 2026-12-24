@@ -10,8 +10,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
-  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera, meadow and mist.
-- **Next:** the rest of 8c, one part a commit: rain, then the zoom through scales. Step 6a (props in a contact scene) is big, so
+  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera, meadow, mist and rain.
+- **Next:** the last part of 8c, the zoom through scales; then the two proof films (8d). Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -471,3 +471,31 @@ Commit: `mist with shafts of sun, and a warm-up frame before every render: the f
 - All tests: 487, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: DECISIONS.md or DECISIONS_ANIMATION.md: "the first frame Godot draws after it starts can differ
   from the same frame drawn later (volumetric fog, 24 Dec); render.py draws one frame first and throws it away".
+
+## Step 8c, part 4: rain
+
+Commit: `rain: streaks, splash crowns, rings on ponds and drops lying on things, all from the shot's time (step 8c)`.
+
+- A place or one scene may have `rain` (`studio/tools/rain.py`: rate, speed, drop size, the box it falls in, how high it starts,
+  `lying_on` set pieces; `false` in a scene clears its place's). The shots step adds an object `Rain` with the land's heights in the
+  box round what the camera looks at, the ponds (set pieces with `water`, as circles with their water level), and the drops that
+  lie on the upward faces of the `lying_on` pieces (sampled from their GLBs, area-weighted, turned and moved with the piece).
+  `previz2godot.py` adds the streak length (half a frame of fall) and `build_scene.gd` adds `godot_addon/rain.gd`.
+- `rain.gd` keeps no state: drop k falls again once every fall time (height over speed), and where it falls the n-th time comes from
+  a hash of (k, n), so the vertex shaders put every streak, crown and ring where it is at `shot_time`; the land's height comes from a
+  small height texture. A streak is a quad turned to the camera, as long as its fall in half a frame. Where the drop that fell last
+  landed, a crown (an open cup that rises 2 cm and falls in 0.12 s) shows on the ground, or a ring (growing to 30 cm, fading in
+  0.6 s) on a pond. Drops lying on things are small flattened lenses (clear, with refraction and a rim). It has rained before the
+  shot starts, so drops land from its first frame (the first try showed no splash for the first 0.86 s; fixed).
+- Looked at (`rain/script.json` in the project files: the clearing under an overcast sky, a pond and a leaf on a stalk, 90 drops a
+  square metre a second, a 35 mm lens at f/5.6 focused on the leaf): streaks in front of the castle and the grass, small crowns on the
+  grass, the pond's surface alive with rings (soft, beyond the focus), drops beaded on the leaf (`rain_stills.png`,
+  `rain_leaf_and_pond.png`). 0.47 s a frame at 960x540 with about 1,300 drops falling at a time. The same-time check: equal files.
+- Tests (`test_rain.py`, 4): mistakes named, a scene's `false` clears it; the shot object knows the pond and its water level, the
+  land, and puts the lying drops on the leaf's top face, turned with it; in Godot as many drops as fall in one fall time, the lying
+  drops and rings are made, the rain moves from frame to frame and the same moment looks the same again.
+- Still wrong: the streaks do not lean with the wind (they land where the wind carried them but stand upright); a crown is a plain
+  cup, not a ring of droplets; drops do not hit characters or set pieces (they go through to the land); the lying drops do not grow
+  or run.
+- All tests: 491, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: `studio/METHODS.md` gets "rain (environment or scene rain)".

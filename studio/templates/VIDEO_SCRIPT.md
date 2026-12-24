@@ -153,6 +153,11 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     `{"density": 0.03, "height_m": 5, "shafts": 4}`, and `color`. It is thick at the ground and thins out upwards; the sun's
     shadows through it make the shafts, so look toward the sun past trees or set pieces (`sun_from` "back"). It needs
     Forward+, which the shot then takes. Measured: 0.75 s a frame at 960x540.
+  * `rain` on an environment, or on one scene (which wins; `false` clears it), is rain worked out from the shot's time
+    (tools/rain.py): `{"rate": 90, "speed_mps": 7, "drop_mm": 2, "area_m": 10, "lying_on": ["leaf"]}`. Streaks fall in a box
+    round what the camera looks at, each drop makes a crown where it lands on the ground and rings where it lands on a pond (a
+    set piece with `water`), and the upward faces of the `lying_on` set pieces have clear drops on them. Measured: 0.71 s a
+    frame at 960x540 with 1,300 drops falling at a time.
   * `motion_blur`: sub-frames averaged into each frame (4 is plenty), with a shutter of half a frame. The render takes
     that many times longer (measured: 0.34 s a frame plain, 1.07 s with the lens and 4 sub-frames, at 480x270).
   * `transition`: the join into the next scene, as in `scenes.v1` (`cut`, `dissolve`, `fadeblack`, `whip`, `flash`,
@@ -256,8 +261,8 @@ Rules:
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
   An environment may have meadow {size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, bloom: [colours]} (thick
-  grass and flowers in its wind; all keys optional), mist {density, height_m, shafts, color} (a scene may have its own, or
-  false) and wind {mps, toward_deg, gusts}.
+  grass and flowers in its wind; all keys optional), mist {density, height_m, shafts, color} and rain {rate, speed_mps,
+  drop_mm, area_m, lying_on: [set piece ids]} (a scene may have its own of either, or false) and wind {mps, toward_deg, gusts}.
 - A scene may instead be "kind": "page" with page {type: map | words | strip | end_card, ...} (no environment, cast or
   camera), or "kind": "layout" with layout {type: split, panels: [two scene ids]}; any scene may have cards [{text,
   style, on_word, at}]. Use pages for history, places and lists, 3D for the story itself.

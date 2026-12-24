@@ -43,6 +43,7 @@ import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
 import bends as BE         # noqa: E402
 import meadow as MD        # noqa: E402
+import mist as MI          # noqa: E402
 import contacts as CT      # noqa: E402
 import flinch as FL        # noqa: E402
 import char_edit as CE     # noqa: E402
@@ -236,7 +237,7 @@ class Script:
             for i in [x for x in cam.get('on', []) if x is not None] + ([cam['from']] if cam.get('from') else []):
                 if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
-        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d) + MI.problems(d)
         e += SC.reference_problems(d, self.path, self.pictures)
 
     def ok(self):
@@ -998,6 +999,8 @@ def scene_light(e, pal, sc):
     shadows do not jump at a cut; `fill` is a soft light without shadows that goes with the camera. `"sun_from": "original"`
     gives the light scenes had before sun_from was made: the sun where the place's own sky puts it, and no fill"""
     pal, own = dict(pal), e.get('time_of_day', 'noon')
+    if MI.of(e, sc):
+        pal['mist'] = MI.of(e, sc)           # volumetric fog with shafts of sun (tools/mist.py)
     tod = sc.get('time_of_day', own)
     if tod != own:
         pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]
@@ -1732,6 +1735,8 @@ def cmd_shots(s, a):
                            'trees_left_out': dropped},
                 'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
                 'palette': {'name': 'outdoor', 'outdoor': scene_light(s.envs[sc['environment']], env['outdoor'], sc)}}
+        if spec['palette']['outdoor'].get('mist'):                         # the mist lies on the land the camera looks at
+            spec['palette']['outdoor']['mist']['foot'] = round(min(g.at(*k['target'][:2]) for k in cam_keys) - 0.5, 3)
         kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')
         jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
         scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': vo_text(sc),
@@ -1758,7 +1763,7 @@ DEFAULT_RENDERER = 'compatibility'   # OpenGL: about 25% faster and half the mem
 
 
 def renderer_of(s, a=None):
-    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device
+    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) or MI.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device; mist needs volumetric fog
     if r not in RENDERERS:
         r = {v[0]: k for k, v in RENDERERS.items()}.get(r, DEFAULT_RENDERER)
     return r
@@ -1784,7 +1789,7 @@ renderer/rendering_method="{method}"
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/directional_shadow/size=4096
-
+{fog}
 [autoload]
 
 ShotLook="*res://addons/previz2godot/shot_look.gd"
@@ -1828,7 +1833,8 @@ def cmd_godot(s, a):
     method, feature = RENDERERS[renderer_of(s, a)]
     if BE.wanted(s.d) and renderer_of(s, a) == 'compatibility':
         print('GODOT: capes, hair, flags, sheets and soft balls need --renderer forward_plus'); return 1
-    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'"), method=method, feature=feature),
+    fog = 'environment/volumetric_fog/volume_size=128\nenvironment/volumetric_fog/volume_depth=96\n' if MI.wanted(s.d) else ''   # finer shafts in mist
+    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'"), method=method, feature=feature, fog=fog),
                                         encoding='utf-8')
     fonts = STUDIO / 'round3' / 'pilot' / 'fonts'
     if fonts.exists() and not (proj / 'fonts').exists():

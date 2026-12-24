@@ -105,11 +105,16 @@ def same_godot(project, shot, frame, lead=24, res='480x270', keep=None):
     """frame `frame` drawn on its own (the driver pre-rolls up to it) and after the `lead` frames before it"""
     keep = Path(keep or tempfile.mkdtemp(prefix='film_same_'))
     r2 = HERE / 'previz2godot' / 'render.py'
+    # the look and renderer the shot is filmed with: a shot from a video script is outdoors; the project says its renderer
+    d = json.loads((Path(project) / 'shots' / f'{shot}.godot.json').read_text(encoding='utf-8'))
+    look = 'outdoor' if (d.get('palette') or {}).get('name') == 'outdoor' else 'pretty'
+    cfg = (Path(project) / 'project.godot').read_text(encoding='utf-8') if (Path(project) / 'project.godot').exists() else ''
+    renderer = 'gl_compatibility' if 'gl_compatibility' in cfg else 'mobile' if 'rendering_method="mobile"' in cfg else 'forward_plus'
     got = {}
     for name, start in (('alone', frame), ('after', max(0, frame - lead))):
         r = sp.run([sys.executable, '-I', str(r2), '--project', str(project), '--shot', shot, '--from', str(start), '--to', str(frame),
-                    '--res', res, '--format', 'png', '--out', str(keep), '--name', name, '--min-free-gb', '0.5', '--label', f'film-same-{shot}'],
-                   capture_output=True, text=True)
+                    '--res', res, '--format', 'png', '--out', str(keep), '--name', name, '--min-free-gb', '0.5', '--label', f'film-same-{shot}',
+                    '--look', look, '--renderer', renderer], capture_output=True, text=True, timeout=3600)
         files = sorted((keep / name).glob('frame*.png'))
         if r.returncode or not files:
             raise SystemExit(f'SAME {shot}: the render of frame {frame} ({name}) failed\n{(r.stdout + r.stderr)[-1500:]}')

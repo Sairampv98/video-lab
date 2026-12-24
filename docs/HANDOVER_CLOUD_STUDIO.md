@@ -10,8 +10,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
-  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera and meadow.
-- **Next:** the rest of 8c, one part a commit: mist, rain, the zoom. Step 6a (props in a contact scene) is big, so
+  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera, meadow and mist.
+- **Next:** the rest of 8c, one part a commit: rain, then the zoom through scales. Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -439,3 +439,35 @@ Commit: `meadow: thick grass and flowers that move in the wind and let the light
   is bare; blades poke through feet and through low set pieces that are not in the bare circles; a meadow on water is not left out.
 - All tests: 481, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: `studio/METHODS.md` gets "a meadow (environment meadow)".
+
+## Step 8c, part 3: mist with shafts of sun, and a warm-up frame for every render
+
+Commit: `mist with shafts of sun, and a warm-up frame before every render: the first frame Godot draws differs (step 8c)`.
+
+- A place or one scene may have `mist` (`studio/tools/mist.py`: density, height, colour, shafts; `false` in a scene clears its
+  place's). `scene_light` puts it in the shot's outdoor palette, with the height of the land the camera looks at; the outdoor look
+  (`shot_look.gd`) turns on Godot's volumetric fog with no fog of its own and adds a FogVolume box standing on that land, eight
+  heights tall, whose density falls off by e every `height_m`; the sun lights it (`light_volumetric_fog_energy` = shafts) and its
+  shadows through the mist are the shafts. Temporal reprojection is off, so the fog does not blend earlier frames. A script with
+  mist gets Forward+ and a finer fog grid (128 by 128 by 96 in `project.godot`).
+- **Found while checking it, and fixed for every shot:** the first frame Godot draws after it starts is not the same as the same
+  frame drawn later. With mist, 54% of the pixels differed (up to 95 of 255): the fog of the first frame is not yet lit through the
+  sun's shadows. From the second drawn frame on, a frame is the same however it is reached (frame 10 after 2 frames and after 10
+  frames: equal files). So `shot_driver.gd --warm` draws one frame more first (the frame before `--from`, or frame 0 twice when the
+  render starts at 0, which moves nothing), and `render.py` always passes it and throws that frame away (PNG: the first file; AVI:
+  a copy from the second frame, which MJPEG cuts exactly); `--no-warm` leaves it out. Without mist the first frame happened to match
+  (the checks of step 8b), but nothing promised it.
+- `film.py same` now films with the shot's own look (outdoor for a script's shots) and renderer; before it used the studio look.
+- Looked at (`mist/script.json` in the project files: the forest clearing in the morning, the camera looking toward the low sun past
+  the castle and the trees, density 0.03, 5 m, shafts 4): a warm mist over the land, the sun a soft glow behind the trees, long
+  shadows on the ground and darker wedges in the mist behind the towers and trees near the ground (`mist_stills.png`). The shafts
+  are faint: there are no strong beams in the air, because the sun is low and the trees stand far back; a scene with trees close
+  between the camera and the sun would show more. 0.75 s a frame at 960x540. The same-time check: equal files (frame 30).
+- Tests (`test_mist.py`, 6): mistakes named, a scene's mist wins and `false` clears it; the scene light carries it and the shot
+  takes Forward+; the outdoor look's fog volume (density, falloff, on the land, no reprojection, the sun's energy); and with a
+  pretend Godot that numbers its frames, `render.py` throws the warm-up frame away, also with sub-frames, and `--no-warm` keeps all.
+- Still wrong: trees seen through the mist against the sun look pale rather than dark (the mist in front of them is lit); the
+  shafts are weak, as above.
+- All tests: 487, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: DECISIONS.md or DECISIONS_ANIMATION.md: "the first frame Godot draws after it starts can differ
+  from the same frame drawn later (volumetric fog, 24 Dec); render.py draws one frame first and throws it away".

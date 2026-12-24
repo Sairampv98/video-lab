@@ -241,7 +241,40 @@ func _look_outdoor(scene: Node) -> void:
 		_attr.dof_blur_far_enabled = true
 		_attr.dof_blur_amount = float(args.get("dof", 0.04))
 		_cam.attributes = _attr
+	var mist = o.get("mist")
+	if typeof(mist) == TYPE_DICTIONARY:
+		_mist(scene, env, sun, mist, _col(mist.get("color"), sky_mat.sky_horizon_color))
 	_cam.far = 2000.0
+
+
+## Mist with shafts of sun (tools/mist.py): Godot's volumetric fog, lit by the sun through its shadows, thick at the ground and
+## thinning out upwards (a FogVolume with a height falloff). Worked out again every frame (no temporal reprojection), so a frame
+## looks the same however it is reached. Forward+ only.
+func _mist(scene: Node, env: Environment, sun: DirectionalLight3D, m: Dictionary, colour: Color) -> void:
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0                         # only the volume below has mist in it
+	env.volumetric_fog_albedo = colour
+	env.volumetric_fog_anisotropy = 0.6                      # light scatters forward: shafts toward the sun are brightest
+	env.volumetric_fog_length = float(m.get("length_m", 80.0))
+	env.volumetric_fog_detail_spread = 2.0
+	env.volumetric_fog_ambient_inject = 0.08                  # little light from the sky: the sun's shafts and the shade stand apart
+	env.volumetric_fog_sky_affect = 0.15
+	env.volumetric_fog_temporal_reprojection_enabled = false
+	sun.light_volumetric_fog_energy = float(m.get("shafts", 1.5))
+	var fv := FogVolume.new()
+	fv.name = "Mist"
+	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	var h := maxf(float(m.get("height_m", 3.0)), 0.1)
+	fv.size = Vector3(400.0, h * 8.0, 400.0)
+	var mat := FogMaterial.new()
+	mat.density = float(m.get("density", 0.04))
+	mat.albedo = colour
+	mat.height_falloff = 1.0 / h
+	mat.edge_fade = 0.05
+	fv.material = mat
+	_add(scene, fv)
+	var foot := float(m.get("foot", 0.0))                    # the land under what the camera looks at (script3d.py)
+	fv.position = Vector3(0.0, foot + h * 4.0, 0.0)          # the box stands on it, 8 heights tall: the mist thins out upwards
 
 
 func _look_ids(scene: Node) -> void:

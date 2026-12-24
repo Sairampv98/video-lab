@@ -149,6 +149,10 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     "flowers_per_m2": 3, "grass": "#4f7f2a", "tip": "#c9d87a", "bloom": ["#f4f1e6", "#f2c94c"]}`, every key optional. Set
     pieces keep a bare circle; past 6 m from the camera fewer blades are planted. A camera in the grass (z 0.3 m, a
     `focus_on` and `f_stop` 2 to 4) gives the macro look. Measured: 1.26 s a frame at 960x540 with about 62,000 blades.
+  * `mist` on an environment, or on one scene (which wins; `false` clears it), is mist with shafts of sun (tools/mist.py):
+    `{"density": 0.03, "height_m": 5, "shafts": 4}`, and `color`. It is thick at the ground and thins out upwards; the sun's
+    shadows through it make the shafts, so look toward the sun past trees or set pieces (`sun_from` "back"). It needs
+    Forward+, which the shot then takes. Measured: 0.75 s a frame at 960x540.
   * `motion_blur`: sub-frames averaged into each frame (4 is plenty), with a shutter of half a frame. The render takes
     that many times longer (measured: 0.34 s a frame plain, 1.07 s with the lens and 4 sub-frames, at 480x270).
   * `transition`: the join into the next scene, as in `scenes.v1` (`cut`, `dissolve`, `fadeblack`, `whip`, `flash`,
@@ -252,7 +256,8 @@ Rules:
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
   An environment may have meadow {size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, bloom: [colours]} (thick
-  grass and flowers in its wind; all keys optional) and wind {mps, toward_deg, gusts}.
+  grass and flowers in its wind; all keys optional), mist {density, height_m, shafts, color} (a scene may have its own, or
+  false) and wind {mps, toward_deg, gusts}.
 - A scene may instead be "kind": "page" with page {type: map | words | strip | end_card, ...} (no environment, cast or
   camera), or "kind": "layout" with layout {type: split, panels: [two scene ids]}; any scene may have cards [{text,
   style, on_word, at}]. Use pages for history, places and lists, 3D for the story itself.

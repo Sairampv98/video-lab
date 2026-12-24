@@ -26,6 +26,7 @@ ap.add_argument('--format', default='png', choices=['png', 'avi']); ap.add_argum
 ap.add_argument('--name', default=None); ap.add_argument('--extra', default='')
 ap.add_argument('--min-free-gb', default='2.0'); ap.add_argument('--label', default=None)
 ap.add_argument('--sub', type=int, default=1); ap.add_argument('--shutter', type=float, default=0.5)
+ap.add_argument('--no-warm', dest='warm', action='store_false', help='do not draw (and throw away) one frame first')
 a = ap.parse_args()
 if a.sub > 1 and a.format != 'png':
     sys.exit('--sub works with --format png: the sub-frames are averaged in linear light')
@@ -59,8 +60,8 @@ if settings.exists():
 sub = max(1, a.sub)
 cmd = [P('GODOT'), '--path', str(proj), f'res://shots/{a.shot}.tscn', '--rendering-method', a.renderer,
        '--write-movie', str(movie), '--fixed-fps', str(fps * sub), '--resolution', a.res,
-       '--quit-after', str(n * sub + 30), '--', '--look', a.look, '--from', str(a.from_), '--to', str(last), *a.extra.split(),
-       *(['--sub', str(sub), '--shutter', str(a.shutter)] if sub > 1 else [])]
+       '--quit-after', str(n * sub + 31), '--', '--look', a.look, '--from', str(a.from_), '--to', str(last), *a.extra.split(),
+       *(['--sub', str(sub), '--shutter', str(a.shutter)] if sub > 1 else []), *(['--warm'] if a.warm else [])]
 label = a.label or f'r3-godot-{a.shot}-{a.look}'
 r = sp.run([sys.executable, '-I', str(STUDIO / 'tools/measure.py'), '--label', label, '--res', a.res,
             '--min-free-gb', a.min_free_gb, '--', *cmd], capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -70,6 +71,17 @@ print('\n'.join(keep[-40:]))
 if r.returncode:                                            # why, such as too little free memory to start
     print('\n'.join(l for l in log.splitlines()[-6:] if l.strip() and l not in keep))
     sys.exit(f'RENDER {name}: stopped with exit code {r.returncode}')
+if a.warm and not r.returncode:              # the first frame drawn was a warm-up (shot_driver.gd --warm): throw it away
+    if a.format == 'png':
+        raw = sorted((out / name).glob('frame*.png'))
+        if raw:
+            raw[0].unlink()
+            for f, p in enumerate(raw[1:]):
+                p.rename(out / name / f'frame{f:08d}.png')
+    elif movie.exists():                     # MJPEG: every frame stands alone, so the copy can start at the second exactly
+        cut = movie.with_name(movie.stem + '.cut.avi')
+        sp.run([P('FFMPEG', 'ffmpeg'), '-v', 'error', '-y', '-ss', f'{1.0 / fps:.6f}', '-i', str(movie), '-c', 'copy', str(cut)], check=True)
+        cut.replace(movie)
 if sub > 1 and not r.returncode:
     import subframes
     raw, made = subframes.average(out / name, sub)

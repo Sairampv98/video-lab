@@ -143,6 +143,18 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
+## Quality slider and lavapipe, after 1.4.0 (2026-12-24)
+
+- `quality.gd` (`FastQuality`) holds all rules: `now(own)`, `steps`, `cells`, `rays`, and `watch`/`report` for the automatic mode. Every node has a
+  `quality` of its own, 0 = as set for all. Tests: self-test part `quality`, scenes `quality` and `quality_time`, and `run_scenes.py --quality 0.25` for
+  every other scene.
+- Cloth never gets fewer than 8 small steps from 0.25 on: with 6 a curtain hit by a ball at 3 m/s grew to 1.65 times its length.
+- **A GPU hang that came with the soft skin (`2c4d9d6`), in no release:** hair with `touch_body` and no cloth in the scene. The table of the contact
+  search was not filled any more, and an empty table of zeros is a list without an end. Windows then resets the driver ("Vulkan device was lost"). Fixed in `world.gd`: the table is
+  filled for hair too, and starts as 0xff. Self-test part `longhair`. Try such things on lavapipe first: there an endless loop stops nothing else.
+- lavapipe on Windows: `mesa-dist-win`, set `VK_DRIVER_FILES` and `VK_ICD_FILENAMES` to `lvp_icd.x86_64.json` with a **Windows** path. With a Git Bash
+  path Vulkan does not load and Godot goes to Direct3D 12 without a word.
+
 ## Flesh, work in progress after 1.4.0 (2026-12-24)
 
 - `flesh.gd` (`FastFlesh3D`), `fast/flesh.comp` (put into `soft.comp`), class `Flesh` in `fast/world.gd`. The soft points are the first points of the

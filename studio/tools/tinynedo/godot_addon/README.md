@@ -356,6 +356,59 @@ Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` does no
 `FastFlesh3D`, only in Forward+, and took 1.2 ms for a body close to the camera. Leave `subsurf_scatter_transmittance_enabled` off if the game
 also runs in the Mobile renderer: in Godot 4.8 the skin turns white there.
 
+## Quality
+
+One number for everything the plugin computes and draws, from 0.1 to 2. **Project Settings > Tinynedo > Quality**: 1 is what the nodes say, 0.25 is
+for a weak GPU or none, 2 for a strong one. Like every project setting it can differ for each platform. In a game's own options menu:
+
+```gdscript
+FastQuality.value = 0.5          # 0: what the project settings say
+FastQuality.automatic = true     # or let it find its own way
+```
+
+A node with its own `quality` goes by that. Cloth, skin and hair follow at once, though hair grows anew; fire and water follow when they start the next time.
+
+| | What changes |
+|---|---|
+| Cloth, soft bodies | small steps in a tick, not below 8 (6 under 0.25); below 0.6 only half of the points look for contacts in each tick |
+| Hair | number of strands; fewer are drawn thicker |
+| Soft skin | small steps, at least 2; distance between its points |
+| Fire, water | cells of the grid and steps of the rays that draw it |
+
+Whole frames in ms at 960×720, median, on the AMD Radeon integrated GPU of a Ryzen 5 5600H, each thing alone in its scene:
+
+| | 0.1 | 0.25 | 0.5 | 1 | 2 |
+|---|---|---|---|---|---|
+| Two sheets on a ball, 4,608 points | 4.6 | 4.6 | 4.5 | 4.8 | 6.9 |
+| The same with 16,928 points | 12.1 | 12.2 | 13.4 | 13.5 | 17.3 |
+| Long hair, 15,400 hairs at 1 | 1.7 | 2.1 | 2.8 | 4.5 | 8.2 |
+| Soft skin | 1.4 | 1.4 | 1.4 | 1.3 | 1.6 |
+| Fire | 1.6 | 1.8 | 1.9 | 2.2 | 2.7 |
+| Water | 2.3 | 2.9 | 3.8 | 5.2 | 8.0 |
+
+**Cloth gains little**, because looking for contacts costs more than the steps. What helps there is a mesh with fewer points.
+
+**What it looks like.** At 0.25 everything still looks right, with less detail in hair, flames and waves. At 0.1 skin shows between the hairs, and fire and
+water have visible steps. At 0.25 clothes on a moving person go through each other a little more often, and a curtain or strip in the physics scenes is
+somewhat longer than it should be.
+
+**Without a GPU** the plugin runs on Mesa's lavapipe, which computes Vulkan on the processor. All its self-tests pass there. Whole frames on the six cores
+of the same Ryzen, first 40 ticks:
+
+| | 0.1 | 0.25 | 1 |
+|---|---|---|---|
+| Two sheets on a ball, 4,608 points | 31 | 32 | 39 |
+| Long hair | 66 | 127 | 455 |
+| Soft skin | 25 | 25 | 26 |
+| Fire | 16 | 17 | 21 |
+| Water | 21 | 23 | 32 |
+
+Most of that is Godot drawing the picture, about 17 ms for the sheets.
+
+**Automatic** (`quality_automatic` in the project settings) goes down when solving and drawing take the GPU more than 90 % of a frame for a second,
+and up again, at most to what is set, when they stay below 45 % for four seconds. It never moves while a film is written or `FastReplay3D` records. It
+only sees what the plugin and the view cost, and it cannot help when something else is slow.
+
 ## Record once, play anywhere
 
 `FastReplay3D` records what the plugin computes, and plays it without computing it again: cloth and soft bodies, hair, fire, water, and
@@ -486,7 +539,7 @@ picture; the scenes with one of them took less than 1 ms for the whole view.
 
 At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next to nothing of that on the integrated GPU.
 
-**To make it faster:** use fewer points; put cloth that never touches other cloth on layers that do not meet; leave
+**To make it faster:** lower the [quality](#quality); use fewer points; put cloth that never touches other cloth on layers that do not meet; leave
 `self_collision` off; switch `tinynedo/found_by_rays` off when nothing looks for the cloth; hand distant cloth to Godot with
 `solver`.
 
@@ -569,7 +622,8 @@ place for that.
 the ground and loses pieces. `hit(at, push)` is a blow from your code, the signal `broke` tells when it happens. It is cut
 when the scene starts; the pieces are bodies of the physics engine you use, and `clean_up` removes them after some seconds.
 
-**Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³).
+**Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³), `quality` and `quality_automatic`,
+see [Quality](#quality).
 
 ## In code
 
@@ -684,13 +738,15 @@ same on both sides; only the plugin is off or on.
 
 ![Left: skirts and sleeves drop through the body. Right: they stay on it, one over the other](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/dance.gif)
 
-Four seconds of each dance, all points of all clothes looked at in every frame:
+Four seconds of each dance, all points of all clothes looked at in every frame. No two runs are the same; these are the lowest and highest of three:
 
 | Dance | Points inside the body | Deepest | Middle skirt through the inner one | Outer through the middle one | Longest single edge |
 |---|---|---|---|---|---|
-| Kick and spin | 0.9 % | 31 mm | 1.9 % of its edges | 0.7 % | 2.9 times its length |
-| Charleston | 0.2 % | 15 mm | 0.4 % | 0.1 % | 2.6 times |
-| Standing, moving a little | 0.2 % | 15 mm | 1.8 % | 0.6 % | 1.7 times |
+| Kick and spin | 0.5 to 0.8 % | 21 to 28 mm | 1.3 to 1.9 % of its edges | 0.7 to 0.8 % | 4.2 to 5.3 times its length |
+| Charleston | 0.1 to 0.2 % | 8 to 14 mm | 0.7 to 1.1 % | up to 0.1 % | 2.6 to 3.7 times |
+| Standing, moving a little | under 0.1 % | up to 17 mm | 0.6 to 1.0 % | 0.2 to 0.6 % | 2.5 to 3.0 times |
+
+On average an edge is 1.5 to 3.2 % longer or shorter than it should be. Single edges of the sleeves get much longer in the kick.
 
 ### Flying, sinking, diving, drying
 
@@ -730,7 +786,7 @@ Check your own computer with
 
     godot --path PROJECT --fixed-fps 60 --script res://addons/godot_tinynedo/fast/selftest.gd -- dropin
 
-or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
+or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `longhair`, `flesh`, `quality`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
 are not part of the plugin; the dances are CC0 animations of [Mesh2Motion](https://mesh2motion.org).
 
 ### The tinyNeDO nodes

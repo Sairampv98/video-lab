@@ -17,6 +17,7 @@ ADDON = HERE.parent / 'godot_addon'
 JOLT, OWN = 'Jolt Physics', 'GodotPhysics3D'
 CLIPS = ('kick_spin', 'charleston', 'idle_subtle')
 VERSUS = ('cloth', 'hair', 'fire', 'water', 'break')
+QUALITY = ('cloth', 'hair', 'skin', 'fire', 'water')
 STYLES = ('long', 'wavy', 'curly', 'afro', 'short', 'tail', 'pigtails', 'beard')
 # name: runs of (engine, frames a second, script, what comes after --)
 RUNS = {
@@ -45,17 +46,19 @@ RUNS = {
     'wet': [(JOLT, 60, 'wet', ['film'])],
     'hair': [(JOLT, 60, 'hair', [s, f, 'film']) for s in STYLES for f in ('air', 'wind', 'water', 'honey', 'wet')],
     'hair_time': [(JOLT, 60, 'hair', [s, 'air', w]) for s in STYLES for w in ('godot', 'ours')] + [(JOLT, 60, 'hair', ['long', 'air', 'none'])],
+    'quality': [(JOLT, 60, 'quality', [w, q, 'film']) for w in QUALITY for q in (0.25, 0.5, 1, 2)],
+    'quality_time': [(JOLT, 60, 'quality', [w, q, 'time']) for w in QUALITY for q in (0.1, 0.25, 0.5, 1, 2)],
     'versus': [(JOLT, 60, 'versus', [w, 'film']) for w in VERSUS],                         # Godot's own way against the plugin: pictures
     'versus_time': [(JOLT, 60, 'versus', [w, s]) for w in VERSUS for s in ('none', 'godot', 'ours')],
     'dancer': [(JOLT, 60, 'dancer', [c, 4]) for c in CLIPS] + [(JOLT, 60, 'dancer', ['dive', 14])],
     'fox': [(JOLT, 60, 'fox', ['run', 10000, 0.03])],
 }
 MODEL = {'dancer': 'person.glb', 'fox': 'fox.glb'}
-ALONE = ('side', 'cost', 'fire', 'water', 'all', 'versus_time', 'replay_time', 'hair_time')                       # measured by the clock: nothing else may run
-SAY = re.compile(r'WRONG|\d+ wrong|SCRIPT ERROR|Parse Error|of 45|^(NET|RING|PULL|STACK|SLIDE|SEEN|BORN|SWAP|W2|SWITCHES|SIDE|COST|COSTS|HEM|FUR|FOX|FIRE|WATER|BREAK|ALL|VERSUS|REPLAY|HAIR|HAIRTIME|WET|P2)\b')
+ALONE = ('side', 'cost', 'fire', 'water', 'all', 'versus_time', 'replay_time', 'hair_time', 'quality_time')                       # measured by the clock: nothing else may run
+SAY = re.compile(r'WRONG|\d+ wrong|SCRIPT ERROR|Parse Error|of 45|^(NET|RING|PULL|STACK|SLIDE|SEEN|BORN|SWAP|W2|SWITCHES|SIDE|COST|COSTS|HEM|FUR|FOX|FIRE|WATER|BREAK|ALL|VERSUS|REPLAY|HAIR|HAIRTIME|QUALITY|WET|P2)\b')
 
 
-def project(work, engine, models, addon):
+def project(work, engine, models, addon, quality):
     p = work / engine.split()[0].lower()
     p.mkdir(parents=True, exist_ok=True)
     for f in HERE.glob('*.gd'):
@@ -73,6 +76,8 @@ window/size/viewport_height=360
 window/vsync/vsync_mode=0
 [physics]
 3d/physics_engine="{engine}"
+[tinynedo]
+quality={quality}
 ''', encoding='utf-8')
     return p
 
@@ -94,6 +99,7 @@ def main():
     a.add_argument('--models')
     a.add_argument('--work', default=str(Path(tempfile.gettempdir()) / 'godot_plugin_scenes'))
     a.add_argument('--addon', default=str(ADDON), help='another copy of the plugin, to compare; give it a --work of its own')
+    a.add_argument('--quality', type=float, default=1.0, help='of all nodes, 0.1 to 2, see quality.gd')
     a.add_argument('--jobs', type=int, default=3)
     a.add_argument('--limit', type=int, default=120, help='seconds for one run')
     o = a.parse_args()
@@ -107,7 +113,7 @@ def main():
             raise SystemExit(f'{n}: not one of {", ".join(RUNS)}')
         if n in MODEL and not (o.models and (Path(o.models) / MODEL[n]).is_file()):
             raise SystemExit(f'{n} needs {MODEL[n]} in the folder given with --models')
-    where = {e: project(Path(o.work), e, o.models, o.addon) for e in (JOLT, OWN)}
+    where = {e: project(Path(o.work), e, o.models, o.addon, o.quality) for e in (JOLT, OWN)}
 
     def one(job):
         n, (engine, fps, script, args) = job

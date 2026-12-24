@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, flesh, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -12,6 +12,7 @@ const Water := preload("../water.gd")
 const Breakable := preload("../breakable.gd")
 const Replay := preload("../replay.gd")
 const Flesh := preload("../flesh.gd")
+const Quality := preload("../quality.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -545,6 +546,114 @@ func _fur() -> void:
 			far = maxf(far, q.distance_to(ground.position))
 		got["bad"] = bad
 		got["farthest_m"] = far
+
+
+## Long hair that lies on a body, and no cloth anywhere.
+func _longhair() -> void:
+	var skull := MeshInstance3D.new()
+	skull.mesh = SphereMesh.new()
+	skull.mesh.radius = 0.1
+	skull.mesh.height = 0.2
+	stage.add_child(skull)
+	var hair := Hair.new()
+	hair.strands = 300
+	hair.length = 0.3
+	hair.points_each = 12
+	hair.touch_body = true
+	hair.lie = 0.8
+	skull.add_child(hair)
+	var from := Time.get_ticks_msec()
+	for t in 90:
+		await physics_frame
+		await process_frame
+	got["on_gpu"] = hair.on_gpu()
+	got["points"] = 0
+	got["inside"] = 0
+	var pos := RenderingServer.get_rendering_device().buffer_get_data(hair._hair._buf.pos).to_float32_array()
+	for k in pos.size() / 4:
+		got["points"] += 1
+		got["inside"] += int(k % 12 > 1 and Vector3(pos[k * 4], pos[k * 4 + 1], pos[k * 4 + 2]).length() < 0.095)
+	got["seconds"] = (Time.get_ticks_msec() - from) / 1000.0
+
+
+## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
+func _quality() -> void:
+	var cloth := _sheet(Vector3(0, 1, 0), 16, 1.0, SoftNode)
+	var own := _sheet(Vector3(2, 1, 0), 16, 1.0, SoftNode)
+	own.quality = 1.0
+	stage.add_child(cloth)
+	stage.add_child(own)
+	var skin := MeshInstance3D.new()
+	skin.mesh = SphereMesh.new()
+	stage.add_child(skin)
+	var hair := Hair.new()
+	hair.strands = 1000
+	hair.hairs_each = 4
+	skin.add_child(hair)
+	var slab := MeshInstance3D.new()
+	slab.mesh = PlaneMesh.new()
+	slab.mesh.size = Vector2(0.5, 0.5)
+	slab.mesh.subdivide_width = 60
+	slab.mesh.subdivide_depth = 60
+	slab.position = Vector3(4, 0, 0)
+	stage.add_child(slab)
+	var flesh := Flesh.new()
+	slab.add_child(flesh)
+	for q: float in [1.0, 0.25, 2.0]:
+		Quality.value = q
+		var fire := Fire.new()                 # these two take it when they start
+		fire.position = Vector3(8, 0, 0)
+		stage.add_child(fire)
+		var water := Water.new()
+		water.position = Vector3(12, 0, 0)
+		stage.add_child(water)
+		flesh.start()
+		for t in 12:
+			await physics_frame
+			await process_frame
+		var d := Takeover.driver(cloth)
+		got["at_%d" % int(q * 100)] = {"steps": d.soft.substeps, "own_steps": Takeover.driver(own).soft.substeps, "strands": hair._hair.strands,
+			"hair_mm": 1000.0 * hair._hair.width.x, "skin_points": flesh._flesh.count, "skin_steps": flesh._flesh.substeps,
+			"fire_cells": fire._gas.n.y if fire._gas != null else 0, "water_mm": 1000.0 * water.cell(), "low": _low(cloth), "errors": fire.why_not + water.why_not + hair.error + flesh.error}
+		fire.queue_free()
+		water.queue_free()
+	Quality.value = 0.0
+	got["project"] = Quality.now()
+	# the automatic one, told how long the GPU took: too long, then in between, then next to nothing
+	Quality.automatic = true
+	var fps := float(Engine.max_fps) if Engine.max_fps > 0 else DisplayServer.screen_get_refresh_rate()
+	var frame := 1000.0 / (fps if fps > 0.0 else 60.0)
+	var after := func(part: float, seconds: float) -> float:
+		for k in int(seconds * 10.0):
+			Quality.watch(frame * part, 0.1)
+		return Quality.now()
+	got["automatic"] = [after.call(1.5, 1.5), after.call(1.5, 30.0), after.call(0.7, 30.0), after.call(0.1, 200.0)]
+	Quality.held += 1                          # as a recording does
+	got["held"] = after.call(1.5, 30.0)
+	Quality.held -= 1
+	# exactly on the edge it must not go up and down for ever
+	var turns := 0
+	var last := Quality.now()
+	for k in 1200:                             # two minutes; the work goes with the quality, and 1 is a little too much
+		if Quality.watch(frame * 0.95 * Quality.now(), 0.1):
+			turns += 1
+	got["turns_at_the_edge"] = turns
+	# and with a real fire alone, which never reaches a million frames a second
+	cloth.queue_free()
+	own.queue_free()
+	skin.queue_free()
+	slab.queue_free()
+	var alone := Fire.new()
+	stage.add_child(alone)
+	var before := Quality.now()
+	Engine.max_fps = 1000000
+	for t in 200:
+		await process_frame
+	Engine.max_fps = 0
+	got["fire_alone"] = [before, Quality.now(), alone.cost]
+	Quality.automatic = false
+	Quality.watch(0.0, 0.0)
+	got["automatic_off"] = Quality.now()
 
 
 ## Skin that gives way: a slab, a ball pressed into it and taken away, a heavy ball put down on it, and a limb in a tight ring.

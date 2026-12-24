@@ -5,7 +5,7 @@ extends EditorPlugin
 ## class names. Puts shaders and weights into exported games: a game that uses any of it needs the plugin switched on.
 
 const AUTOLOAD := "SoftBodiesOnGpu"
-const SETTINGS := {"tinynedo/soft_bodies_on_gpu": true, "tinynedo/found_by_rays": true, "tinynedo/air_density": 1.2}
+const SETTINGS := {"tinynedo/soft_bodies_on_gpu": true, "tinynedo/found_by_rays": true, "tinynedo/air_density": 1.2, "tinynedo/quality": 1.0, "tinynedo/quality_automatic": false}
 
 class Files extends EditorExportPlugin:
 	var folder := ""
@@ -29,6 +29,7 @@ func _enter_tree() -> void:
 			ProjectSettings.set_setting(s, SETTINGS[s])
 		ProjectSettings.set_initial_value(s, SETTINGS[s])
 		ProjectSettings.set_as_basic(s, true)
+	ProjectSettings.add_property_info({"name": "tinynedo/quality", "type": TYPE_FLOAT, "hint": PROPERTY_HINT_RANGE, "hint_string": "0.1,2,0.05"})
 	add_custom_type("TinyNedoCloth", "MeshInstance3D", load(here + "/cloth.gd"), null)
 	add_custom_type("TinyNedoHair", "MeshInstance3D", load(here + "/hair.gd"), null)
 	_files.folder = here + "/"

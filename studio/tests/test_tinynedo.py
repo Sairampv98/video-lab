@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'flesh', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'longhair', 'flesh', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -305,6 +305,38 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['dam_went_to'], 0.9)
         self.assertGreater(g['light_ball_m'], 0.22)
         self.assertLess(g['heavy_ball_m'], 0.14)
+
+    def test_long_hair_on_a_body_without_any_cloth(self):
+        g = self.part('longhair')              # once this never ended and stopped the GPU
+        self.assertEqual(g['points'], 3600)
+        self.assertLess(g['inside'] / g['points'], 0.01)
+
+    def test_one_slider_changes_what_every_node_computes(self):
+        g = self.part('quality')
+        low, full, high = g['at_25'], g['at_100'], g['at_200']
+        for x in (low, full, high):
+            self.assertEqual(x['errors'], '')
+            self.assertEqual(x['own_steps'], 10, 'a node with its own quality goes by that')
+        for k in ('steps', 'strands', 'skin_points', 'skin_steps', 'fire_cells'):
+            self.assertLess(low[k], full[k], k)
+            self.assertLess(full[k], high[k], k)
+        self.assertGreater(low['water_mm'], full['water_mm'])
+        self.assertGreater(low['hair_mm'], full['hair_mm'], 'fewer hairs have to be thicker')
+        self.assertEqual((full['steps'], full['strands'], full['fire_cells']), (10, 1000, 64), '1 is what the nodes say')
+
+    def test_automatic_quality_goes_down_and_comes_back_without_flapping(self):
+        g = self.part('quality')
+        first, down, between, up = g['automatic']
+        self.assertAlmostEqual(first, 0.707, delta=0.01)
+        self.assertAlmostEqual(down, 0.1)
+        self.assertAlmostEqual(between, 0.1)
+        self.assertAlmostEqual(up, 1.0)
+        self.assertEqual(g['held'], up, 'it must not change while something is recorded')
+        self.assertLessEqual(g['turns_at_the_edge'], 5)
+        self.assertEqual(g['automatic_off'], 1.0)
+        before, after, ms = g['fire_alone']
+        self.assertGreater(ms, 0.0)
+        self.assertLess(after, before, 'a fire alone has to be heard too')
 
     def test_flesh_gives_way_and_comes_back(self):
         g = self.part('flesh')

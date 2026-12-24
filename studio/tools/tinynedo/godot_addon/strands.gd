@@ -12,6 +12,7 @@ const World := preload("fast/world.gd")
 const Parts := preload("fast/parts.gd")
 const Pose := preload("fast/pose.gd")
 const LOOK := preload("fast/hair.gdshader")
+const Quality := preload("quality.gd")
 
 ## The mesh it grows on. Empty: the parent.
 @export_node_path("MeshInstance3D") var grow_on := NodePath()
@@ -28,6 +29,8 @@ const LOOK := preload("fast/hair.gdshader")
 ## Hairs that are drawn for each strand that is computed. Few strands with many hairs cost less than the other way round, and look like
 ## locks: 1 for fur, 8 to 20 for a head.
 @export_range(1, 64) var hairs_each := 1
+## 0: as FastQuality and the project settings say. Otherwise this node's own, 0.1 to 2, see FastQuality.
+@export_range(0.0, 2.0, 0.05) var quality := 0.0
 ## How far the hairs are from their strand at the root and at the tip, in metres. Less at the tip: pointed locks.
 @export var lock_width := Vector2(0.012, 0.004)
 ## Radius of a curl in metres, 0: straight.
@@ -102,6 +105,7 @@ var error := ""                                # why it does not swing, or ""
 var _hair: World.Hair
 var _world: Node
 var _own: ArrayMesh
+var _q := 1.0                                  # the quality it has grown with: so many times the strands, each the thicker
 
 
 ## Its mesh is made when the game runs. The editor gives every new mesh node a cube, which would only be in the way,
@@ -145,6 +149,7 @@ func _grow() -> void:
 		error = "it has no mesh to grow on"
 		push_error("%s: %s" % [name, error])
 		return
+	_q = Quality.now(quality)
 	var topo := Parts.of_mesh(ground.mesh, false)
 	var pose := Pose.new(ground)
 	var all := pose.skin_rows(topo, PackedInt32Array(range(topo.points.size())))
@@ -202,8 +207,8 @@ func _read() -> void:
 	_hair.dry = dry_seconds
 	_hair.clump = wet_clump
 	_hair.locks = wet_locks
-	_hair.width = Vector2(half_width, half_width * 0.15)
-	_hair.shape = Vector4(lock_width.x, lock_width.y, curl, curl_turns)
+	_hair.width = Vector2(1.0, 0.15) * half_width * _thicker()
+	_hair.shape = Vector4(lock_width.x / sqrt(_q), lock_width.y / sqrt(_q), curl, curl_turns)
 	_hair.frizz = frizz
 	_hair.uneven = hairs_uneven
 	var cam := get_viewport().get_camera_3d()
@@ -213,8 +218,15 @@ func _read() -> void:
 
 
 func _process(_dt: float) -> void:
-	if _hair != null:
+	if _hair != null and Quality.now(quality) != _q:
+		grow()
+	elif _hair != null:
 		_read()
+
+
+## Fewer hairs are thicker, so that no skin shows through.
+func _thicker() -> float:
+	return minf(pow(_q, -0.8), 4.0)
 
 
 ## Drawn pieces for each computed one: enough for the curls to be round.
@@ -263,7 +275,7 @@ func _strands(ground: MeshInstance3D, topo: Dictionary, pose: Pose, rows: Packed
 	if tied or parting != Vector3.ZERO:
 		for t in tris:
 			mid += (topo.points[topo.tris[t * 3]] + topo.points[topo.tris[t * 3 + 1]] + topo.points[topo.tris[t * 3 + 2]]) / (3.0 * tris.size())
-	for s in strands:
+	for s in maxi(1, roundi(strands * _q)):
 		var t := tris[mini(upto.bsearch(dice.randf() * area), tris.size() - 1)]
 		var a: int = topo.tris[t * 3]
 		var b: int = topo.tris[t * 3 + 1]
@@ -501,7 +513,7 @@ func _still(ground: MeshInstance3D, pose: Pose, made: Dictionary, all: PackedFlo
 		var n := (c - a).cross(b - a).normalized()
 		var f := Basis(tx, n, tx.cross(n))
 		var root: Vector3 = a * made.root[s * 8 + 4] + b * made.root[s * 8 + 5] + c * made.root[s * 8 + 6]
-		var side := (tx if s % 2 == 0 else tx.cross(n)) * half_width
+		var side := (tx if s % 2 == 0 else tx.cross(n)) * half_width * _thicker()
 		var near: int = i[0]
 		for k in points_each:
 			var r: int = (s * points_each + k) * 4

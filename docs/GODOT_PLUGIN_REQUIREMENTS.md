@@ -66,13 +66,12 @@ The user said to record these answers and not to start work yet. Later the same 
 1. **Quality: a slider.** The plugin has to run on a simulated GPU (Mesa's lavapipe, a Vulkan driver that computes on the CPU; the user wrote
    "llampapipe") and on weak GPUs, and at a higher quality where there is headroom.
 2. **Next is flesh.**
-3. **1.3.0 gets a tag and a release** in the public repository, and the README is updated for it. Approved, not done yet.
+3. **1.3.0 gets a tag and a release** in the public repository, and the README is updated for it. Done; 1.4.0 followed the same day.
 
-How the session reads answer 1, to be confirmed when the work starts: one project setting from lowest to highest plus "automatic", which measures
-the frame time and goes up or down by itself; it sets the cells, steps, rates and strands of all nodes together, and one node can still
-be set by hand. On lavapipe the aim is that everything runs and gives right pictures for films and comics, not that it is fluent: an
-earlier test here took 0.36 to 0.45 s for one 1080p frame of Godot on a cloud machine without a GPU (`docs/nebula/NEBULA_TESTS.md`). 1.3.0 was
-never run on lavapipe.
+**Answer 1 is built** (after 1.4.0, not released yet): the project setting `tinynedo/quality` from 0.1 to 2, where 1 is what the nodes say, a
+`quality` on every node for its own value, and `tinynedo/quality_automatic`, which goes down when the GPU is too slow and up again when there is
+room, never while a film is written. `FastQuality` in `quality.gd` holds the rules. All plugin tests pass on lavapipe. What each step costs and how it
+looks is in the README, section "Quality". On lavapipe the aim is right pictures for films and comics, not that it is fluent.
 
 ## What Godot 4.8 and other addons have already
 
@@ -173,12 +172,12 @@ added that wet cloth and hair turn darker and that this vanishes as they dry, an
 
 After that, 1 and 2 are the user's decision, the rest is a suggestion.
 
-1. **Tag and release 1.3.0** with the README brought up to date for it.
-2. **Flesh.** Points of the skinned mesh that are held softly to where the skeleton puts them, with the contacts that cloth already has. The
+1. **Tag and release 1.3.0**: done, and 1.4.0 as well.
+2. **Flesh.** A first version is there, `FastFlesh3D`. Open: a comparison with `SpringBoneSimulator3D`, and `FastReplay3D` recording it. Points of the skinned mesh that are held softly to where the skeleton puts them, with the contacts that cloth already has. The
    plugin has the parts for it: skinned meshes that cloth lies on, soft bodies, contacts. Read NeDO-Web-Sim first. Test: a finger into a
    cheek, a belt around a belly, a landing after a jump, on the person of `dancer`.
-3. **The quality slider.** The user gave no place in the order for it. It is best made before flesh is finished, so that flesh is built with it; then
-   run every scene once on lavapipe.
+3. **The quality slider.** Built, see answer 1 above. Open: every scene once on lavapipe.
+   After it comes the painted model that dresses itself, hair first (user, 2026-12-24).
 4. **Presets for skin, glass, wax and jelly** from what Godot has, measured on the integrated GPU.
 5. **Things that work together:** water wets cloth and fur, fire lights cloth and burns it, dust from what breaks.
 6. Bending and splinters, ropes, cutting of soft bodies.

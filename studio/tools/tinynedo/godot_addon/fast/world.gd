@@ -8,6 +8,7 @@ const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
 const OPS: Array[String] = ["SHIFT", "SKIN", "PINS", "KICK", "MOVE", "FORGET", "CLEAR", "HASH", "FIND", "PREDICT", "SOLVE", "SERIAL",
 	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "SEEP", "DRAW"]
+const Quality := preload("../quality.gd")
 const HAIR_SHAPE := preload("hair_shape.gdshaderinc")      # so that an exported game has it, however little is exported
 const FLESH_OPS: Array[String] = ["HOME", "SWING", "PRESS", "YIELD", "DENT", "SHOW"]
 const STRAND_OPS: Array[String] = ["NEAR", "STEP", "TIED", "DRAW", "KEEP"]
@@ -48,6 +49,7 @@ class Soft:
 	var shrink := 1.0
 	var kick := Vector3.ZERO
 	var substeps := 10
+	var thrifty := false                       # low quality: half of the points look for what they touch, by turns
 	var pins := {}                             # point -> where to
 	var kicks := {}                            # point -> N s
 	var to_local := Transform3D.IDENTITY
@@ -163,6 +165,8 @@ class Hair:
 var error := ""
 ## For measuring: true fills `cost` with milliseconds, phase by phase. "cpu ..." is this script, the rest the GPU.
 var profile := false
+var _whole := 2                                # so many ticks everything looks for what it touches, also what is thrifty
+var _watching := false                         # by FastQuality, when it goes up and down by itself
 var cost := {}
 var _rd: RenderingDevice
 var _shader := {}
@@ -323,6 +327,15 @@ func _ready() -> void:
 
 
 func _frame() -> void:
+	if Quality.is_automatic() and is_inside_tree():
+		_watching = true
+		var ms := 0.0
+		for k: String in cost:
+			if k not in ["cpu shapes", "cpu tick", "points", "entries"]:
+				ms += cost[k]
+		Quality.report(self, ms)
+	elif _watching:
+		_watching = false
 	if error == "" and is_inside_tree() and _with_frames() and not get_tree().paused:
 		_now(minf(get_process_delta_time(), 0.05))
 	_draw()
@@ -368,6 +381,7 @@ func _store(k: String, bytes: PackedByteArray, least := 16) -> void:
 
 func _rebuild() -> void:
 	_dirty = false
+	_whole = 2
 	var old := _buf
 	_buf = {}
 	var was := _state
@@ -528,7 +542,10 @@ func _rebuild() -> void:
 	none.resize(many * TOUCHES * 4)
 	none.fill(255)
 	_store("cand", none)
-	_store("head", PackedByteArray(), _cells * 4)
+	var heads := PackedByteArray()              # empty lists: zeros would be a list that never ends, and stop the GPU
+	heads.resize(_cells * 4)
+	heads.fill(0xff)
+	_store("head", heads, heads.size())
 	_store("spot", PackedByteArray(), _entries * 16)
 	_store("delta", PackedByteArray(), many * 16)
 	_store("move0", PackedByteArray(), maxi(_total, 1) * 16)
@@ -1037,7 +1054,7 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 	for k in way:
 		RenderingServer.call_on_render_thread(_tick.bind(1.0 / 60.0, hits, smoothstep(0.0, 0.8, float(k) / way)))
 	RenderingServer.call_on_render_thread(_tick.bind(dt, hits))
-	if profile:
+	if profile or _watching:
 		cost["cpu shapes"] = (t1 - t0) / 1000.0
 		cost["cpu tick"] = (Time.get_ticks_usec() - t1) / 1000.0
 		cost["points"] = _n
@@ -1070,7 +1087,7 @@ func _outfit(one: Soft) -> float:
 
 
 func _mark(l: int, what: String) -> int:
-	if not profile:
+	if not (profile or _watching):
 		return l
 	_rd.compute_list_end()
 	_rd.capture_timestamp("soft " + what)
@@ -1148,7 +1165,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		for i: int in one.kicks:
 			_vec(kicks, one.kicks[i], one.first + i)
 		one.kicks.clear()
-	_touching = _touching or _all.size() > 1 or not (_all.is_empty() or _follows.is_empty())
+	_touching = _touching or _all.size() > 1 or not _follows.is_empty() and not (_all.is_empty() and _hairs.is_empty())      # flesh alone needs no search, hair on a body does
 	for one in _fleshes:
 		most = maxi(most, one.substeps)
 		if one.changed:
@@ -1196,7 +1213,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		_write("list", list.to_byte_array())
 	var step := dt / most
 	var pushes: bool = hits.owners.any(func(o: RID) -> bool: return o.is_valid())
-	if profile:
+	if profile or _watching:
 		_read_marks()
 		_rd.capture_timestamp("soft start")
 	var l := _rd.compute_list_begin()
@@ -1232,9 +1249,12 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		_rd.compute_list_add_barrier(l)
 		_rd.compute_list_add_barrier(l)
 		l = _mark(l, "move and hash")
-		_run(l, "FIND", _n)
+		_run(l, "FIND", _n, 0, 1 + _clock % 2 if _whole < 0 and not _all.is_empty() and _all.all(func(o: Soft) -> bool: return o.thrifty) else 0)
+		_whole -= 1
 		_rd.compute_list_add_barrier(l)
 		l = _mark(l, "find")
+	else:
+		_whole = 2
 	for hair in _hairs:
 		_hair_run(l, hair, dt)
 	l = _mark(l, "hair")
@@ -1282,7 +1302,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	_rd.compute_list_end()
 	for one: Soft in shown:
 		_rd.buffer_get_data_async(_buf.face, one.stood, one.first_face * 36, one.topo.tris.size() * 12)
-	if profile:
+	if profile or _watching:
 		_rd.capture_timestamp("soft steps")
 	# With something near that the cloth can push it is worth waiting for the GPU: an answer that comes two ticks later finds a
 	# ball that has long fallen on, and the two never agree

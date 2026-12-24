@@ -13,6 +13,7 @@ extends Node
 const World := preload("fast/world.gd")
 const Parts := preload("fast/parts.gd")
 const Pose := preload("fast/pose.gd")
+const Quality := preload("quality.gd")
 
 ## How soft each part of a body is if `parts` does not say so: what a bone's name has in it, first match.
 const SOFT := [["thumb", 0.0], ["index", 0.0], ["middle", 0.0], ["ring", 0.0], ["pinky", 0.0], ["little", 0.0], ["finger", 0.0], ["toe", 0.0],
@@ -78,6 +79,8 @@ const SOFT := [["thumb", 0.0], ["index", 0.0], ["middle", 0.0], ["ring", 0.0], [
 @export_range(0.0, 0.1, 0.001, "or_greater") var cell := 0.0
 ## Small steps in a tick.
 @export_range(1, 30) var precision := 4
+## 0: as FastQuality and the project settings say. Otherwise this node's own, 0.1 to 2, see FastQuality.
+@export_range(0.0, 2.0, 0.05) var quality := 0.0
 
 var error := ""                                # why it is not soft, or ""
 var _mesh_node: MeshInstance3D
@@ -142,7 +145,7 @@ func _start() -> String:
 		return "its mesh has no triangles"
 	var pose := Pose.new(_mesh_node)
 	var scale_ := pose.place().basis.get_scale().x
-	var size := cell if cell > 0.0 else 0.025
+	var size := (cell if cell > 0.0 else 0.025) / sqrt(Quality.now(quality))
 	var less := Parts.coarse(topo, size, scale_)
 	var soft := _soft(topo, pose, less[0], scale_)
 	# the soft points first, so that the rest is left out of everything
@@ -181,7 +184,7 @@ func _start() -> String:
 	_around(topo, only, tris, scale_)
 	_numbers()
 	_draw_mesh(topo, only, tris, less[2], to)
-	_flesh.substeps = precision
+	_flesh.substeps = Quality.steps(precision, Quality.now(quality), 2, 30)
 	_flesh.layer = collision_layer
 	_flesh.mask = collision_mask
 	_flesh.exclude = _own_bodies(pose.skeleton)
@@ -372,6 +375,7 @@ func _process(_dt: float) -> void:
 			_own.surface_set_material(s, _mesh.surface_get_material(s))
 	_flesh.layer = collision_layer
 	_flesh.mask = collision_mask
+	_flesh.substeps = Quality.steps(precision, Quality.now(quality), 2, 30)
 
 
 ## The mesh that is drawn: a copy the GPU may write into, with everything the node's own has. And for every vertex near something

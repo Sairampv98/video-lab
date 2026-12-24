@@ -16,6 +16,7 @@ const Recording := preload("res://addons/godot_tinynedo/recording.gd")
 const Hair := preload("res://addons/godot_tinynedo/strands.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 const Water := preload("res://addons/godot_tinynedo/water.gd")
+const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Breakable := preload("res://addons/godot_tinynedo/breakable.gd")
 const HAIR := preload("res://addons/godot_tinynedo/fast/replay_hair.gdshader")
 
@@ -102,6 +103,7 @@ func _ready() -> void:
 		recording.rate = rate
 		_clock = -skip
 		RenderingServer.frame_post_draw.connect(_take)
+		Quality.held += 1
 
 
 func _still_soon(node: SoftBody3D) -> void:
@@ -118,6 +120,7 @@ func _still(node: Node) -> void:
 func _exit_tree() -> void:
 	if RenderingServer.frame_post_draw.is_connected(_take):
 		RenderingServer.frame_post_draw.disconnect(_take)
+		Quality.held -= 1
 
 
 func _source() -> Node:
@@ -182,6 +185,7 @@ func _take() -> void:
 
 func _finish() -> void:
 	RenderingServer.frame_post_draw.disconnect(_take)
+	Quality.held -= 1
 	for t in recording.tracks:
 		if t.kind == "body":
 			t.data.clear()

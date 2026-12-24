@@ -6,6 +6,7 @@ extends Node3D
 ## fur, FluidArea3D costs far less. Needs Forward+ or Mobile; with Compatibility nothing is drawn, and `why_not` says so.
 
 const Liquid := preload("res://addons/godot_tinynedo/fast/liquid.gd")
+const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/liquid.gdshader")
 const DROPS := 6                               # in a full cell
@@ -14,6 +15,8 @@ const DROPS := 6                               # in a full cell
 @export var size := Vector3(2, 1, 2): set = _again_v
 ## Cells along the longest side. 48 is meant for integrated GPUs.
 @export_range(16, 160, 8) var cells := 48: set = _again_i
+## 0: as FastQuality and the project settings say. Otherwise this node's own, 0.1 to 2, see FastQuality.
+@export_range(0.0, 2.0, 0.05) var quality := 0.0
 ## The water that is there at the start, as parts of the box: from here ...
 @export var fill_from := Vector3(0, 0, 0): set = _again_from
 ## ... to here. (1, 0.4, 1) is a basin, (0.3, 0.9, 1) a dam that breaks.
@@ -43,6 +46,7 @@ var profile := false
 var cost := 0.0                                ## GPU milliseconds of one step, with `profile`
 
 var _liquid: RefCounted
+var _cells := 0                               # as it was when this water was made
 var _box: MeshInstance3D
 var _seen: Texture3DRD
 var _drip := 0.0
@@ -84,6 +88,7 @@ func _drop() -> void:
 	if _liquid != null:
 		_liquid.free_all()
 	_liquid = null
+	_cells = 0
 	if is_instance_valid(_box):
 		_box.queue_free()
 	_box = null
@@ -91,10 +96,11 @@ func _drop() -> void:
 
 ## The size of a cell in metres.
 func cell() -> float:
-	return size[size.max_axis_index()] / cells
+	return size[size.max_axis_index()] / (_cells if _cells > 0 else Quality.cells(cells, Quality.now(quality)))
 
 
 func _start() -> void:
+	_cells = Quality.cells(cells, Quality.now(quality))
 	var h := cell()
 	var n := Vector3i((size / h).round()).max(Vector3i.ONE * 4)
 	var start := PackedVector3Array()
@@ -136,8 +142,10 @@ func _physics_process(dt: float) -> void:
 		_start()
 	if why_not != "":
 		return
-	if profile:
+	if profile or Quality.is_automatic():
 		cost = _liquid.cost()
+		if Quality.is_automatic():
+			Quality.report(self, cost)
 	var into := global_transform.orthonormalized().affine_inverse()
 	var g: Vector3 = into.basis * (ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN) * ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	var h := cell()
@@ -153,7 +161,7 @@ func _physics_process(dt: float) -> void:
 	if rigid:
 		_liquid.pushes(_pushed.bind(in_it.who, global_basis.orthonormalized()), in_it.who.size())
 	var look: ShaderMaterial = _box.material_override
-	for v in [["tint", tint], ["murk", murk], ["steps", steps]]:
+	for v in [["tint", tint], ["murk", murk], ["steps", Quality.rays(steps, Quality.now(quality))]]:
 		look.set_shader_parameter(v[0], v[1])
 
 

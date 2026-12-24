@@ -5,6 +5,7 @@ extends Node
 
 const World := preload("world.gd")
 const Wet := preload("wet.gd")
+const Quality := preload("../quality.gd")
 const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
 const StandIn := preload("stand_in.gd")
@@ -339,7 +340,7 @@ func _read(first: bool) -> void:
 		soft.exclude.assign(body.get_collision_exceptions().map(func(b: PhysicsBody3D) -> RID: return b.get_rid()))
 	soft.still = not body.can_process() and body.disable_mode != CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	var now := [body.total_mass, body.linear_stiffness, body.simulation_precision, body.shrinking_factor, body.pressure_coefficient,
-		body.damping_coefficient, body.drag_coefficient, _extra("heaviest", 1.0)]
+		body.damping_coefficient, body.drag_coefficient, _extra("heaviest", 1.0), Quality.now(_extra("quality", 0.0))]
 	if now != _params:
 		var n := soft.inv_mass.size()
 		var light := n / maxf(body.total_mass, 1.0e-4)
@@ -350,7 +351,8 @@ func _read(first: bool) -> void:
 		# as stiff in N/m as Jolt makes it; the shader wants it in parts of the weight, see solve() there
 		var give := 1.0 / maxf(pow(body.linear_stiffness, 3.0) * 1.0e5, 1.0e-6) / (light * 2.7777778e-6)
 		soft.give = Vector3(give, give, maxf(_extra("bend_give", 0.02), give))
-		soft.substeps = clampi(body.simulation_precision * 2, 2, 60)
+		soft.thrifty = now[8] < 0.6
+		soft.substeps = Quality.steps(clampi(body.simulation_precision * 2, 2, 60), now[8], 8 if now[8] >= 0.25 else 6, 60)     # with 6 a curtain that a ball hits gets 1.6 times as long
 		soft.shrink = 1.0 - body.shrinking_factor
 		soft.gas = body.pressure_coefficient
 		soft.damping = body.damping_coefficient

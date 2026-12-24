@@ -6,6 +6,7 @@ extends Node3D
 ## `burst()` makes an explosion. Needs Forward+ or Mobile; with Compatibility nothing is drawn, and `why_not` says so.
 
 const Gas := preload("res://addons/godot_tinynedo/fast/gas.gd")
+const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 
@@ -13,6 +14,8 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 @export var size := Vector3(1.5, 3.0, 1.5): set = _again_v
 ## Cells along the height. Time and memory grow with the third power: 64 is meant for integrated GPUs.
 @export_range(16, 192, 8) var cells := 64: set = _again_i
+## 0: as FastQuality and the project settings say. Otherwise this node's own, 0.1 to 2, see FastQuality.
+@export_range(0.0, 2.0, 0.05) var quality := 0.0
 ## Steps in a second. A slower one costs less and looks calmer.
 @export_range(10, 60, 1) var rate := 60
 @export var emitting := true
@@ -107,7 +110,7 @@ func _drop() -> void:
 
 
 func _start() -> void:
-	var h := size.y / cells
+	var h := size.y / Quality.cells(cells, Quality.now(quality))
 	_gas = Gas.new(Vector3i((size / h).round()).max(Vector3i.ONE * 8))
 	why_not = _gas.error
 	if why_not != "":
@@ -148,8 +151,10 @@ func _process(delta: float) -> void:
 	if _left < 1.0 / rate - 0.001:
 		return
 	_left = maxf(0.0, _left - 1.0 / rate)
-	if profile:
+	if profile or Quality.is_automatic():
 		cost = _gas.cost()
+		if Quality.is_automatic():
+			Quality.report(self, cost)
 	_step(1.0 / rate)
 
 
@@ -175,7 +180,7 @@ func _step(dt: float) -> void:
 	_gas.step(p, sources, solids)
 	_seen[0].texture_rd_rid = _gas.gas
 	var look: ShaderMaterial = _box.material_override
-	for v in [["size", size], ["steps", steps], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock],
+	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
 	var burning := float(emitting and fuel > 0.0 and heat >= 0.08)

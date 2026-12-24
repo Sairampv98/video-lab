@@ -16,6 +16,8 @@ const Takeover := preload("fast/takeover.gd")
 		if is_inside_tree() and not Engine.is_editor_hint():
 			_choose()
 @export_group("GPU only")
+## 0: as FastQuality and the project settings say. Otherwise this node's own, 0.1 to 2, see FastQuality.
+@export_range(0.0, 2.0, 0.05) var quality := 0.0
 ## The cloth cannot go through itself. Costs more.
 @export var self_collision := false
 ## Half the distance two layers keep, in metres. 0 chooses it by the mesh.

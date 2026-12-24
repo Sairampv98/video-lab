@@ -137,6 +137,15 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     `[{t, position, target, lens, easing}]`, stage metres). `on` lists who the shot frames (cast ids or set piece
     ids), `side_deg` turns the camera round them (0 = from -Y, 90 = from +X), `push` moves in over the scene (negative
     pulls out), `lens` in mm overrides the default.
+  * A real lens (the macro camera): `focus_on` (a cast or prop id) keeps that one in focus while it moves, at its eyes
+    (nine tenths of its height) unless `focus_up_m` says; `f_stop` is the aperture (2.8 when a focus is named; smaller is
+    shallower). Both may stand on the camera, for every key, or on each key: a key with another `focus_on`, or `focus_m`
+    (a distance), pulls the focus there with the key's easing. Example: `"camera": {"shot": "keys", "f_stop": 2,
+    "keys": [{"t": 0, ..., "lens": 85, "focus_on": "bee"}, {"t": 1.2, ..., "focus_on": "bee"}, {"t": 2.0, ...,
+    "focus_on": "dog"}]}` holds on the bee and pulls to the dog between 1.2 and 2.0 s. Godot can blur a background only
+    so far (a disc about 140 px wide), less than a real macro lens.
+  * `motion_blur`: sub-frames averaged into each frame (4 is plenty), with a shutter of half a frame. The render takes
+    that many times longer (measured: 0.34 s a frame plain, 1.07 s with the lens and 4 sub-frames, at 480x270).
   * `transition`: the join into the next scene, as in `scenes.v1` (`cut`, `dissolve`, `fadeblack`, `whip`, `flash`,
     `wipe-left` and the rest) with `length_s`.
 * Scene length comes from the narration: the voice is made first, and each scene lasts its narration plus `hold_s`.
@@ -244,7 +253,7 @@ Rules:
   glow | flash | rain | snow, at: id or [x, y], up_m, t: fraction or [start, end], size_m}] (only where the story has
   one), cast [{id, at: [x, y], face_deg, move_to,
   move: [start, end], turn_to_deg, talks: [start, end] while that character speaks}], camera {shot: establishing | wide | two_shot | medium | close | over_shoulder |
-  orbit, on: [ids], from: id (over_shoulder only), side_deg, push}, transition {type, length_s}.
+  orbit, on: [ids], from: id (over_shoulder only), side_deg, push, focus_on: id, f_stop, motion_blur: 4}, transition {type, length_s}.
 - The stage: metres, the camera starts at -Y looking toward +Y, +X is screen right. face_deg 0 = facing the camera,
   90 = facing right, -90 = facing left, 180 = away. Keep the action within 8 m of the centre; characters who talk face
   each other (about 70 and -100); walks of 3 to 6 m.

@@ -1461,13 +1461,28 @@ def hfov(lens):
     return 2 * math.atan(18.0 / lens)
 
 
+def lens_of(k, cam, subjects):
+    """the focus of one camera key in the shot spec's words (previz2godot/shotspec.py Spec.focus): focus_on with focus_up
+    (its eyes, nine tenths of its height, unless the key says), or focus_m; f_stop. The camera's own focus_on and f_stop
+    count for every key that names none."""
+    out, on = {}, k.get('focus_on') or (None if 'focus_m' in k else cam.get('focus_on'))
+    if on:
+        tall = next((float(x['height']) for x in subjects if x['id'] == on), 1.0)
+        out.update(focus_on=on, focus_up=round(float(k.get('focus_up_m', cam.get('focus_up_m', 0.9 * tall))), 4))
+    elif 'focus_m' in k:
+        out['focus_m'] = float(k['focus_m'])
+    if 'f_stop' in k or 'f_stop' in cam:
+        out['f_stop'] = float(k.get('f_stop', cam.get('f_stop')))
+    return out
+
+
 def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
     """Camera keys for a scene from its shot type and the subjects' tracks. subjects: [{id, height, pos_keys or pos}]"""
     cam = sc['camera']
     shot = cam['shot']
     if shot == 'keys':
         return [{'t': round(k['t'] + head, 3), 'position': k['position'], 'target': k['target'], 'lens': k.get('lens', 35),
-                 'easing': k.get('easing', 'in_out_sine')} for k in cam['keys']]
+                 'easing': k.get('easing', 'in_out_sine'), **lens_of(k, cam, subjects)} for k in cam['keys']]
     lens = cam.get('lens') or {'establishing': 22, 'wide': 28, 'two_shot': 35, 'medium': 45, 'close': 60, 'over_shoulder': 40, 'orbit': 32}[shot]
     side = math.radians(float(cam.get('side_deg', 0)))
     away = (math.sin(side), -math.cos(side))          # from the subject toward the camera
@@ -1538,7 +1553,7 @@ def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
             tgt = [c[0], c[1], tz]
         pz = max(pz, g.at(px, py) + 0.5)
         keys.append({'t': round(t, 3), 'position': [round(px, 3), round(py, 3), round(pz, 3)],
-                     'target': [round(v, 3) for v in tgt], 'lens': lens, 'easing': 'in_out_sine' if n == 2 else 'linear'})
+                     'target': [round(v, 3) for v in tgt], 'lens': lens, 'easing': 'in_out_sine' if n == 2 else 'linear', **lens_of({}, cam, subjects)})
     keys[0]['t'] = 0.0
     keys[-1]['t'] = round(total, 3)
     return keys
@@ -1855,24 +1870,29 @@ def cmd_render(s, a):
     for sc in s.scenes3d:
         if a.only and sc['id'] not in a.only.split(','):
             continue
-        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'avi', '--res', a.res,
-                '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}',
-                '--renderer', RENDERERS[renderer_of(s, a)][0]]
+        blur = int((sc.get('camera') or {}).get('motion_blur') or 0)        # sub-frames averaged in linear light (render.py --sub)
+        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'png' if blur > 1 else 'avi',
+                '--res', a.res, '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}',
+                '--renderer', RENDERERS[renderer_of(s, a)][0], *(['--sub', str(blur)] if blur > 1 else [])]
         if a.frames:
             args += ['--from', '0', '--to', str(int(a.frames) - 1)]
         rc, log, dt = run(args, timeout=4 * 3600)
-        avi = tmp / f'{sc["id"]}.avi'
-        if rc != 0 or not avi.exists():
+        src = tmp / sc['id'] / 'frame%08d.png' if blur > 1 else tmp / f'{sc["id"]}.avi'
+        if rc != 0 or not (src.parent.exists() if blur > 1 else src.exists()):
             print(f'RENDER {sc["id"]}: FAILED\n{log[-1500:]}'); return 1
         mp4 = clips / f'{sc["id"]}.mp4'
-        rc2, log2, _ = run([ff, '-y', '-v', 'error', '-i', avi, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4])
+        rate = ['-framerate', str(int(s.d.get('fps', 24)))] if blur > 1 else []
+        rc2, log2, _ = run([ff, '-y', '-v', 'error', *rate, '-i', src, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4])
         if rc2 != 0:
             print(log2[-800:]); return 1
-        avi.unlink()
+        if blur > 1:
+            shutil.rmtree(src.parent)
+        else:
+            src.unlink()
         frames = int(round(jload(out / 'shots' / f'{sc["id"]}.shotspec.json')['duration_s'] * int(s.d.get('fps', 24)))) if not a.frames else int(a.frames)
         times.append({'scene': sc['id'], 'seconds': round(dt, 1), 'frames': frames, 's_per_frame': round(dt / max(1, frames), 3), 'res': a.res,
                       'renderer': renderer_of(s, a)})
-        print(f'RENDER {sc["id"]}: {frames} frames in {dt:.0f} s ({dt / max(1, frames):.2f} s a frame) -> {mp4}')
+        print(f'RENDER {sc["id"]}: {frames} frames in {dt:.0f} s ({dt / max(1, frames):.2f} s a frame) -> {mp4}' + (f', motion blur from {blur} sub-frames' if blur > 1 else ''))
     with open(out / 'render_times.jsonl', 'a', encoding='utf-8') as f:
         for t in times:
             f.write(json.dumps(t) + '\n')

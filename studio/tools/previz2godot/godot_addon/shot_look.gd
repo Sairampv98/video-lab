@@ -275,7 +275,53 @@ func _look_ids(scene: Node) -> void:
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 
 
+## A real lens (tools/lens.py does the same sums): when the shot names a focus, the camera carries focus_m and f_stop each frame
+## and what is sharp runs from the near to the far limit of a thin lens on a 36 mm sensor; the blur past them grows to the
+## blur disc of a point far away. Keep it the same as lens.py (tests/test_macro_camera.py).
+const COC_MM := 36.0 / 1500.0
+const PX_PER_AMOUNT := 140.0               # Godot's blur disc is about 140 px wide at dof_blur_amount 1, whatever the picture's size
+                                           # (measured 24 Dec on llvmpipe at 640 and 1280 wide: 136 to 157 px for amounts 0.1 to 0.4)
+
+
+static func lens_limits(lens_mm: float, f_stop: float, focus_m: float) -> Vector2:
+	var f := lens_mm / 1000.0
+	var s := maxf(focus_m, f * 1.001)
+	var h := (lens_mm * lens_mm / (f_stop * COC_MM) + lens_mm) / 1000.0
+	var near := s * (h - f) / (h + s - 2.0 * f)
+	var far := s * (h - f) / (h - s) if s < h else INF
+	return Vector2(near, far)
+
+
+static func lens_disc(lens_mm: float, f_stop: float, focus_m: float, at_m: float) -> float:
+	var f := lens_mm / 1000.0
+	var s := maxf(focus_m, f * 1.001)
+	var d := maxf(at_m, f * 1.001)
+	return (f * f / f_stop) * absf(d - s) / (d * (s - f)) * 1000.0 / 36.0
+
+
+func _real_lens() -> void:
+	if _attr == null:
+		_attr = CameraAttributesPractical.new()
+		_cam.attributes = _attr
+	var lens := 18.0 / tan(deg_to_rad(_cam.fov) / 2.0)
+	var s := float(_cam.get_meta("focus_m"))
+	var n := float(_cam.get_meta("f_stop", 2.8))
+	var lim := lens_limits(lens, n, s)
+	_attr.dof_blur_near_enabled = true
+	_attr.dof_blur_near_distance = maxf(lim.x, 0.0005)
+	_attr.dof_blur_near_transition = maxf((s - lim.x) * 2.0, 0.0005)
+	_attr.dof_blur_far_enabled = is_finite(lim.y)
+	if is_finite(lim.y):
+		_attr.dof_blur_far_distance = lim.y
+		_attr.dof_blur_far_transition = maxf((lim.y - s) * 2.0, 0.0005)
+	var width := float(_cam.get_viewport().get_visible_rect().size.x)
+	_attr.dof_blur_amount = clampf(lens_disc(lens, n, s, 1.0e6) * width / PX_PER_AMOUNT, 0.0, 1.0)
+
+
 func _process(_delta: float) -> void:
+	if _cam and _cam.has_meta("focus_m"):
+		_real_lens()
+		return
 	if _attr and _target and _cam:
 		var d := _cam.global_position.distance_to(_target.global_position)
 		_attr.dof_blur_far_distance = d * 1.6

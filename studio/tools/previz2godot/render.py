@@ -3,6 +3,7 @@
     python -I tools/previz2godot/render.py --project round3/pilot --shot e01-01 [--look pretty|plain|ids]
            [--from N --to M] [--fps 24] [--res 1920x1080] [--format png|avi] [--out DIR] [--name NAME]
            [--renderer forward_plus|gl_compatibility|mobile] [--extra "--sun 2.0 --no-dof"] [--min-free-gb 2]
+           [--sub N [--shutter 0.5]]   motion blur: N sub-frames a frame, averaged in linear light (PNG only)
 
 Movie Maker (--write-movie with --fixed-fps) draws every frame however slow, and shot_driver.gd seeks the shot to
 frame / fps on each one, so frame n of the output is shot frame (from + n) on any machine. PNG output goes to
@@ -13,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parents[1]
-sys.path.insert(0, str(STUDIO / 'tools'))
+sys.path.insert(0, str(STUDIO / 'tools')); sys.path.insert(0, str(HERE))
 from paths import P, out_dir  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -24,7 +25,10 @@ ap.add_argument('--fps', type=int, default=None); ap.add_argument('--res', defau
 ap.add_argument('--format', default='png', choices=['png', 'avi']); ap.add_argument('--out', default=None)
 ap.add_argument('--name', default=None); ap.add_argument('--extra', default='')
 ap.add_argument('--min-free-gb', default='2.0'); ap.add_argument('--label', default=None)
+ap.add_argument('--sub', type=int, default=1); ap.add_argument('--shutter', type=float, default=0.5)
 a = ap.parse_args()
+if a.sub > 1 and a.format != 'png':
+    sys.exit('--sub works with --format png: the sub-frames are averaged in linear light')
 
 proj = Path(a.project).resolve()
 d = json.loads((proj / 'shots' / f'{a.shot}.godot.json').read_text(encoding='utf-8'))
@@ -52,9 +56,11 @@ if settings.exists():
         part = settings.with_name(f'project.godot.{a.shot}.tmp')
         part.write_bytes(now.encode('utf-8'))
         part.replace(settings)
+sub = max(1, a.sub)
 cmd = [P('GODOT'), '--path', str(proj), f'res://shots/{a.shot}.tscn', '--rendering-method', a.renderer,
-       '--write-movie', str(movie), '--fixed-fps', str(fps), '--resolution', a.res,
-       '--quit-after', str(n + 30), '--', '--look', a.look, '--from', str(a.from_), '--to', str(last), *a.extra.split()]
+       '--write-movie', str(movie), '--fixed-fps', str(fps * sub), '--resolution', a.res,
+       '--quit-after', str(n * sub + 30), '--', '--look', a.look, '--from', str(a.from_), '--to', str(last), *a.extra.split(),
+       *(['--sub', str(sub), '--shutter', str(a.shutter)] if sub > 1 else [])]
 label = a.label or f'r3-godot-{a.shot}-{a.look}'
 r = sp.run([sys.executable, '-I', str(STUDIO / 'tools/measure.py'), '--label', label, '--res', a.res,
             '--min-free-gb', a.min_free_gb, '--', *cmd], capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -64,6 +70,10 @@ print('\n'.join(keep[-40:]))
 if r.returncode:                                            # why, such as too little free memory to start
     print('\n'.join(l for l in log.splitlines()[-6:] if l.strip() and l not in keep))
     sys.exit(f'RENDER {name}: stopped with exit code {r.returncode}')
+if sub > 1 and not r.returncode:
+    import subframes
+    raw, made = subframes.average(out / name, sub)
+    print(f'MOTION BLUR {name}: {raw} sub-frames into {made} frames ({sub} a frame, shutter {a.shutter})')
 got = len(list((out / name).glob('frame*.png'))) if a.format == 'png' else None
 print(f'RESULT {name}: frames {a.from_}..{last} ({n}) at {fps} fps -> {out / name if a.format == "png" else movie}'
       + (f'; {got} PNG files' if got is not None else ''))

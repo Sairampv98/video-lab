@@ -291,6 +291,43 @@ class Spec:
         v = sample(ks, t)
         return {'position': v[0:3], 'target': v[3:6], 'lens': v[6], 'roll': v[7]}
 
+    def focus(self, t):
+        """(focus distance in metres, f-number) at t, or None when no camera key names a focus. A key's focus is `focus_on`
+        (an object's name: the distance to it, `focus_up` metres above its origin, moving with it), else `focus_m`, else the
+        distance to the camera's target; between two keys it goes from one to the other with the first key's easing, so a
+        pull from one subject to another follows both while it happens. `f_stop` is sampled like a number (default 2.8)."""
+        keys = self.cam_keys
+        if not any(k.get('focus_on') or 'focus_m' in k for k in keys):
+            return None
+        cam = self.camera(t)
+        here = None
+
+        def dist(k):
+            nonlocal here
+            c = cam['position']
+            if k.get('focus_on') in self.by_name:
+                here = here or self.world_all(t)
+                o = here[k['focus_on']][0][1]
+                p = [o[0], o[1], o[2] + float(k.get('focus_up', 0.0))]
+            elif 'focus_m' in k:
+                return float(k['focus_m'])
+            else:
+                p = cam['target']
+            return math.dist(c, p)
+        if t <= keys[0]['t'] or len(keys) == 1:
+            d = dist(keys[0])
+        elif t >= keys[-1]['t']:
+            d = dist(keys[-1])
+        else:
+            i = max(j for j in range(len(keys)) if keys[j]['t'] <= t)
+            a, b = keys[i], keys[i + 1]
+            u = ease(a.get('easing', 'in_out_sine'), (t - a['t']) / (b['t'] - a['t']) if b['t'] > a['t'] else 1.0)
+            d = dist(a) + (dist(b) - dist(a)) * u
+        last, fs = 2.8, []
+        for k in keys:
+            last = float(k.get('f_stop', last)); fs.append([k['t'], last, k.get('easing', 'in_out_sine')])
+        return d, sample(fs, t)
+
     def events(self):
         return sorted(self.d.get('events', []), key=lambda e: e['t'])
 

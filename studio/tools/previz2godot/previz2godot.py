@@ -121,6 +121,11 @@ def build_json(spec, models, project):
                       {'node': '__camera', 'type': 'rotation_3d', 'values': cam_rot},
                       {'node': '__camera', 'type': 'fov', 'values': cam_fov},
                       {'node': '__target', 'type': 'position_3d', 'values': tgt_pos}]
+    if spec.focus(0.0) is not None:              # a real lens: shot_look.gd turns these into the depth of field (tools/lens.py)
+        fo = [spec.focus(t) for t in fr_t]
+        out['tracks'] += [{'node': '__camera', 'type': 'meta', 'name': 'focus_m', 'values': [round(f[0], 5) for f in fo]},
+                          {'node': '__camera', 'type': 'meta', 'name': 'f_stop', 'values': [round(f[1], 4) for f in fo]}]
+        out['camera'].update(focus_m=round(fo[0][0], 5), f_stop=round(fo[0][1], 4))
     return out
 
 

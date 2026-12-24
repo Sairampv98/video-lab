@@ -10,8 +10,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
-  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`).
-- **Next:** 8c, one part a commit: the macro camera, the meadow, mist, rain, the zoom. Step 6a (props in a contact scene) is big, so
+  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera.
+- **Next:** the rest of 8c, one part a commit: the meadow, mist, rain, the zoom. Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -379,3 +379,34 @@ Commit: `film.py and the film skill: stills, before and after, the same time twi
 - All tests: 467, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: `studio/METHODS.md` could name `film.py` beside `capture.mjs`; DECISIONS_ANIMATION.md: new "in a
   contact, the feet slide while turning on the spot and crouching for the jump (film.py, 24 Dec)".
+
+## Step 8c, part 1: the macro camera (a real lens and motion blur)
+
+Commit: `macro camera: a thin lens whose focus follows a subject and pulls to another, and motion blur from sub-frames (step 8c)`.
+
+- A script camera names its focus: `focus_on` (a cast or prop id, at its eyes unless `focus_up_m`), or `focus_m`; `f_stop`; both
+  on the camera for every key or on each key, and a key with another focus pulls to it with the key's easing. `script3d.lens_of`
+  writes them into the shot spec's camera keys; `shotspec.Spec.focus(t)` gives the distance every frame, following a subject that
+  moves (and both subjects during a pull); `previz2godot.py` bakes `focus_m` and `f_stop` onto the camera as per-frame metadata;
+  `shot_look.gd` turns them, in any look, into Godot's depth of field with a thin lens on a 36 mm sensor (`tools/lens.py` does the
+  same sums in Python): sharp from the near to the far limit, the blur growing past them to the blur disc of a point far away.
+  Godot's blur is measured in pixels whatever the picture's size (about 140 px wide at `dof_blur_amount` 1, measured here at 640 and
+  1280 wide), so the amount is the disc times the picture's width over 140, and Godot cannot blur as far as a real macro lens (a
+  100 mm lens at f/2.8 a third of a metre away wants a disc half the picture wide; Godot stops at 140 px).
+- Motion blur: `camera.motion_blur: N` renders N sub-frames a frame (`shot_driver.gd --sub N --shutter 0.5`: sub-frame k of frame f
+  shows f/fps + 0.5((k + 0.5)/N - 0.5)/fps, a shutter of half a frame round the frame's own time), and `render.py --sub N` averages
+  each group in linear light (`previz2godot/subframes.py`); `script3d.py render` does this for a scene that asks. Animation trees,
+  simulations (`shot_time`) and events follow the sub-frame times.
+- Looked at (`macro/script.json` in the project files, a throw over Sam's shoulder at Mia, 50 mm f/2, 480x270): the focus holds on
+  Sam (1.14 m) and pulls to Mia (3.04 m) between 0.9 and 1.7 s; at the start Mia and the trees are soft, at the end Mia is sharp and
+  Sam's arm and the trees are soft (`macro_focus_pull.png`, `macro_before_after.png` from `film.py side`: 58 to 68% of the picture
+  changed). The ball in flight shows four overlapping images along its path (`macro_motion_blur_ball.png`): it blurs, but 4 samples
+  are still visible as steps on a fast object; 8 would be smoother. Time a frame: 0.34 s plain, 1.07 s with the lens and 4 sub-frames.
+- Tests (`test_macro_camera.py`, 8): thin-lens numbers; the focus follows a flying subject and is half way between two subjects half
+  way through a pull; the built shot carries focus and aperture every frame; a script camera names its focus (its eyes); each frame is
+  the mean of its sub-frames in linear light; and in Godot: the same sums as `lens.py`, sub-frame times over half a frame, and a near
+  board sharp when focused at 1 m and a far board sharp when focused at 4 m (gradient energy 640 against 288, and 420 against 19).
+- Still wrong: a character in a contact keeps its node where the contact ends, so `focus_on` it focuses on that place, not on the
+  body while it walks and jumps; the averaging of sub-frames costs a pass over the PNGs (about 0.05 s a frame here).
+- All tests: 475, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: `studio/METHODS.md` gets "a real lens and motion blur (camera focus_on, f_stop, motion_blur)".

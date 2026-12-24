@@ -274,6 +274,21 @@ static func hull(all: PackedVector3Array) -> Array[Plane]:
 	return out
 
 
+## Those of the points that are corners of the convex shape with these planes.
+static func corners(all: PackedVector3Array, planes: Array[Plane]) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var size := AABB(all[0], Vector3.ZERO) if all.size() > 0 else AABB()
+	for p in all:
+		size = size.expand(p)
+	for p in all:
+		var on := 0
+		for q in planes:
+			on += int(absf(q.distance_to(p)) < 1.0e-4 * size.size.length())
+		if on >= 3 and not out.has(p):
+			out.append(p)
+	return out
+
+
 static func _face(p: PackedVector3Array, a: int, b: int, c: int, inside: Vector3) -> Array:
 	var n := (p[b] - p[a]).cross(p[c] - p[a]).normalized()
 	var plane := Plane(n, n.dot(p[a]))

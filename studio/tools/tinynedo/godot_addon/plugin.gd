@@ -1,7 +1,7 @@
 @tool
 extends EditorPlugin
 ## Runs every SoftBody3D of the project on the GPU (fast/takeover.gd, as an autoload), adds the project settings for that, and
-## the two tinyNeDO node types. FastSoftBody3D, FastHair3D and FluidArea3D are in the "Create New Node" list by their
+## the two tinyNeDO node types. FastSoftBody3D, FastHair3D, FluidArea3D, FastFire3D, FastWater3D and FastBreakable3D are in the "Create New Node" list by their
 ## class names. Puts shaders and weights into exported games: a game that uses any of it needs the plugin switched on.
 
 const AUTOLOAD := "SoftBodiesOnGpu"

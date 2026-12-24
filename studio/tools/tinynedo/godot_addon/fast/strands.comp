@@ -10,7 +10,7 @@ struct Shape {
 };
 
 
-layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, pad3; } g;
+layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, worn; } g;
 // fluid.comp
 layout(set = 0, binding = 5, std430) readonly buffer B5 { uvec4 tri[]; };
 layout(set = 0, binding = 9, std430) readonly buffer B9 { Shape shape[]; };
@@ -54,15 +54,19 @@ void main() {                               // the triangle of the body nearest 
     if (i >= pc.count || (pc.substeps < 2u && ((i ^ (i / POINTS)) & 1u) != pc.substeps)) return;   // every other point in turn
     uint best = NONE; float least = 1e9;
     if (i % POINTS > 1u) {
-        vec3 p = pos[i].xyz + 0.5 * g.dt * vel[i].xyz; ivec3 at = ivec3(floor(p / g.cell - 0.5)); uint next;
-        for (int c = 0; c < 8; ++c)          // half a cell far: enough for hair
-            for (uint e = head[cell_of(at + ivec3(c & 1, (c >> 1) & 1, c >> 2))]; e != NONE; e = next) {
-                uvec4 sp = spot[e]; next = sp.w; float l = distance(p, uintBitsToFloat(sp.xyz));
+        vec3 p = pos[i].xyz + 0.5 * g.dt * vel[i].xyz; float size = 0.5 * g.cell; uint next;   // the cells of soft.comp
+        for (int z = 0; z < 27; ++z) {       // one cell far: enough for hair. Its own first, and none that is further than what it has
+            int c = (z + 13) % 27; ivec3 at = ivec3(floor(p / size)) + ivec3(c % 3, (c / 3) % 3, c / 9) - 1;
+            if (length(max(max(vec3(at) * size - p, p - vec3(at + 1) * size), vec3(0))) > least) continue;
+            for (uint e = head[cell_of(at)] & 0xffffffu; e != 0xffffffu; e = next) {
+                uvec4 sp = spot[e]; next = sp.w & 0xffffffu;
+                if (sp.w < 0x80000000u || !meets(g.most_shapes + ((sp.w >> 24) & 0x7fu))) continue;
+                float l = distance(p, uintBitsToFloat(sp.xyz));
                 if (l > least) continue;
-                uint t = uint(entry[e].x); uvec4 f = tri[t];
-                if (f.w < 0x10000u || !meets(g.most_shapes + (f.w & 0xffffu))) continue;
+                uint t = uint(entry[e].x);
                 if (l < least || (l == least && t < best)) { least = l; best = t; }
             }
+        }
     }
     near[i] = best;
 }

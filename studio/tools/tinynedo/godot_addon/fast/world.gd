@@ -777,6 +777,7 @@ func _shape_rows(rid: RID, index: int, near: AABB, rows: PackedFloat32Array, pla
 	var kind := -1
 	var size := Vector3.ZERO
 	var sets := []                             # [first plane, planes]
+	var corners := 0                           # of a convex shape
 	var most := maxf(scale.x, maxf(scale.y, scale.z))
 	match PhysicsServer3D.shape_get_type(shape):
 		PhysicsServer3D.SHAPE_SPHERE:
@@ -794,12 +795,24 @@ func _shape_rows(rid: RID, index: int, near: AABB, rows: PackedFloat32Array, pla
 		PhysicsServer3D.SHAPE_CONVEX_POLYGON:
 			kind = 4
 			if not _hulls.has(shape) or _hulls[shape][0] != data:
-				_hulls[shape] = [data, Parts.hull(data)]
+				var hull := Parts.hull(data)
+				_hulls[shape] = [data, hull, Parts.corners(data, hull)]
 			var from := planes.size() / 4
 			for p: Plane in _hulls[shape][1]:
 				var q := Transform3D(Basis.from_scale(scale), Vector3.ZERO) * p
 				_vec(planes, q.normal, q.d)
 			sets.append([from, planes.size() / 4 - from])
+			# behind the planes: its middle and how far it reaches from there, then its corners, see OP_COVER
+			var middle := Vector3.ZERO
+			for v: Vector3 in _hulls[shape][2]:
+				middle += scale * v / _hulls[shape][2].size()
+			var far := 0.0
+			for v: Vector3 in _hulls[shape][2]:
+				far = maxf(far, middle.distance_to(scale * v))
+			_vec(planes, middle, far)
+			for v: Vector3 in _hulls[shape][2]:
+				_vec(planes, scale * v, 0.0)
+			corners = _hulls[shape][2].size()
 		PhysicsServer3D.SHAPE_WORLD_BOUNDARY:
 			kind = 4
 			var from := planes.size() / 4
@@ -855,7 +868,7 @@ func _shape_rows(rid: RID, index: int, near: AABB, rows: PackedFloat32Array, pla
 		rows.append_array([kind, s[0], s[1], friction])
 		_vec(rows, size, pushable)
 		_vec(rows, last.origin, small)
-		_vec(rows, turned.origin, 0.0)
+		_vec(rows, turned.origin, corners)
 		rows.append_array([q0.x, q0.y, q0.z, q0.w, q1.x, q1.y, q1.z, q1.w])
 	return out
 
@@ -1057,7 +1070,8 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	g.resize(64)
 	for v in [[0, _n], [4, _n], [8, _entries], [12, _cells], [32, shapes], [36, SLOTS], [40, SHAPES], [44, hits.fluids.size() / 20]]:
 		g.encode_u32(v[0], v[1])
-	for v in [[16, _cell], [20, _reach], [24, _deep], [28, dt], [48, SCALE], [52, _cell - _reach - _deep], [56, ProjectSettings.get_setting("tinynedo/air_density", 1.2)]]:
+	for v in [[16, _cell], [20, _reach], [24, _deep], [28, dt], [48, SCALE], [52, _cell - _reach - _deep], [56, ProjectSettings.get_setting("tinynedo/air_density", 1.2)],
+			[60, float(_follows.any(func(f: Follow) -> bool: return f.tris.size() > 0))]]:
 		g.encode_float(v[0], v[1])
 	_write("g", g)
 	_write("body", body.to_byte_array())

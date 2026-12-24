@@ -1,0 +1,154 @@
+// Smoke and fire on a small grid: stable fluids (Stam 1999) with vorticity confinement (Fedkiw 2001) and a simple burning model.
+// gas.gd puts "#version 450" and "#define OP_..." in front and makes one pipeline of every OP. Lengths in metres, speeds in m/s,
+// all in the space of the node. Temperature: 0 is the air around, 1 the hottest flame.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+// Godot asks for every binding that is declared, used or not, so each OP declares only its own.
+struct Source { vec4 at; vec4 give; };      // where, radius; a second of it gives: fuel, smoke, temperature, and its speed upwards
+struct Solid { vec4 r0, r1, r2, size, v, spin, mid; };   // from the node's space into its own; size.w: 1 ball, 2 box, 3 capsule, 4 cylinder; mid: what it turns about
+layout(set = 0, binding = 0, std430) readonly buffer B0 {
+    ivec4 n;                                // cells; w: sources
+    vec4 h;                                 // size of a cell, seconds of this step, vorticity, solids
+    vec4 up;                                // away from gravity; w: lift of the hottest gas in m/s²
+    vec4 wind;                              // all speeds here are against the wind, so the air outside is at rest; w: weight of smoke in m/s²
+    vec4 burn;                              // fuel burnt in a second, heat and smoke of one unit of it, how much it swells
+    vec4 fade;                              // cooling by glowing, cooling by mixing, smoke lost in a second; 1: the floor is closed
+    vec4 sun;                               // to the light; w: how dense one unit of smoke is, per metre
+    vec4 time;                              // seconds since it began
+    Source source[8];
+    Solid solid[16];
+} g;
+#if defined(OP_MOVE) || defined(OP_DIVIDE) || defined(OP_FREE)
+layout(set = 0, binding = 1) uniform sampler3D vel;                     // w: how much it turns
+#endif
+#if defined(OP_MOVE) || defined(OP_FREE) || defined(OP_SHADE)
+layout(set = 0, binding = 2) uniform sampler3D gas;                     // smoke, temperature, fuel, 1 inside a solid
+#endif
+#if defined(OP_MOVE) || defined(OP_FREE)
+layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D vel_to;
+#endif
+#if defined(OP_MOVE)
+layout(set = 0, binding = 4, rgba16f) uniform writeonly image3D gas_to;
+#endif
+#if defined(OP_PRESS) || defined(OP_FREE)
+layout(set = 0, binding = 5, r32f) uniform image3D press;
+#endif
+#if defined(OP_DIVIDE) || defined(OP_PRESS)
+layout(set = 0, binding = 6, r16f) uniform image3D swell;               // what the pressure has to take away, 1/s
+#endif
+#if defined(OP_SHADE)
+layout(set = 0, binding = 7, r16f) uniform writeonly image3D shade;     // half as fine: how much of the light arrives
+#endif
+layout(push_constant) uniform PC { uint odd, a, b, c; } pc;
+
+vec3 metres(ivec3 c) { return (vec3(c) + 0.5 - vec3(0.5 * g.n.x, 0.0, 0.5 * g.n.z)) * g.h.x; }
+
+float outside(Solid s, vec3 p) {            // distance to its surface, less than 0 inside
+    vec3 q = vec3(dot(s.r0, vec4(p, 1)), dot(s.r1, vec4(p, 1)), dot(s.r2, vec4(p, 1)));
+    if (s.size.w < 1.5) return length(q) - s.size.x;
+    if (s.size.w < 2.5) { vec3 d = abs(q) - s.size.xyz; return length(max(d, vec3(0))) + min(max(d.x, max(d.y, d.z)), 0.0); }
+    if (s.size.w < 3.5) { q.y -= clamp(q.y, -s.size.y, s.size.y); return length(q) - s.size.x; }
+    vec2 d = vec2(length(q.xz) - s.size.x, abs(q.y) - s.size.y); return length(max(d, vec2(0))) + min(max(d.x, d.y), 0.0);
+}
+
+#ifdef OP_MOVE
+// Carries everything along, burns, cools and lifts it. The swelling goes to OP_DIVIDE in vel.w.
+void main() {
+    ivec3 c = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThanEqual(c, g.n.xyz))) return;
+    float h = g.h.x, dt = g.h.y; vec3 n = vec3(g.n.xyz), x = vec3(c) + 0.5, p = metres(c);
+    vec4 v0 = texelFetch(vel, c, 0);
+    vec3 from = x - (texture(vel, (x - 0.5 * dt / h * (v0.xyz + g.wind.xyz)) / n).xyz + g.wind.xyz) * (dt / h);
+    vec3 v = texture(vel, from / n).xyz; vec4 s = texture(gas, from / n);
+    vec3 over = max(max(-from, from - n), vec3(0)); if (g.fade.w > 0.5 && from.y < 0.0) over.y = 0.0;
+    float in_ = 1.0 - min(1.0, over.x + over.y + over.z);               // what comes in from outside is clean air
+    v *= in_; s = max(s * in_, vec4(0));
+
+    // small whirls, which a grid as coarse as this loses, are given back
+    #define V(o) texelFetch(vel, clamp(c + o, ivec3(0), g.n.xyz - 1), 0)
+    vec4 xa = V(ivec3(1, 0, 0)), xb = V(ivec3(-1, 0, 0)), ya = V(ivec3(0, 1, 0)), yb = V(ivec3(0, -1, 0)), za = V(ivec3(0, 0, 1)), zb = V(ivec3(0, 0, -1));
+    vec3 curl = vec3(ya.z - yb.z - za.y + zb.y, za.x - zb.x - xa.z + xb.z, xa.y - xb.y - ya.x + yb.x) / (2.0 * h);
+    vec3 to = vec3(xa.w - xb.w, ya.w - yb.w, za.w - zb.w);
+    v += cross(to / (length(to) + 1e-3), curl) * (g.h.z * h * dt);
+
+    for (int k = 0; k < g.n.w; ++k) {
+        Source o = g.source[k]; vec3 q = (p - o.at.xyz) / o.at.w; float t = g.time.x;
+        // it does not leave the source evenly: that makes the flames lick and a fireball lumpy
+        float rough = sin(5.1 * q.x + 7.3 * t) * sin(4.7 * q.z - 5.9 * t) + 0.6 * sin(9.7 * q.x - 4.0 * q.y - 11.0 * t) * sin(8.9 * q.z + 13.0 * t + 1.7);
+        float near = smoothstep(1.0, 0.4, length(q) * (1.0 + 0.35 * rough)) * (1.0 + 0.5 * rough);
+        s.z += near * o.give.x * dt; s.x += near * o.give.y * dt; s.y = max(s.y, near * o.give.z);
+        v += (g.up.xyz * max(0.0, o.give.w - dot(v, g.up.xyz)) - g.wind.xyz - (v - g.up.xyz * dot(v, g.up.xyz))) * min(1.0, near * 10.0 * dt);
+    }
+    float burnt = s.y > 0.08 ? min(s.z, g.burn.x * dt * (0.25 + s.y)) : 0.0;
+    s.z -= burnt; s.y += burnt * g.burn.y; s.x += burnt * g.burn.z;
+    s.y = min(s.y, 1.5); s.y *= pow(1.0 + 3.0 * g.fade.x * dt * s.y * s.y * s.y, -1.0 / 3.0);    // glows away with the fourth power
+    s.y *= exp(-g.fade.y * dt); s.x *= exp(-g.fade.z * dt); s.z *= exp(-0.3 * dt);
+    v += g.up.xyz * ((g.up.w * s.y - g.wind.w * s.x) * dt);
+
+    s.w = 0.0;
+    for (int k = 0; k < int(g.h.w); ++k) {
+        float d = outside(g.solid[k], p); if (d > 0.5 * h) continue;
+        s.w = 1.0; v = g.solid[k].v.xyz - g.wind.xyz + cross(g.solid[k].spin.xyz, p - g.solid[k].mid.xyz);
+        if (d < -h) s.xyz = vec3(0);
+    }
+    if (any(isnan(v)) || any(isnan(s))) { v = vec3(0); s = vec4(0); }
+    float most = 6.0 * h / dt, l = length(v); v *= l > most ? most / l : 1.0;
+    imageStore(vel_to, c, vec4(v, burnt * g.burn.w / dt)); imageStore(gas_to, c, s);
+}
+#endif
+
+#ifdef OP_DIVIDE
+void main() {                               // here vel is what OP_MOVE wrote
+    ivec3 c = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThanEqual(c, g.n.xyz))) return;
+    ivec3 e = g.n.xyz - 1;
+    #define U(o) texelFetch(vel, clamp(c + o, ivec3(0), e), 0)
+    float low = g.fade.w > 0.5 && c.y == 0 ? -U(ivec3(0)).y : U(ivec3(0, -1, 0)).y;      // nothing goes through a closed floor
+    float d = U(ivec3(1, 0, 0)).x - U(ivec3(-1, 0, 0)).x + U(ivec3(0, 1, 0)).y - low + U(ivec3(0, 0, 1)).z - U(ivec3(0, 0, -1)).z;
+    imageStore(swell, c, vec4(d / (2.0 * g.h.x) - texelFetch(vel, c, 0).w));
+}
+#endif
+
+#if defined(OP_PRESS) || defined(OP_FREE)
+float at(ivec3 c) {                         // pressure over the size of a cell squared; none outside, the same below a closed floor
+    if (c.y < 0 && g.fade.w > 0.5) c.y = 0;
+    return any(lessThan(c, ivec3(0))) || any(greaterThanEqual(c, g.n.xyz)) ? 0.0 : imageLoad(press, c).x;
+}
+#endif
+
+#ifdef OP_PRESS
+void main() {                               // every other cell in turn, from where the last step ended
+    ivec3 c = ivec3(gl_GlobalInvocationID); c.x = 2 * c.x + int((uint(c.y + c.z) + pc.odd) & 1u);
+    if (any(greaterThanEqual(c, g.n.xyz))) return;
+    float sum = at(c + ivec3(1, 0, 0)) + at(c - ivec3(1, 0, 0)) + at(c + ivec3(0, 1, 0)) + at(c - ivec3(0, 1, 0)) + at(c + ivec3(0, 0, 1)) + at(c - ivec3(0, 0, 1));
+    float old = imageLoad(press, c).x;
+    imageStore(press, c, vec4(old + 1.7 * ((sum - imageLoad(swell, c).x) / 6.0 - old)));
+}
+#endif
+
+#ifdef OP_FREE
+void main() {                               // takes the swelling out, and notes how much it turns
+    ivec3 c = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThanEqual(c, g.n.xyz))) return;
+    float h = g.h.x; vec3 v = texelFetch(vel, c, 0).xyz;
+    if (texelFetch(gas, c, 0).w < 0.5)
+        v -= 0.5 * h * vec3(at(c + ivec3(1, 0, 0)) - at(c - ivec3(1, 0, 0)), at(c + ivec3(0, 1, 0)) - at(c - ivec3(0, 1, 0)), at(c + ivec3(0, 0, 1)) - at(c - ivec3(0, 0, 1)));
+    #define W(o) texelFetch(vel, clamp(c + o, ivec3(0), g.n.xyz - 1), 0).xyz
+    vec3 xa = W(ivec3(1, 0, 0)), xb = W(ivec3(-1, 0, 0)), ya = W(ivec3(0, 1, 0)), yb = W(ivec3(0, -1, 0)), za = W(ivec3(0, 0, 1)), zb = W(ivec3(0, 0, -1));
+    vec3 curl = vec3(ya.z - yb.z - za.y + zb.y, za.x - zb.x - xa.z + xb.z, xa.y - xb.y - ya.x + yb.x) / (2.0 * h);
+    imageStore(vel_to, c, vec4(v, length(curl)));
+}
+#endif
+
+#ifdef OP_SHADE
+void main() {
+    ivec3 c = ivec3(gl_GlobalInvocationID), half_ = (g.n.xyz + 1) / 2;
+    if (any(greaterThanEqual(c, half_))) return;
+    vec3 n = vec3(g.n.xyz), p = 2.0 * vec3(c) + 1.0; float sum = 0.0, step_ = 1.5;
+    for (int k = 0; k < 10; ++k) {
+        p += g.sun.xyz * step_; if (any(lessThan(p, vec3(0))) || any(greaterThan(p, n))) break;
+        vec4 s = texture(gas, p / n); sum += (s.x + 40.0 * s.w) * step_; step_ *= 1.25;         // solids throw their shadow into it
+    }
+    imageStore(shade, c, vec4(exp(-sum * g.sun.w * g.h.x)));
+}
+#endif

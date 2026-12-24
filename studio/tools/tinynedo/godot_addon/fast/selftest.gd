@@ -1,12 +1,15 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fire, water, break, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
 const Hair := preload("../strands.gd")
 const SoftNode := preload("../soft_body.gd")
+const Fire := preload("../fire.gd")
+const Water := preload("../water.gd")
+const Breakable := preload("../breakable.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -517,7 +520,192 @@ func _fur() -> void:
 
 
 ## Without compute shaders: the same nodes, Godot's own physics, no errors.
+## What is in the grid of a fire: four numbers for each cell.
+func _cells(f: Node3D, name_: String) -> PackedFloat32Array:
+	var bytes: PackedByteArray = f._gas._rd.texture_get_data(f._gas._tex[name_], 0)
+	var out := PackedFloat32Array()
+	out.resize(bytes.size() / 2)
+	for i in out.size():
+		out[i] = bytes.decode_half(i * 2)
+	return out
+
+
+func _fire() -> void:
+	var fires := []
+	for k in 4:                                # still air, wind, a ball in the way, nothing burns
+		var f := Fire.new()
+		f.cells = 48
+		f.position = Vector3(5.0 * k, 0, 0)
+		f.light_energy = 0.0
+		f.wind = Vector3(1.5, 0, 0) if k == 1 else Vector3.ZERO
+		f.emitting = k != 3
+		stage.add_child(f)
+		fires.append(f)
+	var ball := SphereShape3D.new()
+	ball.radius = 0.3
+	_solid(StaticBody3D.new(), ball, Vector3(10, 1.0, 0))
+	for t in 90:
+		await process_frame
+	for k in 4:
+		var f = fires[k]
+		var n: Vector3i = f._gas.n
+		var h: float = f.size.y / n.y
+		var g := _cells(f, "gas%d" % f._gas._turn)
+		var top := 0.0
+		var aside := 0.0
+		var all := 0.0
+		var in_ball := 0.0
+		for i in g.size() / 4:
+			var c := Vector3(i % n.x + 0.5 - 0.5 * n.x, i / n.x % n.y + 0.5, i / (n.x * n.y) + 0.5 - 0.5 * n.z) * h
+			var much := g[i * 4] + g[i * 4 + 1]
+			if much > 0.05:
+				top = maxf(top, c.y)
+			aside += much * c.x
+			all += much
+			if c.distance_to(Vector3(0, 1.0, 0)) < 0.3 - 1.5 * h:
+				in_ball = maxf(in_ball, much)
+		var what: String = ["still", "wind", "ball", "off"][k]
+		got[what + "_top_m"] = top
+		got[what + "_aside_m"] = aside / maxf(all, 1.0e-6)
+		got[what + "_all"] = all
+		got[what + "_in_ball"] = in_ball
+	# what the pressure leaves of the swelling and shrinking, against how much the speeds change from cell to cell at all
+	var f = fires[1]
+	var n: Vector3i = f._gas.n
+	var v := _cells(f, "vel0")
+	var left := 0.0
+	var turns := 0.0
+	for z in range(2, n.z - 2):
+		for y in range(n.y * 3 / 5, n.y - 2):      # above the flame, where nothing burns and swells
+			for x in range(2, n.x - 2):
+				var i := (x + n.x * (y + n.y * z)) * 4
+				var d := v[i + 4] - v[i - 4] + v[i + 4 * n.x + 1] - v[i - 4 * n.x + 1] + v[i + 4 * n.x * n.y + 2] - v[i - 4 * n.x * n.y + 2]
+				left += pow(d / (2.0 * f.size.y / n.y), 2.0)
+				turns += pow(v[i + 3], 2.0)
+	got["left_over"] = sqrt(left / maxf(turns, 1.0e-9))
+
+
+func _water() -> void:
+	var made := {}
+	for k: String in ["basin", "dam", "tap", "float"]:
+		var w := Water.new()
+		w.size = Vector3(1, 0.6, 1)
+		w.cells = 24
+		w.position = Vector3(4.0 * made.size(), 0, 0)
+		if k == "dam":
+			w.fill_to = Vector3(0.4, 0.8, 1)
+		if k == "tap":
+			w.fill_to = Vector3.ZERO
+			w.tap = 40.0
+			w.tap_at = Vector3(0, 0.5, 0)
+		stage.add_child(w)
+		made[k] = w
+	var balls := []
+	for k in 2:                                # one that floats and one that does not
+		var s := SphereShape3D.new()
+		s.radius = 0.12
+		var b: RigidBody3D = _solid(RigidBody3D.new(), s, Vector3(12.0 - 0.25 + 0.5 * k, 0.45, 0))
+		b.mass = [0.3, 2.5][k] * 1000.0 * 4.18879 * pow(0.12, 3.0)
+		b.axis_lock_linear_x = true
+		b.axis_lock_linear_z = true
+		balls.append(b)
+	_solid(StaticBody3D.new(), WorldBoundaryShape3D.new(), Vector3.ZERO)
+	var highest := 0.0
+	var bob := 0.0
+	for t in 300:
+		await physics_frame
+		if t == 40:
+			for p in made.dam._liquid.drops():
+				highest = maxf(highest, p.x / made.dam._liquid.n.x)
+		if t >= 200:
+			bob += balls[0].position.y / 100.0
+	got["dam_went_to"] = highest                # 1: the far wall
+	for k in made:
+		var w = made[k]
+		var mean := 0.0
+		var d: PackedVector3Array = w._liquid.drops()
+		for p in d:
+			mean += p.y * w.cell() / d.size()
+		got[k + "_level_m"] = 2.0 * mean
+		got[k + "_litres"] = d.size() / float(Water.DROPS) * pow(w.cell(), 3.0) * 1000.0
+	got["light_ball_m"] = bob
+	got["heavy_ball_m"] = balls[1].position.y
+
+
+func _break() -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(1, 0.5, 0.25)
+	var whole := 0.0
+	var dice := RandomNumberGenerator.new()
+	var seeds := PackedVector3Array()
+	for i in 40:
+		seeds.append(Vector3(dice.randf_range(-0.5, 0.5), dice.randf_range(-0.25, 0.25), dice.randf_range(-0.125, 0.125)))
+	var t0 := Time.get_ticks_usec()
+	var cut: Array = Breakable.cut(box, seeds)
+	got["cut_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
+	var one_sided := 0
+	for i in cut.size():
+		whole += cut[i].volume
+		for j in cut[i].bonds:
+			one_sided += int(not cut[j].bonds.has(i) or absf(cut[j].bonds[i] - cut[i].bonds[j]) > 1.0e-3)
+	got["volume"] = whole / 0.125
+	got["pieces"] = cut.size()
+	got["one_sided_bonds"] = one_sided
+	_solid(StaticBody3D.new(), WorldBoundaryShape3D.new(), Vector3.ZERO)
+	var made := []
+	for k in 6:                                # laid down, dropped from 6 m, shot at, a wall that is shot at, a pane that a ball goes through, a wall that it only touches
+		var b := Breakable.new()
+		b.mesh = box
+		b.mass = 200.0
+		b.strength = 800.0
+		b.position = Vector3(12.0 * k, [0.26, 6.0, 0.26, 0.25, 0.25, 0.25][k], 0)
+		b.freeze = k >= 3
+		if k == 4:
+			b.mesh = BoxMesh.new()
+			b.mesh.size = Vector3(1, 0.5, 0.02)
+			b.kind = Breakable.Kind.GLASS
+			b.strength = 150.0
+			b.mass = 25.0
+		stage.add_child(b)
+		made.append(b)
+	var balls := []
+	for k in 2:
+		var s := SphereShape3D.new()
+		s.radius = 0.1
+		var ball: RigidBody3D = _solid(RigidBody3D.new(), s, Vector3(48.0 + 12.0 * k, 0.35, 1.5))
+		ball.mass = 30.0
+		ball.continuous_cd = true
+		ball.linear_velocity = Vector3(0, 0, [-15.0, -2.0][k])
+		balls.append(ball)
+	for t in 20:
+		await physics_frame
+	got["ball_goes_on"] = balls[0].position.z < -0.2
+	for k in [2, 3]:
+		made[k].hit(made[k].position + Vector3(0, 0.15, 0.125), Vector3(0, 0, -400))
+	for t in 160:
+		await physics_frame
+	for k in 6:
+		var bodies := 0
+		var kg := 0.0
+		var fastest := 0.0
+		for n in stage.get_children():
+			if n is RigidBody3D and not n in balls and absf(n.position.x - 12.0 * k) < 6.0:
+				bodies += 1
+				kg += n.mass
+				fastest = maxf(fastest, n.linear_velocity.length())
+		var what: String = ["laid", "dropped", "shot", "wall", "hit", "touched"][k]
+		got[what + "_bodies"] = bodies
+		got[what + "_kg"] = kg
+		got[what + "_fastest"] = fastest
+	got["wall_stands"] = is_instance_valid(made[3]) and made[3].freeze and made[3].parts.size() > 0
+
+
 func _fallback() -> void:
+	var fire := Fire.new()
+	stage.add_child(fire)
+	await process_frame
+	await process_frame
+	got["fire_why_not"] = fire.why_not
 	var plain := _sheet(Vector3(0, 2, 0))
 	var ours := _sheet(Vector3(3, 2, 0), 16, 1.0, SoftNode)
 	stage.add_child(plain)

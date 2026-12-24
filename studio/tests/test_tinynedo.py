@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fire', 'water', 'break', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -280,10 +280,41 @@ class DropIn(unittest.TestCase):
         self.assertAlmostEqual(g['edge_m'], 0.2, places=4)       # GarmentMesh: the first points are its upper edge
         self.assertAlmostEqual(g['back_m'], 0.2, places=4)
 
+    def test_fire_rises_drifts_and_goes_around_things(self):
+        g = self.part('fire')
+        self.assertGreater(g['still_top_m'], 1.5)
+        self.assertLess(abs(g['still_aside_m']), 0.05)
+        self.assertGreater(g['wind_aside_m'], 0.1)
+        self.assertGreater(g['still_in_ball'], 0.2)            # where the ball would be there is flame
+        self.assertEqual(g['ball_in_ball'], 0)
+        self.assertEqual(g['off_all'], 0)
+        self.assertLess(g['left_over'], 0.15)                  # what the pressure did not take away
+
+    def test_water_keeps_its_volume_and_carries_what_is_light(self):
+        g = self.part('water')
+        for k in ('basin', 'dam', 'tap'):
+            self.assertAlmostEqual(g[k + '_level_m'], g[k + '_litres'] / 1000, delta=0.02, msg=k)     # the box is 1 m x 1 m
+        self.assertGreater(g['dam_went_to'], 0.9)
+        self.assertGreater(g['light_ball_m'], 0.22)
+        self.assertLess(g['heavy_ball_m'], 0.14)
+
+    def test_what_breaks_keeps_its_volume_and_weight(self):
+        g = self.part('break')
+        self.assertAlmostEqual(g['volume'], 1, delta=0.001)
+        self.assertEqual(g['one_sided_bonds'], 0)
+        self.assertEqual(g['laid_bodies'], 1)                  # its own weight does not break it
+        self.assertEqual(g['touched_bodies'], 1)
+        self.assertTrue(g['ball_goes_on'])
+        for k, kg in (('dropped', 200), ('shot', 200), ('wall', 200), ('hit', 25)):
+            self.assertGreater(g[k + '_bodies'], 2, k)
+            self.assertAlmostEqual(g[k + '_kg'], kg, delta=0.1, msg=k)
+        self.assertTrue(g['wall_stands'])
+
     def test_without_compute_shaders_godot_moves_it(self):
         g = self.part('fallback')
         self.assertFalse(g['on_gpu'])
         self.assertTrue(g['godot_moves_it'])
+        self.assertIn('compute shaders', g['fire_why_not'])
 
 
 if __name__ == '__main__':

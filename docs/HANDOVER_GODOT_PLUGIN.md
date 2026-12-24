@@ -1,6 +1,6 @@
 # Handover: the Godot plugin (cloth, hair, soft bodies on the GPU)
 
-State of 2026-12-24, version 1.2.0. For a session that goes on with the plugin after branch `tinynedo-gpu` has been merged with
+State of 2026-12-24, version 1.3.0. For a session that goes on with the plugin after branch `tinynedo-gpu` has been merged with
 the other branches of video-lab.
 
 ## Prompt to paste
@@ -52,6 +52,9 @@ round 51 were kept. Checked after the merge, on the user's computer:
 
 Do not build or commit `sheet3d.exe` and `sculpta.exe` on the plugin's branch: that is what conflicted.
 
+Version 1.3.0 came after that merge. It is on `tinynedo-gpu`, made in the worktree `video-lab-nedo`, and in the public repository, but not yet in
+`linux-validation`. Checked for it: the 26 tests of `test_tinynedo.py` and the scenes, not the whole suite.
+
 ## Before you change anything
 
 1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.2.0.
@@ -60,26 +63,38 @@ Do not build or commit `sheet3d.exe` and `sculpta.exe` on the plugin's branch: t
 3. From `studio/`: `python tests/test_tinynedo.py`, then `python tools/tinynedo/scenes/run_scenes.py`. Both need `GODOT` in
    `studio.env`. In a worktree without that file, set `STUDIO_ENV` to the one of the main clone.
 4. Expected from the scenes: `physics` 1 wrong at 30 ticks and 0 at 60, 120 and 240; `hard` 1 wrong with Jolt and 2 with
-   GodotPhysics3D; `coarse` 16 wrong; `net` a few bodies over the rim and 0 inside the edge.
+   GodotPhysics3D; `coarse` 15 wrong; `net` a few bodies over the rim and 0 inside the edge.
 
 ## What is still wrong
 
-The order is a suggestion; the user has not set one.
+The order is a suggestion; the user has not set one. Version 1.3.0 of the same day changed this list.
 
-1. **A sheet of 8×8 points falls past the small convex shape.** This came with the last change: the limit on how fast a body that starts
-   inside something comes out (`OUT` and `BORN` in `soft.comp`, `age` in `world.gd`). Marking only bodies that are more than 20 mm deep did
-   not help. Scenes: `coarse`, and `born` for what the limit is there for.
-2. **Other coarse meshes.** 2×2 points fall past a ball, a capsule and a convex shape, 4×4 past the convex shape; a ball falls through
-   a net of 16 points held at its corners. Scene: `coarse`.
-3. **The dancer costs about 20 ms of GPU time** on the AMD integrated GPU, 11 to 13 of them for finding contacts (`FIND` in
-   `soft.comp`), and about 7 ms on a T4. Layers are what costs. Scenes: `dancer`, `cost`.
-4. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
-5. **Loose specks around the head** when long hair moves fast. Seen in the film; the cause is not known.
-6. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`.
-7. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
-8. **One sheet of simple cloth is slower than with Jolt alone**: 1.7 against 1.0 ms a frame. Scene: `side`.
-9. **Not tested:** the final version on a T4 or on Linux (an earlier one passed there), Intel GPUs, macOS, phones, and the
-   `colab-mcp` way of the Colab guide.
+1. **The dancer costs about 15 ms of GPU time** on the AMD integrated GPU (22 before in the same runs), 6 of them for finding contacts (`FIND` in
+   `soft.comp`, 13 before), 5 for the steps, 4 for hair. Compare two copies by turns with `scenes/compare_cost.py`: a warm laptop
+   changes single runs by a third. Tried without gain: entries 0.7 of an edge apart (two sheets 1.8 to 3.3 ms).
+2. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
+3. **Loose specks around the head** when long hair moves fast. Seen in the film; the cause is not known.
+4. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`. Tried without any effect: to measure in `OP_FINISH` how fast a point
+   came before any shape has pushed it, so that the push of one box is not speed towards the other.
+5. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
+6. **One sheet of simple cloth is slower than with Jolt alone**: 1.5 against 1.0 ms a frame. Scene: `side`.
+7. **Not tested:** 1.3.0 on a T4 or on Linux, Intel GPUs, macOS, phones, and the `colab-mcp` way of the Colab guide.
+
+Solved in 1.3.0: a sheet of 8×8 points no longer falls past the small convex shape (its corners are contacts of their own now, see `OP_COVER`).
+What `coarse` still calls wrong with 2×2 and 4×4 points and with the net are things that tip, slide or roll off; `tip.gd` shows it.
+
+### New in 1.3.0
+
+| File | What it does |
+|---|---|
+| `fire.gd`, `fast/gas.*` | `FastFire3D`: grid of hot gas, drawn by ray marching |
+| `water.gd`, `fast/liquid.*` | `FastWater3D`: drops and a grid (APIC). The drops are sorted by cell every 100 steps; out of order it takes 3 to 4 times as long |
+| `fast/solids.gd` | the bodies that stand in either |
+| `breakable.gd` | `FastBreakable3D`: Voronoi pieces with bonds, on the CPU |
+
+Scenes: `fire`, `water`, `break`, `all`. They came from a list of WebGPU projects of the user; ideas only, no code was taken. Of that list
+Roquefort is AGPL-3.0 and several have no licence at all, so do not copy from those. Not begun: flesh and muscles under a skin, cutting,
+path tracing and light under the skin.
 
 ## Things that cost us time
 

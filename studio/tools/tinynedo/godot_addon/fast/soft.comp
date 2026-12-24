@@ -27,10 +27,10 @@ struct Body {
 struct Shape {
     vec4 t;                                 // kind, first plane, planes, friction
     vec4 size;                              // w: 1 if it can be pushed
-    vec4 p0, p1, q0, q1;                    // where it is at the start and the end of the tick; p0.w: half its smallest size, 0: endless or a level
+    vec4 p0, p1, q0, q1;                    // where it is at the start and the end of the tick; p0.w: half its smallest size, 0: endless or a level; p1.w: corners of a convex shape, behind its planes
 };
 
-layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, pad3; } g;
+layout(set = 0, binding = 0, std430) readonly buffer GB { uint n, high, entries, cells; float cell, reach, deep, dt; uint shapes, slots, most_shapes, fluids; float scale, spread, air, worn; } g;
 layout(set = 0, binding = 1, std430) buffer B1 { vec4 pos[]; };            // w: 1 / mass, 0 is held
 layout(set = 0, binding = 2, std430) buffer B2 { vec4 prev[]; };
 layout(set = 0, binding = 3, std430) buffer B3 { vec4 vel[]; };            // w: how far it may go from its place in the pose, < 0 for no limit
@@ -63,7 +63,7 @@ layout(set = 0, binding = 31, std430) readonly buffer B31 { vec4 load[]; };     
 layout(set = 0, binding = 32, std430) buffer B32 { vec4 ride[]; };         // four for a body: what the cloth did to it in this tick. Speed (w: points on it), turning, way, turned by
 layout(set = 0, binding = 33, std430) buffer B33 { int hit[]; };           // eight for a body: push, turning push, points, in this small step
 layout(set = 0, binding = 28, std430) buffer B28 { float wet[]; };         // 0 dry to 1
-layout(set = 0, binding = 26, std430) buffer B26 { uvec4 spot[]; };        // where an entry is (floats), the next one in its cell
+layout(set = 0, binding = 26, std430) buffer B26 { uvec4 spot[]; };        // where an entry is (floats), then 24 bits: the next one in its cell, 7: its slot, 1: it only follows
 #ifdef OP_DRAW
 layout(set = 1, binding = 0, std430) writeonly buffer V { uint vert[]; };
 #endif
@@ -164,13 +164,19 @@ vec3 half_way(uint i) {
     return pos[i].xyz + 0.5 * g.dt * vel[i].xyz;
 }
 
+// Two grids in one table: cloth is looked for less deep than what it is worn on, so its cells are smaller. A cell is half as
+// wide as the search goes far.
+const ivec3 SOFT = ivec3(1 << 20);
+float wide(bool follows) { return 0.5 * (follows ? g.cell : g.cell - g.deep); }
+
 #ifdef OP_HASH
 void main() {
     uint e = gl_GlobalInvocationID.x;
     if (e >= pc.count) return;
     vec4 at = entry[e]; uvec4 t = tri[uint(at.x)];
     vec3 c = at.y * half_way(t.x) + at.z * half_way(t.y) + (1.0 - at.y - at.z) * half_way(t.z);
-    spot[e] = uvec4(floatBitsToUint(c), atomicExchange(head[cell_of(ivec3(floor(c / g.cell)))], e));
+    // with the slot it belongs to and whether that only follows, so OP_FIND can refuse it after one read
+    spot[e] = uvec4(floatBitsToUint(c), (atomicExchange(head[cell_of(ivec3(floor(c / wide(t.w >= FOLLOWS))) + (t.w >= FOLLOWS ? ivec3(0) : SOFT))], e) & 0xffffffu) | ((t.w & 0x7fu) << 24) | (t.w >= FOLLOWS ? 0x80000000u : 0u));
 }
 #endif
 
@@ -181,20 +187,27 @@ void main() {
     uint found[K]; float far[K]; uint n = 0u;
     if (pos[i].w > 0.0) {
         uint me = info[i].x; bool itself = body[me].a.z > 0.5; float thick = body[me].a.x;
-        vec3 p = half_way(i), p0 = pos[i].xyz; ivec3 at = ivec3(floor(p / g.cell));
-        for (int z = 0; z < 27; ++z) {
-            int c = (z + 13) % 27; uint next;       // its own cell first: what is near makes the rest quick to refuse
-            for (uint e = head[cell_of(at + ivec3(c % 3, (c / 3) % 3, c / 9) - 1)]; e != NONE; e = next) {
-                uvec4 sp = spot[e]; next = sp.w;
+        vec3 p = half_way(i), p0 = pos[i].xyz;
+        for (int z = 0; z < (g.worn > 0.0 ? 304 : 152); ++z) {                                       // the cloth, then what is worn
+            bool follows = z >= 152; int c = z % 152; ivec3 o;
+            if (c < 27) { c = (c + 13) % 27; o = ivec3(c % 3, (c / 3) % 3, c / 9) - 1; }              // its own cell first, then those around
+            else { c -= 27; o = ivec3(c % 5, (c / 5) % 5, c / 25) - 2; if (all(lessThan(abs(o), ivec3(2)))) continue; }
+            float reach = follows ? g.reach + g.deep : g.reach, size = wide(follows); ivec3 at = ivec3(floor(p / size)) + o;
+            vec3 gap = max(max(vec3(at) * size - p, p - vec3(at + 1) * size), vec3(0));               // to the cell
+            if (length(gap) > 1.001 * ((n == K ? min(reach, far[K - 1u]) : reach) + g.spread)) continue;
+            uint next;
+            for (uint e = head[cell_of(at + (follows ? ivec3(0) : SOFT))] & 0xffffffu; e != 0xffffffu; e = next) {
+                uvec4 sp = spot[e]; next = sp.w & 0xffffffu;
                 float least = distance(p, uintBitsToFloat(sp.xyz)) - g.spread;                       // no part of it is nearer
-                if (least > g.reach + g.deep || (n == K && least > far[K - 1u])) continue;           // most of them, for one read
-                uint t = uint(entry[e].x); uvec4 f = tri[t]; uint other = f.w & 0xffffu; bool follows = f.w >= FOLLOWS;
-                if (f.x == i || f.y == i || f.z == i || (!follows && least > g.reach)) continue;
-                if (other == me ? !itself : !meets(g.most_shapes + other, me)) continue;
+                if (least > reach || (n == K && least > far[K - 1u])) continue;                      // most of them, for one read
+                uint other = (sp.w >> 24) & 0x7fu;
+                if ((sp.w >= 0x80000000u) != follows || (!follows && other == me ? !itself : !meets(g.most_shapes + other, me))) continue;
+                uint t = uint(entry[e].x); uvec4 f = tri[t];
+                if (f.x == i || f.y == i || f.z == i) continue;
                 vec3 a = half_way(f.x), b = half_way(f.y), d = half_way(f.z);
                 vec3 s = nearest(p, a, b, d); float l = distance(p, s.x * a + s.y * b + s.z * d);
-                if (l > (follows ? g.reach + g.deep : g.reach)) continue;
-                if (other == me) {          // what lies next to it at rest is no contact
+                if (l > reach) continue;
+                if (!follows && other == me) {   // what lies next to it at rest is no contact
                     float near = min(distance(rest[i].xyz, rest[f.x].xyz), min(distance(rest[i].xyz, rest[f.y].xyz), distance(rest[i].xyz, rest[f.z].xyz)));
                     if (near < 3.0 * thick) continue;
                 }
@@ -491,13 +504,27 @@ void main() {
         vec3 w = vec3(pos[f.x].w, pos[f.y].w, pos[f.z].w), mid = (x + y + z) / 3.0;
         for (uint k = 0u; k < g.shapes; ++k) {
             Shape s = shape[k];
-            if (s.p0.w == 0.0 || wide < s.p0.w || !meets(k, me)) continue;
+            uint to = uint(s.t.y + s.t.z), corners = uint(s.p1.w); bool tip = false;
+            if (s.p0.w == 0.0 || wide < (corners > 0u ? 0.1 : 1.0) * s.p0.w || !meets(k, me)) continue;      // a tip pokes through small gaps too
             Place o = place(k, s); vec4 q = o.q1, back = vec4(-q.xyz, q.w); vec3 c = o.c1, n;
-            if (distance(mid, c) > wide + length(s.size.xyz) + b.a.x) continue;
+            if (distance(mid, corners > 0u ? c + turn(q, plane[to].xyz) : c) > wide + (corners > 0u ? plane[to].w : length(s.size.xyz)) + b.a.x) continue;
             vec3 x1 = turn(back, x - c), y1 = turn(back, y - c), z1 = turn(back, z - c), r = vec3(1.0 / 3.0), at; float h;
+            // a corner under the middle of the triangle: up against the triangle, not out along the nearest flank, which at a
+            // sharp tip points sideways and leaves the tip where it is
+            if (corners > 0u) {
+                vec3 up = cross(z1 - x1, y1 - x1), best = vec3(0); float l = length(up), most = -1e9;
+                if (l > 1e-12) {
+                    up /= l; if (dot(x1 - plane[to].xyz, up) < 0.0) up = -up;
+                    for (uint v = to + 1u; v <= to + corners; ++v) { float d = dot(plane[v].xyz - x1, up); if (d > most) { most = d; best = plane[v].xyz; } }
+                    if (-most >= b.a.x) continue;                                       // the whole shape is on one side of it
+                    r = nearest(best, x1, y1, z1); tip = min(r.x, min(r.y, r.z)) > 0.0;
+                    if (tip) { h = -most; n = up; at = best - up * most; } else r = vec3(1.0 / 3.0);
+                }
+                if (!tip && wide < s.p0.w) continue;
+            }
             // by turns to the nearest place inside the shape and to the nearest one on the triangle
-            for (int turns = 0; turns < 8; ++turns) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); r = nearest(at - n * (h + s.p0.w), x1, y1, z1); }
-            at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n);
+            for (int turns = 0; turns < 8 && !tip; ++turns) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); r = nearest(at - n * (h + s.p0.w), x1, y1, z1); }
+            if (!tip) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); }
             if (h >= b.a.x || max(r.x, max(r.y, r.z)) > 0.999) continue;                // a corner: OP_FINISH sees to that
             float share = f.x == i ? r.x : f.y == i ? r.y : r.z, all = dot(w, r * r);
             if (all <= 0.0) continue;

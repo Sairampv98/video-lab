@@ -8,6 +8,41 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 52 (24 Dec 2026, on SAI's computer): the line along the jaw and the stripes on the neck
+
+Commit: `sheet3d + Sculpta: a jaw that rises to the ears and a round neck, no line and no stripes (row 15b-16)`. What round 43 left of
+fault 10. Only Sculpta is changed. **The Linux programs are still those of round 51 (Sculpta of round 43): build them with `mk.sh`.** The
+new engine source is in git; unpack it before `mk.sh`, which keeps the folder it finds.
+
+- Both are in the shape: they show in the grey views, and stay without the 45 degree pictures, `section_rows` or `trunk=`.
+- The stripes: the neck's round section was read from widths blurred by height. The neck is the narrowest place, so the blur made the
+  section wider than the outline, and the outline cut it off flat. `Silhouette::settle_neck` (`views.rs`) now smooths the widths from
+  the neck to half way up the head and never past the outline, as round 36 does on the trunk.
+- The line: the side picture steps in under the chin within a few rows, and the hull drew that step as wide as the neck, a level ledge
+  from one side to the other. `settle_neck` finds the step, and `Jaw` lets the underside rise to both sides in an arc, with the neck
+  going on up inside the head.
+- It counts as a chin only when the step is over 2.7% of the height and at least 70% of the whole way in under it. People have 75 to 91%.
+  The hare's muzzle has 61%, and an arc cut a slit into it. "Half way up the head" stops at the head, not at the tips of the ears: a first
+  version took the ears for the head and pinched the root of one.
+- A short neck keeps its width: `smooth_under` alone made the drawn neck of a test 6.8 px in radius instead of 12, so the widths are never
+  less than the smallest one nearby, blurred over the same reach (`least_near`).
+- The section also counts 0.2% of the height outside the outline. Without that, rows of small dents came on the walker's shoulders.
+- Outline / colour before and after: walker 94.16 / 98.88 to 94.16 / 98.87, doctor 93.59 / 96.26 to 93.61 / 96.30, mannequin 94.19 / 91.03
+  to 94.29 / 91.09, police 93.71 / 97.23 to 93.82 / 97.39, woman 94.08 / 95.52 to 94.06 / 96.01, sample 86.99 / 83.27 to 86.88 / 83.30,
+  second person 85.61 / 81.21 to 85.51 / 81.45, lion 80.83 / 61.17 to 80.80 / 61.10, hare 81.33 / 96.65 to 81.13 / 96.81. At the true
+  angles: hare 91.71 to 91.49, lion 92.16 to 92.13. The hare pays the most: its side view goes from 93.7 to 92.8.
+- Left: the woman's jaw arc runs on across her long hair, because the front outline there is the hair's; the chin's underside is still
+  level seen from the side, as in the pictures, and its edge is a little ragged from close by; level bands across the faces of the sample
+  and the second person, above the smoothed part. A head that meets the body without a neck loses a little of its underside: the figure
+  of `test_true_angle.py` matches its pictures about 0.8 points less than in round 51.
+- Three tests in `studio/tests/test_body_parts.py`. The neck's and the jaw's fail with the programs of round 51; the ears' test guards
+  against the fault of this round's first version and fails with that one, not with round 51.
+- Two older tests are changed. `test_a_notch_on_the_neck_...` reads sectors of 32 degrees instead of 16, because a smooth neck has too few
+  corners in the narrow ones; it still fails with the programs from before round 43. `test_true_angle.py` uses two turned pictures instead
+  of one: with one, both builds matched equally well to a tenth of a percent, in round 51 too.
+- All tests on Windows: 397, 6 skipped, none failed. Another session's unfinished files in `studio/tools/tinynedo` were in the folder during the run,
+  so `test_tinynedo` was run again from a clean copy of the last commit (23 tests, none failed) and counts as that.
+
 ## After round 51 (24 Dec 2026, on SAI's computer): the Windows programs
 
 Commit: `sheet3d: Windows programs of round 51`. No source is changed.

@@ -10,6 +10,10 @@ scenes side by side, so the story channel's explainers and the 3D stories go thr
 1. **Script.** `python -I tools/script3d.py new <id>` makes `projects/<id>` with a script that runs, `look.json` and `job.json`.
    Write `projects/<id>/script.json` (prompt below), then check it:
    `python -I tools/script3d.py check projects/<id>/script.json`
+   It also names what the script points to that is not there: a floor plan picture (looked for in `pictures/`, or the
+   folder given with `--pictures`), a material's file, picture or folder and a page's `src` (both named from the script's
+   folder), a `sound` that is not one of the sound kinds, and a word in `on_word`, `until_word`, `glow_word` or
+   `reveal_on_word` that the scene's narration does not say (or not as often as `nth` asks).
 2. **Pictures.** `python -I tools/script3d.py pictures projects/<id>/script.json --out OUT` writes one prompt file per
    character, prop and place into `OUT/pictures/`, and `OUT/PICTURES.md`, the list of what is still missing. Make the
    pictures in your image model, one new chat per character, and save them in `projects/<id>/pictures/<asset id>/` with

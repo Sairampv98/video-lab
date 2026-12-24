@@ -78,7 +78,8 @@ SAI chose steps 1 and 2 on 23 Dec; both are done. The rest is a suggestion.
    and the allowed values. No Python errors. *Done when* all eight mistakes above get such a sentence.
    Built: `tools/script_check.py`, with no new package. All eight get their sentence, in one run. 4,504 scripts with random damage
    gave no Python error. The schema now also describes the entries of a page's lists, the camera keys and the transitions.
-   Not checked: whether a picture, a sound or a word named in `on_word` exists.
+   Since 24 Dec (cloud-studio) it also says when a picture, a file, a sound kind or a word named in `on_word` (and
+   `until_word`, `glow_word`, `reveal_on_word`) is not there: `reference_problems` in `tools/script_check.py`.
 2. **Done, 23 Dec: `script3d.py new`.** Makes a project folder with `script.json`, `look.json` and a `job.json` whose file names come from the
    script. *Done when* the one-scene project runs through at the first try.
    Built: `tools/new_project.py` and `templates/job.json`. Two new projects ran through all their stages at the first try: one scene,

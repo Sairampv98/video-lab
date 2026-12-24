@@ -6,8 +6,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 
 ## Where it stands
 
-- **Done:** step 1 (current Linux programs).
-- **Next:** step 2 (script3d.py check notices missing files), then the study 8a (`docs/FILMS_FROM_CODE.md`), then steps 3 onward.
+- **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files).
+- **Next:** the study 8a (`docs/FILMS_FROM_CODE.md`), then steps 3 onward.
 
 To go on from here: `git fetch origin && git checkout cloud-studio`, `bash studio/tools/linux/cloud.sh` (must end with READY),
 `. ~/video-lab-linux/env.sh`, then the next step above. The reference films SAI showed are outside git (`~/cloud_reference`); never commit them.
@@ -35,3 +35,26 @@ Commit: `sheet3d/bin/linux: sheet3d of round 56 and Sculpta of round 54`.
 - The Windows programs in `sheet3d/bin/windows` are already those of round 56 / 54.
 - Lines for the shared documents after the merge: `docs/CLOUD_NEXT.md` and `docs/HANDOVER_CLOUD_ROUNDS.md` can drop "The Linux programs are
   still those of round 51 (Sculpta of round 43)".
+
+## Step 2: script3d.py check notices what is missing
+
+Commit: `script3d.py check: a missing picture, file, sound kind or narration word gets one sentence`.
+
+- Found: nothing looked at the files a script names, `tools/sfx_cuts.py` turns an unknown sound kind into a pop without a word, and a wrong
+  `on_word` stopped `tools/pages.py` only late, in the pages stage. A script's own sound file is not a field at all: own sounds go in
+  `projects/<id>/sound_edits/`.
+- New: `reference_problems(data, script_path, pictures)` in `studio/tools/script_check.py`, called by `Script` in `tools/script3d.py`
+  (so every `script3d.py` command and the desk see it). It names, one sentence each, with where, what is wrong and what is allowed:
+  - a floor plan `picture` not in the pictures folder (or `--pictures`), with the near names in that folder;
+  - a material's `file`, `image` or `folder` and a page's `src` not there (named from the script's folder);
+  - a `sound` anywhere in a scene that is not `none` or one of the ten kinds of `sfx_cuts.py` (a file name gets told where own sounds go),
+    and a key of `sounds` that is not a kind or `bed`;
+  - a word in `on_word`, `until_word`, `glow_word` or `reveal_on_word` (string, `{word, nth}` or a list) that the scene's narration does not
+    say, or says fewer times than `nth`; words are compared the way `pages.py` matches them (small letters, digits, apostrophes).
+- `Script(path, pictures=None)`: `script3d.py` passes `--pictures`.
+- Tests: class `References` in `studio/tests/test_script_check.py` (5 tests, 12 wrong cases, 4 right ones, the sound kinds equal
+  `sfx_cuts.KINDS`, the command's output). They fail without the change. The five scripts in `studio/projects` still pass.
+- All tests: 414, 8 skipped, none failed.
+- Updated directly: `studio/templates/VIDEO_SCRIPT.md` (step 1 of the flow), `studio/WITHOUT_AN_LLM.md` (step 1's "Not checked").
+- Line for the shared documents after the merge: `docs/HANDOVER_NEXT_SESSION.md` can drop "`script3d.py check` does not test whether a
+  named picture, sound or `on_word` exists".

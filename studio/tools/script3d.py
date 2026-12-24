@@ -135,8 +135,9 @@ def hexc(rgb):
 # ---------------------------------------------------------------- the script
 
 class Script:
-    def __init__(self, path):
+    def __init__(self, path, pictures=None):
         self.path = Path(path).resolve()
+        self.pictures = pictures                    # --pictures: where the floor plans are, if not beside the script
         self.d, bad = SC.read(path)
         self.errors, self.notes = [bad] if bad else [], []
         if bad:
@@ -234,6 +235,7 @@ class Script:
                 if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
         e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent)
+        e += SC.reference_problems(d, self.path, self.pictures)
 
     def ok(self):
         return not self.errors
@@ -1998,7 +2000,7 @@ def main():
     ap.add_argument('--animation', choices=CS.SOURCES,
                     help='models: where clips come from when an action names no source (default: the character\'s "animation", else preset)')
     a = ap.parse_args()
-    s = Script(a.script)
+    s = Script(a.script, a.pictures)
     if s.errors:
         print('SCRIPT has problems:\n  ' + '\n  '.join(s.errors))
         return 2

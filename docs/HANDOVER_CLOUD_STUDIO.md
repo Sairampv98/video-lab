@@ -6,8 +6,12 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 
 ## Where it stands
 
-- **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files).
-- **Next:** the study 8a (`docs/FILMS_FROM_CODE.md`), then steps 3 onward.
+- **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`).
+- **Order since SAI's addition of 24 Dec:** merge `origin/linux-validation` once `b718641` is in it (check after every step), run all
+  tests; the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
+  then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
+  `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
+- **Waiting on SAI:** a yes to the study before the proof films (8d).
 
 To go on from here: `git fetch origin && git checkout cloud-studio`, `bash studio/tools/linux/cloud.sh` (must end with READY),
 `. ~/video-lab-linux/env.sh`, then the next step above. The reference films SAI showed are outside git (`~/cloud_reference`); never commit them.
@@ -58,3 +62,14 @@ Commit: `script3d.py check: a missing picture, file, sound kind or narration wor
 - Updated directly: `studio/templates/VIDEO_SCRIPT.md` (step 1 of the flow), `studio/WITHOUT_AN_LLM.md` (step 1's "Not checked").
 - Line for the shared documents after the merge: `docs/HANDOVER_NEXT_SESSION.md` can drop "`script3d.py check` does not test whether a
   named picture, sound or `on_word` exists".
+
+## Study 8a: films from code
+
+Commit: `docs/FILMS_FROM_CODE.md: what films made from code need, what video-lab has, and the order`.
+
+- Measured here (Godot 4.8, llvmpipe): a meadow of 200,000 grass blades with wind and light through them, 1.26 s a frame at 960x540
+  (Forward+), 1.41 with depth of field, 1.31 with depth of field and volumetric fog, 1.76 at 1920x1080; Compatibility 0.99. The same frame
+  from two runs is the same file byte for byte. Godot 4.8 has no motion blur; the study suggests sub-frames averaged by ffmpeg.
+- The bench scene is outside git (`/root/work/bench/meadow` on the cloud machine); the meadow of 8c will be built in the repo from it.
+- Suggested order: the tool and skill (8b), the macro camera, the meadow, mist, rain, the zoom through scales.
+- Out by SAI's word: short fur (the plugin's `FastHair3D`). Out as tools: LYGIA (no commercial use); GSAP is SAI's decision.

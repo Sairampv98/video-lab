@@ -65,7 +65,9 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
 * **characters**: `id`, `name`, `kind` (`biped` walks upright, `quadruped` on four legs), `height_m`, `look`,
   `clothes`, `hair_or_fur`, `tail`, `wears` and `holds` (prop ids), `notes`. These are the same fields the character
   sheet prompt uses, so keep the look concrete: colours, shapes, sizes. Keep manes and hair short and close; long loose
-  hair and open arches build poorly.
+  hair and open arches build poorly. `"shelf": "fox"` takes a ready character instead (`python tools/shelf.py list`:
+  Mesh2Motion's own CC0 models with bones, people and animals): no pictures are needed, it is scaled to `height_m` and
+  stands, walks and runs on its own clips. Fetch them once with `python tools/shelf.py get`.
 * **props**: `id`, `name`, `height_m`, `look`, `goes_on` ("lion, head" puts it on that character's head bone), and `grip`
   for one that a person holds: see "Things in people's hands" below.
 * **environments**: `biome` (`tropical`, `temperate`, `alpine_timberline`, `arid_oasis`), `terrain` (`gentle`,
@@ -225,7 +227,8 @@ Rules:
 - Characters: id (lower case, _), name, kind "biped" (walks upright, even an animal), "quadruped",
   "legless" (fish, snakes) or "many-legs" (spiders, crabs, insects, octopuses), height_m, look,
   clothes, hair_or_fur, tail, wears and holds (prop ids), notes. Concrete colours and shapes; manes, hair and fur kept
-  short and close to the body; clothes fitted, no long capes or loose sleeves.
+  short and close to the body; clothes fitted, no long capes or loose sleeves. Or "shelf": one of the ready characters
+  (tools/shelf.py list) when one fits: it needs no pictures.
 - Props: id, name, height_m, look (solid shapes, no open arches or thin gaps), goes_on ("<character id>, head" or
   "<character id>, grip_r") when worn or held.
 - Environments: id, name, biome (tropical | temperate | alpine_timberline | arid_oasis), terrain (gentle | hilly |

@@ -44,8 +44,8 @@ That checker had rules of its own and did not use `schemas/video_script.v1.json`
 
 - **It can already be used:** upload a `.glb` on the review desk's Models page, or save it as `models_edit/<character>.glb`.
   Mesh2Motion's fox went through all 20 stages that way.
-- **Two faults:** it keeps its own size (1.69 m high; the script said 0.6), so the camera saw only its belly, and it stands
-  still. `rig_clips.py` finds no legs on Mesh2Motion's bone names (tried on the fox, the zombie and the spider).
+- **Two faults (fixed 24 Dec, step 3 below):** it kept its own size (1.69 m high; the script said 0.6), so the camera saw only
+  its belly, and it stood still: `rig_clips.py` finds no legs on Mesh2Motion's bone names (tried on the fox, the zombie and the spider).
 - **The library:** Mesh2Motion has 49 characters with bones and 342 clips. Its `RigConfig.ts` marks five as not CC0: Carrot the
   cat, Bunny, Jay and Sintel (CC-BY), and Sophia (CC-SA 4.0).
 
@@ -85,8 +85,16 @@ SAI chose steps 1 and 2 on 23 Dec; both are done. The rest is a suggestion.
    Built: `tools/new_project.py` and `templates/job.json`. Two new projects ran through all their stages at the first try: one scene,
    19 stages; and a scene with text plus an end card at 30 frames a second, 21 stages. The character is a plain stand-in figure
    until its pictures are made. The optional Stable Audio stage is not in the new `job.json`.
-3. **A shelf of ready characters.** Pick one by its picture; it is scaled to the script's height and gets its own clips. Only
-   CC0 ones, or the credit is written into the video's description. *Done when* the fox walks at 0.6 m.
+3. **Done, 24 Dec (cloud-studio): a shelf of ready characters.** Pick one by its picture; it is scaled to the script's height
+   and gets its own clips. Only CC0 ones, or the credit is written into the video's description. *Done when* the fox walks at 0.6 m.
+   Built: `tools/shelf.py` and `pins/mesh2motion-shelf.json`: 34 of Mesh2Motion's own models with bones (people, the fox, dog,
+   panda, horse, two birds, the dragon, a lizard and a T-rex), each pinned by its sha256; left out, with the reason: five marked
+   CC-BY or CC-SA in Mesh2Motion's list, and the shark, whale, snake and spider (no walking body here). `python tools/shelf.py get`
+   fetches them from GitHub and draws each one's picture. In the script: `"shelf": "fox"`; on the desk's Models page: a
+   **Ready character** list with the picture. Both faults found on 22 Dec are fixed for every model whose skeleton is
+   Mesh2Motion's own (`retarget_clips.native_body`): it is turned to face +X and scaled to `height_m`, and it plays its own
+   body's clips as they are (`retarget_clips.copy_clips`, the hips' path scaled to its legs), with no presets. The credit goes
+   into `models.json` and the video's description. The fox at 0.6 m was rendered through all 19 stages and looked at.
 4. **A form on the desk that writes the script.** The schema's 23 closed lists become menus and its numbers sliders; the person types
    the title, the names, the looks and the story. The check runs after every change. *Done when* a person who has never seen
    the JSON makes the one-scene video.

@@ -265,10 +265,21 @@ def add(glb, char, script, info, option=None, say=print, edits=None):
     return info
 
 
+def native(glb):
+    """the Mesh2Motion body whose own skeleton this model has (a ready character from the shelf, or a model made in
+    Mesh2Motion), or None: such a model takes that body's clips as they are and has no presets"""
+    import rig_clips as rc
+    import retarget_clips as R
+    return R.native_body(rc.read_glb(glb)[0], clips_dir())
+
+
 def ready_made(glb, cid, body, stand, acts, info, say):
     import rig_clips as rc
     import retarget_clips as R
-    body = body or body_of(rc.read_glb(glb)[0]['nodes'])
+    own = native(glb)
+    if own and body and body != own:
+        say(f'ACTION {cid}: WARN animation.body is "{body}", but its skeleton is Mesh2Motion\'s {own}: the {own} clips are used')
+    body = own or body or body_of(rc.read_glb(glb)[0]['nodes'])
     if body is None:
         raise ValueError('no legs to tell its body from: set animation.body')
     have = available(body)
@@ -276,7 +287,7 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         raise ValueError(f'no clips in {clips_dir() / body}: set MESH2MOTION_CLIPS')
     usual = STAND[body]
     need = [n for n in ([usual['idle']] + ([usual['talk']] if 'talk' in usual else []) + list(usual['walks']) if stand else []) if n in have]
-    paces = {n: v for n, v in usual.get('paces', {}).items() if stand and v[0] in have}
+    paces = {n: v for n, v in usual.get('paces', {}).items() if stand and v[0] in have and not own}    # a native skeleton plays the clips as they are
     good = []
     for x in acts:
         if plain(x['do']) in have:
@@ -288,8 +299,11 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__m2m.glb')
     try:
-        rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces,
-                         stands=[usual[k] for k in ('idle', 'talk') if k in usual] if stand and body == 'human' else ())
+        if own:
+            rep = R.copy_clips(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'])
+        else:
+            rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces,
+                             stands=[usual[k] for k in ('idle', 'talk') if k in usual] if stand and body == 'human' else ())
         tmp.replace(glb)
     finally:
         tmp.unlink(missing_ok=True)
@@ -300,8 +314,10 @@ def ready_made(glb, cid, body, stand, acts, info, say):
             names.update({n: 'm2m_' + n for n in walks})
             walks.update({n: v for n, v in (info.get('walk_speeds_mps') or {}).items() if n in usual.get('ours', ())})
             info['walk_speeds_mps'] = walks
+        if 'talk' not in names and 'talk' not in (info.get('clips') or {}) and 'idle' in names:
+            names['talk'] = names['idle']                  # a body with no clip for talking stands while it talks
         info['names'] = names
-    say(f'ACTION {cid}: Mesh2Motion {body} clips {", ".join(need + list(paces))}')
+    say(f'ACTION {cid}: Mesh2Motion {body} clips {", ".join(need + list(paces))}' + (' (its own skeleton: played as they are)' if own else ''))
     return {key_of(x): {'clip': 'm2m_' + plain(x['do']), 'loops': bool(rep[plain(x['do'])]['loops'] if x.get('loops') is None else x['loops']),
                         'from': 'mesh2motion'} for x in good}
 

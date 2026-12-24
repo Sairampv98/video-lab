@@ -45,6 +45,7 @@ import bends as BE         # noqa: E402
 import contacts as CT      # noqa: E402
 import flinch as FL        # noqa: E402
 import char_edit as CE     # noqa: E402
+import shelf as SH         # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -234,7 +235,7 @@ class Script:
             for i in [x for x in cam.get('on', []) if x is not None] + ([cam['from']] if cam.get('from') else []):
                 if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
-        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d)
         e += SC.reference_problems(d, self.path, self.pictures)
 
     def ok(self):
@@ -637,6 +638,32 @@ def cmd_models(s, a):
         views = find_views(pdir, cid)
         build = can_build(kind, views)
         edited = ME.edited_model(s.path, cid)     # a hand edit in Blender, or a model uploaded in the review desk, wins
+        if not edited and kind == 'character' and c.get('shelf'):      # then a ready character from the shelf (tools/shelf.py)
+            import shelf as SH
+            try:
+                ready = SH.path(c['shelf'])
+            except ValueError as err:
+                print(f'MODEL {cid}: WARN {err}; built as if it had no shelf')
+                ready = None
+            if ready:
+                key = sha([ready], spec_key(c) + 'S')
+                if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
+                    res[cid] = old[cid]
+                    print(f'MODEL {cid}: unchanged (shelf {c["shelf"]})')
+                    continue
+                t0 = time.time()
+                import rig_clips as RC
+                import retarget_clips as RT
+                doc_, bin_ = RC.read_glb(ready)
+                RT.turn_to_x(doc_)
+                k_ = float(c['height_m']) / max(RC.Rig(doc_).height, 1e-6)
+                RC.scale(doc_, bin_, k_)
+                RC.write_glb(glb, doc_, bin_)
+                res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'shelf', 'shelf': c['shelf'],
+                            'credit': SH.credit(c['shelf']), 'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
+                            'char_kind': c.get('kind'), 'attached': []}
+                print(f'MODEL {cid}: from the shelf, {SH.credit(c["shelf"])}; scaled by {k_:.3f} to {float(c["height_m"]):.2f} m')
+                continue
         if edited and not (kind == 'character' and glb_skinned(edited)):
             key = sha([edited], spec_key(c) + mats_key(c, s) + 'U')
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
@@ -818,12 +845,21 @@ def cmd_models(s, a):
             bspec = CE.bone_spec(s.path.parent, c['id'], bspec, work)    # with the edit file's moves (tools/char_edit.py)
         if res[c['id']]['source'] == 'pictures' and bspec.exists() and jload(bspec).get('moves'):
             grip += ['--moves', bspec]
-        rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
-        if rc == 0 and tmp.exists():
-            os.replace(tmp, glb)
+        own = CS.native(glb) if glb.exists() else None              # Mesh2Motion's own skeleton (a ready character): its own clips, no presets
+        if own:
+            rc, log, option = 0, f'CLIPS {glb.name}: Mesh2Motion\'s {own} skeleton, so its own {own} clips and no presets', getattr(a, 'animation', None)
+            if (option or (c.get('animation') or {}).get('from') or 'preset') == 'preset':
+                option = 'mesh2motion'
+            jsave(rep, {'clips': {}, 'native': own})
+        else:
+            rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
+            option = getattr(a, 'animation', None)
+        if rc == 0 and (own or tmp.exists()):
+            if not own:
+                os.replace(tmp, glb)
             res[c['id']]['clips'] = jload(rep)
             print(log.strip().splitlines()[-1])
-            CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None),     # clips from Mesh2Motion or UniMate, when asked for
+            CS.add(glb, c, s.d, res[c['id']]['clips'], option,                     # clips from Mesh2Motion or UniMate, when asked for
                    edits=CE.clips(s.path.parent, c['id']))                        # and the edit file's clip changes
             FL.add(c, s.d, res[c['id']], glb)                                      # flinching, for who a ball can hit
             HD.add(c, CE.script_for(s.d, s.path.parent, c['id']), res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
@@ -834,8 +870,9 @@ def cmd_models(s, a):
     built = sum(1 for v in res.values() if v['source'].startswith('pictures'))
     made = sum(1 for v in res.values() if v['source'].startswith('generated'))
     yours = sum(1 for v in res.values() if v['source'] == 'uploaded')
-    print(f'MODELS {built} built from pictures, {made} generated, {yours} uploaded, '
-          f'{len(res) - built - made - yours} stand-ins -> {out / "models.json"}')
+    ready = sum(1 for v in res.values() if v['source'] == 'shelf')
+    print(f'MODELS {built} built from pictures, {made} generated, {yours} uploaded, {ready} from the shelf, '
+          f'{len(res) - built - made - yours - ready} stand-ins -> {out / "models.json"}')
     return 0
 
 
@@ -1598,6 +1635,8 @@ def cmd_shots(s, a):
                 sources |= set(m.get('sources', []))
                 continue
             pos_k, rot_k = char_track(c, info, g, dur, head)
+            if info.get('source') == 'shelf':
+                sources.add('mesh2motion-models')
             obj = {'name': c['id'], 'parent': None, 'pos': pos_k[0][1], 'rot': rot_k[0][1], 'group': 'lead',
                    'shapes': [{'prim': 'cyl', 'size': [0.4 * info['height_m'], 0.4 * info['height_m'], info['height_m']],
                                'at': [0, 0, info['height_m'] / 2], 'rot': [0, 0, 0], 'color': '#C9A66B'}],
@@ -1971,6 +2010,7 @@ def cmd_verify(s, a):
            'stand_ins': sorted(k for k, x in models.items() if x['source'] == 'stand-in'),
            'generated': sorted(k for k, x in models.items() if x['source'].startswith('generated')),
            'uploaded': sorted(k for k, x in models.items() if x['source'] == 'uploaded'),
+           'from_the_shelf': sorted(k for k, x in models.items() if x['source'] == 'shelf'),
            'black_s': [[round(a, 2), round(b, 2)] for a, b in blacks], 'silences_s': [round(q, 2) for q in quiet],
            'delivered_true_peak_dbtp': peak, 'delivered_lufs': loud, 'thumbnail_ok': thumb_ok, 'warnings': warnings}
     jsave(out / 'verify.json', res)

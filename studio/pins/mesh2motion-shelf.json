@@ -1,0 +1,258 @@
+{
+ "about": "Ready characters for the shelf (tools/shelf.py): Mesh2Motion's own models with bones, CC0 1.0 only, each found by its sha256",
+ "source": "https://github.com/Mesh2Motion/mesh2motion-app",
+ "commit": "342da14956893dab0d2a4687588c2ce09f423e01",
+ "licence": "CC0 1.0 Universal (LICENSE-CC0.MD of that repo: \"All 3d models, blend files, rigs, animations\"), as marked per model in src/lib/RigConfig.ts",
+ "characters": {
+  "bald_eagle": {
+   "name": "Bald Eagle",
+   "rig": "bird",
+   "file": "static/assets/bird/variations/eagle.glb",
+   "by": "Mesh2Motion",
+   "sha256": "e6a4967e00cca98ede75d7165b178e1768e1f0c483e97041998ccc482bde1fc7"
+  },
+  "doctor_male": {
+   "name": "Doctor Male",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-26-doctor.glb",
+   "by": "elbolilloduro",
+   "sha256": "48b53789b03ed2ac71759416a049791cb82c05bb85c0bc7095a59104a3344eb9"
+  },
+  "dog": {
+   "name": "Dog",
+   "rig": "fox",
+   "file": "static/assets/fox/variations/dog.glb",
+   "by": "Mesh2Motion",
+   "sha256": "aeb01fa780ba63b1d4283434a944e977183c2c5fad14f827bdf5f1e5c308227c"
+  },
+  "dragon": {
+   "name": "Dragon",
+   "rig": "dragon",
+   "file": "static/assets/dragon/model.glb",
+   "by": "Mesh2Motion",
+   "sha256": "ef7210fa742197fc884e4f8df78f8472c1e42afd9d2f59698faa60cd1cbcb479"
+  },
+  "female_31": {
+   "name": "Female 31",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-31-female.glb",
+   "by": "elbolilloduro",
+   "sha256": "f29a577408280b28625ddfb37b7e7a518720c187d565828f112331ba34e64cbb"
+  },
+  "female_8": {
+   "name": "Female 8",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-female-08.glb",
+   "by": "elbolilloduro",
+   "sha256": "96f203091de0bfd0f72f9ff932bbb01b7075f0c396a2ea3605e9136df32c47cc"
+  },
+  "female_9": {
+   "name": "Female 9",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-female-09.glb",
+   "by": "elbolilloduro",
+   "sha256": "c299b9c0be98038d75841c36cb91206f95d5778228f762a393bb7e7694e48b45"
+  },
+  "female_mannequin": {
+   "name": "Female Mannequin",
+   "rig": "human",
+   "file": "static/assets/human/variations/mannequin-female.glb",
+   "by": "Quaternius",
+   "sha256": "9fefe4da6f3777634929227df04a1cbc8977c2bf1a1b0568e0c3e7c6fe960c68"
+  },
+  "fox": {
+   "name": "Fox",
+   "rig": "fox",
+   "file": "static/assets/fox/variations/base.glb",
+   "by": "Mesh2Motion",
+   "sha256": "b49a8f74c53aa905f537e36b51c718c4bd84accd11c0da2b2b85290396f20c21"
+  },
+  "hazmat_female": {
+   "name": "Hazmat Female",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-28-female-hm.glb",
+   "by": "elbolilloduro",
+   "sha256": "a1015028852a6067843e537e5eff480313624607c255f02f1ed5738ea8b0ad29"
+  },
+  "hazmat_suit_male": {
+   "name": "Hazmat Suit Male",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-28-hm.glb",
+   "by": "elbolilloduro",
+   "sha256": "7f7723e21681462542b3b90d59b1a769b197534cf0ff91765d213f93244121dc"
+  },
+  "horse": {
+   "name": "Horse",
+   "rig": "horse",
+   "file": "static/assets/horse/model.glb",
+   "by": "Mesh2Motion",
+   "sha256": "7d783e721e611f3624bba5644907a7193c2c12266e328985ae1e4f5bab33af18"
+  },
+  "killer_4": {
+   "name": "Killer 4",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-killer-04.glb",
+   "by": "elbolilloduro",
+   "sha256": "16f615e495dfef9f8be6c919f14902783c22475c06392d60586050feac2ff1fa"
+  },
+  "killer_5": {
+   "name": "Killer 5",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-killer-05.glb",
+   "by": "elbolilloduro",
+   "sha256": "f793e171dc29e9d899be86ed334611640c0db1a304714b10dbeeb569da7ea769"
+  },
+  "killer_6": {
+   "name": "Killer 6",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-killer-06.glb",
+   "by": "elbolilloduro",
+   "sha256": "c07e66ed1b72b2c6eb589b3098ccaa2b00a19e0e3d8f985ad8a1f16cf4455063"
+  },
+  "killer_7": {
+   "name": "Killer 7",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-killer-07.glb",
+   "by": "elbolilloduro",
+   "sha256": "a471ac8e19bb676de9dc24d96f5e792e04aad5cb1d9b1ba20f4b8cbed35f4030"
+  },
+  "lizard": {
+   "name": "Lizard",
+   "rig": "kaiju",
+   "file": "static/assets/kaiju/variations/base.glb",
+   "by": "Mesh2Motion",
+   "sha256": "e4789ffa51bc8adf6af12f58b37b3155a6bbe140968c5c1c52a13a68025f3d9a"
+  },
+  "male": {
+   "name": "Male",
+   "rig": "human",
+   "file": "static/assets/human/variations/base.glb",
+   "by": "Quaternius",
+   "sha256": "0f4d69ed8c9a8b7ff4a4567c1ef8aa192a791837d00fc2944d3b9a68d1a475a6"
+  },
+  "male_10": {
+   "name": "Male 10",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-10.glb",
+   "by": "elbolilloduro",
+   "sha256": "65e434eae04e8738706e8ffa8d988d93b612788e17aa4f5d7c656ea1ef0ff08c"
+  },
+  "male_15": {
+   "name": "Male 15",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-15.glb",
+   "by": "elbolilloduro",
+   "sha256": "f300943c83bba5cfe9d592f5aa8d679a22e5946c0fcd001da1dae8c88ccc570a"
+  },
+  "male_32": {
+   "name": "Male 32",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-32.glb",
+   "by": "elbolilloduro",
+   "sha256": "e5edc41e07773589a194dd8939a0434e330b85927dc9492b715f76b6d42197bd"
+  },
+  "male_5": {
+   "name": "Male 5",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-05.glb",
+   "by": "elbolilloduro",
+   "sha256": "db85dc8b5889f00142241c1d385e2c272cdbdf9a79ec4edb118bf4a49c0a125d"
+  },
+  "male_6": {
+   "name": "Male 6",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-06.glb",
+   "by": "elbolilloduro",
+   "sha256": "ff36be351b114b93b2ebbcc0d4d9702f24f5aac0c45c3631cfa97407330b2a55"
+  },
+  "monster": {
+   "name": "Monster",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-monster.glb",
+   "by": "elbolilloduro",
+   "sha256": "5fe63e26ad8c8c616fccba7315ec14b7886191aac6a41bd34bd10a0ce4591015"
+  },
+  "monster_3": {
+   "name": "Monster 3",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-monster-03.glb",
+   "by": "elbolilloduro",
+   "sha256": "7dd87add55ec66dbb80605951778dfd3709aa47dd21a1d7350d2cc057688d48e"
+  },
+  "monster_4": {
+   "name": "Monster 4",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-monster-04.glb",
+   "by": "elbolilloduro",
+   "sha256": "553f1054d79f58e410d34deaf528a6f0d76a93372e7e53a8758a3eb4780b83b4"
+  },
+  "monster_5": {
+   "name": "Monster 5",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-monster-05.glb",
+   "by": "elbolilloduro",
+   "sha256": "35b2047a2614a7f07b48ece08f72d8950d644b5d5010b35b5d08554d50e52cbd"
+  },
+  "panda": {
+   "name": "Panda",
+   "rig": "fox",
+   "file": "static/assets/fox/variations/panda.glb",
+   "by": "Mesh2Motion",
+   "sha256": "03ddb2317e14748aaa7b71b255734e81bbf9bb5808e0d69da5fc94a1f4f77a80"
+  },
+  "police_female": {
+   "name": "Police Female",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-17-female-police.glb",
+   "by": "elbolilloduro",
+   "sha256": "ffdc330a24aed21d1f6ee2ee0584dd391ea3332ab2e0585484de89823df96a95"
+  },
+  "police_male": {
+   "name": "Police Male",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-18-police.glb",
+   "by": "elbolilloduro",
+   "sha256": "4b2d60c7b3bb1ceb494c54cb334ccf516ea589af23d4257c6aa54e7cafc1b7d0"
+  },
+  "seagull": {
+   "name": "Seagull",
+   "rig": "bird",
+   "file": "static/assets/bird/variations/seagull.glb",
+   "by": "Mesh2Motion",
+   "sha256": "ece6abb2400c6267115fe0bb168b086491e2ce4ab25751e9759d957b3c70c4d5"
+  },
+  "swat_male": {
+   "name": "SWAT Male",
+   "rig": "human",
+   "file": "static/assets/human/variations/psx-21-police.glb",
+   "by": "elbolilloduro",
+   "sha256": "507e1be225ac332037a1ee4001e6669b7b04204da033f07b81e9d11688131bfb"
+  },
+  "t_rex": {
+   "name": "T-Rex",
+   "rig": "kaiju",
+   "file": "static/assets/kaiju/variations/trex.glb",
+   "by": "Mesh2Motion",
+   "sha256": "d2e82cc285447bb789066077aa610b35982108d270a91464aa0f24d586c35fd4"
+  },
+  "zombie": {
+   "name": "Zombie",
+   "rig": "human",
+   "file": "static/assets/human/variations/zombie.glb",
+   "by": "Kenney.nl",
+   "sha256": "118a7ec40fa2a965be1717b91cf8edf1979de7a86fc132d63672ca37d1a795a6"
+  }
+ },
+ "left_out": {
+  "bunny": "CC-BY, not CC0",
+  "carrot": "CC-BY, not CC0",
+  "horse (on the fox rig)": "Mesh2Motion leaves it out of its own list: the horse rig covers it",
+  "jay": "CC-BY, not CC0",
+  "shark": "no walking body for the shark rig here",
+  "sintel": "CC-BY, not CC0",
+  "snake": "no walking body for the snake rig here",
+  "sophia": "CC-SA 4.0, not CC0",
+  "spider": "no walking body for the spider rig here",
+  "whale": "no walking body for the shark rig here"
+ }
+}

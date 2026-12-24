@@ -662,6 +662,9 @@ class Desk:
         self.log_path = self.out / 'review' / 'desk_run.log'
         self.dry = bool(os.environ.get('REVIEW_DESK_DRYRUN'))
         self.roots = [self.out.resolve(), self.here.resolve(), (STUDIO / 'node_modules' / 'three').resolve()]
+        import shelf as SH
+        if SH.folder().exists():
+            self.roots.append(SH.folder().resolve())               # the pictures of the ready characters
         pics = self.here / 'pictures'
         if pics.exists():
             self.roots.append(pics.resolve())
@@ -1073,7 +1076,7 @@ class Desk:
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
                 extra = {}
                 if kind == 'character':
-                    extra = {**self.layer_info(c), 'edits': self.edits(c['id'])}
+                    extra = {**self.layer_info(c), 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
@@ -1083,8 +1086,11 @@ class Desk:
         mdir = self.here / 'materials'
         lib = {'materialcraft': sorted(f.relative_to(self.here).as_posix() for f in mdir.rglob('*') if f.suffix in ('.sbs', '.mcmat')) if mdir.exists() else [],
                'maps': sorted(f.relative_to(self.here).as_posix() for f in mdir.iterdir() if f.is_dir() and MT.find_maps(f)) if mdir.exists() else []}
+        import shelf as SH
+        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'by': v['by'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
+                  'here': (SH.folder() / f'{k}.glb').is_file()} for k, v in SH.entries().items()]
         return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets,
-                'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix()}
+                'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix(), 'shelf': ready}
 
     def edits(self, cid):
         """the hand edits of a character's edit file (tools/char_edit.py) as the desk lists them: [{n, section, words}]"""
@@ -1163,6 +1169,12 @@ class Desk:
                 ch['layers'] = ly
             else:
                 ch['layers'] = ly if ly in ('base', 'none') else None
+        if 'shelf' in fields and group == 'characters':
+            import shelf as SH
+            pick = str(fields['shelf'] or '').strip()
+            if pick and SH.problem(pick):
+                raise ValueError(SH.problem(pick))
+            ch['shelf'] = pick or None
         if 'materials' in fields:
             mats = {}
             for piece, src in (fields['materials'] or {}).items():

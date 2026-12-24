@@ -9,7 +9,7 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`).
-- **Next:** step 4 (the CC0 shelf, then the desk form), then steps 5 and 6, then the rest of 8.
+- **Next:** step 4b (the desk form that writes the script), then steps 5 and 6, then the rest of 8. Step 4a (the shelf) is done.
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -198,3 +198,36 @@ Godot prints: `Godot Engine v4.8.stable.official.6b1d9928d` and `Vulkan 1.4.318 
   "Still to build: shape strokes and the rig editor"; HANDOVER_CLOUD_ROUNDS.md line "Not built: `shape` strokes, `clips` changes, the rig editor
   writing to it, a list on the desk's Models page" becomes "Not built: `shape` strokes, the rig editor".
 - All tests: 441, 8 skipped (the same eight), none failed. www.google.com was tried by a test and blocked (403); no test failed by it.
+
+## Step 4a: a shelf of ready characters (WITHOUT_AN_LLM.md step 3)
+
+- Found: an uploaded Mesh2Motion model kept its size until a later round fixed that, but it still stood still, because `rig_clips.py`
+  finds no legs on Mesh2Motion's bone names and the Mesh2Motion clips were only carried over onto sheet3d skeletons. It also faced +Z
+  while every character faces +X.
+- Rule for every model whose skeleton is Mesh2Motion's own (`retarget_clips.native_body`: its joints are that body's rest-pose joints,
+  all leg joints among them; a model may leave out fingers): turned to face +X (`turn_to_x`), scaled to `height_m`, no presets, and its
+  own body's clips copied as they are (`copy_clips`: every turn joint by joint; only the hips move, their path scaled from the clips'
+  legs to the model's; the walk's speed measured from its feet, as for a carried clip). A body with no talk clip stands while it talks.
+- The shelf: `studio/tools/shelf.py` (`list`, `get`, `pictures`) and `studio/pins/mesh2motion-shelf.json`: 34 of Mesh2Motion's models
+  at the commit the clips are pinned at, each by sha256, CC0 per that repo's LICENSE-CC0.MD and its RigConfig.ts. Left out with the
+  reason: carrot, bunny, jay, sintel (CC-BY), sophia (CC-SA), the horse on the fox rig (Mesh2Motion leaves it out itself), shark,
+  whale, snake, spider (no walking body). `get` fetches them into `dl/anim/shelf` (not in git) and draws each one's picture with
+  `tools/model_views.mjs` (our own render; Mesh2Motion's preview pictures are not used).
+- In a script: `"shelf": "fox"` on a character (schema, check with near names, `templates/VIDEO_SCRIPT.md`). The models step takes it
+  when no model was uploaded; `models.json` gets `source: shelf`, `shelf` and `credit`; a scene with one adds
+  `mesh2motion-models` to its credits (`credits.json`, `schemas/scenes.v1.json`), so the description says "Some characters: the
+  Mesh2Motion library ... (CC0 1.0)".
+- The desk's Models page: a **Ready character** list under each character with the chosen one's picture (looked at in Chrome).
+- Looked at: the shelf's 34 pictures (`shelf_characters.png` for SAI); the fox at 0.6 m through all 19 stages, walking 1 m on its own
+  walk clip (frames looked at, `shelf_fox_walks_0.6m.png`). Its height in the GLB is 0.600 m; walk 0.47, trot 0.62, run 2.28 m/s.
+- Found on the way, not fixed yet: the `shots` stage of `templates/job.json` does not list `script.json` among its inputs, so a script
+  changed after a run (a new `move_to`) is skipped as up to date until `--force`. The form (4b) changes the script, so it is fixed there.
+- Not checked: whether the feet slide on the copied clips (step 5's tool measures that); the people on the shelf were not rendered
+  (only their pictures were looked at).
+- Tests (`test_shelf.py`, 7): the list is CC0 only and every body can walk; a wrong name gets the near ones; only Mesh2Motion skeletons
+  count as their own; clips copied exactly, only the hips move, half as tall walks half as fast; the models step scales, turns (toes
+  toward +X) and gives the clips, and keeps a shelf model when nothing changed; `check` names a wrong shelf; the desk offers the shelf
+  and saves and clears a pick.
+- All tests: 448, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: DECISIONS.md row 23, "SAI said yes to steps 3 (ready characters) and 4 (the form) on 24 Dec, not
+  started" becomes "Step 3 built 24 Dec on cloud-studio: `tools/shelf.py`, 34 CC0 characters from Mesh2Motion; step 4 ...".

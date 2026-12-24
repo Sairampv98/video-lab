@@ -9,7 +9,7 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`).
-- **Next:** step 5 (sliding feet), then step 6, then the rest of 8. Step 4 (the shelf and the form) is done.
+- **Next:** step 6 (contact scenes), then the rest of 8. Step 5 is done except crawl, which waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -260,3 +260,46 @@ Godot prints: `Godot Engine v4.8.stable.official.6b1d9928d` and `Vulkan 1.4.318 
 - `studio/WITHOUT_AN_LLM.md` has CRLF line ends, as before this branch; an edit in step 4a had made them LF, now put back.
 - All tests: 454, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: DECISIONS.md row 23 gets "step 4 built 24 Dec on cloud-studio: the desk's Script page; open: step 5".
+
+## Step 5: sliding feet (DECISIONS_ANIMATION.md point 15)
+
+- Measured first: every Mesh2Motion clip carried over (`retarget_clips.py`, unchanged) onto seven sheet3d builds: the CC0 woman and doctor (256
+  human clips each), dog and horse (cc0_zoo), the eagle, and a dragon and a T. rex built here from pictures of Mesh2Motion's own models
+  (`sheet_views.mjs`, then `script3d.py models`); `clip_check.py --no-inside` before and after. The tables are outside git
+  (`/mnt/project-files/cloud-studio/slide_measures`, `<model>.json` before and `<model>.new.json` after).
+- Found: most of the slide counted on runs was not slide. `clip_check` called a foot standing when it was the lowest foot and less than 5%
+  of the height off the floor, so a foot coming down in a run, 4 to 8 cm in the air and moving at running speed, counted. The woman's
+  sprint, frame by frame (right foot, 24 frames a second): 36.9 cm of its 45.2 cm "slide" came from three frames where the lowest foot
+  was 2.1 to 4.8% of her height up; on the floor it slipped 0.3 to 0.5 cm a frame, and 7.5 cm in the frame where it rolls onto the toe
+  and sinks 1.1% (picture `sprint_landing.png`).
+- Fixed in the measure, for every clip: a foot stands only when it is on the floor (within GROUNDED of it), as well as the lowest. Added
+  `touch`: the same slip for any part that lies on the floor (each arm, leg, wing, tail, and the rest of the body), with the part named,
+  because the old measure saw only feet and so missed hands, knees and bodies. No clip measures higher than before; nothing in the clips
+  themselves changed, so no clip moves differently.
+- The four of point 15, before -> after (feet), and touch:
+  - `sprint`: woman 10.4 -> 0.5%, doctor 21.3 -> 0.6% of the stride; touch the same. **Fixed: it was the measure.** (`jog` on the doctor
+    12.4 -> 0.3% the same way.)
+  - `crawl`: woman 64.4 -> 0.0%, doctor 65.2 -> 0.1% of the stride, because in a crawl no foot is on the floor (they hang 4% of the height
+    up); **touch 68.8% (woman) and 77.7% (doctor), on a hand. Not fixed, and the cause is in the clip:** in Mesh2Motion's `crawl`, read on
+    its own skeleton, each hand rests still against the hips for 0.53 s of the 1.67 s loop and each knee for 0.40 s, then moves 0.5 m at
+    once (the knee coming forward stays within 1 cm of its lowest point all the way), so the crawl goes forward in pushes and pauses. A
+    character moves along its path at one even speed (1.39 m/s for the woman), so a hand at rest slides under it. What would fix it is
+    to move the character by the clip's own path (`crawl_rm`), as fast as the clip goes at each moment; the shots step does not do that
+    for any clip yet. Waiting for SAI: build that, or leave crawl as it is.
+  - dragon `death`: 35.3 -> 18.6% of the height (feet); **touch 66.0% on the body**, matching the 65% of point 15. The clip, read on its
+    own skeleton: from 0.84 to 2.10 s the hips drop from 0.50 to 0.15 of the height while they move 0.47 m sideways, with the head already
+    at 0.15 of the height, so the dragon slides over onto its side while it lies on the floor. It is in the clip; a fall that rolls
+    would need a new clip.
+  - dragon `attack`: 3.0% (feet) on this dragon, not 15.6%; the 15.6% was measured on another dragon, whose build is not recorded.
+    **Touch 27.7% on the body:** the lunge moves the hips 0.38 m forward with the head at 0.26 of the height, so on this build the
+    head and neck brush the floor. On the T. rex the same clip family gives attack 4.0% and death 15.2% (a leg).
+- Other models, feet before -> after: dog death 36.6 -> 8.6%, horse trot 11.1 -> 1.4% and death 13.2 -> 5.1%, eagle death 7.2 -> 0.0%. Clips
+  over 5% (feet), before -> after: woman 64 -> 31, doctor 73 -> 38, dog 5 -> 4, horse 9 -> 7, dragon 3 -> 3, T. rex 4 -> 4, eagle 4 -> 0.
+  Still high after: the dashes that move the hips themselves (`sword_dash_rm` 278.6%, `shield_dash_rm` 82.2%), `zombie_rise`, `swim_idle`
+  (on the floor it is wrong anyway), the dog's `swim`, the horse's `lay_to_idle` and `kick`. These were not looked into.
+- Tests (`test_clip_check.py`, 3 new; they fail without the change): a foot coming down in the air is no slide; a standing foot that
+  slips is still seen; a body lying on its side and pushed along is told by its part.
+- All tests: 457, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: DECISIONS_ANIMATION.md point 15 becomes "`sprint` was the measure (0.5 to 0.6% now); `crawl` and the
+  dragon's `death` slide in the clips themselves (touch 69 to 78% on a hand, 66% on the body); the dragon's `attack` is 3.0% on the
+  dragon built 24 Dec, its head brushes the floor (touch 27.7%); the T. rex's arms are too short for props."

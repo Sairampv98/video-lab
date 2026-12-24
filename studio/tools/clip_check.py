@@ -5,7 +5,11 @@
 
 What it measures, for each clip (lengths are percent of the model's height, so a gull and a kaiju compare):
   * slide: how far a foot that is on the floor slips along it, percent of the stride for a walk (the floor moves back at
-    the clip's own speed, from the GLB's extras `clips`), percent of the height for a clip that stays in place;
+    the clip's own speed, from the GLB's extras `clips`), percent of the height for a clip that stays in place. A foot is on
+    the floor when it is within GROUNDED of the floor itself, as well as of the lowest foot: a foot coming down in a run is
+    the lowest one while it is still in the air, and its speed there is no slide;
+  * touch: the same for any part that lies on the floor (each arm, leg, wing and tail, and the rest of the body), the part
+    that slips most named: the knees and hands of a crawl, the body of a death;
   * sink and hover: how far the lowest foot goes under the floor, and how far above it when it should stand on it;
   * jump: how much the pose differs between the last key and the first, and how much the speed changes there (1 = no
     more than the clip's usual change from frame to frame), so a loop that hitches shows;
@@ -230,7 +234,8 @@ def check_clip(body, anim, speed=0.0, inside=True, fps=24):
             for t in range(n):
                 if max(ground[t], ground[t + 1]) > OFF_FLOOR * H:      # nobody stands: a jump, or the flight of a gallop
                     continue
-                if low[k][t] - ground[t] < GROUNDED * H and low[k][t + 1] - ground[t + 1] < GROUNDED * H:
+                if max(low[k][t], low[k][t + 1]) < GROUNDED * H and \
+                        low[k][t] - ground[t] < GROUNDED * H and low[k][t + 1] - ground[t + 1] < GROUNDED * H:     # on the floor, not only the lowest
                     y = V[t, s, 1]
                     c = s[y <= y.min() + 0.004 * H]                 # the part of the sole that is down
                     m = (V[t + 1, c] - V[t, c]).mean(0)
@@ -239,6 +244,25 @@ def check_clip(body, anim, speed=0.0, inside=True, fps=24):
         whole = speed * L if speed else H
         out['slide_pct'] = round(max(slip.values()) / whole * 100, 1)
         out['slide_of'] = 'stride' if speed else 'height'
+        # whatever else lies on the floor: knees and hands in a crawl, the body that lies down in a death
+        parts = {g: np.nonzero(body.share(js) > 0.5)[0] for g, js in body.groups().items()}
+        limbs = np.unique(np.concatenate([v for v in parts.values()] + [np.zeros(0, int)]))
+        parts['body'] = np.setdiff1d(np.arange(V.shape[1]), limbs)
+        touch = {}
+        for g, s in parts.items():
+            if not len(s):
+                continue
+            lo = V[:, s, 1].min(1) - body.floor
+            d = 0.0
+            for t in range(n):
+                if max(lo[t], lo[t + 1]) < GROUNDED * H:
+                    y = V[t, s, 1]
+                    c = s[y <= y.min() + 0.004 * H]
+                    m = (V[t + 1, c] - V[t, c]).mean(0)
+                    d += math.hypot(m[0] + speed * dt, m[2])
+            touch[g] = d
+        g = max(touch, key=touch.get)
+        out['touch_pct'], out['touch_part'] = round(touch[g] / whole * 100, 1), g
     out['mesh_sink_pct'] = round(float(max(0, body.floor - V[..., 1].min())) / H * 100, 2)
     # the loop
     J = np.stack([W[i][:, :3, 3] for i in body.joints], 1)
@@ -329,7 +353,8 @@ def main():
         r = check_clip(body, an, speeds.get(name, 0.0), not a.no_inside)
         rows.append(r)
         ins = ' '.join(f'{k}+{v:g}' for k, v in (r.get('inside_pct') or {}).items() if v >= 3)
-        print(f'CHECK {Path(a.model).stem} {name}: slide {r.get("slide_pct", "-")}% of {r.get("slide_of", "-")}, sink {r.get("sink_pct", "-")}%, '
+        print(f'CHECK {Path(a.model).stem} {name}: slide {r.get("slide_pct", "-")}% of {r.get("slide_of", "-")}, '
+              f'touch {r.get("touch_pct", "-")}% ({r.get("touch_part", "-")}), sink {r.get("sink_pct", "-")}%, '
               f'hover {r.get("hover_pct", "-")}%, body under floor {r["mesh_sink_pct"]}%, jump {r["jump_pct"]}% x{r["jump_speed"]}'
               + (f', inside: {ins}' if ins else ''))
     if a.json:

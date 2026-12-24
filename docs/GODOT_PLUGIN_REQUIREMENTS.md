@@ -1,6 +1,6 @@
 # What the user wants from the Godot plugin, and the sources for it
 
-State of 2026-12-24, version 1.3.0. This file holds the wishes, how far each one is, and every source the user gave. How the plugin is built,
+State of 2026-12-24, version 1.4.0. This file holds the wishes, how far each one is, and every source the user gave. How the plugin is built,
 its open faults and the checks before a change are in `HANDOVER_GODOT_PLUGIN.md`.
 
 Three kinds of statement are kept apart here: **the user** said it, **the list** says it (a survey by ChatGPT that the user pasted as "preliminary
@@ -61,7 +61,7 @@ characters. It also notes that moving right is not enough: skin that looks real 
 
 ## What the user answered on 2026-12-24
 
-The user said to record these answers and **not to start work yet**. Begin only when they say so.
+The user said to record these answers and not to start work yet. Later the same day they let the work begin, see "The order from here".
 
 1. **Quality: a slider.** The plugin has to run on a simulated GPU (Mesa's lavapipe, a Vulkan driver that computes on the CPU; the user wrote
    "llampapipe") and on weak GPUs, and at a higher quality where there is headroom.
@@ -102,7 +102,7 @@ Whole frames in ms on the AMD integrated GPU, 1280×720, median of three rounds:
 | Task | Empty scene | Godot's own | Plugin | What the pictures and checks show |
 |---|---|---|---|---|
 | Two sheets on a ball, 2,304 points each | 0.72 | **1.05** | 4.57 | Godot's sheets pass through each other at 90 of 240 points looked at, the plugin's at 0 of 330 |
-| Hair on a moving head | 0.82 | **1.87** (200 cards on spring bones) | 5.72 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. **Godot's cards look better here:** they shine and hang; the strands look dark and bristly |
+| Hair on a moving head | 0.76 | **1.85** (200 cards on spring bones) | 5.9 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. Before the hair was rewritten, Godot's cards looked better; see "The wide hair test" |
 | Fire with a ball moving through it | 0.81 | **1.35** (350 particles) | 2.02 | the plugin's flame parts at the ball and closes above it; Godot's reads as puffs, but looks good from afar |
 | Water that breaks loose, with a cork | 0.82 | 2.80 (8,000 particles) | **2.52** | Godot's drops end in one layer 0.07 m high and the cork lies on the ground; the plugin's level is 0.33 m (0.32 expected) and the cork floats |
 | A ball through a window pane | 0.81 | 0.86 (cut beforehand) | 0.87 (30 pieces) | Godot's whole pane falls into squares at once and does not slow the ball; the plugin's breaks where it is hit and slows it |
@@ -116,14 +116,29 @@ What follows from it (a suggestion):
 - **Water, breaking:** the plugin costs the same and does more.
 - Flesh has to be compared with spring bones in the same way when it is built.
 
+### The wide hair test
+
+Asked for by the user on 2026-12-24, done the same day. Scene `hair.gd`: eight styles (long, wavy, curly, afro, short, tail, pigtails, beard) in five
+surroundings (air, wind, water, honey, wet after a bath), several layers and many hairs on each root, on both sides.
+
+- **Look:** the plugin is better in all eight now, judged by a session from the pictures, not by the user. Godot's cards were made by the test; an artist's would look better.
+- **Cost:** Godot is 1.7 to 4.3 times as fast (2.3 to 5.6 ms against 4.6 to 13.1 for a whole frame).
+- **Liquids:** spring bones know none, so they were set by hand for each. The plugin takes them from `FluidArea3D`.
+- **So:** the plugin's hair for whoever is near the camera, Godot's spring bones for those far away or many. The quality slider can make that choice.
+
+**Fewer leading hairs?** The user asked whether one hair for each direction could be led by the neural network while the others follow. Others follow already:
+1,100 strands are computed and 14 hairs drawn around each. With the same 15,400 drawn hairs (long hair, whole frame, the solving alone in brackets):
+1,100 strands 9.2 ms (0.90), 275 strands 8.6 ms (0.51), 70 strands 9.4 ms (0.49), 8 strands 15.4 ms (0.49). 275 look nearly the same, 70 fall into the
+face, 8 stand off the head like a helmet. Drawing costs most, not solving, so a network could save 0.9 ms at best, and tinyNeDO takes 0.3 s for 500
+strands on an integrated GPU. For the quality slider: about 275 strands as a middle step, and fewer drawn hairs below that.
+
 ## What is missing beside the wishes
 
 Found by the session on 2026-12-24 by searching the plugin's code; the user asked for it but has not decided on it.
 
-1. **Save a simulation and play it back.** Nothing in the plugin does it. Films and comics could then compute at the highest quality once, and a
-   computer without a GPU could show it.
+1. **Save a simulation and play it back.** Done in 1.4.0: `FastReplay3D`. Not tried yet on a computer without a GPU.
 2. **Rest what the camera does not see**, and compute less for what is far away. Nothing in the plugin does it.
-3. **Light on hair**, see the comparison above; its strands cast no shadow either.
+3. **Light on hair.** Done in 1.4.0, with shadows as an option.
 4. **A comic look** for fire, water and hair. The plugin has none.
 5. **One wind for everything.** Fire and soft bodies each have a wind setting of their own.
 6. **Snow, footprints, grass: do not build.** kirbycope/snow-deformation (MIT, for 4.8) and javimosch/opengrass (MIT, experimental) exist; only their
@@ -140,7 +155,8 @@ timings "NOT a result". For webgpu-path-tracer the README names none. Path traci
 
 **Changed by the user on 2026-12-24, and work may start:** saving and replaying a simulation comes before flesh. Then a wide test of hair, Godot's
 own against the plugin: several layers, more than one hair on one root, straight, curly, long, short, tied down, facial hair, and hair in
-different fluids, judged by what it looks like in reality. Where Godot is better, its own way may be used.
+different fluids, judged by what it looks like in reality. Where Godot is better, its own way may be used. **Both are done.** While that ran, the user
+added that wet cloth and hair turn darker and that this vanishes as they dry, and that wet hair clumps in a realistic way: done as well.
 
 After that, 1 and 2 are the user's decision, the rest is a suggestion.
 

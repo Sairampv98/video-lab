@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fire', 'water', 'break', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -262,6 +262,14 @@ class DropIn(unittest.TestCase):
             self.assertLess(g[k + '_wet_soon_mm'], 0.8 * g[k + '_dry_soon_mm'])
             self.assertAlmostEqual(g[k + '_wet_later_mm'], g[k + '_dry_later_mm'], delta=0.05 * g[k + '_dry_later_mm'])
 
+    def test_wet_cloth_and_hair_are_darker_until_dry(self):
+        g = self.part('wet')
+        self.assertGreater(g['dark'], 0.8)
+        self.assertEqual(g['dark_dry'], 0)
+        self.assertLess(g['dark_later'], 0.12, 'where wet.gdshader begins to darken')
+        self.assertGreater(g['hair_dark'], 0.8)
+        self.assertGreater(g['led'], 0.6, 'strands that join the lock of another')
+
     def test_clothes_stay_outside_a_moving_body(self):
         g = self.part('wear')
         self.assertLess(g['inside_mm'], 2)
@@ -297,6 +305,16 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['dam_went_to'], 0.9)
         self.assertGreater(g['light_ball_m'], 0.22)
         self.assertLess(g['heavy_ball_m'], 0.14)
+
+    def test_a_recording_shows_the_same_without_computing_it(self):
+        g = self.part('replay')
+        self.assertEqual(g['replay_why_not'], '')
+        self.assertEqual(sorted(g['kinds']), ['body', 'hair', 'soft', 'volume', 'volume'])
+        self.assertEqual(g['shown'], 5)
+        self.assertLess(g['cloth_off_m'], 0.001)
+        self.assertLess(g['ball_off_m'], 0.001)
+        self.assertFalse(g['computed_again'])
+        self.assertEqual(g['ended'], 1)
 
     def test_what_breaks_keeps_its_volume_and_weight(self):
         g = self.part('break')

@@ -5,6 +5,14 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows
 uniform sampler3D full : filter_linear, repeat_disable;
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest;
+
+float clip(float d) {                       // the Compatibility renderer keeps depth in another range
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return d * 2.0 - 1.0;
+#else
+	return d;
+#endif
+}
 uniform vec3 size = vec3(1.0);
 uniform vec3 cells = vec3(32.0);
 uniform int steps = 64;
@@ -34,7 +42,7 @@ void fragment() {
 	vec3 low = (vec3(-0.5 * size.x, 0.0, -0.5 * size.z) - eye) / way, high = (vec3(0.5 * size.x, size.y, 0.5 * size.z) - eye) / way;
 	vec3 a = min(low, high), b = max(low, high);
 	float from = max(max(a.x, a.y), max(a.z, 0.0)), to = min(b.x, min(b.y, b.z));
-	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth, SCREEN_UV).x, 1.0);
+	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, clip(texture(depth, SCREEN_UV).x), 1.0);
 	mat4 back = inverse(MODEL_MATRIX) * INV_VIEW_MATRIX;
 	to = min(to, dot((back * vec4(seen.xyz / seen.w, 1.0)).xyz - eye, way));
 	if (to <= from) { discard; }
@@ -55,7 +63,7 @@ void fragment() {
 	if (dot(n, way) > 0.0) { n = normalize(n - 1.02 * dot(n, way) * way); }
 	vec3 nv = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	vec2 uv = SCREEN_UV - vec2(nv.x, -nv.y) * bend * min(1.0, deep * 4.0);
-	vec4 behind = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, texture(depth, uv).x, 1.0);
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, clip(texture(depth, uv).x), 1.0);
 	if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; }                            // what stands in front of the water is not bent into it
 	vec3 through = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb * exp(-(1.0 - tint) * deep * murk * 4.0);
 	through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));

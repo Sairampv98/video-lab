@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fire, water, break, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -10,6 +10,7 @@ const SoftNode := preload("../soft_body.gd")
 const Fire := preload("../fire.gd")
 const Water := preload("../water.gd")
 const Breakable := preload("../breakable.gd")
+const Replay := preload("../replay.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -356,6 +357,19 @@ func _weight() -> void:
 			got[("water_" if wet else "air_") + k + "_m"] = snappedf(sum[k].x / sum[k].y, 0.001)
 
 
+## How wet the drawn vertices are, in the mean: what wet.gdshader sees.
+func _shown_wet(s: SoftBody3D) -> float:
+	var d := Takeover.driver(s)
+	var one: Array = d.soft.surfaces[0]
+	if not one[3].is_valid() or not d._damp:
+		return 0.0
+	var all := RenderingServer.get_rendering_device().buffer_get_data(one[3]).to_float32_array()
+	var sum := 0.0
+	for v in one[1]:
+		sum += all[(one[4] & 0xffff) + v * (one[4] >> 16)]
+	return snappedf(sum / one[1], 0.001)
+
+
 ## Dipped in water and taken out: the wind moves wet cloth and wet hair less than dry, until they have dried.
 func _wet() -> void:
 	var strips := {}
@@ -402,6 +416,17 @@ func _wet() -> void:
 	stage.add_child(pool)
 	await _ticks(30)
 	pool.free()
+	await _ticks(5)
+	got["dark"] = _shown_wet(strips.wet)       # as the vertices have it that are drawn
+	got["dark_dry"] = _shown_wet(strips.dry)
+	var h0: MeshInstance3D = hairs.wet_still
+	var rd := RenderingServer.get_rendering_device()
+	var pos := rd.buffer_get_data(h0._hair._buf.pos).to_float32_array()
+	got["hair_dark"] = snappedf(pos[(h0._hair.points - 1) * 4 + 3], 0.01)
+	var led := 0
+	for s in h0._hair.strands:
+		led += int(int(h0._hair.root[s * 8 + 7]) != s)
+	got["led"] = snappedf(float(led) / h0._hair.strands, 0.01)
 	for when in ["soon", "later"]:
 		await _ticks(90 if when == "soon" else 900)
 		var sum := {}
@@ -417,6 +442,8 @@ func _wet() -> void:
 					for i in range(n - 1, p.size() / 4, n):
 						z += p[i * 4 + 2] * n * 4.0 / p.size()
 					sum[k] = sum.get(k, 0.0) + z / 6.0
+		if when == "later":
+			got["dark_later"] = _shown_wet(strips.wet)
 		for k in strips:
 			got["cloth_%s_%s_mm" % [k, when]] = snappedf(sum["cloth_" + k] * 1000.0, 0.1)
 			got["hair_%s_%s_mm" % [k, when]] = snappedf((sum[k + "_blown"] - sum[k + "_still"]) * 1000.0, 0.1)
@@ -698,6 +725,90 @@ func _break() -> void:
 		got[what + "_kg"] = kg
 		got[what + "_fastest"] = fastest
 	got["wall_stands"] = is_instance_valid(made[3]) and made[3].freeze and made[3].parts.size() > 0
+
+
+## Records a second of everything, builds the same scene again and plays it: the cloth has to be where it was.
+func _replay() -> void:
+	var file := "user://selftest_replay_%d.res" % OS.get_process_id()
+	var was := PackedVector3Array()
+	var fell := 0.0
+	for round_ in 2:
+		var all := Node3D.new()
+		var s := _sheet(Vector3(0, 1.2, 0), 16, 1.0, SoftNode)
+		s.name = "Sheet"
+		all.add_child(s)
+		var skull := MeshInstance3D.new()
+		skull.name = "Skull"
+		skull.mesh = SphereMesh.new()
+		skull.position = Vector3(3, 1, 0)
+		all.add_child(skull)
+		var h := Hair.new()
+		h.name = "Fur"
+		h.strands = 500
+		skull.add_child(h)
+		for z in [[Fire, "Fire", Vector3(-3, 0, 0)], [Water, "Water", Vector3(-6, 0, 0)]]:
+			var n: Node3D = z[0].new()
+			n.name = z[1]
+			n.position = z[2]
+			n.cells = 16
+			all.add_child(n)
+		var ball := RigidBody3D.new()
+		ball.name = "Ball"
+		var c := CollisionShape3D.new()
+		c.shape = SphereShape3D.new()
+		ball.add_child(c)
+		var see := MeshInstance3D.new()
+		see.name = "Look"
+		see.mesh = SphereMesh.new()
+		ball.add_child(see)
+		ball.position = Vector3(6, 9, 0)
+		all.add_child(ball)
+		var r := Replay.new()
+		r.name = "Replay"
+		r.mode = Replay.Mode.RECORD if round_ == 0 else Replay.Mode.PLAY
+		r.file = file
+		r.seconds = 1.0
+		all.add_child(r)
+		stage.add_child(all)
+		if round_ == 0:
+			while r.why_not == "" and (r.recording == null or r.recording.count < 30):
+				await RenderingServer.frame_post_draw
+				if r.recording.count == 21 and was.is_empty():
+					was = _points(s)
+					fell = ball.position.y
+			got["kinds"] = r.recording.tracks.map(func(t: Dictionary) -> String: return t.kind)
+			got["late"] = r.late
+		else:
+			r.playing = false
+			r.time = 20.5 / 30.0
+			await _ticks(6)
+			var node: MeshInstance3D
+			for k in r.recording.tracks.size():
+				var t: Dictionary = r.recording.tracks[k]
+				if t.kind == "soft":
+					node = r._shown[k].node
+				if t.kind == "body":
+					got["ball_off_m"] = absf(r._shown[k].node.global_position.y - fell)
+			var off := 0.0
+			for v: Vector3 in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var near := INF
+				for p in was:
+					near = minf(near, p.distance_to(node.global_transform * v))
+				off = maxf(off, near)
+			got["cloth_off_m"] = off
+			got["computed_again"] = s.on_gpu() or h._hair != null or ball.can_process()
+			got["shown"] = r._shown.filter(func(z: Dictionary) -> bool: return z.node.visible).size()
+			r.speed = 3.0
+			r.loop = false
+			var ends := [0]
+			r.ended.connect(func() -> void: ends[0] += 1)
+			r.playing = true
+			await _ticks(60)
+			got["ended"] = ends[0]
+		got["replay_why_not"] = r.why_not
+		all.queue_free()
+		await process_frame
+	DirAccess.remove_absolute(file)
 
 
 func _fallback() -> void:

@@ -40,7 +40,7 @@ func _again(m: Mesh) -> void:
 
 
 func _ready() -> void:
-	if mesh == null:
+	if mesh == null or has_meta("replayed"):
 		return
 	if Engine.is_editor_hint():
 		var look := MeshInstance3D.new()

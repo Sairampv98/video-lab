@@ -5,6 +5,14 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_p
 uniform sampler3D gas : filter_linear, repeat_disable;
 uniform sampler3D shade : filter_linear, repeat_disable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest;
+
+float clip(float d) {                       // the Compatibility renderer keeps depth in another range
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return d * 2.0 - 1.0;
+#else
+	return d;
+#endif
+}
 uniform vec3 size = vec3(1.0);
 uniform int steps = 40;
 uniform float dense = 8.0;
@@ -38,7 +46,7 @@ void fragment() {
 	vec3 low = (vec3(-0.5 * size.x, 0.0, -0.5 * size.z) - eye) / way, high = (vec3(0.5 * size.x, size.y, 0.5 * size.z) - eye) / way;
 	vec3 a = min(low, high), b = max(low, high);
 	float from = max(max(a.x, a.y), max(a.z, 0.0)), to = min(b.x, min(b.y, b.z));
-	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth, SCREEN_UV).x, 1.0);
+	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, clip(texture(depth, SCREEN_UV).x), 1.0);
 	vec3 solid = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).xyz;
 	to = min(to, dot(solid - eye, way));                       // it ends at what stands in it
 	if (to <= from) { discard; }

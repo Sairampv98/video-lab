@@ -7,8 +7,9 @@ extends Node
 const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
 const OPS: Array[String] = ["SHIFT", "SKIN", "PINS", "KICK", "MOVE", "FORGET", "CLEAR", "HASH", "FIND", "PREDICT", "SOLVE", "SERIAL",
-	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "DRAW"]
-const STRAND_OPS: Array[String] = ["NEAR", "STEP", "DRAW"]
+	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "SEEP", "DRAW"]
+const HAIR_SHAPE := preload("hair_shape.gdshaderinc")      # so that an exported game has it, however little is exported
+const STRAND_OPS: Array[String] = ["NEAR", "STEP", "TIED", "DRAW", "KEEP"]
 const TOUCHES := 10                            # K in soft.comp
 const SLOTS := 128
 const SHAPES := 256
@@ -50,7 +51,8 @@ class Soft:
 	var kicks := {}                            # point -> N s
 	var to_local := Transform3D.IDENTITY
 	var move := Transform3D.IDENTITY
-	var surfaces := []                         # [vertex buffer, vertices, draw rows]
+	var surfaces := []                         # [vertex buffer, vertices, draw rows, attribute buffer or RID(), where the wetness is in it and how far apart]
+	var damp := 0.0                            # seconds for which it may still be wet
 	var areas := true                          # Area3D nodes change its gravity, damping and wind
 	var remass := false                        # inv_mass has changed
 	var first_face := 0
@@ -110,6 +112,14 @@ class Hair:
 	var inertia := 0.5
 	var radius := 0.002
 	var width := Vector2(0.001, 0.0002)
+	var copies := 1                            # drawn hairs for each strand
+	var smooth := 1                            # drawn pieces for each of its pieces
+	var shape := Vector4.ZERO                  # see hair_shape.gdshaderinc
+	var frizz := 0.0
+	var uneven := 0.0
+	var tied := false                          # some points move with the root, see `rest`
+	var locks := 0.022                         # metres from one thick wet lock to the next
+	var pixel := 0.0                           # half of one, 1 m from the camera
 	var own_skin := true
 	var friction := 0.5
 	var length := 0.05
@@ -122,6 +132,9 @@ class Hair:
 	var _draw := RID()
 	var _new := true
 	var _first_look := true
+
+	func drawn() -> int:
+		return strands * copies * ((points - 1) * smooth + 1)
 
 var error := ""
 ## For measuring: true fills `cost` with milliseconds, phase by phase. "cpu ..." is this script, the rest the GPU.
@@ -486,7 +499,8 @@ func _rebuild() -> void:
 	_store("nrm", PackedByteArray(), many * 16)
 	_store("aim", pos.to_byte_array())
 	_store("last", PackedByteArray(), many * 16)
-	_store("wet", PackedByteArray(), many * 4)
+	_store("wet", PackedByteArray(), many * 8)
+	_store("nothing", PackedByteArray())
 	_store("fluid", PackedByteArray(), FLUIDS * 80)
 	_store("who", PackedByteArray(), (SHAPES + SLOTS) * 16)
 	_store("entry", entry.to_byte_array())
@@ -496,7 +510,7 @@ func _rebuild() -> void:
 	for one in _all:
 		one._draws = []
 		for s in one.surfaces:
-			one._draws.append([RID(), draw.size() / 4, s[1], s[0]])
+			one._draws.append([RID(), draw.size() / 4, s[1], s[0], s[3], s[4]])
 			var rows: PackedFloat32Array = s[2].duplicate()
 			for k in rows.size() / 4:
 				rows[k * 4] += one.first
@@ -544,14 +558,18 @@ func _rebuild() -> void:
 			u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
 			u.binding = 0
 			u.add_id(d[3])
-			d[0] = _rd.uniform_set_create([u], _shader["DRAW"], 1)
+			var w := RDUniform.new()
+			w.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+			w.binding = 1
+			w.add_id(d[4] if d[4].is_valid() else _buf.nothing)
+			d[0] = _rd.uniform_set_create([u, w], _shader["DRAW"], 1)
 	for h in _hairs:
 		_hair_sets(h)
 
 
 func _strand_pipes(points: int) -> Array:
 	if not _strand_ops.has(points):
-		var text := _source("strands.comp")
+		var text := _source("strands.comp").replace("// hair_shape.gdshaderinc\n", HAIR_SHAPE.code)
 		var made := [{}, {}]
 		for op in STRAND_OPS:
 			var src := RDShaderSource.new()
@@ -573,7 +591,7 @@ func _hair_sets(h: Hair) -> void:
 		return
 	if h._buf.is_empty():
 		var many := h.strands * h.points
-		for b in [["pos", many * 16, null], ["vel", many * 16, null], ["root", 0, h.root], ["rest", 0, h.rest], ["near", many * 4, null], ["h", 160, null]]:
+		for b in [["pos", many * 16, null], ["vel", many * 16, null], ["root", 0, h.root], ["rest", 0, h.rest], ["near", many * 4, null], ["h", 208, null]]:
 			var bytes: PackedByteArray = b[2].to_byte_array() if b[2] != null else PackedByteArray()
 			if b[2] == null:
 				bytes.resize(b[1])
@@ -714,6 +732,15 @@ func _shapes(space: PhysicsDirectSpaceState3D, dt: float) -> Dictionary:
 
 
 ## Every fluid_area.gd, and every Area3D with the metadata `fluid_density`, in the order of their priority.
+## Only roughly: whether it is worth looking at how wet it is.
+func _in_liquid(box: AABB, fluids: PackedFloat32Array) -> bool:
+	for k in range(0, fluids.size(), 20):
+		var middle := Vector3(fluids[k + 8], fluids[k + 9], fluids[k + 10])
+		if fluids[k + 1] > 100.0 and middle.clamp(box.position, box.end).distance_to(middle) <= Vector3(fluids[k + 4], fluids[k + 5], fluids[k + 6]).length() + fluids[k + 5]:
+			return true
+	return false
+
+
 func _fluids() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var areas := get_tree().get_nodes_in_group("tinynedo_fluids") if is_inside_tree() else []
@@ -920,6 +947,10 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		_airs(space)
 	var hits := _shapes(space, dt) if space != null else {"rows": PackedFloat32Array(), "planes": PackedFloat32Array(), "who": PackedInt32Array(), "owners": [], "cover": false, "loads": PackedFloat32Array(), "keys": []}
 	hits["fluids"] = _fluids()
+	hits["damp"] = false
+	for one in _all:
+		one.damp = one.dry * 4.0 if one.soak > 0.0 and _in_liquid(one.box, hits.fluids) else maxf(one.damp - dt, 0.0)
+		hits.damp = hits.damp or one.damp > 0.0
 	var t1 := Time.get_ticks_usec()
 	_carry()
 	# Clothes were made for the rest pose. Straight in another one a hand may be inside a skirt, and it would stay caught there:
@@ -1154,6 +1185,10 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 			_run(l, "BEAR", shapes, 0, 0, 0, u0, u1, step)
 		_rd.compute_list_add_barrier(l)
 	_run(l, "NORMALS", _n)
+	if hits.damp:
+		for turn in 2:
+			_rd.compute_list_add_barrier(l)
+			_run(l, "SEEP", _n, 0, turn)
 	var shown := _all.filter(func(o: Soft) -> bool: return o.stood.is_valid() and (_clock + o.slot) % STAND == 0)
 	for one: Soft in shown:
 		_run(l, "FACES", one.topo.tris.size() / 3, one.first_face)
@@ -1204,7 +1239,8 @@ func _hair_params(h: Hair) -> void:
 	_vec(f, h.camera, h.slot)
 	f.append_array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
 	f.append_array([h.density, h.soak, h.dry, h.clump])
-	_rd.buffer_update(h._buf.h, 0, 160, f.to_byte_array())
+	f.append_array([h.shape.x, h.shape.y, h.shape.z, h.shape.w, h.copies, h.smooth, h.frizz, h.pixel, h.uneven, h.locks, 0, 0])
+	_rd.buffer_update(h._buf.h, 0, 208, f.to_byte_array())
 
 
 func _hair_run(l: int, h: Hair, dt: float) -> void:
@@ -1214,15 +1250,40 @@ func _hair_run(l: int, h: Hair, dt: float) -> void:
 		h._first_look = false
 		_rd.compute_list_add_barrier(l)
 	var steps := clampi(ceili(h.substeps * dt * 60.0 - 0.01), 1, 32)
-	_strand(l, pipes, h, "STEP", h.strands, steps, int(h._new), dt / steps)
+	_strand(l, pipes, h, "TIED" if h.tied else "STEP", h.strands, steps, int(h._new), dt / steps)
 	h._new = false
 	_rd.compute_list_add_barrier(l)
+
+
+## The points of a hair as a picture, for a recording: see pack.gd.
+func keep_hair(h: Hair, picture: Vector2i, corner: Vector3, side: float) -> PackedByteArray:
+	var size := picture.x * picture.y * 8
+	var out := _rd.storage_buffer_create(size)
+	var made: Array = _strand_ops[h.points]
+	var u := RDUniform.new()
+	u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	u.binding = 0
+	u.add_id(out)
+	var bound := _rd.uniform_set_create([u], made[0]["KEEP"], 1)
+	var count := h.points * h.strands
+	var pc := PackedInt32Array([picture.y, count, picture.x, 0]).to_byte_array()
+	pc.append_array(PackedFloat32Array([corner.x, corner.y, corner.z, side]).to_byte_array())
+	var l := _rd.compute_list_begin()
+	_rd.compute_list_bind_compute_pipeline(l, made[1]["KEEP"])
+	_rd.compute_list_bind_uniform_set(l, h._set["KEEP"], 0)
+	_rd.compute_list_bind_uniform_set(l, bound, 1)
+	_rd.compute_list_set_push_constant(l, pc, 32)
+	_rd.compute_list_dispatch(l, mini(1024, (count + 63) / 64), ceili(count / 65536.0), 1)
+	_rd.compute_list_end()
+	var got := _rd.buffer_get_data(out)
+	_rd.free_rid(out)                          # and the set with it
+	return got
 
 
 func _strand(l: int, pipes: Dictionary, h: Hair, op: String, count: int, steps: int, fresh: int, dt: float) -> void:
 	var pc := PackedByteArray()
 	pc.resize(32)
-	pc.encode_u32(0, h.strands * h.points * 2)
+	pc.encode_u32(0, h.drawn() * 2)
 	pc.encode_u32(4, count)
 	pc.encode_u32(8, steps)
 	pc.encode_u32(12, fresh)
@@ -1232,7 +1293,7 @@ func _strand(l: int, pipes: Dictionary, h: Hair, op: String, count: int, steps: 
 	if op == "DRAW":
 		_rd.compute_list_bind_uniform_set(l, h._draw, 1)
 	_rd.compute_list_set_push_constant(l, pc, 32)
-	_rd.compute_list_dispatch(l, (count + 63) / 64, 1, 1)
+	_rd.compute_list_dispatch(l, mini(1024, (count + 63) / 64) if op == "DRAW" else (count + 63) / 64, ceili(count / 65536.0) if op == "DRAW" else 1, 1)
 
 
 func _run(l: int, op: String, count: int, first := 0, a := 0, b := 0, u0 := 0.0, u1 := 1.0, dt := 0.0, x := 1.0, extra := RID()) -> void:
@@ -1265,9 +1326,9 @@ func _draw() -> void:
 	for one in _all:
 		for d in one._draws:
 			if _rd.uniform_set_is_valid(d[0]):
-				_run(l, "DRAW", d[2], d[1], 0, d[2], 0.0, 1.0, 0.0, 1.0, d[0])
+				_run(l, "DRAW", d[2], d[1], d[5] if one.damp > 0.0 else 0, d[2], 0.0, 1.0, 0.0, 1.0, d[0])
 	for h in _hairs:
-		_strand(l, _strand_ops[h.points][1], h, "DRAW", h.strands * h.points, 0, 0, 0.0)
+		_strand(l, _strand_ops[h.points][1], h, "DRAW", h.drawn(), 0, 0, 0.0)
 	_rd.compute_list_end()
 
 

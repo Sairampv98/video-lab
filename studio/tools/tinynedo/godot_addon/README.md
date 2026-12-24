@@ -337,6 +337,28 @@ Select the animal's own `AnimationPlayer`, choose `run` in the Animation panel a
 
 ![Step 14: Let it run](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/14.jpg)
 
+## Record once, play anywhere
+
+`FastReplay3D` records what the plugin computes, and plays it without computing it again: cloth and soft bodies, hair, fire, water, and
+rigid bodies with the pieces that break off. For a film or a comic, compute it once at the highest quality; for a game, show an
+expensive effect cheaply. It looks the same every time, and `time` jumps to any moment.
+
+1. Put a `FastReplay3D` next to what is to be recorded, or name that in `source`. Set `mode` to Record, and `seconds` and `rate`.
+2. Run the scene with `godot --path PROJECT --fixed-fps 60 SCENE.tscn`. A slow computer then takes longer, but drops nothing.
+3. Set `mode` to Play. The nodes stay in the scene; they are hidden and compute nothing.
+
+| Scene `replay.gd`, 1280×720, AMD Radeon integrated GPU | Median | 19 of 20 frames under | Start |
+|---|---|---|---|
+| computed | 5.4 ms | 8.8 | 22 ms |
+| played | 2.9 | 3.6 | 143 |
+| played with the Compatibility renderer, which has no compute shaders | 2.4 | 2.9 | 129 |
+
+Played and computed pictures differ by next to nothing (59 dB). Five seconds at 30 pictures a second take 97 MB: 10,000 strands of fur 80,
+the fire 9, the cloth 5, the water 2. How wet cloth and hair are is recorded too. The whole recording is held in memory, so keep hair short or few for long ones. What a skeleton moves
+is not recorded, it goes on by itself: start its animation together with the recording. A `SoftBody3D` that Godot computes itself is
+not recorded either. With Compatibility the light differs, as it does for everything else in Godot. It was not yet tried on a computer
+without a GPU.
+
 ## On and off
 
 | What to switch | Where | When it takes effect |
@@ -392,13 +414,29 @@ milliseconds:
 | Task | Empty scene | Godot's own | Plugin | What the pictures and checks show |
 |---|---|---|---|---|
 | Two sheets on a ball, 2,304 points each | 0.72 | **1.05** | 4.57 | Godot's sheets pass through each other at 90 of 240 points looked at, the plugin's at 0 of 330 |
-| Hair on a moving head | 0.82 | **1.87** (200 cards on spring bones) | 5.72 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. **Godot's cards look better here:** they shine and hang; the strands look dark and bristly |
+| Hair on a moving head | 0.76 | **1.85** (200 cards on spring bones) | 5.9 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. More styles and what they look like: the next table |
 | Fire with a ball moving through it | 0.81 | **1.35** (350 particles) | 2.02 | the plugin's flame parts at the ball and closes above it; Godot's reads as puffs, but looks good from afar |
 | Water that breaks loose, with a cork | 0.82 | 2.80 (8,000 particles) | **2.52** | Godot's drops end in one layer 0.07 m high and the cork lies on the ground; the plugin's level is 0.33 m (0.32 expected) and the cork floats |
 | A ball through a window pane | 0.81 | 0.86 (cut beforehand) | 0.87 (30 pieces) | Godot's whole pane falls into squares at once and does not slow the ball; the plugin's breaks where it is hit and slows it |
 
 The first use costs more: the plugin needs 155 ms to start for the sheets, 111 for the hair and 52 for the pane; Godot 18, 11 and 3. Scene:
 `versus.gd`, times: `compare_builtin.py`.
+
+**Hair of eight kinds.** A head turns to and fro and stops, with several layers of hair and many hairs on every root, on both sides. Godot's are
+cards on `SpringBoneSimulator3D`, made by the test, not by an artist, who would make better ones. Whole frames, 1280×720, median of
+two rounds in milliseconds; the scene without hair takes 1.5 to 1.8.
+
+| Style | Godot | Plugin | | Style | Godot | Plugin |
+|---|---|---|---|---|---|---|
+| long, parted | **5.6** | 9.5 | | short | **2.5** | 6.4 |
+| wavy | **5.6** | 10.6 | | tail | **2.6** | 8.7 |
+| curly | **4.7** | 12.4 | | pigtails | **2.4** | 10.4 |
+| afro | **5.5** | 13.1 | | beard | **2.3** | 4.6 |
+
+Godot is 1.7 to 4.3 times as fast. The plugin's hair covers the head, and keeps its parting and curls. In the head are less than 0.05 % of its
+points, at most 4 mm deep; of Godot's long, wavy and curly hair about 0.5 %, up to 8 mm, and in wind 4 to 5 %, up to 14 mm. Spring bones know no liquid: under water, in honey and after a bath their gravity and drag
+were set by hand. The plugin takes them from `FluidArea3D`: hair spreads and floats under water, hardly moves in honey, and comes out dark, limp and in
+locks. For hair far from the camera, or many people, use Godot's. Scene: `hair.gd`.
 
 **Everything at once** on the same computer, at 1280×720: a sheet of 2,304 points on a ball, 10,000 strands of fur, a fire of 64 cells,
 moving water of 32 cells with a floating ball, and a pane of glass that a ball breaks. A whole frame took 5.3 ms, 19 of 20 frames less
@@ -449,7 +487,8 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next
 | `density` | 1500 | of the material in kg/m³: cotton 1500, wool 1300, cork 200. Lighter than the liquid floats. `total_mass` sets the weight |
 | `heaviest` | 1 | where the green of the vertex colour is 1, the cloth is this many times as heavy as where it is 0 |
 | `soak` | 1.5 | how much water it takes up, in parts of its own weight |
-| `dry_seconds` | 20 | how long it takes to dry |
+| `dry_seconds` | 20 | how long it takes to dry. The water also sinks to the lower edge, which dries last |
+| `wet_darker` | 0.45 | how much darker it is where it is wet; the dark part shrinks as it dries. 0: it does not show. A `material_overlay` of your own takes its place |
 | `wet_cling` | 1 | how much more it rubs when soaked; 1 is twice as much |
 | `bend_give` | 0.02 | how easily it folds: 0 cardboard, 0.02 cotton, 1 silk |
 | `max_distance` | 0 | clothes: how far a point may go from its place on the skin, times the red of its vertex colour; 0 is anywhere |
@@ -461,7 +500,22 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next
 **`FastHair3D`**: hair or fur on a mesh. `grow_on` (empty: the parent), `strands`, `points_each`, `length`, `uneven`, `comb`, `lie`,
 `half_width`, `root_tint` and `tip_tint` shape it; `only_bones`, `bald_bones` and `only_boxes` say where; `stiffness`, `damping`,
 `inertia`, `gravity_scale`, `density`, `wind`, `air_drag`, `friction`, `radius`, `touch_body` and the collision layers move it;
-`soak`, `dry_seconds` and `wet_clump` are for water. Without compute shaders it follows the skeleton and does not swing.
+`soak`, `dry_seconds`, `wet_clump` and `wet_locks` are for water. Without compute shaders it follows the skeleton and does not swing.
+
+Few strands are computed, many hairs are drawn around each: `hairs_each` (1 for fur, 8 to 20 for a head), `lock_width`, `curl`, `curl_turns`, `frizz` and
+`hairs_uneven`. `parting` combs both sides away from the middle. `tied` leads all of it over the skin to `tie_at`: a tail, or pigtails with
+two nodes. `shadows` lets it cast some. The material can be changed in `material_override`: `shine`, `sharpness`, `dark_roots`,
+`uneven_colour`, `wet_darker`.
+
+| Hair | Settings to start from |
+|---|---|
+| long and straight, 0.42 m | `strands` 1100, `hairs_each` 14, `points_each` 16, `lie` 0.96, `stiffness` (7, 0), `half_width` 0.00035, `parting` (0.8, 0, 0), `comb` (0, -0.5, -0.9), `shadows` |
+| wavy, 0.36 m | the same with `curl` 0.007, `curl_turns` 2.5, `frizz` 0.003 |
+| curly, 0.26 m | `curl` 0.011, `curl_turns` 5, `frizz` 0.004, `lie` 0.85, `stiffness` (11, 3) |
+| afro, 0.085 m | `strands` 2600, `hairs_each` 8, `points_each` 6, `curl` 0.006, `lie` 0.05, `stiffness` (60, 45) |
+| short, 0.045 m | `strands` 3000, `hairs_each` 6, `points_each` 6, `lie` 0.75, `stiffness` (70, 40) |
+| beard, 0.05 m | `strands` 1600, `hairs_each` 6, `points_each` 6, `curl` 0.003, `lie` 0.7, `stiffness` (60, 25), `only_boxes` around the jaw |
+| tail | `strands` 900, `hairs_each` 14, `points_each` 18, `tied`, `tie_at` behind the head and outside of it, `stiffness` (9, 0) |
 
 **`FluidArea3D`**: water, oil, honey or thin air. `density` in kg/m³, `flow` in m/s, `drag` (honey: 20). It has no waves, and rigid
 bodies do not notice it.
@@ -513,7 +567,8 @@ when the scene starts; the pieces are bodies of the physics engine you use, and 
   that leave water mix in places. The figures are under [Tests](#tests).
 - **Fast hits.** Something that hits cloth at 10 m/s stretches single edges to 1.5 times their length for a moment.
 - Cloth pressed between two bodies trembles.
-- Long hair that moves fast shows loose specks around the head; the cause is not known yet.
+- Hairs are drawn at least about one pixel wide, so from afar thin fur looks coarser than it is.
+- Wet locks are drawn together, not computed so: they do not push each other. Hair does not collide with hair.
 - Tightly gathered cloth gets too thin: a sheet of 1 m is stopped by a hole of 5 cm, but can be pulled
   through one of 10 cm, and through a thin ring of 5 cm.
 - A soft body that starts inside something solid is pushed out: it hops up to about 0.6 m, or drops out below. Do not start it there.
@@ -652,7 +707,7 @@ Check your own computer with
 
     godot --path PROJECT --fixed-fps 60 --script res://addons/godot_tinynedo/fast/selftest.gd -- dropin
 
-or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `fire`, `water`, `break`, `fallback`. These need no model. The person and the fox in the pictures
+or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
 are not part of the plugin; the dances are CC0 animations of [Mesh2Motion](https://mesh2motion.org).
 
 ### The tinyNeDO nodes

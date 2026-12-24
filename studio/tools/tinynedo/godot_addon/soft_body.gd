@@ -33,6 +33,8 @@ const Takeover := preload("fast/takeover.gd")
 @export_range(0.1, 120.0, 0.1, "or_greater") var dry_seconds := 20.0
 ## How much more it rubs on the body when it is soaked: 0 is as dry, 1 twice as much.
 @export_range(0.0, 5.0, 0.01, "or_greater") var wet_cling := 1.0
+## How much darker it is where it is wet. It turns light again as it dries, from the top down. 0: it does not show.
+@export_range(0.0, 1.0, 0.01) var wet_darker := 0.45
 ## How easily it folds: 0 is cardboard, 0.02 cotton, 1 silk.
 @export_range(0.0, 1.0, 0.001, "or_greater") var bend_give := 0.02
 ## Clothes on a skeleton: how far a point may go from where the skin takes it, times the red of its vertex colour. 0: anywhere.

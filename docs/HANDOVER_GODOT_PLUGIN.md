@@ -1,6 +1,6 @@
 # Handover: the Godot plugin (cloth, hair, soft bodies on the GPU)
 
-State of 2026-12-24, version 1.3.0. For a session that goes on with the plugin. **What the user wants, how far each wish is, and all sources
+State of 2026-12-24, version 1.4.0. For a session that goes on with the plugin. **What the user wants, how far each wish is, and all sources
 with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 
 ## Prompt to paste
@@ -76,7 +76,8 @@ The order is a suggestion; the user has not set one. Version 1.3.0 of the same d
    `soft.comp`, 13 before), 5 for the steps, 4 for hair. Compare two copies by turns with `scenes/compare_cost.py`: a warm laptop
    changes single runs by a third. Tried without gain: entries 0.7 of an edge apart (two sheets 1.8 to 3.3 ms).
 2. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
-3. **Loose specks around the head** when long hair moves fast. Seen in the film; the cause is not known.
+3. **Loose specks around the head** when long hair moves fast: one cause is found and gone. A point deep in the skin pulled its strand out so hard that
+   the strand cracked like a whip (up to 5 m/s, 2 of 1,100 strands). `strands.comp` lets nothing that holds a strand together make speed now. Not looked for again in the dancer's film.
 4. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`. Tried without any effect: to measure in `OP_FINISH` how fast a point
    came before any shape has pushed it, so that the push of one box is not speed towards the other.
 5. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
@@ -85,6 +86,23 @@ The order is a suggestion; the user has not set one. Version 1.3.0 of the same d
 
 Solved in 1.3.0: a sheet of 8×8 points no longer falls past the small convex shape (its corners are contacts of their own now, see `OP_COVER`).
 What `coarse` still calls wrong with 2×2 and 4×4 points and with the net are things that tip, slide or roll off; `tip.gd` shows it.
+
+### New in 1.4.0
+
+| File | What it does |
+|---|---|
+| `replay.gd`, `recording.gd`, `fast/pack.*`, `fast/replay_hair.gdshader` | `FastReplay3D`: records cloth, hair, fire, water and bodies, and plays them without computing |
+| `fast/hair.gdshader`, `fast/hair_look.gdshaderinc` | light on hair, the default material of `FastHair3D` |
+| `fast/hair_shape.gdshaderinc` | where the drawn hairs of a strand lie; the same text for `strands.comp` and the replay |
+| `fast/wet.gd`, `fast/wet.gdshader` | darkens cloth where it is wet, as an overlay on the node's own material. `OP_SEEP` in `soft.comp` lets the water sink |
+
+- `strands.comp` is compiled once as `STEP` and once as `TIED`. With one shader that asks whether a strand is tied, every hair paid for it: 7.2 ms
+  of GPU time against 4.1. Measure `OP_STEP` with the plugin's own marks (`world.profile`), which other programs disturb little.
+- `root[s * 2 + 1].w` is the strand that leads the lock when it is wet. `rest.w < 0` means tied.
+- Fixed on the way, also wrong in 1.3.0: a cloth handed back to Godot lost the materials set for its surfaces (`_base` in `driver.gd`).
+- `physics` and `hard` call the same 4 lines wrong as at `5412fba`; none is new.
+- An exported pack was run with `wet` and `hair`: both work. Its shaders are in it.
+- Scenes: `hair` (eight styles, five fluids, Godot against the plugin), `hair_time`, `wet`, `replay`, `replay_check`, `replay_time`.
 
 ### New in 1.3.0
 
@@ -120,8 +138,9 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Nothing about drying is fixed in the code; it is a setting.
 - Tools stay at their versions, and there are no forks.
 - The user puts the plugin into the Godot store themselves.
-- A quality slider from Mesa's lavapipe (no GPU) up to strong GPUs; flesh comes next; 1.3.0 gets a tag, a release and an updated README. Said on
-  2026-12-24 together with "don't start work": wait for their word. Details in `GODOT_PLUGIN_REQUIREMENTS.md`.
+- A quality slider from Mesa's lavapipe (no GPU) up to strong GPUs; 1.3.0 gets a tag, a release and an updated README. Replay and the wide hair test
+  came first (both done on 2026-12-24), flesh comes next. Work has started. Details in `GODOT_PLUGIN_REQUIREMENTS.md`.
+- Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
 ## Added after 1.2.0: the walkthrough without a script (2026-12-24)

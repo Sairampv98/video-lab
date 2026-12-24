@@ -73,9 +73,10 @@ right was only tested, never looked at; a thrown prop is never caught.
 - The animation choices made without asking stay as they are: the walk nearest to 1.2 m/s, 3 % room beside a body, no turning steps under
   20 degrees, the default colours, how strongly wind moves trees, and `pull_limit` 4 for capes.
 - No project goes back to the former light. `"sun_from": "original"` stays there for whoever wants it.
-- Drawn hands stay (choice 24 in `DECISIONS.md`) until the user says otherwise.
+- Drawn hands stay until a character's fingers have to move (the user's answer to choice 24, 24 Dec).
 
-Left to the user, not to be done by a session: a release or store entry of `godot-tinynedo`, writing to tinyNeDO's author, anything paid.
+Not to be done by a session: a release or store entry of `godot-tinynedo` and writing to tinyNeDO's author (the user, 24 Dec: wait, nothing is
+published for now), anything paid.
 
 ## Rules
 

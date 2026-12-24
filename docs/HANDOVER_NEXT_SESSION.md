@@ -22,7 +22,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - **Programs in git: Linux and Windows are both of round 51** (sheet3d; Sculpta of round 43). When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
-- Open question to SAI: number 24 in `docs/DECISIONS.md`, drawn or built hands. Until SAI answers, drawn hands stay.
+- Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
 - What can still be seen after the first seven faults: the table in `docs/DECISIONS.md`. Decisions about animation:
   `docs/DECISIONS_ANIMATION.md`.
 
@@ -174,7 +174,7 @@ Not faults of the shape, but open too:
   outline score can jump by 3% without a visible change. See round 35.
 - The lion's tail has no bones, so it only moves with the body. It also starts with a flat cut at the belt, while the drawing shows it
   coming from the waist (seen from the side; the same before round 42).
-- Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI has not chosen them yet.
+- Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI said yes to both on 24 Dec.
 - `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
 
 ## Tools for it
@@ -207,7 +207,8 @@ programs are out of date, unless they are rebuilt too. Check that upstream plus 
 - Commit only to `linux-validation`, never push to `main`, and don't touch the `anim-clips` branch. The pushes so far were
   each approved by SAI; that does not cover later ones.
 - SAI's pictures stay out of this repo: it is public. They are in the repo `video-lab-pictures`, which SAI keeps public while the cloud machines need it and makes private later. Leave `studio/samples/sheet3d.zip.001` to `.006` alone.
-- CPU only, open-source tools, nothing paid (no Gemini, no TRELLIS).
+- CPU only, open-source tools, nothing paid (no Gemini, no TRELLIS). One exception by SAI, 24 Dec: the forest deer's back view
+  may be made with the Gemini API.
 - Only open models whose licence allows commercial use. The one exception is UniMate, SAI's choice: its clips are marked as not for
   commercial use (`docs/DECISIONS_ANIMATION.md`).
 - Don't edit `sfx_cuts.py`, `mix.py`, `sa_audio.py`, `sa_library.py`, or the sound and mix steps of `job.json`.

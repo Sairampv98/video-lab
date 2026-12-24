@@ -21,7 +21,7 @@ message to give it and the rules.
 | Repo | Visibility | Branch to use | What it holds |
 |---|---|---|---|
 | `Sairampv98/video-lab` | public | **`linux-validation`** for all of Claude's work (never push to `main`) | the studio pipeline (`studio/`), sheet3d (`sheet3d/`), docs, expert reviews |
-| `Sairampv98/video-lab-pictures` | private | `main` | SAI's reference pictures, laid out like video-lab; `sheet3d/devtools/setup.sh` puts them in place |
+| `Sairampv98/video-lab-pictures` | public for now, private later (SAI, 24 Dec) | `main` | SAI's reference pictures, laid out like video-lab; `sheet3d/devtools/setup.sh` puts them in place |
 | `Sairampv98/comic-lab` | private | `main` | plan only: `docs/PLAN.md`, `docs/FROM_VIDEO_LAB.md`, `docs/REPO_REVIEWS.md` |
 | `Sairampv98/game-lab` | private | `main` | plan only, same three docs |
 

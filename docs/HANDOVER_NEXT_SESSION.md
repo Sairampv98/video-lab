@@ -36,7 +36,7 @@ sudo apt-get update && sudo apt-get install -y git curl unzip build-essential   
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y                              # (*) tried with Rust 1.100.1
 mkdir -p ~/work/rel && cd ~/work
 git clone -b linux-validation https://github.com/Sairampv98/video-lab.git
-git clone https://github.com/Sairampv98/video-lab-pictures.git                                      # (*) private: log in first
+git clone https://github.com/Sairampv98/video-lab-pictures.git                                      # (*) public for now; log in first once it is private
 cd rel && for a in SHA256SUMS.txt toolchain_manifest_linux.json video-lab-linux-release-part{1,2,3}.zip; do
   curl -fsSLO https://github.com/Sairampv98/video-lab/releases/download/toolchain-linux-2026-12-19/$a; done    # 1.2 GB
 cd ../video-lab && VL_BUNDLE=~/work/rel bash studio/tools/linux/setup_linux.sh                       # 2 to 3 minutes
@@ -206,7 +206,7 @@ programs are out of date, unless they are rebuilt too. Check that upstream plus 
 - SAI wants short, plain answers: the result first, then what is left and what SAI has to decide.
 - Commit only to `linux-validation`, never push to `main`, and don't touch the `anim-clips` branch. The pushes so far were
   each approved by SAI; that does not cover later ones.
-- SAI's pictures stay out of this repo: it is public. They are in the private repo `video-lab-pictures`, which stays private. Leave `studio/samples/sheet3d.zip.001` to `.006` alone.
+- SAI's pictures stay out of this repo: it is public. They are in the repo `video-lab-pictures`, which SAI keeps public while the cloud machines need it and makes private later. Leave `studio/samples/sheet3d.zip.001` to `.006` alone.
 - CPU only, open-source tools, nothing paid (no Gemini, no TRELLIS).
 - Only open models whose licence allows commercial use. The one exception is UniMate, SAI's choice: its clips are marked as not for
   commercial use (`docs/DECISIONS_ANIMATION.md`).

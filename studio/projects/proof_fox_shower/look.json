@@ -1,0 +1,19 @@
+{
+ "about": "The video's finish: a light warm grade, a little bloom, a soft vignette and fine grain (run by tools/grade.py). Change any number and run again.",
+ "grade_multiply": [
+  1.03,
+  1.0,
+  0.965,
+  1.0
+ ],
+ "grade_gamma": [
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "bloom_size": 14,
+ "bloom_mix": 0.08,
+ "vignette": 0.08,
+ "grain": 0.015
+}

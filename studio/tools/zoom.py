@@ -14,7 +14,7 @@ A spec (studio/templates/zoom.json):
 
 `levels` go from the largest to the smallest; `width_m` is how wide the view is when that level fills it. Each level lies on top of
 the one before it at the zoom's centre, so the next one is already in the middle of the picture. `keys` are [seconds, width in view
-in metres]; between keys the width changes in log space with a smooth start and stop. Kinds: forest, leaf, cells, molecules, atom.
+in metres]; between keys the width changes in log space with a smooth start and stop. Kinds: forest, leaf, cells, molecules, atom, drop (a raindrop on a leaf), water (water molecules).
 The bar is a fifth of the view or less: 1, 2 or 5 of the largest unit that fits (m, mm, µm, nm, pm).
 """
 import argparse
@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-KINDS = ('forest', 'leaf', 'cells', 'molecules', 'atom')
+KINDS = ('forest', 'leaf', 'cells', 'molecules', 'atom', 'drop', 'water')
 UNITS = [(1.0, 'm'), (1e-3, 'mm'), (1e-6, 'µm'), (1e-9, 'nm'), (1e-12, 'pm')]
 PROJECT = """config_version=5
 [application]

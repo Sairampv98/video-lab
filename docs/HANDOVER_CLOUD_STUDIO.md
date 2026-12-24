@@ -11,7 +11,7 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
   `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), all of 8c (macro camera, meadow, mist, rain, zoom through scales).
-- **Next:** the two proof films (8d), half-size drafts first with a time for the full film. Step 6a (props in a contact scene) is big, so
+- **Next:** the two proof films (8d) at full size: the half-size drafts are done and looked at (see Step 8d). Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -530,3 +530,37 @@ Commit: `zoom through scales: levels in their own units, a bar that is always ri
   a real one would put the project's own GLBs or a page in each level. The move is straight down the middle only (no sideways path).
 - All tests: 498, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: `studio/METHODS.md` gets "zoom through scales (tools/zoom.py)".
+
+## Step 8d: two proof films, half-size drafts
+
+Commit: `proof films: drafts of a fox in a shower and a zoom into a raindrop; boulders become rocks (step 8d)`.
+
+- **Film 1, "Fox in the morning shower"** (`studio/projects/proof_fox_shower`, `run.sh [OUT] [RES]`), about 9 s in two shots: dew on
+  a leaf in morning mist with shafts of sun, an 85 mm lens at f/2.8 pulling focus from the leaf to a fox walking in the grass behind;
+  then an overcast shower, rain rings on a pond and crowns on the grass, the fox running off, 35 mm with motion blur from 4 sub-frames.
+  The fox is from the shelf (Mesh2Motion, CC0). Two narrated lines, mixed at -14.1 LUFS.
+  Draft times at 960x540: shot 1 1.21 s a frame (141 frames), shot 2 5.85 s a frame (121 frames, motion blur). Measured on 12 frames
+  at 1920x1080: 2.66 and 9.96 s a frame, so the full film takes about **25 minutes** to render (shot 2 is four fifths of it).
+- **Film 2, "How small is a raindrop"** (`studio/projects/proof_raindrop`, `run.sh [OUT] [RES]`), about 11 s: a zoom from a wood
+  (120 m across) to a leaf, a raindrop on it, the water molecules inside and an oxygen atom (0.6 nm), with the scale bar, and three
+  narrated lines placed at their times and levelled to -14 LUFS. Two new zoom kinds: `drop` (a clear water drop that bends the
+  leaf under it, smaller drops round it) and `water` (H2O: an oxygen and two hydrogens 104.5 degrees apart). 0.24 s a frame at 960x540,
+  0.38 s a frame at 1920x1080: the full film takes about **2 minutes**.
+- Looked at and fixed in the drafts: the first leaf was a box (now a flattened sphere with a midrib, the drops lie on it); the fox ran
+  out of the frame before the focus pull (it now walks 1.9 m over the shot and the camera follows it); the sky was blue in the rain
+  (the place is overcast now; a scene cannot change the sky yet); the pond stood 14 cm above the meadow like a tub (`level_m` 0.03 in
+  the script); in film 2 the floors of the drop and water levels showed square edges (floors are 40 widths now, the molecules a round
+  patch).
+- **Found while making film 1, fixed for every place:** a temperate place's ecosystem also scatters boulders (`granite_boulder`), and
+  `script3d.py env` asked rootcause to build them with `tree()`, which fails ("unknown species granite_boulder") whenever one is among
+  the nearest instances. Boulders now become rocks of their preset (`forest_parts`, `boulder_preset`), kept nearest first and out of
+  the clearing like the trees. Test: `test_place_rocks.py` (3).
+- **Found, not in the studio:** this ffmpeg build's AAC encoder never finishes on mono 48 kHz sound at 192k (and ignores SIGTERM).
+  The studio's mix is stereo, so delivery is not hit; film 2's own sound is made stereo. If a mono track ever reaches `deliver.py`,
+  this is why it hangs.
+- Pictures (project files): `proof1_f01_stills.png`, `proof1_f02_stills.png`, `proof1_fox_shower_draft.mp4`, `proof2_raindrop_stills.png`,
+  `proof2_raindrop_draft.mp4`.
+- Still wrong: a white meadow flower right in front of the lens in shot 1 is a soft white spot that looks like dust on the lens; the
+  fox's run in shot 2 is fast for its stride; the rain rings are many and even; a scene cannot change its place's sky; film 2's levels
+  are simple made-up shapes.
+- Tests: `test_zoom.py` now also builds every kind (8 tests). All tests: 502, 8 skipped (the same eight), none failed.

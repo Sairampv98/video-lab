@@ -1,0 +1,7 @@
+{"format": "zoom.v1", "id": "how_small_is_a_raindrop", "fps": 24, "fov": 50, "seed": 3, "background": "#0b0f14",
+ "levels": [{"kind": "forest", "width_m": 120, "colour": "#3f6b2c"},
+            {"kind": "leaf", "width_m": 0.1, "colour": "#4f8a32"},
+            {"kind": "drop", "width_m": 0.008, "colour": "#4f8a32"},
+            {"kind": "water", "width_m": 3e-9, "colour": "#1d4f7a"},
+            {"kind": "atom", "width_m": 6e-10, "colour": "#ff8a7a"}],
+ "keys": [[0, 120], [2.6, 0.1], [4.2, 0.008], [5.0, 0.008], [7.4, 3e-9], [8.6, 6e-10], [11.2, 6e-10]]}

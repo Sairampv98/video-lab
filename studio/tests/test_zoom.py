@@ -62,6 +62,14 @@ func _initialize() -> void:
 		for i in ws.size():
 			if Zs.shown(ws, i, w) and (ws[i] >= w * 0.999 or i == 0): full = true    # the outermost floor is 6 of its widths
 		if not full: out["gaps"].append(w)
+	var z: Node3D = Zs.new()
+	var rng := RandomNumberGenerator.new()
+	out["built"] = {}
+	for kind in ["forest", "leaf", "cells", "molecules", "atom", "drop", "water"]:
+		var n: Node3D = z._level({"kind": kind, "width_m": 1.0, "colour": "#4f8a32"}, rng)
+		out["built"][kind] = n.get_child_count()
+		n.free()
+	z.free()
 	print("ZOOM ", JSON.stringify(out)); quit()
 '''
 
@@ -95,6 +103,10 @@ class InGodot(unittest.TestCase):
 
     def test_some_level_always_fills_the_view(self):
         self.assertEqual(self.got['gaps'], [], 'between two levels the picture would be empty')
+
+    def test_every_kind_builds_something(self):
+        self.assertEqual(sorted(self.got['built']), sorted(Z.KINDS))
+        self.assertTrue(all(v > 0 for v in self.got['built'].values()), self.got['built'])
 
     def test_a_floor_fades_in_only_as_it_comes_to_fill_the_view(self):
         far, near, between = self.got['alpha']

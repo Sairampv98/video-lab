@@ -23,7 +23,7 @@ var bar_label: Label
 var keys: Array = []           # [[t, width_m]]
 
 const UNITS := [[1.0, "m"], [1e-3, "mm"], [1e-6, "µm"], [1e-9, "nm"], [1e-12, "pm"]]
-const TOPS := {"forest": 0.13, "leaf": 0.02, "cells": 0.045, "molecules": 0.1, "atom": 0.5}   # how high a level's content stands, of its width
+const TOPS := {"forest": 0.13, "leaf": 0.02, "cells": 0.045, "molecules": 0.1, "atom": 0.5, "drop": 0.36, "water": 0.08}   # how high a level's content stands, of its width
 
 
 func _ready() -> void:
@@ -117,11 +117,11 @@ func _level(l: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	var w := 1.0
 	var n := Node3D.new()
 	var c := Color(String(l.get("colour", "#5d8a3a")))
-	if String(l.get("kind", "cells")) not in ["leaf", "atom"]:
+	if String(l.get("kind", "cells")) not in ["leaf", "atom"]:      # a drop sits on a piece of leaf, molecules in water
 		var floor_ := MeshInstance3D.new()
-		var pm := PlaneMesh.new(); pm.size = Vector2(w * 6.0, w * 6.0)
+		var pm := PlaneMesh.new(); pm.size = Vector2(w * 40.0, w * 40.0)     # wider than the view all the while it fades in
 		floor_.mesh = pm
-		floor_.material_override = _mat(c.darkened(0.35), 0.0, 0.999)
+		floor_.material_override = _mat(c if String(l.get("kind")) == "drop" else c.darkened(0.35), 0.0, 0.999)
 		floor_.name = "Floor"
 		n.add_child(floor_)
 	match String(l.get("kind", "cells")):
@@ -147,6 +147,45 @@ func _level(l: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 			var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0
 			_scatter(n, ball, _mat(c, 0.3), 2500, w * 4.0, w * 0.035, rng, false, 1.0)
 			_scatter(n, ball, _mat(Color(0.9, 0.9, 0.95), 0.3), 2500, w * 4.0, w * 0.02, rng, false, 1.0)
+		"drop":
+			var water := StandardMaterial3D.new()          # clear water that bends what is behind it
+			water.albedo_color = Color(0.85, 0.93, 1.0, 0.25); water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			water.roughness = 0.03; water.metallic_specular = 0.9
+			water.refraction_enabled = true; water.refraction_scale = 0.08
+			water.rim_enabled = true; water.rim = 0.6; water.rim_tint = 0.2
+			var drop := SphereMesh.new(); drop.radius = 0.5; drop.height = 1.0
+			var big := MeshInstance3D.new(); big.mesh = drop; big.material_override = water
+			big.scale = Vector3(0.5, 0.36, 0.5); big.position.y = 0.18
+			n.add_child(big)
+			var vein := BoxMesh.new(); vein.size = Vector3(2.4, 0.01, 0.015)
+			for k in 3:
+				var v := MeshInstance3D.new(); v.mesh = vein; v.material_override = _mat(c.lightened(0.25))
+				v.position = Vector3(0.0, 0.002, (k - 1) * 0.45); v.rotation.y = 0.35
+				n.add_child(v)
+			for k in 7:
+				var sm := MeshInstance3D.new(); sm.mesh = drop; sm.material_override = water
+				var r := 0.04 + 0.05 * rng.randf(); var a := rng.randf() * TAU; var d := 0.55 + 0.9 * rng.randf()
+				sm.scale = Vector3(r, r * 0.7, r); sm.position = Vector3(cos(a) * d, r * 0.35, sin(a) * d)
+				n.add_child(sm)
+		"water":
+			var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0; ball.radial_segments = 16; ball.rings = 8
+			var count := 1800
+			var o := MultiMesh.new(); o.transform_format = MultiMesh.TRANSFORM_3D; o.mesh = ball; o.instance_count = count
+			var h := MultiMesh.new(); h.transform_format = MultiMesh.TRANSFORM_3D; h.mesh = ball; h.instance_count = count * 2
+			var half := deg_to_rad(104.5) / 2.0
+			for k in count:                            # one water molecule: an oxygen and two hydrogens 104.5 degrees apart
+				var p := Vector3((rng.randf() - 0.5) * 4.0, rng.randf() * 0.06, (rng.randf() - 0.5) * 4.0)
+				var b := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
+				var edge := clampf((2.0 - Vector2(p.x, p.z).length()) / 0.8, 0.0, 1.0)   # a round patch, as in _scatter
+				var e := edge * edge * (3.0 - 2.0 * edge) + 1e-6
+				b = b.scaled(Vector3.ONE * e)
+				o.set_instance_transform(k, Transform3D(b.scaled(Vector3.ONE * 0.05), p))
+				for j in 2:
+					var side := -1.0 if j == 0 else 1.0
+					var at := p + b * (Vector3(sin(half) * side, cos(half), 0.0) * 0.032)
+					h.set_instance_transform(k * 2 + j, Transform3D(Basis().scaled(Vector3.ONE * 0.03 * e), at))
+			var oi := MultiMeshInstance3D.new(); oi.multimesh = o; oi.material_override = _mat(Color(0.85, 0.2, 0.18), 0.3); n.add_child(oi)
+			var hi := MultiMeshInstance3D.new(); hi.multimesh = h; hi.material_override = _mat(Color(0.95, 0.95, 0.97), 0.3); n.add_child(hi)
 		"atom":
 			var core := MeshInstance3D.new(); var cs := SphereMesh.new(); cs.radius = w * 0.03; cs.height = w * 0.06
 			core.mesh = cs; core.material_override = _mat(Color(1.0, 0.6, 0.3), 3.0); core.position.y = w * 0.1; n.add_child(core)

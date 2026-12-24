@@ -1131,20 +1131,12 @@ def cmd_env(s, a):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             entry['radius'] = float(max(p['water']['size_m']) if 'water' in p else p.get('size_m', 2.0)) / 2 + 0.5
             pieces.append(entry)
-        # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped
+        # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped; its boulders become rocks
         inst = jload(edir / 'rc' / 'forest_instances.json')['instances']
         clearing = float(e.get('clearing_m', 14))
         cap = int(round(70 * min(1.5, max(0.2, float(e.get('tree_density', 1.0))))))
         swap = HEAVY_TREES
-        trees = []
-        for it in inst:
-            p = to_stage(*it['position'])
-            d = math.hypot(p[0], p[1])
-            if d < clearing or d > 110 or any(math.hypot(p[0] - q['pos'][0], p[1] - q['pos'][1]) < q['radius'] + 3 for q in pieces):
-                continue
-            trees.append((d, p, it))
-        trees.sort(key=lambda t: t[0])
-        trees = trees[:cap]
+        trees, boulders = forest_parts(inst, to_stage, clearing, pieces, cap)
         species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees})
         lines = ['units("m")', 'target("godot4")']
         for sp_name in species:
@@ -1156,6 +1148,10 @@ def cmd_env(s, a):
                              f'| leaves(mode="spray_card", season="summer")')
         for p in rocks:
             lines.append(f'rock_{p["id"]} = rock(preset="{p["rock"]}", size_m={float(p.get("size_m", 2.0)):.2f}, joints=3, moss=0.45, burial=0.24, res=32, seed={seed + len(p["id"])})')
+        stones = sorted({boulder_preset(it['species']) for _, _, it in boulders})
+        for st in stones:
+            for v in (1, 2):
+                lines.append(f'stone_{st}_{v} = rock(preset="{st}", size_m=1.00, joints=3, moss=0.45, burial=0.24, res=32, seed={seed * 10 + v})')
         (edir / 'pieces.rcp').write_text('\n'.join(lines) + '\n', encoding='utf-8')
         rc, log, _ = run([rootcause, 'eval', edir / 'pieces.rcp', '--out', 'glb', '--out-dir', edir / 'rc_pieces'])
         if rc != 0:
@@ -1165,6 +1161,13 @@ def cmd_env(s, a):
                 glb_static(edir / 'rc_pieces' / f'tree_{sp_name}_{v}.glb', edir / f'tree_{sp_name}_{v}.glb')
         for p in rocks:
             shutil.copyfile(edir / 'rc_pieces' / f'rock_{p["id"]}.glb', edir / f'{p["id"]}.glb')
+        for st in stones:
+            for v in (1, 2):
+                shutil.copyfile(edir / 'rc_pieces' / f'stone_{st}_{v}.glb', edir / f'stone_{st}_{v}.glb')
+        for n, (d, p, it) in enumerate(boulders):
+            sc = round(float(it.get('height_m', 1.0)) * float(it.get('scale', 1.0)), 3)
+            objects.append({'name': f'Rock_{n:03d}', 'glb': f'env/{e["id"]}/stone_{boulder_preset(it["species"])}_{1 + n % 2}.glb', 'pos': p,
+                            'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)], 'scale': [sc, sc, sc], 'kind': 'rock', 'radius': 0.5 * sc})
         for n, (d, p, it) in enumerate(trees):
             spn = swap.get(it['species'], it['species'])
             v = 1 + n % 2
@@ -1180,6 +1183,27 @@ def cmd_env(s, a):
         print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
               f'{len(pieces)} set pieces, {envj["seconds"]} s')
     return 0
+
+
+def boulder_preset(species):
+    """the rock preset of an ecosystem's boulder ('granite_boulder' -> 'granite'), or None for a plant"""
+    return species[:-len('_boulder')] if species.endswith('_boulder') else None
+
+
+def forest_parts(inst, to_stage, clearing, pieces, cap):
+    """the ecosystem's instances kept for the place: (trees, boulders), each [(distance, stage position, instance)], nearest
+    first, out of the clearing and away from the set pieces. An ecosystem also scatters boulders on the ground ('granite_boulder');
+    rootcause builds those with rock(), not tree(), so they never go in with the trees (a temperate place failed with "unknown
+    species granite_boulder" whenever one of them was among the nearest)."""
+    trees, boulders = [], []
+    for it in inst:
+        p = to_stage(*it['position'])
+        d = math.hypot(p[0], p[1])
+        if d < clearing or d > 110 or any(math.hypot(p[0] - q['pos'][0], p[1] - q['pos'][1]) < q['radius'] + 3 for q in pieces):
+            continue
+        (boulders if boulder_preset(it['species']) else trees).append((d, p, it))
+    trees.sort(key=lambda t: t[0]); boulders.sort(key=lambda t: t[0])
+    return trees[:cap], boulders[:max(4, cap // 4)]
 
 
 def floor_plan_room(p, pdir, dst):

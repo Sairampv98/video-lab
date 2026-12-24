@@ -1,0 +1,250 @@
+{
+ "format": "video_script.v1",
+ "id": "fox_shower",
+ "title": "Fox in the morning shower",
+ "fps": 24,
+ "voice": "bf_emma",
+ "style": "A quiet nature film: low sun, soft focus, real lenses.",
+ "characters": [
+  {
+   "id": "fox",
+   "name": "Fox",
+   "kind": "quadruped",
+   "height_m": 0.6,
+   "look": "a red fox",
+   "shelf": "fox"
+  }
+ ],
+ "props": [],
+ "environments": [
+  {
+   "id": "field",
+   "name": "Meadow at dawn",
+   "biome": "temperate",
+   "terrain": "gentle",
+   "water": false,
+   "tree_density": 0.6,
+   "clearing_m": 16,
+   "time_of_day": "morning",
+   "sky": "overcast",
+   "look": "An open meadow at dawn with a pond and a few trees.",
+   "seed": 11,
+   "meadow": {
+    "blades_per_m2": 300,
+    "height_m": 0.35
+   },
+   "mist": {
+    "density": 0.025,
+    "height_m": 4,
+    "shafts": 4
+   },
+   "wind": {
+    "mps": 1.2,
+    "toward_deg": 60,
+    "gusts": 0.25
+   },
+   "set_pieces": [
+    {
+     "id": "pond",
+     "at": [
+      2.4,
+      -2.6
+     ],
+     "water": {
+      "size_m": [
+       3.0,
+       2.2
+      ],
+      "level_m": 0.03
+     }
+    },
+    {
+     "id": "leaf",
+     "at": [
+      0.55,
+      -5.7
+     ],
+     "sculta": "units(\"m\")\nstalk = cyl(0.006, 0.5, z0=0) | mat(\"stem\", color=(0.25,0.45,0.15), roughness=0.6)\nleaf = sphere(0.5, segs=40, rings=20) | scale(0.32, 0.17, 0.014) | rot(0, -6, 0) | move(0.02, 0, 0.5) | mat(\"leaf\", color=(0.2,0.5,0.15), roughness=0.35)\nrib = box(0.3, 0.008, 0.006) | rot(0, -6, 0) | move(0.02, 0, 0.506) | mat(\"rib\", color=(0.45,0.65,0.3), roughness=0.5)\n",
+     "size_m": 0.35
+    }
+   ],
+   "rain": {
+    "rate": 4,
+    "speed_mps": 6,
+    "drop_mm": 1.5,
+    "area_m": 10,
+    "lying_on": [
+     "leaf"
+    ],
+    "lying_per_m2": 600
+   }
+  }
+ ],
+ "scenes": [
+  {
+   "id": "f01",
+   "beat": "dew on a leaf in the morning mist; focus pulls to a fox walking in the grass behind",
+   "environment": "field",
+   "vo": "Morning, and the meadow is still wet.",
+   "hold_s": 1.8,
+   "time_of_day": "morning",
+   "sun_from": "back",
+   "cast": [
+    {
+     "id": "fox",
+     "at": [
+      -0.6,
+      -1.2
+     ],
+     "move_to": [
+      1.3,
+      -1.2
+     ],
+     "move": [
+      0.05,
+      0.95
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "f_stop": 2.8,
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       0.32,
+       -6.35,
+       0.6
+      ],
+      "target": [
+       0.6,
+       -5.65,
+       0.52
+      ],
+      "lens": 85,
+      "focus_m": 0.74
+     },
+     {
+      "t": 1.4,
+      "position": [
+       0.32,
+       -6.33,
+       0.6
+      ],
+      "target": [
+       0.6,
+       -5.5,
+       0.5
+      ],
+      "lens": 85,
+      "focus_m": 0.74
+     },
+     {
+      "t": 2.6,
+      "position": [
+       0.3,
+       -6.3,
+       0.6
+      ],
+      "target": [
+       0.1,
+       -1.2,
+       0.32
+      ],
+      "lens": 85,
+      "focus_on": "fox",
+      "focus_up_m": 0.4
+     },
+     {
+      "t": 4.8,
+      "position": [
+       0.3,
+       -6.3,
+       0.6
+      ],
+      "target": [
+       1.1,
+       -1.2,
+       0.32
+      ],
+      "lens": 85,
+      "focus_on": "fox",
+      "focus_up_m": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "id": "f02",
+   "beat": "the shower comes: rain on the pond and the grass, the fox trots off past the water",
+   "environment": "field",
+   "vo": "Then the rain comes, and the fox goes home.",
+   "hold_s": 0.5,
+   "time_of_day": "morning",
+   "mist": false,
+   "rain": {
+    "rate": 90,
+    "speed_mps": 7,
+    "drop_mm": 2,
+    "area_m": 12,
+    "lying_on": [
+     "leaf"
+    ],
+    "lying_per_m2": 600
+   },
+   "cast": [
+    {
+     "id": "fox",
+     "at": [
+      0.4,
+      -1.6
+     ],
+     "move_to": [
+      4.6,
+      -0.6
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "f_stop": 4,
+    "motion_blur": 4,
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       0.4,
+       -6.2,
+       1.05
+      ],
+      "target": [
+       2.2,
+       -2.2,
+       0.25
+      ],
+      "lens": 35,
+      "focus_on": "fox",
+      "focus_up_m": 0.4
+     },
+     {
+      "t": 5.0,
+      "position": [
+       1.1,
+       -6.0,
+       1.1
+      ],
+      "target": [
+       3.4,
+       -1.6,
+       0.25
+      ],
+      "lens": 35,
+      "focus_on": "fox",
+      "focus_up_m": 0.4
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -702,10 +702,10 @@ index 5f2ceec..9e8cd6c 100644
      fn sphere_is_watertight_and_close_in_volume() {
          let s = sphere(V3::ZERO, 1.0);
 diff --git a/crates/sculpta/src/scene.rs b/crates/sculpta/src/scene.rs
-index 9168920..a236cca 100644
+index 9168920..d2809c8 100644
 --- a/crates/sculpta/src/scene.rs
 +++ b/crates/sculpta/src/scene.rs
-@@ -17,6 +17,259 @@ pub struct Part {
+@@ -17,6 +17,438 @@ pub struct Part {
      pub voxel: f64,
      pub material: Material,
      pub ms: f64,
@@ -810,6 +810,7 @@ index 9168920..a236cca 100644
 +            }
 +        }
 +    }
++    seam_on_head(node, proj, m, &nb, &mut view);
 +    let hull = node.find_hull();
 +    let tri_uv: Vec<[[f32; 2]; 3]> = m
 +        .tri
@@ -862,6 +863,184 @@ index 9168920..a236cca 100644
 +    let sizes: Vec<(usize, usize)> = proj.views.iter().map(|v| (v.w, v.h)).collect();
 +    level_seams(&mut atlas, &sizes, &seams);
 +    Tex { atlas, tri_view: view, tri_uv }
++}
++
++/// Moves the line where the front picture meets a side picture on a standing figure's head to where the two agree. The
++/// head's depth is a guess, so the hairline of the front picture lies at another place on the head than that of the side
++/// picture; with the line between the pictures at a fixed angle, hair, skin and hair again followed each other on the
++/// temple. The middle of the face stays the front picture's and the ears stay the side picture's. Between them the line
++/// goes where it crosses the least difference in colour: a minimum cut over the triangles. Moving it costs a little for
++/// each triangle that changes its picture, so it stays where it is unless that gains something.
++fn seam_on_head(node: &NodeRef, proj: &crate::views::Projection, m: &Mesh, nb: &[Vec<usize>], view: &mut [i32]) {
++    use crate::views::ViewDir;
++    let (Some(fz), Some(hull)) = (proj.face, node.find_hull()) else { return };
++    let Some(front) = proj.views.iter().position(|v| matches!(v.frame.dir, ViewDir::Front)) else { return };
++    let at = |i: usize| (m.pos[m.tri[i][0] as usize] + m.pos[m.tri[i][1] as usize] + m.pos[m.tri[i][2] as usize]) / 3.0;
++    let head: Vec<usize> = (0..m.tri.len()).filter(|&i| at(i).z > fz && hull.limb_zone(at(i)) == 0).collect();
++    if head.is_empty() {
++        return;
++    }
++    let (mut lo, mut hi) = (at(head[0]), at(head[0]));
++    for &i in &head {
++        let c = at(i);
++        lo = v3(lo.x.min(c.x), lo.y.min(c.y), 0.0);
++        hi = v3(hi.x.max(c.x), hi.y.max(c.y), 0.0);
++    }
++    let mid = (lo + hi) * 0.5;
++    let ahead = proj.views[front].frame.dir.basis().2;
++    let reach = 0.004 * (hull.hi.z - hull.lo.z);
++    // which way the surface faces, evened out over the neighbours; the length is twice the area
++    let raw = |i: usize| {
++        let [a, b, c] = m.tri[i].map(|k| m.pos[k as usize]);
++        (b - a).cross(c - a)
++    };
++    let mut faces: Vec<V3> = (0..m.tri.len()).map(raw).collect();
++    for _ in 0..3 {
++        let prev = faces.clone();
++        for &i in &head {
++            faces[i] = nb[i].iter().fold(prev[i], |a, &j| a + prev[j]);
++        }
++    }
++    for side in 0..proj.views.len() {
++        if !matches!(proj.views[side].frame.dir, ViewDir::Left | ViewDir::Right) {
++            continue;
++        }
++        let out = proj.views[side].frame.dir.basis().2;
++        // the triangles either picture can paint; 0 is the front picture's end of the cut, 1 the side picture's
++        let mut id = vec![usize::MAX; m.tri.len()];
++        let mut nodes = Vec::new();
++        for &i in &head {
++            let c = at(i);
++            let d = v3(c.x - mid.x, c.y - mid.y, 0.0);
++            let both = proj.views[front].sample(c).is_some() && proj.views[side].sample(c).is_some();
++            // not the inner side of an ear; a little past the edge is fine, or the hair under a jaw stays behind
++            let seen = faces[i].dot(out).min(faces[i].dot(ahead)) > -0.2 * faces[i].len();
++            if both && seen && (view[i] == front as i32 || view[i] == side as i32) && d.dot(out) > 0.0 {
++                id[i] = nodes.len() + 2;
++                nodes.push(i);
++            }
++        }
++        // the middle colour of a patch, and how much the patch differs from it at most: the line keeps out of an eyebrow
++        let patch = |v: usize, p: V3| -> Option<(V3, f64)> {
++            let (r, u, _) = proj.views[v].frame.dir.basis();
++            let mut all: Vec<V3> = Vec::with_capacity(9);
++            for a in -1..=1 {
++                for b in -1..=1 {
++                    all.extend(proj.views[v].sample(p + r * (a as f64 * reach) + u * (b as f64 * reach)));
++                }
++            }
++            let mean = all.iter().fold(V3::ZERO, |a, &c| a + c) / all.len().max(1) as f64;
++            (!all.is_empty()).then(|| (mean, all.iter().map(|&c| (c - mean).len()).fold(0.0, f64::max)))
++        };
++        const FIXED: i64 = 1 << 40;
++        const STAY: f64 = 0.014;
++        let mut cut = Cut::new(nodes.len() + 2);
++        for &i in &nodes {
++            let c = at(i);
++            let f = v3(c.x - mid.x, c.y - mid.y, 0.0).norm().dot(ahead);
++            let own = if view[i] == front as i32 { 0 } else { 1 };
++            if (own == 0 && f > 0.85) || (own == 1 && f < 0.2) {
++                cut.join(own, id[i], FIXED);
++            } else {
++                cut.join(own, id[i], (0.5 * raw(i).len() / (reach * reach) * STAY * 1e4) as i64);
++            }
++            for &j in &nb[i] {
++                let to = if id[j] != usize::MAX {
++                    if j < i {
++                        continue;
++                    }
++                    id[j]
++                } else if view[j] == front as i32 {
++                    0
++                } else if view[j] == side as i32 {
++                    1
++                } else {
++                    continue;
++                };
++                let on: Vec<V3> = m.tri[i].iter().filter(|c| m.tri[j].contains(c)).map(|&c| m.pos[c as usize]).collect();
++                if on.len() != 2 {
++                    continue;
++                }
++                let p = (on[0] + on[1]) * 0.5;
++                let differ = match (patch(front, p), patch(side, p)) {
++                    (Some(a), Some(b)) => (a.0 - b.0).len() + a.1.max(b.1),
++                    _ => 1.0,
++                };
++                let cost = (on[0] - on[1]).len() / reach * (0.03 + differ) * 1e4;
++                cut.join(to, id[i], cost.round() as i64 + 1);
++            }
++        }
++        let of_front = cut.solve();
++        for &i in &nodes {
++            view[i] = if of_front[id[i]] { front as i32 } else { side as i32 };
++        }
++    }
++}
++
++/// A minimum cut between nodes 0 and 1 (Dinic's algorithm).
++struct Cut {
++    first: Vec<Vec<usize>>,
++    to: Vec<usize>,
++    room: Vec<i64>,
++}
++
++impl Cut {
++    fn new(n: usize) -> Cut {
++        Cut { first: vec![Vec::new(); n], to: Vec::new(), room: Vec::new() }
++    }
++
++    /// Joins `a` and `b`, at the same cost in both directions.
++    fn join(&mut self, a: usize, b: usize, cost: i64) {
++        for (from, to) in [(a, b), (b, a)] {
++            self.first[from].push(self.to.len());
++            self.to.push(to);
++            self.room.push(cost);
++        }
++    }
++
++    /// Which nodes are on node 0's side.
++    fn solve(&mut self) -> Vec<bool> {
++        let n = self.first.len();
++        loop {
++            let mut far = vec![u32::MAX; n];
++            far[0] = 0;
++            let mut queue = std::collections::VecDeque::from([0]);
++            while let Some(a) = queue.pop_front() {
++                for &e in &self.first[a] {
++                    if self.room[e] > 0 && far[self.to[e]] == u32::MAX {
++                        far[self.to[e]] = far[a] + 1;
++                        queue.push_back(self.to[e]);
++                    }
++                }
++            }
++            if far[1] == u32::MAX {
++                return far.iter().map(|&d| d != u32::MAX).collect();
++            }
++            let mut next = vec![0usize; n];
++            let mut path: Vec<usize> = Vec::new();
++            loop {
++                let a = path.last().map_or(0, |&e| self.to[e]);
++                if a == 1 {
++                    let least = path.iter().map(|&e| self.room[e]).min().unwrap_or(0);
++                    for &e in &path {
++                        self.room[e] -= least;
++                        self.room[e ^ 1] += least;
++                    }
++                    let full = path.iter().position(|&e| self.room[e] == 0).unwrap_or(0);
++                    path.truncate(full);
++                    continue;
++                }
++                match self.first[a].get(next[a]) {
++                    Some(&e) if self.room[e] > 0 && far[self.to[e]] == far[a] + 1 => path.push(e),
++                    Some(_) => next[a] += 1,
++                    None => match path.pop() {
++                        Some(e) => next[self.to[e ^ 1]] += 1,
++                        None => break,
++                    },
++                }
++            }
++        }
++    }
 +}
 +
 +/// Evens out the light where two pictures meet on an arm. A picture lit from the front and one of the shaded back differ
@@ -965,7 +1144,7 @@ index 9168920..a236cca 100644
  }
  
  pub struct Scene {
-@@ -78,6 +331,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
+@@ -78,6 +510,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
      };
      let mut m = mesh::polygonize(node, voxel);
      m.compact();
@@ -984,7 +1163,7 @@ index 9168920..a236cca 100644
      lap("polygonize");
      // marching tetrahedra oversamples; decimate first (by default to a third), then even out and re-project
      let target = shape.tris.unwrap_or(m.tri.len() / 3);
-@@ -144,8 +409,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
+@@ -144,8 +588,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
              warnings.push(format!("part '{name}' has {} separate pieces; blend them or give each its own name", inv.components));
          }
          let nrm = m.vertex_normals();

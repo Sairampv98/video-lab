@@ -97,7 +97,7 @@ git clone -b linux-validation https://github.com/Sairampv98/video-lab.git && cd 
 VL_BUNDLE=~/dl/toolchain-linux-2026-12-19 bash studio/tools/linux/setup_linux.sh
 cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:$PATH GODOT_BIN=~/video-lab-linux/bin/godot-bin
 # tools for working on sheet3d, with the pictures: sheet3d/devtools/README.md
-# sheet3d, only after changing its source (the bins in sheet3d/bin are of round 53 on Windows, with Sculpta of round 52, and still of round 51 on Linux, with Sculpta of round 43; sheet3d/devtools/mk.sh builds Sculpta as well)
+# sheet3d, only after changing its source (the bins in sheet3d/bin are of round 53 on Windows, with Sculpta of round 54, and still of round 51 on Linux, with Sculpta of round 43; sheet3d/devtools/mk.sh builds Sculpta as well)
 (cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \

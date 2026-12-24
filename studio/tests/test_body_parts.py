@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 53: twenty places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 54: twenty-one places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -21,6 +21,7 @@
 - the neck's sides: they were cut off flat, with level stripes, because its round section was wider than the outline (round 52).
 - the chin: it was as wide as the neck, with a level ledge under it from one side to the other (round 52).
 - the arms: they hung at the body's middle when the angled pictures disagree, though the side picture shows them (round 53).
+- the side of the head: the hairline was painted twice, once from the front picture and once from the side one (round 54).
 - an open coat that hangs below the crotch: the front picture shows its back between the legs, so the gap there was a
   solid slab painted as cloth (round 47).
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
@@ -512,6 +513,39 @@ class T(unittest.TestCase):
             for s in (1, -1):
                 x = q[q[:, 1] * s > 0][:, 0]
                 self.assertAlmostEqual((x.max() + x.min()) / 2, -14, delta=5, msg=f'row {y}, side {s}: the arm lies at {x.min():.1f} to {x.max():.1f}')
+
+    def test_the_side_of_the_head_has_one_hairline(self):
+        # The front picture's hairline lies further forward on the head than the side picture's: where the pictures met
+        # at a fixed angle, hair, skin and hair again followed each other between the eye and the ear.
+        skin, hair = (235, 180, 140), (80, 50, 35)
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); more = slim_arms(td, 0)
+            # where the face begins and ends across each picture, in px; none on those from behind
+            face = {'front': (180, 220), 'left': (150, 194), 'right': (206, 250), 'a45': (150, 206), 'a-45': (194, 250)}
+            for name in ('front', 'back', 'left', 'right', 'a45', 'a-45', 'a135', 'a-135'):
+                a = np.array(Image.open(td / f'{name}.png').convert('RGB'))
+                y, x = np.mgrid[:a.shape[0], :a.shape[1]]
+                head = (a.sum(2) < 600) & (y < 93)
+                a[head] = hair
+                lo, hi = face.get(name, (0, 0))
+                a[head & (x >= lo) & (x < hi) & (y >= 36)] = skin
+                Image.fromarray(a).save(td / f'{name}.png')
+            A.build(td, '--detail', '1', *more)
+            doc, _ = A.B.read_glb(td / 'out' / 'model.glb')
+            name = max(doc['meshes'], key=lambda m: doc['accessors'][m['primitives'][0]['indices']]['count'])['name']
+            v, f, uv, image = mesh(td / 'out' / 'model.glb', name)
+        self.assertIsNotNone(image, 'the model has no texture')
+        c, at = v[f].mean(1), (uv[f].mean(1) * [image.shape[1], image.shape[0]]).astype(int)
+        got = image[at[:, 1].clip(0, image.shape[0] - 1), at[:, 0].clip(0, image.shape[1] - 1)]
+        is_hair = np.abs(got - hair).sum(1) < np.abs(got - skin).sum(1)
+        down = 20 + v[:, 2].max() - c[:, 2]
+        turn = np.degrees(np.arctan2(c[:, 1], c[:, 0]))             # 0 in front, 90 at the ear
+        for side in (1, -1):
+            for row in (48, 56, 64):
+                near = abs(down - row) < 4
+                share = [is_hair[near & (side * turn >= d) & (side * turn < d + 8)] for d in range(0, 144, 8)]
+                line = ''.join('?' if not len(q) else 'H' if q.mean() > 0.5 else 's' for q in share)
+                self.assertRegex(line, '^s+H+$', f'row {row}, side {side}: s is skin and H hair, from the nose to the back')
 
     def test_an_open_coat_leaves_the_gap_between_the_legs_open_in_front(self):
         coat, legs = (175, 195, 220), (45, 45, 55)

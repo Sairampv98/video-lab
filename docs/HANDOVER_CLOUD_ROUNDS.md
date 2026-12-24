@@ -8,6 +8,29 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 54 (24 Dec 2026, on SAI's computer): one hairline on the side of the head
+
+Commit: `Sculpta: the front and side pictures meet on the head where their colours agree (row 15b-16)`. Second step on the two people below
+90%. Only Sculpta is changed. **The Linux programs are still those of round 51 (Sculpta of round 43): build them with `mk.sh`.** The new
+engine source is in git; unpack it before `mk.sh`, which keeps the folder it finds.
+
+- The front picture's hairline lies at another place on the head than the side picture's. The two met at a fixed angle, so hair, skin and
+  hair again followed each other between the eye and the ear. On the woman a black patch of hair lay on the jaw for the same reason.
+- `scene.rs`, `seam_on_head` (new): above `face=` the line between the two goes where it crosses the least difference in colour, a minimum
+  cut over the triangles. The middle of the face stays the front picture's, the ears the side picture's. The cost counts detail in the
+  pictures as well, which keeps the line out of an eyebrow. `STAY` is what a triangle costs that changes its picture: at 0.010 the line
+  ran through the doctor's glasses, at 0.020 the second hairline came back; it is 0.014. Surfaces turned away from one of the two pictures
+  are left out, or the inner sides of the hare's ears became patchy.
+- Only colours change, no outline. Colour at the true angles, before and after: second person 89.84 to 90.11, sample 92.40 to 92.50, woman
+  95.92 to 96.40, mannequin 91.09 to 91.17, police 97.35 to 97.22, lion 74.91 to 74.88; walker, doctor and hare as before.
+- **At the true angles both people are now above 90 in outline and colour** (sample 93.90 / 92.50, second person 94.09 / 90.11). At the
+  labelled angles they are not: sample 86.98 / 83.80, second person 85.74 / 81.76.
+  The lion loses most there, 61.10 to 60.86 in colour.
+- Left: a tiny dark speck beside the second person's eyebrow, from the side picture; the hand seen edge-on from the side; the sleeve a
+  little too wide at the shoulder.
+- Test: `test_the_side_of_the_head_has_one_hairline` in `test_body_parts.py`, fails with the programs of round 53.
+- All tests on Windows: 399, 6 skipped, none failed.
+
 ## Round 53 (24 Dec 2026, on SAI's computer): arms as far back as the side picture shows them
 
 Commit: `sheet3d: the arm's depth from its colour in the side picture (row 15b-16)`. First step on the two people below 90%. Only sheet3d

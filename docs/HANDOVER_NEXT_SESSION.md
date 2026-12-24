@@ -25,6 +25,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
 - What can still be seen after the first seven faults: the table in `docs/DECISIONS.md`. Decisions about animation:
   `docs/DECISIONS_ANIMATION.md`.
+- The Godot plugin (cloth, hair, soft bodies, water) has its own hand-over: `docs/HANDOVER_GODOT_PLUGIN.md`. Merged on 24 Dec.
 
 ## Setting up a new Linux machine
 

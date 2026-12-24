@@ -40,11 +40,17 @@ The GPU solver is in `godot_addon/fast`:
 `solver.gd`, `cloth.gd`, `hair.gd`, `shaders/` and `upstream/` are the older nodes that use the tinyNeDO network. `upstream/` stays
 unmodified; a test compares its checksums.
 
-## Merging `tinynedo-gpu`
+## Merged on 2026-12-24
 
-Tried on 2026-12-24 against `linux-validation` at `c5c7c8f`: only `sheet3d/bin/windows/sculpta.exe` and `sheet3d.exe` conflict.
-Keep the ones of `linux-validation`: they are of round 51, those of `tinynedo-gpu` of round 49. If `sheet3d` has gone on since, keep the
-newest.
+`tinynedo-gpu` (`91efd0b`) is merged into `linux-validation`. Only `sheet3d/bin/windows/sculpta.exe` and `sheet3d.exe` conflicted; the ones of
+round 51 were kept. Checked after the merge, on the user's computer:
+
+- `godot_addon` is the same as `addons/godot_tinynedo` of the public repository, except for the `.uid` files.
+- All tests: 394, 6 skipped, none failed.
+- The scenes `physics`, `hard`, `coarse` and `net` give the figures under "Before you change anything". `born` ran through. `dancer`,
+  `fox`, `side`, `cost` and the others were not run again.
+
+Do not build or commit `sheet3d.exe` and `sculpta.exe` on the plugin's branch: that is what conflicted.
 
 ## Before you change anything
 

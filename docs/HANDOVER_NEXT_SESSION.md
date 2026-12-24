@@ -66,6 +66,9 @@ scores pictures named `front_left` and the like, so the lion's and the hare's 45
 | walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
 |---|---|---|---|---|---|---|---|---|
 | 94.32 / 99.04 | 93.61 / 96.30 | 94.29 / 91.17 | 93.76 / 97.22 | 94.06 / 96.40 | 86.98 / 83.80 | 85.74 / 81.76 | 80.80 / 60.86 | 81.13 / 96.83 |
+| 94.32 / 99.04 | 93.61 / 96.30 | 94.29 / 91.17 | 93.76 / 97.22 | 94.06 / 96.40 | 93.90 / 92.50 | 94.09 / 90.11 | 92.13 / 74.88 | 91.49 / 98.93 |
+
+First row: at the angles the pictures are named after. Second row: the true mean, which is the goal since round 55 (`match_views.py` prints both).
 
 Traps:
 

@@ -8,6 +8,20 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 55 (24 Dec 2026, on SAI's computer): the score counts at the angle a picture was really drawn from
+
+Commit: `match_views: score each picture from the angle it was really drawn from (row 15b-16, step 3)`. Only the measuring changed: the programs
+and the models are those of round 54, so no model got better by this.
+
+- `match_views.py` prints two means and writes both to `--json`. `true` is the goal: each 45 degree picture against the model seen from the angle
+  that picture fits best (`true_score`, up to 30 degrees from the label), and without a top picture that sheet3d left out of the shape itself.
+  `labels` is the old number. `mean` and `views` in the JSON are still the labelled ones, so old files compare. `ab2.py` prints both.
+- Why: the two people's "45 degree" pictures are turned by about 30 and 145. A model that is exactly right would score about 84 in outline there.
+- True means, outline / colour: walker 94.32 / 99.04, doctor 93.61 / 96.30, mannequin 94.29 / 91.17, police 93.76 / 97.22, woman 94.06 / 96.40, sample
+  93.90 / 92.50, second person 94.09 / 90.11, lion 92.13 / 74.88, hare 91.49 / 98.93. All are above 90 but the lion's colour.
+- Scoring takes about 45 seconds a character where the angles have to be found.
+- Test: `test_true_score.py`. All tests on Windows: 400, 6 skipped, none failed.
+
 ## Round 54 (24 Dec 2026, on SAI's computer): one hairline on the side of the head
 
 Commit: `Sculpta: the front and side pictures meet on the head where their colours agree (row 15b-16)`. Second step on the two people below

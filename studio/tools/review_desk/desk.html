@@ -83,6 +83,7 @@ function pageSig() {
   if (cur === '__captions') return 'captions';
   if (cur === '__choices') return 'choices';
   if (cur === '__models') return 'models';
+  if (cur === '__script') return 'script';
   if (cur === '__moves') return 'moves';
   if (cur === '__driver') return 'driver';
   const s = S.stages.find(x => x.id === cur);
@@ -113,6 +114,7 @@ async function load() {
   if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
   if (cur === '__choices' && $('#choices')) return;        // so does the Choices page
   if (cur === '__models' && $('#models')) return;          // and the Models page
+  if (cur === '__script' && $('#scriptform')) return;      // and the Script page
   if (cur === '__moves' && $('#moves')) return;            // and the Movements page
   if (cur === '__driver' && $('#driver')) return;          // and the Driver page
   keepUI(draw); SIG = pageSig();
@@ -122,6 +124,7 @@ function drawNav() {
   const mk = (id, label, cls, num) => { const b = document.createElement('button'); b.className = cur === id ? 'on' : '';
     b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => { cur = id; A = B = null; drawNav(); draw(); SIG = pageSig(); }; n.append(b); };
   S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : (s.review?.state || ''), i + 1));
+  mk('__script', 'Script: story, characters, places', '', '✎');
   mk('__pictures', 'Pictures and prompts', '', '★');
   if (S.captions) mk('__captions', 'Captions', '', '★');
   mk('__choices', 'Choices: thumbnail, voices, pacing', '', '★');
@@ -135,6 +138,7 @@ function draw() {
   if (cur === '__captions') return drawCaptions(m);
   if (cur === '__choices') return drawChoices(m);
   if (cur === '__models') return drawModels(m);
+  if (cur === '__script') return drawScript(m);
   if (cur === '__moves') return drawMoves(m);
   if (cur === '__driver') return drawDriver(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
@@ -443,6 +447,133 @@ function editRow(a, i) {
       <input id="ev${i}" size="40" placeholder='e.g. {"walk": [{"stride": 0.9}]}'> <input id="ew${i}" size="18" placeholder="in words (optional)">
       <button data-eadd="${i}">Add</button></div></td></tr>`;
 }
+// ---- Script: a form that writes script.json (studio/WITHOUT_AN_LLM.md step 4). It is drawn from the schema: a closed list
+// is a menu, a number a slider, words a box. Only the fields below are shown; the rest of the script is kept as it is.
+const FORM = {
+  top: ['title', 'style', 'voice', 'fps'],
+  characters: ['id', 'name', 'kind', 'height_m', 'shelf', 'look', 'clothes', 'hair_or_fur', 'tail', 'notes'],
+  props: ['id', 'name', 'height_m', 'look', 'goes_on'],
+  environments: ['id', 'name', 'look', 'biome', 'terrain', 'time_of_day', 'sky', 'sun_from', 'seed'],
+  scenes: ['id', 'vo', 'environment', 'camera.shot', 'camera.on', 'transition.type', 'time_of_day', 'sun_from'],
+  cast: ['id', 'at', 'move_to', 'face_deg'],
+};
+const DEF = {characters: 'character', props: 'prop', environments: 'environment', scenes: 'scene', cast: 'placement'};
+// numbers the schema gives no ends for: the ends of their sliders (metres, degrees)
+const RANGE = {height_m: [0.1, 12, 0.05], at: [-8, 8, 0.25], move_to: [-8, 8, 0.25], face_deg: [-180, 180, 5], seed: [0, 999, 1], fps: [12, 60, 1]};
+const LONG = new Set(['look', 'style', 'vo', 'notes', 'clothes', 'hair_or_fur', 'tail']);
+const WORDS = {environment: 'place', id: 'id (small letters, digits, _)', vo: 'what the narrator says', height_m: 'height (m)', at: 'stands at (x, y m)', move_to: 'walks to (x, y m)',
+  face_deg: 'faces (degrees; 0 = the camera)', 'camera.shot': 'camera shot', 'camera.on': 'camera frames', 'transition.type': 'into the next scene', shelf: 'ready character'};
+let SF = null, SFT = null;
+const sfRes = (n) => { while (n && n.$ref) n = n.$ref.split('/').slice(1).reduce((o, k) => o[k], SF.schema); return n || {}; };
+function sfProp(group, path) {
+  let n = group === 'top' ? {properties: SF.schema.properties} : sfRes(SF.schema.$defs[DEF[group]]);
+  for (const k of path.split('.')) n = sfRes((n.properties || {})[k]);
+  return n;
+}
+const sfGet = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
+function sfSet(o, path, v) {
+  const ks = path.split('.'), last = ks.pop(); let x = o;
+  for (const k of ks) { if (x[k] == null || typeof x[k] !== 'object') x[k] = {}; x = x[k]; }
+  if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete x[last]; else x[last] = v;
+  if (ks.length && !Object.keys(x).length) delete o[ks[0]];
+}
+function sfField(group, path, obj, where) {
+  const sch = sfProp(group, path), v = sfGet(obj, path), name = path.split('.').pop(), label = WORDS[path] || name.replace(/_/g, ' ');
+  const req = group !== 'top' && (sfRes(SF.schema.$defs[DEF[group]]).required || []).includes(path);
+  const at = `data-sf="${esc(where)}" data-path="${esc(path)}"`;
+  const tip = sch.description ? ` title="${esc(sch.description)}"` : '';
+  let input;
+  const ids = (list) => (SF.script[list] || []).map(x => x.id);
+  if (path === 'environment') input = `<select ${at}>${['', ...ids('environments')].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  else if (group === 'cast' && path === 'id') input = `<select ${at}>${['', ...ids('characters'), ...ids('props')].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  else if (path === 'camera.on') input = ids('characters').map(x => `<label><input type="checkbox" ${at} data-multi="${esc(x)}" ${(v || []).includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join(' ') || '<span class="dim">no characters</span>';
+  else if (path === 'shelf') { const r = SF.shelf.find(x => x.id === v);
+    input = `<select ${at}><option value="">none: build it from its pictures</option>${SF.shelf.map(x => `<option value="${esc(x.id)}" ${x.id === v ? 'selected' : ''}>${esc(x.name)} (${esc(x.body)})</option>`).join('')}</select>`
+      + (r && r.picture ? ` <img src="${furl(r.picture)}" style="height:90px;vertical-align:middle">` : ''); }
+  else if (sch.enum) input = `<select ${at}>${(req ? [] : [undefined]).concat(sch.enum).map(x => `<option value="${x ?? ''}" ${x === v ? 'selected' : ''}>${x ?? '(default' + (sch.default != null ? ': ' + esc(sch.default) : '') + ')'}</option>`).join('')}</select>`;
+  else if (sch.type === 'number' || sch.type === 'integer' || (sch.type === 'array' && sch.items?.type === 'number')) {
+    const r = RANGE[name] || [sch.minimum ?? 0, sch.maximum ?? 10, sch.type === 'integer' ? 1 : 0.1], one = (k, val) =>
+      `<input type="range" min="${r[0]}" max="${r[1]}" step="${r[2]}" value="${val ?? sch.default ?? (r[0] < 0 ? 0 : r[0])}" ${at} data-k="${k}" style="width:150px">
+       <input type="number" step="${r[2]}" value="${val ?? ''}" placeholder="${sch.default ?? ''}" ${at} data-k="${k}" style="width:70px">`;
+    input = sch.type === 'array' ? `x ${one(0, (v || [])[0])} y ${one(1, (v || [])[1])}` : one(-1, v);
+  }
+  else if (LONG.has(name)) input = `<textarea ${at} rows="${name === 'vo' ? 3 : 2}" style="width:100%">${esc(v ?? '')}</textarea>`;
+  else input = `<input type="text" ${at} value="${esc(v ?? '')}"${path === 'id' ? ` data-was="${esc(v ?? '')}"` : ''} style="width:100%">`;
+  return `<tr><td style="width:170px"${tip}>${esc(label)}${req ? ' <span class="dim">*</span>' : ''}</td><td>${input}</td></tr>`;
+}
+function sfItem(group, list, i, item, label) {
+  const rows = FORM[group].map(p => sfField(group, p, item, `${list}.${i}`)).join('');
+  let cast = '';
+  if (group === 'scenes') cast = `<h4>Who is in it</h4>${(item.cast || []).map((c, k) => `<div class="sfbox"><table class="cues">${FORM.cast.map(p => sfField('cast', p, c, `${list}.${i}.cast.${k}`)).join('')}</table>
+      <button data-sfdel="${list}.${i}.cast.${k}">Take out of the scene</button></div>`).join('')}<button data-sfadd="${list}.${i}.cast">Add someone to the scene</button>`;
+  return `<div class="sfbox"><h3>${esc(label)} ${i + 1}: ${esc(item.name || item.id || '')}</h3><table class="cues">${rows}</table>${cast}
+    <button data-sfdel="${list}.${i}">Remove this ${esc(label.toLowerCase())}</button></div>`;
+}
+async function drawScript(m) {
+  SF = await post('/api/script_form', {});
+  if (!SF.ok) { m.innerHTML = `<div id="scriptform"><h2>Script</h2><p>${esc(SF.error)}</p></div>`; return; }
+  sfDraw(m);
+}
+function sfDraw(m) {
+  const d = SF.script, sec = (list, group, label) => `<h2>${label}s</h2>${(d[list] || []).map((x, i) => sfItem(group, list, i, x, label)).join('')}
+      <button data-sfadd="${list}">Add a ${label.toLowerCase()}</button>`;
+  m.innerHTML = `<div id="scriptform"><h2>Script <small class="dim">the whole video, without the JSON</small></h2>
+    <div class="help">Change anything below; it is checked as you type and the problems show here. <b>Save</b> writes script.json (the old one is
+      kept as script.json.bak), then <b>Run on / re-render</b> makes the video. Fields not shown here stay as they are in script.json
+      (templates/VIDEO_SCRIPT.md explains every field).</div>
+    <div id="sfproblems"></div>
+    <p><button id="sfsave" class="primary">Save</button> <span id="sfsaid" class="dim"></span></p>
+    <h2>The video</h2><div class="sfbox"><table class="cues">${FORM.top.map(p => sfField('top', p, d, 'top')).join('')}</table></div>
+    ${sec('characters', 'characters', 'Character')}${sec('props', 'props', 'Prop')}${sec('environments', 'environments', 'Place')}${sec('scenes', 'scenes', 'Scene')}
+    <style>#scriptform .sfbox{border:1px solid var(--line,#444);border-radius:8px;padding:8px 10px;margin:8px 0} #scriptform h4{margin:8px 0 4px}</style></div>`;
+  sfProblems(SF.problems);
+  const at = (where) => where === 'top' ? d : where.split('.').reduce((o, k) => o[/^\d+$/.test(k) ? +k : k], d);
+  m.querySelectorAll('[data-sf]').forEach(el => el.oninput = el.onchange = (ev) => {
+    const o = at(el.dataset.sf), path = el.dataset.path, sch = sfProp(o === d ? 'top' : sfGroup(el.dataset.sf), path);
+    let v;
+    if (el.dataset.multi != null) v = [...m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"]`)].filter(x => x.checked).map(x => x.dataset.multi);
+    else if (el.dataset.k != null) {
+      const num = el.value === '' ? undefined : (sch.type === 'integer' ? parseInt(el.value) : parseFloat(el.value));
+      m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"][data-k="${el.dataset.k}"]`).forEach(x => { if (x !== el) x.value = el.value; });
+      if (el.dataset.k === '-1') v = num; else { v = [...(sfGet(o, path) || [0, 0])]; v[+el.dataset.k] = num ?? 0; }
+    } else v = el.value === '' ? undefined : el.value;
+    sfSet(o, path, v);
+    if (path === 'id' && el.tagName !== 'SELECT') {        // a new name for it: the scenes follow once the typing is done
+      if (ev.type !== 'change') return sfLater();
+      if (el.dataset.was && v && el.dataset.was !== v) sfRename(sfGroup(el.dataset.sf), el.dataset.was, v);
+      clearTimeout(SFT); SFT = setTimeout(() => sfDraw(m), 0);       // after the blur that sent the change
+      return sfLater();
+    }
+    if (path === 'shelf') { clearTimeout(SFT); SFT = setTimeout(() => sfDraw(m), 300); }
+    sfLater();
+  });
+  m.querySelectorAll('[data-sfadd]').forEach(b => b.onclick = () => { const ks = b.dataset.sfadd.split('.'), key = ks.pop(), o = ks.length ? at(ks.join('.')) : d;
+    const list = o[key] = o[key] || [], n = list.length + 1;
+    const fresh = {characters: {id: `character_${n}`, name: `Character ${n}`, kind: 'biped', height_m: 1.7, look: ''},
+      props: {id: `prop_${n}`, name: `Prop ${n}`, height_m: 0.3, look: ''}, environments: {id: `place_${n}`, name: `Place ${n}`, biome: 'temperate', look: ''},
+      scenes: {id: `s${String(n).padStart(2, '0')}`, vo: '', environment: (d.environments || [{}])[0].id, cast: [], camera: {shot: 'medium'}},
+      cast: {id: (d.characters || [{}])[0].id, at: [0, 0]}}[key];
+    list.push(fresh); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-sfdel]').forEach(b => b.onclick = () => { const ks = b.dataset.sfdel.split('.'), i = +ks.pop(), o = at(ks.join('.')); o.splice(i, 1); sfDraw(m); sfLater(); });
+  $('#sfsave').onclick = async () => { const r = await post('/api/script_save', {script: d}); $('#sfsaid').textContent = r.out || r.error || '';
+    if (r.problems) sfProblems(r.problems); await load(); };
+}
+const sfGroup = (where) => { const ks = where.split('.'); return ks.includes('cast') ? 'cast' : ks[0]; };
+function sfRename(group, old, now) {           // a new id is used wherever the script named the old one
+  const d = SF.script;
+  for (const sc of d.scenes || []) {
+    if (group === 'environments' && sc.environment === old) sc.environment = now;
+    for (const c of sc.cast || []) if (c.id === old) c.id = now;
+    if (sc.camera?.on) sc.camera.on = sc.camera.on.map(x => x === old ? now : x);
+  }
+  for (const p of d.props || []) if (group === 'characters' && typeof p.goes_on === 'string' && p.goes_on.split(',')[0].trim() === old) p.goes_on = p.goes_on.replace(old, now);
+}
+function sfLater() { clearTimeout(sfLater.t); sfLater.t = setTimeout(async () => { const r = await post('/api/script_check', {script: SF.script}); sfProblems(r.problems || []); }, 400); }
+function sfProblems(list) {
+  const box = $('#sfproblems'); if (!box) return;
+  box.innerHTML = list.length ? `<div class="help" style="border-color:var(--bad,#c55)"><b>${list.length} problem${list.length > 1 ? 's' : ''}</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+    : '<div class="help">No problems: the script can be made into a video.</div>';
+}
 // ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
 const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['script', 'motion scripts (people only)'], ['unimate', 'UniMate (from words, not for commercial use)']];
 async function drawMoves(m) {
@@ -695,7 +826,7 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // changed, and not while you are typing in it
 async function load_light() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
-  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__moves' || cur === '__driver') return;
+  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

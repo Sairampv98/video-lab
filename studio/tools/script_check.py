@@ -279,6 +279,10 @@ def job_problems(data, script_path):
             m = re.fullmatch(r'\{out\}/([^/*]+)\.(vo\.json|scenes\.v1\.json)', f)
             if m and m[1] != data.get('id'):
                 say('name', f'it names the files of "{m[1]}", but this script\'s id is "{data.get("id")}"{again}')
+        cmd = [x for x in st.get('cmd', []) if isinstance(x, str)]
+        for flag, want, what in (('--title', data.get('title'), 'title'), ('--fps', data.get('fps', 24), 'fps'), ('--voice', data.get('voice', 'am_michael'), 'voice')):
+            if flag in cmd[:-1] and want is not None and cmd[cmd.index(flag) + 1] != str(want):
+                say(flag, f'stage {st.get("id")} still has the {what} "{cmd[cmd.index(flag) + 1]}", but the script\'s is "{want}"{again}')
         for f in st.get('inputs', []):
             m = re.fullmatch(r'\{here\}/([^*?\[]+)', f)
             if m and not (here / m[1]).exists():

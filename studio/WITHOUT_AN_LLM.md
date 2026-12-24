@@ -95,9 +95,17 @@ SAI chose steps 1 and 2 on 23 Dec; both are done. The rest is a suggestion.
    Mesh2Motion's own (`retarget_clips.native_body`): it is turned to face +X and scaled to `height_m`, and it plays its own
    body's clips as they are (`retarget_clips.copy_clips`, the hips' path scaled to its legs), with no presets. The credit goes
    into `models.json` and the video's description. The fox at 0.6 m was rendered through all 19 stages and looked at.
-4. **A form on the desk that writes the script.** The schema's 23 closed lists become menus and its numbers sliders; the person types
+4. **Done, 24 Dec (cloud-studio): a form on the desk that writes the script.** The schema's 23 closed lists become menus and its numbers sliders; the person types
    the title, the names, the looks and the story. The check runs after every change. *Done when* a person who has never seen
    the JSON makes the one-scene video.
+   Built: the desk's **Script** page (`tools/review_desk.py` script_form, script_check, script_save; `desk.html` drawScript). It is
+   drawn from `schemas/video_script.v1.json`: every closed list it shows is a menu, every number a slider with a box beside it, words
+   a box; the video, its characters (with the shelf and its pictures), props, places and scenes with who is in them and where
+   they walk. Fields it does not show stay as they are in script.json. The check runs 0.4 s after every change and names the problems
+   on the page; Save writes script.json (the old one kept), and writes job.json again when the script no longer fits it (a new place
+   or scene, a new title, fps or voice), keeping the old one. A new id is followed in the scenes. In Chrome, from a project made by
+   `script3d.py new`, only the Script page and Run on / re-render made the one-scene video of the fox (19 of 19 stages).
+   The pipeline now counts the project files a step's command names (script.json) as its inputs, so a saved change is made again.
 5. **Only then a small model,** if people still ask for it: it turns a typed sentence into a menu choice, and the person confirms.
    *Done when* it beats the menu in a test; otherwise leave it out.
 

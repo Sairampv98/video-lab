@@ -9,7 +9,7 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`).
-- **Next:** step 4b (the desk form that writes the script), then steps 5 and 6, then the rest of 8. Step 4a (the shelf) is done.
+- **Next:** step 5 (sliding feet), then step 6, then the rest of 8. Step 4 (the shelf and the form) is done.
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -231,3 +231,32 @@ Godot prints: `Godot Engine v4.8.stable.official.6b1d9928d` and `Vulkan 1.4.318 
 - All tests: 448, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: DECISIONS.md row 23, "SAI said yes to steps 3 (ready characters) and 4 (the form) on 24 Dec, not
   started" becomes "Step 3 built 24 Dec on cloud-studio: `tools/shelf.py`, 34 CC0 characters from Mesh2Motion; step 4 ...".
+
+## Step 4b: a form on the desk that writes the script (WITHOUT_AN_LLM.md step 4)
+
+- The desk's **Script** page (`review_desk.py` `script_form`, `script_check`, `script_save` and `/api/script_*`; `desk.html` `drawScript`).
+  Drawn from the schema: a closed list is a menu, a number a slider with a box (ends from the schema, else `RANGE` in desk.html:
+  height 0.1 to 12 m, places -8 to 8 m, degrees -180 to 180), words a box. Shown: title, style, voice, fps; characters (with the shelf
+  and its picture), props, places (biome, terrain, time of day, sky, sun, seed), scenes (narration, place, camera shot and who it frames,
+  transition, time of day, sun) and who is in each scene, where they stand and where they walk. Everything else in script.json is kept.
+- The check (`script3d.py check`'s, on a copy beside script.json) runs 0.4 s after every change and lists the problems on the page.
+  Save writes script.json (old one `script.json.bak`) even with problems, so nothing typed is lost; with none, and when job.json no longer
+  fits (a new place or scene, or a new title, fps or voice), job.json is written again with the same out folder, the old one kept as
+  `job.old.json`. A changed id is followed in the scenes' cast, camera and places, and in props' `goes_on`.
+- Two causes fixed for every job on the way: (1) `pipeline.py` counts the project files a step's command names (`{here}/script.json`) as its
+  inputs (`read_by_cmd`; not its own outputs, not the out folder), so the shots are made again after a script change; before, the
+  shots step was skipped as up to date. (2) `script_check.job_problems` says when a job still carries an old title, fps or voice
+  (the description had the old title).
+- Done check, in Chrome with puppeteer, as a person who has not seen the JSON: `script3d.py new` made a project; on the Script page the
+  title, the character (shelf fox, four legs, 0.6 m), the narration, where it walks and the camera were changed, Save, draft ticked,
+  Run on / re-render: 19 of 19 stages, the fox walks with the captions, the description has the new title (`form_filled.png` and
+  `form_made_video.png` for SAI).
+- Not built: actions, props in hands, contacts, pages, effects and per-character voices are not on the form (they stay as written in
+  script.json); the voice is a box, not a list of voices.
+- Tests: `test_script_form.py` (5): the form has the script, the schema and the shelf; a change is checked and nothing written; saving
+  writes the script and a job that fits (same out folder), leaves a fitting job alone and saves a script with problems; an old title,
+  fps or voice in the job is named; the page has menus, sliders and the rename. `test_review.py`: a project file named in a command is
+  an input, and a file the step writes into the project is not (fails without the pipeline change).
+- `studio/WITHOUT_AN_LLM.md` has CRLF line ends, as before this branch; an edit in step 4a had made them LF, now put back.
+- All tests: 454, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: DECISIONS.md row 23 gets "step 4 built 24 Dec on cloud-studio: the desk's Script page; open: step 5".

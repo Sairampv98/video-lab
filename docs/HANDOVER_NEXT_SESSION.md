@@ -19,7 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: on Windows sheet3d of round 53 and Sculpta of round 54, on Linux still sheet3d of round 51 and Sculpta of round 43.** When you pull a newer engine source, unpack it
+- **Programs in git: on Windows sheet3d of round 56 and Sculpta of round 54, on Linux still sheet3d of round 51 and Sculpta of round 43.** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.

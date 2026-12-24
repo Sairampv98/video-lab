@@ -8,6 +8,21 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 56 (24 Dec 2026, on SAI's computer): no white slab between the legs of a sheet drawn at exact angles
+
+Commit: `sheet3d: a narrow slit between the legs is opened in the 45 degree pictures (row 15b-16)`.
+
+- Sheets painted over our own first model are drawn at the exact 45 degrees. There skirt or crotch and shoes enclose the space between the legs,
+  and it is narrow. `open_gaps` asked for a mean distance to the background below 2.5; the soft edges of a JPEG put such slits at 2.7 to 6.5,
+  so they stayed and became white strips in the model.
+- New: a patch in a 45 degree picture that is at least 1.5 times as tall as wide is also opened when the front or the back picture sees between
+  the legs over at least 60% of its height. A height where the front or back body itself holds the background's colour does not count, so white clothes stay closed.
+- The nine characters are unchanged to the last digit (their slits were flat already). The strips are gone in the second person and the baker
+  built from painted-over sheets.
+- `sheet_pictures.py cut` leaves out a frame that the picture model draws round the whole sheet; it had moved every cell.
+- Tests: two in `test_body_parts.py` (the slit fails with sheet3d of round 53; a white stripe on closed clothes stays), one in `test_wings.py`.
+  All tests on Windows: 403, 6 skipped, none failed. The Linux program is still sheet3d of round 51.
+
 ## Round 55 (24 Dec 2026, on SAI's computer): the score counts at the angle a picture was really drawn from
 
 Commit: `match_views: score each picture from the angle it was really drawn from (row 15b-16, step 3)`. Only the measuring changed: the programs

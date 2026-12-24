@@ -580,5 +580,35 @@ class T(unittest.TestCase):
         self.assertNotIn('the open coat', script, 'a closed coat shows no legs in front: nothing is cut')
 
 
+    def slit(self, front):
+        """Builds the drawn person with 45 degree pictures whose legs enclose a narrow slit, its edges softened as by a
+        JPEG; `front` changes the front and back pictures first. Returns the notes of the report."""
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                front(td / f'{v}.png')
+            more = []
+            for deg in (45, -45):
+                p = td / f'a{deg}.png'
+                A.draw(p, (400, 440), [('ellipse', (166, 20, 234, 90)), ('rectangle', (188, 80, 212, 110)), ('rounded_rectangle', (150, 100, 250, 250)),
+                                       ('polygon', [(155, 102), (150, 150), (115, 250), (95, 238), (135, 112)]), ('polygon', [(245, 102), (250, 150), (285, 250), (305, 238), (265, 112)]),
+                                       ('rectangle', (155, 240, 245, 420))])
+                im = np.asarray(Image.open(p)).copy()
+                # 12 px wide, from the crotch to the shoes: white in the middle only, up to 7 off at its edges
+                for k, off in enumerate((4, 4, 4, 3, 2, 0, 0, 2, 3, 4, 4, 4)):
+                    im[262:396, 194 + k] = 255 - off
+                Image.fromarray(im).save(p); more += ['--angled', f'{p}:{deg}']
+            return A.build(td, '--detail', '1', *more)[1]
+
+    def test_a_narrow_slit_between_the_legs_is_opened_in_a_45_degree_picture(self):
+        opened = [n for n in self.slit(lambda p: None).splitlines() if 'between the legs was opened' in n]
+        self.assertEqual(len(opened), 1, 'the paper between the legs became a white slab')
+        self.assertIn('45\u00b0', opened[0]); self.assertIn('-45\u00b0', opened[0])
+
+    def test_a_white_stripe_on_closed_clothes_is_not_opened(self):
+        # the front picture shows no space between the legs, so the stripe is cloth
+        self.assertNotIn('between the legs was opened', self.slit(lambda p: add(p, [[(150, 240), (250, 240), (250, 420), (150, 420)]])))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -199,8 +199,45 @@ pub struct Inputs {
 /// feet touch, or a shadow on the ground joins them, that space is one: the model got a solid slab between its legs, in
 /// the background's white. Opened are patches in exactly the background's colour in the lower half of a character
 /// (higher up, eyes and teeth can be that white). None = nothing to open, or so much that it must be a white character.
-fn open_gaps(img: &Img, mask: &Mask) -> Option<Mask> {
+fn open_gaps(img: &Img, mask: &Mask, apart: Option<&[bool]>) -> Option<Mask> {
     let (w, h) = (mask.w, mask.h);
+    let bg = paper(img, mask)?;
+    let area = mask.m.iter().filter(|&&b| b).count() as f64;
+    let off = |i: usize| crate::img::cdist(img.px[i], bg);
+    let bare = Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && i / w >= h / 2 && off(i) < NEAR).collect() };
+    let (lab, sizes) = bare.components();
+    let (mut sum, mut bbox) = (vec![0.0f64; sizes.len()], vec![(w, 0usize, h, 0usize); sizes.len()]);
+    for (i, k) in lab.iter().enumerate().filter(|(_, &k)| k > 0).map(|(i, &k)| (i, k as usize - 1)) {
+        sum[k] += off(i) as f64;
+        let b = &mut bbox[k];
+        *b = (b.0.min(i % w), b.1.max(i % w + 1), b.2.min(i / w), b.3.max(i / w + 1));
+    }
+    // a slit where the front or the back picture sees between the legs too: a JPEG softens its edges so much that a
+    // narrow one hardly looks flat
+    let slit = |b: (usize, usize, usize, usize)| {
+        let (wide, tall) = (b.1 - b.0, b.3 - b.2);
+        let seen = |a: &[bool]| (b.2..b.3).filter(|y| a[y * a.len() / h]).count();
+        2 * tall >= 3 * wide && apart.is_some_and(|a| 10 * seen(a) >= 6 * tall)
+    };
+    let gap: Vec<bool> = (0..sizes.len()).map(|k| {
+        let n = sizes[k] as f64;
+        // the background is flat; white cloth or fur has shading
+        n >= (0.002 * area).max(20.0) && sum[k] / n < 2.5 || n >= 20.0 && slit(bbox[k])
+    }).collect();
+    let open: usize = sizes.iter().zip(&gap).filter(|(_, &g)| g).map(|(&n, _)| n).sum();
+    if open == 0 || open as f64 > 0.15 * area {
+        return None;
+    }
+    // two pixels more: the edge of a gap is a mix of the background and the leg
+    let gap = Mask { w, h, m: lab.iter().map(|&k| k > 0 && gap[k as usize - 1]).collect() }.dilate(2);
+    Some(Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && !gap.m[i]).collect() })
+}
+
+/// How far from the background's colour a pixel may be and still be background.
+const NEAR: f32 = 8.0;
+
+/// The background's colour, from the pixels well outside the outline.
+fn paper(img: &Img, mask: &Mask) -> Option<[u8; 3]> {
     let away = mask.dilate(3);
     let mut out: [Vec<u8>; 3] = Default::default();
     for (i, p) in img.px.iter().enumerate() {
@@ -211,35 +248,47 @@ fn open_gaps(img: &Img, mask: &Mask) -> Option<Mask> {
     if out[0].len() < 50 {
         return None;
     }
-    let bg = out.map(|mut v| {
+    Some(out.map(|mut v| {
         v.sort_unstable();
         v[v.len() / 2]
-    });
-    let area = mask.m.iter().filter(|&&b| b).count() as f64;
-    let off = |i: usize| crate::img::cdist(img.px[i], bg);
-    let bare = Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && i / w >= h / 2 && off(i) < 8.0).collect() };
-    let (lab, sizes) = bare.components();
-    // the background is flat; white cloth or fur has shading
-    let mut sum = vec![0.0f64; sizes.len()];
-    lab.iter().enumerate().filter(|(_, &k)| k > 0).for_each(|(i, &k)| sum[k as usize - 1] += off(i) as f64);
-    let gap: Vec<bool> = sizes.iter().zip(&sum).map(|(&n, &d)| n as f64 >= (0.002 * area).max(20.0) && d / (n as f64) < 2.5).collect();
-    let open: usize = sizes.iter().zip(&gap).filter(|(_, &g)| g).map(|(&n, _)| n).sum();
-    if open == 0 || open as f64 > 0.15 * area {
-        return None;
+    }))
+}
+
+/// Whether a straight picture (front or back) sees between the legs, in 200 steps from the top to the bottom. A height
+/// where the body itself has the background's colour counts as closed: there a white patch may be cloth.
+fn legs_apart(img: &Img, mask: &Mask) -> Option<[bool; 200]> {
+    let (w, h) = (mask.w, mask.h);
+    let bg = paper(img, mask)?;
+    let mut rows = [false; 200];
+    for (k, r) in rows.iter_mut().enumerate().skip(100) {
+        let y = (2 * k + 1) * h / 400;
+        let row = &mask.m[y * w..(y + 1) * w];
+        let body = row.iter().filter(|&&b| b).count();
+        let white = (0..w).filter(|&x| row[x] && crate::img::cdist(img.px[y * w + x], bg) < NEAR).count();
+        let middle = (w * 38 / 100..w * 62 / 100).find(|&x| !row[x]);
+        *r = 20 * white < body && middle.is_some_and(|x| row[..x].contains(&true) && row[x..].contains(&true));
     }
-    // two pixels more: the edge of a gap is a mix of the background and the leg
-    let gap = Mask { w, h, m: lab.iter().map(|&k| k > 0 && gap[k as usize - 1]).collect() }.dilate(2);
-    Some(Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && !gap.m[i]).collect() })
+    Some(rows)
 }
 
 pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height: f64, keep_gaps: bool) -> Result<Views, String> {
     let mut opened = Vec::new();
     if character {
+        let mut apart = [false; 200];
         let straight = [("front", inp.front.as_mut()), ("back", inp.back.as_mut()), ("left", inp.left.as_mut()), ("right", inp.right.as_mut())];
-        for (n, c) in straight.into_iter().filter_map(|(n, c)| c.map(|c| (n.to_string(), c))).chain(inp.angled.iter_mut().map(|(d, c)| (format!("{d}°"), c))) {
-            if let Some(m) = open_gaps(&c.img, &c.mask) {
+        for (n, c) in straight.into_iter().filter_map(|(n, c)| c.map(|c| (n, c))) {
+            if let Some(m) = open_gaps(&c.img, &c.mask, None) {
                 c.mask = m;
-                opened.push(n);
+                opened.push(n.to_string());
+            }
+            if let Some(r) = if n == "front" || n == "back" { legs_apart(&c.img, &c.mask) } else { None } {
+                (0..200).for_each(|k| apart[k] |= r[k]);
+            }
+        }
+        for (d, c) in inp.angled.iter_mut() {
+            if let Some(m) = open_gaps(&c.img, &c.mask, Some(&apart)) {
+                c.mask = m;
+                opened.push(format!("{d}°"));
             }
         }
     }

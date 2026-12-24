@@ -8,6 +8,28 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 53 (24 Dec 2026, on SAI's computer): arms as far back as the side picture shows them
+
+Commit: `sheet3d: the arm's depth from its colour in the side picture (row 15b-16)`. First step on the two people below 90%. Only sheet3d
+is changed. **The Linux programs are still those of round 51 (Sculpta of round 43).**
+
+- The sample's and the second person's "45 degree" pictures are drawn from about 30 degrees in front and 145 to 150 behind. Read as 45 and
+  135 they put the arm at depths that contradict each other, so the arms stayed at the body's middle. The drawings have them up to 4%
+  of the height further back.
+- `prep::side_depth` (new) reads the arm in the side picture by its colour, taken from the front picture: a sleeve on a waistcoat, a hand
+  on trousers. `arm_depths` uses it first, where a neighbour's reading agrees and at least three do, and the angled pictures elsewhere. It
+  finds nothing where the arm has the body's colour: doctor, mannequin, lion and hare come out as before.
+- `angled_depth` takes pictures from about 25 degrees on. Its limit was sin 30, which a picture at 30 degrees just missed.
+- Outline / colour at the labelled angles, before and after: sample 86.88 / 83.30 to 86.98 / 83.68, second person 85.51 / 81.45 to
+  85.74 / 81.52, walker 94.16 / 98.87 to 94.32 / 99.04, police 93.82 / 97.39 to 93.76 / 97.35, woman 94.06 / 96.01 to 94.06 / 95.92.
+- **At the angles they were really drawn from** (step 3 of row 15b-16; `bestyaw.py` prints the colour too now): sample 93.47 / 91.83 to
+  93.90 / 92.40, second person 93.59 / 89.62 to 94.09 / 89.84. Nearly all of the distance to the scores at the labels is the
+  drawings' angle, not the model. The second person's colour is still a little under 90.
+- Left on both: the hand is seen edge-on from the side where the drawing shows its back; the hair's edge from the front picture is painted a
+  second time on the side of the face; the sleeve is a little too wide at the shoulder.
+- Test: `test_an_arm_hangs_where_its_colour_is_in_the_side_picture` in `test_body_parts.py`, fails with the programs of round 52.
+- All tests on Windows: 398, 6 skipped, none failed.
+
 ## Round 52 (24 Dec 2026, on SAI's computer): the line along the jaw and the stripes on the neck
 
 Commit: `sheet3d + Sculpta: a jaw that rises to the ears and a round neck, no line and no stripes (row 15b-16)`. What round 43 left of

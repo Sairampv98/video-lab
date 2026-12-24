@@ -19,7 +19,7 @@ Run with the studio's Python, from any folder. BINDIR is `newbin` or `oldbin` in
 |---|---|
 | `bash mk.sh` | build both programs into `newbin` |
 | `ab2.py TAG BINDIR [chars [WORKERS]]` | build characters into `ab/TAG` and score them against their pictures |
-| `bestyaw.py TAGS CHARS` | score each angled view at the angle it fits best (drawn "45s" are often turned less) |
+| `bestyaw.py TAGS CHARS` | outline and colour, each angled view at the angle it fits best (drawn "45s" are often turned less) |
 | `ears.py TAG..` | the hare's outline in the ears' band (top 22%), per view |
 | `run_tests.py [K/N [WORKERS]]` | the test list of `docs/GET_EVERYTHING.md`, or part K of N |
 | `seamjump.py`, `rough.py`, `shelves.py`, `moved.py`, `armlines.py` | measure seams, sharp edges, ledges, differences, skeletons |

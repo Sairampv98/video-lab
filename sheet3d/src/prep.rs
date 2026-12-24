@@ -625,6 +625,80 @@ fn pad_x(c: &Cut, shift: i64) -> Cut {
     Cut { img, mask: Mask { w, h, m } }
 }
 
+fn lab(c: [f32; 3]) -> [f32; 3] {
+    let l = c.map(|v| { let v = v / 255.0; if v > 0.04045 { ((v + 0.055) / 1.055).powf(2.4) } else { v / 12.92 } });
+    let f = |t: f32| if t > 0.008856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+    let x = f((0.4124 * l[0] + 0.3576 * l[1] + 0.1805 * l[2]) / 0.9505);
+    let y = f(0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]);
+    let z = f((0.0193 * l[0] + 0.1192 * l[1] + 0.9505 * l[2]) / 1.089);
+    [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
+}
+
+/// The middle colour of the cells x0..x1 in the rows round `r` (one each side), channel by channel.
+fn middle_colour(c: &Cut, r: usize, x0: usize, x1: usize) -> [f32; 3] {
+    let mut v: [Vec<u8>; 3] = Default::default();
+    for y in r.saturating_sub(1)..=(r + 1).min(c.mask.h - 1) {
+        for x in x0..x1 {
+            if c.mask.m[y * c.mask.w + x] {
+                let q = c.img.get(x, y);
+                (0..3).for_each(|k| v[k].push(q[k]));
+            }
+        }
+    }
+    v.map(|mut a| { a.sort_unstable(); a.get(a.len() / 2).copied().unwrap_or(0) as f32 })
+}
+
+/// How far forward (model x) an arm lies at the point (y, z), read from the side picture. The arm lies over the body
+/// there and the outline doesn't show it, but its colour does when the body behind has another one: a sleeve on a
+/// waistcoat, a hand on trousers. The arm's colour comes from the front picture at that point. None when the arm
+/// touches the body in the front picture's row, when most of the side picture's row has the arm's colour, or when what
+/// has it is not about as wide as the arm. Angles don't matter here, so drawn sheets can be read as well.
+pub fn side_depth(v: &Views, y: f64, z: f64) -> Option<f64> {
+    let [l, w, h] = v.size;
+    let fr = v.front.as_ref()?;
+    let row = |m: &Mask| ((1.0 - z / h) * m.h as f64).floor() as i64;
+    let u = ((y / w + 0.5) * fr.mask.w as f64).floor();
+    let (a, b) = row_spans(&fr.mask, row(&fr.mask)).into_iter().find(|s| s.0 as f64 <= u && u < s.1 as f64)?;
+    let wide = (b - a) as f64 / fr.mask.w as f64 * w;
+    if wide > 0.14 * h || b - a < 4 {
+        return None;
+    }
+    let col = lab(middle_colour(fr, row(&fr.mask) as usize, a + (b - a) / 4, b - (b - a) / 4));
+    // the left picture shows the front on its left, a right one on its right
+    let (side, sign) = match &v.right { Some(r) if y < 0.0 => (r, 1.0), _ => (&v.left, -1.0) };
+    let r = row(&side.mask);
+    if r < 0 || r as usize >= side.mask.h {
+        return None;
+    }
+    let (mut all, mut other, mut best, mut start) = (0, 0, (0, 0), None);
+    for x in 0..=side.mask.w {
+        let mut like = false;
+        if x < side.mask.w && side.mask.at(x as i64, r) {
+            let q = lab(middle_colour(side, r as usize, x, x + 1));
+            // half as strict on lightness: the pictures are shaded
+            let d = ((0.5 * (q[0] - col[0])).powi(2) + (q[1] - col[1]).powi(2) + (q[2] - col[2]).powi(2)).sqrt();
+            all += 1;
+            other += (d > 20.0) as usize;
+            like = d < 14.0;
+        }
+        match (like, start) {
+            (true, None) => start = Some(x),
+            (false, Some(s)) => {
+                if x - s > best.1 - best.0 {
+                    best = (s, x);
+                }
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    let run = (best.1 - best.0) as f64 / side.mask.w as f64 * l;
+    if 4 * other < all || run < 0.5 * wide || run > 1.8 * wide {
+        return None;
+    }
+    Some(sign * (0.5 * (best.0 + best.1) as f64 / side.mask.w as f64 - 0.5) * l)
+}
+
 /// How far forward (model x) an arm lies at the point (y, z), read from a picture taken at `deg` degrees round and placed
 /// with its `shift` (see `angled_agreement`). The arm's run in that picture's row, nearest to where an arm at `x_guess`
 /// would be, gives the arm's middle s along the picture's right axis; with s = -x sin + y cos, x follows. The side
@@ -633,7 +707,8 @@ fn pad_x(c: &Cut, shift: i64) -> Cut {
 pub fn angled_depth(v: &Views, deg: f64, c: &Cut, shift: i64, y: f64, z: f64, x_guess: f64) -> Option<f64> {
     let h = v.size[2];
     let (sn, cs) = deg.to_radians().sin_cos();
-    if sn.abs() < 0.5 {
+    // about 25 degrees; the limit must not be sin 30, which comes out just under a half
+    if sn.abs() < 0.4 {
         return None;
     }
     let (fr, mirrored) = match (&v.front, &v.back) {

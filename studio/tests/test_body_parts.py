@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 52: nineteen places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 53: twenty places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -20,6 +20,7 @@
 - the neck: a notch a few rows tall in the 45 degree pictures cut a groove round it, above the trunk's top (round 43).
 - the neck's sides: they were cut off flat, with level stripes, because its round section was wider than the outline (round 52).
 - the chin: it was as wide as the neck, with a level ledge under it from one side to the other (round 52).
+- the arms: they hung at the body's middle when the angled pictures disagree, though the side picture shows them (round 53).
 - an open coat that hangs below the crotch: the front picture shows its back between the legs, so the gap there was a
   solid slab painted as cloth (round 47).
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
@@ -496,6 +497,21 @@ class T(unittest.TestCase):
             q = p[abs(p[:, 2] - (420 - (500 - y) * k)) < 0.8][:, 1] / k
             self.assertLess(abs(q.max() + q.min()), 4, f'row {y}: {q.min():.1f} to {q.max():.1f}')
             self.assertGreater(np.ptp(q), 58, f'row {y}: {q.min():.1f} to {q.max():.1f}')
+
+    def test_an_arm_hangs_where_its_colour_is_in_the_side_picture(self):
+        # no pictures from part way round: only the sleeve's colour says how far back the arm hangs
+        sleeve = (190, 70, 50)
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for name in ('front', 'back'):
+                add(td / f'{name}.png', [[(200 + s * (x - 200), y) for x, y in [(256, 112), (256, A.ARMPIT), (315, 250), (343, 235), (275, 112)]] for s in (1, -1)], sleeve)
+            add(td / 'left.png', [[(196, 112), (232, 112), (232, 242), (196, 242)]], sleeve)        # its middle is 14 px behind the body's
+            p, _ = model(td)
+        for y in (190, 205, 220):
+            q = p[(abs(p[:, 2] - y) < 2) & (abs(p[:, 1]) > 75)]
+            for s in (1, -1):
+                x = q[q[:, 1] * s > 0][:, 0]
+                self.assertAlmostEqual((x.max() + x.min()) / 2, -14, delta=5, msg=f'row {y}, side {s}: the arm lies at {x.min():.1f} to {x.max():.1f}')
 
     def test_an_open_coat_leaves_the_gap_between_the_legs_open_in_front(self):
         coat, legs = (175, 195, 220), (45, 45, 55)

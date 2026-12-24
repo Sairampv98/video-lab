@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ADDON = HERE.parent / 'godot_addon'
 JOLT, OWN = 'Jolt Physics', 'GodotPhysics3D'
 CLIPS = ('kick_spin', 'charleston', 'idle_subtle')
+VERSUS = ('cloth', 'hair', 'fire', 'water', 'break')
 # name: runs of (engine, frames a second, script, what comes after --)
 RUNS = {
     'physics': [(JOLT, n, 'physics', [n]) for n in (30, 60, 120, 240)],
@@ -37,12 +38,14 @@ RUNS = {
     'break': [(e, 60, 'break', [n]) for e in (JOLT, OWN) for n in (30, 60)],
     'all': [(JOLT, 60, 'all', [])],
     'tip': [(JOLT, 60, 'tip', [])],
+    'versus': [(JOLT, 60, 'versus', [w, 'film']) for w in VERSUS],                         # Godot's own way against the plugin: pictures
+    'versus_time': [(JOLT, 60, 'versus', [w, s]) for w in VERSUS for s in ('none', 'godot', 'ours')],
     'dancer': [(JOLT, 60, 'dancer', [c, 4]) for c in CLIPS] + [(JOLT, 60, 'dancer', ['dive', 14])],
     'fox': [(JOLT, 60, 'fox', ['run', 10000, 0.03])],
 }
 MODEL = {'dancer': 'person.glb', 'fox': 'fox.glb'}
-ALONE = ('side', 'cost', 'fire', 'water', 'all')                       # measured by the clock: nothing else may run
-SAY = re.compile(r'WRONG|\d+ wrong|SCRIPT ERROR|Parse Error|of 45|^(NET|RING|PULL|STACK|SLIDE|SEEN|BORN|SWAP|W2|SWITCHES|SIDE|COST|COSTS|HEM|FUR|FOX|FIRE|WATER|BREAK|ALL|P2)\b')
+ALONE = ('side', 'cost', 'fire', 'water', 'all', 'versus_time')                       # measured by the clock: nothing else may run
+SAY = re.compile(r'WRONG|\d+ wrong|SCRIPT ERROR|Parse Error|of 45|^(NET|RING|PULL|STACK|SLIDE|SEEN|BORN|SWAP|W2|SWITCHES|SIDE|COST|COSTS|HEM|FUR|FOX|FIRE|WATER|BREAK|ALL|VERSUS|P2)\b')
 
 
 def project(work, engine, models, addon):

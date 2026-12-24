@@ -1,0 +1,221 @@
+# What the user wants from the Godot plugin, and the sources for it
+
+State of 2026-12-24, version 1.3.0. This file holds the wishes, how far each one is, and every source the user gave. How the plugin is built,
+its open faults and the checks before a change are in `HANDOVER_GODOT_PLUGIN.md`.
+
+Three kinds of statement are kept apart here: **the user** said it, **the list** says it (a survey by ChatGPT that the user pasted as "preliminary
+research" and "starting point", not as a specification), or it is **a suggestion** of the session that wrote this file.
+
+## The goal, from the user
+
+The plugin is to be expanded so that the things on the list are included and can be tested to work on an **integrated GPU**: best in class
+visuals and physics, but not too heavy to compute. The user's videos, comics and games should look great and also perform well, "without
+paying for the full physics sim compute tax". Since their answer of 2026-12-24 it also has to run without any GPU, and look better on a strong one.
+
+What follows from it:
+
+- The computer to measure on is the user's own, with an AMD Radeon integrated GPU. At 60 frames a second a frame has 16.7 ms for everything.
+- An effect that looks right and costs little is worth more than an exact simulation. So no full simulation where a cheaper way looks the same.
+- It is a **Godot 4.8 plugin**. The list ends with a plan for an engine in the browser (Three.js, WebGPU). The user did not ask for that.
+
+## Rules from the user for this work
+
+- Take the faults in the handover's list from the top. For each: measure first, then change, then run again the scenes the handover names, so that
+  nothing else gets worse. New figures go into the README, also when they are bad.
+- **Ask before every commit and every push.** Both repositories are public. A yes counts for that one commit only.
+- Work in the worktree `video-lab-nedo`, branch `tinynedo-gpu`. Another session uses `video-lab`.
+- Heavy work on "my Colab GPU" runs in notebook cells on the free tier: no tunnels, no remote desktop, and only models whose licence allows
+  commercial use.
+- Earlier decisions (a drop-in for `SoftBody3D`, comprehensive tests, versions stay, no forks) are in the handover, "What the user has decided".
+
+## The wishes and how far they are
+
+| Wish from the list | State in 1.3.0 | What is missing |
+|---|---|---|
+| **1. Smoke, fire, explosions** | first version: `FastFire3D` | cells only where there is gas (sparse grid); fire that sets things alight, pushes bodies or chars them; light from more than one lamp |
+| **1. Fluids** | first version: `FastWater3D`, in a box | foam, spray and bubbles; a smoother surface; an open sea; wetting cloth, fur and skin; mixing with fire (steam) |
+| **2. Destruction, debris** | first version: `FastBreakable3D`, rigid pieces | bending before it breaks (wood, steel); splinters along the grain; dust and small debris; cracks that grow; meshes that are not convex |
+| **3. Flesh, muscles, skin** | **not begun** | everything in the next section |
+| **3. Cutting and slicing** | **not begun** | cutting a soft body, new faces inside, jelly and fruit |
+| **4. Light in materials** | **mostly in Godot already**, see below; presets not begun, apart from small things: water bends and dims what is behind it, smoke shades itself, fire lights its surroundings with one lamp | light under the skin, glass with colours split, reflections, light bouncing between surfaces, light shafts in smoke |
+| **5. Cloth, hair** | there since 1.0 to 1.2, layers twice as fast in 1.3 | tearing; the faults in the handover |
+| **5. Ropes and accessories** | **not begun** as a node | ropes, straps, belts, chains, jewellery that hangs on a character |
+| **Everything together on an integrated GPU** | scene `all`: cloth, fur, fire, water and breaking glass in 5.3 ms a frame, worst just under 10 | the same with a character in it, and on an Intel GPU |
+
+### Flesh, in the words of the list
+
+Cheeks that give when touched; belly and muscles that deform; skin that slides over muscles; flesh that reacts to collisions; clothing that
+presses into the body; soft tissue that works together with bones and joints. The list calls this probably the most important category for
+characters. It also notes that moving right is not enough: skin that looks real needs its own way of drawing.
+
+### Ways to save work, from the list
+
+| Way | Used in 1.3.0 |
+|---|---|
+| lower resolution of the simulation | yes: `cells` |
+| 16-bit numbers | yes: speeds, gas and the drawn water are stored as half floats |
+| fewer steps where it does not matter | partly: `rate` of the fire. Nothing slows down by distance yet |
+| sparse grids | no |
+| a network in place of a full simulation | only in the older tinyNeDO nodes, too slow for a game on the integrated GPU |
+| drawing at a lower resolution and collecting over several frames | no |
+
+## What the user answered on 2026-12-24
+
+The user said to record these answers and **not to start work yet**. Begin only when they say so.
+
+1. **Quality: a slider.** The plugin has to run on a simulated GPU (Mesa's lavapipe, a Vulkan driver that computes on the CPU; the user wrote
+   "llampapipe") and on weak GPUs, and at a higher quality where there is headroom.
+2. **Next is flesh.**
+3. **1.3.0 gets a tag and a release** in the public repository, and the README is updated for it. Approved, not done yet.
+
+How the session reads answer 1, to be confirmed when the work starts: one project setting from lowest to highest plus "automatic", which measures
+the frame time and goes up or down by itself; it sets the cells, steps, rates and strands of all nodes together, and one node can still
+be set by hand. On lavapipe the aim is that everything runs and gives right pictures for films and comics, not that it is fluent: an
+earlier test here took 0.36 to 0.45 s for one 1080p frame of Godot on a cloud machine without a GPU (`docs/nebula/NEBULA_TESTS.md`). 1.3.0 was
+never run on lavapipe.
+
+## What Godot 4.8 and other addons have already
+
+Looked up on 2026-12-24, so that nothing is built twice: the class reference of 4.8, the release page of 4.8, GitHub and the asset library. Of the
+addons only the READMEs or listings were read, none was run. "Nothing found" is not proof that there is nothing.
+
+| Wish | In Godot 4.8 | Addons | So |
+|---|---|---|---|
+| Flesh | `SpringBoneSimulator3D` swings whole bones; `SoftBody3D` is a shell of its own. Neither dents the skin of a character | wigglebone, godot-jigglebones (both MIT): bones that swing | **build it**, for contact and dents. Use spring bones for plain wobble and for far away characters |
+| Light under the skin | **there**: `subsurf_scatter_*` with a skin mode and transmittance | | **do not build**, make presets and measure them |
+| Glass, light bouncing, reflections, light shafts | **there**: refraction, SDFGI, VoxelGI, `LightmapGI`, SSIL, SSR, volumetric fog. Nothing found that splits colours in glass | | **do not build**, presets |
+| Path tracing | only the low level: `RenderingDevice` can trace rays, if the GPU can. **The user's AMD GPU cannot** (`SUPPORTS_RAYTRACING_PIPELINE` and `SUPPORTS_RAY_QUERY` are false) | NVIDIA's fork https://github.com/NVIDIA-RTX/godot (MIT), a whole engine and not an addon; the user wants no forks | **drop it** |
+| Fire, smoke | particles; `FogVolume` draws fog, but nothing moves it like gas | nothing found | right to build: `FastFire3D` |
+| Splashing water | nothing | deni10000/Godot-3D-SPH-Fluid-Simulation, no licence shown on GitHub | right to build: `FastWater3D` |
+| Open sea | nothing | several, for example itxtoledo/tidewater-godot and Ocean3D-Org/ocean3d-lite (both MIT) | **do not build**, use one |
+| Breaking | nothing; CSG can cut, but its reference says it is for prototypes | robertvaradan/voronoishatter (MIT) cuts meshes into Voronoi pieces and makes rigid bodies of them; seadaemon/Destronoi (MIT) is older | the cutting in `FastBreakable3D` **overlaps with them**: this was not checked before it was built. What their READMEs do not describe is bonds that give way to a blow. For meshes that are not convex, take pieces from voronoishatter and do not write that part |
+| Cutting | CSG, as above | PiCode9560/Godot-4-Concave-Mesh-Slicer (MIT) for rigid meshes; nothing found for soft bodies | build only the soft part, and late |
+| Ropes, straps | nothing for ropes; spring bones for things that hang on a character | Tshmofen/verlet-rope-4 (MIT), needs the .NET build of Godot, which is not the one used here | small node on the solver that is there, or spring bones |
+| Cloth on layers, fur | `SoftBody3D` (Jolt) for simple cloth, which is faster than this plugin for one sheet | | keep the plugin for layers, contact and fur |
+| Quality slider | render scale and settings for its own effects; it does not know the grids of this plugin | | **build it**, and let it leave Godot's own settings alone |
+
+## Godot's own nodes against the plugin
+
+Asked for by the user on 2026-12-24, to know that the plugin does not rely on poor performers. Scene `versus.gd`, Godot left and plugin right.
+Whole frames in ms on the AMD integrated GPU, 1280×720, median of three rounds:
+
+| Task | Empty scene | Godot's own | Plugin | What the pictures and checks show |
+|---|---|---|---|---|
+| Two sheets on a ball, 2,304 points each | 0.72 | **1.05** | 4.57 | Godot's sheets pass through each other at 90 of 240 points looked at, the plugin's at 0 of 330 |
+| Hair on a moving head | 0.82 | **1.87** (200 cards on spring bones) | 5.72 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. **Godot's cards look better here:** they shine and hang; the strands look dark and bristly |
+| Fire with a ball moving through it | 0.81 | **1.35** (350 particles) | 2.02 | the plugin's flame parts at the ball and closes above it; Godot's reads as puffs, but looks good from afar |
+| Water that breaks loose, with a cork | 0.82 | 2.80 (8,000 particles) | **2.52** | Godot's drops end in one layer 0.07 m high and the cork lies on the ground; the plugin's level is 0.33 m (0.32 expected) and the cork floats |
+| A ball through a window pane | 0.81 | 0.86 (cut beforehand) | 0.87 (30 pieces) | Godot's whole pane falls into squares at once and does not slow the ball; the plugin's breaks where it is hit and slows it |
+
+What follows from it (a suggestion):
+
+- **Hair:** the plugin costs three times as much and looks worse in this scene. Use cards on spring bones for hair on a head until the strands
+  are lit and hang better. The plugin's place is fur and contact.
+- **Cloth:** one sheet, or sheets that do not touch: `SoftBody3D`. Layers: the plugin.
+- **Fire:** particles for small or far fires, the plugin where something moves through the flame.
+- **Water, breaking:** the plugin costs the same and does more.
+- Flesh has to be compared with spring bones in the same way when it is built.
+
+## What is missing beside the wishes
+
+Found by the session on 2026-12-24 by searching the plugin's code; the user asked for it but has not decided on it.
+
+1. **Save a simulation and play it back.** Nothing in the plugin does it. Films and comics could then compute at the highest quality once, and a
+   computer without a GPU could show it.
+2. **Rest what the camera does not see**, and compute less for what is far away. Nothing in the plugin does it.
+3. **Light on hair**, see the comparison above; its strands cast no shadow either.
+4. **A comic look** for fire, water and hair. The plugin has none.
+5. **One wind for everything.** Fire and soft bodies each have a wind setting of their own.
+6. **Snow, footprints, grass: do not build.** kirbycope/snow-deformation (MIT, for 4.8) and javimosch/opengrass (MIT, experimental) exist; only their
+   READMEs were read.
+
+## Neural networks in the light projects
+
+The user remembered this rightly. From the READMEs, no code was run. None replaces path tracing: they clean, enlarge or help a traced picture.
+MuTracer and Rayzee clean the noise with Intel's Open Image Denoise; Rayzee also enlarges with Real-ESRGAN. J-ZG/path-tracer has small networks
+for materials (35,336 numbers). pmndrs/pathtracer studies a small network that learns the light while it renders; its own table calls the
+timings "NOT a result". For webgpu-path-tracer the README names none. Path tracing itself is not required (user, 2026-12-24).
+
+## The order from here
+
+**Changed by the user on 2026-12-24, and work may start:** saving and replaying a simulation comes before flesh. Then a wide test of hair, Godot's
+own against the plugin: several layers, more than one hair on one root, straight, curly, long, short, tied down, facial hair, and hair in
+different fluids, judged by what it looks like in reality. Where Godot is better, its own way may be used.
+
+After that, 1 and 2 are the user's decision, the rest is a suggestion.
+
+1. **Tag and release 1.3.0** with the README brought up to date for it.
+2. **Flesh.** Points of the skinned mesh that are held softly to where the skeleton puts them, with the contacts that cloth already has. The
+   plugin has the parts for it: skinned meshes that cloth lies on, soft bodies, contacts. Read NeDO-Web-Sim first. Test: a finger into a
+   cheek, a belt around a belly, a landing after a jump, on the person of `dancer`.
+3. **The quality slider.** The user gave no place in the order for it. It is best made before flesh is finished, so that flesh is built with it; then
+   run every scene once on lavapipe.
+4. **Presets for skin, glass, wax and jelly** from what Godot has, measured on the integrated GPU.
+5. **Things that work together:** water wets cloth and fur, fire lights cloth and burns it, dust from what breaks.
+6. Bending and splinters, ropes, cutting of soft bodies.
+
+## The sources
+
+Checked on GitHub on 2026-12-24: every repository exists, with this licence. "None" means that no licence was found, so nobody may copy from it.
+**No code of any of them is in the plugin.** With MIT and Apache-2.0 code may be taken if the notice goes along with it; then `NOTICE` in the
+plugin has to name it. AGPL-3.0 would put its terms on the whole plugin: read it for ideas at most, and take none of its code.
+
+"Read" says what a session has really looked at. Where it says "no", the description is only what the list claims and nobody has checked it.
+
+### Smoke, fire, water
+
+| Repository | Licence | What it is good for | Read |
+|---|---|---|---|
+| https://github.com/dgreenheck/threejs-fire-pro | MIT | sparse grid in tiles of 16 cells, smoke, explosions, light in the volume. Says itself that large, fine effects can be too slow on integrated GPUs | README |
+| https://github.com/Bercon/roquefort | **AGPL-3.0** | multigrid solver, up to 256³ cells | no |
+| https://github.com/olliep24/firesim | none | fire and smoke in 128³ cells, Rust and wgpu | no |
+| https://github.com/matsuoka-601/Splash | MIT | water with a smooth surface by a narrow-range filter: a candidate for a better look of `FastWater3D` | README |
+| https://github.com/matsuoka-601/WebGPU-Ocean | MIT | water by MLS-MPM. Says about 100,000 drops on integrated GPUs, 300,000 on decent ones | README |
+| https://github.com/pratikv/webgpu-ocean | MIT | the link in the list; it is a fork of the one above, so use that | no |
+| https://github.com/AleksandrRogachev94/flowlab | MIT | smoke, with a slow and exact version on the CPU to check the fast one against | README |
+| https://github.com/diluuuu10/fire3d-3 | none | fire with fuel, temperature and soot | no |
+| https://github.com/apekshik/anywater | MIT | named by the user before, not checked by the list. One ocean in Three.js, Blender and Unreal; its shore is a simulation worked out beforehand, with foam that stays on the sand. A way to an open sea and a beach for films | README |
+
+### Destruction
+
+| Repository | Licence | What it is good for | Read |
+|---|---|---|---|
+| https://github.com/sh1ftmaker/tetrafract | none | wood that bends and splinters, glass, stone to dust, steel that stays bent. The best match of the list, but without a licence. Its README names the papers and the MIT project it builds on, which can be used: https://github.com/zalo/Tetrament | README |
+| https://github.com/nemolize/fracture-sim | MIT | cracks in two dimensions only | no |
+
+### Flesh and soft bodies
+
+| Repository | Licence | What it is good for | Read |
+|---|---|---|---|
+| https://github.com/scottstts/NeDO-Web-Sim | Apache-2.0, its weights too | **the first one to read for flesh:** character surfaces that follow the skeleton and give way under tight clothes, straps and belts, soft bodies of tetrahedra | README |
+| https://github.com/wrong-nebula/tinyNeDO | Apache-2.0; its weights have no licence of their own | the network in the plugin's older nodes, a copy is in `upstream/` | yes, in use |
+| https://github.com/holtsetio/softbodies | MIT | soft bodies that collide, on the GPU | no |
+| https://github.com/jojin1709/melon-jelly-webgpu | MIT | cutting a jelly, new inner faces, and how light goes through it | no |
+| https://github.com/akeit0/softbody-cloth-three | MIT | soft bodies, cloth and ropes, own models | no |
+
+### Light
+
+| Repository | Licence | What it is good for | Read |
+|---|---|---|---|
+| https://github.com/pissang/mutracer | MIT | light under the skin, glass that splits colours, thin films, smoke, neural noise removal | README |
+| https://github.com/pmndrs/pathtracer | MIT | path tracer with OpenPBR materials, study of a small network for light | README |
+| https://github.com/daikiad/webgpu-path-tracer | none | path tracer with smoke | README |
+| https://github.com/atul-mourya/rayzee-renderer | MIT | path tracer, neural noise removal and enlarging | README |
+| https://github.com/J-ZG/path-tracer | MIT | path tracer in Rust and wgpu, neural materials | README |
+
+### Cloth
+
+| Repository | Licence | What it is good for | Read |
+|---|---|---|---|
+| https://github.com/ccincotti3/webgpu_cloth_simulator | none | cloth by XPBD with self-collision | no |
+| https://github.com/jayHuggie/Cloth_Simulation_WebGPU | none | simple cloth of springs | no |
+| https://github.com/txst54/wasm-cloth-sim | none | cloth, origami and rigid bodies | no |
+
+The list's own order of what to look at first: tinyNeDO, NeDO-Web-Sim, Tetrafract, Fire Pro, Roquefort, webgpu-ocean, MuTracer, Melon Jelly,
+Flowlab, softbodies.
+
+### Published methods that 1.3.0 is written from
+
+- Fire: Stam 1999, "Stable Fluids".
+- Water: Harlow and Welch 1965 (speeds on the faces of the cells); Jiang and others 2015, "The Affine Particle-In-Cell Method".
+- Breaking: Voronoi cells with bonds between them.

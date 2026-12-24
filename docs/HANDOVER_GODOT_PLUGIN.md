@@ -1,25 +1,28 @@
 # Handover: the Godot plugin (cloth, hair, soft bodies on the GPU)
 
-State of 2026-12-24, version 1.3.0. For a session that goes on with the plugin after branch `tinynedo-gpu` has been merged with
-the other branches of video-lab.
+State of 2026-12-24, version 1.3.0. For a session that goes on with the plugin. **What the user wants, how far each wish is, and all sources
+with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 
 ## Prompt to paste
 
-> Go on with our Godot 4.8 plugin for cloth, hair and soft bodies. Its public repository is
-> https://github.com/Sairampv98/godot-tinynedo (local clone `C:\Users\user\work\godot-tinynedo`). It is developed in video-lab under
-> `studio/tools/tinynedo/godot_addon` and copied from there.
+> Go on with our Godot 4.8 plugin for cloth, hair, soft bodies, fire, water and things that break. Its public repository is
+> https://github.com/Sairampv98/godot-tinynedo (local clone `C:\Users\user\work\godot-tinynedo`). It is developed in the worktree
+> `C:\Users\user\work\video-lab-nedo` (branch `tinynedo-gpu`) under `studio/tools/tinynedo/godot_addon` and copied from there.
 >
-> First read `docs/HANDOVER_GODOT_PLUGIN.md` in video-lab, then the plugin's `README.md`, sections "Limits" and "Tests". Then do the
-> checks under "Before you change anything" in the handover and tell me whether the merge kept the plugin whole.
+> First read `docs/GODOT_PLUGIN_REQUIREMENTS.md` and `docs/HANDOVER_GODOT_PLUGIN.md` there, then the plugin's `README.md`, sections "Limits" and
+> "Tests". Then do the checks under "Before you change anything" in the handover.
 >
-> After that, work on the list "What is still wrong" from the top. For each point: measure it first, change it, and run the
-> scenes again that the handover names, so that nothing else gets worse. Put new figures into the README, also when they are bad.
+> After that, ask me whether to start with "The order from here" in the requirements. For each point: measure it first, change
+> it, and run the scenes again that the handover names, so that nothing else gets worse. Put new figures into the README, also when they
+> are bad.
+>
+> Ask me before you commit or push. Both repositories are public.
 
 ## Where things are
 
 | What | Where |
 |---|---|
-| The plugin, where it is worked on | video-lab, `studio/tools/tinynedo/godot_addon` |
+| The plugin, where it is worked on | worktree `video-lab-nedo`, `studio/tools/tinynedo/godot_addon` |
 | Its public repository, with a demo and the films | `godot-tinynedo`, `addons/godot_tinynedo`, `media/` |
 | Tests that belong to the suite | `studio/tests/test_tinynedo.py`; they run `fast/selftest.gd` and need a GPU and Godot |
 | Bigger scenes, behind the figures in the README | `studio/tools/tinynedo/scenes`, started with `run_scenes.py` |
@@ -57,7 +60,7 @@ Version 1.3.0 came after that merge. It is on `tinynedo-gpu`, made in the worktr
 
 ## Before you change anything
 
-1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.2.0.
+1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.3.0 (`9c36638`).
 2. Compare `godot_addon` with `addons/godot_tinynedo` of the public repository. Only the `.uid` files may differ, which are kept
    there only. If the merge changed something, find out which side is right before you copy.
 3. From `studio/`: `python tests/test_tinynedo.py`, then `python tools/tinynedo/scenes/run_scenes.py`. Both need `GODOT` in
@@ -92,9 +95,8 @@ What `coarse` still calls wrong with 2×2 and 4×4 points and with the net are t
 | `fast/solids.gd` | the bodies that stand in either |
 | `breakable.gd` | `FastBreakable3D`: Voronoi pieces with bonds, on the CPU |
 
-Scenes: `fire`, `water`, `break`, `all`. They came from a list of WebGPU projects of the user; ideas only, no code was taken. Of that list
-Roquefort is AGPL-3.0 and several have no licence at all, so do not copy from those. Not begun: flesh and muscles under a skin, cutting,
-path tracing and light under the skin.
+Scenes: `fire`, `water`, `break`, `all`, and `versus` (Godot's own nodes against the plugin; times with `scenes/compare_builtin.py`, alone on the
+computer). What is missing in them, and the wishes that are not begun, are in `GODOT_PLUGIN_REQUIREMENTS.md`.
 
 ## Things that cost us time
 
@@ -118,7 +120,9 @@ path tracing and light under the skin.
 - Nothing about drying is fixed in the code; it is a setting.
 - Tools stay at their versions, and there are no forks.
 - The user puts the plugin into the Godot store themselves.
-- The approval of 2026-12-24 was for the commits of version 1.2.0 only. Both repositories are public.
+- A quality slider from Mesa's lavapipe (no GPU) up to strong GPUs; flesh comes next; 1.3.0 gets a tag, a release and an updated README. Said on
+  2026-12-24 together with "don't start work": wait for their word. Details in `GODOT_PLUGIN_REQUIREMENTS.md`.
+- The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
 ## Added after 1.2.0: the walkthrough without a script (2026-12-24)
 

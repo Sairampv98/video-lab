@@ -386,6 +386,20 @@ The sheets in the last row touch each other. Without the plugin they pass throug
 compare the same work. Layers are what costs most here; version 1.2 took 16.9 ms for them with Jolt. Single frames take longer: 1 in 20
 took 4 ms or more with one sheet of 2,304 points, and 15 ms with 9,216.
 
+**Against what Godot offers itself**, each set up as well as we know. The same computer at 1280×720, whole frames, median of three rounds in
+milliseconds:
+
+| Task | Empty scene | Godot's own | Plugin | What the pictures and checks show |
+|---|---|---|---|---|
+| Two sheets on a ball, 2,304 points each | 0.72 | **1.05** | 4.57 | Godot's sheets pass through each other at 90 of 240 points looked at, the plugin's at 0 of 330 |
+| Hair on a moving head | 0.82 | **1.87** (200 cards on spring bones) | 5.72 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. **Godot's cards look better here:** they shine and hang; the strands look dark and bristly |
+| Fire with a ball moving through it | 0.81 | **1.35** (350 particles) | 2.02 | the plugin's flame parts at the ball and closes above it; Godot's reads as puffs, but looks good from afar |
+| Water that breaks loose, with a cork | 0.82 | 2.80 (8,000 particles) | **2.52** | Godot's drops end in one layer 0.07 m high and the cork lies on the ground; the plugin's level is 0.33 m (0.32 expected) and the cork floats |
+| A ball through a window pane | 0.81 | 0.86 (cut beforehand) | 0.87 (30 pieces) | Godot's whole pane falls into squares at once and does not slow the ball; the plugin's breaks where it is hit and slows it |
+
+The first use costs more: the plugin needs 155 ms to start for the sheets, 111 for the hair and 52 for the pane; Godot 18, 11 and 3. Scene:
+`versus.gd`, times: `compare_builtin.py`.
+
 **Everything at once** on the same computer, at 1280×720: a sheet of 2,304 points on a ball, 10,000 strands of fur, a fire of 64 cells,
 moving water of 32 cells with a floating ball, and a pane of glass that a ball breaks. A whole frame took 5.3 ms, 19 of 20 frames less
 than 8.7, the worst just under 10. The empty scene took 0.7. Scene: `all.gd`.

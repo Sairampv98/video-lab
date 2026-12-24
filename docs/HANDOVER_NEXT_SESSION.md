@@ -19,7 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: Linux and Windows are both of round 51** (sheet3d; Sculpta of round 43). When you pull a newer engine source, unpack it
+- **Programs in git: on Windows sheet3d of round 56 and Sculpta of round 54, on Linux still sheet3d of round 51 and Sculpta of round 43.** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
@@ -59,13 +59,16 @@ cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs bef
 $PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
 ```
 
-The scores should be these, within 0.01 or so (mean outline / colour match, round 51 on Linux). Since round 50 `match_views.py` also
+The scores should be these, within 0.01 or so (mean outline / colour match, round 54 on Windows; the Linux programs still give round 51's, see `HANDOVER_CLOUD_ROUNDS.md`). Since round 50 `match_views.py` also
 scores pictures named `front_left` and the like, so the lion's and the hare's 45 degree views count, at the angle they are labelled;
-`sheet3d/devtools/bestyaw.py TAG CHARS` scores each at the angle it was really drawn from (hare 91.71, lion 92.16):
+`sheet3d/devtools/bestyaw.py TAG CHARS` scores each at the angle it was really drawn from (outline: hare 91.49, lion 92.13, sample 93.90, second person 94.09):
 
 | walker | doctor | mannequin | police | woman | sample | person | bhasuraka | shashaka |
 |---|---|---|---|---|---|---|---|---|
-| 94.16 / 98.88 | 93.59 / 96.26 | 94.19 / 91.03 | 93.71 / 97.23 | 94.08 / 95.52 | 86.99 / 83.27 | 85.61 / 81.21 | 80.83 / 61.17 | 81.33 / 96.65 |
+| 94.32 / 99.04 | 93.61 / 96.30 | 94.29 / 91.17 | 93.76 / 97.22 | 94.06 / 96.40 | 86.98 / 83.80 | 85.74 / 81.76 | 80.80 / 60.86 | 81.13 / 96.83 |
+| 94.32 / 99.04 | 93.61 / 96.30 | 94.29 / 91.17 | 93.76 / 97.22 | 94.06 / 96.40 | 93.90 / 92.50 | 94.09 / 90.11 | 92.13 / 74.88 | 91.49 / 98.93 |
+
+First row: at the angles the pictures are named after. Second row: the true mean, which is the goal since round 55 (`match_views.py` prints both).
 
 Traps:
 
@@ -161,6 +164,8 @@ close-ups, `cmp.png` rounds 31, 32 and 34 side by side).
    dark line along the jaw's edge seen from the front (the jaw's underside is flat, because the side picture's outline steps there in one row,
    and it faces down), fine stripes on the neck's side under the ear, and a dark crescent where the back of the doctor's head meets the neck.
    Tried and dropped: painting the jaw's underside from the neck below it; the line stayed, and the undersides of noses and hair got marks.
+   **Round 52:** the line and the stripes are gone (`settle_neck` and `Jaw` in Sculpta's `views.rs`). Left: the jaw's edge runs on across the
+   woman's long hair, and level bands across the faces of the sample and the second person.
 11. **The doctor's coat. Fixed in round 47.** The gap between the legs below the open coat was closed and painted as cloth. In the front picture
    the inside of the coat's back shows there, down to the hem, so the outline is rightly filled; the cloth belongs behind the legs. sheet3d
    (`coat_gap` in `script.rs`) now finds it by colour: above the row where the outline's legs part, the middle shows a colour unlike the legs'

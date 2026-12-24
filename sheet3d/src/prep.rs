@@ -199,8 +199,45 @@ pub struct Inputs {
 /// feet touch, or a shadow on the ground joins them, that space is one: the model got a solid slab between its legs, in
 /// the background's white. Opened are patches in exactly the background's colour in the lower half of a character
 /// (higher up, eyes and teeth can be that white). None = nothing to open, or so much that it must be a white character.
-fn open_gaps(img: &Img, mask: &Mask) -> Option<Mask> {
+fn open_gaps(img: &Img, mask: &Mask, apart: Option<&[bool]>) -> Option<Mask> {
     let (w, h) = (mask.w, mask.h);
+    let bg = paper(img, mask)?;
+    let area = mask.m.iter().filter(|&&b| b).count() as f64;
+    let off = |i: usize| crate::img::cdist(img.px[i], bg);
+    let bare = Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && i / w >= h / 2 && off(i) < NEAR).collect() };
+    let (lab, sizes) = bare.components();
+    let (mut sum, mut bbox) = (vec![0.0f64; sizes.len()], vec![(w, 0usize, h, 0usize); sizes.len()]);
+    for (i, k) in lab.iter().enumerate().filter(|(_, &k)| k > 0).map(|(i, &k)| (i, k as usize - 1)) {
+        sum[k] += off(i) as f64;
+        let b = &mut bbox[k];
+        *b = (b.0.min(i % w), b.1.max(i % w + 1), b.2.min(i / w), b.3.max(i / w + 1));
+    }
+    // a slit where the front or the back picture sees between the legs too: a JPEG softens its edges so much that a
+    // narrow one hardly looks flat
+    let slit = |b: (usize, usize, usize, usize)| {
+        let (wide, tall) = (b.1 - b.0, b.3 - b.2);
+        let seen = |a: &[bool]| (b.2..b.3).filter(|y| a[y * a.len() / h]).count();
+        2 * tall >= 3 * wide && apart.is_some_and(|a| 10 * seen(a) >= 6 * tall)
+    };
+    let gap: Vec<bool> = (0..sizes.len()).map(|k| {
+        let n = sizes[k] as f64;
+        // the background is flat; white cloth or fur has shading
+        n >= (0.002 * area).max(20.0) && sum[k] / n < 2.5 || n >= 20.0 && slit(bbox[k])
+    }).collect();
+    let open: usize = sizes.iter().zip(&gap).filter(|(_, &g)| g).map(|(&n, _)| n).sum();
+    if open == 0 || open as f64 > 0.15 * area {
+        return None;
+    }
+    // two pixels more: the edge of a gap is a mix of the background and the leg
+    let gap = Mask { w, h, m: lab.iter().map(|&k| k > 0 && gap[k as usize - 1]).collect() }.dilate(2);
+    Some(Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && !gap.m[i]).collect() })
+}
+
+/// How far from the background's colour a pixel may be and still be background.
+const NEAR: f32 = 8.0;
+
+/// The background's colour, from the pixels well outside the outline.
+fn paper(img: &Img, mask: &Mask) -> Option<[u8; 3]> {
     let away = mask.dilate(3);
     let mut out: [Vec<u8>; 3] = Default::default();
     for (i, p) in img.px.iter().enumerate() {
@@ -211,35 +248,47 @@ fn open_gaps(img: &Img, mask: &Mask) -> Option<Mask> {
     if out[0].len() < 50 {
         return None;
     }
-    let bg = out.map(|mut v| {
+    Some(out.map(|mut v| {
         v.sort_unstable();
         v[v.len() / 2]
-    });
-    let area = mask.m.iter().filter(|&&b| b).count() as f64;
-    let off = |i: usize| crate::img::cdist(img.px[i], bg);
-    let bare = Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && i / w >= h / 2 && off(i) < 8.0).collect() };
-    let (lab, sizes) = bare.components();
-    // the background is flat; white cloth or fur has shading
-    let mut sum = vec![0.0f64; sizes.len()];
-    lab.iter().enumerate().filter(|(_, &k)| k > 0).for_each(|(i, &k)| sum[k as usize - 1] += off(i) as f64);
-    let gap: Vec<bool> = sizes.iter().zip(&sum).map(|(&n, &d)| n as f64 >= (0.002 * area).max(20.0) && d / (n as f64) < 2.5).collect();
-    let open: usize = sizes.iter().zip(&gap).filter(|(_, &g)| g).map(|(&n, _)| n).sum();
-    if open == 0 || open as f64 > 0.15 * area {
-        return None;
+    }))
+}
+
+/// Whether a straight picture (front or back) sees between the legs, in 200 steps from the top to the bottom. A height
+/// where the body itself has the background's colour counts as closed: there a white patch may be cloth.
+fn legs_apart(img: &Img, mask: &Mask) -> Option<[bool; 200]> {
+    let (w, h) = (mask.w, mask.h);
+    let bg = paper(img, mask)?;
+    let mut rows = [false; 200];
+    for (k, r) in rows.iter_mut().enumerate().skip(100) {
+        let y = (2 * k + 1) * h / 400;
+        let row = &mask.m[y * w..(y + 1) * w];
+        let body = row.iter().filter(|&&b| b).count();
+        let white = (0..w).filter(|&x| row[x] && crate::img::cdist(img.px[y * w + x], bg) < NEAR).count();
+        let middle = (w * 38 / 100..w * 62 / 100).find(|&x| !row[x]);
+        *r = 20 * white < body && middle.is_some_and(|x| row[..x].contains(&true) && row[x..].contains(&true));
     }
-    // two pixels more: the edge of a gap is a mix of the background and the leg
-    let gap = Mask { w, h, m: lab.iter().map(|&k| k > 0 && gap[k as usize - 1]).collect() }.dilate(2);
-    Some(Mask { w, h, m: (0..w * h).map(|i| mask.m[i] && !gap.m[i]).collect() })
+    Some(rows)
 }
 
 pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height: f64, keep_gaps: bool) -> Result<Views, String> {
     let mut opened = Vec::new();
     if character {
+        let mut apart = [false; 200];
         let straight = [("front", inp.front.as_mut()), ("back", inp.back.as_mut()), ("left", inp.left.as_mut()), ("right", inp.right.as_mut())];
-        for (n, c) in straight.into_iter().filter_map(|(n, c)| c.map(|c| (n.to_string(), c))).chain(inp.angled.iter_mut().map(|(d, c)| (format!("{d}°"), c))) {
-            if let Some(m) = open_gaps(&c.img, &c.mask) {
+        for (n, c) in straight.into_iter().filter_map(|(n, c)| c.map(|c| (n, c))) {
+            if let Some(m) = open_gaps(&c.img, &c.mask, None) {
                 c.mask = m;
-                opened.push(n);
+                opened.push(n.to_string());
+            }
+            if let Some(r) = if n == "front" || n == "back" { legs_apart(&c.img, &c.mask) } else { None } {
+                (0..200).for_each(|k| apart[k] |= r[k]);
+            }
+        }
+        for (d, c) in inp.angled.iter_mut() {
+            if let Some(m) = open_gaps(&c.img, &c.mask, Some(&apart)) {
+                c.mask = m;
+                opened.push(format!("{d}°"));
             }
         }
     }
@@ -625,6 +674,80 @@ fn pad_x(c: &Cut, shift: i64) -> Cut {
     Cut { img, mask: Mask { w, h, m } }
 }
 
+fn lab(c: [f32; 3]) -> [f32; 3] {
+    let l = c.map(|v| { let v = v / 255.0; if v > 0.04045 { ((v + 0.055) / 1.055).powf(2.4) } else { v / 12.92 } });
+    let f = |t: f32| if t > 0.008856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+    let x = f((0.4124 * l[0] + 0.3576 * l[1] + 0.1805 * l[2]) / 0.9505);
+    let y = f(0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]);
+    let z = f((0.0193 * l[0] + 0.1192 * l[1] + 0.9505 * l[2]) / 1.089);
+    [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
+}
+
+/// The middle colour of the cells x0..x1 in the rows round `r` (one each side), channel by channel.
+fn middle_colour(c: &Cut, r: usize, x0: usize, x1: usize) -> [f32; 3] {
+    let mut v: [Vec<u8>; 3] = Default::default();
+    for y in r.saturating_sub(1)..=(r + 1).min(c.mask.h - 1) {
+        for x in x0..x1 {
+            if c.mask.m[y * c.mask.w + x] {
+                let q = c.img.get(x, y);
+                (0..3).for_each(|k| v[k].push(q[k]));
+            }
+        }
+    }
+    v.map(|mut a| { a.sort_unstable(); a.get(a.len() / 2).copied().unwrap_or(0) as f32 })
+}
+
+/// How far forward (model x) an arm lies at the point (y, z), read from the side picture. The arm lies over the body
+/// there and the outline doesn't show it, but its colour does when the body behind has another one: a sleeve on a
+/// waistcoat, a hand on trousers. The arm's colour comes from the front picture at that point. None when the arm
+/// touches the body in the front picture's row, when most of the side picture's row has the arm's colour, or when what
+/// has it is not about as wide as the arm. Angles don't matter here, so drawn sheets can be read as well.
+pub fn side_depth(v: &Views, y: f64, z: f64) -> Option<f64> {
+    let [l, w, h] = v.size;
+    let fr = v.front.as_ref()?;
+    let row = |m: &Mask| ((1.0 - z / h) * m.h as f64).floor() as i64;
+    let u = ((y / w + 0.5) * fr.mask.w as f64).floor();
+    let (a, b) = row_spans(&fr.mask, row(&fr.mask)).into_iter().find(|s| s.0 as f64 <= u && u < s.1 as f64)?;
+    let wide = (b - a) as f64 / fr.mask.w as f64 * w;
+    if wide > 0.14 * h || b - a < 4 {
+        return None;
+    }
+    let col = lab(middle_colour(fr, row(&fr.mask) as usize, a + (b - a) / 4, b - (b - a) / 4));
+    // the left picture shows the front on its left, a right one on its right
+    let (side, sign) = match &v.right { Some(r) if y < 0.0 => (r, 1.0), _ => (&v.left, -1.0) };
+    let r = row(&side.mask);
+    if r < 0 || r as usize >= side.mask.h {
+        return None;
+    }
+    let (mut all, mut other, mut best, mut start) = (0, 0, (0, 0), None);
+    for x in 0..=side.mask.w {
+        let mut like = false;
+        if x < side.mask.w && side.mask.at(x as i64, r) {
+            let q = lab(middle_colour(side, r as usize, x, x + 1));
+            // half as strict on lightness: the pictures are shaded
+            let d = ((0.5 * (q[0] - col[0])).powi(2) + (q[1] - col[1]).powi(2) + (q[2] - col[2]).powi(2)).sqrt();
+            all += 1;
+            other += (d > 20.0) as usize;
+            like = d < 14.0;
+        }
+        match (like, start) {
+            (true, None) => start = Some(x),
+            (false, Some(s)) => {
+                if x - s > best.1 - best.0 {
+                    best = (s, x);
+                }
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    let run = (best.1 - best.0) as f64 / side.mask.w as f64 * l;
+    if 4 * other < all || run < 0.5 * wide || run > 1.8 * wide {
+        return None;
+    }
+    Some(sign * (0.5 * (best.0 + best.1) as f64 / side.mask.w as f64 - 0.5) * l)
+}
+
 /// How far forward (model x) an arm lies at the point (y, z), read from a picture taken at `deg` degrees round and placed
 /// with its `shift` (see `angled_agreement`). The arm's run in that picture's row, nearest to where an arm at `x_guess`
 /// would be, gives the arm's middle s along the picture's right axis; with s = -x sin + y cos, x follows. The side
@@ -633,7 +756,8 @@ fn pad_x(c: &Cut, shift: i64) -> Cut {
 pub fn angled_depth(v: &Views, deg: f64, c: &Cut, shift: i64, y: f64, z: f64, x_guess: f64) -> Option<f64> {
     let h = v.size[2];
     let (sn, cs) = deg.to_radians().sin_cos();
-    if sn.abs() < 0.5 {
+    // about 25 degrees; the limit must not be sin 30, which comes out just under a half
+    if sn.abs() < 0.4 {
         return None;
     }
     let (fr, mirrored) = match (&v.front, &v.back) {

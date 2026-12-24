@@ -113,17 +113,36 @@ fn arm_radius(v: &Views, el: P3, wr: P3, h: f64) -> f64 {
     r.clamp(0.008 * h, 0.04 * h)
 }
 
-/// The arm's depth (model x) at each point of its line, from the pictures taken part way round: the median of their
-/// readings where at least two read it and they agree within 3% of the height, smoothed along the arm and kept within
-/// 8% of the height of where the skeleton put it. Points nobody reads take the depth of their nearest read neighbour.
+/// The arm's depth (model x) at each point of its line. First from the side picture, where the arm's colour stands out from
+/// the body (`prep::side_depth`): a reading counts when a neighbour's agrees, and three have to. Elsewhere the median of
+/// the pictures taken part way round, where two read it and agree within 3% of the height. Smoothed along the arm, kept
+/// within 8% of the height of the skeleton's place; points nobody reads take their nearest read neighbour's depth.
 /// None when fewer than half the points are read.
 fn arm_depths(v: &Views, line: &[P3], views: &[(f64, &crate::sheet::Cut, i64)], h: f64) -> Option<Vec<f64>> {
-    if views.len() < 2 || line.is_empty() {
+    if line.is_empty() {
+        return None;
+    }
+    let seen: Vec<(usize, f64)> = line.iter().enumerate().filter_map(|(i, q)| crate::prep::side_depth(v, q[1], q[2]).filter(|x| (x - q[0]).abs() <= 0.08 * h).map(|x| (i, x))).collect();
+    let agree = |a: &(usize, f64), b: &(usize, f64)| (a.1 - b.1).abs() <= 0.02 * h + 0.5 * (line[a.0][2] - line[b.0][2]).abs();
+    let mut side: Vec<Option<f64>> = vec![None; line.len()];
+    for (k, r) in seen.iter().enumerate() {
+        if (k > 0 && agree(r, &seen[k - 1])) || seen.get(k + 1).map_or(false, |n| agree(r, n)) {
+            side[r.0] = Some(r.1);
+        }
+    }
+    if side.iter().flatten().count() < 3 {
+        side.fill(None);
+    }
+    if views.len() < 2 && side.iter().all(|x| x.is_none()) {
         return None;
     }
     let mut got: Vec<Option<f64>> = line
         .iter()
-        .map(|q| {
+        .zip(&side)
+        .map(|(q, s)| {
+            if s.is_some() {
+                return *s;
+            }
             let mut xs: Vec<f64> = views.iter().filter_map(|(d, c, sh)| crate::prep::angled_depth(v, *d, c, *sh, q[1], q[2], q[0])).collect();
             if xs.len() < 2 {
                 return None;
@@ -699,9 +718,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 }
             }
             line.push(tip);
-            // How far forward the arm hangs: the side picture can't tell (the arm lies over the body there), and the
-            // skeleton puts it at the body's middle. The pictures taken part way round can: where they agree, the line
-            // takes their depth (on the CC0 walker the arms hung 5 to 8 cm behind where they were put).
+            // How far forward the arm hangs: the side outline can't tell (the arm lies over the body there), and the
+            // skeleton puts it at the body's middle. The side picture's colours and the pictures taken part way round
+            // can, and the line takes their depth (the CC0 walker's arms hung 5 to 8 cm behind where they were put).
             if let Some(depths) = arm_depths(v, &line[1..], &depth_views, h) {
                 for (q, x) in line[1..].iter_mut().zip(depths) {
                     q[0] = x;

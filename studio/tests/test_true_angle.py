@@ -2,8 +2,8 @@
 
 Drawn sheets often turn their "45 degree" views less: the hare's are nearer 25 and 155 degrees, and a model carved with
 them at 45 grows tabs on its ears. After the first build sheet3d finds the angle each angled picture fits best, builds
-again with those angles and keeps whichever build matches all its pictures better. A picture of the model seen from 25
-degrees, labelled 45, must be moved and the second build kept; one seen from 45 must be left alone.
+again with those angles and keeps whichever build matches all its pictures better. Pictures of the model seen from 25
+degrees either side, labelled 45, must be moved and the second build kept; one seen from 45 must be left alone.
 
 Run: <venv python> -m unittest tests.test_true_angle
 """
@@ -61,11 +61,12 @@ class TrueAngle(unittest.TestCase):
             figure(td)
             self.build(exe, td, td / 'first')
             r = sp.run(['node', str(HERE.parent / 'tools' / 'sheet_views.mjs'), str(td / 'first' / 'model.glb'), '--out', str(td),
-                        '--id', 'm', '--arms', '0', '--facing', 'x', '--views', 'y25,y45'], capture_output=True, text=True, timeout=300)
+                        '--id', 'm', '--arms', '0', '--facing', 'x', '--views', 'y25,y-25,y45'], capture_output=True, text=True, timeout=300)
             self.assertEqual(r.returncode, 0, r.stderr[-800:])
-            for a in (25, 45):
+            for a in (25, -25, 45):
                 flat(td / f'm_y{a}.png', td / f'at{a}.png')
-            moved = self.build(exe, td, td / 'moved', [f"{(td / 'at25.png').as_posix()}:45"])
+            # two pictures: with one of them the two builds match equally well, to a tenth of a percent
+            moved = self.build(exe, td, td / 'moved', [f"{(td / 'at25.png').as_posix()}:45", f"{(td / 'at-25.png').as_posix()}:-45"])
             self.assertRegex(moved, r'the 45° picture fits the first build best seen from (20|25|30)°')
             self.assertIn('so that build is kept', moved)
             self.assertTrue((td / 'moved' / 'model.glb').exists())

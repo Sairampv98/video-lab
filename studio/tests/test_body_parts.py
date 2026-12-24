@@ -1,4 +1,4 @@
-"""Row 15b-16, rounds 34 to 47: sixteen places where a standing character showed a step, a slab, a spike or a wrong colour.
+"""Row 15b-16, rounds 34 to 54: twenty-one places where a standing character showed a step, a slab, a spike or a wrong colour.
 
 - the chest beside the armpit: it got deeper within a few rows, because the arms counted as part of its width there;
 - a hand with a thumb on a thick arm (a mitten; no built fingers): it ended like a torn cuff where the thumb parts;
@@ -18,6 +18,10 @@
 - a drawn hand whose fingertips lean in, away from the end of the arm's line: it was cut thin like a thumb, or ended in
   a flat cut with a nub under it (round 42).
 - the neck: a notch a few rows tall in the 45 degree pictures cut a groove round it, above the trunk's top (round 43).
+- the neck's sides: they were cut off flat, with level stripes, because its round section was wider than the outline (round 52).
+- the chin: it was as wide as the neck, with a level ledge under it from one side to the other (round 52).
+- the arms: they hung at the body's middle when the angled pictures disagree, though the side picture shows them (round 53).
+- the side of the head: the hairline was painted twice, once from the front picture and once from the side one (round 54).
 - an open coat that hangs below the crotch: the front picture shows its back between the legs, so the gap there was a
   solid slab painted as cloth (round 47).
 Uses the drawn person of test_armpit and sheet3d with its engines (about 20 s; skipped without them).
@@ -63,6 +67,20 @@ def depths(p, across, rows, half=4):
     on = abs(p[:, 1] - across) < half
     got = [p[on & (abs(p[:, 2] - y) < 2), 0] for y in rows]
     return np.array([np.ptp(r) if len(r) > 3 else np.nan for r in got])
+
+
+def long_neck(td, chin):
+    """The drawn person with a neck that shows, 40 px wide and 32 deep; with `chin` a face that stands out in front of it."""
+    A.pictures(td, 90)
+    for name, neck, x in (('front', (180, 60, 220, 112), 0), ('back', (180, 60, 220, 112), 0), ('left', (184, 60, 216, 112), 5)):
+        im = Image.open(td / f'{name}.png')
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 400, 99), fill='white')
+        d.rectangle(neck, fill=A.CLOTH)
+        d.ellipse((168 - x, 20, 232 + x, 82), fill=A.CLOTH)
+        if chin and name == 'left':
+            d.rectangle((163, 50, 200, 82), fill=A.CLOTH)       # the left picture's front is on its left
+        im.save(td / f'{name}.png')
 
 
 def slim_arms(td, back):
@@ -433,12 +451,101 @@ class T(unittest.TestCase):
             r = p[abs(p[:, 2] - y) < 0.7]
             r = r[np.hypot(r[:, 0], r[:, 1]) < 30] - [(r[:, 0].max() + r[:, 0].min()) / 2, 0, 0]
             a = np.degrees(np.arctan2(r[:, 1], r[:, 0])) % 360
-            return np.hypot(r[:, 0], r[:, 1])[np.minimum(abs(a - deg), 360 - abs(a - deg)) < 8].max()
+            return np.hypot(r[:, 0], r[:, 1])[np.minimum(abs(a - deg), 360 - abs(a - deg)) < 16].max()
         for deg in (45, 135, 225, 315):
             notch = min(radius(y, deg) for y in range(93, 98))
             beside = min(radius(91, deg), radius(98, deg))
             self.assertGreater(notch, beside - 1, f'no groove at {deg} degrees: {notch:.1f} px against {beside:.1f} above and below')
 
+
+    def test_the_neck_is_round_and_not_cut_flat_at_its_sides(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); long_neck(td, False)
+            p, _ = model(td)
+        flat = []
+        for y in range(88, 95):
+            q = p[abs(p[:, 2] - y) < 0.7]
+            fwd, side = q[:, 0] - (q[:, 0].max() + q[:, 0].min()) / 2, abs(q[:, 1])
+            flat.append(np.ptp(fwd[side > 0.96 * side.max()]) / np.ptp(fwd))
+        # on an ellipse 0.28 of the depth lies that far out
+        self.assertLess(np.median(flat), 0.42, f'share of the depth that is a flat side: {np.round(flat, 2)}')
+
+    def test_the_jaw_rises_from_the_chin_to_both_sides(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); long_neck(td, True)
+            p, _ = model(td)
+        # the lowest place of what stands out in front of the neck
+        out = p[(p[:, 0] > 21) & (p[:, 2] < 92) & (p[:, 2] > 60)]
+        low = lambda lo, hi: out[(abs(out[:, 1]) >= lo) & (abs(out[:, 1]) < hi)][:, 2].max()
+        middle, beside = low(0, 4), low(13, 17)
+        self.assertGreater(middle, 78, 'the chin stays where the side picture has it')
+        self.assertGreater(middle - beside, 2, f'no level ledge under the chin: {middle:.1f} px down in the middle, {beside:.1f} beside it')
+
+    def test_ears_that_stand_up_keep_their_roots(self):
+        # the neck is smoothed up to half way to the top of the head, and the ears' tips are not that top
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); long_neck(td, False)
+            for name in ('front', 'back', 'left'):
+                im = Image.open(td / f'{name}.png')
+                big = Image.new('RGB', (400, 520), 'white'); big.paste(im, (0, 80)); d = ImageDraw.Draw(big)
+                for x in ((192,) if name == 'left' else (168, 212)):
+                    d.rounded_rectangle((x, 8, x + 20, 120), 8, fill=A.CLOTH)
+                big.save(td / f'{name}.png')
+            p, _ = model(td)
+        # 492 px with the ears, built as tall as the 400 px of the others
+        k = 400 / 492
+        for y in (106, 110, 114, 118):      # the ears' roots, 64 px apart on the outside and the same on both sides
+            q = p[abs(p[:, 2] - (420 - (500 - y) * k)) < 0.8][:, 1] / k
+            self.assertLess(abs(q.max() + q.min()), 4, f'row {y}: {q.min():.1f} to {q.max():.1f}')
+            self.assertGreater(np.ptp(q), 58, f'row {y}: {q.min():.1f} to {q.max():.1f}')
+
+    def test_an_arm_hangs_where_its_colour_is_in_the_side_picture(self):
+        # no pictures from part way round: only the sleeve's colour says how far back the arm hangs
+        sleeve = (190, 70, 50)
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for name in ('front', 'back'):
+                add(td / f'{name}.png', [[(200 + s * (x - 200), y) for x, y in [(256, 112), (256, A.ARMPIT), (315, 250), (343, 235), (275, 112)]] for s in (1, -1)], sleeve)
+            add(td / 'left.png', [[(196, 112), (232, 112), (232, 242), (196, 242)]], sleeve)        # its middle is 14 px behind the body's
+            p, _ = model(td)
+        for y in (190, 205, 220):
+            q = p[(abs(p[:, 2] - y) < 2) & (abs(p[:, 1]) > 75)]
+            for s in (1, -1):
+                x = q[q[:, 1] * s > 0][:, 0]
+                self.assertAlmostEqual((x.max() + x.min()) / 2, -14, delta=5, msg=f'row {y}, side {s}: the arm lies at {x.min():.1f} to {x.max():.1f}')
+
+    def test_the_side_of_the_head_has_one_hairline(self):
+        # The front picture's hairline lies further forward on the head than the side picture's: where the pictures met
+        # at a fixed angle, hair, skin and hair again followed each other between the eye and the ear.
+        skin, hair = (235, 180, 140), (80, 50, 35)
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); more = slim_arms(td, 0)
+            # where the face begins and ends across each picture, in px; none on those from behind
+            face = {'front': (180, 220), 'left': (150, 194), 'right': (206, 250), 'a45': (150, 206), 'a-45': (194, 250)}
+            for name in ('front', 'back', 'left', 'right', 'a45', 'a-45', 'a135', 'a-135'):
+                a = np.array(Image.open(td / f'{name}.png').convert('RGB'))
+                y, x = np.mgrid[:a.shape[0], :a.shape[1]]
+                head = (a.sum(2) < 600) & (y < 93)
+                a[head] = hair
+                lo, hi = face.get(name, (0, 0))
+                a[head & (x >= lo) & (x < hi) & (y >= 36)] = skin
+                Image.fromarray(a).save(td / f'{name}.png')
+            A.build(td, '--detail', '1', *more)
+            doc, _ = A.B.read_glb(td / 'out' / 'model.glb')
+            name = max(doc['meshes'], key=lambda m: doc['accessors'][m['primitives'][0]['indices']]['count'])['name']
+            v, f, uv, image = mesh(td / 'out' / 'model.glb', name)
+        self.assertIsNotNone(image, 'the model has no texture')
+        c, at = v[f].mean(1), (uv[f].mean(1) * [image.shape[1], image.shape[0]]).astype(int)
+        got = image[at[:, 1].clip(0, image.shape[0] - 1), at[:, 0].clip(0, image.shape[1] - 1)]
+        is_hair = np.abs(got - hair).sum(1) < np.abs(got - skin).sum(1)
+        down = 20 + v[:, 2].max() - c[:, 2]
+        turn = np.degrees(np.arctan2(c[:, 1], c[:, 0]))             # 0 in front, 90 at the ear
+        for side in (1, -1):
+            for row in (48, 56, 64):
+                near = abs(down - row) < 4
+                share = [is_hair[near & (side * turn >= d) & (side * turn < d + 8)] for d in range(0, 144, 8)]
+                line = ''.join('?' if not len(q) else 'H' if q.mean() > 0.5 else 's' for q in share)
+                self.assertRegex(line, '^s+H+$', f'row {row}, side {side}: s is skin and H hair, from the nose to the back')
 
     def test_an_open_coat_leaves_the_gap_between_the_legs_open_in_front(self):
         coat, legs = (175, 195, 220), (45, 45, 55)
@@ -471,6 +578,36 @@ class T(unittest.TestCase):
             td = Path(t); dress(td, False)
             script, _ = A.build(td, '--detail', '1')
         self.assertNotIn('the open coat', script, 'a closed coat shows no legs in front: nothing is cut')
+
+
+    def slit(self, front):
+        """Builds the drawn person with 45 degree pictures whose legs enclose a narrow slit, its edges softened as by a
+        JPEG; `front` changes the front and back pictures first. Returns the notes of the report."""
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                front(td / f'{v}.png')
+            more = []
+            for deg in (45, -45):
+                p = td / f'a{deg}.png'
+                A.draw(p, (400, 440), [('ellipse', (166, 20, 234, 90)), ('rectangle', (188, 80, 212, 110)), ('rounded_rectangle', (150, 100, 250, 250)),
+                                       ('polygon', [(155, 102), (150, 150), (115, 250), (95, 238), (135, 112)]), ('polygon', [(245, 102), (250, 150), (285, 250), (305, 238), (265, 112)]),
+                                       ('rectangle', (155, 240, 245, 420))])
+                im = np.asarray(Image.open(p)).copy()
+                # 12 px wide, from the crotch to the shoes: white in the middle only, up to 7 off at its edges
+                for k, off in enumerate((4, 4, 4, 3, 2, 0, 0, 2, 3, 4, 4, 4)):
+                    im[262:396, 194 + k] = 255 - off
+                Image.fromarray(im).save(p); more += ['--angled', f'{p}:{deg}']
+            return A.build(td, '--detail', '1', *more)[1]
+
+    def test_a_narrow_slit_between_the_legs_is_opened_in_a_45_degree_picture(self):
+        opened = [n for n in self.slit(lambda p: None).splitlines() if 'between the legs was opened' in n]
+        self.assertEqual(len(opened), 1, 'the paper between the legs became a white slab')
+        self.assertIn('45\u00b0', opened[0]); self.assertIn('-45\u00b0', opened[0])
+
+    def test_a_white_stripe_on_closed_clothes_is_not_opened(self):
+        # the front picture shows no space between the legs, so the stripe is cloth
+        self.assertNotIn('between the legs was opened', self.slit(lambda p: add(p, [[(150, 240), (250, 240), (250, 420), (150, 420)]])))
 
 
 if __name__ == '__main__':

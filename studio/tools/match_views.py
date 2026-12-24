@@ -10,6 +10,11 @@ colour   the share of the shared area where the colour is close (Lab distance un
          overall brightness match, since the pictures have their own light)
 
 A front and a side picture shape the model, so they score high by themselves; the 45 degree and top views say more.
+
+Two means come out. "true": each angled picture against the model seen from the angle that picture fits best, up to 30
+degrees from its label, because drawn "45 degree" pictures are often turned by 30; and without a top picture that sheet3d
+left out of the shape itself (report.txt beside the model says so). That one is the goal. "labels": every picture at the
+angle its name says, as all scores before round 55; no model can match a picture there that was drawn from elsewhere.
 """
 import argparse, json, subprocess as sp, sys, tempfile
 from pathlib import Path
@@ -73,9 +78,9 @@ def resize(img, k):
     return np.asarray(Image.fromarray(img).resize(wh, Image.LANCZOS))
 
 
-def fit(pm, mm):
+def fit(pm, mm, quick=False):
     """(overlap, scale, dy, dx) that lays the outline mm over pm best: a lost ear tip should cost its own area, not
-    shift the whole model. Scale within 15%, found small first and then refined."""
+    shift the whole model. Scale within 15%, found small first and then refined; quick: the small fit alone."""
     best = (-1.0, 1.0, 0, 0)
     for small, scales, reach in ((0.2, np.arange(0.85, 1.16, 0.03), None), (1.0, None, 6)):
         P = resize(pm, small) if small < 1 else pm
@@ -99,6 +104,8 @@ def fit(pm, mm):
             got = inter[y, x] / (P.sum() + M.sum() - inter[y, x])
             top = max(top, (float(got), float(k), int(y - pad), int(x - pad)))
         best = top if small == 1 else (top[0], top[1], round(top[2] / small), round(top[3] / small))
+        if quick:
+            break
     return best
 
 
@@ -163,6 +170,32 @@ def score(model, pics, facing='x', sheet=None, downs=(0,)):
     return got
 
 
+def rejected_top(model):
+    """whether sheet3d left the top picture out of the shape: then it can't say how good the shape is"""
+    r = Path(model).with_name('report.txt')
+    return r.exists() and 'so the top view was left out of the shape' in r.read_text(encoding='utf-8', errors='replace')
+
+
+def true_score(model, pics, got, facing='x', reach=30, step=5):
+    """got (the scores at the labels) with every angled picture scored from the angle it fits best, given as "at"; the
+    outline alone decides the angle. A top picture that sheet3d rejected is left out."""
+    out = {v: dict(g) for v, g in got.items() if not (v == 'top' and rejected_top(model))}
+    want = {v: [int(v[1:]) + d for d in range(-reach, reach + 1, step)] for v in pics if v in ALSO}
+    if not want:
+        return out
+    with tempfile.TemporaryDirectory() as t:
+        r = sp.run(['node', str(HERE / 'sheet_views.mjs'), str(model), '--out', t, '--id', 'm', '--arms', '0', '--facing', facing,
+                    '--views', ','.join(f'y{a}' for a in sorted({a for w in want.values() for a in w}))],
+                   capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
+        if r.returncode:
+            raise SystemExit('the model could not be drawn: ' + (r.stdout + r.stderr)[-300:])
+        for v, angles in want.items():
+            pic, seen = subject(pics[v]), {a: subject(Path(t) / f'm_y{a}.png') for a in angles}
+            likely = sorted(angles, key=lambda a: -fit(pic[1], seen[a][1], quick=True)[0])[:3]
+            out[v] = max(({**compare(pic, seen[a]), 'at': a} for a in likely), key=lambda g: g['outline'])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('model'); ap.add_argument('--pictures', required=True); ap.add_argument('--id', default='')
@@ -173,12 +206,17 @@ def main():
     if not pics:
         ap.error(f'no view pictures in {a.pictures}')
     got = score(a.model, pics, a.facing, a.sheet, (0, 8, 16, 24) if a.look_down else (0,))
-    mean = {k: sum(g[k] for g in got.values()) / len(got) for k in ('outline', 'colour')}
+    true = true_score(a.model, pics, got, a.facing)
+    mean, best = [{k: sum(g[k] for g in q.values()) / len(q) for k in ('outline', 'colour')} for q in (got, true)]
     for v, g in got.items():
-        print(f'MATCH {v:6} outline {g["outline"]:5.1f}%  colour {g["colour"]:5.1f}%' + (f'  from {g["down"]} degrees above' if g.get('down') else ''))
-    print(f'MATCH mean   outline {mean["outline"]:5.1f}%  colour {mean["colour"]:5.1f}%  (goal 90% or more)')
+        t = true.get(v)
+        print(f'MATCH {v:6} outline {g["outline"]:5.1f}%  colour {g["colour"]:5.1f}%' + (f'  from {g["down"]} degrees above' if g.get('down') else '')
+              + ('  left out of the true mean: sheet3d rejected this picture' if t is None else
+                 f'  true angle {t["at"]}: outline {t["outline"]:5.1f}%  colour {t["colour"]:5.1f}%' if t.get('at', int(v[1:]) if v in ALSO else 0) != (int(v[1:]) if v in ALSO else 0) else ''))
+    print(f'MATCH mean   outline {best["outline"]:5.1f}%  colour {best["colour"]:5.1f}%  at the true angles (goal 90% or more)')
+    print(f'MATCH labels outline {mean["outline"]:5.1f}%  colour {mean["colour"]:5.1f}%  at the angles the pictures are named after')
     if a.json:
-        Path(a.json).write_text(json.dumps({'views': got, 'mean': mean}, indent=1), encoding='utf-8')
+        Path(a.json).write_text(json.dumps({'views': got, 'mean': mean, 'true': {'views': true, 'mean': best}}, indent=1), encoding='utf-8')
     return 0
 
 

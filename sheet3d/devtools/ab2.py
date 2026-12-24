@@ -61,7 +61,7 @@ def one(k, tag, exe):
     try: st = step(o)
     except Exception as x: st = ("ERR " + repr(x), [])
     top = [l[:110] for l in (o / "report.txt").read_text(encoding="utf-8", errors="replace").splitlines() if "top view" in l and "turned" not in l]
-    return k, f'{m["mean"]["outline"]:.2f}/{m["mean"]["colour"]:.2f}', f'45s {np.mean(an_):.2f}' if an_ else "45s -", "front %.1f side %.1f" % (V["front"]["outline"], V.get("right", V.get("left"))["outline"]), "step", st[0], f"{t}s", "TOP " + top[0][23:75] if top else "", len(top) > 1 and "left out" or ""
+    return k, f'{m["mean"]["outline"]:.2f}/{m["mean"]["colour"]:.2f}', f'true {m["true"]["mean"]["outline"]:.2f}/{m["true"]["mean"]["colour"]:.2f}', f'45s {np.mean(an_):.2f}' if an_ else "45s -", "front %.1f side %.1f" % (V["front"]["outline"], V.get("right", V.get("left"))["outline"]), "step", st[0], f"{t}s", "TOP " + top[0][23:75] if top else "", len(top) > 1 and "left out" or ""
 if __name__ == "__main__":
     tag, exe = sys.argv[1], S / sys.argv[2]; ks = sys.argv[3].split(",") if len(sys.argv) > 3 else list(C); t0 = time.time(); (S / "ab" / tag).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(int(sys.argv[4]) if len(sys.argv) > 4 else 4) as ex:

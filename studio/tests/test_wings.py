@@ -136,6 +136,17 @@ class Sheet(unittest.TestCase):
             for i, w in enumerate(wide):
                 self.assertAlmostEqual(w, 10 * (i + 1), delta=3)
 
+    def test_a_frame_round_the_whole_sheet_stays_out_of_the_cells(self):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t)
+            shapes = [('rectangle', (12, y - 1, 888, y + 1)) for y in (12, 304, 596, 888)] + [('rectangle', (x - 1, 12, x + 1, 888)) for x in (12, 304, 596, 888)]
+            shapes += [('ellipse', (c * 292 + 120, r * 292 + 100, c * 292 + 200, r * 292 + 220)) for r in range(3) for c in range(3)]
+            draw(td / 's.png', (900, 900), shapes, fill=(0, 0, 0))
+            self.assertEqual(P.cut(td / 's.png', td / 'o'), [])
+            for v in P.VIEWS:
+                dark = np.asarray(Image.open(td / 'o' / f'{v}.jpg').convert('L')) < 128
+                self.assertAlmostEqual(int(dark.any(0).sum()), 80, delta=3, msg=v)
+
     def test_the_prompt_asks_for_nine_views_and_keeps_the_rules(self):
         for prop in (False, True):
             t = P.sheet_prompt('a test thing', prop=prop)

@@ -144,19 +144,22 @@ def ask(model, parts, size):
 
 
 def cut(sheet, out):
-    """one picture per cell, cut along the sheet's black lines (or its thirds, where there is no line)"""
+    """one picture per cell, cut along the sheet's black lines (or its thirds, where there is no line),
+    without the frame that some sheets have round all nine"""
     import numpy as np
     from PIL import Image
     im = Image.open(sheet).convert('RGB')
     dark = np.asarray(im.convert('L')) < 170
 
     def lines(share):
-        n, at = len(share), [0]
+        n, rim = len(share), int(len(share) * 0.06)
+        first, last = np.flatnonzero(share[:rim] > 0.5), np.flatnonzero(share[n - rim:] > 0.5)
+        at = [int(first[-1]) if len(first) else 0]
         for t in (1, 2):
             lo, hi = int(n * (t / 3 - 0.06)), int(n * (t / 3 + 0.06))
             k = lo + int(np.argmax(share[lo:hi]))
             at.append(k if share[k] > 0.5 else round(n * t / 3))
-        return at + [n]
+        return at + [n - rim + int(last[0]) if len(last) else n]
     ys, xs, m = lines(dark.mean(1)), lines(dark.mean(0)), max(6, im.width // 110)
     out.mkdir(parents=True, exist_ok=True)
     warn = []

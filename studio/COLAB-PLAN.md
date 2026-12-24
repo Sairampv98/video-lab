@@ -97,3 +97,5 @@ Stop if there is no GPU line.
 After each: report GPU and time, then Runtime > Disconnect and delete runtime.
 
 Godot 4.8 on the T4 (setup, the three routes, when it pays): `guides/godot-on-colab.md`.
+
+Character sheets with Qwen-Image-Edit 2509 on the T4, without paying a picture service: `guides/qwen-on-colab.md`.

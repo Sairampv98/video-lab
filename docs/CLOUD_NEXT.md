@@ -37,8 +37,8 @@ only to look. Not possible there: UniMate, TRELLIS, Mixamo's motions, paid pictu
 Reason for the order: first what shows in every video, then what spoils single scenes, then comfort.
 
 1. ~~**The neck** (fault 10 in `HANDOVER_NEXT_SESSION.md`): a dark groove round under the head on most characters. First find out whether
-   it is in the shape or only in the colour.~~ Done in round 43: in the shape. Left: a thin dark line along the jaw's edge (the jaw's flat
-   underside, from the side picture) and fine stripes on the neck's side under the ear.
+   it is in the shape or only in the colour.~~ Done in round 43: in the shape. The thin dark line along the jaw's edge and
+   the fine stripes on the neck's side under the ear, left over then, are gone since round 52.
 2. ~~**Fingertips of the drawn hands** (fault 8): cause known, an idea is written down there.~~ Done in round 42. Left: a tiny point at the
    very tip of the sample person's fingers.
 3. ~~**The jump behind a tower.** In `anim_check` scene `a01` a castle tower hides the jump from the camera. Decided: among the

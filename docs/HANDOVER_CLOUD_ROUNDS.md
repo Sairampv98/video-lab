@@ -8,6 +8,137 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 58 (24 Dec 2026, on SAI's computer): material maps on the free T4, and a notebook
+
+Commit: `Qwen on Colab: material maps, a notebook and the list of models`. No program changed.
+
+- `qwen_t4.py maps` runs the five Comfy Tatami LoRAs at full size on a T4. Colour, height and shadow are usable, normals too shallow, roughness not.
+- `studio/tools/colab_qwen/qwen_on_colab.ipynb` holds all scripts. Models, sizes, traps and scores: `studio/guides/qwen-on-colab.md`. Read it first.
+- The two open points of round 57 are done: the police officer has nine views (93.7 / 94.8) and `--lora` works in `qwen_t4.py`.
+- Open: textures that tile; nothing in video-lab uses the maps yet.
+
+## Round 57 (24 Dec 2026, on SAI's computer): words and picture models for the sheets, and a free one on Colab
+
+Commit: `Character sheets: measured prompts, and Qwen-Image-Edit on a free Colab T4`. No program changed.
+
+- `sheet3d/devtools/prompt_lab.py` draws sheets with different words and picture models and scores them. The table is in
+  `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md`, end of section 10. The words of `sheet_pictures.py repaint` stay as they are: they gave the right
+  angles with every model, and Nano Banana 2.1 draws fingers with them (one try on each of two people).
+- `studio/tools/colab_qwen` paints the same nine views on a free T4 (`studio/guides/qwen-on-colab.md`). Open: `--lora` in the cleaned-up
+  script and the last four views of the police officer, because the runtime vanished.
+- Better pictures alone do not make better models. Still to do in sheet3d: hands stay blocks where the pictures show fingers, dark patches
+  on the crown and behind the shoulders, a jagged edge on the baker's skirt beside the hand.
+- Tests: four in `test_qwen_jobs.py`.
+
+## Round 56 (24 Dec 2026, on SAI's computer): no white slab between the legs of a sheet drawn at exact angles
+
+Commit: `sheet3d: a narrow slit between the legs is opened in the 45 degree pictures (row 15b-16)`.
+
+- Sheets painted over our own first model are drawn at the exact 45 degrees. There skirt or crotch and shoes enclose the space between the legs,
+  and it is narrow. `open_gaps` asked for a mean distance to the background below 2.5; the soft edges of a JPEG put such slits at 2.7 to 6.5,
+  so they stayed and became white strips in the model.
+- New: a patch in a 45 degree picture that is at least 1.5 times as tall as wide is also opened when the front or the back picture sees between
+  the legs over at least 60% of its height. A height where the front or back body itself holds the background's colour does not count, so white clothes stay closed.
+- The nine characters are unchanged to the last digit (their slits were flat already). The strips are gone in the second person and the baker
+  built from painted-over sheets.
+- `sheet_pictures.py cut` leaves out a frame that the picture model draws round the whole sheet; it had moved every cell.
+- Tests: two in `test_body_parts.py` (the slit fails with sheet3d of round 53; a white stripe on closed clothes stays), one in `test_wings.py`.
+  All tests on Windows: 403, 6 skipped, none failed. The Linux program is still sheet3d of round 51.
+
+## Round 55 (24 Dec 2026, on SAI's computer): the score counts at the angle a picture was really drawn from
+
+Commit: `match_views: score each picture from the angle it was really drawn from (row 15b-16, step 3)`. Only the measuring changed: the programs
+and the models are those of round 54, so no model got better by this.
+
+- `match_views.py` prints two means and writes both to `--json`. `true` is the goal: each 45 degree picture against the model seen from the angle
+  that picture fits best (`true_score`, up to 30 degrees from the label), and without a top picture that sheet3d left out of the shape itself.
+  `labels` is the old number. `mean` and `views` in the JSON are still the labelled ones, so old files compare. `ab2.py` prints both.
+- Why: the two people's "45 degree" pictures are turned by about 30 and 145. A model that is exactly right would score about 84 in outline there.
+- True means, outline / colour: walker 94.32 / 99.04, doctor 93.61 / 96.30, mannequin 94.29 / 91.17, police 93.76 / 97.22, woman 94.06 / 96.40, sample
+  93.90 / 92.50, second person 94.09 / 90.11, lion 92.13 / 74.88, hare 91.49 / 98.93. All are above 90 but the lion's colour.
+- Scoring takes about 45 seconds a character where the angles have to be found.
+- Test: `test_true_score.py`. All tests on Windows: 400, 6 skipped, none failed.
+
+## Round 54 (24 Dec 2026, on SAI's computer): one hairline on the side of the head
+
+Commit: `Sculpta: the front and side pictures meet on the head where their colours agree (row 15b-16)`. Second step on the two people below
+90%. Only Sculpta is changed. **The Linux programs are still those of round 51 (Sculpta of round 43): build them with `mk.sh`.** The new
+engine source is in git; unpack it before `mk.sh`, which keeps the folder it finds.
+
+- The front picture's hairline lies at another place on the head than the side picture's. The two met at a fixed angle, so hair, skin and
+  hair again followed each other between the eye and the ear. On the woman a black patch of hair lay on the jaw for the same reason.
+- `scene.rs`, `seam_on_head` (new): above `face=` the line between the two goes where it crosses the least difference in colour, a minimum
+  cut over the triangles. The middle of the face stays the front picture's, the ears the side picture's. The cost counts detail in the
+  pictures as well, which keeps the line out of an eyebrow. `STAY` is what a triangle costs that changes its picture: at 0.010 the line
+  ran through the doctor's glasses, at 0.020 the second hairline came back; it is 0.014. Surfaces turned away from one of the two pictures
+  are left out, or the inner sides of the hare's ears became patchy.
+- Only colours change, no outline. Colour at the true angles, before and after: second person 89.84 to 90.11, sample 92.40 to 92.50, woman
+  95.92 to 96.40, mannequin 91.09 to 91.17, police 97.35 to 97.22, lion 74.91 to 74.88; walker, doctor and hare as before.
+- **At the true angles both people are now above 90 in outline and colour** (sample 93.90 / 92.50, second person 94.09 / 90.11). At the
+  labelled angles they are not: sample 86.98 / 83.80, second person 85.74 / 81.76.
+  The lion loses most there, 61.10 to 60.86 in colour.
+- Left: a tiny dark speck beside the second person's eyebrow, from the side picture; the hand seen edge-on from the side; the sleeve a
+  little too wide at the shoulder.
+- Test: `test_the_side_of_the_head_has_one_hairline` in `test_body_parts.py`, fails with the programs of round 53.
+- All tests on Windows: 399, 6 skipped, none failed.
+
+## Round 53 (24 Dec 2026, on SAI's computer): arms as far back as the side picture shows them
+
+Commit: `sheet3d: the arm's depth from its colour in the side picture (row 15b-16)`. First step on the two people below 90%. Only sheet3d
+is changed. **The Linux programs are still those of round 51 (Sculpta of round 43).**
+
+- The sample's and the second person's "45 degree" pictures are drawn from about 30 degrees in front and 145 to 150 behind. Read as 45 and
+  135 they put the arm at depths that contradict each other, so the arms stayed at the body's middle. The drawings have them up to 4%
+  of the height further back.
+- `prep::side_depth` (new) reads the arm in the side picture by its colour, taken from the front picture: a sleeve on a waistcoat, a hand
+  on trousers. `arm_depths` uses it first, where a neighbour's reading agrees and at least three do, and the angled pictures elsewhere. It
+  finds nothing where the arm has the body's colour: doctor, mannequin, lion and hare come out as before.
+- `angled_depth` takes pictures from about 25 degrees on. Its limit was sin 30, which a picture at 30 degrees just missed.
+- Outline / colour at the labelled angles, before and after: sample 86.88 / 83.30 to 86.98 / 83.68, second person 85.51 / 81.45 to
+  85.74 / 81.52, walker 94.16 / 98.87 to 94.32 / 99.04, police 93.82 / 97.39 to 93.76 / 97.35, woman 94.06 / 96.01 to 94.06 / 95.92.
+- **At the angles they were really drawn from** (step 3 of row 15b-16; `bestyaw.py` prints the colour too now): sample 93.47 / 91.83 to
+  93.90 / 92.40, second person 93.59 / 89.62 to 94.09 / 89.84. Nearly all of the distance to the scores at the labels is the
+  drawings' angle, not the model. The second person's colour is still a little under 90.
+- Left on both: the hand is seen edge-on from the side where the drawing shows its back; the hair's edge from the front picture is painted a
+  second time on the side of the face; the sleeve is a little too wide at the shoulder.
+- Test: `test_an_arm_hangs_where_its_colour_is_in_the_side_picture` in `test_body_parts.py`, fails with the programs of round 52.
+- All tests on Windows: 398, 6 skipped, none failed.
+
+## Round 52 (24 Dec 2026, on SAI's computer): the line along the jaw and the stripes on the neck
+
+Commit: `sheet3d + Sculpta: a jaw that rises to the ears and a round neck, no line and no stripes (row 15b-16)`. What round 43 left of
+fault 10. Only Sculpta is changed. **The Linux programs are still those of round 51 (Sculpta of round 43): build them with `mk.sh`.** The
+new engine source is in git; unpack it before `mk.sh`, which keeps the folder it finds.
+
+- Both are in the shape: they show in the grey views, and stay without the 45 degree pictures, `section_rows` or `trunk=`.
+- The stripes: the neck's round section was read from widths blurred by height. The neck is the narrowest place, so the blur made the
+  section wider than the outline, and the outline cut it off flat. `Silhouette::settle_neck` (`views.rs`) now smooths the widths from
+  the neck to half way up the head and never past the outline, as round 36 does on the trunk.
+- The line: the side picture steps in under the chin within a few rows, and the hull drew that step as wide as the neck, a level ledge
+  from one side to the other. `settle_neck` finds the step, and `Jaw` lets the underside rise to both sides in an arc, with the neck
+  going on up inside the head.
+- It counts as a chin only when the step is over 2.7% of the height and at least 70% of the whole way in under it. People have 75 to 91%.
+  The hare's muzzle has 61%, and an arc cut a slit into it. "Half way up the head" stops at the head, not at the tips of the ears: a first
+  version took the ears for the head and pinched the root of one.
+- A short neck keeps its width: `smooth_under` alone made the drawn neck of a test 6.8 px in radius instead of 12, so the widths are never
+  less than the smallest one nearby, blurred over the same reach (`least_near`).
+- The section also counts 0.2% of the height outside the outline. Without that, rows of small dents came on the walker's shoulders.
+- Outline / colour before and after: walker 94.16 / 98.88 to 94.16 / 98.87, doctor 93.59 / 96.26 to 93.61 / 96.30, mannequin 94.19 / 91.03
+  to 94.29 / 91.09, police 93.71 / 97.23 to 93.82 / 97.39, woman 94.08 / 95.52 to 94.06 / 96.01, sample 86.99 / 83.27 to 86.88 / 83.30,
+  second person 85.61 / 81.21 to 85.51 / 81.45, lion 80.83 / 61.17 to 80.80 / 61.10, hare 81.33 / 96.65 to 81.13 / 96.81. At the true
+  angles: hare 91.71 to 91.49, lion 92.16 to 92.13. The hare pays the most: its side view goes from 93.7 to 92.8.
+- Left: the woman's jaw arc runs on across her long hair, because the front outline there is the hair's; the chin's underside is still
+  level seen from the side, as in the pictures, and its edge is a little ragged from close by; level bands across the faces of the sample
+  and the second person, above the smoothed part. A head that meets the body without a neck loses a little of its underside: the figure
+  of `test_true_angle.py` matches its pictures about 0.8 points less than in round 51.
+- Three tests in `studio/tests/test_body_parts.py`. The neck's and the jaw's fail with the programs of round 51; the ears' test guards
+  against the fault of this round's first version and fails with that one, not with round 51.
+- Two older tests are changed. `test_a_notch_on_the_neck_...` reads sectors of 32 degrees instead of 16, because a smooth neck has too few
+  corners in the narrow ones; it still fails with the programs from before round 43. `test_true_angle.py` uses two turned pictures instead
+  of one: with one, both builds matched equally well to a tenth of a percent, in round 51 too.
+- All tests on Windows: 397, 6 skipped, none failed. Another session's unfinished files in `studio/tools/tinynedo` were in the folder during the run,
+  so `test_tinynedo` was run again from a clean copy of the last commit (23 tests, none failed) and counts as that.
+
 ## After round 51 (24 Dec 2026, on SAI's computer): the Windows programs
 
 Commit: `sheet3d: Windows programs of round 51`. No source is changed.

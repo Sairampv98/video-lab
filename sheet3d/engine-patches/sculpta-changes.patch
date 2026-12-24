@@ -299,7 +299,7 @@ index 4fa1381..0e2bab6 100644
              let b = kid.bounds;
              match s.as_ref() {
 diff --git a/crates/sculpta/src/lang/builtins.rs b/crates/sculpta/src/lang/builtins.rs
-index bb92f82..07f86f7 100644
+index bb92f82..9a142c4 100644
 --- a/crates/sculpta/src/lang/builtins.rs
 +++ b/crates/sculpta/src/lang/builtins.rs
 @@ -165,6 +165,9 @@ pub fn table() -> Vec<(&'static str, Builtin)> {
@@ -330,7 +330,7 @@ index bb92f82..07f86f7 100644
      if let Some(v) = a.named("tris") {
          out.tris = Some(v.num()?.max(100.0) as usize);
      }
-@@ -896,3 +903,236 @@ pub fn show(v: &Val) -> String {
+@@ -896,3 +903,244 @@ pub fn show(v: &Val) -> String {
          Val::Builtin(n, _) => format!("<builtin {n}>"),
      }
  }
@@ -456,6 +456,7 @@ index bb92f82..07f86f7 100644
 +    // trunk=(lo, hi): shares of the height between the legs and the neck, where no picture may change the body's
 +    // depth or width in level steps (see Silhouette::settle_rows and widths_inside); for the pictures taken at an angle
 +    // the zone goes on up the neck
++    let mut jaw = None;
 +    if let Some(v) = a.named("trunk") {
 +        let l = v.list()?;
 +        if l.len() != 2 {
@@ -468,6 +469,7 @@ index bb92f82..07f86f7 100644
 +        let h = hi.z - lo.z;
 +        let zone = (lo.z + t0 * h, lo.z + t1 * h);
 +        use crate::views::ViewDir;
++        let head_top = views.iter().find(|s| matches!(s.frame.dir, ViewDir::Front | ViewDir::Back)).map_or(hi.z, |s| s.head_top(zone.1));
 +        for s in views.iter_mut() {
 +            match s.frame.dir {
 +                // A picture taken at an angle cut the neck in level steps too, a dark groove round under the head: it is
@@ -477,6 +479,12 @@ index bb92f82..07f86f7 100644
 +                ViewDir::Left | ViewDir::Right => s.widths_inside(zone, 0.02 * h, 0.04 * h, false),
 +                ViewDir::Front | ViewDir::Back => s.widths_inside(zone, 0.02 * h, 0.04 * h, true),
 +                _ => {}
++            }
++            // the neck, over the trunk's own rows just below it
++            let side = matches!(s.frame.dir, ViewDir::Left | ViewDir::Right);
++            if !limbs.is_empty() && (side || matches!(s.frame.dir, ViewDir::Front | ViewDir::Back)) {
++                let found = s.settle_neck(zone.1, head_top, 0.02 * h, 0.04 * h, side);
++                jaw = jaw.or(found);
 +            }
 +        }
 +    }
@@ -496,7 +504,7 @@ index bb92f82..07f86f7 100644
 +            }
 +        }
 +    }
-+    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new(), wrists: Vec::new(), forks: Vec::new(), hands: Vec::new(), hanging: None };
++    let mut hull = crate::views::Hull { views, round, oval, section, section_band, section_rows, limbs, angled_above, depth, lo: lo - V3::splat(1e-6), hi: hi + V3::splat(1e-6), armpits: Vec::new(), wrists: Vec::new(), forks: Vec::new(), hands: Vec::new(), hanging: None, jaw };
 +    hull.find_armpits();
 +    Ok(shape_val(Node::new(Kind::Hull(Box::new(hull)))))
 +});
@@ -694,10 +702,10 @@ index 5f2ceec..9e8cd6c 100644
      fn sphere_is_watertight_and_close_in_volume() {
          let s = sphere(V3::ZERO, 1.0);
 diff --git a/crates/sculpta/src/scene.rs b/crates/sculpta/src/scene.rs
-index 9168920..a236cca 100644
+index 9168920..d2809c8 100644
 --- a/crates/sculpta/src/scene.rs
 +++ b/crates/sculpta/src/scene.rs
-@@ -17,6 +17,259 @@ pub struct Part {
+@@ -17,6 +17,438 @@ pub struct Part {
      pub voxel: f64,
      pub material: Material,
      pub ms: f64,
@@ -802,6 +810,7 @@ index 9168920..a236cca 100644
 +            }
 +        }
 +    }
++    seam_on_head(node, proj, m, &nb, &mut view);
 +    let hull = node.find_hull();
 +    let tri_uv: Vec<[[f32; 2]; 3]> = m
 +        .tri
@@ -854,6 +863,184 @@ index 9168920..a236cca 100644
 +    let sizes: Vec<(usize, usize)> = proj.views.iter().map(|v| (v.w, v.h)).collect();
 +    level_seams(&mut atlas, &sizes, &seams);
 +    Tex { atlas, tri_view: view, tri_uv }
++}
++
++/// Moves the line where the front picture meets a side picture on a standing figure's head to where the two agree. The
++/// head's depth is a guess, so the hairline of the front picture lies at another place on the head than that of the side
++/// picture; with the line between the pictures at a fixed angle, hair, skin and hair again followed each other on the
++/// temple. The middle of the face stays the front picture's and the ears stay the side picture's. Between them the line
++/// goes where it crosses the least difference in colour: a minimum cut over the triangles. Moving it costs a little for
++/// each triangle that changes its picture, so it stays where it is unless that gains something.
++fn seam_on_head(node: &NodeRef, proj: &crate::views::Projection, m: &Mesh, nb: &[Vec<usize>], view: &mut [i32]) {
++    use crate::views::ViewDir;
++    let (Some(fz), Some(hull)) = (proj.face, node.find_hull()) else { return };
++    let Some(front) = proj.views.iter().position(|v| matches!(v.frame.dir, ViewDir::Front)) else { return };
++    let at = |i: usize| (m.pos[m.tri[i][0] as usize] + m.pos[m.tri[i][1] as usize] + m.pos[m.tri[i][2] as usize]) / 3.0;
++    let head: Vec<usize> = (0..m.tri.len()).filter(|&i| at(i).z > fz && hull.limb_zone(at(i)) == 0).collect();
++    if head.is_empty() {
++        return;
++    }
++    let (mut lo, mut hi) = (at(head[0]), at(head[0]));
++    for &i in &head {
++        let c = at(i);
++        lo = v3(lo.x.min(c.x), lo.y.min(c.y), 0.0);
++        hi = v3(hi.x.max(c.x), hi.y.max(c.y), 0.0);
++    }
++    let mid = (lo + hi) * 0.5;
++    let ahead = proj.views[front].frame.dir.basis().2;
++    let reach = 0.004 * (hull.hi.z - hull.lo.z);
++    // which way the surface faces, evened out over the neighbours; the length is twice the area
++    let raw = |i: usize| {
++        let [a, b, c] = m.tri[i].map(|k| m.pos[k as usize]);
++        (b - a).cross(c - a)
++    };
++    let mut faces: Vec<V3> = (0..m.tri.len()).map(raw).collect();
++    for _ in 0..3 {
++        let prev = faces.clone();
++        for &i in &head {
++            faces[i] = nb[i].iter().fold(prev[i], |a, &j| a + prev[j]);
++        }
++    }
++    for side in 0..proj.views.len() {
++        if !matches!(proj.views[side].frame.dir, ViewDir::Left | ViewDir::Right) {
++            continue;
++        }
++        let out = proj.views[side].frame.dir.basis().2;
++        // the triangles either picture can paint; 0 is the front picture's end of the cut, 1 the side picture's
++        let mut id = vec![usize::MAX; m.tri.len()];
++        let mut nodes = Vec::new();
++        for &i in &head {
++            let c = at(i);
++            let d = v3(c.x - mid.x, c.y - mid.y, 0.0);
++            let both = proj.views[front].sample(c).is_some() && proj.views[side].sample(c).is_some();
++            // not the inner side of an ear; a little past the edge is fine, or the hair under a jaw stays behind
++            let seen = faces[i].dot(out).min(faces[i].dot(ahead)) > -0.2 * faces[i].len();
++            if both && seen && (view[i] == front as i32 || view[i] == side as i32) && d.dot(out) > 0.0 {
++                id[i] = nodes.len() + 2;
++                nodes.push(i);
++            }
++        }
++        // the middle colour of a patch, and how much the patch differs from it at most: the line keeps out of an eyebrow
++        let patch = |v: usize, p: V3| -> Option<(V3, f64)> {
++            let (r, u, _) = proj.views[v].frame.dir.basis();
++            let mut all: Vec<V3> = Vec::with_capacity(9);
++            for a in -1..=1 {
++                for b in -1..=1 {
++                    all.extend(proj.views[v].sample(p + r * (a as f64 * reach) + u * (b as f64 * reach)));
++                }
++            }
++            let mean = all.iter().fold(V3::ZERO, |a, &c| a + c) / all.len().max(1) as f64;
++            (!all.is_empty()).then(|| (mean, all.iter().map(|&c| (c - mean).len()).fold(0.0, f64::max)))
++        };
++        const FIXED: i64 = 1 << 40;
++        const STAY: f64 = 0.014;
++        let mut cut = Cut::new(nodes.len() + 2);
++        for &i in &nodes {
++            let c = at(i);
++            let f = v3(c.x - mid.x, c.y - mid.y, 0.0).norm().dot(ahead);
++            let own = if view[i] == front as i32 { 0 } else { 1 };
++            if (own == 0 && f > 0.85) || (own == 1 && f < 0.2) {
++                cut.join(own, id[i], FIXED);
++            } else {
++                cut.join(own, id[i], (0.5 * raw(i).len() / (reach * reach) * STAY * 1e4) as i64);
++            }
++            for &j in &nb[i] {
++                let to = if id[j] != usize::MAX {
++                    if j < i {
++                        continue;
++                    }
++                    id[j]
++                } else if view[j] == front as i32 {
++                    0
++                } else if view[j] == side as i32 {
++                    1
++                } else {
++                    continue;
++                };
++                let on: Vec<V3> = m.tri[i].iter().filter(|c| m.tri[j].contains(c)).map(|&c| m.pos[c as usize]).collect();
++                if on.len() != 2 {
++                    continue;
++                }
++                let p = (on[0] + on[1]) * 0.5;
++                let differ = match (patch(front, p), patch(side, p)) {
++                    (Some(a), Some(b)) => (a.0 - b.0).len() + a.1.max(b.1),
++                    _ => 1.0,
++                };
++                let cost = (on[0] - on[1]).len() / reach * (0.03 + differ) * 1e4;
++                cut.join(to, id[i], cost.round() as i64 + 1);
++            }
++        }
++        let of_front = cut.solve();
++        for &i in &nodes {
++            view[i] = if of_front[id[i]] { front as i32 } else { side as i32 };
++        }
++    }
++}
++
++/// A minimum cut between nodes 0 and 1 (Dinic's algorithm).
++struct Cut {
++    first: Vec<Vec<usize>>,
++    to: Vec<usize>,
++    room: Vec<i64>,
++}
++
++impl Cut {
++    fn new(n: usize) -> Cut {
++        Cut { first: vec![Vec::new(); n], to: Vec::new(), room: Vec::new() }
++    }
++
++    /// Joins `a` and `b`, at the same cost in both directions.
++    fn join(&mut self, a: usize, b: usize, cost: i64) {
++        for (from, to) in [(a, b), (b, a)] {
++            self.first[from].push(self.to.len());
++            self.to.push(to);
++            self.room.push(cost);
++        }
++    }
++
++    /// Which nodes are on node 0's side.
++    fn solve(&mut self) -> Vec<bool> {
++        let n = self.first.len();
++        loop {
++            let mut far = vec![u32::MAX; n];
++            far[0] = 0;
++            let mut queue = std::collections::VecDeque::from([0]);
++            while let Some(a) = queue.pop_front() {
++                for &e in &self.first[a] {
++                    if self.room[e] > 0 && far[self.to[e]] == u32::MAX {
++                        far[self.to[e]] = far[a] + 1;
++                        queue.push_back(self.to[e]);
++                    }
++                }
++            }
++            if far[1] == u32::MAX {
++                return far.iter().map(|&d| d != u32::MAX).collect();
++            }
++            let mut next = vec![0usize; n];
++            let mut path: Vec<usize> = Vec::new();
++            loop {
++                let a = path.last().map_or(0, |&e| self.to[e]);
++                if a == 1 {
++                    let least = path.iter().map(|&e| self.room[e]).min().unwrap_or(0);
++                    for &e in &path {
++                        self.room[e] -= least;
++                        self.room[e ^ 1] += least;
++                    }
++                    let full = path.iter().position(|&e| self.room[e] == 0).unwrap_or(0);
++                    path.truncate(full);
++                    continue;
++                }
++                match self.first[a].get(next[a]) {
++                    Some(&e) if self.room[e] > 0 && far[self.to[e]] == far[a] + 1 => path.push(e),
++                    Some(_) => next[a] += 1,
++                    None => match path.pop() {
++                        Some(e) => next[self.to[e ^ 1]] += 1,
++                        None => break,
++                    },
++                }
++            }
++        }
++    }
 +}
 +
 +/// Evens out the light where two pictures meet on an arm. A picture lit from the front and one of the shaded back differ
@@ -957,7 +1144,7 @@ index 9168920..a236cca 100644
  }
  
  pub struct Scene {
-@@ -78,6 +331,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
+@@ -78,6 +510,18 @@ pub fn mesh_shape(node: &NodeRef, shape: &Shape, voxel: f64) -> Mesh {
      };
      let mut m = mesh::polygonize(node, voxel);
      m.compact();
@@ -976,7 +1163,7 @@ index 9168920..a236cca 100644
      lap("polygonize");
      // marching tetrahedra oversamples; decimate first (by default to a third), then even out and re-project
      let target = shape.tris.unwrap_or(m.tri.len() / 3);
-@@ -144,8 +409,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
+@@ -144,8 +588,9 @@ pub fn build(prog: Program, opts: &BuildOpts) -> Result<Scene, String> {
              warnings.push(format!("part '{name}' has {} separate pieces; blend them or give each its own name", inv.components));
          }
          let nrm = m.vertex_normals();
@@ -989,10 +1176,10 @@ index 9168920..a236cca 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..126a29b
+index 0000000..3943aca
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,2181 @@
+@@ -0,0 +1,2408 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1765,6 +1952,152 @@ index 0000000..126a29b
 +
 +    /// Signed distance of the infinite extrusion of this silhouette along the view axis.
 +    #[inline]
++    /// The run that holds the neck, followed row by row from row `from` up to `top` and down to `foot`.
++    fn body_run(&self, from: usize, top: usize, foot: usize, middle: bool) -> Vec<Option<(f32, f32)>> {
++        let row = |y: usize| {
++            let mut v: Vec<(f32, f32)> = Vec::new();
++            for x in 0..self.gw {
++                let (a, b) = (self.row_a[y * self.gw + x], self.row_b[y * self.gw + x]);
++                if a.is_finite() && b - a > 1.0 && v.last().map_or(true, |l| l.0 != a) {
++                    v.push((a, b));
++                }
++            }
++            v
++        };
++        let mid = 0.5 * self.gw as f32;
++        let mut out = vec![None; self.gh];
++        let start = if middle {
++            row(from).into_iter().find(|q| q.0 <= mid && q.1 >= mid)
++        } else {
++            row(from).into_iter().max_by(|p, q| (p.1 - p.0).total_cmp(&(q.1 - q.0)))
++        };
++        let Some(start) = start else { return out };
++        out[from] = Some(start);
++        for down in [false, true] {
++            let (mut at, mut y) = (start, from);
++            while if down { y < foot } else { y > top } {
++                y = if down { y + 1 } else { y - 1 };
++                let shared = |q: &(f32, f32)| q.1.min(at.1) - q.0.max(at.0);
++                let Some(q) = row(y).into_iter().max_by(|p, q| shared(p).total_cmp(&shared(q))).filter(|q| shared(q) > 0.0) else { break };
++                at = q;
++                out[y] = Some(q);
++            }
++        }
++        out
++    }
++
++    /// The top of the head in a front or back picture: how far up from height `z` the outline's middle is filled. Ears that
++    /// stand up, like a hare's, are above it.
++    pub fn head_top(&self, z: f64) -> f64 {
++        let x = self.gw / 2;
++        // a cell outside has the nearest run of its row, so being in one means lying between its ends
++        let filled = |y: usize| self.row_a[y * self.gw + x] <= x as f32 && self.row_b[y * self.gw + x] >= x as f32;
++        let mut y = self.row_of(z);
++        while y > 0 && filled(y - 1) {
++            y -= 1;
++        }
++        self.frame.t1 - (y as f64 - self.pad as f64) / self.h as f64 * (self.frame.t1 - self.frame.t0)
++    }
++
++    /// The run widths of `across` from the neck up to half way to the top of the head, smooth by height and never past
++    /// the outline, as `widths_inside` does on the trunk. The neck is the narrowest place between the shoulders and the
++    /// head, so a plain blur made its round section wider than the outline, which then cut it off flat: a level-striped
++    /// panel on each side of the neck. In a side picture the outline steps in under the chin. There the head and the neck
++    /// are smoothed apart, so that neither presses a dent into the other, and the neck's own section goes on up inside
++    /// the head: see `Jaw`, which is returned then. `neck` is the height of the neck's foot, `top_z` the top of the head.
++    pub fn settle_neck(&mut self, neck: f64, top_z: f64, blur: f64, bend: f64, side: bool) -> Option<Jaw> {
++        let h = self.frame.t1 - self.frame.t0;
++        let ramp = 0.03 * h;
++        let mut zone = (neck - ramp, neck + 0.5 * (top_z - neck));
++        let (s, bend) = ((blur / self.sy).max(0.5), (bend / self.sy) as f32);
++        let k = (self.sx / self.sy) as f32;
++        let reach = (4.0 * s).ceil() as usize;
++        let (top, foot) = (self.row_of(zone.1).saturating_sub(reach), (self.row_of(zone.0 - 0.07 * h) + reach).min(self.gh - 1));
++        let run = self.body_run(self.row_of(neck), top, foot, !side);
++        // as far as the run goes without a break, in cells of the height
++        let (y0, y1) = (run.iter().position(|r| r.is_some())?, run.iter().rposition(|r| r.is_some())?);
++        if y1 - y0 < 2 * reach {
++            return None;
++        }
++        let low: Vec<f32> = (y0..=y1).map(|y| -run[y].unwrap_or((0.0, 0.0)).0 * k).collect();
++        let high: Vec<f32> = (y0..=y1).map(|y| run[y].unwrap_or((0.0, 0.0)).1 * k).collect();
++        // the model faces +X: which end of the run is its front
++        let front_high = self.frame.right.x > 0.0;
++        let front = if front_high { &high } else { &low };
++        let mut chin = None;
++        if side {
++            // the biggest step in under something in front, within a few rows
++            let d = ((0.006 * h / self.sy).round() as usize).max(1);
++            let (a, b) = (self.row_of(neck + 0.75 * (top_z - neck)).max(y0 + d), self.row_of(neck - 0.06 * h).min(y1 - d));
++            chin = (a..b).map(|y| (y, front[y - d - y0] - front[y + d - y0])).max_by(|p, q| p.1.total_cmp(&q.1)).filter(|c| c.1 as f64 * self.sy > CHIN_STEP * h);
++            // a muzzle rounds under over many rows: it has no level underside, and an arc cut a slit into it
++            let r = (0.05 * h / self.sy).round() as usize;
++            chin = chin.map(|(y, step)| (y - y0, step)).filter(|&(c, step)| {
++                let most = front[c.saturating_sub(r)..=c].iter().cloned().fold(f32::NEG_INFINITY, f32::max);
++                let least = front[c..=(c + r).min(front.len() - 1)].iter().cloned().fold(f32::INFINITY, f32::min);
++                step > CHIN_SHARE * (most - least)
++            });
++        }
++        let near = (2.0 * s).ceil() as usize;
++        let plain = |v: &[f32]| -> Vec<f32> { smooth_under(v, s, bend).into_iter().zip(least_near(v, near)).map(|(a, b)| a.max(b)).collect() };
++        let (mut lo, mut hi) = (plain(&low), plain(&high));
++        let mut under = None;
++        if let Some((c, _)) = chin {
++            let d = ((0.008 * h / self.sy).round() as usize).max(1);
++            let (above, below) = (c.saturating_sub(d), (c + d).min(front.len() - 1));
++            let mut head: Vec<f32> = front.iter().rev().copied().collect();
++            let n = head.len() - 1 - above;
++            // straight on down from the chin, and the neck straight on up: past the step only a little of each is used
++            let at = head[n];
++            head[..n].fill(at);
++            let mut head = plain(&head);
++            head.reverse();
++            let mut own = front.clone();
++            let n = below.min((own.len() - 1) / 2);
++            go_on(&mut own, n);
++            let own = plain(&own);
++            under = Some(own);
++            *(if front_high { &mut hi } else { &mut lo }) = head;
++        }
++        let back = if front_high { lo.clone() } else { hi.clone() };
++        let row_z = |y: usize| self.frame.t1 - (y as f64 - self.pad as f64 + 0.5) / self.h as f64 * h;
++        // a little way below the chin the rows are the neck's own again (see `Hull::section_within`)
++        let under_chin = chin.map(|(c, _)| c + ((CHIN_HAND * h / self.sy).round() as usize).max(1));
++        if let Some((c, _)) = chin {
++            zone.0 = zone.0.min(row_z(c + y0) - 2.0 * CHIN_HAND * h - ramp);
++        }
++        let mut jaw = chin.map(|(c, _)| Jaw { z: row_z(c + y0), rise: 0.0, z0: row_z(y1), step: self.sy, rows: Vec::new() });
++        for y in y0..=y1 {
++            let z = row_z(y);
++            let w = ((z - zone.0) / ramp).min((zone.1 - z) / ramp).clamp(0.0, 1.0) as f32;
++            let i = y - y0;
++            let (mut a, mut b) = (-lo[i] / k, hi[i] / k);
++            if let (Some(own), Some(c)) = (&under, under_chin) {
++                if i > c {
++                    if front_high { b = own[i] / k } else { a = -own[i] / k }
++                }
++            }
++            if w <= 0.0 || b - a < 1.0 {
++                continue;
++            }
++            let row = run[y].unwrap_or((a, b));
++            for x in 0..self.gw {
++                let j = y * self.gw + x;
++                // cells of another run in this row, such as the tip of an ear, keep their own
++                let other = self.row_a[j].is_finite() && (self.row_a[j] != row.0 || self.row_b[j] != row.1);
++                if !other {
++                    self.row_c[j] += (0.5 * (a + b) - self.row_c[j]) * w;
++                    self.row_h[j] += (0.5 * (b - a) - self.row_h[j]) * w;
++                }
++            }
++        }
++        if let (Some(jaw), Some(own)) = (&mut jaw, &under) {
++            let world = |g: f32| self.frame.s0 + (g as f64 - self.pad as f64 + 0.5) / self.w as f64 * (self.frame.s1 - self.frame.s0);
++            jaw.rows = (0..own.len()).rev().map(|i| if front_high { (world(-back[i] / k), world(own[i] / k)) } else { (-world(back[i] / k), -world(-own[i] / k)) }).collect();
++        }
++        jaw
++    }
++
 +    pub fn eval(&self, p: V3) -> f64 {
 +        let (u, v) = self.frame.uv(p);
 +        // grid coordinates of the cell centre lattice
@@ -1838,6 +2171,45 @@ index 0000000..126a29b
 +    (Frame::placed(dir, c - width / 2.0, c + width / 2.0, lo.z, hi.z), if m0.is_finite() { m1 - m0 } else { 0.0 })
 +}
 +
++/// How far the side outline has to step in under the chin, as a share of the height, to be a chin. People have 0.033 to
++/// 0.047 and a lion's mane 0.021.
++const CHIN_STEP: f64 = 0.027;
++/// How far outside the outline the body's round section still counts, as a share of the height: about a mesh cell.
++const SECTION_PAST: f64 = 0.002;
++/// How much of the way in under the chin that step has to take. People have 0.75 to 0.91 and a hare's muzzle 0.61.
++const CHIN_SHARE: f32 = 0.7;
++/// How far below the chin the neck's own widths take over, as a share of the height.
++const CHIN_HAND: f64 = 0.01;
++/// How far the jaw rises from the chin to the sides of the neck, in half widths of the front outline at the chin.
++const JAW_RISE: f64 = 0.6;
++
++/// A chin that stands out over the neck in the side picture. The front picture doesn't show that the chin is narrower
++/// than the neck behind it, so the hull drew it as wide as the neck, with a level ledge from one side to the other.
++/// Here its underside rises to both sides in the arc of a jaw, and the neck goes on up inside the head.
++#[derive(Debug)]
++pub struct Jaw {
++    /// the height of the chin's underside, and how far above it the arc ends
++    z: f64,
++    pub rise: f64,
++    /// the neck's back and front (x) by height, from `z0` up, `step` apart
++    z0: f64,
++    step: f64,
++    rows: Vec<(f64, f64)>,
++}
++
++impl Jaw {
++    /// The neck's back and front at height `z`.
++    fn neck(&self, z: f64) -> Option<(f64, f64)> {
++        let g = (z - self.z0) / self.step;
++        let k = g.floor();
++        if k < 0.0 || k as usize + 1 >= self.rows.len() {
++            return None;
++        }
++        let (a, b) = (self.rows[k as usize], self.rows[k as usize + 1]);
++        Some((a.0 + (b.0 - a.0) * (g - k), a.1 + (b.1 - a.1) * (g - k)))
++    }
++}
++
 +#[derive(Debug)]
 +pub struct Hull {
 +    pub views: Vec<Silhouette>,
@@ -1883,6 +2255,8 @@ index 0000000..126a29b
 +    pub hands: Vec<Option<HandTrack>>,
 +    /// a tail that hangs behind the legs, found from the front and side pictures by `find_hanging`
 +    pub hanging: Option<Hanging>,
++    /// a chin over a neck, found from the side picture by `Silhouette::settle_neck`
++    pub jaw: Option<Jaw>,
 +}
 +
 +/// A thin part that hangs behind the legs, apart from them (a lion's tail on a two-legged
@@ -1957,6 +2331,18 @@ index 0000000..126a29b
 +        }
 +    }
 +    g.iter().zip(blur(&wide, (0.3 * sigma).max(0.5))).map(|(g, w)| g - w).collect()
++}
++
++/// The smallest of `v` within `reach` cells, blurred over the same reach: smooth, never past `v`, and never less than the
++/// narrowest place nearby. `smooth_under` takes the blur's whole overshoot away, which made a short neck thinner than
++/// its outline; an even slope is better there.
++fn least_near(v: &[f32], reach: usize) -> Vec<f32> {
++    let n = v.len();
++    let least: Vec<f32> = (0..n).map(|y| v[y.saturating_sub(reach)..=(y + reach).min(n - 1)].iter().cloned().fold(f32::INFINITY, f32::min)).collect();
++    let r = reach as i64;
++    let k: Vec<f32> = (-r..=r).map(|i| 1.0 + (std::f32::consts::PI * i as f32 / (r + 1) as f32).cos()).collect();
++    let ks: f32 = k.iter().sum();
++    (0..n as i64).map(|y| (-r..=r).map(|i| k[(i + r) as usize] * least[(y + i).clamp(0, n as i64 - 1) as usize]).sum::<f32>() / ks).collect()
 +}
 +
 +/// How far above the armpit the shape just below it reaches, in half widths of the arm (see
@@ -2059,6 +2445,11 @@ index 0000000..126a29b
 +        let hands = self.limbs.iter().map(|pts| front.and_then(|s| self.hand_of(s, pts))).collect();
 +        self.hands = hands;
 +        self.hanging = self.find_hanging();
++        if let Some(z) = self.jaw.as_ref().map(|j| j.z) {
++            let y = 0.5 * (self.lo.y + self.hi.y);
++            let half = front.and_then(|s| s.run(crate::math::v3(0.0, y, z), true)).filter(|r| r.0 == 1).map(|(_, lo, hi)| 0.5 * (hi - lo));
++            self.jaw = self.jaw.take().zip(half).map(|(j, half)| Jaw { rise: JAW_RISE * half, ..j });
++        }
 +    }
 +
 +    fn fork_of(&self, front: &Silhouette, pts: &[V3]) -> Option<Fork> {
@@ -2512,11 +2903,14 @@ index 0000000..126a29b
 +            if d < 0.0 {
 +                d = d.max(e);
 +            }
-+        } else if self.section > 0.0 && d < 0.0 {
++        } else if self.section > 0.0 && d < SECTION_PAST * (self.hi.z - self.lo.z) {
 +            // plain maximum: the section touches the outlines, and a smooth maximum would pull the
 +            // surface in by a quarter of its radius all along them
 +            if let Some(e) = self.section_sdf(p) {
-+                d = d.max(e);
++                // just outside the outline too, or the value falls to nothing there and the mesher dents the
++                // surface where the two nearly touch; no more than that, because the section is a poor
++                // distance where it changes fast with height
++                d = if d < 0.0 { d.max(e) } else { d.max(e.min(SECTION_PAST * (self.hi.z - self.lo.z))) };
 +            }
 +        }
 +        d
@@ -2627,11 +3021,31 @@ index 0000000..126a29b
 +                Some((g, hh, fr)) => if f > g { (f, half, front) } else { (g, hh, fr) },
 +            });
 +        }
-+        let ((fx, hx, front), (fy, hy, _)) = (ax?, ay?);
++        let ((fx, hx, in_front), (fy, hy, _)) = (ax?, ay?);
 +        let (fy, hy) = across.unwrap_or((fy, hy));
-+        let n = self.section_at(p.z, front);
++        let n = self.section_at(p.z, in_front);
 +        let e = (fx.powf(n) + fy.powf(n)).powf(1.0 / n);
-+        let v = (e - 1.0) * hx.min(hy);
++        let mut v = (e - 1.0) * hx.min(hy);
++        if let Some((j, (back, front))) = self.jaw.as_ref().filter(|j| j.rise > 0.0 && p.z > j.z - 2.0 * CHIN_HAND * (self.hi.z - self.lo.z) && p.z < j.z + j.rise).and_then(|j| j.neck(p.z).map(|r| (j, r))) {
++            // the jaw's arc, and the neck inside it
++            let up = (j.z + j.rise - p.z) / j.rise;
++            v = v.max(((fy * fy + up * up).sqrt() - 1.0) * j.rise.min(hy));
++            // toward the arc's end the neck takes the head's own depth, so that none of it stands out there
++            let t = (1.0 - up).max(0.0).powi(3);
++            let head = p.x - if in_front { fx * hx } else { -fx * hx };
++            let (back, front) = (back + (head - hx - back) * t, front + (head + hx - front) * t);
++            let half = 0.5 * (front - back);
++            if half > 0.0 {
++                let fx = (p.x - 0.5 * (front + back)) / half;
++                let n = self.section_at(p.z, fx > 0.0);
++                let fx = fx.abs();
++                let own = ((fx.powf(n) + fy.powf(n)).powf(1.0 / n) - 1.0) * half.min(hy);
++                // joined in a soft fold, which ends with the arc
++                let k = 0.012 * (self.hi.z - self.lo.z) * up.min(1.0);
++                let m = (k - (v - own).abs()).max(0.0);
++                v = v.min(own) - if k > 0.0 { m * m / k * 0.25 } else { 0.0 };
++            }
++        }
 +        if v.is_finite() { Some(v) } else { None }
 +    }
 +

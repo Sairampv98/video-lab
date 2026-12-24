@@ -16,6 +16,11 @@
 //        [--crf 18] [--x264threads 4] [--query "a=1&b=2"]
 //        [--out-root DIR]  the folder served at /out/ (default STUDIO_OUT)
 //        [--png-dir DIR]  lossless RGBA PNG frames with a transparent background (for compositing); skips frames already on disk
+//        [--probes p.json]  where the page's probe points are on every frame from --from to --to (tools/film.py motion reads it):
+//                           the page gives window.studio.probes(t) -> {name: [x, y] or [x, y, z]}, and may give
+//                           studio.still = {name: [[t0, t1], ...]} (times a point must not move) and studio.loop = true
+//        [--same 2.5:dir]   the same time twice: dir/seek.png seeks straight to 2.5 s on a fresh page, dir/play.png gets there
+//                           frame by frame from 1 s before; tools/film.py same compares them
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +43,8 @@ const grab = opt('--grab', 'screenshot');
 const crf = opt('--crf', '18');
 const query = opt('--query', '');
 const pngDir = opt('--png-dir');
+const probesOut = opt('--probes');
+const same = opt('--same');
 const fmt = pngDir ? 'png' : 'jpeg';
 const CHROME = P('CHROME_PATH');
 // --out-root serves another folder at /out/ (a project whose output lives outside STUDIO_OUT)
@@ -128,6 +135,32 @@ if (still) {                                   // --still 2.5:poster.png[,4:b.pn
     await seekTo(Number(t));
     await page.screenshot({ path: file, type: 'png' });
     console.log('still', t, file);
+  }
+}
+if (same) {                                    // --same 2.5:dir: straight there on a fresh page, then frame by frame from 1 s before
+  const i = same.indexOf(':'); const t = Number(same.slice(0, i)), dir = same.slice(i + 1);
+  fs.mkdirSync(dir, { recursive: true });
+  await page.reload({ waitUntil: 'load' }); await page.evaluate(() => Promise.resolve(window.studioReady)); lastT = -1;
+  fs.writeFileSync(path.join(dir, 'seek.png'), await frameAt(t));
+  await page.reload({ waitUntil: 'load' }); await page.evaluate(() => Promise.resolve(window.studioReady)); lastT = -1;
+  const f1 = Math.round(t * fps);
+  for (let f = Math.max(0, f1 - fps); f < f1; f++) await seekTo(f / fps);
+  fs.writeFileSync(path.join(dir, 'play.png'), await frameAt(t));
+  console.log('same', t, dir);
+}
+if (probesOut) {                               // the page's probe points on every frame, for tools/film.py motion
+  const has = await page.evaluate(() => typeof window.studio.probes === 'function');
+  if (!has) { console.log('this page has no studio.probes(t)'); process.exitCode = 1; } else {
+    const probes = {};
+    for (let f = from; f < to; f++) {
+      await seekTo(f / fps);
+      const at = await page.evaluate((s) => window.studio.probes(s), f / fps);
+      for (const [k, v] of Object.entries(at || {})) (probes[k] = probes[k] || { points: [] }).points.push(v);
+    }
+    const meta = await page.evaluate(() => ({ still: window.studio.still || {}, loop: !!window.studio.loop }));
+    for (const [k, v] of Object.entries(meta.still)) if (probes[k]) probes[k].still = v;
+    fs.writeFileSync(probesOut, JSON.stringify({ format: 'probes.v1', fps, from, loop: meta.loop, probes }));
+    console.log('probes', probesOut, Object.keys(probes).length);
   }
 }
 if (sheet) {                                   // 9 evenly spaced frames tiled 3x3, for a quick look

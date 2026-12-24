@@ -9,9 +9,10 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
-  except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders).
-- **Next:** step 6a (props in a contact scene): it is big, so a short plan went to SAI first; meanwhile 8b, then 8c. Step 5's crawl
-  waits for SAI (see Step 5).
+  except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
+  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`).
+- **Next:** 8c, one part a commit: the macro camera, the meadow, mist, rain, the zoom. Step 6a (props in a contact scene) is big, so
+  a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -343,3 +344,38 @@ Commit: `contacts: the jump-on place walks round trees, set pieces and people, a
 - For shared docs after the merge: DECISIONS_ANIMATION.md point 16 becomes fixed ("the jump-on place walks round and is seen past trees,
   set pieces and people; a shot-type camera is planned with"), point 17 fixed in `run.sh`, point 18 seen ("the jaw moves with the words
   in a contact, close up, 24 Dec"). New: "a cape flies up over the head after a throw when the thrower faces -X (a03)".
+
+## Step 8b: the film tool and the skill
+
+Commit: `film.py and the film skill: stills, before and after, the same time twice, motion numbers, feet in a shot, sound (step 8b)`.
+
+- `studio/tools/film.py`, one tool for Godot shots and pages: `stills` (six stills with their times), `side` (before and after at the
+  same times, with the share of the picture that changed), `same` (a Godot frame drawn alone and after the 24 frames before it, through
+  `previz2godot/render.py --from/--to`; a page seeked straight to a time and played up to it, through `capture.mjs --same`), `motion`
+  (speed jumps, slides of points that should stand, a loop's seam, from probes; a Godot shot's `godot.json` gives the probes of every
+  object that moves and the camera, and the feet of every character played as the shot plays its clips and moves its node), `seam`
+  (a loop's seam in the picture) and `sound` (`mix.py`'s measure against its targets).
+- `capture.mjs`: `--probes FILE` writes the page's `studio.probes(t)` on every frame (with `studio.still` and `studio.loop`), and
+  `--same T:DIR` writes the two pictures for the same-time check. `review.py` and `mix.py` are used as they are (frames, grid, labels;
+  the loudness measure).
+- The thresholds are rules for every shot, written at the top of `film.py`: a speed jump is a change of more than 60% of the point's
+  usual speed in one frame (and more than 0.15 of the scene's size a second); a foot slides when it touches the floor (within 0.3% of
+  the height of the floor its own feet show in half a second) and moves along it more than 2% of the height; the 0.3 s after a clip
+  starts is left out (the cross-fade). The floor comes from the feet themselves, because a contact clip walks below its node and a
+  soft bed gives way.
+- `.claude/skills/film/SKILL.md`: the brief (8 to 12 lines, three checks that can fail), the grey build, six stills, fix the worst
+  thing first, before and after, motion numbers, sound, the same time twice, then the full render and an honest report. Written in our
+  own words from the study; nothing copied from `~/cloud_reference`.
+- Tried on real shots (the contact scenes of step 6c): the same-time check gave equal files for a thrown ball and a flinch (c02 frame
+  60) and for a cape worked out by the plugin (c03 frame 80); 32 s for the pair at 480x270. The ball's speed jumps are its release and
+  its hit (1.75 and 2.08 s). Sam's feet in the bounce scene: **both feet slide while he crouches before the jump**, 0.44 m and 0.14 m
+  over 0.75 s (44% and 14% of his height, 3.42 to 4.17 s), and the right foot 13% while he turns on the spot (0 to 1.1 s); seen in a
+  render of his feet (`takeoff_feet_slide.png`: the feet shift apart and together on the floor without lifting). Not fixed here: it is
+  in how `contacts.py` builds the turn and the run-up; it belongs with 6a or a later round.
+- Tests (`test_film.py`, 7): an ease has no jump and a sudden stop has one; a still point that creeps is a slide; a loop that stops
+  short has a bad seam; equal and changed pictures; a rigged person in a made-up Godot shot keeps its feet when its node moves at its
+  walk's own pace, and both feet slide when it moves while standing or walks too fast; a shot's idle clip is a standing part; a page in
+  the browser keeps the same-time rule, a page that keeps state between seeks breaks it, and its probes are written.
+- All tests: 467, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: `studio/METHODS.md` could name `film.py` beside `capture.mjs`; DECISIONS_ANIMATION.md: new "in a
+  contact, the feet slide while turning on the spot and crouching for the jump (film.py, 24 Dec)".

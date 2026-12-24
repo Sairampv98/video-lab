@@ -138,6 +138,13 @@ fingers. Both work on the bent skin of `FastFlesh3D`. A body close to the camera
 scattering, 2.19 ms with both. Forward+ only. In the Mobile renderer of 4.8 scattering is ignored, and **transmittance breaks the material**: Godot's own
 shader does not compile, and the skin is drawn white. So a character for more than one renderer must switch transmittance off outside Forward+.
 
+**A painted model that dresses itself** (asked by the user on 2026-12-24, who put it after the quality slider; not begun; hair first, it gains most): the skin, clothes and hair of a
+character that is one painted shell are to be replaced by `FastFlesh3D`, cloth and `FastHair3D`, in the colours of the paint. `studio/tools/layers.py`
+splits such a model into body, clothes and hair already (`studio/LAYERS.md`): by itself if there is a second set of pictures in a grey suit and
+bald, otherwise the parts are marked by hand and the clothes stay painted on the body. Missing: one step in the plugin that takes the three pieces
+and sets up the nodes, with the hair colour taken from the paint. Not tried: whether split clothes (119,000 triangles on the cyclops) can be computed
+as they are; they probably need a coarser mesh inside, as flesh has.
+
 ## What is missing beside the wishes
 
 Found by the session on 2026-12-24 by searching the plugin's code; the user asked for it but has not decided on it.

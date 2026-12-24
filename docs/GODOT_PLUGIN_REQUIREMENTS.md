@@ -137,6 +137,22 @@ fingers. Both work on the bent skin of `FastFlesh3D`. A body close to the camera
 scattering, 2.19 ms with both. Forward+ only. In the Mobile renderer of 4.8 scattering is ignored, and **transmittance breaks the material**: Godot's own
 shader does not compile, and the skin is drawn white. So a character for more than one renderer must switch transmittance off outside Forward+.
 
+**Skin that glows with a light behind it** (asked by the user on 2026-12-24 with a photo of fingers held before a lamp: red, bright at the edges, dark
+where they are thick; recorded, not begun, its place in the order is open). Suggested way, in two steps:
+
+1. A skin preset made from Godot's own transmittance, tuned against such a photo: fingers, ears, nose. The first test showed red fingers and a dark palm, but
+   weak and coarse.
+2. If that is not enough, thickness: worked out once for each character, so thin parts glow and the palm stays dark. It might also work in the
+   Mobile renderer, where Godot's transmittance turns the skin white. The rough form is well known: a cheap formula and a picture of the thickness.
+
+Looked up on 2026-12-24 for it:
+
+| Source | Licence | What it is | Use |
+|---|---|---|---|
+| https://lab.compute.dtu.dk/thtg/NeuPreSS (paper: Computer Graphics Forum 43/7, 2024) | no code there | a small neural network for light in skin, wax and the like. The repository says "Code to be released soon". One network is trained for each object, for light from far away only | none now; look again if the code appears |
+| https://threejs.org/examples/webgpu_materials_sss.html | MIT (three.js) | no neural network: a cheap formula and a picture of the thickness | the idea, for step 2 |
+| https://github.com/maddiehuang/webgl-subsurface-scattering | none | an approximation in WebGL, with a hand | look at it only, copy nothing |
+
 **A painted model that dresses itself** (asked by the user on 2026-12-24, who put it after the quality slider; not begun; hair first, it gains most): the skin, clothes and hair of a
 character that is one painted shell are to be replaced by `FastFlesh3D`, cloth and `FastHair3D`, in the colours of the paint. `studio/tools/layers.py`
 splits such a model into body, clothes and hair already (`studio/LAYERS.md`): by itself if there is a second set of pictures in a grey suit and
@@ -178,7 +194,7 @@ After that, 1 and 2 are the user's decision, the rest is a suggestion.
    cheek, a belt around a belly, a landing after a jump, on the person of `dancer`.
 3. **The quality slider.** Built, see answer 1 above. Open: every scene once on lavapipe.
    After it comes the painted model that dresses itself, hair first (user, 2026-12-24).
-4. **Presets for skin, glass, wax and jelly** from what Godot has, measured on the integrated GPU.
+4. **Presets for skin (see "Skin that glows"), glass, wax and jelly** from what Godot has, measured on the integrated GPU.
 5. **Things that work together:** water wets cloth and fur, fire lights cloth and burns it, dust from what breaks.
 6. Bending and splinters, ropes, cutting of soft bodies.
 

@@ -90,3 +90,4 @@ Invoke-WebRequest -Uri "https://colaboratory.googleapis.com/mcp" -Method Post -H
   `GET {url}/files/content/...` and the header `X-Colab-Runtime-Proxy-Token`. Upload with `PUT {url}/api/contents/...`
   in pieces under 50 MB. Do not pass file bytes through tool calls.
 - End: `delete_runtime` when the session is over. Deleting can't be undone, so save results first.
+- Godot renders on the T4: `godot-on-colab.md`.

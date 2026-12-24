@@ -1,6 +1,6 @@
 extends SceneTree
 ## Runs tinyNeDO's own conformance scenes through solver.gd and writes the results for its compare.mjs.
-##   godot --path PROJECT --script res://addons/godot_tinynedo/conformance.gd -- PACKS_DIR OUT_DIR
+##   godot --path PROJECT --script res://addons/godot_tinynedo/conformance.gd -- PACKS_DIR OUT_DIR [plain]
 ## The result folder is called vulkan-scalar_f16-godot: the same shaders as tinyNeDO's own Vulkan backend in that mode,
 ## so compare.mjs holds it to the same limits.
 
@@ -12,7 +12,8 @@ const Tnpk := preload("tnpk.gd")
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
-	var ok := a.size() == 2
+	Solver.no_subgroups = a.size() > 2 and a[2] == "plain"      # the shaders for a GPU without subgroups
+	var ok := a.size() in [2, 3]
 	if ok:
 		for f in DirAccess.get_files_at(a[0]):
 			if f.ends_with(".tnpk"):

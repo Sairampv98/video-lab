@@ -1,0 +1,385 @@
+@tool
+class_name FastHair3D
+extends MeshInstance3D
+## Hair or fur on a mesh, also on one with a skeleton: thousands of strands, simulated on the GPU. Put it under the
+## MeshInstance3D it grows on, or name that in `grow_on`. It takes the colours of the mesh by itself.
+##
+## Godot has no strands of its own. Without a GPU for it the same strands are drawn and follow the skeleton, but do not swing.
+
+@warning_ignore_start("integer_division")      # meant: counts and indices
+
+const World := preload("fast/world.gd")
+const Parts := preload("fast/parts.gd")
+const Pose := preload("fast/pose.gd")
+
+## The mesh it grows on. Empty: the parent.
+@export_node_path("MeshInstance3D") var grow_on := NodePath()
+@export_range(1, 100000, 1, "or_greater") var strands := 8000
+## Points of a strand: 6 to 8 for fur, 12 to 16 for long hair.
+@export_range(4, 32) var points_each := 8
+## In metres.
+@export_range(0.001, 1.0, 0.001, "or_greater") var length := 0.04
+## How much shorter the shortest strand is.
+@export_range(0.0, 1.0, 0.01) var uneven := 0.3
+@export var seed_ := 1
+
+@export_group("Where")
+## Only where one of these bones moves the skin most. Empty: everywhere. The start of the name is enough: "tail".
+@export var only_bones: PackedStringArray = []
+## Not where one of these does.
+@export var bald_bones: PackedStringArray = []
+## Only in these boxes, in the coordinates of the mesh.
+@export var only_boxes: Array[AABB] = []
+
+@export_group("Shape")
+## Which way it is combed, in the coordinates of the mesh.
+@export var comb := Vector3(0, -1, 0)
+## 0 stands up straight, 1 lies flat.
+@export_range(0.0, 1.0, 0.01) var lie := 0.6
+## Half as wide as a strand is at its root, in metres.
+@export_range(0.0001, 0.02, 0.0001, "or_greater") var half_width := 0.0015
+@export var root_tint := Color(0.75, 0.75, 0.75)
+@export var tip_tint := Color.WHITE
+
+@export_group("Movement")
+## How fast it swings back to how it is combed, at the root and at the tip, in 1/s. Gravity bends it by 9.8 / stiffness²
+## metres: fur 60 and 25, long hair 12 and 0.
+@export var stiffness := Vector2(60, 25)
+@export_range(0.0, 20.0, 0.1, "or_greater") var damping := 2.0
+## How much it is left behind when the body moves: 1 is right, less is calmer.
+@export_range(0.0, 1.0, 0.01) var inertia := 0.6
+@export var gravity_scale := 1.0
+## Of a hair, in kg/m³. Below that of water it floats up: 1300 is bare hair, 900 fur that holds air.
+@export_range(1.0, 10000.0, 1.0, "or_greater") var density := 1300.0
+## How much water it takes up, in parts of its own weight: wet hair hangs down until it is dry.
+@export_range(0.0, 10.0, 0.01, "or_greater") var soak := 2.0
+@export_range(0.1, 120.0, 0.1, "or_greater") var dry_seconds := 20.0
+## Soaked hairs stick together, and the wind finds less to push on: 0 is as dry, 1 not moved by it at all.
+@export_range(0.0, 1.0, 0.01) var wet_clump := 0.7
+@export var wind := Vector3.ZERO
+@export_range(0.0, 20.0, 0.1, "or_greater") var air_drag := 1.0
+
+@export_group("Contact")
+@export_flags_3d_physics var collision_layer := 1
+@export_flags_3d_physics var collision_mask := 1
+## Long hair lies on the whole body. Fur need not: it stays above the skin it grows from, which costs far less.
+@export var touch_body := false
+@export_range(0.0, 1.0, 0.01) var friction := 0.5
+@export_range(0.0, 0.05, 0.001, "or_greater") var radius := 0.002
+
+var error := ""                                # why it does not swing, or ""
+var _hair: World.Hair
+var _world: Node
+var _own: ArrayMesh
+
+
+## Its mesh is made when the game runs. The editor gives every new mesh node a cube, which would only be in the way,
+## and warns when there is none.
+func _validate_property(property: Dictionary) -> void:
+	if property.name == "mesh":
+		property.usage = PROPERTY_USAGE_NONE
+
+
+func _no_cube() -> void:
+	if mesh == null or mesh is BoxMesh:
+		mesh = ArrayMesh.new()
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		_no_cube.call_deferred()
+	else:
+		_grow.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _hair != null and is_instance_valid(_world):
+		_world.remove(_hair)
+	_hair = null
+
+
+func on_gpu() -> bool:
+	return _hair != null
+
+
+## Again with the properties as they are now.
+func grow() -> void:
+	_exit_tree()
+	_grow()
+
+
+func _grow() -> void:
+	var ground := (get_parent() if grow_on.is_empty() else get_node_or_null(grow_on)) as MeshInstance3D
+	if ground == null or ground.mesh == null:
+		error = "it has no mesh to grow on"
+		push_error("%s: %s" % [name, error])
+		return
+	var topo := Parts.of_mesh(ground.mesh)
+	var pose := Pose.new(ground)
+	var all := pose.skin_rows(topo, PackedInt32Array(range(topo.points.size())))
+	var scale_ := pose.place().basis.get_scale().x
+	var made := _strands(ground, topo, pose, all, scale_)
+	if made.root.is_empty():
+		error = "there is no skin where it should grow"
+		push_error("%s: %s" % [name, error])
+		return
+	_draw_mesh(ground, topo, made, pose, all, scale_)
+	error = World.why_not() if not get_meta("still", false) else "it is told to be still"
+	if error != "":
+		_still(ground, pose, made, all, scale_)
+		return
+	top_level = true
+	global_transform = Transform3D.IDENTITY
+	custom_aabb = AABB(Vector3.ONE * -1000.0, Vector3.ONE * 2000.0)
+	var h := World.Hair.new()
+	h.points = points_each
+	h.strands = made.root.size() / 8
+	h.root = made.root
+	h.rest = made.rest
+	h.own_skin = not touch_body
+	h.length = length
+	h.vertex_buffer = RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(_own.get_rid(), 0)
+	h.ground = World.Follow.new()
+	h.ground.pose = pose
+	h.ground.skin = all
+	h.ground.wearers = [h]
+	_hair = h
+	_read()
+	_world = World.of(self)
+	if touch_body:
+		_world.lie_on(ground, 0.02, h)
+	_world.add(h.ground)
+	_world.add(h)
+
+
+func _read() -> void:
+	_hair.layer = collision_layer
+	_hair.mask = collision_mask
+	_hair.gravity = ProjectSettings.get_setting("physics/3d/default_gravity") * ProjectSettings.get_setting("physics/3d/default_gravity_vector") * gravity_scale
+	_hair.damping = damping
+	_hair.wind = wind
+	_hair.drag = air_drag
+	_hair.stiff = stiffness
+	_hair.inertia = inertia
+	_hair.radius = radius
+	_hair.friction = friction
+	_hair.density = density
+	_hair.soak = soak
+	_hair.dry = dry_seconds
+	_hair.clump = wet_clump
+	_hair.width = Vector2(half_width, half_width * 0.15)
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		_hair.camera = cam.global_position
+
+
+func _process(_dt: float) -> void:
+	if _hair != null:
+		_read()
+
+
+## Where each strand grows and how it lies: {root, rest, place: [three points, shares]}. The same seed gives the same hair.
+func _strands(ground: MeshInstance3D, topo: Dictionary, pose: Pose, rows: PackedFloat32Array, scale_: float) -> Dictionary:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_
+	var name_of := func(i: int) -> String:
+		var best := 0
+		for x in 8:
+			if rows[i * 20 + 12 + x] > rows[i * 20 + 12 + best]:
+				best = x
+		var b := int(rows[i * 20 + 4 + best])
+		return pose.skeleton.get_bone_name(pose._of[b]) if pose.skeleton != null and pose._of[b] >= 0 else ""
+	var fits := func(what: String, list: PackedStringArray) -> bool:
+		for x in list:
+			if what.begins_with(x):
+				return true
+		return false
+	var good := PackedByteArray()
+	for i in topo.points.size():
+		var ok := true
+		if pose.skeleton != null and (not only_bones.is_empty() or not bald_bones.is_empty()):
+			var b: String = name_of.call(i)
+			ok = (only_bones.is_empty() or fits.call(b, only_bones)) and not fits.call(b, bald_bones)
+		if ok and not only_boxes.is_empty():
+			ok = only_boxes.any(func(a: AABB) -> bool: return a.has_point(topo.points[i]))
+		good.append(int(ok))
+	var tris := PackedInt32Array()
+	var upto := PackedFloat32Array()
+	var area := 0.0
+	for t in topo.tris.size() / 3:
+		var i := [topo.tris[t * 3], topo.tris[t * 3 + 1], topo.tris[t * 3 + 2]]
+		if good[i[0]] and good[i[1]] and good[i[2]]:
+			area += (topo.points[i[1]] - topo.points[i[0]]).cross(topo.points[i[2]] - topo.points[i[0]]).length()
+			tris.append(t)
+			upto.append(area)
+	var out := {"root": PackedFloat32Array(), "rest": PackedFloat32Array(), "tri": tris, "of": PackedInt32Array()}
+	if tris.is_empty():
+		return out
+	var combed := comb.normalized()
+	for s in strands:
+		var t := tris[mini(upto.bsearch(dice.randf() * area), tris.size() - 1)]
+		var a: int = topo.tris[t * 3]
+		var b: int = topo.tris[t * 3 + 1]
+		var c: int = topo.tris[t * 3 + 2]
+		var u := dice.randf()
+		var v := dice.randf()
+		if u + v > 1.0:
+			u = 1.0 - u
+			v = 1.0 - v
+		var pa: Vector3 = topo.points[a]
+		var tx: Vector3 = (topo.points[b] - pa).normalized()
+		var n: Vector3 = (topo.points[c] - pa).cross(topo.points[b] - pa).normalized()
+		var f := Basis(tx, n, tx.cross(n))
+		var way := combed - n * combed.dot(n)
+		way = way.normalized() if way.length() > 0.05 else f.z
+		way = way.rotated(n, dice.randfn(0.0, 0.18))
+		var piece := length * (1.0 - uneven * dice.randf()) / (points_each - 1)
+		out.root.append_array([a, b, c, piece, 1.0 - u - v, u, v, 0.0])
+		out.of.append(t)
+		var at := Vector3.ZERO
+		var line := PackedVector3Array([at])
+		for k in points_each - 1:
+			var flat := lie * (0.55 + 0.45 * minf(1.0, 2.0 * k / (points_each - 1)))
+			at += (n * (1.0 - flat) + way * flat).normalized() * piece
+			line.append(at)
+		for k in points_each:
+			var q := line[k] * f                # as seen from the root
+			out.rest.append_array([q.x, q.y, q.z, line[k].distance_to(line[k - 2]) if k > 1 else piece])
+	return out
+
+
+## Ribbons, two vertices for each point. Their colour is that of the skin at the root.
+func _draw_mesh(ground: MeshInstance3D, topo: Dictionary, made: Dictionary, _pose: Pose, _all: PackedFloat32Array, _scale: float) -> void:
+	var many: int = made.root.size() / 8
+	var colours := PackedColorArray()
+	var uv := PackedVector2Array()
+	var index := PackedInt32Array()
+	var skin_colour := _skin_colours(ground, topo)
+	colours.resize(many * points_each * 2)
+	uv.resize(many * points_each * 2)
+	for s in many:
+		var c := Color(0, 0, 0)
+		for k in 3:
+			c += skin_colour[int(made.root[s * 8 + k])] * made.root[s * 8 + 4 + k]
+		for k in points_each:
+			var u := k / float(points_each - 1)
+			var i := (s * points_each + k) * 2
+			var tint := c * root_tint.lerp(tip_tint, u)
+			tint.a = 1.0
+			colours[i] = tint
+			colours[i + 1] = tint
+			uv[i] = Vector2(0, u)
+			uv[i + 1] = Vector2(1, u)
+			if k < points_each - 1:
+				index.append(i)
+				index.append(i + 1)
+				index.append(i + 2)
+				index.append(i + 1)
+				index.append(i + 3)
+				index.append(i + 2)
+	var at := PackedVector3Array()
+	at.resize(colours.size())
+	var up := PackedVector3Array()
+	up.resize(colours.size())
+	up.fill(Vector3.UP)
+	var tangents := PackedFloat32Array()
+	tangents.resize(colours.size() * 4)
+	for v in colours.size():
+		tangents[v * 4] = 1.0
+		tangents[v * 4 + 3] = 1.0
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = up
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = index
+	_own = ArrayMesh.new()
+	_own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER)
+	set_meta("arrays", arrays)
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF    # the body casts it; strands would speckle themselves
+	mesh = _own
+	if material_override == null:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = false
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.75
+		material_override = m
+
+
+## The colour of every point of the skin, linear: its material's, times texture, times vertex colour.
+func _skin_colours(ground: MeshInstance3D, topo: Dictionary) -> PackedColorArray:
+	var out := PackedColorArray()
+	out.resize(topo.points.size())
+	out.fill(Color.WHITE)
+	var at := 0
+	for s in ground.mesh.get_surface_count():
+		var arrays := ground.mesh.surface_get_arrays(s)
+		var m := ground.get_active_material(s) as BaseMaterial3D
+		var image: Image = null
+		var base := Color.WHITE
+		if m != null:
+			base = m.albedo_color.srgb_to_linear()
+			if m.albedo_texture != null and arrays[Mesh.ARRAY_TEX_UV] != null:
+				image = m.albedo_texture.get_image()
+				if image != null and image.is_compressed():
+					image.decompress()
+		for v in arrays[Mesh.ARRAY_VERTEX].size():
+			var c := base
+			if image != null:
+				var uv: Vector2 = arrays[Mesh.ARRAY_TEX_UV][v]
+				c *= image.get_pixel(clampi(int(fposmod(uv.x, 1.0) * image.get_width()), 0, image.get_width() - 1),
+					clampi(int(fposmod(uv.y, 1.0) * image.get_height()), 0, image.get_height() - 1)).srgb_to_linear()
+			if m != null and m.vertex_color_use_as_albedo and arrays[Mesh.ARRAY_COLOR] != null:
+				var vc: Color = arrays[Mesh.ARRAY_COLOR][v]
+				c *= vc.srgb_to_linear() if m.vertex_color_is_srgb else vc
+			out[topo.of[at + v]] = c
+		at += arrays[Mesh.ARRAY_VERTEX].size()
+	return out
+
+
+## The fallback: an ordinary mesh with the bones of the skin under each root. Crossed ribbons, as nothing turns them to the camera.
+func _still(ground: MeshInstance3D, pose: Pose, made: Dictionary, all: PackedFloat32Array, _scale: float) -> void:
+	var arrays: Array = get_meta("arrays")
+	var topo := Parts.of_mesh(ground.mesh)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for s in made.root.size() / 8:
+		var i := [int(made.root[s * 8]), int(made.root[s * 8 + 1]), int(made.root[s * 8 + 2])]
+		var a: Vector3 = topo.points[i[0]]
+		var b: Vector3 = topo.points[i[1]]
+		var c: Vector3 = topo.points[i[2]]
+		var tx := (b - a).normalized()
+		var n := (c - a).cross(b - a).normalized()
+		var f := Basis(tx, n, tx.cross(n))
+		var root: Vector3 = a * made.root[s * 8 + 4] + b * made.root[s * 8 + 5] + c * made.root[s * 8 + 6]
+		var side := (tx if s % 2 == 0 else tx.cross(n)) * half_width
+		var near: int = i[0]
+		for k in points_each:
+			var r: int = (s * points_each + k) * 4
+			var p := root + f * Vector3(made.rest[r], made.rest[r + 1], made.rest[r + 2])
+			var wide := side * (1.0 - 0.85 * k / (points_each - 1))
+			for z in 2:
+				at[(s * points_each + k) * 2 + z] = p + (wide if z else -wide)
+				normals[(s * points_each + k) * 2 + z] = n
+				for x in 8:
+					bones.append(int(all[near * 20 + 4 + x]))
+					weights.append(all[near * 20 + 12 + x])
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var flags := 0
+	if pose.skeleton != null:
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		flags = Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+	_own = ArrayMesh.new()
+	_own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	mesh = _own
+	global_transform = ground.global_transform
+	if pose.skeleton != null:
+		skin = pose.skin
+		skeleton = get_path_to(pose.skeleton)

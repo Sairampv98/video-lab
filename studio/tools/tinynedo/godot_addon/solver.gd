@@ -1,8 +1,8 @@
 extends RefCounted
 ## The tinyNeDO solver on Godot's RenderingDevice.
 ##
-## The compute shaders and the network's weights in upstream/ are tinyNeDO's own, unmodified (Apache-2.0). This file is
-## the loop around them: it makes the buffers, fills the parameters and records the passes in the order of tinyNeDO's
+## The compute shaders and the network's weights in upstream/ are tinyNeDO's own, unmodified (Apache-2.0); those in shaders/ are
+## changed from them, see there. This file is the loop around them: it makes the buffers, fills the parameters and records the passes in the order of tinyNeDO's
 ## native/vulkan/src/tinynedo_vulkan.cpp at the commit named in README.md. conformance.gd checks it against tinyNeDO's
 ## own reference results.
 ##
@@ -37,6 +37,9 @@ const PASSES := {
 	"update": ["nedo_update_scalar", ["weights", "csr_row", "csr_nbr", "h0", "v", "dir", "pool", "cluster_id", "coarse_out"]],
 	"finish": ["nedo_finish", ["weights", "raw_grad", "log_scale", "update", "dir", "pool"]],
 }
+# pass -> our own file for it: the network's two large passes, and what else needs subgroups, for a GPU without them
+const OURS := {"update": "nedo_update", "encode": "nedo_encode"}
+const PLAIN := {"reduce": "nedo_reduce_plain"}
 const DEFAULTS := {
 	"substeps": 2, "iterations": 8, "dt": 1.0 / 60.0, "gravity": 9.81, "damping": 0.3, "mu": 30.0, "ka": 30.0,
 	"warp_scale": 1.0, "weft_scale": 1.0, "wind": Vector3.ZERO, "wind_drag": 0.0, "wind_lift": 0.0, "floor_y": -1000.0,
@@ -53,6 +56,8 @@ const MIN_PAIRS := 65536
 const PAIRS_PER_ELEMENT := 16
 const MAX_PAIRS := 16777216        # 128 MiB of pairs, the largest storage buffer every Vulkan device can bind
 const LOG_SCALE_START := -9.21034037
+
+static var no_subgroups := false    # true: as on a GPU without them (for tests)
 
 var rd: RenderingDevice
 var n := 0                         # vertices
@@ -112,7 +117,7 @@ func make(mesh: Dictionary, ee := false) -> String:
 	_uniform("caps", 16 + MAX_CAPSULES * 48)
 	_uniform("dat", 128)
 	_uniform("rod_params", 32)
-	_store("weights", weights.size(), weights)
+	_store("weights", weights.size() * 2, _as_floats(weights))
 	var pos: PackedByteArray = mesh.positions.to_byte_array()
 	for k in ["pos", "inertial", "candidate"]:
 		_store(k, n * 16, pos)
@@ -159,11 +164,15 @@ func make(mesh: Dictionary, ee := false) -> String:
 	# compute list, so the dispatches read them from a copy.
 	_buf["args"] = rd.storage_buffer_create(128, _zeros(128), RenderingDevice.STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT)
 
+	var plain := no_subgroups or not _has_subgroups()
 	for k in PASSES:
 		if (k == "rod" and _segs == 0) or (k == "super" and _s == 0) or (k == "tet_grad" and _t == 0) \
 				or (k in ["broad", "cloth_grad"] and _f == 0):
 			continue
-		var why := _make_pass(k, here + "shaders/" + PASSES[k][0] + ".comp")
+		var path: String = here + "shaders/" + PASSES[k][0] + ".comp"
+		if OURS.has(k) or (plain and PLAIN.has(k)):
+			path = here.trim_suffix("upstream/") + "shaders/" + (OURS[k] if OURS.has(k) else PLAIN[k]) + ".comp"
+		var why := _make_pass(k, path, plain)
 		if why != "":
 			return _fail(why)
 	return ""
@@ -190,13 +199,32 @@ func _fail(why: String) -> String:
 	return why
 
 
-func _make_pass(k: String, path: String) -> String:
+## The weights are 16-bit floats in their file. As 32-bit ones they need no GPU with 16-bit floats, and are read faster.
+func _as_floats(halves: PackedByteArray) -> PackedByteArray:
+	var out := _zeros(halves.size() * 2)
+	for i in halves.size() / 2:
+		out.encode_float(i * 4, halves.decode_half(i * 2))
+	return out
+
+
+## Whether compute shaders have subgroups with sums. Godot 4.8 knows it but has no names for it in GDScript: limit 40 is the
+## shader stages with subgroups (16 is compute), limit 41 what they can do (4 is sums). A Godot that has other numbers there
+## answers with something that has neither bit, and gets the shaders without subgroups.
+func _has_subgroups() -> bool:
+	return rd.limit_get(40 as RenderingDevice.Limit) & 16 != 0 and rd.limit_get(41 as RenderingDevice.Limit) & 4 != 0
+
+
+func _make_pass(k: String, path: String, plain: bool) -> String:
 	var src := RDShaderSource.new()
 	src.language = RenderingDevice.SHADER_LANGUAGE_GLSL
 	# The files stay as tinyNeDO ships them. The network's activations are kept in 32 bits instead of 16 here: on the AMD
 	# GPU this was written on, 16 bits missed tinyNeDO's own limits in two of its six test scenes, 32 bits meets them all.
+	# With the weights in 32 bits too, nothing needs 16-bit floats, which older GPUs do not have.
 	src.source_compute = FileAccess.get_file_as_string(path).replace("float16_t v_buf[]", "float v_buf[]") \
-		.replace("v_buf[base + o] = float16_t(", "v_buf[base + o] = float(")
+		.replace("float16_t weights[]", "float weights[]").replace("#extension GL_EXT_shader_16bit_storage : require", "") \
+		.replace("#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require", "")
+	if plain:
+		src.source_compute = src.source_compute.replace("#define SUBGROUPS 1", "#define SUBGROUPS 0")
 	if src.source_compute == "":
 		return "cannot read " + path
 	var spirv := rd.shader_compile_spirv_from_source(src)
@@ -204,7 +232,7 @@ func _make_pass(k: String, path: String) -> String:
 		return "%s: %s" % [path.get_file(), spirv.compile_error_compute]
 	var shader := rd.shader_create_from_spirv(spirv)
 	if not shader.is_valid():
-		return path.get_file() + ": this GPU does not take the shader (it needs 16-bit floats and subgroups)"
+		return path.get_file() + ": this GPU does not take the shader"
 	var bound: Array[RDUniform] = []
 	for i in PASSES[k][1].size():
 		var u := RDUniform.new()

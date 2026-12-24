@@ -1,0 +1,533 @@
+extends SceneTree
+## What the plain solver promises, one part at a time:
+##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fallback (with --rendering-method gl_compatibility).
+
+const Takeover := preload("takeover.gd")
+const Parts := preload("parts.gd")
+const Hair := preload("../strands.gd")
+const SoftNode := preload("../soft_body.gd")
+
+var got := {"error": ""}
+var stage := Node3D.new()
+
+
+func _initialize() -> void:
+	await process_frame
+	var part: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "dropin"
+	root.add_child(Takeover.new())
+	root.add_child(stage)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, 1.5, 4)
+	stage.add_child(cam)
+	await call("_" + part)
+	got["part"] = part
+	print("SELFTEST ", JSON.stringify(got))
+	quit()
+
+
+func _sheet(at: Vector3, points := 16, size := 1.0, kind: Variant = null) -> SoftBody3D:
+	var s: SoftBody3D = SoftBody3D.new() if kind == null else kind.new()
+	var m := PlaneMesh.new()
+	m.size = Vector2.ONE * size
+	m.subdivide_width = points - 2
+	m.subdivide_depth = points - 2
+	s.mesh = m
+	s.position = at
+	return s
+
+
+func _solid(kind: PhysicsBody3D, shape: Shape3D, at: Vector3) -> PhysicsBody3D:
+	var c := CollisionShape3D.new()
+	c.shape = shape
+	kind.add_child(c)
+	kind.position = at
+	stage.add_child(kind)
+	return kind
+
+
+func _points(s: SoftBody3D) -> PackedVector3Array:
+	var d := Takeover.driver(s)
+	return d.world.points_of(d.soft) if d != null else PackedVector3Array()
+
+
+func _low(s: SoftBody3D) -> float:
+	var y := INF
+	for p in _points(s):
+		y = minf(y, p.y)
+	return y
+
+
+func _middle(s: SoftBody3D) -> Vector3:
+	var sum := Vector3.ZERO
+	var all := _points(s)
+	for p in all:
+		sum += p / all.size()
+	return sum
+
+
+## The longest any edge is, times its length at rest.
+func _stretch(s: SoftBody3D) -> float:
+	var d := Takeover.driver(s)
+	var p := _points(s)
+	var worst := 0.0
+	for t in d.soft.topo.tris.size() / 3:
+		var a: int = d.soft.topo.tris[t * 3]
+		var b: int = d.soft.topo.tris[t * 3 + 1]
+		worst = maxf(worst, p[a].distance_to(p[b]) / d.soft.rest[a].distance_to(d.soft.rest[b]))
+	return worst
+
+
+func _ticks(n: int) -> void:
+	for t in n:
+		await physics_frame
+
+
+## An ordinary SoftBody3D: its pins, attachments, layers, transform, areas and methods do what they do in Godot.
+func _dropin() -> void:
+	var hook := Node3D.new()
+	hook.position = Vector3(-0.5, 3, -0.5)
+	stage.add_child(hook)
+	var flag := _sheet(Vector3(0, 3, 0))
+	stage.add_child(flag)
+	flag.set_point_pinned(0, true, flag.get_path_to(hook))
+	flag.set_point_pinned(15, true)
+	_solid(StaticBody3D.new(), WorldBoundaryShape3D.new(), Vector3.ZERO)
+	var lies := _sheet(Vector3(3, 0.5, 0))
+	var through := _sheet(Vector3(6, 0.5, 0))
+	through.collision_mask = 0
+	through.collision_layer = 0
+	var sent := _sheet(Vector3(9, 5, 0))
+	var kicked := _sheet(Vector3(12, 5, 0), 16, 1.0, SoftNode)
+	var own := _sheet(Vector3(15, 5, 0))
+	own.set_meta("godot_physics", true)
+	var back := _sheet(Vector3(18, 5, 0), 16, 1.0, SoftNode)
+	var blown := _sheet(Vector3(21, 5, 0))
+	blown.rotation.x = PI / 2
+	var gone := _sheet(Vector3(24, 5, 0))
+	for s in [lies, through, sent, kicked, own, back, blown, gone]:
+		stage.add_child(s)
+	var area := Area3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = Vector3(3, 20, 60)
+	area.add_child(c)
+	area.position = Vector3(21, 5, 0)
+	var from := Node3D.new()
+	area.add_child(from)
+	area.wind_force_magnitude = 5.0
+	stage.add_child(area)
+	area.wind_source_path = area.get_path_to(from)
+	await _ticks(10)
+	got["on_gpu"] = [flag, lies, through, sent, kicked, back, blown, gone].all(func(s: SoftBody3D) -> bool: return Takeover.driver(s) != null)
+	got["left_alone"] = Takeover.driver(own) == null
+	hook.position += Vector3(0, 0.3, 0.2)
+	var sent_from := _middle(sent)
+	sent.global_position += Vector3(0, 0, 30)
+	var any: Node = kicked                     # through a variable of the type SoftBody3D it would be Godot's own method
+	any.apply_central_impulse(Vector3(0, 0, 3))
+	gone.queue_free()
+	await _ticks(2)
+	got["sent_m"] = (_middle(sent) - sent_from).z
+	back.solver = 1
+	await _ticks(58)
+	got["kicked_m"] = _middle(kicked).z
+	got["blown_m"] = _middle(blown).z
+	var p := _points(flag)
+	var start: PackedVector3Array = Takeover.driver(flag).soft.points
+	got["hook_mm"] = 1000.0 * p[0].distance_to(start[0] + Vector3(0, 0.3, 0.2))
+	got["pin_mm"] = 1000.0 * p[15].distance_to(start[15])
+	got["flag_low"] = _low(flag)
+	got["given_back"] = Takeover.driver(back) == null
+	any = back
+	got["back_y"] = any.get_point_transform(0).y
+	var tall := BoxMesh.new()
+	lies.mesh = tall
+	await _ticks(90)
+	got["other_mesh_points"] = _points(lies).size()
+	var about := AABB(_points(lies)[0], Vector3.ZERO)
+	for q in _points(lies):
+		about = about.expand(q)
+	got["other_mesh_size"] = about.size.length()
+	got["other_mesh_y"] = about.get_center().y
+	got["through_y"] = _low(through)
+	got["stretch"] = _stretch(flag)
+
+
+## What it lies on, whatever its shape, and what lies on it.
+func _contact() -> void:
+	var shapes := {}
+	var x := 0.0
+	var convex := ConvexPolygonShape3D.new()
+	convex.points = BoxMesh.new().get_faces()
+	var level := ConcavePolygonShape3D.new()
+	level.set_faces(Transform3D(Basis.from_scale(Vector3(3, 1, 3))) * PlaneMesh.new().get_faces())
+	var hills := HeightMapShape3D.new()
+	hills.map_width = 5
+	hills.map_depth = 5
+	hills.map_data = PackedFloat32Array(range(25).map(func(_i: int) -> float: return 0.0))
+	var ball := SphereShape3D.new()
+	var can := CylinderShape3D.new()
+	var pill := CapsuleShape3D.new()
+	var on := {"box": [BoxShape3D.new(), 0.5], "sphere": [ball, 0.5], "cylinder": [can, 1.0], "capsule": [pill, 1.0], "convex": [convex, 0.5], "level": [level, 0.0], "hills": [hills, 0.0]}
+	for k in on:
+		x += 5.0
+		_solid(StaticBody3D.new(), on[k][0], Vector3(x, 0, 0))
+		var s := _sheet(Vector3(x, on[k][1] + 0.2, 0), 24, 1.2)
+		stage.add_child(s)
+		shapes[k] = [s, on[k][1]]
+	var net := _sheet(Vector3(0, 1, 0), 20, 1.5)
+	stage.add_child(net)
+	for i in 20:
+		for e in [i, 380 + i, i * 20, i * 20 + 19]:
+			net.set_point_pinned(e, true)
+	var weight := RigidBody3D.new()
+	weight.mass = 0.3
+	var small := SphereShape3D.new()
+	small.radius = 0.15
+	_solid(weight, small, Vector3(0, 1.4, 0))
+	var low := _sheet(Vector3(-5, 1.0, 0), 24, 1.2)
+	var high := _sheet(Vector3(-5, 1.12, 0), 24, 1.2)
+	stage.add_child(low)
+	stage.add_child(high)
+	var post := SphereShape3D.new()
+	post.radius = 0.4
+	_solid(StaticBody3D.new(), post, Vector3(-5, 0.3, 0))
+	await _ticks(150)
+	for k in shapes:
+		var top := -INF
+		for p in _points(shapes[k][0]):
+			top = maxf(top, p.y)
+		got[k + "_top_mm"] = 1000.0 * (top - shapes[k][1])
+	got["weight_y"] = weight.position.y
+	got["layers_mm"] = 1000.0 * (_middle(high).y - _middle(low).y)
+	got["stretch"] = _stretch(high)
+
+
+## The rest of the game finds the cloth: a ray, an Area3D, and only while it is there. A fast ball on a layer the cloth does
+## not touch flies through where it hangs.
+func _seen() -> void:
+	var s := _sheet(Vector3.ZERO, 14, 1.0, SoftNode)
+	s.collision_layer = 1
+	s.collision_mask = 0
+	var signals := []
+	var area := Area3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = Vector3(3, 3, 3)
+	area.add_child(c)
+	area.body_entered.connect(func(b: Node) -> void: signals.append(["in", b]))
+	area.body_exited.connect(func(b: Node) -> void: signals.append(["out", b]))
+	stage.add_child(area)
+	stage.add_child(s)
+	for i in 14:
+		s.set_point_pinned(i, true)
+		s.set_point_pinned(14 * 13 + i, true)
+	var ball := RigidBody3D.new()
+	var round_ := CollisionShape3D.new()
+	round_.shape = SphereShape3D.new()
+	round_.shape.radius = 0.1
+	ball.add_child(round_)
+	ball.collision_layer = 0
+	ball.collision_mask = 0
+	ball.gravity_scale = 0.0
+	ball.position = Vector3(0, 8, 0.2)
+	ball.linear_velocity = Vector3(0, -20, 0)
+	stage.add_child(ball)
+	await _ticks(90)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(0.1, 1, 0.1), Vector3(0.1, -1, 0.1))
+	var hit := stage.get_world_3d().direct_space_state.intersect_ray(ray)
+	got["ray_finds_it"] = hit.get("collider") == s
+	got["ray_y"] = hit.get("position", Vector3.INF).y
+	got["entered_once"] = signals.filter(func(e: Array) -> bool: return e == ["in", s]).size() == 1 and signals.filter(func(e: Array) -> bool: return e == ["out", s]).is_empty()
+	got["ball_m"] = 8.0 - ball.position.y
+	s.queue_free()
+	await _ticks(5)
+	got["gone"] = stage.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Bodies of three weights fall on nets of three finenesses, held all round, and stay there; and a force moves a sheet as it should.
+func _net() -> void:
+	var balls := []
+	var x := 0.0
+	for n in [4, 16, 32]:
+		for kg in [0.1, 0.5, 5.0]:
+			x += 4.0
+			var s := _sheet(Vector3(x, 0, 0), n, 1.2, SoftNode)
+			s.linear_stiffness = 1.0
+			s.total_mass = 0.5
+			stage.add_child(s)
+			for i in n * n:
+				if i % n in [0, n - 1] or i < n or i >= n * n - n:
+					s.set_point_pinned(i, true)
+			var b := RigidBody3D.new()
+			var c := CollisionShape3D.new()
+			c.shape = SphereShape3D.new()
+			c.shape.radius = 0.1
+			b.add_child(c)
+			b.mass = kg
+			b.position = Vector3(x, 0.45, 0)
+			stage.add_child(b)
+			balls.append(b)
+	x += 4.0
+	var free_ = _sheet(Vector3(x, 0, 0), 13, 0.6, SoftNode)
+	free_.gravity_scale = 0.0
+	free_.damping_coefficient = 0.0
+	free_.total_mass = 0.2
+	free_.air_drag = 0.0
+	stage.add_child(free_)
+	await _ticks(3)
+	var from := _middle(free_).x
+	for t in 30:
+		free_.apply_force(84, Vector3(1, 0, 0))
+		free_.apply_central_force(Vector3(1, 0, 0))
+		await physics_frame
+	got["forced_m"] = snappedf(_middle(free_).x - from, 0.001)
+	await _ticks(120)
+	var held := 0
+	for b: RigidBody3D in balls:
+		held += int(b.position.y > -1.0)
+	got["held"] = held
+	got["of"] = balls.size()
+
+
+## Hanging strips in a side wind or a stream: heavy cloth is blown aside less than light cloth, also piece by piece in one mesh.
+func _weight() -> void:
+	var x := 0.0
+	for wet: bool in [false, true]:
+		var strips := {}
+		for k in ["light", "heavy", "half"]:
+			x += 4.0
+			var s := _sheet(Vector3(x, 5, 0), 21, 1.0, SoftNode)
+			s.rotation.x = PI / 2
+			s.linear_stiffness = 1.0
+			s.simulation_precision = 8
+			s.damping_coefficient = 0.5
+			s.bend_give = 5.0
+			s.air_drag = 1.0
+			s.total_mass = {"light": 0.1, "heavy": 0.5, "half": 0.3}[k]
+			if k == "half":                    # one side five times as heavy as the other: 0.1 and 0.5 kg/m2
+				var arrays: Array = s.mesh.get_mesh_arrays()
+				var c := PackedColorArray()
+				for p: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+					c.append(Color(1, 1 if p.x > 0.0 else 0, 1))
+				arrays[Mesh.ARRAY_COLOR] = c
+				s.mesh = ArrayMesh.new()
+				s.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				s.heaviest = 5.0
+			if not wet:
+				s.wind = Vector3(0, 0, 1.5)
+			stage.add_child(s)
+			var top := -INF
+			for p: Vector3 in s.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				top = maxf(top, -p.z)
+			var at := 0
+			for p: Vector3 in s.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if -p.z > top - 0.001:
+					s.set_point_pinned(at, true)
+				at += 1
+			strips[k] = s
+		if wet:
+			var f: Area3D = load((get_script() as Script).resource_path.get_base_dir().path_join("../fluid_area.gd").simplify_path()).new()
+			var c := CollisionShape3D.new()
+			c.shape = BoxShape3D.new()
+			c.shape.size = Vector3(12, 6, 12)
+			f.add_child(c)
+			f.flow = Vector3(0, 0, 0.05)
+			f.position = Vector3(x - 4.0, 5, 0)
+			stage.add_child(f)
+		await _ticks(900 if wet else 240)          # in so slow a stream it takes its time
+		var sum := {}
+		for t in 60:                           # the mean over a second, as it flutters
+			await physics_frame
+			if t % 10 == 0:
+				for k in strips:
+					var d := Takeover.driver(strips[k])
+					var p := _points(strips[k])
+					for i in p.size():
+						var local: Vector3 = d.soft.topo.points[i]
+						if local.z > 0.45 and absf(local.x) > 0.2:
+							var name_: String = k if k != "half" else ("half_heavy" if local.x > 0.0 else "half_light")
+							sum[name_] = sum.get(name_, Vector2.ZERO) + Vector2(p[i].z, 1.0)
+		for k in sum:
+			got[("water_" if wet else "air_") + k + "_m"] = snappedf(sum[k].x / sum[k].y, 0.001)
+
+
+## Dipped in water and taken out: the wind moves wet cloth and wet hair less than dry, until they have dried.
+func _wet() -> void:
+	var strips := {}
+	var hairs := {}
+	var x := 0.0
+	for k in ["dry", "wet"]:
+		x += 4.0
+		var s := _sheet(Vector3(x, 5, 0), 21, 1.0, SoftNode)
+		s.rotation.x = PI / 2
+		s.linear_stiffness = 1.0
+		s.simulation_precision = 8
+		s.damping_coefficient = 0.5
+		s.bend_give = 5.0
+		s.air_drag = 1.0
+		s.total_mass = 0.2
+		s.dry_seconds = 3.0
+		s.wind = Vector3(0, 0, 1.5)
+		stage.add_child(s)
+		var at := 0
+		for p: Vector3 in s.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if p.z < -0.499:
+				s.set_point_pinned(at, true)
+			at += 1
+		strips[k] = s
+		for blown: bool in [false, true]:
+			x += 4.0
+			var ground := MeshInstance3D.new()
+			ground.mesh = SphereMesh.new()
+			ground.position = Vector3(x, 5, 0)
+			stage.add_child(ground)
+			var h := Hair.new()
+			h.strands = 2000
+			h.length = 0.2
+			h.dry_seconds = 3.0
+			h.wind = Vector3(0, 0, 4.0 if blown else 0.0)
+			ground.add_child(h)
+			hairs[k + ("_blown" if blown else "_still")] = h
+	var pool: Area3D = load((get_script() as Script).resource_path.get_base_dir().path_join("../fluid_area.gd").simplify_path()).new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = Vector3(12, 6, 12)              # around the wet three only, which hang at 16, 20 and 24 m
+	pool.add_child(c)
+	pool.position = Vector3(20, 5, 0)
+	stage.add_child(pool)
+	await _ticks(30)
+	pool.free()
+	for when in ["soon", "later"]:
+		await _ticks(90 if when == "soon" else 900)
+		var sum := {}
+		for t in 60:                               # the mean over a second, as it flutters
+			await physics_frame
+			if t % 10 == 0:
+				for k in strips:
+					sum["cloth_" + k] = sum.get("cloth_" + k, 0.0) + _middle(strips[k]).z / 6.0
+				for k in hairs:
+					var p := RenderingServer.get_rendering_device().buffer_get_data(hairs[k]._hair._buf.pos).to_float32_array()
+					var n: int = hairs[k]._hair.points
+					var z := 0.0
+					for i in range(n - 1, p.size() / 4, n):
+						z += p[i * 4 + 2] * n * 4.0 / p.size()
+					sum[k] = sum.get(k, 0.0) + z / 6.0
+		for k in strips:
+			got["cloth_%s_%s_mm" % [k, when]] = snappedf(sum["cloth_" + k] * 1000.0, 0.1)
+			got["hair_%s_%s_mm" % [k, when]] = snappedf((sum[k + "_blown"] - sum[k + "_still"]) * 1000.0, 0.1)
+
+
+## A tube with two bones, a skirt round it, and one that jumps far away.
+func _wear() -> void:
+	var skeleton := Skeleton3D.new()
+	skeleton.add_bone("low")
+	skeleton.add_bone("high")
+	skeleton.set_bone_parent(1, 0)
+	skeleton.set_bone_rest(1, Transform3D(Basis(), Vector3(0, 0.5, 0)))
+	skeleton.reset_bone_poses()
+	stage.add_child(skeleton)
+	var body := MeshInstance3D.new()
+	body.mesh = _tube(24, 21, 0.1, 0.1, 1.0, 0.0)
+	skeleton.add_child(body)
+	body.skeleton = body.get_path_to(skeleton)
+	var skirt := SoftNode.new()
+	skirt.mesh = _tube(32, 13, 0.12, 0.25, 0.4, 0.3)
+	skirt.linear_stiffness = 1.0
+	skirt.simulation_precision = 8
+	skeleton.add_child(skirt)
+	skirt.skeleton = skirt.get_path_to(skeleton)
+	for i in 32:
+		skirt.set_point_pinned(12 * 32 + i, true)
+	for t in 90:
+		skeleton.set_bone_pose_rotation(1, Quaternion(Vector3.RIGHT, 0.5 * sin(t * 0.12)))
+		skeleton.rotation.y = t * 0.08
+		await process_frame
+	got["on_gpu"] = Takeover.driver(skirt) != null
+	got["stretch"] = _stretch(skirt)
+	got["inside_mm"] = _inside(skirt, skeleton)
+	skeleton.position += Vector3(50, 3, 0)
+	for t in 3:
+		await process_frame
+	got["stretch_after_jump"] = _stretch(skirt)
+	got["away_m"] = _middle(skirt).distance_to(skeleton.global_position)
+
+
+## How deep a point is in the lower half of the tube, which does not bend.
+func _inside(s: SoftBody3D, skeleton: Skeleton3D) -> float:
+	var deep := 0.0
+	for p in _points(s):
+		var q := skeleton.global_transform.affine_inverse() * p
+		if q.y < 0.4 and q.y > 0.0:
+			deep = maxf(deep, 0.1 - Vector2(q.x, q.z).length())
+	return 1000.0 * deep
+
+
+func _tube(wide: int, high: int, r_top: float, r_low: float, tall: float, from: float) -> ArrayMesh:
+	var p := PackedVector3Array()
+	var index := PackedInt32Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for h in high:
+		var u := h / float(high - 1)
+		for w in wide:
+			var y := from + tall * u
+			p.append(Vector3(cos(TAU * w / wide), 0, sin(TAU * w / wide)) * lerpf(r_low, r_top, u) + Vector3(0, y, 0))
+			var up := smoothstep(0.4, 0.6, y)
+			bones.append_array([0, 1, 0, 0])
+			weights.append_array([1.0 - up, up, 0.0, 0.0])
+			if h < high - 1:
+				var a := h * wide + w
+				var b := h * wide + (w + 1) % wide
+				index.append_array([a, b, a + wide, b, b + wide, a + wide])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = p
+	arrays[Mesh.ARRAY_INDEX] = index
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+func _fur() -> void:
+	var ground := MeshInstance3D.new()
+	ground.mesh = SphereMesh.new()
+	stage.add_child(ground)
+	var fur := Hair.new()
+	fur.strands = 2000
+	fur.length = 0.1
+	ground.add_child(fur)
+	for t in 60:
+		ground.position.x = 0.5 * sin(t * 0.3)
+		await process_frame
+	got["on_gpu"] = fur.on_gpu()
+	if fur.on_gpu():
+		var p := RenderingServer.get_rendering_device().buffer_get_data(fur._hair._buf.pos).to_float32_array()
+		var far := 0.0
+		var bad := 0
+		for i in p.size() / 4:
+			var q := Vector3(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])
+			bad += int(not q.is_finite())
+			far = maxf(far, q.distance_to(ground.position))
+		got["bad"] = bad
+		got["farthest_m"] = far
+
+
+## Without compute shaders: the same nodes, Godot's own physics, no errors.
+func _fallback() -> void:
+	var plain := _sheet(Vector3(0, 2, 0))
+	var ours := _sheet(Vector3(3, 2, 0), 16, 1.0, SoftNode)
+	stage.add_child(plain)
+	stage.add_child(ours)
+	await _ticks(5)
+	var y := PhysicsServer3D.soft_body_get_point_global_position(plain.get_physics_rid(), 0).y
+	var any: Node = ours
+	any.apply_central_impulse(Vector3(0, 0, 1))
+	await _ticks(30)
+	got["godot_moves_it"] = PhysicsServer3D.soft_body_get_point_global_position(plain.get_physics_rid(), 0).y < y - 0.1
+	got["impulse_m"] = any.get_point_transform(0).z - 0.5
+	got["on_gpu"] = Takeover.driver(plain) != null or ours.on_gpu()
+	await _fur()

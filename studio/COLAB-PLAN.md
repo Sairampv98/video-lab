@@ -95,3 +95,5 @@ Stop if there is no GPU line.
 2. T3 and T4 in a second session.
 3. T5 alone in a third session.
 After each: report GPU and time, then Runtime > Disconnect and delete runtime.
+
+Godot 4.8 on the T4 (setup, the three routes, when it pays): `guides/godot-on-colab.md`.

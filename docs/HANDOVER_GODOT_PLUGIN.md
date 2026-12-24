@@ -1,0 +1,110 @@
+# Handover: the Godot plugin (cloth, hair, soft bodies on the GPU)
+
+State of 2026-12-24, version 1.2.0. For a session that goes on with the plugin after branch `tinynedo-gpu` has been merged with
+the other branches of video-lab.
+
+## Prompt to paste
+
+> Go on with our Godot 4.8 plugin for cloth, hair and soft bodies. Its public repository is
+> https://github.com/Sairampv98/godot-tinynedo (local clone `C:\Users\user\work\godot-tinynedo`). It is developed in video-lab under
+> `studio/tools/tinynedo/godot_addon` and copied from there.
+>
+> First read `docs/HANDOVER_GODOT_PLUGIN.md` in video-lab, then the plugin's `README.md`, sections "Limits" and "Tests". Then do the
+> checks under "Before you change anything" in the handover and tell me whether the merge kept the plugin whole.
+>
+> After that, work on the list "What is still wrong" from the top. For each point: measure it first, change it, and run the
+> scenes again that the handover names, so that nothing else gets worse. Put new figures into the README, also when they are bad.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| The plugin, where it is worked on | video-lab, `studio/tools/tinynedo/godot_addon` |
+| Its public repository, with a demo and the films | `godot-tinynedo`, `addons/godot_tinynedo`, `media/` |
+| Tests that belong to the suite | `studio/tests/test_tinynedo.py`; they run `fast/selftest.gd` and need a GPU and Godot |
+| Bigger scenes, behind the figures in the README | `studio/tools/tinynedo/scenes`, started with `run_scenes.py` |
+| The two models for `dancer` and `fox` | on the user's computer only: `D:\video-studio-out\godot-plugin-tests\models`. Do not publish the files |
+| Godot on a free Colab T4 | `studio/guides/godot-on-colab.md`, `studio/tools/colab_godot` |
+
+The GPU solver is in `godot_addon/fast`:
+
+| File | What it does |
+|---|---|
+| `takeover.gd` | autoload; finds every `SoftBody3D` and gives it a driver, or says why not |
+| `driver.gd` | one for each soft body: reads its properties, pins and attachments, draws it, hands it back to Godot |
+| `world.gd` | one for each physics world: buffers, colliders, the order of the steps, what rigid bodies get back |
+| `soft.comp` | the solver itself, one operation for each `OP_...` |
+| `stand_in.gd` | the body that rays, queries and `Area3D` find in place of the cloth |
+| `strands.comp`, `fluid.comp`, `pose.gd`, `parts.gd` | hair, fluids, skinned bodies, preparing meshes |
+
+`solver.gd`, `cloth.gd`, `hair.gd`, `shaders/` and `upstream/` are the older nodes that use the tinyNeDO network. `upstream/` stays
+unmodified; a test compares its checksums.
+
+## Merging `tinynedo-gpu`
+
+Tried on 2026-12-24 against `linux-validation` at `c5c7c8f`: only `sheet3d/bin/windows/sculpta.exe` and `sheet3d.exe` conflict.
+Keep the ones of `linux-validation`: they are of round 51, those of `tinynedo-gpu` of round 49. If `sheet3d` has gone on since, keep the
+newest.
+
+## Before you change anything
+
+1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.2.0.
+2. Compare `godot_addon` with `addons/godot_tinynedo` of the public repository. Only the `.uid` files may differ, which are kept
+   there only. If the merge changed something, find out which side is right before you copy.
+3. From `studio/`: `python tests/test_tinynedo.py`, then `python tools/tinynedo/scenes/run_scenes.py`. Both need `GODOT` in
+   `studio.env`. In a worktree without that file, set `STUDIO_ENV` to the one of the main clone.
+4. Expected from the scenes: `physics` 1 wrong at 30 ticks and 0 at 60, 120 and 240; `hard` 1 wrong with Jolt and 2 with
+   GodotPhysics3D; `coarse` 16 wrong; `net` a few bodies over the rim and 0 inside the edge.
+
+## What is still wrong
+
+The order is a suggestion; the user has not set one.
+
+1. **A sheet of 8×8 points falls past the small convex shape.** This came with the last change: the limit on how fast a body that starts
+   inside something comes out (`OUT` and `BORN` in `soft.comp`, `age` in `world.gd`). Marking only bodies that are more than 20 mm deep did
+   not help. Scenes: `coarse`, and `born` for what the limit is there for.
+2. **Other coarse meshes.** 2×2 points fall past a ball, a capsule and a convex shape, 4×4 past the convex shape; a ball falls through
+   a net of 16 points held at its corners. Scene: `coarse`.
+3. **The dancer costs about 20 ms of GPU time** on the AMD integrated GPU, 11 to 13 of them for finding contacts (`FIND` in
+   `soft.comp`), and about 7 ms on a T4. Layers are what costs. Scenes: `dancer`, `cost`.
+4. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
+5. **Loose specks around the head** when long hair moves fast. Seen in the film; the cause is not known.
+6. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`.
+7. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
+8. **One sheet of simple cloth is slower than with Jolt alone**: 1.7 against 1.0 ms a frame. Scene: `side`.
+9. **Not tested:** the final version on a T4 or on Linux (an earlier one passed there), Intel GPUs, macOS, phones, and the
+   `colab-mcp` way of the Colab guide.
+
+## Things that cost us time
+
+- Godot does not call a script's method through a variable typed `SoftBody3D`, for example `apply_impulse()`; its own runs instead.
+- A new body has no colliders near it in its first tick, so nothing about them can be decided there.
+- `_state` in `world.gd` has a third entry only for bodies that are new. Do not put anything else there.
+- The settings of a node are cached in `_params` in `driver.gd`; another mesh has to clear them.
+- An `Area3D` blows along -Z of its wind source.
+- A scene run with `--script` does not load the autoload: add `fast/takeover.gd` by hand, as the scenes do.
+- A new buffer in `soft.comp` also has to be in the list of names in `world.gd`, or no operation gets its data.
+- Headless Godot has no GPU device. Tests need a window.
+- Measure times one after the other, everything else in parallel.
+- The README exists twice. The one in `godot_addon` has full addresses for the pictures and no demo picture; the one at the root of the
+  public repository has relative ones. Change both.
+
+## What the user has decided
+
+- The plain GPU solver takes the place of `SoftBody3D` and hair, with Godot as the fallback. tinyNeDO stays for layered cloth.
+- It has to be a drop-in: the same options as Godot, and nothing to learn again.
+- Tests have to be comprehensive, not only simple ones: layers, a dancer, fur, water, wet and dry, different weights.
+- Nothing about drying is fixed in the code; it is a setting.
+- Tools stay at their versions, and there are no forks.
+- The user puts the plugin into the Godot store themselves.
+- The approval of 2026-12-24 was for the commits of version 1.2.0 only. Both repositories are public.
+
+## Added after 1.2.0: the walkthrough without a script (2026-12-24)
+
+- The plugin's README has a second walkthrough with 14 editor pictures. They are in `media/editor/` of the plugin repo; the scripts that
+  made them are in `studio/tools/tinynedo/editor_pictures/`.
+- Fixed: a soft body saved in a scene file away from the origin started with its position applied twice, which threw it off its pins.
+  Test: `test_cloth_placed_in_the_editor_starts_where_it_was_placed`.
+- Fixed: a new `FastHair3D` showed a cube in the editor.
+- New: `GarmentMesh`, a mesh for capes and skirts.
+- Godot itself recalculates the attachment offsets of a `SoftBody3D` when a scene is opened, so offsets typed by hand do not last.

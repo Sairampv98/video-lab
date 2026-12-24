@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, flesh, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -11,6 +11,7 @@ const Fire := preload("../fire.gd")
 const Water := preload("../water.gd")
 const Breakable := preload("../breakable.gd")
 const Replay := preload("../replay.gd")
+const Flesh := preload("../flesh.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -544,6 +545,153 @@ func _fur() -> void:
 			far = maxf(far, q.distance_to(ground.position))
 		got["bad"] = bad
 		got["farthest_m"] = far
+
+
+## Skin that gives way: a slab, a ball pressed into it and taken away, a heavy ball put down on it, and a limb in a tight ring.
+func _flesh() -> void:
+	var slab := MeshInstance3D.new()
+	slab.mesh = PlaneMesh.new()
+	slab.mesh.size = Vector2(0.6, 0.6)
+	slab.mesh.subdivide_width = 58
+	slab.mesh.subdivide_depth = 58
+	var red := StandardMaterial3D.new()
+	slab.mesh.material = red
+	stage.add_child(slab)
+	var f := Flesh.new()
+	slab.add_child(f)
+	var ball := AnimatableBody3D.new()
+	ball.sync_to_physics = false
+	_solid(ball, SphereShape3D.new(), Vector3(0, 0.1, 0))
+	ball.get_child(0).shape.radius = 0.04
+	await process_frame
+	await process_frame
+	got["on_gpu"] = f.on_gpu()
+	if not f.on_gpu():
+		got["why"] = f.error
+		return
+	got["material_kept"] = f._own.surface_get_material(0) == red
+	var dent := [PackedFloat32Array()]
+	f._flesh.watch = func(b: PackedByteArray) -> void: dent[0] = b.to_float32_array()
+	var look := func(what: String, middle: Vector3) -> void:       # how far in and out the skin is, and how deep in the ball
+		var low := 0.0
+		var high := 0.0
+		var inside := 0.0
+		var home: PackedVector3Array = f._flesh.ground.pose.points(f._flesh.ground.skin)
+		for e in dent[0].size() / 20:
+			var d := Vector3(dent[0][e * 20], dent[0][e * 20 + 1], dent[0][e * 20 + 2])
+			low = minf(low, d.y)
+			high = maxf(high, d.y)
+			inside = maxf(inside, 0.04 - middle.distance_to(home[e] + d))
+		got[what] = {"in_mm": -1000.0 * low, "out_mm": 1000.0 * high, "in_ball_mm": 1000.0 * inside}
+	for t in 120:
+		await physics_frame
+		await process_frame
+		ball.position.y = lerpf(0.1, 0.02, minf(t / 60.0, 1.0))
+	await look.call("pressed", ball.position)
+	for t in 60:                               # deeper than it can go
+		await physics_frame
+		await process_frame
+		ball.position.y = lerpf(0.02, -0.015, minf(t / 40.0, 1.0))
+	await look.call("too_deep", ball.position)
+	ball.position = Vector3(5, 5, 0)
+	for t in 90:
+		await physics_frame
+		await process_frame
+	await look.call("after", ball.position)
+	var heavy := RigidBody3D.new()
+	heavy.mass = 2.0
+	_solid(heavy, SphereShape3D.new(), Vector3(0, 0.05, 0))
+	heavy.get_child(0).shape.radius = 0.04
+	var way := AABB()
+	for t in 240:
+		await physics_frame
+		await process_frame
+		if t == 180:
+			way = AABB(heavy.position, Vector3.ZERO)
+		elif t > 180:
+			way = way.expand(heavy.position)
+	got["rests_at_mm"] = 1000.0 * (heavy.position.y - 0.04)
+	got["still_bobs_mm"] = 1000.0 * way.size.y
+	got["still_creeps_mm"] = 1000.0 * Vector2(way.size.x, way.size.z).length()
+	heavy.queue_free()
+	var world: Node = f._world
+	f.stop()
+	got["given_back"] = not f.on_gpu() and f._own == null and world._fleshes.is_empty() and world._follows.is_empty()
+	slab.queue_free()
+	# a limb of two bones, the lower one a hand; a ring of cloth is pulled tight around the upper one
+	var bones := Skeleton3D.new()
+	bones.add_bone("arm_1_l")
+	bones.add_bone("hand_l")
+	bones.set_bone_parent(1, 0)
+	bones.set_bone_rest(1, Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)))
+	bones.reset_bone_poses()
+	stage.add_child(bones)
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.1
+	tube.bottom_radius = 0.1
+	tube.height = 1.0
+	tube.rings = 48
+	tube.radial_segments = 48
+	var arrays := tube.get_mesh_arrays()
+	var which := PackedInt32Array()
+	var share := PackedFloat32Array()
+	for q: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+		which.append_array([1 if q.y > 0.0 else 0, 0, 0, 0])
+		share.append_array([1.0, 0.0, 0.0, 0.0])
+	for v in arrays[Mesh.ARRAY_VERTEX].size():
+		arrays[Mesh.ARRAY_VERTEX][v].y += 0.5
+	arrays[Mesh.ARRAY_BONES] = which
+	arrays[Mesh.ARRAY_WEIGHTS] = share
+	var limb := MeshInstance3D.new()
+	limb.mesh = ArrayMesh.new()
+	limb.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	limb.skin = bones.create_skin_from_rest_transforms()
+	bones.add_child(limb)
+	limb.skeleton = NodePath("..")
+	f = Flesh.new()
+	limb.add_child(f)
+	await process_frame
+	await process_frame
+	got["limb_on_gpu"] = f.on_gpu()
+	var hand := 0
+	for e in f._flesh.count:
+		hand += int(f._flesh.ground.pose.points(f._flesh.ground.skin)[e].y > 0.51)
+	got["soft_points"] = f._flesh.count
+	got["soft_in_hand"] = hand
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.12
+	ring.bottom_radius = 0.12
+	ring.height = 0.03
+	ring.rings = 2
+	ring.radial_segments = 48
+	ring.cap_top = false
+	ring.cap_bottom = false
+	var tight: SoftBody3D = SoftNode.new()
+	tight.mesh = ring
+	tight.position.y = 0.25
+	tight.total_mass = 0.1
+	tight.gravity_scale = 0.0
+	tight.linear_stiffness = 1.0
+	tight.simulation_precision = 10
+	tight.body_meshes = [limb.get_path()] as Array[NodePath]
+	stage.add_child(tight)
+	dent[0] = PackedFloat32Array()
+	f._flesh.watch = func(b: PackedByteArray) -> void: dent[0] = b.to_float32_array()
+	var before := PackedFloat32Array()
+	var most := 0.0
+	for t in 240:
+		await physics_frame
+		await process_frame
+		tight.shrinking_factor = 0.35 * smoothstep(0, 120, t)
+		if t > 180:
+			for e in mini(before.size(), dent[0].size()) / 20:
+				most = maxf(most, Vector3(dent[0][e * 20] - before[e * 20], dent[0][e * 20 + 1] - before[e * 20 + 1], dent[0][e * 20 + 2] - before[e * 20 + 2]).length())
+			before = dent[0]
+	var deep := 0.0
+	for e in dent[0].size() / 20:
+		deep = maxf(deep, -Vector3(dent[0][e * 20], dent[0][e * 20 + 1], dent[0][e * 20 + 2]).dot(Vector3(dent[0][e * 20 + 8], dent[0][e * 20 + 9], dent[0][e * 20 + 10])))
+	got["ring_in_mm"] = 1000.0 * deep
+	got["ring_twitch_mm"] = 1000.0 * most
 
 
 ## Without compute shaders: the same nodes, Godot's own physics, no errors.

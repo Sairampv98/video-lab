@@ -145,7 +145,7 @@ func _grow() -> void:
 		error = "it has no mesh to grow on"
 		push_error("%s: %s" % [name, error])
 		return
-	var topo := Parts.of_mesh(ground.mesh)
+	var topo := Parts.of_mesh(ground.mesh, false)
 	var pose := Pose.new(ground)
 	var all := pose.skin_rows(topo, PackedInt32Array(range(topo.points.size())))
 	var scale_ := pose.place().basis.get_scale().x
@@ -487,7 +487,7 @@ func _skin_colours(ground: MeshInstance3D, topo: Dictionary) -> PackedColorArray
 ## The fallback: an ordinary mesh with the bones of the skin under each root. Crossed ribbons, as nothing turns them to the camera.
 func _still(ground: MeshInstance3D, pose: Pose, made: Dictionary, all: PackedFloat32Array, _scale: float) -> void:
 	var arrays: Array = get_meta("arrays")
-	var topo := Parts.of_mesh(ground.mesh)
+	var topo := Parts.of_mesh(ground.mesh, false)
 	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var bones := PackedInt32Array()

@@ -11,8 +11,11 @@ static var _known := {}                        # mesh -> what topology() gave; w
 
 ## Points that share a place are one. Indices and colours of the constraints, and which triangles each point is in:
 ## the same for every size of the mesh. {of, points, tris, faces_from, faces, colours: [[links, kinds]], serial: [links, kinds]}
-static func of_mesh(mesh: Mesh) -> Dictionary:
+static func of_mesh(mesh: Mesh, cloth := true) -> Dictionary:     # not cloth: without what only a mesh that is cloth itself needs, most of the time it takes
 	if _known.has(mesh) and _known[mesh].same == _mark(mesh):
+		if cloth and not _known[mesh].has("edges"):
+			_faces(_known[mesh])
+			_links(_known[mesh])
 		return _known[mesh]
 	var points := PackedVector3Array()
 	var of := PackedInt32Array()
@@ -42,8 +45,9 @@ static func of_mesh(mesh: Mesh) -> Dictionary:
 				tris.append(b)
 				tris.append(c)
 	var out := {"same": _mark(mesh), "of": of, "points": points, "tris": tris}
-	_faces(out)
-	_links(out)
+	if cloth:
+		_faces(out)
+		_links(out)
 	if _known.size() > 64:
 		_known.clear()
 	_known[mesh] = out
@@ -378,4 +382,4 @@ static func coarse(topo: Dictionary, size: float, scale: float) -> Array:
 			tris.append(a)
 			tris.append(b)
 			tris.append(c)
-	return [only, tris]
+	return [only, tris, to]

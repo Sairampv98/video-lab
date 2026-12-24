@@ -252,6 +252,7 @@ void main() {
 void main() {
     uint i = pc.first + gl_GlobalInvocationID.x;
     if (gl_GlobalInvocationID.x >= pc.count) return;
+    if (i >= g.n && pos[i].w > 0.0) return;         // flesh.comp
     if (i >= g.n || pos[i].w == 0.0) {
         if (i < g.n && pc.a == 0u) { Body h = body[info[i].x]; wet[i] = max(medium(pos[i].xyz, h.wind.xyz, h.wind.w).wet, wet[i] * exp(-g.dt / max(h.f.z, 0.01))); }
         prev[i] = pos[i];
@@ -344,7 +345,7 @@ void main() {
     vec3 sum = vec3(0), rub = vec3(0); float many = 0.0, fast = 0.0;    // fast: how fast it came, seen from what it met
     if (pos[i].w > 0.0) {
         Body b = body[info[i].x]; vec3 p = pos[i].xyz, went = p - prev[i].xyz;
-        float best = 1e9; vec3 skin_n = vec3(0), skin_q = vec3(0), skin_v = vec3(0);
+        float best = 1e9; vec3 skin_n = vec3(0), skin_q = vec3(0), skin_v = vec3(0), skin_s = vec3(0); uvec3 skin_f = uvec3(0);
         for (uint k = 0u; k < K; ++k) {
             uint id = cand[i * K + k];
             if (id == NONE) break;
@@ -356,7 +357,7 @@ void main() {
             n /= ln;
             vec3 v = q - (s.x * prev[f.x].xyz + s.y * prev[f.y].xyz + s.z * prev[f.z].xyz);
             if (f.w >= FOLLOWS) {           // a closed body: out of it, on the side its nearest triangles face
-                if (l < best - 1e-5) { best = l; skin_n = n; skin_q = q; skin_v = v; }
+                if (l < best - 1e-5) { best = l; skin_n = n; skin_q = q; skin_v = v; skin_s = s; skin_f = f.xyz; }
                 else if (l < best + 1e-5) skin_n += n;
                 continue;
             }
@@ -384,7 +385,8 @@ void main() {
         }
         sum = (sum + rub) / max(many, 1.0);
         if (best < 1e8) {
-            vec3 d = p - skin_q; vec3 n = normalize(skin_n); float h = dot(d, n);
+            // triangles back to back, as in a fold, face nowhere together: then it is outside of them
+            float faces = length(skin_n); vec3 d = p - skin_q, n = faces > 1e-4 ? skin_n / faces : d / max(best, 1e-9); float h = dot(d, n);
             vec3 way = h >= 0.0 && best > 1e-7 ? d / best : n; float apart = h >= 0.0 ? best : -best;
             bool lost = false;               // it has gone through a limb: its cloth is stretched, and the skin holds it away from where it belongs
             if (move1[i].w > 0.0) {
@@ -399,6 +401,11 @@ void main() {
                 vec3 push = way * (h >= 0.0 ? b.a.x - best : b.a.x) + (h >= 0.0 ? vec3(0) : skin_q - p);
                 vec3 t = went - skin_v; fast = max(fast, length(t)); t -= way * dot(t, way);     // wet cloth clings
                 sum = sum - way * min(0.0, dot(sum, way)) + push - t * min(1.0, b.a.y * (1.0 + b.to_local[0].w * wet[i]) * length(push) / max(length(t), 1e-9));
+                // flesh gives way, see OP_SWING: what stops the cloth pushes the skin
+                if (max(pos[skin_f.x].w, max(pos[skin_f.y].w, pos[skin_f.z].w)) > 0.0) for (uint c = 0u; c < 3u; ++c) if (skin_s[c] > 0.0) {
+                    vec3 j = clamp(push * (-1e9 * skin_s[c] / (pos[i].w * pc.dt)), vec3(-1e8), vec3(1e8)); uint to = g.most_shapes * 8u + (skin_f[c] - g.high) * 4u;
+                    for (uint x = 0u; x < 3u; ++x) atomicAdd(hit[to + x], int(j[x]));
+                }
             }
         }
     }
@@ -406,7 +413,7 @@ void main() {
 }
 #endif
 
-#if defined(OP_FINISH) || defined(OP_COVER)
+#if defined(OP_FINISH) || defined(OP_COVER) || defined(OP_PRESS)
 // how far outside a shape a place is, in the shape's own coordinates, and which way is out
 float outside(Shape s, vec3 p, out vec3 n) {
     if (s.t.x < 0.5) { float l = length(p); n = l > 1e-9 ? p / l : vec3(0, 1, 0); return l - s.size.x; }
@@ -439,7 +446,7 @@ float outside(Shape s, vec3 p, out vec3 n) {
 }
 #endif
 
-#if defined(OP_FINISH) || defined(OP_COVER)
+#if defined(OP_FINISH) || defined(OP_COVER) || defined(OP_PRESS)
 struct Place { vec4 q0, q1; vec3 c0, c1; };
 vec4 after(vec3 r, vec4 q) { vec4 a = normalize(vec4(r * 0.5, 1)); return vec4(a.w * q.xyz + q.w * a.xyz + cross(a.xyz, q.xyz), a.w * q.w - dot(a.xyz, q.xyz)); }
 // where a shape is at the start and the end of this small step: on its way, and as far off it as the cloth has pushed it
@@ -453,13 +460,18 @@ Place place(uint k, Shape s) {
     }
     return o;
 }
+// the middle of the body's mass at the end of this small step
+vec3 middle(uint k) {
+    uint b = uint(load[k * 2u + 1u].y) * 4u; vec3 way = shape[k].p1.xyz - shape[k].p0.xyz;
+    return load[k * 2u].xyz - way * (1.0 - pc.u1) + ride[b + 2u].xyz + ride[b].xyz * pc.dt;
+}
 // how easily the body gives way there, with all the points that are on it pushing at once
 float yields(uint k, vec3 at, vec3 n) {
-    vec3 r = cross(at - load[k * 2u].xyz, n);
+    vec3 r = cross(at - middle(k), n);
     return (load[k * 2u].w + load[k * 2u + 1u].x * dot(r, r)) * max(1.0, ride[uint(load[k * 2u + 1u].y) * 4u].w);
 }
 void pushed(uint k, uint i, vec3 at, vec3 push, float points) {     // what moves the cloth one way moves the body the other way
-    vec3 j = -push / (pos[i].w * pc.dt), r = cross(at - load[k * 2u].xyz, j); uint to = uint(load[k * 2u + 1u].y) * 8u;
+    vec3 j = -push / (pos[i].w * pc.dt), r = cross(at - middle(k), j); uint to = uint(load[k * 2u + 1u].y) * 8u;
     for (uint x = 0u; x < 3u; ++x) { atomicAdd(hit[to + x], int(round(j[x] * 1e6))); atomicAdd(hit[to + 3u + x], int(round(r[x] * 1e6))); }
     atomicAdd(hit[to + 6u], int(round(points * 1000.0)));
 }
@@ -493,6 +505,35 @@ void main() {
 #define OUT 1.0
 #define BORN (b.a.w > 0.25 || (b.a.w > 0.1 && info[pc.count + me].w == 1u))
 
+#if defined(OP_COVER) || defined(OP_PRESS)
+bool gappy(Shape s, float wide) { return s.p0.w != 0.0 && wide >= (s.p1.w > 0.0 ? 0.1 : 1.0) * s.p0.w; }     // a tip pokes through small gaps too
+// The deepest place of a triangle in a shape: the shares of its corners in it, where that is and which way is out in the shape's own
+// coordinates, how far outside it is. False: it is not in there, or a corner is the deepest.
+bool deepest(Shape s, Place o, vec3 x, vec3 y, vec3 z, float wide, float thick, out vec3 r, out vec3 at, out vec3 n, out float h) {
+    uint to = uint(s.t.y + s.t.z), corners = uint(s.p1.w); bool tip = false;
+    vec4 q = o.q1, back = vec4(-q.xyz, q.w); vec3 c = o.c1; r = vec3(1.0 / 3.0); h = 0.0;
+    if (distance((x + y + z) / 3.0, corners > 0u ? c + turn(q, plane[to].xyz) : c) > wide + (corners > 0u ? plane[to].w : length(s.size.xyz)) + thick) return false;
+    vec3 x1 = turn(back, x - c), y1 = turn(back, y - c), z1 = turn(back, z - c);
+    // a corner under the middle of the triangle: up against the triangle, not out along the nearest flank, which at a
+    // sharp tip points sideways and leaves the tip where it is
+    if (corners > 0u) {
+        vec3 up = cross(z1 - x1, y1 - x1), best = vec3(0); float l = length(up), most = -1e9;
+        if (l > 1e-12) {
+            up /= l; if (dot(x1 - plane[to].xyz, up) < 0.0) up = -up;
+            for (uint v = to + 1u; v <= to + corners; ++v) { float d = dot(plane[v].xyz - x1, up); if (d > most) { most = d; best = plane[v].xyz; } }
+            if (-most >= thick) return false;                                   // the whole shape is on one side of it
+            r = nearest(best, x1, y1, z1); tip = min(r.x, min(r.y, r.z)) > 0.0;
+            if (tip) { h = -most; n = up; at = best - up * most; } else r = vec3(1.0 / 3.0);
+        }
+        if (!tip && wide < s.p0.w) return false;
+    }
+    // by turns to the nearest place inside the shape and to the nearest one on the triangle
+    for (int turns = 0; turns < 8 && !tip; ++turns) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); r = nearest(at - n * (h + s.p0.w), x1, y1, z1); }
+    if (!tip) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); }
+    return h < thick && max(r.x, max(r.y, r.z)) <= 0.999;                       // a corner: OP_FINISH and OP_PRESS see to that
+}
+#endif
+
 #ifdef OP_COVER
 // The gaps of a coarse mesh can be wider than what it lies on, and then no point of it is ever touched. So this looks for the
 // deepest place of every such triangle and shares the push among its three points. pc.a: 1 if OP_TOUCH has filled delta.
@@ -503,31 +544,12 @@ void main() {
     if (pos[i].w > 0.0 && b.a.w < 0.5) for (int look = 0; look < 2 && (look == 0 || many > 0.0); ++look) for (uint e = info[i].y; e < info[i].z; ++e) {   // first it counts
         uvec4 f = tri[adj[e]]; vec3 x = pos[f.x].xyz, y = pos[f.y].xyz, z = pos[f.z].xyz;
         float wide = max(distance(x, y), max(distance(y, z), distance(z, x)));
-        vec3 w = vec3(pos[f.x].w, pos[f.y].w, pos[f.z].w), mid = (x + y + z) / 3.0;
+        vec3 w = vec3(pos[f.x].w, pos[f.y].w, pos[f.z].w);
         for (uint k = 0u; k < g.shapes; ++k) {
             Shape s = shape[k];
-            uint to = uint(s.t.y + s.t.z), corners = uint(s.p1.w); bool tip = false;
-            if (s.p0.w == 0.0 || wide < (corners > 0u ? 0.1 : 1.0) * s.p0.w || !meets(k, me)) continue;      // a tip pokes through small gaps too
-            Place o = place(k, s); vec4 q = o.q1, back = vec4(-q.xyz, q.w); vec3 c = o.c1, n;
-            if (distance(mid, corners > 0u ? c + turn(q, plane[to].xyz) : c) > wide + (corners > 0u ? plane[to].w : length(s.size.xyz)) + b.a.x) continue;
-            vec3 x1 = turn(back, x - c), y1 = turn(back, y - c), z1 = turn(back, z - c), r = vec3(1.0 / 3.0), at; float h;
-            // a corner under the middle of the triangle: up against the triangle, not out along the nearest flank, which at a
-            // sharp tip points sideways and leaves the tip where it is
-            if (corners > 0u) {
-                vec3 up = cross(z1 - x1, y1 - x1), best = vec3(0); float l = length(up), most = -1e9;
-                if (l > 1e-12) {
-                    up /= l; if (dot(x1 - plane[to].xyz, up) < 0.0) up = -up;
-                    for (uint v = to + 1u; v <= to + corners; ++v) { float d = dot(plane[v].xyz - x1, up); if (d > most) { most = d; best = plane[v].xyz; } }
-                    if (-most >= b.a.x) continue;                                       // the whole shape is on one side of it
-                    r = nearest(best, x1, y1, z1); tip = min(r.x, min(r.y, r.z)) > 0.0;
-                    if (tip) { h = -most; n = up; at = best - up * most; } else r = vec3(1.0 / 3.0);
-                }
-                if (!tip && wide < s.p0.w) continue;
-            }
-            // by turns to the nearest place inside the shape and to the nearest one on the triangle
-            for (int turns = 0; turns < 8 && !tip; ++turns) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); r = nearest(at - n * (h + s.p0.w), x1, y1, z1); }
-            if (!tip) { at = r.x * x1 + r.y * y1 + r.z * z1; h = outside(s, at, n); }
-            if (h >= b.a.x || max(r.x, max(r.y, r.z)) > 0.999) continue;                // a corner: OP_FINISH sees to that
+            if (!gappy(s, wide) || !meets(k, me)) continue;
+            Place o = place(k, s); vec4 q = o.q1; vec3 c = o.c1, r, at, n; float h;
+            if (!deepest(s, o, x, y, z, wide, b.a.x, r, at, n, h)) continue;
             float share = f.x == i ? r.x : f.y == i ? r.y : r.z, all = dot(w, r * r);
             if (all <= 0.0) continue;
             if (look == 0) { many += 1.0; continue; }
@@ -630,13 +652,15 @@ void main() {
 }
 #endif
 
-#ifdef OP_DRAW
+#if defined(OP_DRAW) || defined(OP_SHOW)
 vec2 oct(vec3 n) {
     n /= abs(n.x) + abs(n.y) + abs(n.z);
     vec2 o = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1 : -1, n.y >= 0.0 ? 1 : -1);
     return o * 0.5 + 0.5;
 }
 uint pack(vec2 v) { uvec2 u = uvec2(clamp(v, 0.0, 1.0) * 65535.0); return u.x | (u.y << 16); }
+#endif
+#ifdef OP_DRAW
 void main() {
     uint v = gl_GlobalInvocationID.x;
     if (v >= pc.count) return;
@@ -652,3 +676,5 @@ void main() {
     vert[at] = pack(oct(n)); vert[at + 1u] = pack(t);
 }
 #endif
+
+// flesh.comp

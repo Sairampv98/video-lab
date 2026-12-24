@@ -66,7 +66,7 @@ Version 1.3.0 came after that merge. It is on `tinynedo-gpu`, made in the worktr
 3. From `studio/`: `python tests/test_tinynedo.py`, then `python tools/tinynedo/scenes/run_scenes.py`. Both need `GODOT` in
    `studio.env`. In a worktree without that file, set `STUDIO_ENV` to the one of the main clone.
 4. Expected from the scenes: `physics` 1 wrong at 30 ticks and 0 at 60, 120 and 240; `hard` 1 wrong with Jolt and 2 with
-   GodotPhysics3D; `coarse` 15 wrong; `net` a few bodies over the rim and 0 inside the edge.
+   GodotPhysics3D; `coarse` 10 wrong (15 up to 1.4.0); `net` 0 of 135 fallen (5 at 1.4.0, all over the rim).
 
 ## What is still wrong
 
@@ -85,7 +85,7 @@ The order is a suggestion; the user has not set one. Version 1.3.0 of the same d
 7. **Not tested:** 1.3.0 on a T4 or on Linux, Intel GPUs, macOS, phones, and the `colab-mcp` way of the Colab guide.
 
 Solved in 1.3.0: a sheet of 8×8 points no longer falls past the small convex shape (its corners are contacts of their own now, see `OP_COVER`).
-What `coarse` still calls wrong with 2×2 and 4×4 points and with the net are things that tip, slide or roll off; `tip.gd` shows it.
+What `coarse` still calls wrong with 2×2 and 4×4 points are things that tip, slide or roll off; `tip.gd` shows it.
 
 ### New in 1.4.0
 
@@ -142,6 +142,19 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
   came first (both done on 2026-12-24), flesh comes next. Work has started. Details in `GODOT_PLUGIN_REQUIREMENTS.md`.
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
+
+## Flesh, work in progress after 1.4.0 (2026-12-24)
+
+- `flesh.gd` (`FastFlesh3D`), `fast/flesh.comp` (put into `soft.comp`), class `Flesh` in `fast/world.gd`. The soft points are the first points of the
+  `Follow` that clothes lie on, so clothes feel every dent. The dent is taken back to the pose the mesh was made in and written into the vertex buffer;
+  Godot then moves the mesh with the skeleton as always. For that a bone is set again every frame, or Godot does not look at the buffer.
+- Bone names say how soft a part is (`SOFT` in `flesh.gd`). Without a hand or foot bone the end of the forearm or shin is hard.
+- Traps met: triangles without an area have no normal; triangles back to back cancel each other's normal (in `OP_TOUCH`: this threw points about); the
+  lever arm of a push on a rigid body has to come from the middle of the body in the small step, not at the end of the tick. The last one was also wrong
+  for cloth in 1.4.0: a 2 kg ball fell off a sheet of 0.3 kg in 4 of 5 starts, now in 0 of 5, but it still rolls.
+- Cost of a person with 3,186 soft points: 0.5 ms on the GPU. Start: about 1.7 s for a character of 185,000 vertices.
+- Not good yet: heavy balls creep 1 to 4 mm in two seconds; with `friction` 0 they slide away; 15 kg can slip off at some values of `precision`.
+- `scenes/dancer.gd` has the switch `FLESH=0.025` (environment). Solving the dancer costs 5.8 to 6.3 ms with it and 4.5 to 4.8 ms without.
 
 ## Added after 1.2.0: the walkthrough without a script (2026-12-24)
 

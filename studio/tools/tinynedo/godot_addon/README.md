@@ -28,6 +28,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Layers of cloth, or cloth that must not go through itself | the plugin |
 | Clothes on a skinned, animated character | the plugin, `FastSoftBody3D` with `body_meshes` |
 | Fur or hair that moves | the plugin, `FastHair3D` |
+| Skin that dents where something touches it | the plugin, `FastFlesh3D`; for plain wobble Godot's `SpringBoneSimulator3D` |
 | Cloth in water or oil, that gets wet and dries | the plugin, `FluidArea3D` |
 | Cloth that is light in one place and heavy in another | the plugin, `heaviest` |
 | GodotPhysics3D and one fine sheet | the plugin; it was about three times as fast in our test |
@@ -337,6 +338,24 @@ Select the animal's own `AnimationPlayer`, choose `run` in the Animation panel a
 
 ![Step 14: Let it run](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/editor/14.jpg)
 
+## Soft skin
+
+Add a `FastFlesh3D` as a child of the character's `MeshInstance3D`. The skin then gives way to physics bodies and to tight clothes that lie on
+this mesh (`body_meshes`), comes out a little around them, and swings when the character lands. Mesh, skeleton, animations and materials stay.
+
+- **How soft each part is** comes from the names of the bones: belly and thighs are soft, a head nearly hard, hands and feet hard. `parts` changes
+  that, for example `{"head": 0.6}` for softer cheeks. `painted` takes it from a colour of the vertices as well.
+- **`max_depth`** is how deep something can press in, 4 cm. **`firmness`** makes that harder, **`swing`** and **`damping`** are for the wobble.
+- **`cell`** is the distance between the computed points. On an AMD integrated GPU a whole person takes 0.5 ms at 2.5 cm and 0.9 ms at 1.5 cm.
+- The character's own capsule, its ragdoll and hit boxes on its bones do not press into it.
+
+There are no muscles, and the volume is not kept exactly: the bulge is an approximation. A heavy ball that lies on it creeps a few millimetres.
+Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` does not record flesh yet.
+
+**Light in the skin** is Godot's own: `subsurf_scatter_enabled` and `subsurf_scatter_skin_mode` in the `StandardMaterial3D`. It works with
+`FastFlesh3D`, only in Forward+, and took 1.2 ms for a body close to the camera. Leave `subsurf_scatter_transmittance_enabled` off if the game
+also runs in the Mobile renderer: in Godot 4.8 the skin turns white there.
+
 ## Record once, play anywhere
 
 `FastReplay3D` records what the plugin computes, and plays it without computing it again: cloth and soft bodies, hair, fire, water, and
@@ -497,6 +516,10 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next
 | `wind` | 0 | speed of the air in m/s, besides the wind of areas |
 | `air_drag` | 0 | more resistance of the air |
 
+**`FastFlesh3D`**: soft skin of a character. `body` (empty: the parent), `softness`, `max_depth`, `parts`, `painted`, `firmness`, `reach` (how far
+a dent goes around what presses), `bulge`, `friction`, `swing`, `damping`, `collision_layer`, `collision_mask`, `cell`, `precision`. `on_gpu()` and
+`error` say whether it works and why not.
+
 **`FastHair3D`**: hair or fur on a mesh. `grow_on` (empty: the parent), `strands`, `points_each`, `length`, `uneven`, `comb`, `lie`,
 `half_width`, `root_tint` and `tip_tint` shape it; `only_bones`, `bald_bones` and `only_boxes` say where; `stiffness`, `damping`,
 `inertia`, `gravity_scale`, `density`, `wind`, `air_drag`, `friction`, `radius`, `touch_body` and the collision layers move it;
@@ -560,7 +583,7 @@ when the scene starts; the pieces are bodies of the physics engine you use, and 
 
 - At most 128 soft bodies, skinned bodies they lie on and hairs together, 256 collision shapes and 16 fluid shapes in one world.
 - **Coarse meshes.** A sheet of 2×2 points tips off a small ball, capsule or convex shape unless it lands on it in the middle, and one of 4×4
-  points slides off the tip of a small convex shape. A ball on a net of 16 points held only at its corners can roll over the rim. Keep the
+  points slides off the tip of a small convex shape. A heavy ball on a light sheet can still roll over the rim. Keep the
   edges shorter than what the cloth lies on.
 - **Fast dances.** Single points of a skirt go 2 or 3 cm into the body for a moment, single edges stretch to several times their
   length, and up to 3 % of the edges of one layer show through the next. Cut sleeves to the arm: a narrower one tears. Skirts
@@ -688,10 +711,10 @@ with a known force. At 30, 60, 120 and 240 ticks a second:
 | Physics, 60, 120 and 240 ticks | all within their limits |
 | Physics, 30 ticks | one outside: a strip in still water drifts 33 mm, 30 allowed |
 | 2 N on a sheet of 0.2 kg for 0.5 s | moved 1.29 m; 1.25 m expected |
-| 45 bodies on nets held all round: 5 shapes, 0.1 to 5 kg, 16 to 1,024 points | none went through the net, 3 to 5 rolled over its rim |
+| 45 bodies on nets held all round: 5 shapes, 0.1 to 5 kg, 16 to 1,024 points | none went through the net or rolled over its rim, in three settings |
 | Ball at 10 m/s into a curtain, longest edge | 1.28 times with Jolt, 1.38 with GodotPhysics3D |
 | Cloth pressed between two boxes | trembles at up to 2 m/s |
-| Coarse sheets and nets on small shapes | sheets of 2×2 points fall past a ball, a capsule and a convex shape, of 4×4 and 8×8 past the convex shape; a net of 16 points held at its corners lets a ball through |
+| Coarse sheets and nets on small shapes | sheets of 2×2 points fall past a ball, a capsule and a convex shape, of 4×4 past the convex shape; a ball on a net of 16 points held at its corners stays on it |
 | 1 m of cloth pulled through a hole in a plate, 3 N and 10 N | goes through 40, 20 and 10 cm; stopped at 5 cm |
 | The same cloth, dipped into water | wetness 1.00; 0.17 after 3.5 s in air with `dry_seconds` 2 |
 | Wind on cloth, wet and dry | pushed 165 mm wet, 256 mm dry; the same again once it has dried |

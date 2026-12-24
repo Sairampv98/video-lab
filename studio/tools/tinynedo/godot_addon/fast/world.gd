@@ -9,6 +9,7 @@ const Pose := preload("pose.gd")
 const OPS: Array[String] = ["SHIFT", "SKIN", "PINS", "KICK", "MOVE", "FORGET", "CLEAR", "HASH", "FIND", "PREDICT", "SOLVE", "SERIAL",
 	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "SEEP", "DRAW"]
 const HAIR_SHAPE := preload("hair_shape.gdshaderinc")      # so that an exported game has it, however little is exported
+const FLESH_OPS: Array[String] = ["HOME", "SWING", "PRESS", "YIELD", "DENT", "SHOW"]
 const STRAND_OPS: Array[String] = ["NEAR", "STEP", "TIED", "DRAW", "KEEP"]
 const TOUCHES := 10                            # K in soft.comp
 const SLOTS := 128
@@ -90,6 +91,29 @@ class Follow:
 	var first := 0
 	var _last := Transform3D.IDENTITY
 
+## Skin that gives way: some of the points of a Follow, its first ones. See flesh.comp.
+class Flesh:
+	var ground: Follow
+	var count := 0                             # how many of its points
+	var inv_mass := PackedFloat32Array()
+	var rows := PackedByteArray()              # `Flesh` in flesh.comp, one for each
+	var ring := PackedInt32Array()
+	var fine := PackedByteArray()              # `Fine` there, the vertices of all surfaces
+	var surfaces := []                         # [vertex buffer, its vertices, first in `fine`, how many there]
+	var substeps := 4
+	var layer := 1
+	var mask := 1
+	var exclude: Array[RID] = []
+	var bones := RID()                         # the skeleton of the renderer
+	var changed := false                       # `rows` or `inv_mass`
+	var watch := Callable()                    # for tests: gets `dent` after every tick
+	var slot: int:
+		get: return ground.slot
+	var _buf := {}
+	var _set := RID()
+	var _shows: Array[RID] = []
+
+
 ## Hair or fur, grown from a Follow without triangles.
 class Hair:
 	var ground: Follow
@@ -148,6 +172,7 @@ var _buf := {}
 var _all: Array[Soft] = []
 var _follows: Array[Follow] = []
 var _hairs: Array[Hair] = []
+var _fleshes: Array[Flesh] = []
 var _poses: Array[Pose] = []
 var _strand_ops := {}                         # points of a strand -> [shaders, pipelines]
 var _total := 0                               # points, with those that only follow
@@ -204,12 +229,15 @@ func _init() -> void:
 
 func _source(file: String) -> String:
 	var here := (get_script() as Script).resource_path.get_base_dir()
-	return FileAccess.get_file_as_string(here.path_join(file)).replace("// fluid.comp\n", FileAccess.get_file_as_string(here.path_join("fluid.comp")))
+	var out := FileAccess.get_file_as_string(here.path_join(file))
+	for part: String in ["fluid.comp", "flesh.comp"]:
+		out = out.replace("// %s\n" % part, FileAccess.get_file_as_string(here.path_join(part)))
+	return out
 
 
-func _compile() -> void:
+func _compile(ops := OPS) -> void:
 	var text := _source("soft.comp")
-	for op in OPS:
+	for op in ops:
 		var src := RDShaderSource.new()
 		src.source_compute = "#version 450\n#define OP_%s\n%s" % [op, text]
 		var spirv := _rd.shader_compile_spirv_from_source(src)
@@ -226,6 +254,14 @@ func add(one: RefCounted) -> void:
 		_all.append(one)
 	elif one is Follow:
 		_follows.append(one)
+	elif one is Flesh:
+		for f: Follow in _follows.duplicate():     # what lies on this mesh already
+			if f.pose.node == one.ground.pose.node and f.tris.size() > 0:
+				one.ground.wearers.append_array(f.wearers)
+				_follows.erase(f)
+		one.ground.wearers.append(one)
+		_follows.append(one.ground)
+		_fleshes.append(one)
 	else:
 		_hairs.append(one)
 	_dirty = true
@@ -237,7 +273,14 @@ func remove(one: RefCounted) -> void:
 	elif one is Follow:
 		_follows.erase(one)
 	else:
-		_hairs.erase(one)
+		if one is Flesh:
+			_fleshes.erase(one)
+			_follows.erase(one.ground)             # what lay on it lies on the mesh as it is
+			for w: RefCounted in one.ground.wearers:
+				if w != one:
+					lie_on(one.ground.pose.node, one.ground.size, w)
+		else:
+			_hairs.erase(one)
 		for k in one._buf:
 			_rd.free_rid(one._buf[k])
 		one._buf.clear()
@@ -251,14 +294,14 @@ func remove(one: RefCounted) -> void:
 ## A mesh as something to lie on, as coarse as is good for what lies on it. All that lie on the same mesh share it.
 func lie_on(m: MeshInstance3D, size: float, wearer: RefCounted) -> void:
 	for f in _follows:
-		if f.pose.node == m and f.tris.size() > 0 and f.size <= size * 1.5:
+		if f.pose.node == m and f.tris.size() > 0 and (f.size <= size * 1.5 or _fleshes.any(func(o: Flesh) -> bool: return o.ground == f)):
 			f.wearers.append(wearer)
 			return
 	var one := Follow.new()
 	one.pose = Pose.new(m)
 	one.size = size
 	one.wearers = [wearer]
-	var topo := Parts.of_mesh(m.mesh)
+	var topo := Parts.of_mesh(m.mesh, false)
 	var less := Parts.coarse(topo, size, one.pose.place().basis.get_scale().x)
 	one.skin = one.pose.skin_rows(topo, less[0])
 	one.tris = less[1]
@@ -301,7 +344,7 @@ func _free_all() -> void:
 		for op in _strand_ops[k][0]:
 			_rd.free_rid(_strand_ops[k][0][op])
 	_strand_ops.clear()
-	for h in _hairs:
+	for h in _hairs + _fleshes:
 		for k in h._buf:
 			_rd.free_rid(h._buf[k])
 		h._buf.clear()
@@ -452,6 +495,9 @@ func _rebuild() -> void:
 			entry.append_array(Parts.entries(f.tris, f.pose.points(f.skin), maxf(edge, 0.02), at))
 	pos.resize(maxi(_total, 1) * 4)
 	vel.resize(maxi(_total, 1) * 4)
+	for one in _fleshes:
+		for e in one.count:
+			pos[(one.ground.first + e) * 4 + 3] = one.inv_mass[e]
 	_colours = []
 	var link := PackedInt32Array()
 	var len_ := PackedFloat32Array()
@@ -493,7 +539,7 @@ func _rebuild() -> void:
 	_store("load", PackedByteArray(), SHAPES * 32)
 	_store("ride", PackedByteArray(), SHAPES * 64)
 	_store("face", PackedByteArray(), soft_faces * 36)
-	_store("hit", PackedByteArray(), SHAPES * 32)
+	_store("hit", PackedByteArray(), SHAPES * 32 + (0 if _fleshes.is_empty() else (_total - _n) * 16))
 	_store("rest", rest.to_byte_array())
 	_store("list", PackedByteArray(), many * 32)
 	_store("nrm", PackedByteArray(), many * 16)
@@ -543,7 +589,11 @@ func _rebuild() -> void:
 		_rd.free_rid(old[k])
 	var names := ["g", "pos", "prev", "vel", "link", "tri", "info", "adj", "body", "shape", "plane", "cand", "head", "delta", "move0",
 		"move1", "skin", "bone", "report", "rest", "list", "draw", "nrm", "who", "entry", "len", "spot", "fluid", "wet", "aim", "last", "load", "ride", "hit", "face"]
-	for op in OPS:
+	if not _fleshes.is_empty() and not _pipe.has(FLESH_OPS[-1]):
+		_compile(FLESH_OPS)
+		if error != "":
+			return
+	for op in OPS + (FLESH_OPS if not _fleshes.is_empty() else [] as Array[String]):
 		var list: Array[RDUniform] = []
 		for b in names.size():
 			var u := RDUniform.new()
@@ -565,6 +615,30 @@ func _rebuild() -> void:
 			d[0] = _rd.uniform_set_create([u, w], _shader["DRAW"], 1)
 	for h in _hairs:
 		_hair_sets(h)
+	for one in _fleshes:
+		if one._buf.is_empty():
+			_flesh_sets(one)
+
+
+## These stay as long as the flesh does: they count its points from its own first one.
+func _flesh_sets(one: Flesh) -> void:
+	var still := PackedByteArray()
+	still.resize(one.ground.skin.size() / 20 * 80)
+	for k in [["rows", one.rows], ["ring", one.ring.to_byte_array()], ["dent", still], ["fine", one.fine]]:
+		one._buf[k[0]] = _rd.storage_buffer_create(maxi(k[1].size(), 16), k[1] if k[1].size() >= 16 else PackedByteArray())
+	var made := func(buffers: Array, op: String) -> RID:
+		var list: Array[RDUniform] = []
+		for b in 3:
+			var u := RDUniform.new()
+			u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+			u.binding = b
+			u.add_id(buffers[b])
+			list.append(u)
+		return _rd.uniform_set_create(list, _shader[op], 1)
+	one._set = made.call([one._buf.rows, one._buf.ring, one._buf.dent], "PRESS")
+	one._shows.clear()
+	for s in one.surfaces:
+		one._shows.append(made.call([one._buf.fine, s[0], one._buf.dent], "SHOW"))
 
 
 func _strand_pipes(points: int) -> Array:
@@ -706,8 +780,8 @@ func _shapes(space: PhysicsDirectSpaceState3D, dt: float) -> Dictionary:
 	var ask := PhysicsShapeQueryParameters3D.new()
 	ask.shape = box
 	ask.collision_mask = 0xffffffff
-	for one in _all + _hairs:
-		var about: AABB = _about(one, dt) if one is Soft else one.ground.pose.box().grow(one.length + 0.3)
+	for one in _all + _hairs + _fleshes:
+		var about: AABB = _about(one, dt) if one is Soft else one.ground.pose.box().grow(one.length + 0.3 if one is Hair else 0.25)
 		box.size = about.size
 		ask.transform = Transform3D(Basis.IDENTITY, about.get_center())
 		ask.exclude = one.exclude + stands
@@ -924,7 +998,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _now(dt: float) -> void:
-	if _all.is_empty() and _hairs.is_empty() or dt <= 0.0:
+	if _all.is_empty() and _hairs.is_empty() and _fleshes.is_empty() or dt <= 0.0:
 		return
 	tick(dt, PhysicsServer3D.space_get_direct_state(_space if _space.is_valid() else get_viewport().find_world_3d().space))
 
@@ -1074,7 +1148,14 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		for i: int in one.kicks:
 			_vec(kicks, one.kicks[i], one.first + i)
 		one.kicks.clear()
-	_touching = _touching or _all.size() > 1 or not _follows.is_empty()
+	_touching = _touching or _all.size() > 1 or not (_all.is_empty() or _follows.is_empty())
+	for one in _fleshes:
+		most = maxi(most, one.substeps)
+		if one.changed:
+			one.changed = false
+			_rd.buffer_update(one._buf.rows, 0, one.rows.size(), one.rows)
+			for e in one.count:
+				_rd.buffer_update(_buf.pos, (one.ground.first + e) * 16 + 12, 4, one.inv_mass.slice(e, e + 1).to_byte_array())
 	if not _poses.is_empty():
 		var rows := PackedFloat32Array()
 		for p in _poses:
@@ -1132,6 +1213,8 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 			if o is Follow:
 				if how == 0 and o._last.origin.distance_to(o.pose.place().origin) > 1.0:
 					how = 1                    # put elsewhere: nothing on its way there is hit
+				if how > 0 and _fleshes.any(func(f: Flesh) -> bool: return f.ground == o):
+					how = 2
 				o._last = o.pose.place()
 			_run(l, "SKIN", o.skin.size() / 20, o.get_meta("skin_first"), how)
 		if _state[o].size() > 2:
@@ -1155,11 +1238,14 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	for hair in _hairs:
 		_hair_run(l, hair, dt)
 	l = _mark(l, "hair")
-	for s in most if _n > 0 else 0:
+	_flesh_run(l, "HOME")
+	for s in most if _n > 0 or not _fleshes.is_empty() else 0:
 		var u0 := float(s) / most
 		var u1 := float(s + 1) / most
 		_run(l, "PREDICT", _total, 0, s, 0, u0, u1, step)
 		_rd.compute_list_add_barrier(l)
+		for op: String in ["SWING", "PRESS", "YIELD"]:
+			_flesh_run(l, op, u0, u1, step)
 		if gas:
 			_run(l, "DRAIN", SLOTS)
 			_rd.compute_list_add_barrier(l)
@@ -1184,6 +1270,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 			_rd.compute_list_add_barrier(l)
 			_run(l, "BEAR", shapes, 0, 0, 0, u0, u1, step)
 		_rd.compute_list_add_barrier(l)
+	_flesh_run(l, "DENT")
 	_run(l, "NORMALS", _n)
 	if hits.damp:
 		for turn in 2:
@@ -1206,7 +1293,17 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	for one in _all:
 		if one.watch:
 			_rd.buffer_get_data_async(_buf.pos, _watched.bind(one), one.first * 16, one.points.size() * 16)
+	for one in _fleshes:
+		if one.watch.is_valid():
+			_rd.buffer_get_data_async(one._buf.dent, one.watch, 0, one.count * 80)
 	_draw_pending = true
+
+
+func _flesh_run(l: int, op: String, u0 := 0.0, u1 := 1.0, step := 0.0) -> void:
+	for one in _fleshes:
+		_run(l, op, one.count, one.ground.first, one.ground.get_meta("skin_first") if op == "DENT" else one.slot, 0, u0, u1, step, 1.0, one._set)
+	if not _fleshes.is_empty():
+		_rd.compute_list_add_barrier(l)
 
 
 ## Small steps make cloth stiff. A body that weighs far more than the few points it lies on would stretch it until it falls
@@ -1329,7 +1426,13 @@ func _draw() -> void:
 				_run(l, "DRAW", d[2], d[1], d[5] if one.damp > 0.0 else 0, d[2], 0.0, 1.0, 0.0, 1.0, d[0])
 	for h in _hairs:
 		_strand(l, _strand_ops[h.points][1], h, "DRAW", h.drawn(), 0, 0, 0.0)
+	for one in _fleshes:
+		for k in one.surfaces.size():
+			_run(l, "SHOW", one.surfaces[k][3], one.surfaces[k][2], 0, one.surfaces[k][1], 0.0, 1.0, 0.0, 1.0, one._shows[k])
 	_rd.compute_list_end()
+	for one in _fleshes:                       # Godot moves the mesh again only when a bone has moved
+		if one.bones.is_valid():
+			RenderingServer.skeleton_bone_set_transform(one.bones, 0, RenderingServer.skeleton_bone_get_transform(one.bones, 0))
 
 
 ## A frame or two later: how large they are, and what they pushed.

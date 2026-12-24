@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'flesh', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -305,6 +305,31 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['dam_went_to'], 0.9)
         self.assertGreater(g['light_ball_m'], 0.22)
         self.assertLess(g['heavy_ball_m'], 0.14)
+
+    def test_flesh_gives_way_and_comes_back(self):
+        g = self.part('flesh')
+        self.assertTrue(g['material_kept'])
+        self.assertAlmostEqual(g['pressed']['in_mm'], 20, delta=8, msg='the ball is 20 mm deep in it')
+        self.assertLess(g['pressed']['in_ball_mm'], 0.5)
+        self.assertGreater(g['pressed']['out_mm'], 0.3, 'nothing comes out around it')
+        self.assertLess(g['too_deep']['in_mm'], 40.1, 'deeper than max_depth')
+        self.assertGreater(g['too_deep']['in_mm'], 33)
+        self.assertLess(g['after']['in_mm'] + g['after']['out_mm'], 0.1)
+        self.assertTrue(g['given_back'])
+
+    def test_a_heavy_ball_comes_to_rest_on_flesh(self):
+        g = self.part('flesh')
+        self.assertLess(g['rests_at_mm'], -5)
+        self.assertGreater(g['rests_at_mm'], -40)
+        self.assertLess(g['still_bobs_mm'], 1.0)
+        self.assertLess(g['still_creeps_mm'], 5.0, 'in the last second')
+
+    def test_a_tight_ring_presses_into_an_arm_but_a_hand_is_hard(self):
+        g = self.part('flesh')
+        self.assertGreater(g['soft_points'], 100)
+        self.assertEqual(g['soft_in_hand'], 0)
+        self.assertGreater(g['ring_in_mm'], 3)
+        self.assertLess(g['ring_twitch_mm'], 1.0)
 
     def test_a_recording_shows_the_same_without_computing_it(self):
         g = self.part('replay')

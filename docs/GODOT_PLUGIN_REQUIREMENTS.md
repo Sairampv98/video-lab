@@ -35,7 +35,7 @@ What follows from it:
 | **1. Smoke, fire, explosions** | first version: `FastFire3D` | cells only where there is gas (sparse grid); fire that sets things alight, pushes bodies or chars them; light from more than one lamp |
 | **1. Fluids** | first version: `FastWater3D`, in a box | foam, spray and bubbles; a smoother surface; an open sea; wetting cloth, fur and skin; mixing with fire (steam) |
 | **2. Destruction, debris** | first version: `FastBreakable3D`, rigid pieces | bending before it breaks (wood, steel); splinters along the grain; dust and small debris; cracks that grow; meshes that are not convex |
-| **3. Flesh, muscles, skin** | **not begun** | everything in the next section |
+| **3. Flesh, muscles, skin** | first version, not released: `FastFlesh3D` (dents, bulges, swinging, tight clothes) | muscles; skin that slides over them; a true volume; comparison with spring bones; quality slider |
 | **3. Cutting and slicing** | **not begun** | cutting a soft body, new faces inside, jelly and fruit |
 | **4. Light in materials** | **mostly in Godot already**, see below; presets not begun, apart from small things: water bends and dims what is behind it, smoke shades itself, fire lights its surroundings with one lamp | light under the skin, glass with colours split, reflections, light bouncing between surfaces, light shafts in smoke |
 | **5. Cloth, hair** | there since 1.0 to 1.2, layers twice as fast in 1.3 | tearing; the faults in the handover |
@@ -131,6 +131,12 @@ surroundings (air, wind, water, honey, wet after a bath), several layers and man
 1,100 strands 9.2 ms (0.90), 275 strands 8.6 ms (0.51), 70 strands 9.4 ms (0.49), 8 strands 15.4 ms (0.49). 275 look nearly the same, 70 fall into the
 face, 8 stand off the head like a helmet. Drawing costs most, not solving, so a network could save 0.9 ms at best, and tinyNeDO takes 0.3 s for 500
 strands on an integrated GPU. For the quality slider: about 275 strands as a middle step, and fewer drawn hairs below that.
+
+**Light in skin** (asked by the user on 2026-12-24): Godot has it, so nothing is built. `StandardMaterial3D` with `subsurf_scatter_enabled` and
+`subsurf_scatter_skin_mode` softens and reddens the edges of shadows; `subsurf_scatter_transmittance_enabled` lets light through thin parts, seen in
+fingers. Both work on the bent skin of `FastFlesh3D`. A body close to the camera at 960x720 on the AMD integrated GPU: 0.97 ms without, 2.15 ms with
+scattering, 2.19 ms with both. Forward+ only. In the Mobile renderer of 4.8 scattering is ignored, and **transmittance breaks the material**: Godot's own
+shader does not compile, and the skin is drawn white. So a character for more than one renderer must switch transmittance off outside Forward+.
 
 ## What is missing beside the wishes
 

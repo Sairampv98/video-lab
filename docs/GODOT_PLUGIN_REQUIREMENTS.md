@@ -137,13 +137,18 @@ fingers. Both work on the bent skin of `FastFlesh3D`. A body close to the camera
 scattering, 2.19 ms with both. Forward+ only. In the Mobile renderer of 4.8 scattering is ignored, and **transmittance breaks the material**: Godot's own
 shader does not compile, and the skin is drawn white. So a character for more than one renderer must switch transmittance off outside Forward+.
 
-**Skin that glows with a light behind it** (asked by the user on 2026-12-24 with a photo of fingers held before a lamp: red, bright at the edges, dark
-where they are thick; recorded, not begun, its place in the order is open). Suggested way, in two steps:
+**The character build comes first, over the whole taxonomy** (user, 2026-12-24). The user's list of 24 kinds of characters, 12 of props and 22 places is
+in `docs/CONCEPT_ART_TAXONOMY.md`, with how far each kind of character is and what the plugin adds to it. Whatever is built here has to fit that range, not
+only people: fur, wings, tails, slimes, spirits. The shared goal of this round is one new adult, from pictures to a filmed Godot scene with moving hair,
+soft skin and one real garment.
 
-1. A skin preset made from Godot's own transmittance, tuned against such a photo: fingers, ears, nose. The first test showed red fingers and a dark palm, but
-   weak and coarse.
-2. If that is not enough, thickness: worked out once for each character, so thin parts glow and the palm stays dark. It might also work in the
-   Mobile renderer, where Godot's transmittance turns the skin white. The rough form is well known: a cheap formula and a picture of the thickness.
+**No photogrammetry** (user, 2026-12-24: not now and not in the foreseeable future). COLMAP 4.2.1 with default settings placed none of the pictures of three
+character sheets, and of a rendered model none of 8 views but all of 36.
+
+**Skin that glows with a light behind it** (asked by the user on 2026-12-24 with a photo of fingers held before a lamp: red, bright at the edges, dark
+where they are thick). **Step 1 is built**, `FastSkin3D`: Godot's own transmittance, set up so that it works. The first test had looked weak because the
+depth was too small, and Godot's default transmittance bias is too much for a finger. Limits: Forward+ only, no spot light, a fine sun shadow.
+Step 2, not needed for that picture any more: thickness worked out once for each character. It would bring the glow to the Mobile renderer and to spot lights.
 
 Looked up on 2026-12-24 for it:
 

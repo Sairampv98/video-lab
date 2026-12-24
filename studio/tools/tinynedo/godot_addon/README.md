@@ -29,6 +29,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Clothes on a skinned, animated character | the plugin, `FastSoftBody3D` with `body_meshes` |
 | Fur or hair that moves | the plugin, `FastHair3D` |
 | Skin that dents where something touches it | the plugin, `FastFlesh3D`; for plain wobble Godot's `SpringBoneSimulator3D` |
+| Skin that glows with a light behind it | the plugin, `FastSkin3D`, which sets up what Godot has |
 | Cloth in water or oil, that gets wet and dries | the plugin, `FluidArea3D` |
 | Cloth that is light in one place and heavy in another | the plugin, `heaviest` |
 | GodotPhysics3D and one fine sheet | the plugin; it was about three times as fast in our test |
@@ -352,9 +353,24 @@ this mesh (`body_meshes`), comes out a little around them, and swings when the c
 There are no muscles, and the volume is not kept exactly: the bulge is an approximation. A heavy ball that lies on it creeps a few millimetres.
 Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` does not record flesh yet.
 
-**Light in the skin** is Godot's own: `subsurf_scatter_enabled` and `subsurf_scatter_skin_mode` in the `StandardMaterial3D`. It works with
-`FastFlesh3D`, only in Forward+, and took 1.2 ms for a body close to the camera. Leave `subsurf_scatter_transmittance_enabled` off if the game
-also runs in the Mobile renderer: in Godot 4.8 the skin turns white there.
+## Light in the skin
+
+Add a `FastSkin3D` as a child of the character's `MeshInstance3D`. Shadows on the skin get soft, reddish edges, and thin skin glows red when a light is
+behind it: fingers, ears that stand free of the head, the edge of the nose. The palm stays dark. No neural network does this: it is Godot's own subsurface scattering, with settings that fit a
+body in metres. Your materials are not changed, the node works on copies.
+
+| Option | |
+|---|---|
+| `softness` 0.3 | how far light spreads. It also blurs what is painted on the skin: a painted face lost about 30 % of its finest detail at 0.3 and 40 % at 0.5 |
+| `glow` 0.033 | how thick skin can be, in metres, and still glow a little |
+| `glow_energy` 1 | how bright it glows |
+| `surfaces`, `mask` | where the skin is: some surfaces of the mesh, or a picture in its UVs, white for skin. Without them clothes and hair of a mesh in one piece get it too |
+| `fit_lights` on | Godot's own `shadow_transmittance_bias` of 0.05 spoils thin parts; lights that still have it get 0.002 |
+
+- **Forward+ only.** In the other renderers the node says so and leaves the character as it is. (In Mobile, Godot 4.8's own transmittance turns skin white.)
+- The light needs shadows. The sun and `OmniLight3D` shine through; **`SpotLight3D` does not** in 4.8.
+- The sun needs a fine shadow: with `directional_shadow_max_distance` up to 20 m fingers were clean, from 35 m on they got steps, and at Godot's 100 m patches.
+- It took 1.2 to 1.5 ms of the integrated GPU at 900×720, nearly all of it for the soft edges and next to nothing for the glow.
 
 ## Quality
 
@@ -786,7 +802,7 @@ Check your own computer with
 
     godot --path PROJECT --fixed-fps 60 --script res://addons/godot_tinynedo/fast/selftest.gd -- dropin
 
-or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `longhair`, `flesh`, `quality`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
+or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `longhair`, `flesh`, `skin`, `quality`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
 are not part of the plugin; the dances are CC0 animations of [Mesh2Motion](https://mesh2motion.org).
 
 ### The tinyNeDO nodes

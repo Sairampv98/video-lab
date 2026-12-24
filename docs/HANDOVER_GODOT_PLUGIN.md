@@ -143,6 +143,13 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
+## Light in the skin, after 1.4.0 (2026-12-24)
+
+- `skin.gd` (`FastSkin3D`), self-test part `skin`. Read in Godot 4.8's `scene_forward_lights_inc.glsl`: skin mode ignores the colour of the
+  transmittance and uses only its alpha, multiplied by the softness; light is gone at about a third of `transmittance_depth`. For spot lights the shader
+  turns the shadow map back into metres in another way than for the sun and lamps, and nothing came through in any test. Probably a fault in Godot; not reported.
+- The kinds of characters, props and places the user wants are in `docs/CONCEPT_ART_TAXONOMY.md`.
+
 ## Quality slider and lavapipe, after 1.4.0 (2026-12-24)
 
 - `quality.gd` (`FastQuality`) holds all rules: `now(own)`, `steps`, `cells`, `rays`, and `watch`/`report` for the automatic mode. Every node has a

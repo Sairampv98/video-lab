@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'longhair', 'flesh', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'longhair', 'flesh', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -310,6 +310,19 @@ class DropIn(unittest.TestCase):
         g = self.part('longhair')              # once this never ended and stopped the GPU
         self.assertEqual(g['points'], 3600)
         self.assertLess(g['inside'] / g['points'], 0.01)
+
+    def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
+        g = self.part('skin')
+        self.assertLess(g['bias'], 0.01, "Godot's own bias is thicker than a finger")
+        finger, wrist, leg = g['on']
+        for x, before in zip(g['on'], g['off']):
+            self.assertGreaterEqual(x[0] + 0.02, before[0])
+        self.assertGreater(finger[0], g['off'][0][0] + 0.2)
+        self.assertGreater(finger[0], 2 * finger[2], 'red')
+        self.assertLess(abs(leg[0] - g['off'][2][0]), 0.03)
+        self.assertGreater(finger[0], leg[0] + 0.2)
+        self.assertLess(abs(g['soft'][0][0] - finger[0]), 0.1, 'the glow must not depend on the softness')
+        self.assertTrue(g['paint_untouched'])
 
     def test_one_slider_changes_what_every_node_computes(self):
         g = self.part('quality')

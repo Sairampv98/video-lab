@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -12,6 +12,7 @@ const Water := preload("../water.gd")
 const Breakable := preload("../breakable.gd")
 const Replay := preload("../replay.gd")
 const Flesh := preload("../flesh.gd")
+const SkinLight := preload("../skin.gd")
 const Quality := preload("../quality.gd")
 
 var got := {"error": ""}
@@ -546,6 +547,53 @@ func _fur() -> void:
 			far = maxf(far, q.distance_to(ground.position))
 		got["bad"] = bad
 		got["farthest_m"] = far
+
+
+## Light in the skin: a finger, a wrist and a leg of the same skin before a lamp, seen from the other side.
+func _skin() -> void:
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	cam.position = Vector3(0, 0, 0.6)
+	cam.near = 0.02
+	cam.make_current()
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.85, 0.62, 0.52)
+	var skins := []
+	for k in 3:
+		var m := MeshInstance3D.new()
+		m.mesh = CapsuleMesh.new()
+		m.mesh.radius = [0.008, 0.03, 0.07][k]
+		m.mesh.height = 0.3
+		m.mesh.material = paint
+		m.position.x = [-0.16, -0.08, 0.08][k]
+		stage.add_child(m)
+		skins.append(SkinLight.new())
+		m.add_child(skins[k])
+	var lamp := OmniLight3D.new()              # comes after the skin and has Godot's own bias
+	lamp.shadow_enabled = true
+	lamp.light_energy = 4.0
+	lamp.omni_range = 2.0
+	lamp.position = Vector3(-0.05, 0, -0.5)
+	stage.add_child(lamp)
+	got["bias"] = lamp.shadow_transmittance_bias
+	for how: String in ["on", "soft", "off"]:
+		for s: Node in skins:
+			if how == "soft":
+				s.softness = 0.6
+			elif how == "off":
+				s.free()
+		for t in 8:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var seen := root.get_texture().get_image()
+		var row := []
+		for k in 3:
+			var at := cam.unproject_position(Vector3([-0.16, -0.08, 0.08][k], 0, 0))
+			var c := seen.get_pixelv(Vector2i(at))
+			row.append([c.r, c.g, c.b])
+		got[how] = row
+	got["paint_untouched"] = not paint.subsurf_scatter_enabled
+	got["error"] = ""
 
 
 ## Long hair that lies on a body, and no cloth anywhere.

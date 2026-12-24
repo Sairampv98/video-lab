@@ -41,6 +41,8 @@ when the answer changes the engine, the length or what it costs.
   hair from the plugin. It renders on the processor here (llvmpipe), so measure seconds a frame before promising a length.
 - **A page** (`tools/capture.mjs`; the page contract is at its top): 2D motion, maps, type, diagrams, three.js. A page must give
   `window.studio.seek(t)`; for the motion numbers it also gives `studio.probes(t)` (named points) and `studio.still`.
+- **A zoom through scales** (`tools/zoom.py`, a spec like `templates/zoom.json`): levels from the largest to the smallest, each with
+  the width of the view it fills, and keys of [seconds, width in view]; Godot draws it with a scale bar that is always right.
 - Blender only on Windows (`import bpy` does not work on the cloud machine).
 
 ## 3. The grey build

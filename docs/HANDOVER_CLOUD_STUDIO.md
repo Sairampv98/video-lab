@@ -10,8 +10,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
   except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
-  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), 8c's macro camera, meadow, mist and rain.
-- **Next:** the last part of 8c, the zoom through scales; then the two proof films (8d). Step 6a (props in a contact scene) is big, so
+  `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), all of 8c (macro camera, meadow, mist, rain, zoom through scales).
+- **Next:** the two proof films (8d), half-size drafts first with a time for the full film. Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -499,3 +499,34 @@ Commit: `rain: streaks, splash crowns, rings on ponds and drops lying on things,
   or run.
 - All tests: 491, 8 skipped (the same eight), none failed.
 - For shared docs after the merge: `studio/METHODS.md` gets "rain (environment or scene rain)".
+
+## Step 8c, part 5: the zoom through scales
+
+Commit: `zoom through scales: levels in their own units, a bar that is always right (step 8c)`.
+
+- `studio/tools/zoom.py` checks and renders a spec (`studio/templates/zoom.json`: a forest, a leaf, its cells, molecules, an atom,
+  in to the atom in 10 s, 2 s still, out again in 4 s). Levels go from the largest to the smallest with the width of the view each
+  fills; keys are [seconds, width in view in metres], and between keys the width moves in log space with a smooth start and stop.
+  It writes a small Godot project with `studio/tools/zoom/zoom.gd`, renders with Movie Maker, drops the warm-up frame and makes the MP4.
+- `zoom.gd`: each level is built in its own units (its width is 1, so no mesh is ever tiny) and lies on top of the one before it at
+  the zoom's centre, so the next level is already in the middle of the picture. Every frame each level is scaled by its width over
+  the width in view and moved so the height in focus is at 0, worked out in GDScript's 64-bit numbers before Godot stores the small
+  result: what is in view is always about one unit across, from 400 m to 0.5 nm (a factor of about 10^12), with no shaking.
+  A level shows until the next one fills the view, so there is never an empty picture between two (the first try hid the forest
+  before the leaf was big: a black frame with a dot); a level's floor fades in as it comes to fill the view and its scattered things
+  make a round patch that thins out at its rim, so no square edge shows (both seen in the second and third drafts and fixed).
+- The bar: a fifth of the view or less, 1, 2 or 5 of the largest unit it fits in (m, mm, µm, nm, pm), worked out from the same width
+  the camera sees and drawn by Godot over the picture; the bar and its words keep their size against the picture at any resolution.
+- Looked at (`zoom_stills.png`, `zoom_forest_to_atom.mp4` in the project files): the trees, the leaf with its veins coming up out of
+  the canopy, the cells growing out of the leaf, the molecules out of a cell, the atom out of the molecules, and back out; the bar
+  reads 50 m, 2 m, 50 mm, 200 µm, 1 µm, 10 nm, 200 pm, 100 pm along the way (`zoom_cells_full_size.png`: one frame at 960x540).
+  1.04 s a frame at 960x540 (385 frames in 401 s). The same-time check: frame 150 from a fresh start twice and reached from frame
+  149 are equal files.
+- Tests (`test_zoom.py`, 7): mistakes named; the width moves in log space; the bar is 1, 2 or 5 of a unit and at most a fifth of the
+  view for 400 widths from 400 m to 0.5 nm; Godot works out the same width and bar as Python; some level always fills the view (fails
+  with the first rule); a floor fades in only as it comes to fill the view; and in a rendered picture the white bar is as long as its
+  words say (50 µm over a 0.3 mm view at 320x180), with the warm-up frame dropped.
+- Still wrong: the levels are simple made-up shapes (cones, a leaf, balls), good for the camera move and the bar, not for a real film;
+  a real one would put the project's own GLBs or a page in each level. The move is straight down the middle only (no sideways path).
+- All tests: 498, 8 skipped (the same eight), none failed.
+- For shared docs after the merge: `studio/METHODS.md` gets "zoom through scales (tools/zoom.py)".

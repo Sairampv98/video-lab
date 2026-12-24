@@ -1,0 +1,7 @@
+{"format": "zoom.v1", "id": "forest_to_atom", "fps": 24, "fov": 50, "seed": 5, "background": "#0d1117",
+ "levels": [{"kind": "forest", "width_m": 200, "colour": "#3f6b2c"},
+            {"kind": "leaf", "width_m": 0.08, "colour": "#4f8a32"},
+            {"kind": "cells", "width_m": 0.0004, "colour": "#6aa84f"},
+            {"kind": "molecules", "width_m": 2e-8, "colour": "#9fc5e8"},
+            {"kind": "atom", "width_m": 5e-10, "colour": "#8ab4ff"}],
+ "keys": [[0, 400], [10, 5e-10], [12, 5e-10], [16, 400]]}

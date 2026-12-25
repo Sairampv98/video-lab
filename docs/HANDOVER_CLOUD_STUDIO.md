@@ -13,8 +13,7 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), all of 8c (macro camera, meadow, mist, rain, zoom through scales).
 - **Done too:** the two proof films (8d), at half size and then at full size (see Step 8d). Everything on SAI's list is built.
 - **Done after that:** step 6a, props in a contact scene (SAI said yes to the plan on 25 Dec; see Step 6a).
-- **Next:** waits on SAI: the crawl in step 5. Step 6a (props in a contact scene) is big, so
-  a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
+- **Next:** waits on SAI: the crawl in step 5 (move the character by the clip's own path, or leave crawl as it is; see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.

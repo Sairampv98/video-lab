@@ -1,6 +1,9 @@
-"""Cloud batch 24: the 10 s anime test film (samples/anime, docs/ANIME_FROM_CODE.md A10).
+"""Cloud batch 24: the 10 s anime test film (samples/anime, docs/ANIME_FROM_CODE.md A10), and its second version (batch 29).
 
 - The video script passes `script3d.py check` and asks for the anime pieces: characters on twos, a neon sign, rain that stops.
+- The second version: a character from the shelf, light enough to read (not dusk or night), each sign's back edge against a
+  house front (tools/script3d.py street_sculta: the fronts stand 6.3 m either side of the middle), hanging drops of 6 mm or more,
+  and a rain area small enough to stay about 2 m from the camera (the wide shot comes to 6.45 m from the rain's middle).
 - The rain stops in the sound too: in the score, the rain's hiss (sound above 4 kHz) is far quieter while the rain hangs than
   before it.
 
@@ -26,6 +29,27 @@ class TheScript(unittest.TestCase):
         fz = d['scenes'][0]['rain']['freeze']
         self.assertLess(fz['at_s'], fz['thaw_s'])
         self.assertGreater(d['scenes'][0]['hold_s'], 0)
+
+
+class TheSecondVersion(unittest.TestCase):
+    def setUp(self):
+        self.d = json.loads((SAMPLE / 'rain_stops.json').read_text(encoding='utf-8'))
+
+    def test_a_shelf_character_in_enough_light(self):
+        self.assertTrue(self.d['characters'][0].get('shelf'))
+        self.assertNotIn(self.d['environments'][0]['time_of_day'], ('dusk', 'night'))
+
+    def test_the_signs_hang_from_the_walls(self):
+        for s in self.d['environments'][0]['signs']:
+            x, w = abs(s['at'][0]), s.get('width_m', 1.6)
+            back = x + w / 2 if s.get('face_deg', 0) % 180 == 0 else x       # facing the camera: its far edge; along a wall: itself
+            self.assertAlmostEqual(back, 6.3, delta=0.15, msg=f'sign at {s["at"]}, {w} m wide')
+
+    def test_drops_to_see_and_none_at_the_camera(self):
+        r = self.d['scenes'][0]['rain']
+        self.assertGreaterEqual(r['drop_mm'], 6)
+        self.assertEqual(self.d['scenes'][0]['camera']['shot'], 'wide')
+        self.assertLessEqual(r['area_m'] / 2, 6.45 - 1.9)          # the camera stands 6.45 m from the middle at the closest
 
 
 class TheScore(unittest.TestCase):

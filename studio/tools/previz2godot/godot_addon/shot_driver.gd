@@ -17,8 +17,9 @@ extends Node3D
 ##                                      over --shutter (default 0.5) of a frame, centred on the frame's own time
 ##                            --twos    characters on twos (also the shot's meta `on_twos`, from the script): the clips
 ##                                      (AnimationTrees) and posed skeletons step by two frames at a time and hold in between,
-##                                      as drawn animation does at 12 drawings a second; the camera, the objects' paths,
-##                                      faces, rain and effects still move on every frame
+##                                      as drawn animation does at 12 drawings a second, and so does each character's own
+##                                      path (batch 27: a standing foot no longer slides while its clip holds); the camera,
+##                                      the other objects' paths, faces, rain and effects still move on every frame
 
 signal shot_event(name: String, t: float)
 
@@ -38,6 +39,8 @@ var _sub := 1
 var _shutter := 0.5
 var _warm := false
 var _twos := false
+var _walkers: Array = []          # on twos: [node, track, kind] of every path track of a character, held with its clips
+const CHARACTER_GROUPS := [4, 8, 9]   # lead, second, crowd: as anime_look.gd
 
 
 func _ready() -> void:
@@ -75,6 +78,8 @@ func _ready() -> void:
 	_sub = maxi(1, int(a.get("sub", "1")))
 	_shutter = clampf(float(a.get("shutter", "0.5")), 0.0, 1.0)
 	_twos = a.has("twos") or bool(get_meta("on_twos", false))
+	if _twos:
+		_find_walkers()
 	var start := int(a.get("from", "0")) * _sub
 	_to = (int(a.get("to", str(frames - 1))) + 1) * _sub - 1
 	if a.has("warm"):
@@ -120,6 +125,8 @@ func time_of(j: int) -> float:
 func apply_frame(f: int, emit := true) -> void:
 	var t := time_of(f)
 	_player.seek(t, true)
+	if _twos:
+		_hold_walkers(clip_time(t))
 	var dt := 0.0 if f == 0 else maxf(0.0, clip_time(t) - clip_time(time_of(f - 1)))
 	for tr in _trees:
 		(tr as AnimationTree).advance(dt)
@@ -134,3 +141,36 @@ func apply_frame(f: int, emit := true) -> void:
 			if float(e["t"]) > _last_t and float(e["t"]) <= t:
 				shot_event.emit(String(e["name"]), float(e["t"]))
 	_last_t = t
+
+
+## A character: a node of the shot that plays clips (an AnimationTree below it) or belongs to a lead, second or crowd group.
+static func is_walker(n: Node) -> bool:
+	if n.get_node_or_null("AnimationTree") != null:
+		return true
+	return n.has_meta("shot_group") and int(n.get_meta("shot_group")) in CHARACTER_GROUPS
+
+
+## On twos the characters' paths (position, turn, size in the shot's animation) are held with their clips, so a foot that the
+## clip plants stays where it is in both frames of a pair.
+func _find_walkers() -> void:
+	var anim := _player.get_animation(shot_name)
+	if anim == null:
+		return
+	var base: Node = _player.get_node(_player.root_node)
+	for i in anim.get_track_count():
+		var kind := anim.track_get_type(i)
+		if kind != Animation.TYPE_POSITION_3D and kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_SCALE_3D:
+			continue
+		var n := base.get_node_or_null(NodePath(String(anim.track_get_path(i)).get_slice(":", 0)))
+		if n is Node3D and is_walker(n):
+			_walkers.append([n, i, kind])
+
+
+func _hold_walkers(ct: float) -> void:
+	var anim := _player.get_animation(shot_name)
+	for w in _walkers:
+		var n: Node3D = w[0]
+		match w[2]:
+			Animation.TYPE_POSITION_3D: n.position = anim.position_track_interpolate(w[1], ct)
+			Animation.TYPE_ROTATION_3D: n.quaternion = anim.rotation_track_interpolate(w[1], ct)
+			Animation.TYPE_SCALE_3D: n.scale = anim.scale_track_interpolate(w[1], ct)

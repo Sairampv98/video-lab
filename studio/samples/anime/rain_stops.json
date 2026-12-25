@@ -10,12 +10,13 @@
    "name": "Mira",
    "kind": "biped",
    "height_m": 1.6,
-   "look": "a cheerful young fox who walks upright, orange fur, white chest, big ears",
+   "look": "a cheerful young fox, orange fur, white chest, big ears",
    "clothes": "a teal jacket and brown trousers",
    "hair_or_fur": "short orange fur",
    "tail": "bushy orange tail with a white tip",
    "wears": [],
-   "holds": []
+   "holds": [],
+   "shelf": "fox"
   }
  ],
  "props": [],
@@ -28,30 +29,32 @@
    "water": false,
    "tree_density": 1.0,
    "clearing_m": 14,
-   "time_of_day": "dusk",
-   "sky": "overcast",
-   "look": "A wet city street at dusk, two neon signs in an invented script.",
+   "time_of_day": "golden_hour",
+   "sky": "cloudy",
+   "look": "A wet city street at sunset, two neon signs in an invented script hanging out from the house walls.",
    "set_pieces": [],
    "seed": 7,
    "signs": [
     {
      "at": [
-      -1.6,
-      3.0
+      -5.45,
+      6.0
      ],
-     "up_m": 1.9,
-     "width_m": 1.4,
+     "up_m": 2.5,
+     "face_deg": 0,
+     "width_m": 1.6,
      "color": "#ff3fa0",
      "seed": 4,
      "flicker": 0.15
     },
     {
      "at": [
-      1.7,
-      3.5
+      5.5,
+      9.0
      ],
-     "up_m": 2.3,
-     "width_m": 1.2,
+     "up_m": 2.8,
+     "face_deg": 0,
+     "width_m": 1.5,
      "color": "#33ddff",
      "seed": 9,
      "letters": 3,
@@ -71,10 +74,10 @@
     "on": [
      "mira"
     ],
-    "push": 0.1
+    "push": 0.08
    },
    "rain": {
-    "rate": 150,
+    "rate": 250,
     "freeze": {
      "at_s": 3.5,
      "at": [
@@ -84,9 +87,9 @@
      "wave_mps": 4.0,
      "thaw_s": 8.0
     },
-    "drop_mm": 3,
-    "speed_mps": 7,
-    "area_m": 14
+    "drop_mm": 8,
+    "speed_mps": 12,
+    "area_m": 9
    },
    "cast": [
     {

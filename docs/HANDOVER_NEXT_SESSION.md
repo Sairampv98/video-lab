@@ -180,8 +180,9 @@ Not faults of the shape, but open too:
   the loincloth, because the back picture shows the cloth's end over it there.
 - ~~Heels rounded off underneath; built hands that bend down at the wrist.~~ Done in round 65.
 - Left after round 65: the mannequin's thumb, built beside its real place; skin-coloured specks on the thigh beside the wrist (police, woman);
-  the upper arm goes up to 3 cm into the chest in the walk; the Linux programs are not rebuilt. Only the 33 test modules that use
-  the builder were run after round 65, so run all of them before the next merge.
+  the upper arm goes up to 3 cm into the chest in the walk; the Linux programs are not rebuilt (cloud batch 35).
+- Merged on 25 Dec: cloud batches 25 to 34. The anime look calms a textured character's texture, which wiped painted eyes off the face; what hangs on
+  the head bone now keeps its texture (`anime_look.gd`). `Start video-lab.cmd` was tried on Windows and works. Next cloud batches: 35 to 38.
 - The police officer's waist is too wide between the straight views: above the belt (1.0 to 1.1 m) the build stands 10 to 22 mm outside the true
   surface at about 50 to 70 and 95 to 110 degrees from the front, on both sides, and 11 mm inside it at 130 degrees on her left. Seen in round 65 while
   the belt was measured; cause not looked for, other people not measured.

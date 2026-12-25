@@ -1,14 +1,15 @@
-# The rain stops: a 10 s anime test film (cloud batch 24, docs/ANIME_FROM_CODE.md A10)
+# The rain stops: a 10 s anime test film (cloud batches 24 and 29, docs/ANIME_FROM_CODE.md A10)
 
-Our own fox, Mira (a stand-in until her pictures exist), walks into a wet street at dusk under two neon signs in an invented
-script. At 3.5 s the rain stops in a wave that spreads out from where she stands, she turns to the camera, and at 8 s it falls
+Mira, the Fox of the shelf (Mesh2Motion, CC0; `tools/shelf.py get fox`), walks into a wet street at sunset under two neon signs
+in an invented script that hang out from the house walls. At 3.5 s the rain stops in a wave that spreads out from where she stands, she turns to the camera, and at 8 s it falls
 again. The film uses the anime pieces together: the cel look and ink (batch 15), the painted background (16), characters on
-twos (17), the film checks (18), the synth score (19), neon signs (21) and rain that stops (22).
+twos (17), the film checks (18), the synth score (19), neon signs (21) and rain that stops (22); the second version also the
+clean ink and calmer texture (26), feet that don't slide on twos (27) and a mask that follows the rain (28).
 
 - `rain_stops.json`: the video script.
 - `rain_stops.synth.json`: the score. The rain bed stops at 3.9 s and comes back at 8 s, with a bell when the rain stops.
 
-Make it (about 30 minutes on the cloud machine: heavy rain takes about 7 s a frame at 960x540):
+Make it (about 5 minutes on the cloud machine, 1.1 s a frame at 960x540):
 
     OUT=~/rain_stops
     for s in check env vo models shots godot; do $PY -I tools/script3d.py $s samples/anime/rain_stops.json --out $OUT; done
@@ -21,6 +22,10 @@ Make it (about 30 minutes on the cloud machine: heavy rain takes about 7 s a fra
 
 The narration line in the script is there because a scene needs one; the film has no voice yet.
 
-What the first render showed (Dec 25): the film passes `film.py qc` (no blank frames, stutters or jumps) and `film.py sound`
-(-14.6 LUFS, -2.0 dBTP). Still wrong: the hanging drops are small beads that are hard to see at 540p, Mira is a stand-in and reads
-dark against the dusk street, and a drop very close to the camera draws one long bright streak at about 2.5 s.
+What the first render showed (Dec 25): the hanging drops were small beads that were hard to see at 540p, Mira was a dark
+stand-in, the signs stood in the air over the street, and a drop right at the camera drew one long streak.
+
+The second version (batch 29): the shelf's Fox; sunset light under a cloudy sky; the signs hang from the house fronts, facing
+the camera; drops of 8 mm falling at 12 m/s (a hanging drop is a bead about 20 mm across, a few pixels at 540p), 250 a square metre a second; and a rain area 9 m across round Mira, so no
+drop comes within about 2 m of the camera (the wide shot comes to 6.45 m from her) while the frozen drops still hang between the
+camera and her.

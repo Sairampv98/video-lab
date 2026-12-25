@@ -127,6 +127,9 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-25 | Order of the next work | SAI agreed: 1. joints (elbow, hip, knee, toe) within 3 cm on the five measured people; 2. one trial of UniRig on the T4, same models and measure; 3. the GNM head; 4. belt pouches, hair length, heels, hands; 5. one coat that fits four characters; 6. a sample of each waiting kind of the taxonomy, then props and places |
+| 2026-12-25 | Skeletons by kind | SAI agreed: tails, ears, tentacles and wing tips are bone chains, the clip moves them and Godot's springs add swing; long hair is strands without bones; slimes have no skeleton unless they walk; floating beings end in cloth; robots and golems are one mesh with each part on one bone; props have separate parts with a pivot and a joint note. No twist bones until the plugin is ready for them |
+| 2026-12-25 | Who works on what, to save usage | Small batches on the cloud machine (`CLOUD_BATCHES.md`); the plugin session sleeps until the new joints are in |
 | 2026-12-25 | Goal: an editor like Humanoit for any character, prop and place | Plan in `ASSET_EDITOR_PLAN.md`: the window is the review desk, Blender works behind it without a window, Godot is the stage |
 | 2026-12-25 | Replace those tools, or use them | SAI: reach the same output ourselves after testing; learn from them, make our own where needed, use as is where needed. Free data and trained models stay, the programs around them are replaced once ours passes the same test (`ASSET_EDITOR_PLAN.md`) |
 | 2026-12-25 | MakeHuman, Humanoit and TRELLIS as options for the user | SAI: hook them in. MakeHuman and TRELLIS are on the desk's Models page; Humanoit is set up by each person who accepts Epic's terms (`studio/GEN3D.md`) |

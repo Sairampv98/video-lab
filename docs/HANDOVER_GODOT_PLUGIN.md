@@ -143,6 +143,17 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
+## A cape that flies up while its wearer stands still (2026-12-25, found by the cloud session, not fixed yet)
+
+- Scene a03 of `projects/anim_check` on the branch `cloud-studio`: some time after the throw the cape rises over the head. No wind, the held edge
+  is still, and it happens without any capsule of the body too. So it comes from the tinyNeDO cloth (`cloth.gd`) itself.
+- `pull_limit` is not the cause: with 0 it flew in two of three starts. More steps help: with `steps_per_frame` 8 it stayed calm in five of six
+  starts, and once it hung on the shoulder from the start. With 6 steps it flew in two of three.
+- The same cape as a `FastSoftBody3D`, pinned to the same bone, with the character in `body_meshes`, stayed down in nine of nine runs.
+  To do, once `cloud-studio` is merged: `_bend()` in `previz2godot/godot_addon/build_scene.gd` makes capes that way.
+- `garment_sheet.py` of the same branch refuses the woman of round 34, split with `--clothes top,bottom,band` or `bottom,band`: "1 edges of its sheet
+  would belong to more than two triangles". One bad edge should be cut open instead.
+
 ## Soft skin: replay and the comparison, after 1.4.0 (2026-12-25)
 
 - `FastReplay3D` records the `dent` buffer of a `FastFlesh3D` (12 bytes for each computed point, `OP_DENT` in `pack.comp`) and once the table `fine`,

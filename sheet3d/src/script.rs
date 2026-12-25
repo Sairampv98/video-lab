@@ -680,8 +680,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     let mut limbs = Vec::new();
     // the elbows moved to the arm's middle (the bones follow, so their flesh stays inside the arm)
     let depth_views: Vec<(f64, &crate::sheet::Cut, i64)> = v.angled.iter().map(|(d, c)| (*d, c, crate::prep::angled_agreement(v, *d, c).1)).collect();
-    let mut elbows: Vec<(String, P3, f64)> = Vec::new();
+    let mut elbows: Vec<(String, P3, f64, f64)> = Vec::new();
     let mut hands: Vec<Hand> = Vec::new();
+    let mut slim = false;
     if o.wrist > 0.0 {
         // Arms: shoulder, elbow, wrist, fingertip. Pictures taken at an angle rarely hold the
         // arms the same way as the front view, so the arms are shaped from the front view alone.
@@ -713,6 +714,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             let mut el_mid = mid(el);
             let mut tip = tip;
             let mut end_x = tip0[0];
+            let mut top_x = sh[0];
             let mut line = vec![sh];
             for (a, b) in [(sh, el_mid), (el_mid, wr)] {
                 let n = (((a[2] - b[2]).abs() / (0.02 * h)).ceil() as usize).clamp(1, 40);
@@ -733,23 +735,28 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 let at = |p: P3, line: &[P3]| line.iter().min_by(|a, b| (a[2] - p[2]).abs().total_cmp(&(b[2] - p[2]).abs())).map_or(p[0], |q| q[0]);
                 el_mid[0] = at(el_mid, &line);
                 end_x = at(tip0, &line);
+                top_x = line[1][0];
                 wr[0] = line[n - 2][0];
                 tip[0] = line[n - 1][0];
             }
-            elbows.push((c.name.clone(), el_mid, end_x));
+            elbows.push((c.name.clone(), el_mid, end_x, top_x));
             let up: Vec<P3> = line[..line.len() - 1].iter().rev().copied().collect();
             let line: Vec<String> = line.iter().map(|q| pt(*q)).collect();
             limbs.push(format!("[{}]", line.join(", ")));
             if o.hands {
                 let side = if c.name.ends_with("_l") { "_l" } else { "_r" };
                 // measured as before the wrist was moved to the arm's middle, so the same characters get built hands
-                let r_arm = arm_radius(v, el, wr0, h);
+                // and from the middle of the whole arm, hand included, where the elbow was put at that time
+                let r_arm = arm_radius(v, [0, 1, 2].map(|k| 0.5 * (sh[k] + tip0[k])), wr0, h);
                 // only slim, human-like arms get built hands: chunky cartoon arms (mitten hands,
                 // paws) keep the hand shape the pictures give
-                if r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h) {
+                slim |= r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h);
                 hands.push(Hand { wrist: wr, up, tip, side, parent: format!("arm_{}{}", c.joints.len() - 1, side), r_arm });
-                }
             }
+        }
+        // both or none: one arm a hair over the limit left a police officer with one built hand
+        if !slim {
+            hands.clear();
         }
     }
     let mut limbs = if limbs.is_empty() { String::new() } else { format!(", limbs=[{}]", limbs.join(", ")) };
@@ -761,8 +768,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     // between the legs and the neck, a fold or a pocket a few rows tall in one picture, or the place where an arm stops
     // covering the waist, may not become a level step across the body
     if v.kind == Kind::Biped && o.section > 0.0 {
-        let z = |name: &str| chains.iter().find(|c| c.name == name).and_then(|c| c.joints.first()).map(|q| q[2] / h);
-        if let (Some(a), Some(b)) = (z("leg_l"), z("neck")) {
+        if let Some((a, b)) = crate::skel::trunk(v, chains) {
             if a > 0.0 && b < 1.0 && b - a > 0.1 {
                 limbs.push_str(&format!(", trunk=({}, {})", f(a), f(b)));
             }
@@ -795,12 +801,17 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     }
     let _ = writeln!(s, "\nbody = blend(0,");
     let _ = writeln!(s, "    {},", if o.hair { "_skull".into() } else { hull(&sides) });
-    for c in chains {
+    for c in chains.iter().filter(|c| !c.name.starts_with("toe_")) {
         // A straight line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose; the elbow's
         // flesh then stood out under the arm as a thin rod. It goes to the arm's middle, as the limb line above does.
         let mut joints = c.joints.clone();
         // The bone's end takes the arm's depth too: left at the body's middle, it stood out of the forearm like a thumb.
-        if let Some((_, e, end_x)) = elbows.iter().find(|(n, ..)| *n == c.name) {
+        // The shoulder too: the arm hangs from it, a little behind the body's middle.
+        if let Some((.., top_x)) = elbows.iter().find(|(n, ..)| n.strip_prefix("arm") == c.name.strip_prefix("clavicle")) {
+            joints.last_mut().unwrap()[0] = *top_x;
+        }
+        if let Some((_, e, end_x, top_x)) = elbows.iter().find(|(n, ..)| *n == c.name) {
+            joints[0][0] = *top_x;
             let k = joints.len() - 2;
             joints[k] = [e[0], e[1], e[2], joints[k][3]];
             joints[k + 1][0] = *end_x;
@@ -854,9 +865,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     // a standing figure's face (from a little above the neck's base) is painted from the front
     // picture alone, where it faces forward
     let face = match (v.kind, chains.iter().find(|c| c.name == "neck"), chains.iter().find(|c| c.name == "head")) {
-        (Kind::Biped, Some(n), Some(hd)) if n.joints.len() >= 2 && hd.joints.len() >= 2 && v.front.is_some() => {
+        (Kind::Biped, Some(_), Some(hd)) if hd.joints.len() >= 2 && v.front.is_some() => {
             // measured from the neck's base to the middle of the head, as before the head bone moved down to the chin
-            let a = n.joints[0][2];
+            let a = hd.joints[0][2] - 0.02 * v.size[2];
             let b = 0.5 * (hd.joints[0][2] + hd.joints[hd.joints.len() - 1][2]) + 0.01 * v.size[2];
             let mut z = a + 0.2 * (b - a);
             // the chin found in the front picture, when it hangs lower (a mane or a beard hides
@@ -937,6 +948,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             let p = |j: &[f64; 4]| format!("({}, {}, {})", f(j[0]), f(j[1]), f(j[2]));
             let _ = writeln!(s, "bone(\"{stem}_{}_{side}\", {}, {}, parent=\"{par}\", r={})", i + 1, p(&q[0]), p(&q[1]), f(if i == 0 { 0.1 } else { 0.25 } * len));
         }
+    }
+    // the toes: only a bone, with the reach of the foot's end
+    for c in chains.iter().filter(|c| c.name.starts_with("toe_")) {
+        let p = |j: &[f64; 4]| format!("({}, {}, {})", f(j[0]), f(j[1]), f(j[2]));
+        let _ = writeln!(s, "bone(\"{}\", {}, {}, parent=\"{}\", r={})", c.name, p(&c.joints[0]), p(&c.joints[1]), c.parent.clone().unwrap_or_default(), f(c.joints[0][3]));
     }
     match v.kind {
         Kind::Quadruped => {

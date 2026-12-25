@@ -12,7 +12,7 @@ we don't build again what others have solved. What the Godot plugin has to do wi
 | Hair | sheet3d, a piece of its own over a skull; then strands in the plugin | done (round 61) |
 | Body, skin | sheet3d from the pictures | done |
 | Fingers that move | the hand of GNM Body (4 joints for each finger), or sheet3d's built hands | not tried on a character |
-| Toes that move | MakeHuman people have a chain for each toe (**works**); GNM Body has one joint for all toes | not on a character from pictures |
+| Toes that move | MakeHuman people have a chain for each toe (**works**); GNM Body has one joint for all toes | one bone for all toes of a foot, `toe_l` and `toe_r`, on a person from pictures (25 Dec) |
 | Clothes, shoes, belt, accessories | pictures of each piece alone, shells over the body (plugin session, first proof: the cyclops) | works; MakeHuman's CC0 wardrobe (14 suits, 6 pairs of shoes, 2 hats, 10 hair styles) works on MakeHuman bodies |
 
 ## The list, checked

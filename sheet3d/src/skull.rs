@@ -423,13 +423,17 @@ pub fn set_neck(hd: &Head, chains: &mut [crate::skel::Chain], l: f64, h: f64) ->
     if (z - was).abs() < 0.01 * h {
         return None;
     }
+    // a neck that already starts between the shoulders stays there
+    let based = chains.iter().find(|c| c.name == "neck").and_then(|c| c.joints.first()).is_some_and(|q| q[2] < low[2]);
     for c in chains.iter_mut() {
         let n = c.joints.len();
         let mut put = |i: usize, p: [f64; 3]| c.joints[i][..3].copy_from_slice(&p);
         match c.name.as_str() {
-            "spine" if n > 1 => put(n - 1, low),
+            "spine" if n > 1 && !based => put(n - 1, low),
             "neck" if n == 2 => {
-                put(0, low);
+                if !based {
+                    put(0, low);
+                }
                 put(1, up);
             }
             "head" if n == 2 => {

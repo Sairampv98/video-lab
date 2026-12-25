@@ -478,7 +478,7 @@ fn build_once(o: &Opts) -> Result<Report, String> {
             }
             notes.push(format!("{} hair found by its colour, down to {:.0} cm below the top of the head: a piece of its own (hair) over a skull {:.1} cm across", if hd.long { "long" } else { "short" }, 100.0 * hd.end * h, 100.0 * hd.breadth * h));
         }
-        let opts = script::CharOpts { hair: hair.is_some(), resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), puff: puff.clone(), hanging: hanging.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || puff.is_some() || hanging.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
+        let opts = script::CharOpts { hair: hair.is_some(), resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { skel::HAND * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), puff: puff.clone(), hanging: hanging.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || puff.is_some() || hanging.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -638,10 +638,8 @@ pub fn run_engine(dir: &Path, character: bool, engine_dir: Option<&Path>) -> Res
 /// way round: one for the trunk, from the crotch up, and a pair (front half, back half) across the shoulders, up to the
 /// base of the neck; ellipses below the crotch and above the neck. Empty when the pictures don't agree on either.
 fn section_rows_from(v: &prep::Views, chains: &[skel::Chain], notes: &mut Vec<String>) -> Vec<(f64, f64, f64)> {
-    let h = v.size[2];
-    let neck = chains.iter().find(|c| c.name == "neck").and_then(|n| n.joints.first()).map(|j| j[2] / h).unwrap_or(0.82);
-    // the pelvis joint sits 4% of the height above the crotch
-    let crotch = chains.iter().find(|c| c.name == "spine").and_then(|n| n.joints.first()).map(|j| j[2] / h - 0.04).unwrap_or(0.47).max(0.3);
+    let (crotch, neck) = skel::trunk(v, chains).unwrap_or((0.47, 0.82));
+    let crotch = crotch.max(0.3);
     if neck < crotch + 0.2 || neck > 0.95 {
         return Vec::new();
     }

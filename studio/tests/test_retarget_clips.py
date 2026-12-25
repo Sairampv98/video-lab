@@ -111,7 +111,7 @@ def pack(rows):
     return bytes(out) + rows[0].tobytes()
 
 
-def person_glb(path):
+def person_glb(path, toes=False):
     """two legs and two arms held out to the sides"""
     joints = {'spine_1': (None, (0, 1.0, 0)), 'spine_2': ('spine_1', (0, 1.3, 0)), 'head': ('spine_2', (0, 1.6, 0))}
     boxes = [('spine_1', (-.1, .95, -.15), (.1, 1.3, .15)), ('spine_2', (-.1, 1.3, -.15), (.1, 1.55, .15)), ('head', (-.1, 1.6, -.1), (.1, 1.8, .1))]
@@ -121,6 +121,9 @@ def person_glb(path):
                        f'arm_1_{s}': ('spine_2', (0, 1.45, .2 * d)), f'arm_2_{s}': (f'arm_1_{s}', (0, 1.45, .45 * d)), f'hand_{s}': (f'arm_2_{s}', (0, 1.45, .7 * d))})
         box(f'leg_1_{s}', (-.05, .5, .05), (.05, .95, .15)); box(f'leg_2_{s}', (-.04, .08, .06), (.04, .5, .14)); box(f'leg_3_{s}', (-.07, 0, .05), (.18, .08, .15))
         box(f'arm_1_{s}', (-.04, 1.41, .2), (.04, 1.49, .45)); box(f'arm_2_{s}', (-.04, 1.41, .45), (.04, 1.49, .7)); box(f'hand_{s}', (-.04, 1.42, .7), (.04, 1.48, .85))
+        if toes:
+            joints[f'toe_{s}'] = (f'leg_3_{s}', (.11, .03, .1 * d)); boxes.pop(-4)
+            box(f'leg_3_{s}', (-.07, 0, .05), (.11, .08, .15)); box(f'toe_{s}', (.11, 0, .05), (.18, .05, .15))
     BODY.body_glb(path, joints, boxes)
 
 
@@ -199,6 +202,21 @@ class Retarget(Files):
         j = self.joints('m2m_lift_left')
         self.assertGreater(np.ptp(j['leg_3_l'][:, 1]), 0.15)
         self.assertLess(np.ptp(j['leg_3_r'], axis=0).max(), 0.01, 'the other foot stays where it stands')
+
+    def test_toes_stay_on_the_floor_while_the_heel_comes_up(self):
+        """in a written walk; a foot in one piece stood on the tip of its toes"""
+        body, out = self.tmp / 'toes.glb', self.tmp / 'toes_walk.glb'
+        person_glb(body, toes=True)
+        r = sp.run([sys.executable, '-I', HERE.parent / 'tools' / 'rig_clips.py', body, '--out', out, '--clips', 'walk'], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        b = CC.Body(out); walk = b.doc['animations'][0]
+        end = float(RC.accessor(b.doc, b.bin, walk['samplers'][0]['input']).max())
+        w = b.worlds(walk, np.linspace(0, end, 61))
+        foot, toe = (np.asarray(w[b_i]) for b_i in (next(i for i, n in enumerate(b.doc['nodes']) if n.get('name') == x) for x in ('leg_3_l', 'toe_l')))
+        pitch = lambda m: np.degrees(np.arctan2(m[:, 1, 0], m[:, 0, 0]))
+        up = pitch(foot) < -15
+        self.assertGreater(up.sum(), 5, 'the heel comes up')
+        self.assertLess(np.abs(pitch(toe)[up]).max(), 2, 'the toes stay flat')
 
     def test_a_missing_clip_says_what_there_is(self):
         with self.assertRaisesRegex(ValueError, 'no clip dance .*walk'):

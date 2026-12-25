@@ -675,9 +675,13 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         low = leg['sole'][leg['sole'][:, 1] < leg['sole'][:, 1].min() + 0.02 * rig.height]
         under_toe = np.array([low[:, 0].max() * 0.6, leg['sole'][:, 1].min(), 0.0])
         Df = since(fl[0]) if len(fl) > 1 else since(b[-1])
+        toe_joint = rc.toe_joint(rig, c[-1]) if fl[0] == b[-1] else None
+        if toe_joint is not None:                                    # foot and toes each turn as theirs do, about the ball between them
+            Df, toe, toe0 = since(b[-2]), clip[fl[0]][1], rest[fl[0]][1][0]
+            under_toe[0] = rig.pos(toe_joint)[0] - rig.pos(c[-1])[0]
         goal = rig.pos(c[-1]) + under_toe + size * (toe - toe0)
         low_is = 0.035 * leg['length']
-        feet.append({'leg': leg, 'turn': Df, 'goal': goal, 'off': under_toe, 'bones': b, 'front': not main, 'low': low_is, 'down': (up < low_is) & grounded & (rolled < 0.5),
+        feet.append({'leg': leg, 'toe': toe_joint and (toe_joint, since(fl[0])), 'turn': Df, 'goal': goal, 'off': under_toe, 'bones': b, 'front': not main, 'low': low_is, 'down': (up < low_is) & grounded & (rolled < 0.5),
                      'up': np.maximum(up, 0) * ease(up / (2 * low_is)), 'clear': np.zeros(T)})
     speed = plant(feet, loops, rig.height, tall) if grounded else 0.0
 
@@ -788,6 +792,9 @@ def carry(tg, body, rest, clip, loops=False, grounded=True):
         for j in tg.joints:                                          # toes and the like, below a solved foot
             if any(j in rc.under(rig, f['leg']['chain'][-1])[1:] for f in feet):
                 turn[j] = turn[tg.par[j]]
+        for f in feet:
+            if f['toe']:
+                turn[f['toe'][0]] = f['toe'][1]
         return tg.places(turn, move)
 
     for f in feet:

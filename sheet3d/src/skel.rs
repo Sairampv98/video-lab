@@ -4,6 +4,9 @@
 use crate::img::Mask;
 use crate::prep::{Kind, Views};
 
+/// A hand's length, from the wrist to the fingertips, as a share of the figure's height.
+pub const HAND: f64 = 0.11;
+
 pub struct Chain {
     pub name: String,
     pub parent: Option<String>,
@@ -414,6 +417,45 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     c
 }
 
+/// Where the legs part in the front outline: the lowest filled point on the centre line above the feet, and whether a thin
+/// run there that stands apart from both legs (a tail, a hanging sash or strap) was passed over.
+pub fn parting(f: &Mask, w: f64, h: f64) -> (f64, bool) {
+    let fy = |i: usize| w * ((i as f64 + 0.5) / f.w as f64 - 0.5);
+    let fz = |j: usize| h * (1.0 - (j as f64 + 0.5) / f.h as f64);
+    let fat = |z: f64| f.at((0.5 * f.w as f64).floor() as i64, ((1.0 - z / h) * f.h as f64).floor() as i64);
+    let mut skipped_thin = false;
+    for jj in (0..f.h).rev() {
+        let z = fz(jj);
+        if z > 0.15 * h && fat(z) {
+            let c = f.w / 2;
+            let (mut a, mut b) = (c, c);
+            while a > 0 && f.m[jj * f.w + a - 1] {
+                a -= 1;
+            }
+            while b + 1 < f.w && f.m[jj * f.w + b + 1] {
+                b += 1;
+            }
+            let wd = fy(b) - fy(a);
+            if z < 0.42 * h && wd < 0.05 * h && a > 0 && b + 1 < f.w {
+                skipped_thin = true;
+                continue;
+            }
+            return (z, skipped_thin);
+        }
+    }
+    (0.47 * h, skipped_thin)
+}
+
+/// Where a standing figure's trunk begins and ends, as shares of its height: where the legs part in the outline, and just
+/// under the head. The body is shaped between them. The hip and neck joints are no guide: a coat's skirt belongs to the
+/// trunk, and the neck bends from between the shoulders.
+pub fn trunk(v: &Views, chains: &[Chain]) -> Option<(f64, f64)> {
+    let [_, w, h] = v.size;
+    let legs = parting(&v.front.as_ref().or(v.back.as_ref())?.mask, w, h).0 / h;
+    let head = chains.iter().find(|c| c.name == "head")?.joints.first()?[2] / h;
+    Some((if legs < 0.2 { 0.47 } else { legs }, head - 0.02))
+}
+
 fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let [l, w, h] = v.size;
     let tail = crate::tail::find(v);
@@ -461,30 +503,7 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
             (0.12 * w, 0.02 * h)
         }
     };
-    // Crotch: lowest filled point on the centre line above the feet. A thin run there that
-    // stands apart from both legs (a tail, a hanging sash or strap) is not the crotch.
-    let mut crotch = 0.47 * h;
-    let mut skipped_thin = false;
-    for jj in (0..f.h).rev() {
-        let z = fz(jj);
-        if z > 0.15 * h && fat(0.0, z) {
-            let c = f.w / 2;
-            let (mut a, mut b) = (c, c);
-            while a > 0 && f.m[jj * f.w + a - 1] {
-                a -= 1;
-            }
-            while b + 1 < f.w && f.m[jj * f.w + b + 1] {
-                b += 1;
-            }
-            let wd = fy(b) - fy(a);
-            if z < 0.42 * h && wd < 0.05 * h && a > 0 && b + 1 < f.w {
-                skipped_thin = true;
-                continue;
-            }
-            crotch = z;
-            break;
-        }
-    }
+    let (mut crotch, skipped_thin) = parting(f, w, h);
     if skipped_thin {
         notes.push(format!("a thin part hanging between the legs (a tail or sash) was left out when finding the crotch (z={crotch:.3})"));
     }
@@ -557,6 +576,8 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let (wa, wb) = center_run(crotch + 0.35 * (neck_z - crotch));
     let waist = 0.5 * (wb - wa).max(0.05 * w);
     let mut sh_z = neck_z - 0.07 * h;
+    // a person's proportions: a small head
+    let grown = neck_z > 0.85 * top_z;
     // Better, when the arms stand clear of the body: the armpit is the first row below the neck
     // where an arm parts from the body (three or more runs); the shoulder joint sits a little
     // under half way from the armpit up to the neck.
@@ -598,6 +619,11 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
             sh_y = ty;
         }
     }
+    // In a grown figure the shoulder joint is 0.63 of the way from the middle to the outline of the upper arm (0.58 to 0.67 on
+    // the five CC0 people): taken from the waist, or as 0.8 of the body, it was 1 to 4 cm too far out.
+    if grown && sb > 0.0 {
+        sh_y = sh_y.min(0.63 * 0.5 * (sb - sa));
+    }
     // Hands: the outermost filled point on the left (+Y) side.
     let mut hand = [0.0, sh_y + 0.2 * w, sh_z - 0.3 * h];
     'hand: for i in (0..f.w).rev() {
@@ -632,9 +658,20 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         let xs = s.xs();
         xs.iter().cloned().find(|&x| s.at(x, 0.02 * h)).unwrap_or(0.05 * l)
     };
-    let pelvis = [xc(crotch + 0.04 * h), 0.0, crotch + 0.04 * h];
+    // The hip joint is higher than the place where the legs part. In a figure with a person's proportions (a small head) it lies
+    // at 0.66 of the shoulders' height: so on all five CC0 people with a skeleton made by hand, and a coat's hem or a skirt,
+    // which the outline shows as the place where the legs part, can't pull it down. Cartoons have legs of any length:
+    // there the outline decides.
+    let hip_z = if grown { 0.66 * sh_z } else { crotch + 0.055 * h };
+    if grown && hip_z - crotch > 0.12 * h {
+        notes.push(format!("the legs part at z={crotch:.3}, too low for these shoulders (a coat or a skirt?), so the hips were put at z={hip_z:.3}"));
+    }
+    let crotch = if grown { hip_z - 0.055 * h } else { crotch };
+    let pelvis = [xc(hip_z - 0.01 * h), 0.0, hip_z - 0.01 * h];
     let chest = [xc(0.5 * (crotch + neck_z) + 0.05 * h), 0.0, 0.5 * (crotch + neck_z) + 0.05 * h];
-    let neckb = [xc(neck_z - 0.02 * h), 0.0, neck_z - 0.02 * h];
+    // the neck bends from between the shoulders, not from under the chin (there it was 5 to 14 cm too high on the five people)
+    let neckb_z = if grown { (sh_z + 0.015 * h).min(neck_z - 0.02 * h) } else { neck_z - 0.02 * h };
+    let neckb = [xc(neckb_z), 0.0, neckb_z];
     // the head bone starts at the top of the neck (about the chin), so the whole face moves with the head;
     // it used to start half way up the head, which left the face on the neck bone (found on the lion, Dec 20)
     let head_b = [xc(neck_z), 0.0, neck_z];
@@ -685,13 +722,29 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
             }
         }
     }
-    let elbow = lerp(sh, hand_p, 0.5);
+    // half way to the wrist, not to the fingertips
+    let reach = ((hand_p[0] - sh[0]).powi(2) + (hand_p[1] - sh[1]).powi(2) + (hand_p[2] - sh[2]).powi(2)).sqrt();
+    let elbow = lerp(sh, hand_p, 0.5 * (1.0 - (HAND * h / reach.max(1e-9)).min(0.5)));
     let r_arm = (0.3 * r_body).max(0.004 * h);
     c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
     c.push(Chain { name: "arm_l".into(), parent: Some("clavicle_l".into()), joints: vec![j(sh, r_arm), j(elbow, r_arm), j(hand_p, r_arm * 0.8)] });
-    let hip = [pelvis[0], yfoot.min(waist * 0.8), crotch];
-    let ankle = [xc(0.06 * h), yfoot, 0.06 * h];
-    let knee = [xc(0.5 * (crotch + 0.06 * h)), 0.5 * (hip[1] + yfoot), 0.5 * (crotch + 0.06 * h)];
+    // hip joints are as far apart in all five people, 0.054 of the height from the middle, however the feet stand
+    let hip = [pelvis[0], if grown { (0.054 * h).min(waist * 0.8) } else { yfoot.min(waist * 0.8) }, hip_z];
+    // The ankle stands over the back of the foot, not over its middle: a quarter from the heel, where the shoe is still short
+    // (a coat or a robe down to the ground is wider than any foot, and there the middle is the better guess).
+    let mut ankle = [xc(0.06 * h), yfoot, 0.06 * h];
+    if tail.is_none() {
+        let xs: Vec<f64> = s.xs().into_iter().filter(|&x| s.at(x, 0.06 * h)).collect();
+        let (a, b) = (xs.iter().cloned().fold(f64::MAX, f64::min), xs.iter().cloned().fold(f64::MIN, f64::max));
+        if b > a && b - a < 0.09 * h {
+            ankle[0] = a + 0.25 * (b - a);
+        }
+    }
+    let knee_z = 0.5 * (hip_z + 0.06 * h);
+    // across, the middle of the leg at that height, where the picture shows the legs apart
+    let between = 0.5 * (hip[1] + yfoot);
+    let knee_y = front_leg_y(Some(f), w, h, knee_z).map(|p| p.0).filter(|y| grown && (y - between).abs() < 0.025 * h).unwrap_or(between);
+    let knee = [xc(knee_z), knee_y, knee_z];
     // The foot bone ends at the ball of the foot, not at the tip of the shoe: the tip is rounded, and the 45 degree
     // pictures can make it shorter than the side outline, so a bone up to there stuck out in front as a stub or a knob.
     // Its height is the middle of the shoe there, not a fixed part of the figure's height: a flat shoe is lower than
@@ -701,6 +754,12 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let ball_z = s.mid_near(ball_x, 0.02 * h).min(0.03 * h);
     let toe = [ball_x, front_leg_y(Some(f), w, h, ball_z).map_or(yfoot, |p| p.0), ball_z];
     c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_leg), j(knee, r_leg), j(ankle, r_leg * 0.8), j(toe, r_leg * 0.6)] });
+    // The toes: a bone from the ball of the foot to the tip, without flesh of its own (that stuck out as a stub, see above).
+    // An animal on its toes has none.
+    if tail.is_none() && toe_x - ball_x > 0.012 * h {
+        let tip = [toe_x - 0.004 * h, toe[1] + (toe[1] - yfoot) * 0.3 / 0.7, ball_z];
+        c.push(Chain { name: "toe_l".into(), parent: Some("leg_3_l".into()), joints: vec![j(toe, r_leg * 0.6), j(tip, r_leg * 0.6)] });
+    }
     mirror(&mut c);
     if let Some(t) = &tail {
         // Four bones along the tail's middle, thin enough to stay inside it. Towards the tip they fill most of it: the
@@ -726,7 +785,7 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         notes.push(format!("the hanging tail is {:.2} m long: four bones", t.line[0].1 - t.line[n].1));
     }
     notes.push(format!(
-        "skeleton (biped): crotch z={crotch:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
+        "skeleton (biped): hips z={hip_z:.3}, knees z={knee_z:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
         hand_p[1], hand_p[2]
     ));
     c

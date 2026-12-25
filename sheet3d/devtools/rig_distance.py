@@ -1,12 +1,12 @@
 """How far a skeleton and its skin weights are from the hand-made ones of the free people our pictures were filmed from.
 
-    python rig_distance.py TAG [walker,doctor,mannequin,police,woman] [--json OUT.json] [--nearest]
+    python rig_distance.py TAG [walker,doctor,mannequin,police,woman] [--json OUT.json] [--nearest] [--axes]
 
 TAG is a folder ab2.py wrote (ab/TAG/WHO/model.glb), or any rigged copy of those builds in the same place. Two measures, in millimetres:
   joints   distance of each joint from the true one
   bends    the true skin is bent by the true rig and by ours (elbow 90, shoulder 60 up, hip 60, knee 90 degrees): how far apart the
            two results are, half / 90% of the points that move; and the same with our joint put in the true place: what the weights add
---nearest finds each joint by its place and not by its name, for skeletons of other programs.
+--axes says which way the left joints are off (ours minus true). --nearest finds each joint by its place and not by its name, for skeletons of other programs.
 The originals are the CC0 people of Mesh2Motion; see true_distance.py.
 """
 import json, sys
@@ -85,11 +85,11 @@ def one(job):
     pts = tree.data
     for _ in range(12):
         d, i = tree.query(s + move); o = d < np.quantile(d, .8); move = move + np.median(pts[i[o]] - s[o] - move, axis=0)
-    p, at = p + move, at + move; near = cKDTree(bt); out, pair = {}, {}
+    p, at = p + move, at + move; near = cKDTree(bt); out, pair, off = {}, {}, {}
     for t, o in TRUE.items():
         if t not in names: continue
         j = names.index(t); i = int(near.query(at[j])[1]) if nearest else nb.index(o) if o in nb else None
-        if i is not None: pair[t] = (j, i); out[t] = round(1000 * float(np.linalg.norm(at[j] - bt[i])), 1)
+        if i is not None: pair[t] = (j, i); out[t] = round(1000 * float(np.linalg.norm(at[j] - bt[i])), 1); off[t] = [round(1000 * float(x)) for x in (bt[i] - at[j]) * (1, 1, -1 if t.endswith("_l") else 1)]
     dist, idx = cKDTree(q).query(p, k=4); a = 1 / np.maximum(dist, 1e-5); a /= a.sum(1, keepdims=True); mine = np.einsum("nk,nkj->nj", a, v[idx]); bends = {}
     for b, (t, axis, deg) in BENDS.items():
         z, zw = [], []
@@ -99,7 +99,7 @@ def one(job):
             x, y = bent(p, w, at, ups, j, axis, turn), bent(p, mine, bt, ub, i, axis, turn); on = (np.linalg.norm(x - p, axis=1) > .01) | (np.linalg.norm(y - p, axis=1) > .01); z.append(np.linalg.norm(x - y, axis=1)[on])
             moved = bt.copy(); moved[i] = at[j]; y = bent(p, mine, moved, ub, i, axis, turn); zw.append(np.linalg.norm(x - y, axis=1)[on])       # our weights round the true joint
         z = np.concatenate(z) if z else np.array([np.nan]); zw = np.concatenate(zw) if zw else z; bends[b] = [round(1000 * float(np.quantile(y, e)), 1) for y in (z, zw) for e in (.5, .9)]
-    return c, {"joints": out, "bends": bends, "count": len(nb)}
+    return c, {"joints": out, "off": off, "bends": bends, "count": len(nb)}
 
 
 if __name__ == "__main__":
@@ -111,4 +111,5 @@ if __name__ == "__main__":
             res[c] = o; J = o["joints"]; big = {k: [x for t, x in J.items() if t.startswith(k)] for k in ("pelvis", "neck", "head", "upperarm", "lowerarm", "hand", "thigh", "calf", "foot")}; fin = [x for t, x in J.items() if t.startswith(FINGERS)]
             print(f"{c:10} {o['count']} bones; joints off by mm: " + ", ".join(f"{k} {np.mean(v):.0f}" for k, v in big.items() if v) + (f", fingers {np.mean(fin):.0f}" if fin else ""))
             print("           bends, half / 90% mm (in brackets: with the joint in the true place, so the weights alone): " + ", ".join(f"{b} {x[0]:.0f}/{x[1]:.0f} ({x[2]:.0f}/{x[3]:.0f})" for b, x in o["bends"].items()))
+            if "--axes" in sys.argv: print("           forward, up, outward: " + ", ".join(f"{t[:-2]} {o['off'][t]}" for t in o["off"] if t.endswith("_l") and not t.startswith(FINGERS)))
     if js: Path(js).write_text(json.dumps(res, indent=1), encoding="utf-8")

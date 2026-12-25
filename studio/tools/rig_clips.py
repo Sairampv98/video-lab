@@ -406,7 +406,14 @@ def find_soles(rig, limbs, skin):
         low = low[::max(1, len(low) // 300)]
         leg['skin'] = P[low], J[low], W[low]
         # a foot whose skin mostly follows the shin would be dragged along the floor by a roll from heel to toe
+        leg['toe'] = toe_joint(rig, c[-1])
         leg['rolls'] = np.median((W[low] * np.isin(J[low], under(rig, c[-1]))).sum(1)) > 0.5
+
+
+def toe_joint(rig, foot):
+    """the joint of the toes below a foot joint (sheet3d's toe_l and toe_r), None when the foot is one piece"""
+    return next((k for k in rig.doc['nodes'][foot].get('children', []) if re.fullmatch(r'toe_[lr]', rig.doc['nodes'][k].get('name', ''))
+                 and np.abs(rig.world[k][:3, :3] - np.eye(3)).max() < 1e-3), None)
 
 
 def clear_arms(rig, limbs, skin, downs):
@@ -577,6 +584,8 @@ def plant_feet(rig, legs, clip, times, frames, root, cycle, stride, leg_len, qua
                 rot[j] = mat_quat(R.T @ want)
                 R = want
             rot[c[-1]] = mat_quat(R.T @ q_mat(q_axis(LATERAL, pitch)))
+            if leg['toe'] is not None:                           # the toes stay flat while the heel comes up
+                rot[leg['toe']] = q_axis(LATERAL, max(0.0, -pitch))
             # skin that follows two bones does not go quite where the foot does: measure it, and move the foot by the error
             memo, v = {}, np.zeros((len(P), 2))
             for j in np.unique(J[W > 0]):

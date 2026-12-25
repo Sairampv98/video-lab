@@ -38,20 +38,28 @@ has written down a result for that kind. The sheet3d session keeps this column.
 
 ### The skeletons, measured on 25 Dec
 
-`sheet3d/devtools/rig_distance.py` compares the automatic rig with the hand-made skeletons of the five CC0 people (round 64). Distance of the joints from the true place, in mm:
+`sheet3d/devtools/rig_distance.py` compares the automatic rig with the hand-made skeletons of the five CC0 people. Distance of the joints from the
+true place in mm, before (round 64) and after the joints were moved (round 65, the same day):
 
 | | walker | doctor | mannequin | police | woman |
 |---|---|---|---|---|---|
-| shoulder | 66 | 46 | 40 | 33 | 23 |
-| elbow | 102 | 92 | 105 | 51 | 87 |
-| wrist | 16 | 4 | 17 | 31 | 41 |
-| hip | 100 | 359 | 88 | 70 | 163 |
-| knee | 47 | 176 | 70 | 50 | 83 |
-| ankle | 31 | 45 | 15 | 28 | 58 |
+| shoulder | 66, now 31 | 46, now 15 | 40, now 39 | 33, now 30 | 23, now 7 |
+| elbow | 102, now 14 | 92, now 28 | 105, now 14 | 51, now 48 | 87, now 11 |
+| wrist | 16, now 17 | 4, now 12 | 17, now 21 | 31, now 26 | 41, now 34 |
+| hip | 100, now 25 | 359, now 27 | 88, now 30 | 70, now 42 | 163, now 34 |
+| knee | 47, now 17 | 176, now 5 | 70, now 40 | 50, now 34 | 83, now 18 |
+| ankle | 31, now 15 | 45, now 23 | 15, now 29 | 28, now 20 | 58, now 43 |
 
-- The elbow sits at about two thirds of the arm instead of half. The hips are too low, and on the doctor the legs begin at the hem of the coat. There is no joint for the toes.
-- The joints are the fault, not the skin weights: with our joint put in the true place, half of the skin that moves lands exactly right, and what is left is close to the joint.
-  So the place to mend is `sheet3d/src/skel.rs`; Sculpta, which makes the weights, comes second.
+- The aim was 3 cm for every joint: 21 of 30 are within it (6 before), the worst is 48 mm (359 before). What is left is mostly depth: the hand-made joint is not
+  in the middle of the leg as the side picture shows it, or (the woman's ankle) lies outside the outline.
+- What was changed, in `sheet3d/src/skel.rs`: the elbow is half way to the wrist, not to the fingertips; the hips of a figure with a person's proportions follow the shoulders'
+  height, not the place where the outline of the legs parts (a coat, a skirt and the lion's cloth pulled them down to the hem); hip joints are 0.054 of the height
+  from the middle; the shoulder is 0.63 of the way out and as deep as the arm; the neck bends from between the shoulders; the ankle is a quarter from the heel; the toes have a
+  bone, `toe_l` and `toe_r`. Cartoons with a large head keep hips by the outline.
+- The surface is as good as before: the shaping of the body goes by the outline, not by the joints (`skel::trunk`).
+- The clips use the toes: in our own walks they stay flat while the heel comes up, and Mesh2Motion's clips for people turn foot and toes each by its own bone. On the walker their walk slides 0.4 %
+  of a stride, 1.8 % before.
+- Skin weights: with our joint put in the true place, half of the skin that moves lands exactly right. The largest rest is at the hip (up to 7 cm on the woman's skirt).
 - Only people were measured. No free animal, bird or insect with a skeleton of its own is on this computer yet, so for the other kinds nobody knows the figure.
 
 ## Props (12)

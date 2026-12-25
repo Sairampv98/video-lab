@@ -48,7 +48,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 21 | Anime: neon signs and brush lettering (A7) | M | done, fc8425a |
 | 22 | Anime: rain that stops (A8) | S | done, bb6e7bd |
 | 23 | Anime: the "what looks fake" list in the film skill (A9) | S | done, b249a17 |
-| 24 | Anime: a 10 s test film at 540p (A10, needs 15 to 18 and SAI's yes to the look) | M | |
+| 24 | Anime: a 10 s test film at 540p (A10, needs 15 to 18 and SAI's yes to the look) | M | done, bf635c9 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

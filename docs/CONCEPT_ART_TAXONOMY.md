@@ -60,7 +60,26 @@ true place in mm, before (round 64) and after the joints were moved (round 65, t
 - The clips use the toes: in our own walks they stay flat while the heel comes up, and Mesh2Motion's clips for people turn foot and toes each by its own bone. On the walker their walk slides 0.4 %
   of a stride, 1.8 % before.
 - Skin weights: with our joint put in the true place, half of the skin that moves lands exactly right. The largest rest is at the hip (up to 7 cm on the woman's skirt).
-- Only people were measured. No free animal, bird or insect with a skeleton of its own is on this computer yet, so for the other kinds nobody knows the figure.
+
+### UniRig on the T4, tried on 25 Dec
+
+UniRig (`VAST-AI-Research/UniRig` at `6793c66`, code and weights MIT) guesses a skeleton from the shape alone. On a free Colab T4: 8.9 GB of graphics memory, 7 min 54 s for eleven models. It needs Python 3.11, torch 2.5.1,
+`bpy` 4.2, `_attn_implementation: sdpa` and `precision: 32-true` in its settings, and an empty stand-in for `flash_attn`, which its makers don't support on a T4. Only the skeleton was tried, not its skin weights. Results and scripts:
+`D:\video-studio-out\anim-tests\unirig_2026-12-25`.
+
+- **People:** ours is better now. Within 3 cm: ours 21 of 30 joints, UniRig 16; mean 25 against 32 mm (its nearest joint counted, whatever it is).
+- **Animals:** UniRig is better at the legs. Distance of the true joints to the nearest one, in percent of the body's largest size, ours / UniRig:
+
+| | knee (hind) | elbow | ankle, wrist | foot | spine | head |
+|---|---|---|---|---|---|---|
+| dog | 7.3 / 2.1 | 1.9 / 5.3 | 4.0 / 1.0 | 4.2 / 1.4 | 3.7 / 5.4 | 11.6 / 6.6 |
+| fox | 6.1 / 1.6 | 5.1 / 1.5 | 3.4 / 0.7 | 6.6 / 2.3 | 3.4 / 4.2 | 9.5 / 10.3 |
+| horse | 9.0 / 2.6 | 4.7 / 0.8 | 4.9 / 0.9 | 7.5 / 1.6 | 6.1 / 2.3 | 5.4 / 1.9 |
+
+- The measure favours whoever has more joints: ours has 20 on each, UniRig 44 on the dog, 21 on the fox, 33 on the horse. The fox is the fairest of the three.
+- Our animal legs have three bones; a hind leg has one more bend (the hock). That is the first thing to mend in `quadruped` in `skel.rs`.
+- UniRig's bones have no names (`bone_0`, `bone_1` ...), so clips, garment sheets and the plugin can't use them without a step that names them.
+- Birds, insects and the other kinds without a build of ours were not compared. UniRig alone on an eagle, a dragon and a T. rex: half of the true joints within 2.2 to 3.1 %; the dragon's worst tenth is more than 27 % off.
 
 ## Props (12)
 

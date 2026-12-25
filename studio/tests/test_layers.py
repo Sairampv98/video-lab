@@ -121,6 +121,16 @@ class T(unittest.TestCase):
         self.assertEqual(doc['extras']['layers']['pieces'], ['body', 'clothes', 'hair'])
         self.assertEqual(LY.show(self.d / 'out.glb')['layers']['mode'], 'base')
 
+    def test_a_speck_of_skin_colour_makes_no_hole_in_a_garment(self):
+        pos, col, tris = tube(lambda y: 0.15, lambda y: CLOTH if 0.6 <= y <= 1.3 else SKIN, rings=400, seg=160)
+        speck = np.linalg.norm(pos - (0.15, 0.95, 0), axis=1) < 0.02
+        col[speck, :3] = SUIT                                                  # the colour of the base body there
+        skinned_glb(self.d / 'speck.glb', [('body', pos, col, tris)])
+        LY.split(self.d / 'speck.glb', self.d / 'out.glb', base=self.d / 'base.glb')
+        cp, _, _ = self.piece(self.d / 'out.glb', 'clothes')
+        self.assertGreater(int(speck.sum()), 12)
+        self.assertLess(np.linalg.norm(cp - (0.15, 0.95, 0), axis=1).min(), 0.012, 'the garment goes on over the speck')
+
     def test_from_colour_parts_after_a_build(self):
         p, c, t = clothed()
         cen = p[t].mean(1)

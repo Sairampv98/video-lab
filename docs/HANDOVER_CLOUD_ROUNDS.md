@@ -8,6 +8,30 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 62 (25 Dec 2026, on SAI's computer): arms and garments of a character built from four pictures
+
+Commits: `layers.py scalp: ...` and `sheet3d + Sculpta: side pictures no longer paint the arms (four pictures)`. New for Windows: `sheet3d.exe`
+and `sculpta.exe`, and the engine source. **The Linux programs are not rebuilt.**
+
+- Found by the plugin session on the cyclops, split into body and clothes: strips along both arms counted as clothes, and the tunic's sides
+  were full of holes. The split was not the cause; the strips were in the models it got.
+- With angled pictures a model gets a texture, and there arms take their colours from the front and back pictures only. With four pictures
+  the points are coloured by another path (`color_seen` in Sculpta's `views.rs`), which never got that rule. Where an arm faces straight
+  sideways it asked the side pictures, which hold the arm elsewhere: tunic on the arm, and skin on the tunic beside it. Now front and back
+  meet softly on the arm, and beside an arm a side picture counts only where front and back show nothing.
+- The cyclops's `right.jpg` is no side view, it is turned by some 45 degrees, and nothing noticed. A right picture more than 1.3 times as wide
+  or narrow as the left one is now left out, with a line in the report (honest pairs differ by at most 1.12, this one by 2.71).
+- **A fault of round 61:** the bald cyclops got hair, since the white of the big eye counted as skin colour. Now the middle of the face has to
+  differ from the back of the head as well (0.14 at least on six people with hair, 0.05 at most on two bald heads, limit 0.09).
+- `layers.py split`: small holes in a garment go back to it, and pieces are judged by places, not by point numbers. `layers.py scalp` adds the
+  node `scalp` for the strands of the Godot plugin.
+- The cyclops's clothes: open edge 43.2 m before, 19.3 m now; rims 32 before, 7 now; points on the arms 1,755 before, none now.
+- The nine characters score the same as in round 61. Four of them differ in the colour of 34 to 325 points, the others not in one byte.
+- Open: ragged armholes; the seat of the trousers behind the tunic's hem; dark specks between the legs; a ragged edge of the neck over the
+  shoulder; one piece for all garments.
+- Tests: three in `test_body_parts.py` and `test_hair.py`, two in `test_layers.py`, each fails with the programs before. All tests on Windows:
+  519, 6 skipped, none failed.
+
 ## Round 61 (25 Dec 2026, on SAI's computer): a skull under the hair, and the hair as a piece of its own
 
 Commit: `sheet3d: a skull under the hair, the hair as a piece of its own`. `sheet3d.exe` for Windows is new, Sculpta is unchanged, **the Linux

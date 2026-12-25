@@ -143,7 +143,7 @@ index 47b0474..922c531 100644
          nodes.join(","),
          meshes.join(","),
 diff --git a/crates/sculpta/src/field.rs b/crates/sculpta/src/field.rs
-index 4fa1381..0e2bab6 100644
+index 4fa1381..9072aa5 100644
 --- a/crates/sculpta/src/field.rs
 +++ b/crates/sculpta/src/field.rs
 @@ -167,6 +167,13 @@ pub enum Kind {
@@ -284,7 +284,7 @@ index 4fa1381..0e2bab6 100644
 +                let (n, seen) = self.project_ctx(kid, p);
 +                let hull = kid.find_hull();
 +                let zone = hull.map_or(0, |h| h.limb_zone(p));
-+                proj.color_seen(p, n, base, &seen, zone, hull.map(|h| (0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z)))
++                proj.color_seen(p, n, base, &seen, zone, hull.map(|h| (0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z)), hull.and_then(|h| h.limb_center(p)))
 +            }
              Kind::Blend { k, kids } => {
                  // a kid farther than k above the closest one gets weight 0: evaluate with that
@@ -1176,10 +1176,10 @@ index 9168920..d2809c8 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..3943aca
+index 0000000..8d160f6
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,2408 @@
+@@ -0,0 +1,2445 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -3290,6 +3290,10 @@ index 0000000..3943aca
 +    /// a little inside the outline, further in where the spot lies outside the drawn outline
 +    /// (the hollow left where a hand was cut away), so it takes the clothing, not the gap.
 +    pub fn side_point(&self, v: usize, p: V3, mid_y: f64, height: f64) -> V3 {
++        self.side_point_in(&self.views[v], p, mid_y, height)
++    }
++
++    fn side_point_in(&self, cv: &ColorView, p: V3, mid_y: f64, height: f64) -> V3 {
 +        let at = |k: f64| {
 +            let inset = k * height;
 +            let y = if p.y > mid_y { (p.y - inset).max(mid_y) } else { (p.y + inset).min(mid_y) };
@@ -3297,7 +3301,7 @@ index 0000000..3943aca
 +        };
 +        for k in [0.004, 0.008, 0.012, 0.018, 0.026, 0.036] {
 +            let q = at(k);
-+            if self.views[v].sample(q).is_some() {
++            if cv.sample(q).is_some() {
 +                return q;
 +            }
 +        }
@@ -3453,10 +3457,36 @@ index 0000000..3943aca
 +    /// `mid` is the body's middle across (y) and its height, where known: beside an arm the
 +    /// front and back pictures are read a little inside their outline, past any pale rim
 +    /// (a cut-out's glow or a soft edge) that would otherwise run down the body's side.
-+    pub fn color_seen(&self, p: V3, n: V3, fallback: V3, seen: &dyn Fn(V3) -> bool, zone: u8, mid: Option<(f64, f64)>) -> V3 {
++    /// `limb`: the middle of the limb that holds the point, if one does.
++    pub fn color_seen(&self, p: V3, n: V3, fallback: V3, seen: &dyn Fn(V3) -> bool, zone: u8, mid: Option<(f64, f64)>, limb: Option<V3>) -> V3 {
 +        let skip_angled = zone == 1;
 +        let mut acc = V3::ZERO;
 +        let mut wsum = 0.0;
++        if skip_angled {
++            // An arm is painted by the front and back pictures all round, as in `view_scores`: a side picture holds
++            // the arm in another place and would paint the body beside it onto the arm. The two pictures meet softly
++            // where the arm faces sideways, and are read inside the arm's outline, not on its edge.
++            for cv in self.views.iter().filter(|cv| matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back)) {
++                let f = n.dot(cv.frame.dir.basis().2);
++                if f <= -0.3 {
++                    continue;
++                }
++                let inside = |k: f64| limb.map_or(p, |c| c + (p - c) * k);
++                let found = cv.sample(inside(0.75)).or_else(|| cv.sample(inside(0.5))).or_else(|| mid.and_then(|(m, h)| (0..6).find_map(|i| {
++                    let d = [0.0, 0.004, 0.008, 0.012, 0.018, 0.026][i] * h;
++                    cv.sample(crate::math::v3(p.x, if p.y > m { p.y - d } else { p.y + d }, p.z))
++                })));
++                if let Some(c) = found {
++                    let w = (f + 0.35).powf(self.power);
++                    acc += c * w;
++                    wsum += w;
++                }
++            }
++            if wsum > 1e-9 {
++                return acc / wsum;
++            }
++        }
++        let mut beside = (V3::ZERO, 0.0);
 +        for cv in &self.views {
 +            if skip_angled && !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back) {
 +                continue;
@@ -3474,7 +3504,8 @@ index 0000000..3943aca
 +                    }
 +                    None => p,
 +                };
-+                if let Some(c) = cv.sample(q).or_else(|| cv.sample(p)) {
++                // further in where the outline has a hollow there: the side picture shows an arm lying over it
++                if let Some(c) = cv.sample(q).or_else(|| cv.sample(p)).or_else(|| mid.and_then(|(m, h)| cv.sample(self.side_point_in(cv, p, m, h)))) {
 +                    let w = 0.05 * (f + 0.25);
 +                    acc += c * w;
 +                    wsum += w;
@@ -3490,14 +3521,20 @@ index 0000000..3943aca
 +                continue;
 +            }
 +            if let Some(c) = cv.sample(p) {
-+                let side = zone == 2 && !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back);
-+                let w = vis * f.powf(self.power) * self.edge_trust(cv, p) * if side { 0.02 } else { 1.0 };
-+                acc += c * w;
-+                wsum += w;
++                let w = vis * f.powf(self.power) * self.edge_trust(cv, p);
++                if zone == 2 && !front_back {
++                    // often an arm lying over the body: only where the front and back pictures show nothing
++                    beside = (beside.0 + c * w, beside.1 + w);
++                } else {
++                    acc += c * w;
++                    wsum += w;
++                }
 +            }
 +        }
 +        if wsum > 1e-9 {
 +            acc / wsum
++        } else if beside.1 > 1e-9 {
++            beside.0 / beside.1
 +        } else {
 +            self.color(p, n, fallback)
 +        }

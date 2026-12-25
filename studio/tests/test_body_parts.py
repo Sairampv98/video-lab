@@ -402,6 +402,44 @@ class T(unittest.TestCase):
             cloth = np.median(paint[mask])
             self.assertLess((paint[mask] < 0.8 * cloth).mean(), 0.01, f'dark paint left at the edge (line drawn: {inked})')
 
+    def test_the_side_picture_does_not_colour_an_arm_or_the_body_beside_it(self):
+        """Four pictures only, so the points are coloured, not a texture. Where the side picture holds the bare arm elsewhere
+        than the model does, or not at all, it painted a strip of shirt down the arm and a strip of skin down the shirt."""
+        skin = (110, 190, 130)
+        for shown in (True, False):
+            with self.subTest(arm_in_the_side_picture=shown), tempfile.TemporaryDirectory() as t:
+                td = Path(t); A.pictures(td, 90)
+                for v in ('front', 'back', 'left'):
+                    im = Image.open(td / f'{v}.png'); d = ImageDraw.Draw(im)
+                    if v != 'left':
+                        for s in (1, -1):
+                            d.polygon([(200 + s * (x - 200), y) for x, y in ((250, 102), (255, A.ARMPIT), (315, 250), (343, 235), (275, 112))], fill=skin)
+                    elif shown:
+                        d.rectangle((162, 112, 186, 246), fill=skin)
+                    im.resize((1200, 1320), Image.NEAREST).filter(ImageFilter.GaussianBlur(1.5)).save(td / f'{v}.png')    # a soft edge
+                A.build(td, '--detail', '1')
+                doc, binc = A.B.read_glb(td / 'out' / 'model.glb')
+                q = max((q for m in doc['meshes'] for q in m['primitives']), key=lambda q: doc['accessors'][q['indices']]['count'])['attributes']
+                v = np.asarray(A.B.read_acc(doc, binc, q['POSITION']), float)[:, [0, 2, 1]] / PX
+                c = 255 * np.asarray(A.B.read_acc(doc, binc, q['COLOR_0']), float)[:, :3].clip(0, 1) ** (1 / 2.2)
+                row = 420 - (v[:, 2] - v[:, 2].min()); at = row.astype(int).clip(0, 299)
+                ends = np.zeros(300); np.maximum.at(ends, at, abs(v[:, 1]))
+                bare = np.abs(c - skin).sum(1) < np.abs(c - A.CLOTH).sum(1)
+                side = (row > 165) & (row < 232)
+                arm, body = side & (abs(v[:, 1]) > ends[at] - 2), side & (abs(v[:, 1]) < 57)       # the arm's outer face; the shirt
+                self.assertGreater(min(arm.sum(), body.sum()), 100)
+                self.assertLess((~bare[arm]).mean(), 0.005, 'shirt on the arm')
+                self.assertLess(bare[body].mean(), 0.005, 'skin on the shirt')
+
+    def test_a_right_picture_that_is_turned_is_left_out(self):
+        for turned in (True, False):
+            with tempfile.TemporaryDirectory() as t:
+                td = Path(t); A.pictures(td, 90)
+                im = Image.open(td / 'left.png').transpose(Image.FLIP_LEFT_RIGHT)
+                (Image.open(td / 'front.png') if turned else im).save(td / 'right.png')
+                script, report = A.build(td, '--right', str(td / 'right.png'), '--no-run')
+            self.assertEqual('one of them is turned' in report, turned, report[-1200:])
+
     def test_the_white_page_is_not_painted_on_the_arms(self):
         with tempfile.TemporaryDirectory() as t:
             td = Path(t); A.pictures(td, 90)

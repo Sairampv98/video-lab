@@ -162,7 +162,9 @@ pub fn find(v: &Views, front: &Mask, left: &Mask) -> Option<Head> {
     let cut = median(strip.iter().map(|&c| far(c, hair) as f64).collect())? as f32;
     // (at least as far as the middle one: in a flat drawing all of the skin has one colour)
     let skin = median_colour(&strip.into_iter().filter(|&c| far(c, hair) >= cut).collect::<Vec<_>>())?;
-    if far(hair, skin) < 0.11 {
+    // a bald head: most of the face has the colour of its back, and only an eye or a highlight differs. The middle distance
+    // is 0.14 at least on six people with hair, 0.05 at most on a mannequin and a bald giant
+    if cut < 0.09 || far(hair, skin) < 0.11 {
         return None;
     }
     let (hf, hb, hl) = (f.hair(hair, skin), b.hair(hair, skin).flip_x(), l.hair(hair, skin));

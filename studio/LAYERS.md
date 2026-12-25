@@ -55,9 +55,10 @@ python -I tools/layers.py scalp model.glb --out with_scalp.glb
 `scalp` adds the node `scalp` to a model that came with its hair: the part of the skull under the hair, for strands to grow on. It lies
 exactly on the body, so hide it when you draw the model.
 
-## How well it works (the cyclops, 21 Dec)
+## How well it works (the cyclops, 21 and 25 Dec)
 
 The shirt and trousers come out whole, the body under them is clean grey with the green skin on the arms, face and
-feet. Thin strips along the arm seams and bits at the wrists still count as clothes (the two picture sets don't line up
-there exactly); hide them in Blender if they show. The pieces together have about one and a half times the triangles
+feet. The thin strips along the arms that used to count as clothes are gone since round 62: they were tunic painted on the
+arms by the side pictures, so **build both sets again with the newer programs**. Left: ragged armholes, and no trousers behind
+the tunic's hem, where no picture shows them. Tunic, belt and trousers are one piece. The pieces together have about one and a half times the triangles
 of one shell (the cyclops at detail 1.26: body 214k, clothes 119k).

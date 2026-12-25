@@ -266,6 +266,7 @@ def classify_base(cl, tris, base_pos, base_col, height, stand_off, colour_de, jo
     joined = welded(cl['POSITION'], tris)
     on = smooth_labels(joined, on, len(d))
     on = drop_small(joined, on, len(d))
+    on = ~drop_small(joined, ~on, len(d))                  # and small holes in a garment are not skin
     lab_t = on.astype(np.int8)
     lab_t[on & head_zone[tris].all(1)] = 2
     return lab_t, d

@@ -350,9 +350,15 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
         // A true right view is the left view mirrored.
         let mirrored = side.mask.iou(&r.mask.flip_x());
         let same = side.mask.iou(&r.mask);
+        let wide = (r.mask.w as f64 / r.mask.h as f64) / (side.mask.w as f64 / side.mask.h as f64);
         if same > mirrored + 0.03 {
             notes.push(format!(
                 "the RIGHT panel faces the same way as LEFT (match {same:.2} vs {mirrored:.2} mirrored), so it is a copy and was left out"
+            ));
+        } else if wide > 1.3 || wide < 1.0 / 1.3 {
+            // of eleven sets the honest pairs differ by at most 1.12, and one turned by some 45 degrees by 2.7
+            notes.push(format!(
+                "the RIGHT picture is not the LEFT one from the other side (as tall, but {wide:.2} times as wide): one of them is turned, so RIGHT was left out"
             ));
         } else {
             right = Some(r);

@@ -135,6 +135,22 @@ class T(unittest.TestCase):
         skin = np.abs(got - SKIN).sum(1) < np.abs(got - HAIR).sum(1)
         self.assertLess(skin.mean(), 0.01, f'{100 * skin.mean():.1f} % of the hair has the colour of skin')
 
+    def test_a_bald_head_with_a_big_eye_has_no_hair(self):
+        """the white of the eye differed from the back of the head, and the shaded skull was taken for hair"""
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90); person(td, False)
+            for name in ('front', 'back', 'left'):
+                a = np.array(Image.open(td / f'{name}.png')); on = (a == HAIR).all(2) | (a == SKIN).all(2); a[on] = SKIN
+                shade = 1 - 0.12 * np.abs(np.sin(np.arange(len(a)) / 5))[:, None, None]      # light and shade on it
+                a = np.where(on[:, :, None], a * shade, a).astype(np.uint8)
+                im = Image.fromarray(a)
+                d = ImageDraw.Draw(im)                                   # a high collar at the back of the neck
+                d.rectangle((200, 74, 240, 112) if name == 'left' else (184, 94, 216, 112), fill=A.CLOTH)
+                if name == 'front':
+                    d.ellipse((180, 42, 220, 66), fill=(250, 250, 250)); d.ellipse((195, 49, 205, 59), fill=(20, 15, 15))
+                im.save(td / f'{name}.png')
+            self.assertNotIn('\nhair = ', A.build(td, '--no-run')[0])
+
     def test_one_colour_or_the_option_leaves_one_piece(self):
         with tempfile.TemporaryDirectory() as t:
             td = Path(t); A.pictures(td, 90)

@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 25 Dec 2026, after round 64 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
+Last updated 25 Dec 2026, after round 65 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -19,7 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: sheet3d of round 64 and Sculpta of round 63 on Windows, sheet3d of round 59 and Sculpta of round 54 on Linux (build both again there: no skull, no node `hair`, and side pictures paint the arms).** When you pull a newer engine source, unpack it
+- **Programs in git: sheet3d and Sculpta of round 65 on Windows, sheet3d of round 59 and Sculpta of round 54 on Linux (build both again there: no skull, no node `hair`, and side pictures paint the arms).** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
@@ -178,8 +178,7 @@ Not faults of the shape, but open too:
   outline score can jump by 3% without a visible change. See round 35.
 - ~~The lion's tail has no bones and starts with a flat cut at the belt.~~ Done in round 59. Left: its upper part is painted in the colours of
   the loincloth, because the back picture shows the cloth's end over it there.
-- Heels are rounded off underneath: 15 to 28 mm above the ground on all five CC0 people, although the side picture shows them flat (round 60).
-- Built hands bend down at the wrist instead of going on in the arm's line, so the arm span is 81 to 112 mm short (round 60).
+- ~~Heels rounded off underneath; built hands that bend down at the wrist.~~ Done in round 65.
 - The woman's cheeks and neck have patches where hair hid them, and the doctor's hair has a flat patch above the ear
   (round 61).
 - `bones.py face` reports eyes on the mannequin, which has none. Next in the head's step: the fitted GNM head for

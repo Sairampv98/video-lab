@@ -4,6 +4,7 @@ The pictures show one outline round head and hair. A face between long hair came
 no head under it that the hair could move over. Now hair is told from skin by its colour, the body ends in a skull, and
 the hair is a node "hair" beside it:
 - long hair: the jaw is as wide as the face in the picture, not as the hair; the outline round both stays as drawn;
+- long hair that lies flat on the back, where no outline shows it, goes on as far as its colour in the picture from behind;
 - short hair, a beard and a dark collar: the beard and the collar have the hair's colour but are not hair;
 - a line round the drawing: it is as dark as the hair, and made a man with short hair one with hair to his hips;
 - the hair covers the skull from above and from behind, and takes no skin colour from the picture;
@@ -107,6 +108,33 @@ class T(unittest.TestCase):
         # the hair reaches as far down as drawn, and the skull stands under it
         self.assertAlmostEqual(hair[:, 2].max(), 130, delta=6)
         self.assertGreater(body[:, 2].min(), hair[:, 2].min() + 0.5, 'the hair covers the crown')
+
+    def test_long_hair_goes_on_flat_on_the_back(self):
+        """Below the place where hair leaves the side outline, only the picture from behind shows it. It was painted on the
+        back there, and the hair ended in a square cut above it. A dress in the hair's colour tells nothing: as before."""
+        for dress in (False, True):
+            with self.subTest(dress=dress), tempfile.TemporaryDirectory() as t:
+                td = Path(t); A.pictures(td, 90); person(td, True)
+                back = Image.open(td / 'back.png'); d = ImageDraw.Draw(back)
+                if dress:
+                    a = np.array(back); on = np.abs(a.astype(int) - A.CLOTH).sum(2) < 40; a[on] = HAIR
+                    back = Image.fromarray(a)
+                else:
+                    d.rectangle((165, 125, 235, 155), fill=HAIR); d.ellipse((165, 145, 235, 165), fill=HAIR)
+                back.save(td / 'back.png')
+                m, _, report = built(td)
+                self.assertIn('hair', m, report[-1200:])
+                hair, body = m['hair'], m['body']
+                if dress:
+                    self.assertAlmostEqual(hair[:, 2].max(), 130, delta=6)
+                    continue
+                self.assertAlmostEqual(hair[:, 2].max(), 165, delta=5, msg='the lower end of the hair')
+                for y in (135, 142, 150):
+                    # (at its sides it thins out into the round back)
+                    self.assertAlmostEqual(across(hair, y), 70, delta=14, msg=f'the hair in row {y}')
+                    # it lies on the back, not in it
+                    mid = lambda v: v[(abs(v[:, 2] - y) < 2) & (abs(v[:, 1]) < 10)][:, 0].min()
+                    self.assertLess(mid(hair), mid(body) - 0.8, f'the hair over the back in row {y}')
 
     def test_a_beard_a_dark_collar_and_a_drawn_line_are_not_hair(self):
         for collar, line in ((False, False), (True, True)):

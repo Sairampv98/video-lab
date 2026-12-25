@@ -28,6 +28,7 @@ Run with the studio's Python, from any folder. BINDIR is `newbin` or `oldbin` in
 | `bodies.py OUT BEFORE AFTER` | all characters before and after, on one sheet |
 | `arms.py`, `wrists.py`, `tips.py`, `foot.py`, `trunksheet.py`, `tailsheet.py`, `armcut.py` | pictures for looking at |
 | `prompt_lab.py guide, draw, score, table` | to compare words and picture models for the sheets; `draw` is PAID and stops at `--cap` dollars |
+| `relief.py TAG CHAR ZLO ZHI GENTAG` | does a generated model (say `trellis8`) have finer relief that matches the true model, better than the build? |
 | `bash pack_engine.sh [--write]` | after a change to Sculpta: make and check the source archive and the patch |
 
 The other scripts here are experiments of single faults; their first line says what they do. They expect build folders (`ab/f2a`

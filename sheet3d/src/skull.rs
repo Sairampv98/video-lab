@@ -110,6 +110,89 @@ fn run_from(m: &Mask, y: usize, x: usize, d: i64, g: usize) -> usize {
     last
 }
 
+/// Long hair that lies flat on the back goes on below the place where it leaves the side outline (row `from`), and only
+/// the picture from behind shows it, by its colour. Follows that colour down the middle of the back, in cells of the size
+/// `n`, measured in the hair's own unevenness: brown hair on a black shirt differs by a few steps of colour only. Gives the
+/// first row, about `up` rows above `from`, the last one, and the hair between them. Above `from` it is sharper than the
+/// hair's likeness to skin, which takes a net sleeve for hair. Nothing when the colour does not
+/// change within 18% of the height (black hair on a black dress), or changes at once.
+fn lying(b: &View, from: usize, up: usize) -> Option<(usize, usize, Mask)> {
+    let n = (0.6 * U) as usize;
+    let (mid, rows, cols) = (b.m.w / 2, (18.0 * U) as usize / n, b.m.w / 2 / n);
+    // the cell k columns right of the middle and j rows below `from`: its middle colour, where the body fills it
+    let cell = |j: i64, k: i64| -> Option<Lab> {
+        let (y0, x0) = (from as i64 + j * n as i64, mid as i64 + k * n as i64);
+        if y0 < 0 || x0 < 0 || y0 as usize + n > ROWS || x0 as usize + n > b.m.w {
+            return None;
+        }
+        let at: Vec<usize> = (0..n * n).map(|i| (y0 as usize + i / n) * b.m.w + x0 as usize + i % n).collect();
+        if at.iter().filter(|&&i| b.m.m[i]).count() * 4 < at.len() * 3 {
+            return None;
+        }
+        median_colour(&at.into_iter().map(|i| b.c[i]).collect::<Vec<_>>())
+    };
+    let known: Vec<Lab> = (-20..-1).flat_map(|j| (-5..5).map(move |k| (j, k))).filter_map(|(j, k)| cell(j, k)).collect();
+    let Some(all) = median_colour(&known).filter(|_| known.len() > 60) else { return None };
+    // how much the hair's own cells differ, at least two steps of an 8 bit picture
+    let own: Vec<f32> = (0..3).map(|i| median(known.iter().map(|c| (c[i] - all[i]).abs() as f64).collect()).unwrap_or(0.0) as f32 * 1.5).zip([0.02, 0.0015, 0.0015]).map(|(s, least)| s.max(least)).collect();
+    let off = |c: Lab, k: Lab| (0..3).map(|i| ((c[i] - k[i]) / own[i]).powi(2)).sum::<f32>().sqrt();
+    let strip = |j: i64| median_colour(&(-5..5).filter_map(|k| cell(j, k)).collect::<Vec<_>>());
+    // hair turns darker or lighter towards its tips, so a row is compared with the ones just above it
+    let mut last: Vec<Lab> = (-8..-1).filter_map(strip).collect();
+    let mut end = None;
+    for j in 0..rows as i64 {
+        let near = median_colour(&last[last.len().saturating_sub(7)..]);
+        let other = |j: i64| strip(j).zip(near).map_or(true, |(c, k)| off(c, k) > 4.0);
+        if other(j) && other(j + 1) && other(j + 2) {
+            end = Some(j);
+            break;
+        }
+        last.extend(strip(j));
+    }
+    let Some(end) = end.filter(|&j| j * n as i64 > (2.0 * U) as i64) else { return None };
+    let tip = median_colour(&last[last.len().saturating_sub(7)..]).unwrap_or(all);
+    let mut cells: Vec<(f64, f64)> = Vec::new();
+    let first = -((up.min(from) / n) as i64);
+    let alike = |j: i64, k: i64| cell(j, k).is_some_and(|c| off(c, all).min(off(c, tip)) < 4.0);
+    for j in first..end {
+        let is = |k: i64| alike(j, k);
+        let reach = |d: i64| {
+            let (mut far, mut k) = (0, 0i64);
+            while k.abs() < cols as i64 && (is(k) || is(k + d)) {
+                if is(k) {
+                    far = k;
+                }
+                k += d;
+            }
+            far
+        };
+        cells.push((reach(-1) as f64, (reach(1) + 1) as f64));
+    }
+    // one row of cells that reaches further than its neighbours is cloth or skin of the hair's colour; between the rows
+    // of cells the edge goes straight
+    let near = |j: usize, f: fn(&(f64, f64)) -> f64| median(cells[j.saturating_sub(2)..(j + 3).min(cells.len())].iter().map(f).collect()).unwrap_or(0.0);
+    let edge: Vec<(f64, f64)> = (0..cells.len()).map(|j| (near(j, |c| c.0), near(j, |c| c.1))).collect();
+    // each column of cells ends where its own colour does, in the lowest 6% of the height: hair is cut in an arc or in tips
+    let side = cols as i64 - 1;
+    let ends: Vec<f64> = (-side..=side).map(|k| ((end - 10).max(1)..end).rev().find(|&j| alike(j, k) && alike(j - 1, k)).unwrap_or((end - 10).max(0)) as f64 + 1.0).collect();
+    let ends: Vec<f64> = (0..ends.len()).map(|i| median(ends[i.saturating_sub(1)..(i + 2).min(ends.len())].to_vec()).unwrap_or(0.0)).collect();
+    let mut m = Mask::new(b.m.w, ROWS);
+    let y0 = (from as i64 + first * n as i64) as usize;
+    for i in 0..cells.len() * n {
+        let at = ((i as f64 + 0.5) / n as f64 - 0.5).clamp(0.0, (edge.len() - 1) as f64);
+        let (k, s) = (at as usize, at.fract());
+        let (p, q) = (edge[k], edge[(k + 1).min(edge.len() - 1)]);
+        let x = |a: f64, b: f64| (mid as f64 + (a + (b - a) * s) * n as f64).round() as usize;
+        for x in x(p.0, q.0)..x(p.1, q.1).min(b.m.w) {
+            let at = ((x as f64 + 0.5 - mid as f64) / n as f64 - 0.5 + side as f64).clamp(0.0, (ends.len() - 1) as f64);
+            let (k, s) = (at as usize, at.fract());
+            let low = ends[k] + (ends[(k + 1).min(ends.len() - 1)] - ends[k]) * s;
+            m.m[(y0 + i) * b.m.w + x] = (y0 + i) as f64 <= from as f64 + low * n as f64;
+        }
+    }
+    Some((y0, y0 + cells.len() * n - 1, m))
+}
+
 /// single rows that stick out or in are taken from their neighbours above and below
 fn settle(m: &Mask, r: usize) -> Mask {
     let mut o = m.clone();
@@ -342,6 +425,20 @@ pub fn find(v: &Views, front: &Mask, left: &Mask) -> Option<Head> {
         }
     }
 
+    // hair that goes on flat on the back: the side outline is its own there, and the body lies under it
+    let flat = if long { lying(&b, bottom + 1, bottom.saturating_sub(hang_end)) } else { None };
+    let end = flat.as_ref().map_or(bottom, |f| f.1);
+    // the tips of the hair that stands off the back reach a little further down than the row where they end: the back goes
+    // on where the outline is after them
+    let after = (bottom + 1..bottom + r(4.0 * U)).find(|&y| le(y).1 as f64 - le(y + s).1 as f64 <= 0.5 * U).unwrap_or(bottom + 1);
+    let rear = |m: &Mask, y: usize| ends(m, y).map_or(0, |e| e.1).min(ends(m, y.max(after)).map_or(usize::MAX, |e| e.1));
+    for y in bottom + 1..=end {
+        let Some(e) = ends(&lh, y) else { continue };
+        // a finger's breadth, running out to what the mesh can still show
+        let thick = THICK * (1.0 + 1.2 * ((end - y) as f64 / (5.0 * U)).min(1.0));
+        lf.m[y * lf.w + r(rear(&lh, y) as f64 - thick).max(e.0 + 1)..(y + 1) * lf.w].fill(false);
+    }
+
     // the hair's own zone, row by row. Above the eyes: all of the outline from the front, the hair joined to the crown
     // from the side. Below: from the back edge forward, and what the back picture shows round its middle
     let g = r(0.6 * U);
@@ -380,6 +477,22 @@ pub fn find(v: &Views, front: &Mask, left: &Mask) -> Option<Head> {
             zl.m[y * zl.w + a..y * zl.w + s.1].fill(true);
         }
     }
+    if let Some((first, end, m)) = &flat {
+        for y in *first..=*end {
+            let row = y * f.m.w;
+            for x in 0..f.m.w {
+                // the picture from behind is the other way round
+                let k = ((f.m.w - 1 - x) as f64 * m.w as f64 / f.m.w as f64).round() as usize;
+                let on = m.m[y * m.w + k.min(m.w - 1)];
+                if y > bottom || y > hang_end {
+                    zf.m[row + x] = on && (y > bottom || zf.m[row + x]);
+                }
+            }
+            if let Some(e) = ends(&l.m, y).filter(|_| y > bottom) {
+                zl.m[y * zl.w + rear(&l.m, y).saturating_sub(r(4.0 * THICK))..y * zl.w + e.1].fill(true);
+            }
+        }
+    }
     let (zf, zl) = (settle(&zf, r(0.5 * U)), settle(&zl, r(0.4 * U)).erode(1).dilate(1));
     if zl.count() < 200 || zf.count() < 200 {
         return None;
@@ -399,7 +512,7 @@ pub fn find(v: &Views, front: &Mask, left: &Mask) -> Option<Head> {
         hair_left: zl,
         long,
         breadth: breadth / ROWS as f64,
-        end: (bottom - top) as f64 / ROWS as f64,
+        end: (end - top) as f64 / ROWS as f64,
         chin: chin as f64 / ROWS as f64,
         hair,
         skin,

@@ -88,7 +88,7 @@ In millimetres it gains little, because hair and the back of the head count too.
 
 **Tried in a film:** the police officer talks, blinks and walks in a Godot shot in both renderers.
 
-**Left:** glasses are painted on the skin (doctor); the front edge of the hair is blocky (step "full hair length"); marks in a picture stay on the neck (police); a bare body from base pictures
+**Left:** glasses are painted on the skin (doctor); the front edge of the hair is blocky; marks in a picture stay on the neck (police); a bare body from base pictures
 (`layers: base`) gets the head too, but that is tested with a stand-in only, for want of such pictures of a realistic person.
 
 ## Eyes, lids and a mouth on other kinds, trial of 25 Dec
@@ -131,6 +131,7 @@ good for a bake, not for a live scene. Not compared yet with the plugin's own cl
 
 **What we are missing**, seen beside the three:
 - lids, lips, teeth and eyes that move, on characters from pictures: solved for realistic people by the GNM head; open for cartoons and animals;
-- relief on clothes, such as the pouches on the police officer's belt; the full length of the woman's hair; flat heels; hands in the right place and size;
+- relief on clothes, such as pouches on a belt. The police officer can't show it: her original has them only painted on (round 65);
+- ~~the full length of the woman's hair; flat heels; hands in the right place and size~~: done in round 65, see `HANDOVER_CLOUD_ROUNDS.md`. The hands are now closer than TRELLIS's (4.9 to 6.1 mm);
 - garments that can go from one body to another, with thickness;
 - one window to change all this in: `ASSET_EDITOR_PLAN.md`.

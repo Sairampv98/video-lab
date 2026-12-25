@@ -69,6 +69,9 @@ Leave the plugin switched on when you export. It puts its shaders into the game.
 **A skirt on a character.** Put the skirt, skinned to the same `Skeleton3D` as the body, into a `FastSoftBody3D`. Paint the red
 of its vertex colour 0 at the waistband and 1 at the hem, and set `max_distance` to how far the hem may swing, in metres.
 
+**A cape.** The same, with all its weight on the upper back bone, only the upper edge pinned (`set_point_pinned`, no attachment), and
+`pull_limit` 4. It goes along when the character is put elsewhere, also by a clip that moves it with its bones.
+
 **Fur.** Add a `FastHair3D` as a child of the animal's `MeshInstance3D`. Set `strands` and `length`; `only_bones` and
 `bald_bones` say where it grows.
 
@@ -587,8 +590,10 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next
 | `bend_give` | 0.02 | how easily it folds: 0 cardboard, 0.02 cotton, 1 silk |
 | `max_distance` | 0 | clothes: how far a point may go from its place on the skin, times the red of its vertex colour; 0 is anywhere |
 | `settle` | 0.4 | clothes: seconds the body takes, unseen, to get into its first pose |
+| `pull_limit` | 0 | clothes: the hardest their pinned points may pull, in m/s². What the body speeds up beyond that, the whole garment gets too, so a cape does not fly over the head when an animation drops the body faster than cloth falls. 4 is good for such clips; 0 is no limit |
 | `body_meshes` | empty | meshes it lies on; empty takes all other meshes of its skeleton |
 | `wind` | 0 | speed of the air in m/s, besides the wind of areas |
+| `gusts` | 0 | how uneven `wind` is: 0 always the same, 1 hard gusts, the same ones in every run |
 | `air_drag` | 0 | more resistance of the air |
 
 **`FastFlesh3D`**: soft skin of a character. `body` (empty: the parent), `softness`, `max_depth`, `parts`, `painted`, `firmness`, `reach` (how far
@@ -760,11 +765,11 @@ same on both sides; only the plugin is off or on.
 
 ![Left: skirts and sleeves drop through the body. Right: they stay on it, one over the other](https://raw.githubusercontent.com/Sairampv98/godot-tinynedo/main/media/dance.gif)
 
-Four seconds of each dance, all points of all clothes looked at in every frame. No two runs are the same; these are the lowest and highest of three:
+Four seconds of each dance, all points of all clothes looked at in every frame. No two runs are the same; these are the lowest and highest of three, for the kick of ten:
 
 | Dance | Points inside the body | Deepest | Middle skirt through the inner one | Outer through the middle one | Longest single edge |
 |---|---|---|---|---|---|
-| Kick and spin | 0.5 to 0.8 % | 21 to 28 mm | 1.3 to 1.9 % of its edges | 0.7 to 0.8 % | 4.2 to 5.3 times its length |
+| Kick and spin | 0.5 to 0.8 % | 21 to 46 mm | 1.3 to 2.0 % of its edges | 0.7 to 1.2 % | 3.6 to 6.1 times its length |
 | Charleston | 0.1 to 0.2 % | 8 to 14 mm | 0.7 to 1.1 % | up to 0.1 % | 2.6 to 3.7 times |
 | Standing, moving a little | under 0.1 % | up to 17 mm | 0.6 to 1.0 % | 0.2 to 0.6 % | 2.5 to 3.0 times |
 

@@ -485,6 +485,111 @@ func _wear() -> void:
 		await process_frame
 	got["stretch_after_jump"] = _stretch(skirt)
 	got["away_m"] = _middle(skirt).distance_to(skeleton.global_position)
+	var hem := _hem(skirt)
+	skeleton.set_bone_pose_position(0, Vector3(3, 0.5, 2))      # a clip that has the place of the character in its bones
+	skeleton.set_bone_pose_rotation(0, Quaternion(Vector3.UP, 2.0))
+	await process_frame
+	await process_frame
+	got["hem_m"] = hem
+	got["hem_after_bone_jump_m"] = _hem(skirt)
+	got["stretch_after_bone_jump"] = _stretch(skirt)
+	skirt.queue_free()
+	await process_frame
+	for limit: float in [0.0, 4.0]:                             # a cape: put on far from the rest pose, then a fall of 0.6 m at 3 g
+		var cape := SoftNode.new()
+		cape.mesh = _strip()
+		cape.settle = 1.0
+		cape.pull_limit = limit
+		skeleton.add_child(cape)
+		cape.skeleton = cape.get_path_to(skeleton)
+		for i in 9:
+			cape.set_point_pinned(i, true)
+		var most := -INF
+		for t in 60:
+			await process_frame
+			if Takeover.driver(cape) != null and t < 20:
+				most = maxf(most, _rise(cape))
+		got["cape_at_start_%d_m" % int(limit)] = most
+		var from := skeleton.position
+		most = -INF
+		for t in 30:
+			skeleton.position = from - Vector3(0, minf(0.5 * 29.4 * pow(t / 60.0, 2), 0.6), 0)
+			await process_frame
+			most = maxf(most, _rise(cape))
+		got["cape_in_fall_%d_m" % int(limit)] = most
+		cape.wind = Vector3(0, 0, -4)
+		cape.gusts = 0.1 * limit                                 # 0, then 0.4
+		var low := INF
+		var high := 0.0
+		for t in 90:
+			await process_frame
+			low = minf(low, Takeover.driver(cape).soft.wind.length())
+			high = maxf(high, Takeover.driver(cape).soft.wind.length())
+		got["wind_%d_mps" % int(limit)] = [low, high]
+		cape.wind = Vector3.ZERO
+		cape.total_mass *= 2.0                                   # must not let go of the edge
+		for t in 30:
+			await process_frame
+		var hook := skeleton.global_transform * skeleton.get_bone_global_pose(1) * Vector3(0, 0.5, -0.13)
+		got["cape_held_%d_mm" % int(limit)] = 1000.0 * _edge(cape).distance_to(hook)
+		for i in 9:                                              # taken off
+			cape.set_point_pinned(i, false)
+		for t in 30:
+			await process_frame
+		got["cape_let_go_%d_m" % int(limit)] = hook.y - _edge(cape).y
+		cape.queue_free()
+		await process_frame
+
+
+## A cape of 0.4 x 0.5 m behind the tube, held by its upper edge: the first 9 points.
+func _strip() -> ArrayMesh:
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(0.4, 0.5)
+	sheet.subdivide_width = 7
+	sheet.subdivide_depth = 9
+	sheet.orientation = PlaneMesh.FACE_Z
+	var arrays := sheet.get_mesh_arrays()
+	var p: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for i in p.size():
+		p[i] = Vector3(p[i].x, 0.75 - p[i].y, -0.13)             # PlaneMesh begins with the lower row
+		bones.append_array([1, 0, 0, 0])
+		weights.append_array([1.0, 0.0, 0.0, 0.0])
+	arrays[Mesh.ARRAY_VERTEX] = p
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+func _edge(s: SoftBody3D) -> Vector3:
+	var p := _points(s)
+	var sum := Vector3.ZERO
+	for i in 9:
+		sum += p[i] / 9.0
+	return sum
+
+
+## How far the lower edge of such a cape is above the upper one: hanging, -0.5.
+func _rise(s: SoftBody3D) -> float:
+	var p := _points(s)
+	var sum := 0.0
+	for i in 9:
+		sum += (p[p.size() - 9 + i].y - p[i].y) / 9.0
+	return sum
+
+
+## How far the middle of its lower edge is above that of its upper one: hanging, it is less than 0.
+func _hem(s: SoftBody3D) -> float:
+	var p := _points(s)
+	var low := 0.0
+	var high := 0.0
+	for i in 32:
+		low += p[i].y / 32.0
+		high += p[12 * 32 + i].y / 32.0
+	return low - high
 
 
 ## How deep a point is in the lower half of the tube, which does not bend.

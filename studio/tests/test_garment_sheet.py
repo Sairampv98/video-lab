@@ -322,5 +322,33 @@ class T(unittest.TestCase):
                     self.assertFalse(out.exists())
 
 
+class Holes(unittest.TestCase):
+    """a patch over a small hole must not bring a third triangle to any edge (the dress of a real model was refused for one)"""
+
+    def holed(self, bridge):
+        """a flat ring round a square hole 0-1-2-3 whose corners 0 and 2 are nearest; `bridge`: the edge 0-2 is there already, and full"""
+        P = [(0, 0, 0.4), (0.5, 0, 0), (0, 0, -0.4), (-0.5, 0, 0)]
+        P += [(3 * x, 0, 3 * z) for x, _, z in P]
+        t = []
+        for k in range(4):
+            a, b = k, (k + 1) % 4
+            t += [[a, b, a + 4], [b, b + 4, a + 4]]
+        if bridge:
+            P += [(0, 1, 0), (0, -1, 0)]
+            t += [[0, 2, 8], [2, 0, 9], [0, 8, 9], [2, 9, 8]]        # a closed bit, so that it has no rim of its own
+        return np.array(t), np.array(P, float)
+
+    def most(self, t):
+        e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
+        return np.unique(e, axis=0, return_counts=True)[1].max()
+
+    def test_an_edge_that_is_full_is_not_used_again(self):
+        for bridge in (False, True):
+            t, P = self.holed(bridge)
+            got, added = GS.fill_small_holes(t, P, P[4:8], 1.0)            # the outer rim is an opening of the garment
+            self.assertLessEqual(self.most(got), 2, f'bridge {bridge}')
+            self.assertEqual(added, 2, f'bridge {bridge}: the hole is closed, the other way round if it has to be')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -48,6 +48,11 @@ class Soft:
 	var give := Vector3(0.0, 0.0, 0.01)
 	var shrink := 1.0
 	var kick := Vector3.ZERO
+	var pull_limit := 0.0                      # clothes: see soft_body.gd
+	var pace := Vector3.ZERO                   # the speed of its held points as far as they may pull at it
+	var spared := Vector3.ZERO                 # the speed above that, which it was given
+	var held_at := Vector3.INF                 # where they were, on average
+	var held_rows := PackedFloat32Array()
 	var substeps := 10
 	var thrifty := false                       # low quality: half of the points look for what they touch, by turns
 	var pins := {}                             # point -> where to
@@ -80,6 +85,7 @@ class Soft:
 	var on_skin := PackedByteArray()           # 1: held by the skin
 	var loose := PackedFloat32Array()          # how far each point may go from the skin, < 0: anywhere
 	var _held := {}
+	var _held_skin := PackedByteArray()
 	var _draws := []                           # [uniform set, first, vertices]
 
 ## A mesh that only follows its skeleton or its node: what clothes lie on and hair grows from.
@@ -456,7 +462,7 @@ func _rebuild() -> void:
 		one.first_face = faces
 		for i in one.points.size():
 			var p := one.points[i]
-			pos.append_array([p.x, p.y, p.z, 0.0 if one.pins.has(i) or (i < one.on_skin.size() and one.on_skin[i]) else one.inv_mass[i]])
+			pos.append_array([p.x, p.y, p.z, 0.0 if _is_held(one, i) else one.inv_mass[i]])
 			vel.append_array([0.0, 0.0, 0.0, one.loose[i] if i < one.loose.size() else -1.0])
 			var r := one.rest[i]
 			rest.append_array([r.x, r.y, r.z, 0.0])
@@ -1043,7 +1049,7 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		one.damp = one.dry * 4.0 if one.soak > 0.0 and _in_liquid(one.box, hits.fluids) else maxf(one.damp - dt, 0.0)
 		hits.damp = hits.damp or one.damp > 0.0
 	var t1 := Time.get_ticks_usec()
-	_carry()
+	_carry(dt)
 	# Clothes were made for the rest pose. Straight in another one a hand may be inside a skirt, and it would stay caught there:
 	# so before they are seen, the body goes from the one to the other.
 	var way := 0
@@ -1062,20 +1068,58 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 
 
 ## A character that is put elsewhere takes its clothes and its hair along.
-func _carry() -> void:
+func _carry(dt: float) -> void:
 	for o in _all + _follows + _hairs:
 		var pose: Pose = o.pose if not o is Hair else o.ground.pose
 		if pose == null:
 			continue
-		var now := pose.place()
+		var now := pose.whereabouts()
 		if o.has_meta("place"):
 			var was: Transform3D = o.get_meta("place")
 			if was.origin.distance_to(now.origin) > 1.0:
 				if o is Soft:
 					o.move = now * was.affine_inverse() * o.move
+					o.held_at = Vector3.INF
 				elif o is Hair:
 					o._new = true
 		o.set_meta("place", now)
+		if o is Soft and (o.pull_limit > 0.0 or o.spared != Vector3.ZERO):
+			_spare(o, dt)
+
+
+func _is_held(one: Soft, i: int) -> bool:
+	return one.pins.has(i) or i < one.on_skin.size() and one.on_skin[i] == 1
+
+
+func _let_go(one: Soft, i: int) -> void:
+	_rd.buffer_update(_buf.pos, (one.first + i) * 16 + 12, 4, PackedFloat32Array([one.inv_mass[i]]).to_byte_array())
+	_rd.buffer_update(_buf.move1, (one.first + i) * 16, 16, PackedFloat32Array([0, 0, 0, 0]).to_byte_array())
+
+
+## What the body speeds up beyond `pull_limit` the garment gets as a push, so that only the rest pulls at it.
+func _spare(one: Soft, dt: float) -> void:
+	if one.held_rows.is_empty():
+		var held := PackedInt32Array()
+		for i in one.on_skin.size():
+			if one.on_skin[i] == 1:
+				held.append(i)
+		if held.is_empty() and one.loose.is_empty():
+			one.held_at = Vector3.INF             # nothing holds it: it has been taken off
+			one.spared = Vector3.ZERO
+			return
+		one.held_rows = one.pose.skin_rows(one.topo, held if held.size() > 0 else PackedInt32Array(range(one.topo.points.size())))
+	var at := Vector3.ZERO
+	var all := one.pose.points(one.held_rows)
+	for p in all:
+		at += p / all.size()
+	var too_fast := Vector3.ZERO
+	if one.held_at.is_finite() and one.pull_limit > 0.0:
+		var go := (at - one.held_at) / dt
+		one.pace += (go - one.pace).limit_length(one.pull_limit * dt)
+		too_fast = go - one.pace
+	one.held_at = at
+	one.kick += too_fast - one.spared
+	one.spared = too_fast
 
 
 func _outfit(one: Soft) -> float:
@@ -1150,17 +1194,23 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		one.move = Transform3D.IDENTITY
 		for i: int in one._held:
 			if not one.pins.has(i):
-				_rd.buffer_update(_buf.pos, (one.first + i) * 16 + 12, 4, PackedFloat32Array([one.inv_mass[i]]).to_byte_array())
-				_rd.buffer_update(_buf.move1, (one.first + i) * 16, 16, PackedFloat32Array([0, 0, 0, 0]).to_byte_array())
+				_let_go(one, i)
 		for i: int in one.pins:
 			if not one._held.has(i):
 				_rd.buffer_update(_buf.pos, (one.first + i) * 16 + 12, 4, PackedFloat32Array([0.0]).to_byte_array())
 			_vec(list, one.pins[i], one.first + i)
 		one._held = one.pins.duplicate()
+		if one._held_skin != one.on_skin:
+			for i in one.on_skin.size():
+				if one.on_skin[i] == 1:
+					_rd.buffer_update(_buf.pos, (one.first + i) * 16 + 12, 4, PackedFloat32Array([0.0]).to_byte_array())
+				elif i < one._held_skin.size() and one._held_skin[i] == 1 and not one.pins.has(i):
+					_let_go(one, i)
+			one._held_skin = one.on_skin
 		if one.remass:
 			one.remass = false
 			for i in one.points.size():
-				if not one.pins.has(i):
+				if not _is_held(one, i):
 					_rd.buffer_update(_buf.pos, (one.first + i) * 16 + 12, 4, PackedFloat32Array([one.inv_mass[i]]).to_byte_array())
 		for i: int in one.kicks:
 			_vec(kicks, one.kicks[i], one.first + i)
@@ -1228,11 +1278,11 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		if o.pose != null:
 			var how := 2 if _state[o].size() > 2 else 0
 			if o is Follow:
-				if how == 0 and o._last.origin.distance_to(o.pose.place().origin) > 1.0:
+				if how == 0 and o._last.origin.distance_to(o.pose.whereabouts().origin) > 1.0:
 					how = 1                    # put elsewhere: nothing on its way there is hit
 				if how > 0 and _fleshes.any(func(f: Flesh) -> bool: return f.ground == o):
 					how = 2
-				o._last = o.pose.place()
+				o._last = o.pose.whereabouts()
 			_run(l, "SKIN", o.skin.size() / 20, o.get_meta("skin_first"), how)
 		if _state[o].size() > 2:
 			_state[o].resize(2)

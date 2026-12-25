@@ -430,6 +430,12 @@ func _bends(all: Array) -> void:
 				for mi in (nodes[other] as Node3D).find_children("*", "MeshInstance3D", true, false):
 					if mi.get_parent().name != "StandIn":
 						touch.append(_rel(m[2], mi))
+		if m[1]["kind"] == "cape":             # it lies on the skin itself, and on what its wearer sits on
+			for path in touch:
+				var mi := m[2].get_node(path) as MeshInstance3D
+				if mi != null and mi.mesh != null and not mi.has_method("points_now"):
+					m[2].body_meshes.append(path)
+			continue
 		m[2].colliders = colliders
 		m[2].touch = touch
 
@@ -534,6 +540,8 @@ func _on_bone(sk: Skeleton3D, bone: String) -> BoneAttachment3D:
 func _bend(node: Node3D, b: Dictionary) -> MeshInstance3D:
 	var folder := "res://addons/godot_tinynedo/"
 	var kind := String(b["kind"])
+	if kind == "cape":
+		return _cape(node, b)
 	var it: MeshInstance3D = load(folder + ("hair.gd" if kind == "hair" else "cloth.gd")).new()
 	it.name = kind.to_pascal_case()
 	it.fps = shot_root.fps
@@ -594,22 +602,72 @@ func _bend(node: Node3D, b: Dictionary) -> MeshInstance3D:
 	else:
 		var bone := _on_bone(sk, String(b["bone"]))
 		bone.add_child(it)
-		var rest := sk.get_bone_global_rest(bone.bone_idx).affine_inverse()
-		if kind == "cape":
-			it.careful_folds = false           # with it a cape that is whipped about can snag for good
-			it.wind_drag = 0.15                # else it wraps the face when the body drops
-			it.pull_limit = 4.0                # clips drop a body at up to 3 g; a cape left to gravity then stands on end
-			it.mesh.orientation = PlaneMesh.FACE_X
-			it.held = [AABB(Vector3(-1, 0.5 * b["size"][1] - 0.001, -9), Vector3(2, 0.002, 18))] as Array[AABB]
-			it.transform = rest * Transform3D(Basis.IDENTITY, v3(b["top"]) - Vector3(0, 0.5 * b["size"][1], 0))
-		else:
-			var most: MeshInstance3D = null    # the mesh with the head: the one that reaches highest
-			for mi in node.get_node("Model").find_children("*", "MeshInstance3D", true, false):
-				if mi != it and mi.mesh != null and not mi.has_method("points_now") and mi.get_script() == null and (most == null or mi.mesh.get_aabb().end.y > most.mesh.get_aabb().end.y):
-					most = mi
-			it.grow_on = _rel(it, most)
-			it.held_by = _rel(it, bone)
+		it.grow_on = _rel(it, _highest(node, it))
+		it.held_by = _rel(it, bone)
 	own(it)
+	stats["bends"] = stats.get("bends", 0) + 1
+	return it
+
+
+## The mesh of a character that reaches highest: the one with the head.
+func _highest(node: Node3D, but: Node) -> MeshInstance3D:
+	var most: MeshInstance3D = null
+	for mi in node.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		if mi != but and mi.mesh != null and not mi.has_method("points_now") and mi.get_script() == null and (most == null or mi.mesh.get_aabb().end.y > most.mesh.get_aabb().end.y):
+			most = mi
+	return most
+
+
+## A cape is one layer of cloth on a body, so the plain solver moves it. The cloth of tinyNeDO, made for layers, now and then threw such
+## a cape over the head while its wearer stood still. It is a garment that hangs on one bone: so it starts where the pose has that bone,
+## and goes along when a character is put elsewhere. Only its upper edge stays on the bone.
+func _cape(node: Node3D, b: Dictionary) -> MeshInstance3D:
+	var sk := _skeleton_of(node)
+	var bone := sk.find_bone(String(b["bone"])) if sk != null else -1
+	if bone < 0:
+		push_warning("BUILD %s: a cape needs a character with the bone %s" % [node.name, b["bone"]])
+		return null
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(b["size"][0], b["size"][1])
+	sheet.subdivide_width = maxi(2, roundi(sheet.size.x / b["edge"]) - 1)
+	sheet.subdivide_depth = maxi(2, roundi(sheet.size.y / b["edge"]) - 1)
+	sheet.orientation = PlaneMesh.FACE_X
+	var arrays := sheet.get_mesh_arrays()
+	var p: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var edge := PackedInt32Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for i in p.size():
+		if p[i].y > 0.5 * sheet.size.y - 0.001:
+			edge.append(i)
+		p[i] += v3(b["top"]) - Vector3(0, 0.5 * sheet.size.y, 0)
+		bones.append_array([bone, 0, 0, 0])
+		weights.append_array([1.0, 0.0, 0.0, 0.0])
+	arrays[Mesh.ARRAY_VERTEX] = p
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col(b["color"])
+	mat.roughness = 0.8
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var it: SoftBody3D = load("res://addons/godot_tinynedo/soft_body.gd").new()
+	it.name = "Cape"
+	it.mesh = mesh
+	it.material_override = mat
+	it.total_mass = b["weight"] * sheet.size.x * sheet.size.y
+	it.wind = v3(b["wind"])
+	it.gusts = b["gusts"]
+	it.settle = 1.0
+	it.pull_limit = 4.0                        # clips drop a body at up to 3 g; a cape left to gravity then stands on end
+	sk.add_child(it)
+	own(it)
+	it.skin = sk.create_skin_from_rest_transforms()
+	it.skeleton = _rel(it, sk)
+	it.body_meshes = [_rel(it, _highest(node, it))] as Array[NodePath]
+	for i in edge:
+		it.set_point_pinned(i, true)
 	stats["bends"] = stats.get("bends", 0) + 1
 	return it
 

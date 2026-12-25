@@ -143,16 +143,33 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
-## A cape that flies up while its wearer stands still (2026-12-25, found by the cloud session, not fixed yet)
+## A cape that flew up while its wearer stood still (2026-12-25, found by the cloud session, fixed)
 
-- Scene a03 of `projects/anim_check` on the branch `cloud-studio`: some time after the throw the cape rises over the head. No wind, the held edge
-  is still, and it happens without any capsule of the body too. So it comes from the tinyNeDO cloth (`cloth.gd`) itself.
-- `pull_limit` is not the cause: with 0 it flew in two of three starts. More steps help: with `steps_per_frame` 8 it stayed calm in five of six
-  starts, and once it hung on the shoulder from the start. With 6 steps it flew in two of three.
-- The same cape as a `FastSoftBody3D`, pinned to the same bone, with the character in `body_meshes`, stayed down in nine of nine runs.
-  To do, once `cloud-studio` is merged: `_bend()` in `previz2godot/godot_addon/build_scene.gd` makes capes that way.
-- `garment_sheet.py` of the same branch refuses the woman of round 34, split with `--clothes top,bottom,band` or `bottom,band`: "1 edges of its sheet
-  would belong to more than two triangles". One bad edge should be cut open instead.
+- Scene a03 of `projects/anim_check`: some time after the throw the cape rose over the head, without wind, with a still edge, also without any capsule
+  of the body. It came from the tinyNeDO cloth (`cloth.gd`) itself; `pull_limit` was not the cause, and more steps only made it rarer.
+- Film capes are `FastSoftBody3D` now (`_cape()` in `previz2godot/godot_addon/build_scene.gd`): a garment with all its weight on `spine_2`, its upper
+  edge pinned to the skin, `body_meshes` = the character and whatever it sits on, `pull_limit` 4, `settle` 1 s.
+- Three things in the plugin had to change for that, all of them for clips that move the character with its bones while the skeleton node stays:
+  `Pose.whereabouts()` sees such a jump (before, a skirt was stretched to 4.5 times its length); while clothes settle, the trunk (`_find_trunk()`) is in
+  its final place from the beginning and only the limbs are on their way; and `pull_limit` (`_spare()` in `world.gd`) as in `cloth.gd`.
+- Measured at 24 pictures a second, 0.51 m of cape; pictures in which the hem was higher than 25 cm under the shoulders:
+
+  | scene | pictures | tinyNeDO cloth | now |
+  |---|---|---|---|
+  | a02, throw and catch | 152 | 0 | 0 |
+  | a03, throw and wave | 152 | 24, in 17 of them above the shoulders | 0 |
+  | a04, pick up, walk, bounce, sit | 275 | 28, in 8 of them above the shoulders | 10 to 16, none above the shoulders |
+
+  Those in a04 are the landing, where the cape comes to lie on the mattress.
+- The dancer's kick, three runs before and three after: deepest point 26 to 43 mm and 25 to 46 mm, so no change. The README had 21 to 28 mm from three
+  lucky runs; it has the range of all ten now.
+- Found on the way: clothes could not be taken off while the game runs (`set_point_pinned(i, false)` did nothing once they were on), and a new
+  `total_mass` let go of their waistband. Both fixed (`_is_held()`, `_let_go()` in `world.gd`), both in the self-test part `wear`.
+- `PlaneMesh` lists its lower row first. A cape that is held by "the first points" stands on end.
+- Hair, flags, sheets and balls of a film are tinyNeDO cloth as before.
+- `garment_sheet.py` refused the woman of round 34 ("1 edges of its sheet would belong to more than two triangles"): closing a small hole could give an
+  edge a third triangle. It now picks another corner of the hole, or leaves the hole. Her sheet has 1,669 points, but only 103 of them are free,
+  because that model has no body under its clothes.
 
 ## Soft skin: replay and the comparison, after 1.4.0 (2026-12-25)
 

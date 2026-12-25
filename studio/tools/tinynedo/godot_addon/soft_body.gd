@@ -44,10 +44,16 @@ const Takeover := preload("fast/takeover.gd")
 ## Clothes on a skeleton: seconds the body takes, unseen, from its rest pose into the pose it starts in. 0 starts in that pose,
 ## which costs less but may leave a hand stuck in a skirt.
 @export_range(0.0, 2.0, 0.05) var settle := 0.4
+## Clothes on a skeleton: the hardest their pinned points may pull at them, in m/s² (gravity is 9.8). Whatever the body speeds up beyond
+## that, the whole garment gets too. For animations that drop or throw a body faster than cloth can fall: a cape then does not flip
+## over the head. 0: no limit.
+@export_range(0.0, 50.0, 0.1, "or_greater") var pull_limit := 0.0
 ## Meshes it lies on, with or without a skeleton. Empty: for clothes, all other meshes of their skeleton.
 @export_node_path("MeshInstance3D") var body_meshes: Array[NodePath] = []
 ## How fast the air goes, in m/s, besides the wind of Area3D nodes.
 @export var wind := Vector3.ZERO
+## How uneven that wind is: 0 blows always the same, 1 comes in hard gusts.
+@export_range(0.0, 1.0, 0.01) var gusts := 0.0
 ## How much the air holds it back.
 @export_range(0.0, 5.0, 0.01, "or_greater") var air_drag := 0.0
 

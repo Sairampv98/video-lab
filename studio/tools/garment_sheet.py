@@ -447,6 +447,11 @@ def fill_small_holes(t, P, garment_edge_pts, edge):
         return t, 0
     near = cKDTree(garment_edge_pts) if len(garment_edge_pts) else None
     added, out = 0, [t]
+    count = {}                                           # triangles on each edge: a patch must not bring a third one to any
+    for f in t.tolist():
+        for k in range(3):
+            e = (min(f[k], f[(k + 1) % 3]), max(f[k], f[(k + 1) % 3]))
+            count[e] = count.get(e, 0) + 1
     for lp in loops(be):
         if len(lp) < 3:
             continue
@@ -462,11 +467,23 @@ def fill_small_holes(t, P, garment_edge_pts, edge):
             row = t[has[0]].tolist(); i = row.index(a)
             if row[(i + 1) % 3] == b:
                 lp = lp[::-1]
-        while len(lp) > 3:                               # cut the ear with the shortest new side
-            best = min(range(len(lp)), key=lambda i: (np.linalg.norm(P[lp[i - 1]] - P[lp[(i + 1) % len(lp)]]), i))
-            out.append(np.array([[lp[best - 1], lp[best], lp[(best + 1) % len(lp)]]]))
-            del lp[best]; added += 1
-        out.append(np.array([lp])); added += 1
+        patch, new = [], dict(count)
+        while len(lp) > 3:                               # cut the ear with the shortest new side that is not an edge yet
+            free = [i for i in range(len(lp)) if (min(lp[i - 1], lp[(i + 1) % len(lp)]), max(lp[i - 1], lp[(i + 1) % len(lp)])) not in new]
+            if not free:
+                break
+            best = min(free, key=lambda i: (np.linalg.norm(P[lp[i - 1]] - P[lp[(i + 1) % len(lp)]]), i))
+            patch.append([lp[best - 1], lp[best], lp[(best + 1) % len(lp)]])
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                e = (min(patch[-1][a], patch[-1][b]), max(patch[-1][a], patch[-1][b])); new[e] = new.get(e, 0) + 1
+            del lp[best]
+        patch.append(lp)
+        for a, b in ((0, 1), (1, 2), (2, 0)) if len(lp) == 3 else ():
+            e = (min(lp[a], lp[b]), max(lp[a], lp[b])); new[e] = new.get(e, 0) + 1
+        if len(lp) > 3 or max(new.values()) > 2:         # it cannot be closed in one layer: it stays a small hole
+            continue
+        count = new
+        out.append(np.array(patch)); added += len(patch)
     return np.concatenate(out), added
 
 

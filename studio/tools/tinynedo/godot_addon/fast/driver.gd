@@ -144,6 +144,7 @@ func _godot_has_it(rid: RID) -> bool:
 
 
 var _lies_on: Array = []
+var _passed := 0.0                             # seconds, for the gusts
 
 
 ## Clothes: a mesh with bones and a skeleton. It starts in the pose, its pinned points stay on the skin, and it lies on the
@@ -247,9 +248,10 @@ func _tangents(arrays: Array, base: int) -> PackedFloat32Array:
 
 # ---------------------------------------------------------------------------------------------- every tick
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if soft == null:
 		return
+	_passed += dt
 	if body.mesh != _mesh and body.mesh != _own:
 		_again()
 		return
@@ -357,7 +359,8 @@ func _read(first: bool) -> void:
 		soft.gas = body.pressure_coefficient
 		soft.damping = body.damping_coefficient
 	soft.drag = maxf(body.drag_coefficient, _extra("air_drag", 0.0))
-	soft.wind = _extra("wind", Vector3.ZERO)
+	soft.wind = Parts.gusty(_extra("wind", Vector3.ZERO), _extra("gusts", 0.0), _passed)
+	soft.pull_limit = _extra("pull_limit", 0.0)
 	soft.itself = _extra("self_collision", false)
 	soft.friction = _extra("friction", 0.5)
 	soft.gravity_scale = _extra("gravity_scale", 1.0)
@@ -371,17 +374,21 @@ func _read(first: bool) -> void:
 		soft.thick = minf(0.25 * Parts.mean_edge(soft.topo.tris, soft.rest), 0.02) if first else _thick
 	_thick = soft.thick
 	var pins := {}
-	soft.on_skin.resize(soft.topo.points.size())
+	var on_skin := PackedByteArray()
+	on_skin.resize(soft.topo.points.size())
 	for k in body.get("pinned_points").size():
 		var row := _pin(k)
 		if row[0] < soft.topo.of.size():
 			var i: int = soft.topo.of[row[0]]
 			var to := body.get_node_or_null(row[1]) as Node3D if not row[1].is_empty() else null
 			if soft.pose != null and to == null:
-				soft.on_skin[i] = 1
+				on_skin[i] = 1
 				continue
 			pins[i] = to.global_transform * row[2] if to != null else soft.pins.get(i, _place(i))
 	soft.pins = pins
+	if soft.on_skin != on_skin:
+		soft.on_skin = on_skin
+		soft.held_rows = PackedFloat32Array()
 
 
 var _thick := 0.0

@@ -352,6 +352,16 @@ static func level_near(l: Dictionary, box: AABB, most: int) -> PackedInt32Array:
 	return out
 
 
+## The wind at a moment. Its gusts never repeat within a shot, and are the same every time.
+static func gusty(wind: Vector3, gusts: float, t: float) -> Vector3:
+	if gusts <= 0.0 or wind == Vector3.ZERO:
+		return wind
+	var side := wind.cross(Vector3.UP).normalized() if absf(wind.normalized().y) < 0.9 else Vector3.RIGHT
+	var strong := sin(t * 4.1) + 0.5 * sin(t * 9.7 + 1.0)
+	var aside := sin(t * 7.9 + 2.0) + 0.5 * sin(t * 13.3)
+	return wind * (1.0 + 0.6 * gusts * strong) + (side * aside + Vector3.UP * 0.25 * sin(t * 6.7)) * (gusts * wind.length())
+
+
 ## A coarser copy of a body, good enough to lie on: of all points in a cube of this size one is left. [points, triangles]
 static func coarse(topo: Dictionary, size: float, scale: float) -> Array:
 	var step := size / maxf(scale, 1e-6)

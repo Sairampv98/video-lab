@@ -10,6 +10,7 @@ extends MeshInstance3D
 const Solver := preload("solver.gd")
 const Builder := preload("mesh_builder.gd")
 const Surface := preload("surface.gd")
+const Parts := preload("fast/parts.gd")
 const MOST_STEPS := 24
 const MOST_POINTS := 150000
 
@@ -313,7 +314,7 @@ func _step_frame() -> void:
 			for i in _movers:
 				to[i] = _held[i].lerp(held[i], u)
 			_solver.set_pin_targets(to.to_byte_array())
-		p["wind"] = _wind_at((_passed + u) / fps)
+		p["wind"] = Parts.gusty(wind, gusts, (_passed + u) / fps)
 		p["floor_y"] = floor_y + along.y * (1.0 - u)
 		_solver.step(p)
 		_after_step(p.dt)
@@ -351,16 +352,6 @@ func _take_along(held: PackedVector4Array) -> Vector3:
 		one.moved = one.moved or not still
 	_moved_all = not still
 	return along
-
-
-## Gusts that never repeat within a shot, and are the same every time.
-func _wind_at(t: float) -> Vector3:
-	if gusts <= 0.0 or wind == Vector3.ZERO:
-		return wind
-	var side := wind.cross(Vector3.UP).normalized() if absf(wind.normalized().y) < 0.9 else Vector3.RIGHT
-	var strong := sin(t * 4.1) + 0.5 * sin(t * 9.7 + 1.0)
-	var aside := sin(t * 7.9 + 2.0) + 0.5 * sin(t * 13.3)
-	return wind * (1.0 + 0.6 * gusts * strong) + (side * aside + Vector3.UP * 0.25 * sin(t * 6.7)) * (gusts * wind.length())
 
 
 ## Cloth has a limit to how far it goes in a step (solver.gd, reach), so a frame in which something is fast takes more of them.

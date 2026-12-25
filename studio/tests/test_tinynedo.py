@@ -275,6 +275,20 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['inside_mm'], 2)
         self.assertLess(g['stretch'], 1.1)
         self.assertLess(g['stretch_after_jump'], 1.2)
+        self.assertLess(g['stretch_after_bone_jump'], 1.2, 'a clip that has the place of the character in its bones')
+        self.assertLess(g['hem_after_bone_jump_m'], 0.9 * g['hem_m'])
+
+    def test_a_cape_stays_down(self):
+        g = self.part('wear')                                   # 0.5 m long: -0.5 is hanging straight
+        self.assertLess(g['cape_at_start_0_m'], -0.4, 'put on in a pose far from the rest pose')
+        self.assertLess(g['cape_in_fall_4_m'], -0.4)
+        self.assertGreater(g['cape_in_fall_0_m'], -0.3, 'without the limit the body falls out of it')
+        self.assertEqual(g['wind_0_mps'], [4, 4])
+        self.assertLess(g['wind_4_mps'][0], 3.5, 'gusts')
+        self.assertGreater(g['wind_4_mps'][1], 4.5, 'gusts')
+        for k in ('0', '4'):
+            self.assertLess(g[f'cape_held_{k}_mm'], 1, 'another weight must not let go of the edge')
+            self.assertGreater(g[f'cape_let_go_{k}_m'], 0.8, 'taken off while the game runs')
 
     def test_fur_stays_on(self):
         g = self.part('fur')

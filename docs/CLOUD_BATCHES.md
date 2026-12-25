@@ -37,7 +37,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 10 | A volcano | M | done, 64f28fd |
 | 11 | A city street | M | done, c9fe799 |
 | 12 | The three video toolkits: what is new in them for us | S | done, c5cc248 |
-| 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | |
+| 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | done, c676ccd |
 | 14 | The same list as a page on the desk (needs 13) | S | |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to

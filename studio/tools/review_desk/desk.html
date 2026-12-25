@@ -477,14 +477,14 @@ async function drawModels(m) {
       <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
       <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
-        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? shelfRow(a, i, d) + layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? shelfRow(a, i, d) + headRow(a, i, d) + layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
   m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
     const fields = {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value, model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}};
     fields.materials = {};
     m.querySelectorAll(`[data-mt="${i}"]`).forEach(sel => { const pc = sel.dataset.piece, k = `${i}_${pc}`, from = sel.value; if (!from) return;
       const v = $('#mv' + k).value, src = {from, prompt: $('#mq' + k).value, tile: $('#mtl' + k).value};
       src[{materialcraft: 'file', maps: 'folder', comfyui: 'workflow'}[from]] = v; fields.materials[pc] = src; });
-    if (a.kind === 'character') { fields.shelf = $('#sh' + i).value; const how = $('#ly' + i).value;
+    if (a.kind === 'character') { fields.shelf = $('#sh' + i).value; fields.head = $('#hd' + i).value; const how = $('#ly' + i).value;
       fields.layers = how !== 'parts' ? how : {clothes: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'clothes').map(x => x.dataset.part),
                                                  hair: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'hair').map(x => x.dataset.part)}; }
     await api('/api/models_save', {group: a.group, id: a.id, fields}); drawModels(m); });
@@ -501,6 +501,11 @@ async function drawModels(m) {
   m.querySelectorAll('[data-eadd]').forEach(b => b.onclick = async () => { const i = +b.dataset.eadd; let value;
     try { value = JSON.parse($('#ev' + i).value); } catch (e) { return toast('the change is not JSON: ' + e.message); }
     await api('/api/edit_add', {id: d.assets[i].id, section: $('#es' + i).value, value, what: $('#ew' + i).value || null}); drawModels(m); });
+}
+// a real face in place of the carved one (tools/gnm_head.py)
+function headRow(a, i, d) {
+  return `<tr><td></td><td colspan="3">Head <select id="hd${i}"><option value="carved">carved from the pictures</option><option value="gnm" ${a.head === 'gnm' ? 'selected' : ''}>real face (Google GNM)</option></select>
+    <small class="dim">for realistic people built from their pictures: eyes, lids, teeth and tongue that move. A drawn or cartoon face keeps its carved head.${d.gnm_head ? '' : ' <b>GNM is not here yet</b>: python tools/gnm_head.py setup'}</small></td></tr>`;
 }
 // a ready character from the shelf (tools/shelf.py): Mesh2Motion's own CC0 models, scaled to the script, with their own clips
 function shelfRow(a, i, d) {

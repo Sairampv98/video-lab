@@ -1135,7 +1135,7 @@ class Desk:
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
                 extra = {}
                 if kind == 'character':
-                    extra = {**self.layer_info(c), 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
+                    extra = {**self.layer_info(c), 'head': c.get('head') or 'carved', 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
@@ -1145,10 +1145,11 @@ class Desk:
         mdir = self.here / 'materials'
         lib = {'materialcraft': sorted(f.relative_to(self.here).as_posix() for f in mdir.rglob('*') if f.suffix in ('.sbs', '.mcmat')) if mdir.exists() else [],
                'maps': sorted(f.relative_to(self.here).as_posix() for f in mdir.iterdir() if f.is_dir() and MT.find_maps(f)) if mdir.exists() else []}
+        import gnm_head as GH
         import shelf as SH
         ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'by': v['by'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
                   'here': (SH.folder() / f'{k}.glb').is_file()} for k, v in SH.entries().items()]
-        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets,
+        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets, 'gnm_head': GH.ready(),
                 'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix(), 'shelf': ready}
 
     def edits(self, cid):
@@ -1228,6 +1229,10 @@ class Desk:
                 ch['layers'] = ly
             else:
                 ch['layers'] = ly if ly in ('base', 'none') else None
+        if 'head' in fields and group == 'characters':
+            if fields['head'] not in ('carved', 'gnm'):
+                raise ValueError(f'a head is carved or gnm, not {fields["head"]}')
+            ch['head'] = 'gnm' if fields['head'] == 'gnm' else None
         if 'shelf' in fields and group == 'characters':
             import shelf as SH
             pick = str(fields['shelf'] or '').strip()

@@ -7,8 +7,8 @@ we don't build again what others have solved. What the Godot plugin has to do wi
 
 | Part (wanted by SAI) | Comes from | State |
 |---|---|---|
-| Face of a **realistic human**: lids that close, eyeballs of their own, ears, teeth, tongue, speech shapes, smile | **GNM Head**, fitted to the character's pictures | tested 25 Dec, works; to be built in next, instead of our own eyeballs and lids |
-| Face of a **cartoon, an animal, a cyclops** | sheet3d's carved head, as now | GNM can't: see the limits |
+| Face of a **realistic human**: lids that close, eyeballs of their own, ears, teeth, tongue, speech shapes, smile | **GNM Head**, fitted to the character's pictures | **works** since 25 Dec: `"head": "gnm"` in the script or on the desk's Models page (`studio/tools/gnm_head.py`) |
+| Face of a **cartoon, an animal, a cyclops** | sheet3d's carved head; eyeballs and lids of our own on it | GNM can't: see the limits. Our own eyes and lids: trial of 25 Dec works on a cartoon and the hare, not in the studio yet |
 | Hair | sheet3d, a piece of its own over a skull; then strands in the plugin | done (round 61) |
 | Body, skin | sheet3d from the pictures | done |
 | Fingers that move | the hand of GNM Body (4 joints for each finger), or sheet3d's built hands | not tried on a character |
@@ -55,16 +55,53 @@ and smile.
 - No hair, no clothes, no skin texture: those stay ours.
 - GNM Body is a preview of 21 Dec 2026, and has one joint for all toes.
 
-**Open, for building it in**
-- The skull comes through the hair at the crown. It has to stay under the hair in space, not only inside the outline of the pictures.
-- The seam at the neck; skin weights of the head on our skeleton; the 68 shapes as shape keys in the GLB, for the plugin and `rig_clips.py`.
-- The skin as a texture. The test painted points and came out too pale. Skin where hair hid it.
-- Eyes looked a little too open and too white; iris colour from the picture.
-- The large models (landmarks 1.6 GB, direct guess of the head 1.9 GB) were not tried: the small one was enough.
+## The fitted head in the studio, 25 Dec
 
-Where it is: `D:\video-studio-out\tools\gnm-src` (repo, its own Python environment, `cache` with the models, `prototype` with the test scripts and
-pictures). Order of the scripts: `marks.py`, `fit.py`, `dist.py`, `join.py`. Set `GNM_CACHE_DIR` to that `cache`, `PYTHONPATH` to the repo, and
-`OMP_NUM_THREADS=4`: four fits at once without that limit took over three minutes each.
+`studio/tools/gnm_head.py` puts it into a sheet3d build; `studio/gen3d/adapters/gnm_fit.py` does the fit in GNM's own Python. How to use it: `studio/GEN3D.md`.
+One head takes 22 to 30 s on the CPU. The same pictures give the same file.
+
+**What is in the model afterwards**
+- `head`: the skin of face, ears and skull with its own texture, and 52 face shapes with ARKit's names. `body` ends at the neck.
+- `eye_l`, `eye_r`: eyeballs on bones of their own under `head`, iris colour from the picture. `teeth` (with the gums) and `tongue`, with the same 52 shapes.
+- `hair` as before. No jaw bone: the mouth opens by `jawOpen` on `head`, `teeth` and `tongue` together. A shape's number differs between meshes, so match by name.
+
+**Why `head` is a node of its own.** The same face inside `body` needs 52 empty shapes for all the clothes: 174 MB and 3.9 s to load in Godot 4.8, against 34 MB and 0.5 s.
+
+**How each open point was solved**
+- *Skull and hair:* the hair is measured in every direction from the middle of the head, and the skull goes 4 mm under it where it would come through; the skin around gives way over 4.5 cm.
+- *Neck:* the old model is cut on a tilted plane under the jaw where the most bare skin is, the new skin takes the form of the old neck there and is sewn to its points. Both sides share place, bone
+  weights and normals, and no shape moves the edge.
+- *Skin:* painted from the front, 45 degree, side and back pictures, each where it sees the skin straight on; hidden skin is filled in from around it.
+- *Lids:* a shape moves a point in a straight line, which goes through the eyeball half way. The lids are lifted clear of it at every strength.
+- *Refusal:* over 4.5 of uncertainty on the front picture the carved head stays, and the models step says so. Woman 1.54, police 1.61, doctor 1.74, walker 2.0; `sample` 6.68 and `person` 36.6 are refused.
+
+**Distance of the head to the true surface**, half / 90% in mm, finished models, whole head with hair and neck (`sheet3d/devtools/true_distance.py`), built to true and true to built:
+
+| | carved | with the GNM face |
+|---|---|---|
+| woman | 3.6 / 9.6, 4.7 / 12.8 | 3.3 / 9.3, 4.4 / 12.7 |
+| police | 3.1 / 8.1, 3.1 / 8.6 | 3.1 / 8.0, 2.8 / 8.0 |
+| walker | 3.0 / 7.3, 3.1 / 7.8 | 3.0 / 7.3, 2.7 / 7.0 |
+| doctor | 2.8 / 8.0, 2.9 / 8.6 | 3.0 / 7.5, 2.7 / 7.0 |
+
+In millimetres it gains little, because hair and the back of the head count too. What it gains is the likeness, and everything that moves.
+
+**Tried in a film:** the police officer talks, blinks and walks in a Godot shot in both renderers.
+
+**Left:** glasses are painted on the skin (doctor); the front edge of the hair is blocky (step "full hair length"); marks in a picture stay on the neck (police); a bare body from base pictures
+(`layers: base`) gets the head too, but that is tested with a stand-in only, for want of such pictures of a realistic person.
+
+## Eyes, lids and a mouth on other kinds, trial of 25 Dec
+
+SAI's question: can characters that are not realistic people have them too? Tried with `sheet3d/devtools/eyes_trial.py` on `sample` (a cartoon) and the hare.
+
+- **Eyeballs: yes.** The painted eye is measured in the front picture, laid on the skin with its own slant, and a shallow cap on a bone of its own takes its place, painted from the picture.
+- **Lids: yes, our own.** Folded on the upper edge of the eye, where they cannot be seen, they unfold over the cap. The shapes are called `eyeBlinkLeft` and `eyeBlinkRight`, so the same clips and shots
+  drive them. New node: `lids`.
+- **Not tried:** eyes that look around, a cyclops, an animal with its eyes at the sides (horse), a beak.
+- **Teeth and tongue:** not tried. The mouth has to be cut open first, which is the hard part. Today the lips part along a line over a dark mouth (`bones.py face`).
+
+To do before it goes into the studio: the picture that sees the eye straight on instead of always the front one, tests, and the choice in the script.
 
 ## The test of MakeHuman, TRELLIS and Humanoit, 25 Dec
 
@@ -93,7 +130,7 @@ No point inside the body in any frame checked, cloth stretched by 6% at most, fo
 good for a bake, not for a live scene. Not compared yet with the plugin's own cloth.
 
 **What we are missing**, seen beside the three:
-- lids, lips, teeth and eyes that move, on characters from pictures (the GNM head is the answer);
+- lids, lips, teeth and eyes that move, on characters from pictures: solved for realistic people by the GNM head; open for cartoons and animals;
 - relief on clothes, such as the pouches on the police officer's belt; the full length of the woman's hair; flat heels; hands in the right place and size;
 - garments that can go from one body to another, with thickness;
 - one window to change all this in: `ASSET_EDITOR_PLAN.md`.

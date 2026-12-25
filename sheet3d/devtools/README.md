@@ -19,6 +19,7 @@ Run with the studio's Python, from any folder. BINDIR is `newbin` or `oldbin` in
 |---|---|
 | `bash mk.sh` | build both programs into `newbin` |
 | `ab2.py TAG BINDIR [chars [WORKERS]]` | build characters into `ab/TAG` and score them against their pictures |
+| `eyes_trial.py BUILD OUT.glb` | trial: eyeballs and lids of our own on a carved head (a cartoon, an animal), driven by `eyeBlinkLeft` and `eyeBlinkRight` |
 | `true_distance.py TAG [chars] [--json OUT]` | how far a build is from the CC0 model its pictures show, in mm, for each part of the body |
 | `bestyaw.py TAGS CHARS` | outline and colour, each angled view at the angle it fits best (drawn "45s" are often turned less) |
 | `ears.py TAG..` | the hare's outline in the ears' band (top 22%), per view |

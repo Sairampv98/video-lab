@@ -69,6 +69,9 @@ func _ready() -> void:
 	var look := get_node_or_null("/root/ShotLook")
 	if look != null:
 		look.apply(self)
+	var colours := "res://addons/previz2godot/vertex_colour.gd"
+	if ResourceLoader.exists(colours):
+		load(colours).fix(self)
 	_sub = maxi(1, int(a.get("sub", "1")))
 	_shutter = clampf(float(a.get("shutter", "0.5")), 0.0, 1.0)
 	_twos = a.has("twos") or bool(get_meta("on_twos", false))

@@ -192,6 +192,7 @@ REFERENCES = [  # a change, and words its one sentence must have: where, what is
      ['sound "gong.wav" is not a sound kind', 'sound_edits/']),
     (lambda d: d.update(sounds={'pins': {'prompt': 'a pin'}}),
      ['sounds: "pins" is not a sound kind', 'did you mean "pin"', 'and bed']),
+    (lambda d: d['characters'][0].update(head='round'), ['character hero: head must be one of carved, gnm', 'it says "round"']),
 ]
 GOOD_REFS = [   # what the script may name: these pass
     lambda d: d['scenes'][0].update(cards=[{'text': 'Hi', 'on_word': 'First,', 'until_word': {'word': 'scene', 'nth': 1}}]),
@@ -200,6 +201,7 @@ GOOD_REFS = [   # what the script may name: these pass
         {'id': 'room', 'at': [0, 3], 'floor_plan': {'picture': 'plan1.png', 'width_m': 6}}),
     lambda d: d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': "Don't stop. Don't.", 'page': {'type': 'words', 'lines': [
         {'text': 'Go', 'on_word': {'word': "don't", 'nth': 2}, 'sound': 'chime'}]}}),
+    lambda d: d['characters'][0].update(head='gnm'),
 ]
 
 

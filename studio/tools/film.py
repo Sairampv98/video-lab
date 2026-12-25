@@ -17,6 +17,12 @@
         a loop's seam in the picture: the step from the last frame to the first against the usual step between frames
     python -I tools/film.py sound FILE
         loudness and true peak (mix.py's measure) against mix.py's targets
+    python -I tools/film.py qc VIDEO [--cuts 4.0,9.5] [--twos] [--mask MASK_VIDEO] [--keys 12] [--sheet keys.png] [--json out.json]
+        a finished film, frame by frame: blank frames (all black or all white), a frame that repeats the one before while the
+        picture around it moves (a stutter; with --twos a pose held two frames is fine, three is not), a jump in brightness
+        that is not at a cut (--cuts, in seconds; a flash, a frame from the wrong place), and a sheet of key frames, each with
+        its brightness and saturation and, with --mask (the same film drawn with --pass mask), the hue of the characters.
+        Exit code 1 when something is wrong. Loudness and silence: `film.py sound` and `script3d.py verify`.
 
 Probes (probes.v1): {"fps": 24, "loop": false, "probes": {"name": {"points": [[x, y(, z)], ...], "still": [[t0, t1], ...]}}}, one
 point a frame. A point in `still` must not move then (a planted foot, a cup on a table).
@@ -45,6 +51,9 @@ FLOOR = 0.15      # of the scene's size a second: smaller changes are not seen
 SLIDE = 0.005     # of the scene's size, over a still part
 SEAM = 3.0        # times the usual step
 SAME_PX = 2       # a pixel differs when a channel differs by more than this (0..255)
+QC_WIDTH = 160    # qc reads every frame at this width
+STILL_STEP = 0.25 # qc: a step between frames below this (mean of |difference|, 0..255) counts as no change
+BRIGHT_JUMP = 18  # qc: a change of mean brightness (0..255) larger than this between two frames, away from a cut, is a jump
 LOCOMOTION = ('walk', 'run', 'jog', 'sprint', 'crawl', 'swim', 'fly', 'jump', 'leap', 'dash', 'gallop', 'trot', 'canter', 'hop', 'roll',
               'fall', 'bounce', 'contact', 'throw', 'flinch', 'death')   # clips that may move the body: no slide is counted in them
 
@@ -321,6 +330,93 @@ def sound(path):
             'ok': abs(I - want['I']) <= 1.0 and TP <= want['TP'] + 0.5}
 
 
+# ------------------------------------------------------------------ qc: a finished film, frame by frame
+def frames_of(video, width=QC_WIDTH):
+    """every frame of a video as an (n, h, w, 3) uint8 array, at `width` pixels wide, and its frame rate"""
+    import review as RV
+    info = RV.probe(video)
+    w = width; h = int(round(info['height'] * width / info['width'] / 2)) * 2
+    r = sp.run([RV.FFMPEG, '-v', 'error', '-i', str(video), '-vf', f'scale={w}:{h}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+               capture_output=True, timeout=3600)
+    a = np.frombuffer(r.stdout, np.uint8)
+    return a.reshape(-1, h, w, 3), float(info.get('fps') or 24)
+
+
+def hsv(a):
+    """hue in degrees, saturation 0..1, value 0..1 of an (..., 3) uint8 array"""
+    x = a.astype(np.float64) / 255.0
+    mx, mn = x.max(-1), x.min(-1)
+    d = mx - mn
+    r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    hue = np.where(mx == r, (g - b) / (d + 1e-9) % 6, np.where(mx == g, (b - r) / (d + 1e-9) + 2, (r - g) / (d + 1e-9) + 4)) * 60
+    return hue, np.where(mx > 0, d / (mx + 1e-9), 0), mx
+
+
+def mean_hue(hue, sat, where):
+    """the average hue (degrees) of the coloured pixels in `where`, or None"""
+    pick = where & (sat > 0.15)
+    if pick.sum() < 4:
+        return None
+    a = np.radians(hue[pick])
+    return round(float(np.degrees(np.arctan2(np.sin(a).mean(), np.cos(a).mean())) % 360), 1)
+
+
+def qc(video, cuts=(), twos=False, mask=None, keys=12):
+    fr, fps = frames_of(video)
+    n = len(fr)
+    f = fr.astype(np.int16)
+    luma = (fr[..., 0] * 0.299 + fr[..., 1] * 0.587 + fr[..., 2] * 0.114)
+    bright = luma.mean((1, 2))
+    step = np.abs(np.diff(f, axis=0)).mean((1, 2, 3)) if n > 1 else np.zeros(0)       # step[i]: frame i to i + 1
+    cut_frames = {int(round(c * fps)) for c in cuts}
+    near_cut = lambda i: any(abs(i - c) <= 1 for c in cut_frames)                    # noqa: E731
+    moving = float(np.median(step[step > STILL_STEP])) if (step > STILL_STEP).any() else 0.0
+    out = {'frames': n, 'fps': fps, 'blank': [], 'stutters': [], 'jumps': [], 'usual_step': round(moving, 2)}
+    for i in range(n):
+        if luma[i].std() < 2.0 and (bright[i] < 8 or bright[i] > 247):
+            out['blank'].append(round(i / fps, 3))
+    held = 2 if twos else 1                     # how many still steps in a row a held pose may take (twos: 1 step = 2 frames)
+    big = 0.5 * moving
+    i = 0
+    while i < len(step):
+        if step[i] <= STILL_STEP:
+            j = i
+            while j + 1 < len(step) and step[j + 1] <= STILL_STEP:
+                j += 1
+            run = j - i + 1                         # still steps in a row: frames i .. j + 1 are the same
+            before = step[i - 1] if i > 0 else 0.0
+            after = step[j + 1] if j + 1 < len(step) else 0.0
+            if moving > 0 and before > big and after > big and run >= held and not (twos and run == 1):
+                out['stutters'].append(round((i + 1) / fps, 3))
+            i = j + 1
+        else:
+            i += 1
+    for i in range(1, n):
+        if abs(bright[i] - bright[i - 1]) > BRIGHT_JUMP and not near_cut(i):
+            out['jumps'].append({'t': round(i / fps, 3), 'from': round(float(bright[i - 1]), 1), 'to': round(float(bright[i]), 1)})
+    mk = frames_of(mask)[0] if mask else None
+    out['keys'] = []
+    for k in range(keys):
+        i = min(n - 1, int((k + 0.5) * n / keys))
+        hue, sat, _ = hsv(fr[i])
+        key = {'t': round(i / fps, 2), 'brightness': round(float(bright[i]), 1), 'saturation': round(float(sat.mean()), 3)}
+        if mk is not None and i < len(mk):
+            key['character_hue'] = mean_hue(hue, sat, mk[i].mean(-1) > 128)
+        out['keys'].append((key, i))
+    out['ok'] = not (out['blank'] or out['stutters'] or out['jumps'])
+    return out, fr
+
+
+def qc_sheet(video, keys, cols=4, width=320):
+    tiles = []
+    for key, _i in keys:
+        im = frame_at(video, key['t'] + 1e-3, width)
+        text = f"{key['t']:.2f} s  Y {key['brightness']:.0f}  S {key['saturation']:.2f}" + \
+            (f"  hue {key['character_hue']}" if key.get('character_hue') is not None else '')
+        tiles.append((text, im))
+    return sheet(tiles, cols)
+
+
 # ------------------------------------------------------------------ the command line
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -335,6 +431,8 @@ def main(argv=None):
     a = sub.add_parser('motion'); a.add_argument('probes'); a.add_argument('--loop', action='store_true', default=None); a.add_argument('--json')
     a = sub.add_parser('seam'); a.add_argument('video')
     a = sub.add_parser('sound'); a.add_argument('file')
+    a = sub.add_parser('qc'); a.add_argument('video'); a.add_argument('--cuts', default=''); a.add_argument('--twos', action='store_true')
+    a.add_argument('--mask'); a.add_argument('--keys', type=int, default=12); a.add_argument('--sheet'); a.add_argument('--json')
     a = ap.parse_args(argv)
     if a.cmd == 'stills':
         im = sheet([(f'{t:.2f} s', p) for t, p in stills(a.video, a.n, a.width)])
@@ -381,6 +479,21 @@ def main(argv=None):
     elif a.cmd == 'seam':
         s, usual = seam(a.video)
         print(f'SEAM last to first {100 * s:.2f}% of the picture changed, usual step {100 * usual:.2f}%' + (' BAD' if s > SEAM * max(usual, 0.002) else ''))
+    elif a.cmd == 'qc':
+        cuts = [float(x) for x in a.cuts.split(',') if x.strip()]
+        got, _ = qc(a.video, cuts, a.twos, a.mask, a.keys)
+        print(f"QC {got['frames']} frames at {got['fps']:g} fps, usual step {got['usual_step']}")
+        print(f"QC blank frames: {len(got['blank'])}" + (f" at {got['blank'][:8]} s" if got['blank'] else ''))
+        print(f"QC stutters (a frame repeated while the rest moves): {len(got['stutters'])}" + (f" at {got['stutters'][:8]} s" if got['stutters'] else ''))
+        print(f"QC brightness jumps away from a cut: {len(got['jumps'])}" + (f" {got['jumps'][:4]}" if got['jumps'] else ''))
+        for key, _i in got['keys']:
+            print('QC key ' + json.dumps(key))
+        if a.sheet:
+            qc_sheet(a.video, got['keys']).save(a.sheet); print(f'QC sheet -> {a.sheet}')
+        if a.json:
+            Path(a.json).write_text(json.dumps({**got, 'keys': [k for k, _ in got['keys']]}, indent=1), encoding='utf-8')
+        print('QC ok' if got['ok'] else 'QC BAD')
+        return 0 if got['ok'] else 1
     elif a.cmd == 'sound':
         v = sound(a.file)
         print(('SOUND ok ' if v['ok'] else 'SOUND off ') + json.dumps(v))

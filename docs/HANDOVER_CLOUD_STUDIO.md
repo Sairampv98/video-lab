@@ -9,10 +9,11 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
 - **Done:** step 1 (current Linux programs), step 2 (script3d.py check notices missing files), the study 8a (`docs/FILMS_FROM_CODE.md`),
   the merge of `linux-validation`, the garment sheet (`studio/tools/garment_sheet.py`), the plugin runs (written up below), step 3 (the
   character edit file: one writer, the desk's list, `clips`), step 4 (the CC0 shelf and the desk's script form), step 5 (sliding feet,
-  except crawl), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
+  except crawl), step 6a (props in a contact scene), step 6b and 6c (the jump-on place, the talking mouth and the flinches, looked at in renders), step 8b (the film tool
   `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), all of 8c (macro camera, meadow, mist, rain, zoom through scales).
 - **Done too:** the two proof films (8d), at half size and then at full size (see Step 8d). Everything on SAI's list is built.
-- **Next:** waits on SAI: the props plan for step 6a, and the crawl in step 5. Step 6a (props in a contact scene) is big, so
+- **Done after that:** step 6a, props in a contact scene (SAI said yes to the plan on 25 Dec; see Step 6a).
+- **Next:** waits on SAI: the crawl in step 5. Step 6a (props in a contact scene) is big, so
   a short plan went to SAI first and waits for a yes. Step 5's crawl waits for SAI (see Step 5).
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
@@ -569,3 +570,38 @@ Commit: `proof films: drafts of a fox in a shower and a zoom into a raindrop; bo
   shot 2 9.01 s a frame with motion blur), 9.1 s, -14.1 LUFS; film 2 in 85 s (0.32 s a frame), 11.25 s, -14.0 LUFS. Looked at
   (`proof1_full_stills.png`, `proof2_full_stills.png`): the same as the drafts, sharper. Films: `proof1_fox_shower_1080p.mp4`,
   `proof2_how_small_is_a_raindrop_1080p.mp4` in the project files (not in git).
+
+## Step 6a: props in a contact scene
+
+Commit: `contacts: pick up, carry, give and throw round a bounce; the prop only in the hands while it is there (step 6a)`.
+
+SAI said yes to the plan on 25 Dec. What somebody with a bounce does with a prop now goes into its baked contact clip:
+- **When:** `pick_up`, `put_down` and `give` come before the walk to the piece, standing on the ground; a `throw` may also come once it
+  sits (`"then": "sit"`); somebody else gives it something only before its contact begins. `script3d.py check` names any that start
+  during or after the contact (`contacts.prop_problems`); other actions with a prop are still not done in a contact scene. In the
+  shots step a move that still lands on the walk, the jump or the bounce is named and left out.
+- **The props plan sees the bounce as a walk** (`handling.contact_walk`): a move before it holds the bounce back, and the contact walks
+  only once the move is done (the jump moves later and the step says so); a move after it is done where it lands, facing as it stood.
+  The plan also has it stand where it can reach the prop, and the contact starts its walk from there.
+- **The baked clip:** each move's clip plays at its time, the whole body while it stands, the arms, the chest and the head once it
+  sits (an arm it uses leaves the bed); the arms take the holding pose only while the prop is in its hands (`holding` with a weight
+  from the plan's spans), so before a pick-up the arms hang as usual.
+- **The prop follows the baked hand:** it hangs from the bone `hold_<prop>`, which the baked clip keeps on the hand, so it stays in
+  the hands through the walk, the jump and the bounce. A throw leaves from where the baked hand is at the moment it lets go
+  (`contacts.hold_point`, `releases`, `script3d.released`, `handling.flight(start=)`); before, it flew from where a standing body
+  would have its hands, 0.1 m and more away from the hand of somebody sitting on a sinking bed.
+- Found on the way, fixed: a prop that stands in the cast (the ball, before it is picked up) was counted as a person the walk to the
+  piece had to go round, and with it near the start no way was found.
+- **Not done, and why:** taking something while sitting (plan point 4). The heights at which two people hand something over are
+  fixed in the models step for people standing on the ground (the take and give clips are made for that height), so a sitting
+  receiver's hands would be 0.3 m off; this needs the models step to know who sits. Taking stays before the contact.
+- Looked at (`anim_check` scene a04, `props_contact_stills.png`, `props_contact_jump_and_throw.png`, `props_contact_a04.mp4`): Sam
+  crouches and picks up the ball, carries it to the castle in both hands, jumps and bounces with it, sits with it between his knees,
+  and throws it to Mia, who flinches; the ball leaves his hands where they are. 0.93 s a frame at 960x540.
+- Tests (`test_contacts.py`): a pick-up before the walk, held through the bounce and only while in the hands (the arm is not in the
+  holding pose before the pick-up), the walk starts after it, and the throw after it sits leaves from the baked hand and its flight
+  starts there (fails without the change); the check's new words for moves during or after the contact, a gift during it, and other
+  prop actions.
+- Still wrong: a throw from a sitting body may fly through a low wall of the piece (the flight does not see the piece); the cape
+  flies up after a throw (the plugin's, as before).
+- All tests: 503, 8 skipped (the same eight), none failed.

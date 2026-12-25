@@ -235,13 +235,27 @@ def given_at(a, b):
     return round(max(0.65 * small, min(0.6 * big, 0.85 * small)), 3)
 
 
+WALK_KEYS = ('move_to', 'move', 'turn_to_deg')
+
+
+def contact_walk(sc, c):
+    """a cast entry with a bounce on a soft piece (tools/contacts.py) as a walk to where it lands: what it does with a prop
+    before the bounce comes first and holds the bounce back, and what comes after it is done where it lands, facing as it
+    stood. Unchanged for anybody else"""
+    x = next((x for x in sc.get('contacts') or [] if x.get('who') == c.get('id') and x.get('do') == 'bounce'
+              and isinstance(x.get('at'), list) and len(x['at']) == 2), None)
+    if x is None or 'move_to' in c:
+        return c
+    return dict(c, move_to=list(x['at']), move=list(x.get('during', [0.2, 0.6])), turn_to_deg=float(c.get('face_deg', 0)), contact=True)
+
+
 def plan(d, sc, models, head, dur, total, say=print):
     """Works out one scene. Returns None when no prop with a grip is held in it, else {cast: the entries with their places
     and walks as they have to be, people: {id: {moves, spans}}, props: {id: {owners, rests, flights}}}.
     models None: only what clips it needs, as {(character, prop): [move, ...]}; a move made with something else in the other
     hand says so in `beside`"""
     dry, can = models is None, grips(d)
-    cast = [c for c in sc.get('cast') or []]
+    cast = [contact_walk(sc, c) for c in sc.get('cast') or []]
     tall = {c['id']: float(c.get('height_m', 1)) for c in d.get('characters', [])}
     who = {c['id']: Mover(c, head, dur) for c in cast if c['id'] in tall}
     where = {c['id']: {'at': list(c['at']), 'face': float(c.get('face_deg', 0)), 'up': float(c.get('up_m', 0))} for c in cast if c['id'] in can}
@@ -375,7 +389,12 @@ def plan(d, sc, models, head, dur, total, say=print):
         return need
     if not props:
         return None
-    for m in who.values():
+    for cid, m in who.items():
+        if m.c.pop('contact', None):                        # the bounce itself is contacts.py's: it gets back its place and when it starts
+            for k in WALK_KEYS:
+                m.c.pop(k, None)
+            people[cid]['contact_from'] = m.t0
+            continue
         if m.walks and (m.t0, m.t1) != m.first:
             if m.t1 - m.t0 < 0.6 * (m.first[1] - m.first[0]):
                 say(f'scene {sc["id"]}: {m.c["id"]}: WARN its walk has only {m.t1 - m.t0:.1f} s left after what it does first; give the scene more time')
@@ -511,17 +530,20 @@ def euler(R):
     return [math.degrees(v) for v in (math.atan2(R[2][1], R[2][2]), y, math.atan2(R[1][0], R[0][0]))]
 
 
-def flight(t0, k, p, face, to, ground, fps, total, size, touch=None):
+def flight(t0, k, p, face, to, ground, fps, total, size, touch=None, start=None):
     """(place keys, turn keys, where it ends) of a thrown prop: a throw's arc, two small bounces, then it lies still. It touches the
     ground with the lowest corner of its box, never deeper, and is turned in the air so that it lands nearly upright.
     to: [x, y] on the ground, or [x, y, how high over it]. touch(t, x, v, r): the way out of a body that a ball at x with radius r
-    runs into, or None (flinch.py)"""
+    runs into, or None (flinch.py). start: [x, y, z] where it leaves the hand, when that is known better than from the clip
+    (a contact's baked clip: contacts.py `releases`)"""
     a = math.radians(face)
     F, L = np.array([math.sin(a), -math.cos(a), 0]), np.array([math.cos(a), math.sin(a), 0])
     U = np.array([0, 0, 1.0])
     z0 = ground(*p)
     q = k['rest']
     x = np.array([p[0], p[1], z0]) + q[0] * F + q[1] * L + q[2] * U
+    if start is not None:
+        x = np.array(start, float)
     v = k['speed'][0] * F + k['speed'][1] * L + k['speed'][2] * U
     if to:
         d = np.array([to[0], to[1], ground(*to[:2]) + (to[2] if len(to) > 2 else 0)]) - x
@@ -597,10 +619,10 @@ def objects(p, models, ground, fps, total, hits=None):
             z = ground(*foot)
             pos.append([round(t, 4), [round(at[0], 4), round(at[1], 4), round(z + at[2], 4)], 'step'])
             rot.append([round(t, 4), [0, 0, round(face - 90, 2)], 'step'])
-        for t, k, foot, face, to in v['flights']:
+        for t, k, foot, face, to, *start in v['flights']:
             thrower = next((w for on, w in reversed(v['owners']) if w and on < t), None)
             a, b, _ = flight(t, k, foot, face, to, ground, fps, total, 0,
-                             hits and (lambda t_, x, v_, r: hits.touch(t_, x, v_, r, pid, thrower)))
+                             hits and (lambda t_, x, v_, r: hits.touch(t_, x, v_, r, pid, thrower)), start=start[0] if start else None)
             pos += a; rot += b
         pos.sort(key=lambda k: k[0]); rot.sort(key=lambda k: k[0])
         if not pos:                                         # in somebody's hands the whole scene

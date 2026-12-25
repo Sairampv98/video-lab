@@ -1411,6 +1411,19 @@ def face_track(s, sc, c, out, head, lead, total):
     return {'mouth': keys, 'blinks': blinks, 'spoken': [min(said), max(said)] if said else None}
 
 
+def released(hands, met):
+    """put where each throw of somebody with a contact leaves its hand (contacts.py `releases`, from its baked clip) on the
+    prop's flight, so that the prop flies on from the hand and does not jump to where a standing body would have it"""
+    if not hands or not met:
+        return
+    for m in met['who'].values():
+        for r in m.get('releases') or []:
+            for fl in (hands['props'].get(r['prop']) or {}).get('flights', []):
+                if abs(fl[0] - r['t']) < 0.06:
+                    del fl[5:]
+                    fl.append(r['at'])
+
+
 def contact_object(s, sc, c, info, m, out, head, lead, total):
     """The shot object of a character whose whole scene is one clip made with what it touches (tools/contacts.py, `m` its entry).
     Its face moves as anybody's: the jaw with its lines and the eyes blinking (face_player.gd poses them after the clip), when
@@ -1664,7 +1677,8 @@ def cmd_shots(s, a):
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
         met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at,
-                      around=[o for o in env['objects'] if o.get('kind') in ('tree', 'set_piece')])
+                      around=[o for o in env['objects'] if o.get('kind') in ('tree', 'set_piece')], hands=hands)
+        released(hands, met)                                    # a throw from a contact leaves from its baked hand
         for f in met['facts'] if met else []:
             print(f'CONTACT {sc["id"]}: ' + ', '.join(f'{k} {v}' for k, v in f.items()))
         hits, more = FL.scene(s, sc, hands, met, models, out, g, head, dur, total, fps, char_track)     # who a ball hits, and when

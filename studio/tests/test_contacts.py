@@ -299,12 +299,86 @@ class BeforeAndAfter(unittest.TestCase):
         self.assertTrue(air.any())
         self.assertLess(np.abs(g - want).max(), 0.02, f'the cup stays in its hands all the scene, also in the air: {np.abs(g - want).max():.3f} m')
 
+    def test_it_picks_up_before_the_walk_holds_it_only_in_its_hands_and_throws_it_from_its_hand_once_it_sits(self):
+        import handling as HD
+        import script3d as S3
+        d = self.script(cast={'actions': [{'do': 'pick_up', 'prop': 'cup', 'during': [0.02, 0.1]},
+                                          {'do': 'throw', 'prop': 'cup', 'to': [2.5, 2.5], 'with': 'point', 'from': None,       # the test body has no throw clip
+                                           'during': [0.86, 0.95]}]}, then='sit')
+        d['props'] = [{'id': 'cup', 'grip': {}}]
+        d['scenes'][0]['cast'].append({'id': 'cup', 'at': [-3.4, -1.0]})
+        self.assertEqual(CT.problems(d), [])
+        TH.block(self.tmp / 'cup.glb', (0.08, 0.1, 0.08))
+        glb = self.tmp / 'models' / 'thrower.glb'
+        glb.write_bytes((self.tmp / 'models' / 'sam.glb').read_bytes())
+        info, said = {'height_m': 1.8, 'names': {'idle': 'idle', 'walk': 'walk'}, 'clips': self.models['sam']['clips']}, []
+        HD.add(d['characters'][0], d, info, glb, lambda pid: self.tmp / 'cup.glb', said.append)
+        moves = {m['do'] for m in info['held']['cup']['moves']}
+        self.assertTrue({'pick_up', 'throw'} <= moves, (moves, said))
+        models = {'sam': {**self.models['sam'], 'glb': 'models/thrower.glb', 'held': info['held']}, 'cup': {'height_m': 0.1, 'glb': 'cup.glb'}}
+        total, sc = 12.0, d['scenes'][0]
+        hands = HD.plan(d, sc, models, 0.0, total - 0.5, total, say=said.append)
+        mine = hands['people']['sam']
+        picked = next(b for a, b, k in mine['moves'] if k['do'] == 'pick_up')
+        self.said = []
+        got = CT.plan(d, sc, models, {'castle': {'id': 'castle', 'pos': [0, 0, 0], 'glb': 'castle.glb'}}, self.tmp, 0.0, total - 0.5, total, FPS,
+                      say=self.said.append, hands=hands)
+        f, m = got['facts'][0], got['who']['sam']
+        self.assertIn('walk_s', f, (f, self.said, hands['cast']))
+        self.assertGreaterEqual(f['walk_s'][0], picked - 1e-6, 'it walks to the castle only once it has the cup')
+        self.assertEqual([a['do'] for a in f['actions']], ['pick_up', 'throw'], self.said)
+        self.assertFalse([w for w in self.said if 'WARN' in w and 'cup' in w], self.said)
+        b = CT.CC.Body(self.tmp / m['glb']); an = b.doc['animations'][0]
+        ts = RC.accessor(b.doc, b.bin, an['samplers'][0]['input'])[:, 0]
+        W = b.worlds(an, ts)
+        hold = W[b.rig.idx('hold_cup')][:, :3, 3]
+        hand = np.min([np.linalg.norm(hold - W[b.rig.idx(f'hand_{s}')][:, :3, 3], axis=1) for s in 'lr'], 0)
+        span = next(sp_ for sp_ in mine['spans'] if sp_[2] == 'cup' and sp_[0] > 0)
+        air = (ts > f['lands_s'][0] - 0.6) & (ts < f['lands_s'][-1])
+        self.assertLess(hand[air].max(), 0.15, 'the cup is in a hand in the air')
+        cupped = (ts > span[0] + 0.2) & (ts < span[1] - 0.2)
+        self.assertLess(hand[cupped].max(), 0.15, 'and all the time it holds it')
+        # its arms take the holding pose only while the cup is in its hands
+        src = CT.Actor(glb)
+        held = CT.pose(src, info['held']['cup']['clips']['idle'], np.zeros(1))
+        mine_pose = CT.pose(CT.Actor(self.tmp / m['glb']), CT.CLIP, ts, 0.0, False)
+        j = src.rig.idx('arm_2_' + f['holds_with'][0])
+        off = CT.apart(mine_pose[j], np.repeat(held[j], len(ts), 0))
+        first = next(a_ for a_, b_, k_ in mine['moves'] if k_['do'] == 'pick_up')
+        self.assertGreater(off[ts < first - 0.15].min(), 8.0, 'it does not hold its arm as if the cup were in it before it picks it up')
+        self.assertLess(np.median(off[cupped]), 3.0, 'and does while it holds it')
+        # the throw leaves from where the baked hand is, not where a standing body would have it
+        self.assertEqual(len(m['releases']), 1)
+        r = m['releases'][0]
+        k = int(round(r['t'] * FPS))
+        there = CT.stage(hold[k][None], m['pos'][:2], m['deg'], m['pos'][2])[0]
+        np.testing.assert_allclose(r['at'], there, atol=0.03)
+        self.assertGreater(r['at'][2], 0.3, 'from the hands of somebody sitting on the bed, which sinks under it')
+        before = [list(fl) for fl in hands['props']['cup']['flights']]
+        _, tracks, _ = HD.objects(hands, models, lambda x, y: 0.0, FPS, total)
+        old = next(p_ for p_ in next(t for t in tracks if t['object'] == 'cup' and t['prop'] == 'pos')['keys'] if abs(p_[0] - before[0][0]) < 1e-3)
+        self.assertGreater(np.linalg.norm(np.subtract(old[1], r['at'])), 0.1, 'a standing body would have let go of it somewhere else')
+        S3.released(hands, got)
+        self.assertEqual(hands['props']['cup']['flights'][0][5], r['at'])
+        objs, tracks, _ = HD.objects(hands, models, lambda x, y: 0.0, FPS, total)
+        pos = next(t for t in tracks if t['object'] == 'cup' and t['prop'] == 'pos')['keys']
+        first = next(p_ for p_ in pos if abs(p_[0] - before[0][0]) < 1e-3)
+        np.testing.assert_allclose(first[1], r['at'], atol=1e-3, err_msg='its flight starts at the hand')
+
     def test_actions_go_before_or_after_the_contact(self):
         good = self.script(cast={'actions': [{'do': 'point', 'during': [0.0, 0.3]}, {'do': 'talk', 'during': [0.75, 1.0]}]})
         self.assertEqual(CT.problems(good), [])
+        props = self.script(cast={'actions': [{'do': 'pick_up', 'prop': 'box', 'during': [0.0, 0.1]},
+                                              {'do': 'throw', 'prop': 'box', 'during': [0.8, 0.9]}]}, then='sit')
+        self.assertEqual(CT.problems(props), [], 'a pick-up before the walk and a throw once it sits')
+        given = self.script(); given['characters'].append({'id': 'mia'})
+        given['scenes'][0]['cast'].append({'id': 'mia', 'at': [-3, 1], 'actions': [{'do': 'give', 'prop': 'box', 'to': 'sam', 'during': [0.5, 0.6]}]})
+        self.assertTrue(any('it takes things only before' in p for p in CT.problems(given)), CT.problems(given))
         wrong = {}
         wrong['is during the contact'] = self.script(cast={'actions': [{'do': 'point', 'during': [0.5, 0.8]}]})
-        wrong['it holds nothing'] = self.script(cast={'actions': [{'do': 'pick_up', 'prop': 'box', 'during': [0.0, 0.2]}]})
+        wrong['comes before the walk'] = self.script(cast={'actions': [{'do': 'pick_up', 'prop': 'box', 'during': [0.5, 0.6]}]})
+        wrong['only pick_up, put_down, give and throw'] = self.script(cast={'actions': [{'do': 'swing', 'prop': 'box', 'during': [0.0, 0.2]}]})
+        wrong['falls during the contact'] = self.script(cast={'actions': [{'do': 'throw', 'prop': 'box', 'during': [0.8, 0.9]}]})
         wrong['`at` is for a bounce'] = self.script(at=[1, 'x'])
         for words, d in wrong.items():
             self.assertTrue(any(words in p for p in CT.problems(d)), f'{words}: {CT.problems(d)}')

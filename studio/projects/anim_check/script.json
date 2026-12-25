@@ -253,6 +253,99 @@
      }
     ]
    }
+  },
+  {
+   "id": "a04",
+   "beat": "props round a contact: he picks up a ball, walks to the castle with it, bounces, sits and throws it to Mia",
+   "environment": "fair",
+   "vo": [
+    {
+     "who": "sam",
+     "text": "I found a ball. Watch me bounce with it. Now catch, Mia!"
+    }
+   ],
+   "cast": [
+    {
+     "id": "sam",
+     "at": [
+      -3.6,
+      -2.6
+     ],
+     "face_deg": 0,
+     "actions": [
+      {
+       "do": "pick_up",
+       "prop": "ball",
+       "during": [
+        0.02,
+        0.1
+       ]
+      },
+      {
+       "do": "throw",
+       "prop": "ball",
+       "to": "mia",
+       "during": [
+        0.82,
+        0.95
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ball",
+     "at": [
+      -3.0,
+      -2.6
+     ]
+    },
+    {
+     "id": "mia",
+     "at": [
+      2.6,
+      -3.4
+     ],
+     "face_deg": 150
+    }
+   ],
+   "contacts": [
+    {
+     "do": "bounce",
+     "who": "sam",
+     "on": "castle",
+     "at": [
+      0.2,
+      0.0
+     ],
+     "during": [
+      0.32,
+      0.55
+     ],
+     "times": 2,
+     "up_m": 0.4,
+     "then": "sit"
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       0.0,
+       -10.5,
+       2.4
+      ],
+      "target": [
+       -0.3,
+       -0.8,
+       0.8
+      ],
+      "lens": 28
+     }
+    ]
+   },
+   "hold_s": 4.5
   }
  ],
  "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film",

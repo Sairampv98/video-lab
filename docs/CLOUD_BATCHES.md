@@ -61,7 +61,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 31 | One file to double-click that opens the desk (R3) | S | done, eefc304 |
 | 32 | Story seeds for `script3d.py new` | S | done, 061f9b8 |
 | 33 | One explainer scene with Manim or Motion Canvas | M | done, 81d2c90 |
-| 34 | A room from measurements | M | |
+| 34 | A room from measurements | M | done, 925faa3 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

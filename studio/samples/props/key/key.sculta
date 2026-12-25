@@ -1,0 +1,5 @@
+# A key (collectable) lying on the ground: a ring to hold, a shaft and a bit with two teeth; 0.15 m long, 0.012 m high. Metres, Z up.
+units("m")
+bow = torus(0.022, 0.006) | move(0, 0, 0.006) | mat("gold", color=(0.9,0.7,0.2), metallic=1.0, roughness=0.3)
+shaft = cyl(0.006, 0.105, z0=0) | rot(0, 90, 0) | move(0.02, 0, 0.006) | mat("gold", color=(0.9,0.7,0.2), metallic=1.0, roughness=0.3)
+bit = box(0.03, 0.012, 0.012, z0=0) | add(box(0.008, 0.012, 0.012, z0=0) | move(0.0, -0.012, 0)) | add(box(0.008, 0.012, 0.012, z0=0) | move(0.012, -0.012, 0)) | move(0.11, -0.012, 0) | mat("gold", color=(0.9,0.7,0.2), metallic=1.0, roughness=0.3)

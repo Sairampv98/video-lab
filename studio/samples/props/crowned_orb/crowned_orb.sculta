@@ -1,0 +1,5 @@
+# A crowned orb (artifact): a golden ball with two bands round it and a cross on top; 0.18 m high, standing on the bottom of its band. Metres, Z up.
+units("m")
+orb = sphere(0.06, at=(0, 0, 0.066)) | mat("gold", color=(0.9,0.7,0.2), metallic=1.0, roughness=0.25)
+bands = torus(0.061, 0.005) | add(torus(0.061, 0.005) | rot(90, 0, 0)) | move(0, 0, 0.066) | mat("gems", color=(0.75,0.1,0.15), metallic=0.3, roughness=0.2)
+cross = box(0.012, 0.012, 0.06, z0=0.121) | add(box(0.04, 0.012, 0.012, z0=0.151)) | mat("gold", color=(0.9,0.7,0.2), metallic=1.0, roughness=0.25)

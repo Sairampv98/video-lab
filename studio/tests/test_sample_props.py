@@ -5,7 +5,8 @@ Each script is built with sculta as a set piece is (script3d.sculta_glb). For ev
 - it stands on the ground: its lowest point is at 0;
 - its height is the one the script's first line gives, in metres;
 - the picture is there and small.
-Set one (batch 6): a sword, a hammer, a potion bottle, a stool. Needs sculta (sheet3d/bin/<os>/); skipped without it.
+Set one (batch 6): a sword, a hammer, a potion bottle, a stool. Set two (batch 7): a lantern (gadget), a crowned orb
+(artifact), a round shield, a key (collectable). Needs sculta (sheet3d/bin/<os>/); skipped without it.
 
 Run: <venv python> -m unittest tests.test_sample_props
 """
@@ -26,6 +27,10 @@ KINDS = {
     'hammer': (0.337, ['handle', 'head']),
     'potion_bottle': (0.16, ['glass', 'potion', 'cork']),
     'stool': (0.45, ['seat', 'leg_1', 'leg_2', 'leg_3']),
+    'lantern': (0.298, ['base', 'glass', 'roof', 'handle']),
+    'crowned_orb': (0.181, ['orb', 'bands', 'cross']),
+    'round_shield': (0.63, ['board', 'rim', 'boss']),
+    'key': (0.012, ['bow', 'shaft', 'bit']),
 }
 
 

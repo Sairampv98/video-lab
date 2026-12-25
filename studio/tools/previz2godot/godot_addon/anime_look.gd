@@ -8,13 +8,20 @@ extends RefCounted
 ## gets two materials instead of its own:
 ##   cel : three flat tones from the key light only (shadow, middle, lit), with a slightly wavy edge between them so it looks
 ##         drawn, a small hard highlight, and its colour mostly kept under coloured light ("keep colour", meta `cel_keep`, 0..1).
-##         The shadow tone is the character's own colour, darker and a little cooler, so a character never goes black;
-##         a cast shadow takes it whole, so shadow speckle from the shadow map can't break the tones.
+##         The shadow tone is the character's own colour, a little darker, with its hue kept (batch 26: it was darker and
+##         purple), so a character never goes black; a cast shadow takes it whole, so shadow speckle from the shadow map
+##         can't break the tones.
+##         A texture made from photos is calmed (batch 26): each point of it is the average of a small disc around it, `calm`
+##         texels across (meta `cel_calm`, default 8 for a textured surface, 0 = as it is), so fine detail goes and the
+##         patches of colour stay; `--cel-levels N` also rounds its brightness to N steps (fewer colours; 0 = off).
 ##   ink : the same mesh drawn again a little bigger, back faces only, in dark ink: a line about 3 px wide at 1080p
-##         (meta `cel_ink_px`), the same width in pixels at any distance and any picture size.
+##         (meta `cel_ink_px`), the same width in pixels at any distance and any picture size. It is pushed back from the
+##         camera by `ink_depth` metres (meta `cel_ink_depth`, default 0.06), so it shows only along the outline and where a
+##         part stands really in front of another (an arm across the chest), not in folds, fingers and the inside of a hand.
 ## The key light is the brightest DirectionalLight3D; characters are moved to their own render layer and the other directional
 ## lights (the fills) stop lighting them, so the tones stay three.
-## Options on the command line after --: --cel-keep F, --ink-px F, --pass mask (the mask for tools/paint.py, below).
+## Options on the command line after --: --cel-keep F, --ink-px F, --ink-depth F, --cel-calm F, --cel-levels N, --cel-shadow F,
+## --pass mask (the mask for tools/paint.py, below).
 
 const LAYER := 1 << 19            # render layer 20: characters only
 
@@ -24,9 +31,11 @@ render_mode ambient_light_disabled, specular_disabled;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, hint_default_white;
 uniform bool use_vertex_colour = false;
-uniform vec3 shadow_tint : source_color = vec3(0.62, 0.58, 0.78);
-uniform float shadow = 0.42;          // the shadow tone, as a share of the lit one
-uniform float middle = 0.72;          // the middle tone
+uniform vec3 shadow_tint : source_color = vec3(0.97, 0.97, 1.0);   // nearly grey: the shadow keeps the character's hue
+uniform float shadow = 0.62;          // the shadow tone, as a share of the lit one
+uniform float middle = 0.82;          // the middle tone
+uniform float calm = 0.0;             // texture: average over a disc this many texels across (0: as it is)
+uniform float levels = 0.0;           // texture: brightness rounded to this many steps (0: off)
 uniform float to_middle = 0.04;       // light amount where shadow turns to middle
 uniform float to_lit = 0.40;          // and where middle turns to lit
 uniform float wave = 0.04;            // how far the edge between tones wanders
@@ -37,8 +46,27 @@ varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
+// The texture, calmed: the average of 13 points on a disc `calm` texels across, then the brightness in `levels` steps with
+// the colour kept.
+vec3 calmed(vec2 uv) {
+	if (calm <= 0.0) { return texture(albedo_tex, uv).rgb; }
+	vec2 t = calm * 0.5 / vec2(textureSize(albedo_tex, 0));
+	vec3 sum = texture(albedo_tex, uv).rgb;
+	for (int i = 0; i < 12; i++) {
+		float a = float(i) * 2.39996;                       // golden angle: points spread evenly over the disc
+		float r = sqrt((float(i) + 0.5) / 12.0);
+		sum += texture(albedo_tex, uv + vec2(cos(a), sin(a)) * r * t).rgb;
+	}
+	vec3 c = sum / 13.0;
+	if (levels >= 2.0) {
+		float y = max(dot(c, vec3(0.299, 0.587, 0.114)), 1e-4);
+		float q = (floor(y * levels) + 0.5) / levels;
+		c = clamp(c * (q / y), 0.0, 1.0);
+	}
+	return c;
+}
 void fragment() {
-	vec3 c = albedo.rgb * texture(albedo_tex, UV).rgb;
+	vec3 c = albedo.rgb * calmed(UV);
 	if (use_vertex_colour) { c *= COLOR.rgb; }
 	ALBEDO = c;
 	EMISSION = c * shadow_tint * 0.08;   // never quite black, even with no key light
@@ -62,8 +90,11 @@ shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 uniform vec4 ink : source_color = vec4(0.10, 0.07, 0.07, 1.0);
 uniform float px = 3.0;               // line width in pixels of a 1080-high picture
+uniform float depth = 0.06;           // pushed back from the camera this far (m): ink only where the depth really jumps
 void vertex() {
-	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	view.xyz += normalize(view.xyz) * depth;                    // away from the eye; the outline still shows over what is far behind
+	vec4 clip = PROJECTION_MATRIX * view;
 	vec3 n = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec2 dir = (PROJECTION_MATRIX * vec4(n, 0.0)).xy * VIEWPORT_SIZE;
 	float len = length(dir);
@@ -91,10 +122,12 @@ static func apply(look: Node, scene: Node) -> void:
 	var args: Dictionary = look.get("args")
 	var keep := float(args.get("cel-keep", 0.6))
 	var ink_px := float(args.get("ink-px", 3.0))
+	var opts := {"ink_depth": float(args.get("ink-depth", 0.06)), "calm": float(args.get("cel-calm", 8.0)),
+		"levels": float(args.get("cel-levels", 0.0)), "shadow": float(args.get("cel-shadow", 0.62))}
 	key_light_only(scene)
 	for mi in scene.find_children("*", "MeshInstance3D", true, false):
 		if is_character(mi):
-			cel(mi, keep, ink_px)
+			cel(mi, keep, ink_px, opts)
 	if args.get("pass", "beauty") == "mask":
 		mask_pass(scene, ink_px)
 
@@ -167,7 +200,9 @@ static func _meta_up(mi: Node, key: String, fallback: float) -> float:
 
 
 ## Give one mesh the cel and ink materials, keeping each surface's own colour, texture and vertex colours.
-static func cel(mi: MeshInstance3D, keep: float, ink_px: float) -> void:
+## opts: ink_depth (m), calm (texels, only for a surface with a texture), levels, shadow; each can be set per character by the
+## meta cel_ink_depth, cel_calm, cel_levels, cel_shadow.
+static func cel(mi: MeshInstance3D, keep: float, ink_px: float, opts: Dictionary = {}) -> void:
 	if _cel_shader == null:
 		_cel_shader = Shader.new(); _cel_shader.code = CEL
 		_ink_shader = Shader.new(); _ink_shader.code = INK
@@ -178,16 +213,23 @@ static func cel(mi: MeshInstance3D, keep: float, ink_px: float) -> void:
 	var ink := ShaderMaterial.new()
 	ink.shader = _ink_shader
 	ink.set_shader_parameter("px", ink_px)
+	ink.set_shader_parameter("depth", _meta_up(mi, "cel_ink_depth", float(opts.get("ink_depth", 0.06))))
+	var calm := _meta_up(mi, "cel_calm", float(opts.get("calm", 8.0)))
+	var levels := _meta_up(mi, "cel_levels", float(opts.get("levels", 0.0)))
+	var shade := _meta_up(mi, "cel_shadow", float(opts.get("shadow", 0.62)))
 	for s in mi.mesh.get_surface_count():
 		var old := mi.get_active_material(s)
 		var m := ShaderMaterial.new()
 		m.shader = _cel_shader
 		m.set_shader_parameter("keep_colour", keep)
+		m.set_shader_parameter("shadow", shade)
 		if old is BaseMaterial3D:
 			var b := old as BaseMaterial3D
 			m.set_shader_parameter("albedo", b.albedo_color)
 			if b.albedo_texture != null:
 				m.set_shader_parameter("albedo_tex", b.albedo_texture)
+				m.set_shader_parameter("calm", calm)          # only a textured surface is calmed
+				m.set_shader_parameter("levels", levels)
 			m.set_shader_parameter("use_vertex_colour", b.vertex_color_use_as_albedo)
 		m.next_pass = ink
 		mi.set_surface_override_material(s, m)

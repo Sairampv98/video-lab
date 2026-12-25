@@ -1,0 +1,125 @@
+{
+ "format": "video_script.v1",
+ "id": "rebuild_small",
+ "title": "Rebuild check",
+ "fps": 24,
+ "on_twos": true,
+ "characters": [
+  {
+   "id": "mira",
+   "name": "Mira",
+   "kind": "biped",
+   "height_m": 1.6,
+   "look": "a cheerful young fox, orange fur, white chest, big ears",
+   "clothes": "a teal jacket and brown trousers",
+   "hair_or_fur": "short orange fur",
+   "tail": "bushy orange tail with a white tip",
+   "wears": [],
+   "holds": [],
+   "shelf": "fox"
+  }
+ ],
+ "props": [],
+ "environments": [
+  {
+   "id": "street",
+   "name": "Rainy street",
+   "biome": "city_street",
+   "terrain": "gentle",
+   "water": false,
+   "tree_density": 1.0,
+   "clearing_m": 14,
+   "time_of_day": "golden_hour",
+   "sky": "cloudy",
+   "look": "A wet city street at sunset, two neon signs in an invented script hanging out from the house walls.",
+   "set_pieces": [],
+   "seed": 7,
+   "signs": [
+    {
+     "at": [
+      -5.45,
+      6.0
+     ],
+     "up_m": 2.5,
+     "face_deg": 0,
+     "width_m": 1.6,
+     "color": "#ff3fa0",
+     "seed": 4,
+     "flicker": 0.15
+    },
+    {
+     "at": [
+      5.5,
+      9.0
+     ],
+     "up_m": 2.8,
+     "face_deg": 0,
+     "width_m": 1.5,
+     "color": "#33ddff",
+     "seed": 9,
+     "letters": 3,
+     "flicker": 0
+    }
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "beat": "Mira walks in the rain; it stops around her; she looks up; it falls again",
+   "environment": "street",
+   "hold_s": 0.35,
+   "camera": {
+    "shot": "wide",
+    "on": [
+     "mira"
+    ],
+    "push": 0.08
+   },
+   "rain": {
+    "rate": 250,
+    "freeze": {
+     "at_s": 1.0,
+     "at": [
+      0.0,
+      0.0
+     ],
+     "wave_mps": 6.0,
+     "thaw_s": 3.0
+    },
+    "drop_mm": 8,
+    "speed_mps": 12,
+    "area_m": 9
+   },
+   "cast": [
+    {
+     "id": "mira",
+     "at": [
+      -2.2,
+      0.3
+     ],
+     "face_deg": 80,
+     "move_to": [
+      0.0,
+      0.0
+     ],
+     "move": [
+      0.0,
+      0.6
+     ],
+     "turn_to_deg": 20
+    }
+   ],
+   "vo": [
+    {
+     "who": "narrator",
+     "text": "Then, for a moment, the rain just stopped."
+    }
+   ]
+  }
+ ],
+ "style": "anime, cel shaded characters over a painted background",
+ "voices": {
+  "narrator": "am_michael"
+ }
+}

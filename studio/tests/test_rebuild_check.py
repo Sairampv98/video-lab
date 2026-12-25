@@ -32,6 +32,31 @@ class RebuildCheck(unittest.TestCase):
             row = next(r for r in json.loads((Path(d) / 'r.json').read_text())['rows'] if r['file'] == 'c.mkv')
             self.assertEqual((row['frames_differ'], row['first_differ']), (5, 5))
 
+    def test_a_gait_cache_stamp_is_not_a_difference(self):
+        """batch 30: models/<id>.gait.json keys its cache on the model's size and file time; only the clip speeds count"""
+        with tempfile.TemporaryDirectory() as d:
+            A, B = Path(d) / 'a', Path(d) / 'b'
+            for o, t in ((A, 1798210172), (B, 1798210248)):
+                (o / 'models').mkdir(parents=True)
+                (o / 'models' / 'fox.gait.json').write_text(json.dumps({'model': f'224984:{t}', 'clips': {'walk': {'speeds': [1.0, 1.1]}}}))
+            rc, log = run(A, B)
+            self.assertEqual(rc, 0, log)
+            (B / 'models' / 'fox.gait.json').write_text(json.dumps({'model': '224984:1', 'clips': {'walk': {'speeds': [1.0, 1.2]}}}))
+            self.assertEqual(run(A, B)[0], 1, 'other clip speeds still count')
+
+    def test_twice_needs_a_work_folder(self):
+        rc, log = run('--twice', HERE.parent / 'samples' / 'anime' / 'rebuild_small.json')
+        self.assertEqual(rc, 2)
+        self.assertIn('--twice needs --work', log)
+
+    def test_the_small_job_checks(self):
+        """the job of the rebuild test with the newer steps (docs/REQUIREMENTS.md, R1) is a script that script3d accepts"""
+        with tempfile.TemporaryDirectory() as d:
+            r = sp.run([sys.executable, '-I', str(HERE.parent / 'tools' / 'script3d.py'), 'check',
+                        str(HERE.parent / 'samples' / 'anime' / 'rebuild_small.json'), '--out', d], capture_output=True, text=True,
+                       cwd=HERE.parent, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:])
+
 
 if __name__ == '__main__':
     unittest.main()

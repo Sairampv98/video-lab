@@ -11,10 +11,19 @@ Characters have their own page: `CHARACTER_REQUIREMENTS.md`.
 | Whole video made twice on one Linux machine | **Tested in December:** both final videos the same frame for frame, 61 of 64 files the same. One real fault was found and mended (`plan/PHASE3_STEP11_REBUILD_TEST.md`). Tool: `studio/tools/rebuild_check.py` |
 | Programs and models | Pinned by version and sha256 (`studio/VERSIONS.lock.json`); `studio/tools/check_pins.py` reports any change |
 | Windows against Linux, one graphics card against another | **Not tested.** Some pixels may differ |
-| Steps added since that test (cloth and hair on the graphics card, MakeHuman people, new characters) | **Not tested as a whole.** The test has to be run again |
+| Steps added since that test (cloth and hair on the graphics card, MakeHuman people, new characters) | **R1, tested 25 Dec on a small job** (below): a shelf character with its clips, rain that stops, the anime look with the painted background and a synth score, made twice: 21 of 21 files the same. Cloth and hair on the graphics card and MakeHuman people were not in it (no graphics card here) |
 | Pictures, 3D models or words made by an AI model | Can't be promised. Rule: the result is saved in the project as a file, and the video is made from the file |
 
-To build: **R1** run the rebuild test again with the newer steps; **R2** the same project on Windows and Linux, with the difference written down. The Linux programs of sheet3d and sculpta were built again on 25 Dec (cloud batch 25) from the same source, so they now have the joints and animal legs that the Windows program has; `test_skeleton_joints` and `test_animal_joints` pass on Linux.
+To build: **R2** the same project on Windows and Linux, with the difference written down. The Linux programs of sheet3d and sculpta were built again on 25 Dec (cloud batch 25) from the same source, so they now have the joints and animal legs that the Windows program has; `test_skeleton_joints` and `test_animal_joints` pass on Linux.
+
+**R1, the rebuild test with the newer steps (cloud batch 30, 25 Dec).** `python -I tools/rebuild_check.py --twice samples/anime/rebuild_small.json --synth samples/anime/rebuild_small.synth.json --work DIR --look anime --paint`: two clean project folders, every step of `script3d.py` from check to render, 4 s at 480x270, about 70 s a build on the cloud machine.
+
+| What | Result |
+|---|---|
+| The picture (`clips/s01.mp4`, 110 frames, painted) and the film with its score (`film.mkv`) | the same, frame for frame and sample for sample |
+| The score (`score.wav`), the place (backdrop, land, sky, env.json), the model of the fox, the shot spec, the clips list, the plans | the same |
+| `models/mira.gait.json` | differed only in its "model" stamp, the cache key made of the model's size and **file time**; the clip speeds in it are the same. Explained, and the check now leaves that stamp out |
+| The Godot project (not compared by the tool) | the scene and its plan are the same once the two folders' paths and Godot's random node ids are written out; Godot's own import cache (`.godot/imported`, `uid_cache.bin`) differs from build to build, and the frames drawn from it are the same |
 
 ## 2. A person can make a video without an LLM
 

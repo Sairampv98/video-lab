@@ -39,7 +39,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 12 | The three video toolkits: what is new in them for us | S | done, c5cc248 |
 | 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | done, c676ccd |
 | 14 | The same list as a page on the desk (needs 13) | S | done, 1acbda8 |
-| 15 | Anime: a cel look for Godot shots (A1) | M | |
+| 15 | Anime: a cel look for Godot shots (A1) | M | done, e9ad30e |
 | 16 | Anime: the mask pass and a painted background (A2, needs 15) | M | |
 | 17 | Anime: characters on twos (A3) | S | |
 | 18 | Anime: checks for a finished film (A4) | S | |

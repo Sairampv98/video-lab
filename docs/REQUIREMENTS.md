@@ -14,7 +14,7 @@ Characters have their own page: `CHARACTER_REQUIREMENTS.md`.
 | Steps added since that test (cloth and hair on the graphics card, MakeHuman people, new characters) | **Not tested as a whole.** The test has to be run again |
 | Pictures, 3D models or words made by an AI model | Can't be promised. Rule: the result is saved in the project as a file, and the video is made from the file |
 
-To build: **R1** run the rebuild test again with the newer steps; **R2** the same project on Windows and Linux, with the difference written down.
+To build: **R1** run the rebuild test again with the newer steps; **R2** the same project on Windows and Linux, with the difference written down. Before that the Linux program of sheet3d has to be built again: it lacks the joints and animal legs of 25 Dec, which only the Windows program has.
 
 ## 2. A person can make a video without an LLM
 

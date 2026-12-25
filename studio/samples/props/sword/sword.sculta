@@ -1,0 +1,6 @@
+# A sword standing on its point: 1 m from point to pommel. Metres, Z up.
+units("m")
+blade = box(0.05, 0.008, 0.70, z0=0.08) | add(cone(0.025, 0.001, 0.08, segs=4, z0=0) | scale(1, 0.16, 1)) | mat("steel", color=(0.75,0.77,0.8), metallic=0.9, roughness=0.3)
+guard = box(0.20, 0.03, 0.03, z0=0.78) | mat("brass", color=(0.78,0.6,0.2), metallic=0.8, roughness=0.4)
+grip = cyl(0.016, 0.15, z0=0.81) | mat("leather", color=(0.35,0.2,0.1), roughness=0.8)
+pommel = sphere(0.026, at=(0, 0, 0.98)) | mat("brass", color=(0.78,0.6,0.2), metallic=0.8, roughness=0.4)

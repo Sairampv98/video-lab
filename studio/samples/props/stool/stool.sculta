@@ -1,0 +1,6 @@
+# A three-legged wooden stool: a round seat 0.36 m across, 0.45 m high. Metres, Z up.
+units("m")
+seat = cyl(0.18, 0.04, z0=0.41) | mat("wood", color=(0.6,0.4,0.22), roughness=0.7)
+leg_1 = cyl(0.018, 0.41, z0=0) | move(0.12, 0, 0) | mat("wood", color=(0.6,0.4,0.22), roughness=0.7)
+leg_2 = cyl(0.018, 0.41, z0=0) | move(-0.06, 0.1039, 0) | mat("wood", color=(0.6,0.4,0.22), roughness=0.7)
+leg_3 = cyl(0.018, 0.41, z0=0) | move(-0.06, -0.1039, 0) | mat("wood", color=(0.6,0.4,0.22), roughness=0.7)

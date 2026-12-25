@@ -72,6 +72,7 @@ def build_json(spec, models, project):
              'hide_with_models': bool(o.get('stand_in_for') in has_model), 'clips': o.get('clips'), 'xfade': o.get('xfade', 0.3),
              'loop_clips': o.get('loop_clips', ['idle', 'look']),
              'follow': o.get('follow'), 'rig': o.get('rig'), 'attach': o.get('attach'), 'props': {k: meta_value(k, v) for k, v in o.get('props', {}).items()}}
+        n['props']['shot_group'] = spec.group_id(o)     # lead, second, crowd ...: the anime look draws these as cel (anime_look.gd)
         if o.get('bends') or o.get('body'):          # what cloth and hair need (tools/bends.py), solved while it renders
             n['bends'], n['body'] = o.get('bends', []), o.get('body', [])
         if o.get('sway'):                            # a tree in the wind (tree_wind.gd)

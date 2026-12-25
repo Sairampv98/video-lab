@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent
 sys.path.insert(0, str(STUDIO / 'tools'))
 sys.path.insert(0, str(HERE))
-import synth                    # noqa: E402
+import synth_clips as synth                    # noqa: E402
 import editor_bridge as B       # noqa: E402
 import validate_scenes as V     # noqa: E402
 

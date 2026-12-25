@@ -120,7 +120,7 @@ class Live(unittest.TestCase):
     def test_open_capture_save_close(self):
         sys.path.insert(0, str(HERE))
         sys.path.insert(0, str(STUDIO / 'tools'))
-        import synth
+        import synth_clips as synth
         import editor_bridge as B
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

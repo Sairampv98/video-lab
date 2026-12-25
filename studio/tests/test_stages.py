@@ -5,7 +5,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / 'tools'))
-import synth, plan_timeline as PT, sfx_cuts as S, captions as C, deliver as D, image_source as IS, grade as G, transitions as T   # noqa: E402
+import synth_clips as synth, plan_timeline as PT, sfx_cuts as S, captions as C, deliver as D, image_source as IS, grade as G, transitions as T   # noqa: E402
 
 
 def timeline(types, **kw):

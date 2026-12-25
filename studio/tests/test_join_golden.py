@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / 'tools'))
-import synth, transitions as T, plan_timeline as PT, join as J, validate_scenes as V   # noqa: E402
+import synth_clips as synth, transitions as T, plan_timeline as PT, join as J, validate_scenes as V   # noqa: E402
 
 GOLD = HERE / 'golden_u05.json'
 PARAMS = {'dip': {'color': '#FF8800'}, 'flash': {'color': '#FFFFFF'}, 'whip': {'direction': 'right'}}

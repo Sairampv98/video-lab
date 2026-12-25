@@ -5,7 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STUDIO = HERE.parent
 sys.path.insert(0, str(STUDIO / 'tools')); sys.path.insert(0, str(HERE))
-import transitions as T, validate_scenes as V, migrate_scenes as M, handles as H, synth   # noqa: E402
+import transitions as T, validate_scenes as V, migrate_scenes as M, handles as H, synth_clips as synth   # noqa: E402
 
 
 class Schema(unittest.TestCase):

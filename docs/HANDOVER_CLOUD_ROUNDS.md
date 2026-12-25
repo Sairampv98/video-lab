@@ -8,6 +8,24 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 63 (25 Dec 2026, on SAI's computer): no stripes on the arms of a character built from four pictures
+
+Commit: `Sculpta: no stripes on the arms, no line across the thighs (four pictures)`. New for Windows: `sculpta.exe`, and the engine source.
+**The Linux programs are not rebuilt.**
+
+- The plugin session saw fine level stripes on the cyclops's arms from the side. They came with round 62: where the surface is seen edge on, one
+  row of the front picture is spread over the whole side of the arm, and its noise becomes a stripe. The upper arm and the fingertips were
+  read on the dark edge itself, and the rule for the body beside the arms ended in one row, which left a line across the thighs.
+- Now (`inside_color` in `views.rs`) front and back pictures are read 0.8% of the height inside their outline, to whichever side the nearest inside
+  lies, as the mean of a small patch where the surface is edge on. The two pictures blend over a wider angle, and the rule fades out below the
+  hands and above the shoulders (`field.rs`).
+- A jagged patch down the tunic's side and the dark specks between the legs (open in round 62) went with it.
+- The nine characters score the same (the mannequin's colour 91.17 before, 91.16 now).
+- Test: `test_no_stripes_on_the_arms_and_no_line_across_the_thighs`. Jump from row to row on the arm: 2.7 before, 0.5 now; step on the
+  thigh: 35 before, 7 now. All tests on Windows: 520, 6 skipped, none failed.
+- Garments: the plugin session has Qwen draw each garment alone and grows it as a shell over the base body, so `layers.py` gets no split into
+  single garments for now. `extras.layers.mode` is then "separate".
+
 ## Round 62 (25 Dec 2026, on SAI's computer): arms and garments of a character built from four pictures
 
 Commits: `layers.py scalp: ...` and `sheet3d + Sculpta: side pictures no longer paint the arms (four pictures)`. New for Windows: `sheet3d.exe`
@@ -27,7 +45,7 @@ and `sculpta.exe`, and the engine source. **The Linux programs are not rebuilt.*
   node `scalp` for the strands of the Godot plugin.
 - The cyclops's clothes: open edge 43.2 m before, 19.3 m now; rims 32 before, 7 now; points on the arms 1,755 before, none now.
 - The nine characters score the same as in round 61. Four of them differ in the colour of 34 to 325 points, the others not in one byte.
-- Open: ragged armholes; the seat of the trousers behind the tunic's hem; dark specks between the legs; a ragged edge of the neck over the
+- Open: ragged armholes; the seat of the trousers behind the tunic's hem; dark specks between the legs (gone in round 63); a ragged edge of the neck over the
   shoulder; one piece for all garments.
 - Tests: three in `test_body_parts.py` and `test_hair.py`, two in `test_layers.py`, each fails with the programs before. All tests on Windows:
   519, 6 skipped, none failed.

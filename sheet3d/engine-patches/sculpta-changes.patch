@@ -143,7 +143,7 @@ index 47b0474..922c531 100644
          nodes.join(","),
          meshes.join(","),
 diff --git a/crates/sculpta/src/field.rs b/crates/sculpta/src/field.rs
-index 4fa1381..9072aa5 100644
+index 4fa1381..3c9c98c 100644
 --- a/crates/sculpta/src/field.rs
 +++ b/crates/sculpta/src/field.rs
 @@ -167,6 +167,13 @@ pub enum Kind {
@@ -177,7 +177,7 @@ index 4fa1381..9072aa5 100644
              Kind::Blend { kids, .. } => {
                  let mut c = None;
                  for k in kids {
-@@ -356,13 +366,110 @@ impl Node {
+@@ -356,13 +366,127 @@ impl Node {
              | Kind::RoundCone { .. }
              | Kind::RBox { .. }
              | Kind::Torus { .. }
@@ -284,12 +284,29 @@ index 4fa1381..9072aa5 100644
 +                let (n, seen) = self.project_ctx(kid, p);
 +                let hull = kid.find_hull();
 +                let zone = hull.map_or(0, |h| h.limb_zone(p));
-+                proj.color_seen(p, n, base, &seen, zone, hull.map(|h| (0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z)), hull.and_then(|h| h.limb_center(p)))
++                let mid = hull.map(|h| (0.5 * (h.lo.y + h.hi.y), h.hi.z - h.lo.z));
++                let own = proj.color_seen(p, n, base, &seen, zone, mid);
++                // the rule for the body beside the arms fades out below the hands and above the shoulders: ended in one
++                // row it left a level line across the thighs
++                match (hull, mid) {
++                    (Some(h), Some((_, height))) if zone == 0 => {
++                        let near = (1..10).find_map(|i| {
++                            let t = i as f64 / 10.0;
++                            let at = |d: f64| h.limb_zone(crate::math::v3(p.x, p.y, p.z + d * height)) == 2;
++                            (at(0.06 * t) || at(-0.025 * t)).then_some(t)
++                        });
++                        match near {
++                            Some(t) => own * t + proj.color_seen(p, n, base, &seen, 2, mid) * (1.0 - t),
++                            None => own,
++                        }
++                    }
++                    _ => own,
++                }
 +            }
              Kind::Blend { k, kids } => {
                  // a kid farther than k above the closest one gets weight 0: evaluate with that
                  // limit (any value past it means "too far", exactly as an exact value would)
-@@ -515,6 +622,8 @@ fn bounds_of(kind: &Kind) -> Aabb {
+@@ -515,6 +639,8 @@ fn bounds_of(kind: &Kind) -> Aabb {
          Kind::Offset { d, kid } => kid.bounds.grow(d.max(0.0)),
          Kind::Paint { kid, .. } => kid.bounds,
          Kind::Loft(l) => l.bounds,
@@ -1176,10 +1193,10 @@ index 9168920..d2809c8 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..8d160f6
+index 0000000..2992f25
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,2445 @@
+@@ -0,0 +1,2461 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -3290,10 +3307,6 @@ index 0000000..8d160f6
 +    /// a little inside the outline, further in where the spot lies outside the drawn outline
 +    /// (the hollow left where a hand was cut away), so it takes the clothing, not the gap.
 +    pub fn side_point(&self, v: usize, p: V3, mid_y: f64, height: f64) -> V3 {
-+        self.side_point_in(&self.views[v], p, mid_y, height)
-+    }
-+
-+    fn side_point_in(&self, cv: &ColorView, p: V3, mid_y: f64, height: f64) -> V3 {
 +        let at = |k: f64| {
 +            let inset = k * height;
 +            let y = if p.y > mid_y { (p.y - inset).max(mid_y) } else { (p.y + inset).min(mid_y) };
@@ -3301,7 +3314,7 @@ index 0000000..8d160f6
 +        };
 +        for k in [0.004, 0.008, 0.012, 0.018, 0.026, 0.036] {
 +            let q = at(k);
-+            if cv.sample(q).is_some() {
++            if self.views[v].sample(q).is_some() {
 +                return q;
 +            }
 +        }
@@ -3457,27 +3470,22 @@ index 0000000..8d160f6
 +    /// `mid` is the body's middle across (y) and its height, where known: beside an arm the
 +    /// front and back pictures are read a little inside their outline, past any pale rim
 +    /// (a cut-out's glow or a soft edge) that would otherwise run down the body's side.
-+    /// `limb`: the middle of the limb that holds the point, if one does.
-+    pub fn color_seen(&self, p: V3, n: V3, fallback: V3, seen: &dyn Fn(V3) -> bool, zone: u8, mid: Option<(f64, f64)>, limb: Option<V3>) -> V3 {
-+        let skip_angled = zone == 1;
++    pub fn color_seen(&self, p: V3, n: V3, fallback: V3, seen: &dyn Fn(V3) -> bool, zone: u8, mid: Option<(f64, f64)>) -> V3 {
 +        let mut acc = V3::ZERO;
 +        let mut wsum = 0.0;
-+        if skip_angled {
-+            // An arm is painted by the front and back pictures all round, as in `view_scores`: a side picture holds
-+            // the arm in another place and would paint the body beside it onto the arm. The two pictures meet softly
-+            // where the arm faces sideways, and are read inside the arm's outline, not on its edge.
++        if let (1 | 2, Some((mid_y, height))) = (zone, mid) {
++            // An arm, and the body beside it, are painted by the front and back pictures all round, as in `view_scores`: a
++            // side picture holds the arm in another place and would paint the body onto the arm and the arm onto the body.
 +            for cv in self.views.iter().filter(|cv| matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back)) {
-+                let f = n.dot(cv.frame.dir.basis().2);
++                let toward = cv.frame.dir.basis().2;
++                let f = n.dot(toward);
 +                if f <= -0.3 {
 +                    continue;
 +                }
-+                let inside = |k: f64| limb.map_or(p, |c| c + (p - c) * k);
-+                let found = cv.sample(inside(0.75)).or_else(|| cv.sample(inside(0.5))).or_else(|| mid.and_then(|(m, h)| (0..6).find_map(|i| {
-+                    let d = [0.0, 0.004, 0.008, 0.012, 0.018, 0.026][i] * h;
-+                    cv.sample(crate::math::v3(p.x, if p.y > m { p.y - d } else { p.y + d }, p.z))
-+                })));
-+                if let Some(c) = found {
-+                    let w = (f + 0.35).powf(self.power);
++                if let Some(c) = self.inside_color(cv, p, mid_y, height, 1.0 - f.abs()) {
++                    let vis = if f <= 0.1 || self.hidden >= 1.0 || seen(toward) { 1.0 } else { self.hidden };
++                    // the two pictures meet softly where the surface faces sideways
++                    let w = vis * (f + 0.35).powi(3);
 +                    acc += c * w;
 +                    wsum += w;
 +                }
@@ -3486,32 +3494,12 @@ index 0000000..8d160f6
 +                return acc / wsum;
 +            }
 +        }
-+        let mut beside = (V3::ZERO, 0.0);
 +        for cv in &self.views {
-+            if skip_angled && !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back) {
++            if zone == 1 && !matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back) {
 +                continue;
 +            }
 +            let (_, _, toward) = cv.frame.dir.basis();
 +            let f = n.dot(toward);
-+            let front_back = matches!(cv.frame.dir, ViewDir::Front | ViewDir::Back);
-+            if zone == 2 && front_back && f > -0.2 && f <= 0.3 {
-+                // beside an arm: the front and back outlines hold the body's side colour
-+                let q = match mid {
-+                    Some((m, h)) => {
-+                        let inset = 0.02 * h;
-+                        let y = if p.y > m { (p.y - inset).max(m) } else { (p.y + inset).min(m) };
-+                        crate::math::v3(p.x, y, p.z)
-+                    }
-+                    None => p,
-+                };
-+                // further in where the outline has a hollow there: the side picture shows an arm lying over it
-+                if let Some(c) = cv.sample(q).or_else(|| cv.sample(p)).or_else(|| mid.and_then(|(m, h)| cv.sample(self.side_point_in(cv, p, m, h)))) {
-+                    let w = 0.05 * (f + 0.25);
-+                    acc += c * w;
-+                    wsum += w;
-+                }
-+                continue;
-+            }
 +            if f <= 0.02 {
 +                continue;
 +            }
@@ -3522,22 +3510,67 @@ index 0000000..8d160f6
 +            }
 +            if let Some(c) = cv.sample(p) {
 +                let w = vis * f.powf(self.power) * self.edge_trust(cv, p);
-+                if zone == 2 && !front_back {
-+                    // often an arm lying over the body: only where the front and back pictures show nothing
-+                    beside = (beside.0 + c * w, beside.1 + w);
-+                } else {
-+                    acc += c * w;
-+                    wsum += w;
-+                }
++                acc += c * w;
++                wsum += w;
 +            }
 +        }
 +        if wsum > 1e-9 {
 +            acc / wsum
-+        } else if beside.1 > 1e-9 {
-+            beside.0 / beside.1
 +        } else {
 +            self.color(p, n, fallback)
 +        }
++    }
++
++    /// The colour a front or back picture shows at `p`, read a little inside its outline: on the outline itself lie the
++    /// shaded rim and the page. A spot near the outline is moved across to the nearest place inside. `grazing` (0 facing the
++    /// picture, 1 edge on): there one row of the picture is spread over the whole side, and its noise would show as level
++    /// stripes, so the colour is the mean of a patch.
++    fn inside_color(&self, cv: &ColorView, p: V3, mid_y: f64, height: f64, grazing: f64) -> Option<V3> {
++        let want = 0.008 * height;
++        let mut best: Option<(f64, V3)> = None;
++        // both ways across: the inner side of an arm lies toward the body's middle, its outer side away from it
++        let inward = if p.y > mid_y { -1.0 } else { 1.0 };
++        let (mut going, mut found) = ([true, true], [false, false]);
++        'out: for i in 0..=14 {
++            for (k, side) in [inward, -inward].into_iter().enumerate() {
++                if !going[k] {
++                    continue;
++                }
++                let q = crate::math::v3(p.x, p.y + side * 0.002 * height * i as f64, p.z);
++                if cv.sample(q).is_none() {
++                    // out again on the other side of a finger
++                    going[k] = !found[k];
++                    continue;
++                }
++                found[k] = true;
++                let d = cv.inner(q).unwrap_or(want);
++                if best.map_or(true, |b| d > b.0) {
++                    best = Some((d, q));
++                }
++                if d >= want {
++                    break 'out;
++                }
++            }
++        }
++        let q = best?.1;
++        let r = 0.012 * height * ((grazing - 0.5) * 2.0).clamp(0.0, 1.0);
++        if r < 0.001 * height {
++            return cv.sample(q);
++        }
++        let (mut acc, mut k) = (V3::ZERO, 0.0);
++        for i in -4i32..=4 {
++            for j in -1i32..=1 {
++                let at = crate::math::v3(q.x, q.y + 0.35 * r * j as f64, q.z + 0.25 * r * i as f64);
++                if cv.inner(at).map_or(true, |d| d > 0.35 * want) {
++                    if let Some(c) = cv.sample(at) {
++                        let w = 1.0 - (i as f64 / 5.0).powi(2);
++                        acc += c * w;
++                        k += w;
++                    }
++                }
++            }
++        }
++        if k > 0.0 { Some(acc / k) } else { cv.sample(q) }
 +    }
 +
 +    pub fn color(&self, p: V3, n: V3, fallback: V3) -> V3 {

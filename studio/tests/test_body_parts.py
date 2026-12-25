@@ -431,6 +431,33 @@ class T(unittest.TestCase):
                 self.assertLess((~bare[arm]).mean(), 0.005, 'shirt on the arm')
                 self.assertLess(bare[body].mean(), 0.005, 'skin on the shirt')
 
+    def test_no_stripes_on_the_arms_and_no_line_across_the_thighs(self):
+        """Four pictures with a grain, the side picture darker. An arm's outer side took each row from one point at the edge
+        of the front picture, and the side picture set in below the hands from one row to the next."""
+        rng = np.random.default_rng(1)
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back', 'left'):
+                im = np.array(Image.open(td / f'{v}.png').resize((1200, 1320), Image.NEAREST)).astype(float)
+                on = im.sum(2) < 600
+                im[on] = im[on] * (0.6 if v == 'left' else 1) + rng.normal(0, 25, (1320, 1200, 1))[on]
+                Image.fromarray(im.clip(0, 255).astype(np.uint8)).save(td / f'{v}.png')
+            A.build(td, '--detail', '1')
+            doc, binc = A.B.read_glb(td / 'out' / 'model.glb')
+            q = max((q for m in doc['meshes'] for q in m['primitives']), key=lambda q: doc['accessors'][q['indices']]['count'])['attributes']
+            v = np.asarray(A.B.read_acc(doc, binc, q['POSITION']), float)[:, [0, 2, 1]] / PX
+            c = 255 * (np.asarray(A.B.read_acc(doc, binc, q['COLOR_0']), float)[:, :3].clip(0, 1) ** (1 / 2.2)).mean(1)
+        row = 420 - (v[:, 2] - v[:, 2].min()); at = row.astype(int).clip(0, 419)
+        ends = np.zeros(420); np.maximum.at(ends, at, abs(v[:, 1]))
+        outer = abs(v[:, 1]) > ends[at] - 2
+        rows = lambda on, a, b: np.array([c[on & (at == y)].mean() for y in range(a, b) if (on & (at == y)).any()])
+        arm = rows(outer, 160, 230)
+        thigh = rows(outer & (abs(v[:, 0]) < 15), 236, 330)
+        self.assertGreater(len(arm), 50)
+        self.assertLess(abs(np.diff(arm)).mean(), 1.2, 'stripes on the arm: 2.7 from row to row before, 0.5 now')
+        step = max(abs(thigh[i + 4:i + 8].mean() - thigh[i:i + 4].mean()) for i in range(len(thigh) - 8))
+        self.assertLess(step, 16, 'a level line across the thigh: 35 before, 7 now, of 42 between the pictures')
+
     def test_a_right_picture_that_is_turned_is_left_out(self):
         for turned in (True, False):
             with tempfile.TemporaryDirectory() as t:

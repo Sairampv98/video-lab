@@ -250,6 +250,57 @@ fn mirror(chains: &mut Vec<Chain>) {
     chains.extend(extra);
 }
 
+/// The joints of an animal's leg as (forward, height): hip, knee, hock and paw behind; shoulder, elbow, wrist and paw in
+/// front. `x0` is the middle of the paw on the ground, `gap` the way from the hind to the front paw, `back` the height of
+/// the back. The heights are shares of the back's, and the outline says how far forward each joint is. Measured on the
+/// dog, the fox and the horse of Mesh2Motion, whose skeletons were made by hand (docs/CONCEPT_ART_TAXONOMY.md).
+fn animal_leg(s: &Side, cx: &[f64], x0: f64, gap: f64, back: f64, hind: bool) -> [[f64; 2]; 4] {
+    // the leg's outline (height, rear edge, front edge) from the ground up to where it joins the body
+    let mut rows: Vec<(f64, f64, f64)> = Vec::new();
+    let mut x = x0;
+    for k in 2..100 {
+        let z = 0.01 * k as f64 * back;
+        let row: Vec<bool> = cx.iter().map(|&q| s.at(q, z)).collect();
+        let off = |r: &(f64, f64)| (r.0 - x).max(x - r.1).max(0.0);
+        let Some(r) = runs(cx, &row).into_iter().min_by(|a, b| off(a).total_cmp(&off(b))) else { break };
+        if r.1 - r.0 > 0.5 * gap {
+            break;
+        }
+        x = 0.5 * (r.0 + r.1);
+        rows.push((z, r.0, r.1));
+    }
+    let hip = 0.74 * back;
+    let near = |z: f64| rows.iter().min_by(|a, b| (a.0 - z).abs().total_cmp(&(b.0 - z).abs())).copied().unwrap_or((z, x0 - 0.05 * back, x0 + 0.05 * back));
+    let thin = rows.iter().filter(|r| r.0 > 0.1 * back && r.0 < 0.4 * back).map(|r| r.2 - r.1).fold(f64::MAX, f64::min);
+    let thin = if thin == f64::MAX { near(0.1 * back).2 - near(0.1 * back).1 } else { thin };
+    // the toes reach forward, so low on the leg the bone is measured from the rear edge
+    let low = |z: f64| near(z).1 + 0.5 * thin;
+    let joined = near(hip);
+    let across = |z: f64, share: f64| {
+        let r = near(z.min(joined.0));
+        r.1 + share * (r.2 - r.1)
+    };
+    let held = |x: f64, from: f64, to: f64| x.clamp(x0 + from * hip, x0 + to * hip);
+    if !hind {
+        let (elbow, wrist, paw) = (0.36 * back, 0.15 * back, 0.05 * back);
+        let e = held(across(elbow, 0.5), -0.2, 0.15);
+        return [[held(across(hip, 0.8), -0.1, 0.25).max(e + 0.02 * back), 0.64 * back], [e, elbow], [held(low(wrist), -0.15, 0.15), wrist], [held(low(paw), -0.1, 0.1), paw]];
+    }
+    // the hock is the corner in the leg's rear edge: the point farthest behind a line from the heel to the thigh
+    let (heel, thigh) = (near(0.08 * back), joined);
+    let behind = |r: &(f64, f64, f64)| heel.1 + (thigh.1 - heel.1) * (r.0 - heel.0) / (thigh.0 - heel.0).max(1e-9) - r.1;
+    let corner = rows.iter().filter(|r| r.0 > 0.18 * back && r.0 < 0.45 * back).max_by(|a, b| behind(a).total_cmp(&behind(b)));
+    let hock = corner.filter(|r| behind(r) > 0.015 * back).map_or(0.29 * back, |r| r.0);
+    let (knee, paw) = (hock + 0.55 * (hip - hock), 0.31 * hock);
+    let r = near(hock);
+    [
+        [held(across(hip, 0.35), 0.0, 0.2), hip],
+        [held(across(knee, 0.62), 0.08, 0.28), knee],
+        [held((0.5 * (r.1 + r.2)).min(r.1 + thin), -0.2, 0.08), hock],
+        [held(low(paw), -0.1, 0.1), paw],
+    ]
+}
+
 fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let [l, w, h] = v.size;
     let s = Side { m: &v.left.mask, l, h };
@@ -368,8 +419,15 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
             }
         }
     }
-    let hip = [xh, 0.0, s.mid_near(xh, spine_z)];
-    let shoulder = [xf, 0.0, s.mid_near(xf, spine_z)];
+    // the column over a leg reaches down to the ground: only its part above the belly is body
+    let body = |x: f64| s.span(x).map_or(spine_z, |(_, hi)| if hi > belly { belly + 0.55 * (hi.min(back + 0.2 * thick) - belly) } else { spine_z });
+    // a deep body (a panda) hangs low between its legs: no hip above the line of the spine
+    let tall = back.min(spine_z / 0.74);
+    let hind = animal_leg(&s, &cx, xh, xf - xh, tall, true);
+    // the root of the body is over the hip joints, the tail starts behind them
+    let rump = [xh, 0.0, body(xh)];
+    let hip = if bird { rump } else { [hind[0][0], 0.0, body(hind[0][0])] };
+    let shoulder = [xf, 0.0, body(xf)];
     let mid = lerp(hip, shoulder, 0.5);
     let mid = [mid[0], 0.0, s.mid_near(mid[0], mid[2])];
     let neck_base = lerp(shoulder, head_c, 0.15);
@@ -379,13 +437,14 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         Chain { name: "neck".into(), parent: Some("spine_2".into()), joints: vec![j(neck_base, r_body * 0.8), j(neck_mid, r_body * 0.7), j(head_c, r_body * 0.6)] },
         Chain { name: "head".into(), parent: Some("neck_2".into()), joints: vec![j(head_c, r_body * 0.6), j(lerp(head_c, tip, 0.8), r_body * 0.4)] },
     ];
-    if (hip[0] - tail[0]) > 0.05 * l {
-        let t1 = lerp(hip, tail, 0.33);
-        let t2 = lerp(hip, tail, 0.66);
-        let t1 = [t1[0], 0.0, s.mid_near(t1[0], t1[2])];
-        let t2 = [t2[0], 0.0, s.mid_near(t2[0], t2[2])];
+    if (rump[0] - tail[0]) > 0.05 * l {
+        let t1 = lerp(rump, tail, 0.33);
+        let t2 = lerp(rump, tail, 0.66);
+        // over a leg the column is body and leg in one: the tail does not dip into the thigh
+        let along = |t: [f64; 3]| [t[0], 0.0, if s.at(t[0], 0.04 * h) && s.at(t[0], belly) { body(t[0]) } else { s.mid_near(t[0], t[2]) }];
+        let (t1, t2) = (along(t1), along(t2));
         let tt = lerp(t2, tail, 0.85);
-        c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: vec![j(hip, r_body * 0.7), j(t1, r_body * 0.5), j(t2, r_body * 0.4), j(tt, r_body * 0.3)] });
+        c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: vec![j(rump, r_body * 0.7), j(t1, r_body * 0.5), j(t2, r_body * 0.4), j(tt, r_body * 0.3)] });
     }
     if bird {
         // its one pair of legs, thin and bent: the joints follow the leg in the side picture
@@ -401,14 +460,12 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         c.push(Chain { name: "leg_l".into(), parent: Some("spine_1".into()), joints });
     }
     for (name, x, y, par) in [("fleg_l", xf, yf, "spine_2"), ("hleg_l", xh, yh, "spine_1")].into_iter().filter(|_| !bird) {
-        let top = [x, y * 0.6, spine_z];
-        // The knee is at the belly's height, but a round body can hang almost to the ground (a chubby dragon: the knee
-        // came 3 cm above the ankle, so the leg could not fold and the feet slid in a walk).
-        let kz = belly.max(0.35 * spine_z);
-        let knee = [x, y, kz];
-        let ankle = [x, y, 0.45 * kz];
-        let foot = [x, y, 0.03 * h];
-        c.push(Chain { name: name.into(), parent: Some(par.into()), joints: vec![j(top, r_leg * 1.2), j(knee, r_leg), j(ankle, r_leg * 0.9), j(foot, r_leg * 0.8)] });
+        let p = if name == "hleg_l" { hind } else { animal_leg(&s, &cx, x, xf - xh, tall, false) };
+        let r = [1.2, 1.0, 0.9, 0.8];
+        let mut joints: Vec<[f64; 4]> = (0..4).map(|i| j([p[i][0], y * if i == 0 { 0.9 } else { 1.0 }, p[i][1]], r_leg * r[i])).collect();
+        // the leg ends in the middle of the paw: quad.rs reads from there where the legs stand
+        joints.push(j([x, y, (0.03 * h).min(0.5 * p[3][1])], r_leg * 0.8));
+        c.push(Chain { name: name.into(), parent: Some(par.into()), joints });
     }
     mirror(&mut c);
     notes.push(format!(

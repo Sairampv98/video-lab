@@ -77,9 +77,32 @@ UniRig (`VAST-AI-Research/UniRig` at `6793c66`, code and weights MIT) guesses a 
 | horse | 9.0 / 2.6 | 4.7 / 0.8 | 4.9 / 0.9 | 7.5 / 1.6 | 6.1 / 2.3 | 5.4 / 1.9 |
 
 - The measure favours whoever has more joints: ours has 20 on each, UniRig 44 on the dog, 21 on the fox, 33 on the horse. The fox is the fairest of the three.
-- Our animal legs have three bones; a hind leg has one more bend (the hock). That is the first thing to mend in `quadruped` in `skel.rs`.
+- Our animal legs had three bones in a straight post, and a hind leg has one more bend (the hock). Mended the same day, see below.
 - UniRig's bones have no names (`bone_0`, `bone_1` ...), so clips, garment sheets and the plugin can't use them without a step that names them.
 - Birds, insects and the other kinds without a build of ours were not compared. UniRig alone on an eagle, a dragon and a T. rex: half of the true joints within 2.2 to 3.1 %; the dragon's worst tenth is more than 27 % off.
+
+### Legs of four-legged animals, mended on 25 Dec
+
+Each leg has four bones now: `fleg_1..4_l/r` (shoulder, elbow, wrist, paw) and `hleg_1..4_l/r` (hip, knee, hock, paw), as a bird's leg already had. The heights are shares of the back's height, and the outline of the side
+picture says how far forward each joint is: the hock is the corner in the leg's rear edge, the knee lies 62 % across the thigh where it meets the belly (`animal_leg` in `skel.rs`). The root of the body sits over the hip joints; it used
+to sink into the thigh.
+
+Mean distance of the eight leg joints from the hand-made skeleton, in percent of the body's largest size (`sheet3d/devtools/rig_animals.py`). Before and UniRig: the nearest joint, whatever it is; now: the joint of that name.
+
+| | before | now | worst joint now | UniRig |
+|---|---|---|---|---|
+| dog | 4.1 | 1.7 | 2.8 | 2.6 |
+| fox | 5.1 | 1.0 | 1.9 | 2.4 |
+| horse | 6.1 | 1.6 | 2.8 | 1.8 |
+| cat | 3.8 | 1.5 | 2.1 | not run |
+| pony | 7.7 | 2.3 | 4.3 | not run |
+| panda | 6.3 | 4.0 | 7.2 | not run |
+
+- The rule was made on the dog, the fox and the horse. Cat and pony were only measured afterwards. The panda led to one more rule (no hip above the line of the spine), so it is no independent check any more; deep, heavy bodies stay the weakest.
+- All but the horse have the same skeleton, stretched to fit. The truth is Mesh2Motion's, not an anatomist's: our wrist is a little higher than theirs on purpose, as a real paw's is.
+- Clips: the fox's own walk slides 0.2 % of a stride (2.6 % before), the horse's run 1.0 % (4.3 %), its walk 0.3 % (1.6 %); fox and cat in Mesh2Motion's walk, trot and run as before, within 0.2 %. The fox now sits on its haunches; its tail brushes the floor while it sits down.
+- Also looked at, without a true skeleton: a drawn beast, and a horse and a fox caught in mid-stride. The joints lie inside the legs.
+- Models built before keep their three bones until they are built again. The forest deer has not been built again: its pictures are not on this computer.
 
 ## Props (12)
 

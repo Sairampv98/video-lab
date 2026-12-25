@@ -755,8 +755,9 @@ def make_human(um, model, out, clips, loops=(), seed=1, steps=8, stay=True):
 TO_MODEL = np.array([[0.0, 0, -1], [0, 1, 0], [1, 0, 0]])       # ours: +X forward, left is -Z; the model's: +Z forward, left is +X
 PARTS = {'spine': 'Spine', 'neck': 'Neck', 'head': 'Head', 'tail': 'Tail', 'jaw': 'Jaw', 'clavicle': 'Shoulder', 'hand': 'Hand',
          'arm_1': 'Shoulder', 'arm_2': 'Elbow', 'leg_1': 'Thigh', 'leg_2': 'Knee', 'leg_3': 'Ankle', 'leg_4': 'Foot',
-         'fleg_1': 'Front Shoulder', 'fleg_2': 'Front Knee', 'fleg_3': 'Front Foot', 'hleg_1': 'Back Thigh', 'hleg_2': 'Back Knee',
-         'hleg_3': 'Back Foot', 'wing_1': 'Upper Wing', 'wing_2': 'Wing', 'wing_3': 'Lower Wing', 'wing_4': 'Wing End'}
+         'fleg_1': 'Front Shoulder', 'fleg_2': 'Front Knee', 'fleg_3': 'Front Ankle', 'fleg_4': 'Front Foot',
+         'hleg_1': 'Back Thigh', 'hleg_2': 'Back Knee', 'hleg_3': 'Back Ankle', 'hleg_4': 'Back Foot',
+         'wing_1': 'Upper Wing', 'wing_2': 'Wing', 'wing_3': 'Lower Wing', 'wing_4': 'Wing End'}
 
 
 def joint_label(name):

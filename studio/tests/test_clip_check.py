@@ -192,7 +192,7 @@ class UniMateParts(unittest.TestCase):
         np.testing.assert_allclose(U.dopri5(lambda t, y: y, np.ones(3)), np.e, rtol=2e-3)
 
     def test_joint_labels(self):
-        want = {'spine_1': 'Hips', 'spine_2': 'Spine', 'neck_2': 'Neck', 'tail_3': 'Tail', 'hleg_1_l': 'Left Back Thigh', 'wing_4_r': 'Right Wing End',
+        want = {'spine_1': 'Hips', 'spine_2': 'Spine', 'neck_2': 'Neck', 'tail_3': 'Tail', 'hleg_1_l': 'Left Back Thigh', 'hleg_3_l': 'Left Back Ankle', 'fleg_4_r': 'Right Front Foot', 'wing_4_r': 'Right Wing End',
                 'leg_2_r': 'Right Knee', 'index_1_l': None, 'grip_r': None}
         self.assertEqual({n: U.joint_label(n) for n in want}, want)
 

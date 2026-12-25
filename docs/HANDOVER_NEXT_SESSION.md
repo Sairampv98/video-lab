@@ -179,6 +179,15 @@ Not faults of the shape, but open too:
 - ~~The lion's tail has no bones and starts with a flat cut at the belt.~~ Done in round 59. Left: its upper part is painted in the colours of
   the loincloth, because the back picture shows the cloth's end over it there.
 - ~~Heels rounded off underneath; built hands that bend down at the wrist.~~ Done in round 65.
+- Left after round 65: the mannequin's thumb, built beside its real place; skin-coloured specks on the thigh beside the wrist (police, woman);
+  the upper arm goes up to 3 cm into the chest in the walk; the Linux programs are not rebuilt. Only the 33 test modules that use
+  the builder were run after round 65, so run all of them before the next merge.
+- The police officer's waist is too wide between the straight views: above the belt (1.0 to 1.1 m) the build stands 10 to 22 mm outside the true
+  surface at about 50 to 70 and 95 to 110 degrees from the front, on both sides, and 11 mm inside it at 130 degrees on her left. Seen in round 65 while
+  the belt was measured; cause not looked for, other people not measured.
+- Waiting for SAI (25 Dec: wait, don't build): the head as a larger picture of its own for cartoons, animals and the cyclops. sheet3d does not read
+  the face close-ups today, and the plugin session agrees that it would help. Not part of the agreed order yet.
+- Waiting for the plugin session: one coat for four characters. It first measures the doctor's coat; neither session starts before that.
 - The woman's cheeks and neck have patches where hair hid them, and the doctor's hair has a flat patch above the ear
   (round 61).
 - `bones.py face` reports eyes on the mannequin, which has none. Next in the head's step: the fitted GNM head for

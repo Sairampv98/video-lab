@@ -8,6 +8,8 @@ Usage:
   python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--keep-going] [--draft]
   python -I tools/pipeline.py status JOB.json [--no-write]      # print the table; rewrite status files
   python -I tools/pipeline.py check JOB.json                    # verify outputs of finished stages
+Before the first stage, run checks that the computer has what those stages need (tools/setup_check.py) and stops
+with exit code 4 and a next step for each missing thing; nothing runs then.
 
 Review stops (a person, or an LLM, looks at each stage before the job goes on):
   run JOB.json --review stop    run until a stage finishes, make its contact sheet, then pause (exit code 3)
@@ -295,6 +297,7 @@ def print_table(st):
 
 
 PAUSED = 3   # exit code: stopped for a review
+NO_SETUP = 4  # exit code: the computer lacks something a stage needs (nothing ran)
 
 
 def reviewable(stage, ctx):
@@ -675,6 +678,22 @@ def check_job(job, out, ctx):
     return 1 if problems else 0
 
 
+def setup_ok(job, a):
+    """R7: before the first stage, check that the computer has what the stages about to run need (tools/setup_check.py).
+    Returns 0 to go on, or NO_SETUP after printing what is missing and the next step for each."""
+    import setup_check
+    stages = job['stages']
+    if a.start_from and a.start_from in stage_ids(job):
+        stages = stages[stage_ids(job).index(a.start_from):]
+    if a.only:
+        stages = [st for st in stages if st['id'] in a.only.split(',')]
+    ok, text = setup_check.check_job(dict(job, stages=stages))
+    if ok:
+        return 0
+    print(text)
+    return NO_SETUP
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -702,7 +721,8 @@ def main():
         return review_desk.main([a.job, '--port', str(a.port)] + (['--no-window'] if a.no_window else []))
     job, job_path, out, ctx = load_job(a.job)
     if a.cmd == 'run':
-        return run_job(job, out, ctx, a, job_path)
+        code = setup_ok(job, a)
+        return code if code else run_job(job, out, ctx, a, job_path)
     if a.cmd == 'status':
         st = build_status(job, out, ctx, load_recs(out))
         if not a.no_write:

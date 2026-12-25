@@ -8,6 +8,28 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 64 (25 Dec 2026, on SAI's computer): neck, nose and eyes of a head with long hair
+
+Commit: `sheet3d: the head bone at the chin under long hair, the nose ends at the lip`. `sheet3d.exe` for Windows is new. **The Linux programs are
+not rebuilt.** First part of the eyes step: the eyes have to be found before eyeballs and lids can be built there.
+
+- `bones.py face` looked for the woman's eyes at her neck. Two causes. Long hair hides the neck, and the skeleton took the narrowest place
+  under the hair for it, 3.5 cm below her chin, so her head also turned round the wrong point. And the search still counted on a head bone
+  that begins half way up the head, as before 20 Dec; now it begins at the chin, and the search reached down to her black choker.
+- `set_neck` in `skull.rs`: under long hair the head bone starts at the chin the skull step finds. `find_face`: when the head bone starts close above
+  the neck, the eyes are looked for between 0.25 and 0.62 of its length (0.44 to 0.49 on six people).
+- **The bulge in the woman's profile is gone.** Her chin falls back from the lip, just steeply enough that nose, lips and chin all counted as
+  nose (9.0 cm). Under the tip the nose now also ends where the profile falls much more gently than right under the tip (5.8 cm). The others
+  got a little shorter as well (police 5.4 to 4.6 cm) and have an upper lip in profile.
+- Head against the true surface, half / 90%, in mm: woman, built to true 3.5 / 11.2 before, 3.4 / 9.2 now; true to built 4.8 / 14.7 before,
+  4.8 / 12.7 now. Police, walker and doctor within 0.2. Scores of the nine within 0.2 points, only the woman's colour goes from 96.50 to 95.98.
+- What the pictures hold for the next part: an eye opening of about 28 x 10 mm is 14 x 5 pixels in the CC0 pictures and 7 x 2.5 edges of the mesh.
+  Eyelids can't come from the outlines. They will be built as parts, with place, width and colours from the picture; eyeballs are nodes
+  of their own (SAI, 25 Dec).
+- Open: `bones.py face` also reports eyes on the mannequin, which has none (its report said so before, too).
+- Tests: `test_long_hair_does_not_pull_neck_nose_and_eyes_down` and `test_eyes_are_looked_for_on_the_face_not_at_a_band_under_the_chin`, both fail
+  with the programs before. All tests on Windows: 522, 6 skipped, none failed.
+
 ## Round 63 (25 Dec 2026, on SAI's computer): no stripes on the arms of a character built from four pictures
 
 Commit: `Sculpta: no stripes on the arms, no line across the thighs (four pictures)`. New for Windows: `sculpta.exe`, and the engine source.

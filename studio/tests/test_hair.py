@@ -12,7 +12,7 @@ Uses the drawn person of test_armpit and sheet3d with its engines (about 25 s; s
 
 Run: <venv python> -m unittest tests.test_hair
 """
-import sys, tempfile, unittest
+import re, sys, tempfile, unittest
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +20,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / 'tools'))
+import bones as BN  # noqa: E402
 import test_armpit as A  # noqa: E402
 from test_body_parts import mesh  # noqa: E402
 
@@ -134,6 +136,30 @@ class T(unittest.TestCase):
         got = 255 * paint[:, :3].clip(0, 1) ** (1 / 2.2)      # the points' colours are linear
         skin = np.abs(got - SKIN).sum(1) < np.abs(got - HAIR).sum(1)
         self.assertLess(skin.mean(), 0.01, f'{100 * skin.mean():.1f} % of the hair has the colour of skin')
+
+    def test_long_hair_does_not_pull_neck_nose_and_eyes_down(self):
+        """The hair hid the neck, so the head bone began at the shoulders. A chin that falls back from the lip made nose, lips and chin one bulge."""
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90); person(td, True)
+            for name in ('front', 'left'):
+                im = Image.open(td / f'{name}.png'); d = ImageDraw.Draw(im)
+                if name == 'left':                       # the nose from 54 to 72, tip at 69; then back to the chin at 92
+                    d.polygon([(163, 40), (172, 40), (172, 92), (163, 92)], fill='white')
+                    d.polygon([(172, 54), (164, 69), (170, 72), (179, 92), (190, 92), (190, 54)], fill=SKIN)
+                    d.polygon([(163, 93), (179, 93), (170, 72), (163, 71)], fill='white')
+                    d.rectangle((163, 93, 197, 112), fill='white')            # the throat lies well behind the chin
+                    d.rectangle((198, 90, 212, 112), fill=SKIN)
+                else:
+                    d.rectangle((192, 81, 208, 83), fill=(150, 60, 60))
+                im.save(td / f'{name}.png')
+            _, script, report = built(td)
+            m = BN.Model(td / 'out' / 'model.glb')
+            face, _ = BN.find_face(m)
+        z = [float(x.split(',')[2]) for x in re.findall(r'chain\(\[\(([^)]*)\)[^\n]*name="head"', script)]
+        self.assertAlmostEqual(420 - z[0] / PX, 92, delta=4, msg='the head bone starts at the chin')
+        nose = re.search(r'a nose ([0-9.]+) cm long', report)
+        self.assertLess(float(nose.group(1)) / 100 / PX, 24, 'the nose is 18 px long, to the chin it would be 38')
+        self.assertAlmostEqual(420 - face['eye_y'] / PX, 56, delta=5)
 
     def test_a_bald_head_with_a_big_eye_has_no_hair(self):
         """the white of the eye differed from the back of the head, and the shaded skull was taken for hair"""

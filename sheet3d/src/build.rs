@@ -307,6 +307,11 @@ fn build_once(o: &Opts) -> Result<Report, String> {
             notes.push("no usable RIGHT view, so the right side is painted from the LEFT view, mirrored".into());
         }
         let mut chains = skel::build(&v, &mut notes);
+        if !o.one_piece_hair {
+            if let Some(z) = v.front.as_ref().and_then(|f| crate::skull::find(&v, &f.mask, &v.left.mask)).and_then(|hd| crate::skull::set_neck(&hd, &mut chains, l, h)) {
+                notes.push(format!("long hair hides the neck: the head bone starts at the chin (z={z:.3})"));
+            }
+        }
         // wings are thin: the grid follows the body's size, not the wingspan, and they get a hull of their own
         let span = v.wing_root.map_or(w, |r| 2.0 * r);
         // a body without legs can be long and thin (a snake): the grid follows its thickness, as far as its length allows

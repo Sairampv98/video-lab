@@ -95,6 +95,30 @@ class Bones(unittest.TestCase):
         p.write_text(json.dumps({'format': 'bones.v1', 'ops': ops}))
         return p
 
+    def test_eyes_are_looked_for_on_the_face_not_at_a_band_under_the_chin(self):
+        """sheet3d starts the head bone at the chin, close above the neck joint; a black choker there is darker than eyes"""
+        y, z = np.meshgrid(np.linspace(1.3, 1.8, 251), np.linspace(-0.1, 0.1, 101), indexing='ij')
+        x = 0.1 - 2 * z ** 2
+        c = np.ones((*y.shape, 4), np.float32); c[..., :3] = (0.8, 0.6, 0.5)
+        c[(abs(y - 1.68) < 0.006) & (abs(abs(z) - 0.033) < 0.012), :3] = 0.35                     # the eyes
+        c[(abs(y - 1.553) < 0.006) & (abs(z) > 0.01), :3] = 0.02                                  # the band
+        i = np.arange(y.size).reshape(y.shape); a, b, d, e = i[:-1, :-1], i[1:, :-1], i[:-1, 1:], i[1:, 1:]
+        tri = np.concatenate([np.stack([a, b, d], -1).reshape(-1, 3), np.stack([b, e, d], -1).reshape(-1, 3)]).astype(np.uint32)
+        doc, binc = R.read_glb(self.src); binc = bytearray(binc)
+        J = np.zeros((y.size, 4), np.uint16); W = np.zeros((y.size, 4), np.float32); W[:, 0] = 1
+        J[:, 0] = [n[0] for n in JOINTS].index('head')
+        doc['meshes'][0]['primitives'] = [{'attributes': {
+            'POSITION': B.add_acc(doc, binc, np.stack([x, y, z], -1).reshape(-1, 3).astype(np.float32), 'VEC3'),
+            'COLOR_0': B.add_acc(doc, binc, c.reshape(-1, 4), 'VEC4'),
+            'JOINTS_0': B.add_acc(doc, binc, J, 'VEC4', 5123), 'WEIGHTS_0': B.add_acc(doc, binc, W, 'VEC4')},
+            'indices': B.add_acc(doc, binc, tri.reshape(-1, 1), 'SCALAR', 5125)}]
+        out = self.tmp / 'plate.glb'; R.write_glb(out, doc, binc)
+        m = B.Model(out)
+        m.move_joint(m.need('neck'), np.array([0, 1.53, 0])); m.move_joint(m.need('head'), np.array([0, 1.565, 0]))
+        face, _ = B.find_face(m)
+        self.assertAlmostEqual(face['eye_y'], 1.68, delta=0.01)
+        self.assertAlmostEqual(abs(face['eyes'][0]['at'][2]), 0.033, delta=0.01)
+
     def test_add_jaw_and_mirrored_eyes(self):
         sp_ = self.spec('face', [
             {'op': 'add', 'name': 'jaw', 'parent': 'head', 'at': [0, 1.65, 0], 'face': {'kind': 'jaw', 'open_deg': 10},

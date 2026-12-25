@@ -80,12 +80,15 @@ pub fn find_nose(v: &Views, head_base: f64) -> Option<Nose> {
     let k = (ta + tb) / 2;
     let dz = h / m.h as f64;
     // walk away from the tip while the profile still falls back steeply (more than 0.3 per unit along); the soft
-    // pixel steps of the outline are bridged by measuring over three rows
+    // pixel steps of the outline are bridged by measuring over three rows. Under the tip it also ends where the profile falls
+    // much more gently than right under the tip: a receding chin goes on falling back from the lip, and was taken for nose
     let walk = |step: i64| -> usize {
         let (win, mut i) = (3i64, if step < 0 { ta } else { tb } as i64);
+        let mut steepest = 0.0f64;
         while i + step * win >= 0 && ((i + step * win) as usize) < p.len() {
             let slope = (p[i as usize] - p[(i + step * win) as usize]) / (win as f64 * dz);
-            if slope < 0.3 {
+            steepest = steepest.max(slope);
+            if slope < 0.3 || (step > 0 && slope < 0.4 * steepest) {
                 break;
             }
             i += step;

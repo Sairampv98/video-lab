@@ -661,10 +661,13 @@ def find_face(model, eyes=None, mouth=None):
     dog[~inner] = -1
     zz = (np.arange(S) - S / 2) / S * 2 * v['hw']
     yy = top - np.arange(S) / sc
-    # eyes lie between the neck joint and the top of the head (sheet3d puts the head joint half way up the head)
+    # eyes lie between the neck joint and the top of the head. sheet3d starts the head bone at the chin, close above the
+    # neck joint: then they are about half way up it (0.44 to 0.49 on six people). In older models it sat half way up the head
     hy = model.pos(model.need('head'))[1]
     ny = model.pos(model.need('neck'))[1] if model.node('neck') is not None else hy - 0.08 * H
     vb = (yy > ny + 0.35 * (hy - ny)) & (yy < hy + 0.5 * (top - hy))
+    if hy - ny < 0.3 * (top - ny):
+        vb = (yy > hy + 0.25 * (top - hy)) & (yy < hy + 0.62 * (top - hy))
     band = (np.abs(zz) > 0.016 * H) & (np.abs(zz) < 0.045 * H)
     pair = np.minimum(dog, dog[:, ::-1])
     ps = np.where(vb[:, None] & band[None, :], pair, -1)

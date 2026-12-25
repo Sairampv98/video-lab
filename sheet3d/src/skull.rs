@@ -36,6 +36,8 @@ pub struct Head {
     /// the skull's breadth and the hair's lower end below the crown, as shares of the height
     pub breadth: f64,
     pub end: f64,
+    /// the chin, as a share of the height from the top of the picture
+    pub chin: f64,
     hair: Lab,
     skin: Lab,
 }
@@ -398,9 +400,46 @@ pub fn find(v: &Views, front: &Mask, left: &Mask) -> Option<Head> {
         long,
         breadth: breadth / ROWS as f64,
         end: (bottom - top) as f64 / ROWS as f64,
+        chin: chin as f64 / ROWS as f64,
         hair,
         skin,
     })
+}
+
+/// Long hair hides the neck, and the skeleton took the narrowest place under the hair for it, down at the shoulders: the
+/// head turned round a point in the chest, and what is looked for from there (nose, eyes) came out too low. Puts the head
+/// bone's lower end at the chin and the neck's just below, in the middle of the head without its hair.
+pub fn set_neck(hd: &Head, chains: &mut [crate::skel::Chain], l: f64, h: f64) -> Option<f64> {
+    if !hd.long {
+        return None;
+    }
+    let z = h * (1.0 - hd.chin);
+    let mid = |z: f64| -> Option<f64> {
+        let (a, b) = ends(&hd.left, (((1.0 - z / h) * hd.left.h as f64) as usize).min(hd.left.h - 1))?;
+        Some(l * (0.5 - 0.5 * (a + b) as f64 / hd.left.w as f64))
+    };
+    let (low, up) = ([mid(z - 0.02 * h)?, 0.0, z - 0.02 * h], [mid(z)?, 0.0, z]);
+    let was = chains.iter().find(|c| c.name == "head")?.joints.first()?[2];
+    if (z - was).abs() < 0.01 * h {
+        return None;
+    }
+    for c in chains.iter_mut() {
+        let n = c.joints.len();
+        let mut put = |i: usize, p: [f64; 3]| c.joints[i][..3].copy_from_slice(&p);
+        match c.name.as_str() {
+            "spine" if n > 1 => put(n - 1, low),
+            "neck" if n == 2 => {
+                put(0, low);
+                put(1, up);
+            }
+            "head" if n == 2 => {
+                put(0, up);
+                put(1, [up[0], 0.0, h * 0.98]);
+            }
+            _ => {}
+        }
+    }
+    Some(z)
 }
 
 /// the outline without its hair

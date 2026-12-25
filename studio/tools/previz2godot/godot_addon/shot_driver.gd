@@ -15,6 +15,10 @@ extends Node3D
 ##                            --sub N   draw N sub-frames for every frame, for motion blur (render.py averages them): sub-frame
 ##                                      k of frame f shows f / fps + shutter * ((k + 0.5) / N - 0.5) / fps, so the N are spread
 ##                                      over --shutter (default 0.5) of a frame, centred on the frame's own time
+##                            --twos    characters on twos (also the shot's meta `on_twos`, from the script): the clips
+##                                      (AnimationTrees) and posed skeletons step by two frames at a time and hold in between,
+##                                      as drawn animation does at 12 drawings a second; the camera, the objects' paths,
+##                                      faces, rain and effects still move on every frame
 
 signal shot_event(name: String, t: float)
 
@@ -33,6 +37,7 @@ var _hold := false
 var _sub := 1
 var _shutter := 0.5
 var _warm := false
+var _twos := false
 
 
 func _ready() -> void:
@@ -66,6 +71,7 @@ func _ready() -> void:
 		look.apply(self)
 	_sub = maxi(1, int(a.get("sub", "1")))
 	_shutter = clampf(float(a.get("shutter", "0.5")), 0.0, 1.0)
+	_twos = a.has("twos") or bool(get_meta("on_twos", false))
 	var start := int(a.get("from", "0")) * _sub
 	_to = (int(a.get("to", str(frames - 1))) + 1) * _sub - 1
 	if a.has("warm"):
@@ -92,6 +98,13 @@ func _process(_delta: float) -> void:
 	frame += 1
 
 
+## the time the characters' clips show at time t: on twos, the start of the pair of frames t falls in
+func clip_time(t: float) -> float:
+	if not _twos:
+		return t
+	return floorf(t * float(fps) / 2.0 + 1e-6) * 2.0 / float(fps)
+
+
 ## the time that drawn frame (or sub-frame) j shows
 func time_of(j: int) -> float:
 	if _sub == 1:
@@ -104,7 +117,7 @@ func time_of(j: int) -> float:
 func apply_frame(f: int, emit := true) -> void:
 	var t := time_of(f)
 	_player.seek(t, true)
-	var dt := 0.0 if f == 0 else maxf(0.0, t - time_of(f - 1))
+	var dt := 0.0 if f == 0 else maxf(0.0, clip_time(t) - clip_time(time_of(f - 1)))
 	for tr in _trees:
 		(tr as AnimationTree).advance(dt)
 	for n in get_tree().get_nodes_in_group("shot_follow"):

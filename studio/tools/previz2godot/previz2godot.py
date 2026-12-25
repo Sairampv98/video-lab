@@ -64,6 +64,8 @@ def build_json(spec, models, project):
     out = {'id': d['id'], 'fps': spec.fps, 'frames': spec.frames, 'duration': spec.duration, 'models': models,
            'nodes': [], 'labels': [], 'camera': {}, 'tracks': [], 'clip_tracks': [], 'events': spec.events(),
            'palette': d.get('palette', {}), 'floor': d.get('floor', True), 'floor_color': d.get('floor_color', '#E9E2D4')}
+    if d.get('on_twos'):
+        out['on_twos'] = True                        # characters' clips on twos (shot_driver.gd)
     has_model = {o['name'] for o in spec.objects if o.get('model')}
     for o in spec.order:
         pos, q, sc = node_xform(*ss.trs(o.get('pos', [0, 0, 0]), o.get('rot', [0, 0, 0]), o.get('scale', [1, 1, 1])))

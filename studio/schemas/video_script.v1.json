@@ -11,6 +11,7 @@
     "title": {"type": "string"},
     "style": {"type": "string", "description": "one line for every picture prompt, for example 'stylised 3D render, like a 3D animated film'"},
     "fps": {"type": "integer", "default": 24},
+    "on_twos": {"type": "boolean", "default": false, "description": "anime timing: characters' clips hold each pose for two frames (12 drawings a second at 24 fps) while the camera, rain and effects move on every frame; a scene can say otherwise"},
     "renderer": {"enum": ["compatibility", "forward_plus", "mobile"], "default": "compatibility", "description": "Godot renderer for 3D scenes. compatibility (OpenGL) is about 25% faster and needs about half the memory on a CPU; it has no SSAO and no depth of field. forward_plus gives the full look."},
     "model_quality": {"enum": ["high", "medium", "low"], "default": "high", "description": "how many triangles the models have in the shots: high = as built, medium = about a quarter, low = about a tenth (background only). A character or prop can set its own quality. The full models are kept"},
     "voice": {"type": "string", "default": "am_michael", "description": "Kokoro voice of the narrator"},
@@ -205,6 +206,7 @@
           }
         }},
         "hold_s": {"type": "number", "default": 1.0, "description": "seconds added after the narration"},
+        "on_twos": {"type": "boolean", "description": "this scene's characters on twos (or not), whatever the script says"},
         "cast": {"type": "array", "items": {"$ref": "#/$defs/placement"}, "default": []},
         "contacts": {"type": "array", "description": "what touches what and when; the movement, the splash and the dent are timed to it (tools/contacts.py)", "items": {"type": "object", "required": ["do", "who", "on"], "properties": {
           "do": {"enum": ["leap", "bounce"], "description": "leap: out of the water and in again; bounce: jumps on something soft, then stands or sits"},

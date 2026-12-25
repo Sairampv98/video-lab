@@ -65,6 +65,8 @@ func _build(d: Dictionary, out: String) -> void:
 	shot_root.set("shot_name", String(d["id"]))
 	shot_root.set_meta("events", d["events"])
 	shot_root.set_meta("palette", d.get("palette", {}))
+	if d.get("on_twos", false):
+		shot_root.set_meta("on_twos", true)        # shot_driver.gd holds the characters' poses two frames
 
 	for n in d["nodes"]:
 		var node := Node3D.new()

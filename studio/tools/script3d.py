@@ -1950,6 +1950,8 @@ def cmd_shots(s, a):
                            'trees_left_out': dropped},
                 'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
                 'palette': {'name': 'outdoor', 'outdoor': scene_light(s.envs[sc['environment']], env['outdoor'], sc)}}
+        if sc.get('on_twos', s.d.get('on_twos', False)):                   # characters hold each pose two frames (shot_driver.gd)
+            spec['on_twos'] = True
         if spec['palette']['outdoor'].get('mist'):                         # the mist lies on the land the camera looks at
             spec['palette']['outdoor']['mist']['foot'] = round(min(g.at(*k['target'][:2]) for k in cam_keys) - 0.5, 3)
         kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')

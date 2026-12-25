@@ -42,7 +42,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 15 | Anime: a cel look for Godot shots (A1) | M | done, e9ad30e |
 | 16 | Anime: the mask pass and a painted background (A2, needs 15) | M | done, 011b3c1 |
 | 17 | Anime: characters on twos (A3) | S | done, aba6e2e |
-| 18 | Anime: checks for a finished film (A4) | S | |
+| 18 | Anime: checks for a finished film (A4) | S | done, 1e26d21 |
 | 19 | Anime: a small synth for score and foley (A5) | M | |
 | 20 | Anime: speed lines and impact frames (A6, needs 16) | S | |
 | 21 | Anime: neon signs and brush lettering (A7) | M | |

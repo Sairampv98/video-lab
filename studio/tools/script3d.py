@@ -1941,6 +1941,7 @@ def cmd_shots(s, a):
                          'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
             tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
         BE.add(s.d, sc, s.envs[sc['environment']], objs, out, models, met, g.at, head, dur)
+        objs += sign_objects(s.envs[sc['environment']], g.at)             # neon signs (godot_addon/neon_sign.gd)
         if s.envs[sc['environment']].get('meadow') is not None:            # blades and flowers, planted by Godot (tools/meadow.py)
             objs.append(MD.shot_object(s.envs[sc['environment']], env['objects'], g.at, cam_keys, *BE.wind_of(s.envs[sc['environment']])))
         if RN.of(s.envs[sc['environment']], sc):                            # rain worked out from the shot's time (tools/rain.py)
@@ -2081,6 +2082,18 @@ def cmd_godot(s, a):
             print(log[-1500:]); return 1
     print(f'GODOT project {proj} ({time.time() - t0:.0f} s)')
     return 0
+
+
+def sign_objects(env, ground):
+    """shot objects for a place's neon signs: each a node at its spot, its bottom edge up_m above the ground, facing face_deg"""
+    objs = []
+    for i, sg in enumerate(env.get('signs', [])):
+        x, y = sg['at']
+        objs.append({'name': f'Sign{i + 1}', 'parent': None, 'pos': [x, y, round(float(ground(x, y)) + float(sg.get('up_m', 2.4)), 3)],
+                     'rot': [0, 0, float(sg.get('face_deg', 0))], 'group': 'set', 'shapes': [],
+                     'sign': {'seed': int(sg.get('seed', 3 + i)), 'letters': int(sg.get('letters', 4)), 'width_m': float(sg.get('width_m', 1.6)),
+                              'color': sg.get('color', '#ff3fa0'), 'flicker': float(sg.get('flicker', 0.15))}})
+    return objs
 
 
 def anime_fx_args(sc, out, fps):

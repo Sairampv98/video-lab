@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- An end card in brush lettering, drawn stroke by stroke (cloud batch 21, docs/ANIME_FROM_CODE.md A7).
+     The letters are an invented script, made from the seed alone, never a real word, name or brand; then a red seal is stamped.
+     No fonts: every mark is drawn on the canvas. Each frame is worked out from the time alone (capture.mjs seeks it).
+     Query: ?seed=5&letters=4&ink=%23171210&paper=%23f3ecdf&seal=%23b8322a&dur=4
+     For tests the page shows window.studio.strokes: each stroke's start and end time and its box on the canvas.
+       node tools/capture.mjs --page catalogue/brush-end-card/scene.html --out OUT/end_card.mp4 --dur 4 -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const Q = new URLSearchParams(location.search);
+const SEED = +(Q.get('seed') || 5), N = +(Q.get('letters') || 4), DUR = +(Q.get('dur') || 4);
+const INK = Q.get('ink') || '#171210', PAPER = Q.get('paper') || '#f3ecdf', SEAL = Q.get('seal') || '#b8322a';
+const cv = document.getElementById('c'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+
+// a small seeded random number generator (mulberry32), so the same seed draws the same card
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = rng(SEED * 7919 + 3);
+
+// the strokes: for each glyph two to four brush strokes between points of a 3 x 4 grid, each slightly curved
+const cell = 230, gap = 70, TOP = 330, rowH = 120;
+const left = (W - (N * cell + (N - 1) * gap)) / 2;
+const strokes = [];
+for (let k = 0; k < N; k++) {
+  const x0 = left + k * (cell + gap);
+  const pt = (i, j) => [x0 + i * cell / 2, TOP + j * rowH];
+  const n = 2 + Math.floor(R() * 3), seen = new Set();
+  while (seen.size < n) {
+    const i = Math.floor(R() * 3), j = Math.floor(R() * 4);
+    const i2 = Math.min(2, Math.max(0, i + (Math.floor(R() * 3) - 1) * (1 + Math.floor(R() * 2))));
+    const j2 = Math.min(3, Math.max(0, j + (Math.floor(R() * 3) - 1) * (1 + Math.floor(R() * 3))));
+    if (i2 === i && j2 === j) continue;
+    const key = [Math.min(i, i2), Math.min(j, j2), Math.max(i, i2), Math.max(j, j2)].join();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const a = pt(i, j), b = pt(i2, j2), bend = (R() - 0.5) * 50;
+    const m = [(a[0] + b[0]) / 2 - (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]) * bend,
+               (a[1] + b[1]) / 2 + (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]) * bend];
+    strokes.push({a, m, b, w: 30 + R() * 14});
+  }
+}
+// timing: the strokes one after another over the first 70% of the card, each in proportion to its length; then the seal
+const len = s => Math.hypot(s.m[0] - s.a[0], s.m[1] - s.a[1]) + Math.hypot(s.b[0] - s.m[0], s.b[1] - s.m[1]);
+const total = strokes.reduce((t, s) => t + len(s) + 60, 0);
+let at = 0.25;
+for (const s of strokes) { const d = (len(s) + 60) / total * (DUR * 0.7 - 0.25); s.start = at; s.end = at + d * 0.8; at += d; }
+const SEAL_T = Math.min(DUR - 0.4, at + 0.15);
+const quad = (s, u) => [(1 - u) ** 2 * s.a[0] + 2 * (1 - u) * u * s.m[0] + u * u * s.b[0], (1 - u) ** 2 * s.a[1] + 2 * (1 - u) * u * s.m[1] + u * u * s.b[1]];
+for (const s of strokes) {
+  const xs = [], ys = [];
+  for (let k = 0; k <= 20; k++) { const p = quad(s, k / 20); xs.push(p[0]); ys.push(p[1]); }
+  s.box = [Math.min(...xs) - s.w, Math.min(...ys) - s.w, Math.max(...xs) + s.w, Math.max(...ys) + s.w].map(Math.round);
+}
+
+// one brush stroke up to u (0..1): pressed hard at first, lifting at the end, with a dry, ragged edge from the seed
+function brush(s, u, salt) {
+  const r = rng(SEED * 131 + salt), steps = Math.max(2, Math.ceil(len(s) / 2.5 * u));
+  g.fillStyle = INK;
+  for (let k = 0; k <= steps; k++) {
+    const v = u * k / steps, p = quad(s, v);
+    const press = Math.min(1, v * 8) * (1 - 0.65 * v * v);
+    const rad = s.w / 2 * (0.35 + 0.65 * press) * (0.92 + 0.16 * r());
+    g.globalAlpha = 0.9 + 0.1 * r();
+    g.beginPath(); g.ellipse(p[0], p[1], rad, rad * 0.8, 0.6, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+function seal(t) {
+  if (t < SEAL_T) return;
+  const k = Math.min(1, (t - SEAL_T) / 0.12), sz = 150 * (1.25 - 0.25 * k);
+  const cx = left + N * cell + (N - 1) * gap + 40, cy = TOP + 3 * rowH + 30;
+  g.save(); g.globalAlpha = k; g.translate(cx, cy); g.rotate(-0.06);
+  g.fillStyle = SEAL; g.fillRect(-sz / 2, -sz / 2, sz, sz);
+  g.fillStyle = PAPER; const r = rng(SEED * 17 + 9);
+  for (let i = 0; i < 5; i++) { const x = (r() - 0.5) * sz * 0.6, y = (r() - 0.5) * sz * 0.6; g.fillRect(x - 6, y - sz * 0.25, 12, sz * 0.5 * r()); }
+  g.restore();
+}
+
+function draw(t) {
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  strokes.forEach((s, i) => { if (t > s.start) brush(s, Math.min(1, (t - s.start) / (s.end - s.start)), i + 1); });
+  seal(t);
+}
+window.studioReady = Promise.resolve(true);
+window.studio = { duration: DUR, fps: 24, canvas: cv, seek(t) { draw(t); },
+  strokes: strokes.map(s => ({start: +s.start.toFixed(3), end: +s.end.toFixed(3), box: s.box})), seal_t: SEAL_T };
+draw(0);
+</script></body></html>

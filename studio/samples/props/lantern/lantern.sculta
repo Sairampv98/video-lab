@@ -1,0 +1,6 @@
+# A lantern (gadget): a glowing glass between a round base and a roof, with a ring to carry it by; 0.30 m high. Metres, Z up.
+units("m")
+base = cyl(0.07, 0.025, z0=0) | mat("iron", color=(0.22,0.22,0.24), metallic=0.8, roughness=0.5)
+glass = cyl(0.058, 0.14, z0=0.025) | mat("light", color=(1.0,0.85,0.5,0.6), emissive=(1.0,0.7,0.3), roughness=0.1, alpha=0.6)
+roof = cone(0.075, 0.015, 0.06, z0=0.165) | add(cyl(0.015, 0.02, z0=0.22)) | mat("iron", color=(0.22,0.22,0.24), metallic=0.8, roughness=0.5)
+handle = torus(0.03, 0.006) | rot(90, 0, 0) | move(0, 0, 0.262) | mat("iron", color=(0.22,0.22,0.24), metallic=0.8, roughness=0.5)

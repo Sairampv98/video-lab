@@ -1,0 +1,4 @@
+[
+ {"part": "wheel_l", "pivot": [0, 0.35, -0.47], "kind": "hinge", "axis": [0, 0, 1], "free": true, "mass_kg": 8, "parent": "body"},
+ {"part": "wheel_r", "pivot": [0, 0.35, 0.47], "kind": "hinge", "axis": [0, 0, 1], "free": true, "mass_kg": 8, "parent": "body"}
+]

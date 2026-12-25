@@ -66,6 +66,66 @@ SUN_ELEV = {'morning': 20.0, 'noon': 58.0, 'golden_hour': 10.0, 'dusk': 4.0, 'ni
 CLOUDS = {'clear': 0.1, 'fair': 0.35, 'cloudy': 0.65, 'overcast': 0.9}
 # rootcause has no Indian species yet; some of its species are too heavy to plant 70 times (live oak 364k triangles,
 # American elm 578k, southern magnolia 99k, against 8k for the beech), so those are swapped for the beech
+# A place under water (biome "under_water"): rootcause's temperate land as the sea bed, its plants' places for water
+# plants made with sculta, and a blue fog that hides the distance with the light coming from straight above.
+UNDER_WATER = {'land_biome': 'temperate', 'plants': 'kelp', 'light_from_above': True, 'sun_dir': [0.08, -0.99, 0.1], 'sun_color': [0.75, 0.92, 1.0], 'sun_energy': 1.3,
+               'sky_top': [0.32, 0.62, 0.78], 'sky_horizon': [0.06, 0.27, 0.42], 'ground': [0.58, 0.53, 0.38],
+               'ambient_energy': 0.7, 'fog_color': [0.05, 0.25, 0.38], 'fog_density': 0.045, 'exposure': 1.0, 'saturation': 1.1,
+               'shadow_distance': 40.0}
+KELP = '''units("m")
+_s0 = tube([(0.12 * sin(i * 0.7), 0.05 * cos(i * 0.9), i * {step}) for i in range(13)], r=0.035)
+_s1 = tube([(0.12 * sin(i * 0.7 + 2.1), 0.05 * cos(i * 0.9 + 2.1), i * {step}) for i in range(13)], r=0.03) | move(0.25, 0.1, 0)
+_s2 = tube([(0.12 * sin(i * 0.7 + 4.2), 0.05 * cos(i * 0.9 + 4.2), i * {step} * 0.8) for i in range(13)], r=0.03) | move(-0.15, 0.22, 0)
+plant = union([_s0, _s1, _s2]) | mat("kelp", color=(0.28,0.42,0.16), roughness=0.6)
+'''
+# A volcano (biome "volcano"): rootcause's temperate land, bare of trees, with a dark cone far behind the stage whose
+# crater and streams of lava glow, the streams on the side that faces the stage (sculta's -Y is the stage's -Y), under a
+# sky the colour of smoke.
+VOLCANO_CONE = '''units("m")
+volcano = cone(45, 9, 38, segs=48) | cut(cone(6, 9.6, 7, segs=32, z0=32)) | align_z0(0) | mat("basalt", color=(0.09,0.08,0.08), roughness=0.95)
+_pool = cyl(6.6, 1.2, segs=32, z0=31.6)
+_s1 = tube([((9 + (38 - z) * 0.947) * 0.97, 0, z + 0.25) for z in [37.5, 30, 22, 14, 7]], r=1.0) | rot(0, 0, -100)
+_s2 = tube([((9 + (38 - z) * 0.947) * 0.97, 0, z + 0.25) for z in [37.5, 31, 25, 19]], r=0.8) | rot(0, 0, -60)
+lava = union([_pool, _s1, _s2]) | mat("lava", color=(1.0,0.35,0.05), emissive=(1.0,0.32,0.04), roughness=0.4)
+'''
+VOLCANO = {'land_biome': 'temperate', 'plants': None, 'light_from_above': False, 'backdrop': VOLCANO_CONE, 'backdrop_at': [0.0, 150.0],
+           'sun_color': [1.0, 0.62, 0.4], 'sun_energy': 1.1, 'sky_top': [0.33, 0.3, 0.3], 'sky_horizon': [0.62, 0.42, 0.3],
+           'ground': [0.16, 0.14, 0.13], 'ambient_energy': 0.5, 'fog_color': [0.45, 0.36, 0.31], 'fog_density': 0.006,
+           'exposure': 1.0, 'saturation': 1.05}
+
+
+def street_sculta(houses=7, seed=7):
+    """A city street in sculta (metres, Z up): a road 7 m wide running away from the camera along +Y, a raised pavement
+    on each side and a row of plain houses behind each pavement, with roofs, doors and windows of their own colours.
+    The road's top is 2 cm above the stage's ground, the pavements' 17 cm; the houses go 3 m into the ground, so a
+    gently rolling land does not show under them."""
+    import random
+    rnd = random.Random(seed)
+    walls = [(0.82, 0.74, 0.62), (0.7, 0.42, 0.33), (0.86, 0.82, 0.72), (0.55, 0.6, 0.66), (0.78, 0.62, 0.45), (0.62, 0.66, 0.55)]
+    lines = ['units("m")',
+             'road = box(7, 104, 0.6, z0=-0.58) | move(0, 22, 0) | mat("asphalt", color=(0.17,0.17,0.18), roughness=0.9)',
+             'lines = [box(0.15, 3, 0.02, z0=0.02) | move(0, -28 + i * 6, 0) for i in range(17)] | mat("paint", color=(0.92,0.9,0.82), roughness=0.6)',
+             'pavement_l = box(2.6, 104, 0.75, z0=-0.58) | move(-4.8, 22, 0) | mat("paving", color=(0.6,0.6,0.58), roughness=0.85)',
+             'pavement_r = box(2.6, 104, 0.75, z0=-0.58) | move(4.8, 22, 0) | mat("paving", color=(0.6,0.6,0.58), roughness=0.85)']
+    for side, sx in (('l', -1), ('r', 1)):
+        y = -26.0
+        for k in range(1, houses + 1):
+            w, h, d = rnd.uniform(6.5, 9.0), rnd.uniform(6.0, 10.5), rnd.uniform(7.0, 9.0)
+            x, yc, c = sx * (6.3 + d / 2), y + w / 2, walls[rnd.randrange(len(walls))]
+            roof = f'cone({max(w, d) * 0.7072:.3f}, 0.01, {rnd.uniform(2.0, 3.2):.2f}, segs=4, z0={h:.2f}) | rot(0, 0, 45) | scale({d / max(w, d):.3f}, {w / max(w, d):.3f}, 1)'
+            door = f'box(0.12, 1.1, 2.1, z0=0.17) | move({-sx * d / 2:.3f}, 0, 0)'
+            win = ' | '.join(f'add(box(0.12, 1.2, 1.3, z0={z}) | move({-sx * d / 2:.3f}, {dy}, 0))' for z in (3.2, 6.0) if z + 1.6 < h for dy in (-w / 4, w / 4))
+            lines.append(f'house_{side}_{k} = box({d:.2f}, {w:.2f}, {h + 3:.2f}, z0=-3) | add({roof}) | move({x:.3f}, {yc:.3f}, 0) '
+                         f'| mat("wall_{side}{k}", color=({c[0]}, {c[1]}, {c[2]}), roughness=0.8)')
+            lines.append(f'front_{side}_{k} = {door}' + (f' | {win}' if win else '') + f' | move({x:.3f}, {yc:.3f}, 0) | mat("frames", color=(0.2,0.24,0.3), roughness=0.5)')
+            y += w + rnd.uniform(0.0, 0.6)
+    return '\n'.join(lines) + '\n'
+
+
+CITY_STREET = {'land_biome': 'temperate', 'plants': None, 'rocks': False, 'light_from_above': False, 'backdrop': street_sculta(),
+               'backdrop_at': [0.0, 0.0], 'backdrop_sink': 0.0, 'ground': [0.36, 0.36, 0.37], 'fog_density': 0.004, 'saturation': 1.1}
+PLACES = {'under_water': UNDER_WATER, 'volcano': VOLCANO, 'city_street': CITY_STREET}     # settings that are not a rootcause biome
+PLACE_META = ('land_biome', 'plants', 'rocks', 'light_from_above', 'backdrop', 'backdrop_at', 'backdrop_sink')    # the rest is its palette
 HEAVY_TREES = {'live_oak': 'european_beech', 'american_elm': 'european_beech', 'southern_magnolia': 'european_beech'}
 COLOURS = {  # colour words in the script -> sRGB 0..1, longest match first
     'golden-tan': (0.78, 0.58, 0.32), 'golden': (0.85, 0.64, 0.25), 'gold': (0.9, 0.7, 0.2), 'tan': (0.76, 0.6, 0.42),
@@ -1013,6 +1073,9 @@ def scene_light(e, pal, sc):
         pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]
         pal['fog_color'], pal['sun_energy'], pal['ambient_energy'] = pal['sky_horizon'], SUN_ENERGY[tod], NIGHT_AMBIENT if tod == 'night' else 0.55
     where = sc.get('sun_from', e.get('sun_from', 'front_left'))
+    if PLACES.get(e.get('biome'), {}).get('light_from_above'):     # the light comes down through the water, the same in every scene
+        pal['sun_dir'], pal['fill'] = list(PLACES[e['biome']]['sun_dir']), 0.3
+        return pal
     if where == 'original':
         pal.pop('fill', None)
         return pal
@@ -1055,6 +1118,8 @@ def env_palette(e, sky, pic):
         except Exception as ex:  # noqa: BLE001
             pal['picture_error'] = str(ex)
     pal['fog_color'] = pal['sky_horizon']
+    if e.get('biome') in PLACES:                   # the setting's own colours and light (under water, a volcano), whatever the sky
+        pal.update({k: v for k, v in PLACES[e['biome']].items() if k not in PLACE_META})
     return pal
 
 
@@ -1080,8 +1145,11 @@ def cmd_env(s, a):
         edir.mkdir(parents=True)
         seed = int(e.get('seed', 7))
         tod = e.get('time_of_day', 'noon')
-        rcp = RCP.format(seed=seed, peak=TERRAIN[e.get('terrain', 'gentle')], biome=e['biome'], density=float(e.get('tree_density', 1.0)),
-                         water='water = water_network(terrain="land", river_thresh=0.035, lake_height_m=6.0, waterfall_deg=24.0)\n' if e.get('water') else '',
+        place = PLACES.get(e['biome'])
+        sea = bool(place)                              # a setting that is not a rootcause biome: no rivers, its own plants
+        rcp = RCP.format(seed=seed, peak=TERRAIN[e.get('terrain', 'gentle')], biome=place['land_biome'] if place else e['biome'],
+                         density=float(e.get('tree_density', 1.0)),
+                         water='water = water_network(terrain="land", river_thresh=0.035, lake_height_m=6.0, waterfall_deg=24.0)\n' if e.get('water') and not sea else '',
                          cover=CLOUDS[e.get('sky', 'fair')], elev=SUN_ELEV[tod], az=130.0 if tod != 'golden_hour' else 250.0)
         (edir / 'world.rcp').write_text(rcp, encoding='utf-8')
         rc, log, _ = run([rootcause, 'eval', edir / 'world.rcp', '--out', 'glb,instances_json,sky_json,manifest', '--out-dir', edir / 'rc'])
@@ -1143,7 +1211,19 @@ def cmd_env(s, a):
         cap = int(round(70 * min(1.5, max(0.2, float(e.get('tree_density', 1.0))))))
         swap = HEAVY_TREES
         trees, boulders = forest_parts(inst, to_stage, clearing, pieces, cap)
-        species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees})
+        species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees}) if not sea else []
+        if sea and not place['plants']:                # bare land: no trees, only the ecosystem's boulders
+            trees = []
+        if sea and place.get('rocks') is False:        # and in a town not even those
+            boulders = []
+        if sea and place['plants'] == 'kelp':          # water plants where the land's trees would stand
+            for v, step in ((1, 0.25), (2, 0.18)):
+                sculta_glb(KELP.format(step=step), edir / f'tree_kelp_{v}.glb', edir / 'work')
+        if sea and place.get('backdrop'):              # far behind the stage, sunk a little into the land
+            sculta_glb(place['backdrop'], edir / 'backdrop.glb', edir / 'work')
+            bx, by = place['backdrop_at']
+            objects.append({'name': 'Backdrop', 'glb': f'env/{e["id"]}/backdrop.glb', 'pos': [bx, by, round(g.at(bx, by) - place.get('backdrop_sink', 2.0), 3)],
+                            'rot': [0, 0, 0], 'kind': 'backdrop'})
         lines = ['units("m")', 'target("godot4")']
         for sp_name in species:
             tall = sp_name not in ('banana', 'fern', 'alpine_shrub', 'tussock_grass')
@@ -1175,18 +1255,18 @@ def cmd_env(s, a):
             objects.append({'name': f'Rock_{n:03d}', 'glb': f'env/{e["id"]}/stone_{boulder_preset(it["species"])}_{1 + n % 2}.glb', 'pos': p,
                             'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)], 'scale': [sc, sc, sc], 'kind': 'rock', 'radius': 0.5 * sc})
         for n, (d, p, it) in enumerate(trees):
-            spn = swap.get(it['species'], it['species'])
+            spn = place['plants'] if sea else swap.get(it['species'], it['species'])
             v = 1 + n % 2
             sc = float(it.get('scale', 1.0))
             objects.append({'name': f'Tree_{n:03d}', 'glb': f'env/{e["id"]}/tree_{spn}_{v}.glb', 'pos': p, 'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)],
-                            'scale': [sc, sc, sc], 'kind': 'tree', 'radius': 3.0 * sc})
+                            'scale': [sc, sc, sc], 'kind': 'tree', 'radius': (1.0 if sea else 3.0) * sc})
         objects += pieces
         pic = env_picture(s.pictures_dir(a), e['id'])
         envj = {'id': e['id'], 'centre_godot': [cx, cy, cz], 'flatness_var': round(var, 4), 'ground': ground, 'objects': objects,
-                'outdoor': env_palette(e, sky, pic), 'trees': len(trees), 'species': species, 'seconds': round(time.time() - t0, 2)}
+                'outdoor': env_palette(e, sky, pic), 'trees': len(trees), 'species': [place['plants']] if sea and place['plants'] else species, 'seconds': round(time.time() - t0, 2)}
         jsave(edir / 'env.json', envj)
         shutil.rmtree(edir / 'rc_pieces', ignore_errors=True)
-        print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
+        print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(envj["species"])}), '
               f'{len(pieces)} set pieces, {envj["seconds"]} s')
     return 0
 

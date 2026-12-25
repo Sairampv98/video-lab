@@ -33,6 +33,9 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import many_legs_clips  # noqa: E402  (the order of six and eight legs)
+
 FPS = 24
 WALKS = {'walk_slow': 1.4, 'walk': 1.0, 'walk_fast': 0.75}     # the same stride at three cadences; the shot picks the nearest speed
 
@@ -318,6 +321,10 @@ def find_limbs(rig):
     chains = {}
     for i, n in enumerate(nodes):
         name = n.get('name', '')
+        key = many_legs_clips.chain_key(name)
+        if key:
+            chains.setdefault(key[0], []).append((key[1], i))
+            continue
         m = re.fullmatch(r'(arm|leg)_(\d)_([lr])', name)
         if m:
             chains.setdefault((m.group(1), m.group(3)), []).append((int(m.group(2)), i))
@@ -351,6 +358,7 @@ def find_limbs(rig):
                  'front': side.startswith('f') if len(side) == 2 else rig.pos(lst[0])[0] > 0.02 * H,
                  'length': float(rig.pos(lst[0])[1] - low), 'touches': touches}
         (limbs['legs'] if touches else limbs['arms']).append(entry)
+    many_legs_clips.set_phases(rig, limbs['legs'])
     return limbs
 
 
@@ -529,6 +537,7 @@ def plant_feet(rig, legs, clip, times, frames, root, cycle, stride, leg_len, qua
         """where the leg's foot has to be at time t, and how far the body must come down for the leg to reach it"""
         c = leg['chain']
         ph = (0.0 if leg['side'] == 'l' else 0.5) + (0.5 if quad and not leg['front'] else 0.0)
+        ph = many_legs_clips.phase(leg, ph, 1.0)
         x, up, pitch, ground = 0.0, 0.0, 0.0, 0.0
         if walk:
             x, up, pitch, ground = step_path(leg, t / L + ph, duty, duty * stride, lift, *((heel, toe) if leg['rolls'] else (0.0, 0.0)))
@@ -812,6 +821,7 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
                 ph = 0.0 if leg['side'] == 'l' else math.pi
                 if quad and not leg['front']:
                     ph += math.pi                                     # diagonal pairs
+                ph = many_legs_clips.phase(leg, ph, 2 * math.pi)
                 s = math.sin(p + ph)
                 add(leg['chain'][0], q_axis(LATERAL, swing * s))
                 if len(leg['chain']) > 1:
@@ -845,6 +855,7 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
                 ph = 0.0 if leg['side'] == 'l' else math.pi
                 if quad and not leg['front']:
                     ph += math.pi
+                ph = many_legs_clips.phase(leg, ph, 2 * math.pi)
                 lift = max(0.0, math.sin(p + ph)) ** 1.5
                 add(leg['chain'][0], q_axis(LATERAL, 14 * lift))
                 if len(leg['chain']) > 1:
@@ -962,6 +973,10 @@ def main():
     rig = Rig(doc)
     limbs = find_limbs(rig)
     if not limbs['legs']:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import spine_clips              # a fish or a snake: a wave along the body (tools/spine_clips.py)
+        if spine_clips.run(doc, binc, a):
+            return 0
         print(f'CLIPS {a.model}: no legs found (names leg_1_l / leg_l ...), nothing added')
         return 1
     moves = []

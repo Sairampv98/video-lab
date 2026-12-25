@@ -1,0 +1,4 @@
+# A smith's hammer standing on the end of its handle: 0.34 m high, the head 0.12 m long. Metres, Z up.
+units("m")
+handle = cyl(0.015, 0.31, z0=0) | mat("wood", color=(0.55,0.36,0.18), roughness=0.7)
+head = box(0.12, 0.042, 0.042, z0=0.295) | mat("iron", color=(0.3,0.31,0.33), metallic=0.9, roughness=0.45)

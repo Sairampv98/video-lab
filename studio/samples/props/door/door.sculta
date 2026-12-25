@@ -1,0 +1,5 @@
+# A door in its frame: a plank door 0.88 m wide and 2.05 m high, hinged on its left, in a frame 2.2 m high. Metres, Z up.
+# Joint notes (tools/joints.py, Y up as in the GLB): door.joints.json
+units("m")
+frame = box(0.1, 0.12, 2.2, z0=0) | move(-0.5, 0, 0) | add(box(0.1, 0.12, 2.2, z0=0) | move(0.5, 0, 0)) | add(box(1.1, 0.12, 0.1, z0=2.1)) | mat("frame", color=(0.4,0.26,0.14), roughness=0.7)
+door = box(0.88, 0.04, 2.05, z0=0.02) | add(sphere(0.03, at=(0.36, -0.04, 1.0))) | mat("door", color=(0.6,0.42,0.24), roughness=0.75)

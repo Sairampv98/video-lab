@@ -25,18 +25,18 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 
 | No. | Batch | Size | State |
 |---|---|---|---|
-| 1 | The desk shows a model's parts, face and clips | M | |
-| 2 | Joint notes for props with moving parts | S | |
-| 3 | The list of bone chains that may swing | S | |
-| 4 | Swimming and slithering clips | M | |
-| 5 | Six and eight legs walk like insects | M | |
-| 6 | Sample props, set one | S | |
-| 7 | Sample props, set two | S | |
-| 8 | Sample props, set three (needs 2) | S | |
-| 9 | A place under water | M | |
-| 10 | A volcano | M | |
-| 11 | A city street | M | |
-| 12 | The three video toolkits: what is new in them for us | S | waits for SAI's files |
+| 1 | The desk shows a model's parts, face and clips | M | done, d087c20 |
+| 2 | Joint notes for props with moving parts | S | done, 78bef42 |
+| 3 | The list of bone chains that may swing | S | done, ac1d529 |
+| 4 | Swimming and slithering clips | M | done, 024921f |
+| 5 | Six and eight legs walk like insects | M | done, d9e3c6e |
+| 6 | Sample props, set one | S | done, 806bc1a |
+| 7 | Sample props, set two | S | done, 87411d6 |
+| 8 | Sample props, set three (needs 2) | S | done, 8ab347a |
+| 9 | A place under water | M | done, e2b06ba |
+| 10 | A volcano | M | done, 64f28fd |
+| 11 | A city street | M | done, c9fe799 |
+| 12 | The three video toolkits: what is new in them for us | S | done, c5cc248 |
 | 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | |
 | 14 | The same list as a page on the desk (needs 13) | S | |
 

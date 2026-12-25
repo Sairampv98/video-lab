@@ -1,0 +1,5 @@
+# A round shield standing on its rim: a wooden board 0.6 m across, an iron rim and a boss in the middle; 0.63 m high. Metres, Z up.
+units("m")
+board = cyl(0.3, 0.03, z0=-0.015) | rot(90, 0, 0) | move(0, 0, 0.315) | mat("wood", color=(0.5,0.3,0.15), roughness=0.75)
+rim = torus(0.3, 0.015) | rot(90, 0, 0) | move(0, 0, 0.315) | mat("iron", color=(0.35,0.36,0.38), metallic=0.85, roughness=0.45)
+boss = sphere(0.07) | scale(1, 1, 0.55) | move(0, 0, 0.012) | rot(90, 0, 0) | move(0, 0, 0.315) | mat("iron", color=(0.35,0.36,0.38), metallic=0.85, roughness=0.45)

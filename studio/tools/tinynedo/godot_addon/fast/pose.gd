@@ -178,9 +178,54 @@ func skin_rows(topo: Dictionary, only: PackedInt32Array) -> PackedFloat32Array:
 	return out
 
 
+## What the blend shapes of the mesh do to the points of skin_rows(): [for each of them its first entry and the one after its last,
+## the entries: way (3), blend shape]. Empty if it has none. `needed`: only for these of the points.
+func bends(topo: Dictionary, only: PackedInt32Array, needed := PackedInt32Array()) -> Array:
+	var shapes := node.get_blend_shape_count()
+	if shapes == 0:
+		return []
+	var vertex := PackedInt32Array()           # point -> a vertex of it, the same as in skin_rows()
+	vertex.resize(topo.points.size())
+	for v in range(topo.of.size() - 1, -1, -1):
+		vertex[topo.of[v]] = v
+	var relative: bool = not node.mesh is ArrayMesh or node.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var here := []                             # shape -> where every vertex goes, all surfaces after each other
+	for k in shapes:
+		here.append(PackedVector3Array())
+	for s in node.mesh.get_surface_count():
+		var all := node.mesh.surface_get_blend_shape_arrays(s)
+		for k in shapes:
+			here[k].append_array(all[k][Mesh.ARRAY_VERTEX])
+	var from := PackedFloat32Array()
+	from.resize(only.size() * 2)
+	var entries := PackedFloat32Array()
+	for e in (needed if not needed.is_empty() else PackedInt32Array(range(only.size()))):
+		var v := vertex[only[e]]
+		var p: Vector3 = Vector3.ZERO if relative else topo.points[only[e]]
+		from[e * 2] = entries.size() / 4
+		for k in shapes:
+			var d: Vector3 = here[k][v] - p
+			if d.length_squared() > 1.0e-10:   # a hundredth of a millimetre
+				entries.append(d.x)
+				entries.append(d.y)
+				entries.append(d.z)
+				entries.append(k)
+		from[e * 2 + 1] = entries.size() / 4
+	return [from, entries]
+
+
+## How far each blend shape is on now.
+func weights() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for k in node.get_blend_shape_count():
+		out.append(node.get_blend_shape_value(k))
+	return out
+
+
 ## Every point at this moment, on the CPU: only for the start and for tests.
-func points(rows_: PackedFloat32Array) -> PackedVector3Array:
+func points(rows_: PackedFloat32Array, bends_ := []) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	var on := weights() if not bends_.is_empty() else PackedFloat32Array()
 	var to := place()
 	var b: Array[Transform3D] = []
 	if skeleton == null:
@@ -189,6 +234,8 @@ func points(rows_: PackedFloat32Array) -> PackedVector3Array:
 		b.append(to * x)
 	for k in rows_.size() / 20:
 		var p := Vector3(rows_[k * 20], rows_[k * 20 + 1], rows_[k * 20 + 2])
+		for x in range(bends_[0][k * 2], bends_[0][k * 2 + 1]) if not on.is_empty() else []:
+			p += on[int(bends_[1][x * 4 + 3])] * Vector3(bends_[1][x * 4], bends_[1][x * 4 + 1], bends_[1][x * 4 + 2])
 		var q := Vector3.ZERO
 		for x in 8:
 			if rows_[k * 20 + 12 + x] > 0.0:

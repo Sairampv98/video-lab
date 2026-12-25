@@ -6,7 +6,7 @@ extends Node
 
 const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
-const OPS: Array[String] = ["SHIFT", "SKIN", "PINS", "KICK", "MOVE", "FORGET", "CLEAR", "HASH", "FIND", "PREDICT", "SOLVE", "SERIAL",
+const OPS: Array[String] = ["SHIFT", "SKIN", "PINS", "KICK", "MOVE", "FORGET", "CLEAR", "HALF", "HASH", "FIND", "PREDICT", "SOLVE", "SERIAL",
 	"VOLUME", "INFLATE", "DRAIN", "TOUCH", "COVER", "FINISH", "BEAR", "FACES", "NORMALS", "SEEP", "DRAW"]
 const Quality := preload("../quality.gd")
 const HAIR_SHAPE := preload("hair_shape.gdshaderinc")      # so that an exported game has it, however little is exported
@@ -82,6 +82,7 @@ class Soft:
 	var settle := 0.4                          # seconds to get from the rest pose into the one it starts in
 	var pose: Pose                             # what it is worn on, with `skin` as Pose.skin_rows() gives it
 	var skin := PackedFloat32Array()
+	var bends := []                            # what the blend shapes do to it, from Pose.bends()
 	var on_skin := PackedByteArray()           # 1: held by the skin
 	var loose := PackedFloat32Array()          # how far each point may go from the skin, < 0: anywhere
 	var _held := {}
@@ -92,6 +93,7 @@ class Soft:
 class Follow:
 	var pose: Pose
 	var skin: PackedFloat32Array
+	var bends := []                            # as in Soft
 	var tris := PackedInt32Array()             # empty: nothing can touch it
 	var size := 0.0
 	var wearers := []                          # the Soft and Hair it is for
@@ -314,6 +316,7 @@ func lie_on(m: MeshInstance3D, size: float, wearer: RefCounted) -> void:
 	var topo := Parts.of_mesh(m.mesh, false)
 	var less := Parts.coarse(topo, size, one.pose.place().basis.get_scale().x)
 	one.skin = one.pose.skin_rows(topo, less[0])
+	one.bends = one.pose.bends(topo, less[0])
 	one.tris = less[1]
 	for f: Follow in _follows.duplicate():     # the finer one is good for all
 		if f.pose.node == m and f.tris.size() > 0:
@@ -455,6 +458,18 @@ func _rebuild() -> void:
 			var y: Vector3 = one.rest[one.topo.tris[k + 1]]
 			var z: Vector3 = one.rest[one.topo.tris[k + 2]]
 			one.widest = maxf(one.widest, maxf(x.distance_to(y), maxf(y.distance_to(z), z.distance_to(x))))
+	# How far a triangle may reach from its place in the table: the less, the fewer have to be looked at. But then larger ones are cut,
+	# and each cut makes four. So it is what nine of ten triangles need, of those that anything looks for.
+	var piece := 0.01
+	var at_rest := {}
+	for f in _follows:
+		if f.tris.size() > 0:
+			at_rest[f] = f.pose.points(f.skin)
+			piece = maxf(piece, Parts.reaches(f.tris, at_rest[f]))
+	for one in _all:
+		if at_rest.is_empty() or one.itself or not _hairs.is_empty() or _all.any(func(o: Soft) -> bool: return o != one and (o.mask & one.layer or one.mask & o.layer)):
+			piece = maxf(piece, Parts.reaches(one.topo.tris, one.rest))
+	piece = minf(piece, maxf(edge, 0.02))
 	for one in _all:
 		var t: Dictionary = one.topo
 		var base := one.first
@@ -471,7 +486,7 @@ func _rebuild() -> void:
 			adj.append(faces + f)
 		for k in t.tris.size() / 3:
 			tri.append_array([base + t.tris[k * 3], base + t.tris[k * 3 + 1], base + t.tris[k * 3 + 2], one.slot])
-		entry.append_array(Parts.entries(t.tris, one.rest, edge, faces))
+		entry.append_array(Parts.entries(t.tris, one.rest, piece, faces))
 		for c in t.colours.size():
 			if c == links.size():
 				links.append(PackedInt32Array())
@@ -497,9 +512,29 @@ func _rebuild() -> void:
 		_state[one] = [one.first, one.points.size()]
 	var soft_faces := tri.size() / 4
 	var skin := PackedFloat32Array()
+	var bend := PackedFloat32Array()           # the weights of the blend shapes, now and a tick ago; then for every row its entries: from, to; then the entries
+	for o in _all + _follows:
+		if o.pose != null and not o.bends.is_empty():
+			o.set_meta("weights_first", bend.size())
+			o.set_meta("weights_sent", PackedFloat32Array())
+			bend.resize(bend.size() + 2 * o.pose.node.get_blend_shape_count())
+	bend.resize(maxi(ceili(bend.size() / 4.0), 1) * 4)
 	for o in _all + _follows:
 		if o.pose == null:
 			continue
+		if not o.bends.is_empty():
+			var at: int = bend.size() / 4
+			o.set_meta("bends_first", at)
+			at += ceili(o.bends[0].size() / 4.0)
+			var from: PackedFloat32Array = o.bends[0].duplicate()
+			for k in from.size():
+				from[k] += at
+			from.resize(ceili(from.size() / 4.0) * 4)
+			bend.append_array(from)
+			var entries: PackedFloat32Array = o.bends[1].duplicate()
+			for k in range(3, entries.size(), 4):
+				entries[k] += o.get_meta("weights_first")
+			bend.append_array(entries)
 		o.set_meta("skin_first", skin.size() / 20)
 		var rows: PackedFloat32Array = o.skin.duplicate()
 		for k in rows.size() / 20:
@@ -512,7 +547,7 @@ func _rebuild() -> void:
 		for k in f.tris.size() / 3:
 			tri.append_array([f.first + f.tris[k * 3], f.first + f.tris[k * 3 + 1], f.first + f.tris[k * 3 + 2], f.slot | 0x10000])
 		if f.tris.size() > 0:
-			entry.append_array(Parts.entries(f.tris, f.pose.points(f.skin), maxf(edge, 0.02), at))
+			entry.append_array(Parts.entries(f.tris, at_rest[f], piece, at))
 	pos.resize(maxi(_total, 1) * 4)
 	vel.resize(maxi(_total, 1) * 4)
 	for one in _fleshes:
@@ -529,7 +564,7 @@ func _rebuild() -> void:
 		one.serial += Vector2i.ONE * (len_.size() / 2)
 	link.append_array(serial)
 	len_.append_array(serial_len)
-	_cell = maxf(_reach + _deep + maxf(edge, 0.02), 0.02)
+	_cell = maxf(_reach + _deep + piece, 0.02)
 	_entries = entry.size() / 4
 	_cells = maxi(1021, _entries * 2 + 1)
 	var many := maxi(_n, 1)
@@ -557,6 +592,7 @@ func _rebuild() -> void:
 	_store("move0", PackedByteArray(), maxi(_total, 1) * 16)
 	_store("move1", PackedByteArray(), maxi(_total, 1) * 16)
 	_store("skin", skin.to_byte_array(), 80)
+	_store("bend", bend.to_byte_array())
 	_store("bone", PackedByteArray(), maxi(bones, 1) * 48)
 	_store("report", PackedByteArray(), SLOTS * 32 + SHAPES * 64)
 	_store("load", PackedByteArray(), SHAPES * 32)
@@ -611,7 +647,7 @@ func _rebuild() -> void:
 	for k in old:
 		_rd.free_rid(old[k])
 	var names := ["g", "pos", "prev", "vel", "link", "tri", "info", "adj", "body", "shape", "plane", "cand", "head", "delta", "move0",
-		"move1", "skin", "bone", "report", "rest", "list", "draw", "nrm", "who", "entry", "len", "spot", "fluid", "wet", "aim", "last", "load", "ride", "hit", "face"]
+		"move1", "skin", "bone", "report", "rest", "list", "draw", "nrm", "who", "entry", "len", "spot", "fluid", "wet", "aim", "last", "load", "ride", "hit", "face", "bend"]
 	if not _fleshes.is_empty() and not _pipe.has(FLESH_OPS[-1]):
 		_compile(FLESH_OPS)
 		if error != "":
@@ -1057,8 +1093,11 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		for one in _all:
 			if one.pose != null and one.pose.skeleton != null and not _state.has(one):
 				way = maxi(way, clampi(roundi(one.settle * 60.0), 0, 120))
+	var worn := []                                 # what is on already waits meanwhile
+	if way > 0:
+		worn = _all.filter(func(o: Soft) -> bool: return _state.has(o)) + _hairs.filter(func(o: Hair) -> bool: return not o._new)
 	for k in way:
-		RenderingServer.call_on_render_thread(_tick.bind(1.0 / 60.0, hits, smoothstep(0.0, 0.8, float(k) / way)))
+		RenderingServer.call_on_render_thread(_tick.bind(1.0 / 60.0, hits, smoothstep(0.0, 0.8, float(k) / way), worn))
 	RenderingServer.call_on_render_thread(_tick.bind(dt, hits))
 	if profile or _watching:
 		cost["cpu shapes"] = (t1 - t0) / 1000.0
@@ -1153,7 +1192,7 @@ func _write(k: String, bytes: PackedByteArray) -> void:
 		_rd.buffer_update(_buf[k], 0, bytes.size(), bytes)
 
 
-func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
+func _tick(dt: float, hits: Dictionary, into := 1.0, worn := []) -> void:
 	if _dirty:
 		_rebuild()
 	if _total == 0 or error != "":
@@ -1174,7 +1213,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		_vec(body, one.gravity * one.gravity_scale, one.damping + one.air_damping)
 		_vec(body, one.press, one.gas)
 		_vec(body, one.wind, one.drag)
-		body.append_array([one.thick, one.friction, float(one.itself), 1.0 if one.still else 0.3 if one.age < 10 else 0.2 if one.age < 2 * Engine.physics_ticks_per_second else 0.0])
+		body.append_array([one.thick, one.friction, float(one.itself), 1.0 if one.still or one in worn else 0.3 if one.age < 10 else 0.2 if one.age < 2 * Engine.physics_ticks_per_second else 0.0])
 		one.age += 1
 		_vec(body, one.give, one.shrink)
 		_vec(body, one.kick, one.volume)
@@ -1261,6 +1300,17 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	_write("who", who.to_byte_array())
 	if list.size() > 0:
 		_write("list", list.to_byte_array())
+	var bent := {}                             # whose blend shapes are on -> where its rows are in `bend`
+	for o in _all + _follows:
+		if o.pose != null and not o.bends.is_empty():
+			var on: PackedFloat32Array = o.pose.weights()
+			var both: PackedFloat32Array = on + o.get_meta("weights", on)
+			o.set_meta("weights", on)
+			if both.count(0.0) < both.size():
+				bent[o] = o.get_meta("bends_first")
+				if both != o.get_meta("weights_sent"):
+					o.set_meta("weights_sent", both)
+					_rd.buffer_update(_buf.bend, o.get_meta("weights_first") * 4, both.size() * 4, both.to_byte_array())
 	var step := dt / most
 	var pushes: bool = hits.owners.any(func(o: RID) -> bool: return o.is_valid())
 	if profile or _watching:
@@ -1278,12 +1328,13 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 		if o.pose != null:
 			var how := 2 if _state[o].size() > 2 else 0
 			if o is Follow:
-				if how == 0 and o._last.origin.distance_to(o.pose.whereabouts().origin) > 1.0:
+				if how == 0 and (into == 0.0 or o._last.origin.distance_to(o.pose.whereabouts().origin) > 1.0):
 					how = 1                    # put elsewhere: nothing on its way there is hit
 				if how > 0 and _fleshes.any(func(f: Flesh) -> bool: return f.ground == o):
 					how = 2
 				o._last = o.pose.whereabouts()
-			_run(l, "SKIN", o.skin.size() / 20, o.get_meta("skin_first"), how)
+			var flesh := bent.has(o) and _fleshes.any(func(f: Flesh) -> bool: return f.ground == o)
+			_run(l, "SKIN", o.skin.size() / 20, o.get_meta("skin_first"), how, bent.get(o, 0), o.pose.node.get_blend_shape_count() if flesh else 0.0)
 		if _state[o].size() > 2:
 			_state[o].resize(2)
 	_rd.compute_list_add_barrier(l)
@@ -1294,6 +1345,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	_rd.compute_list_add_barrier(l)
 	if _touching:
 		_run(l, "CLEAR", _cells)
+		_run(l, "HALF", _total)
 		_rd.compute_list_add_barrier(l)
 		_run(l, "HASH", _entries)
 		_rd.compute_list_add_barrier(l)
@@ -1306,7 +1358,8 @@ func _tick(dt: float, hits: Dictionary, into := 1.0) -> void:
 	else:
 		_whole = 2
 	for hair in _hairs:
-		_hair_run(l, hair, dt)
+		if not hair in worn:
+			_hair_run(l, hair, dt)
 	l = _mark(l, "hair")
 	_flesh_run(l, "HOME")
 	for s in most if _n > 0 or not _fleshes.is_empty() else 0:

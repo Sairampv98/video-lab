@@ -58,12 +58,14 @@ const Takeover := preload("fast/takeover.gd")
 @export_range(0.0, 5.0, 0.01, "or_greater") var air_drag := 0.0
 
 
-func _ready() -> void:
+func _enter_tree() -> void:                    # also when it comes back
 	if not Engine.is_editor_hint():
 		_choose.call_deferred()
 
 
 func _choose() -> void:
+	if not is_inside_tree():
+		return
 	var d := Takeover.driver(self)
 	if d == null and Takeover.wanted(self):
 		Takeover.take(self)

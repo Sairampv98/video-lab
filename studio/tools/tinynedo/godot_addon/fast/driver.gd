@@ -9,6 +9,7 @@ const Quality := preload("../quality.gd")
 const Parts := preload("parts.gd")
 const Pose := preload("pose.gd")
 const StandIn := preload("stand_in.gd")
+const OVER := &"tinynedo_over"              # meta of a mesh that is worn over the cloth, a belt: the cloth does not lie on it
 
 static var _parked := RID()                    # the space that never runs, there as long as somebody waits in it
 static var _waiting := 0
@@ -50,6 +51,7 @@ func _exit_tree() -> void:
 			world.remove(soft)
 		soft = null
 	_unpark(RID())
+	queue_free()                               # if the body comes back into the tree, it gets a new one
 
 
 ## Godot's own simulation goes on from here.
@@ -160,7 +162,8 @@ func _wear() -> void:
 		soft.settle = _extra("settle", 0.4)
 		var all := PackedInt32Array(range(soft.topo.points.size()))
 		soft.skin = soft.pose.skin_rows(soft.topo, all)
-		soft.points = soft.pose.points(soft.skin)
+		soft.bends = soft.pose.bends(soft.topo, all)
+		soft.points = soft.pose.points(soft.skin, soft.bends)
 		soft.rest = Transform3D(skeleton.global_transform.basis, Vector3.ZERO) * soft.topo.points
 		var far: float = _extra("max_distance", 0.0)
 		if far > 0.0:
@@ -175,7 +178,7 @@ func _wear() -> void:
 				at += arrays[Mesh.ARRAY_VERTEX].size()
 		if on.is_empty():
 			for m in skeleton.find_children("*", "MeshInstance3D", true, false):
-				if not m is SoftBody3D and m.visible and Pose.has_bones(m.mesh) and m.get_node_or_null(m.skeleton) == skeleton:
+				if not m is SoftBody3D and m.visible and not m.has_meta(OVER) and Pose.has_bones(m.mesh) and m.get_node_or_null(m.skeleton) == skeleton:
 					on.append(m)
 	var edge := Parts.mean_edge(soft.topo.tris, soft.rest)
 	for m in on:

@@ -181,6 +181,12 @@ func _grow() -> void:
 	h.ground = World.Follow.new()
 	h.ground.pose = pose
 	h.ground.skin = all
+	if ground.get_blend_shape_count() > 0:     # a beard goes with the chin
+		var roots := {}
+		for s in h.strands:
+			for k in 3:
+				roots[int(made.root[s * 8 + k])] = true
+		h.ground.bends = pose.bends(topo, PackedInt32Array(range(topo.points.size())), PackedInt32Array(roots.keys()))
 	h.ground.wearers = [h]
 	_hair = h
 	_read()

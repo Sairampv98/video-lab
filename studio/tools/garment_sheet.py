@@ -52,6 +52,10 @@ class Refuse(Exception):
     """one sentence: why no proper sheet can be made"""
 
 
+class Closed(Refuse):
+    """a belt, a buckle, a boot with a sole: no cloth, it stays the solid piece it is"""
+
+
 # ---------------------------------------------------------------------------------------------- reading the garment
 
 def garment_nodes(doc):
@@ -619,6 +623,26 @@ def colour_at_tree(points, g_col, tree):
 
 # ---------------------------------------------------------------------------------------------- one garment
 
+def goes_round(P, a, b, near, slab):
+    """for each point: whether the cloth within `near` metres of the bone a-b goes round it at that place, in 7 of 8 directions at
+    least. A sleeve and tights do. The flap of a coat lies as close, but only on the outer side of the leg."""
+    ab = b - a
+    L = float(np.linalg.norm(ab))
+    out = np.zeros(len(P), bool)
+    if L < 1e-9:
+        return out
+    ax = ab / L
+    x = np.cross(ax, [0.0, 0.0, 1.0] if abs(ax[2]) < 0.9 else [1.0, 0.0, 0.0]); x /= np.linalg.norm(x)
+    y = np.cross(ax, x)
+    r = P - a
+    along, u, v = r @ ax, r @ x, r @ y
+    ok = (np.hypot(u, v) < near) & (along > -slab) & (along < L + slab)
+    way = (np.floor((np.arctan2(v, u) / (2 * np.pi) + 0.5) * 8).astype(int)) % 8
+    for i in np.where(ok)[0]:
+        out[i] = len(np.unique(way[ok & (np.abs(along - along[i]) < slab)])) >= 7
+    return out
+
+
 def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=None):
     """everything of one sheet, or Refuse"""
     from scipy.spatial import cKDTree
@@ -627,7 +651,8 @@ def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=No
     first, tris = weld(pos0, tris0)
     pos, col, wj, ww = pos0[first], col0[first], j0[first], w0[first]
     height = max(float(np.ptp(body.pos[:, 1])) if body is not None else 0.0, float(np.ptp(pos[:, 1])), 0.3)
-    keep = open_underside(pos, tris, joints_of, wj, ww, hips_y, height)
+    # built by itself it is open where it should be: there is no underside to open
+    keep = np.ones(len(tris), bool) if mode == 'separate' else open_underside(pos, tris, joints_of, wj, ww, hips_y, height)
     opened = int((~keep).sum())
     tris = tris[keep]
     if not len(tris):
@@ -706,6 +731,8 @@ def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=No
     pushed = 0
     crease = np.zeros(len(pos), bool)
     if body is not None:
+        start, far = P.copy(), 0.4 * edge         # no point goes farther than this from the garment: at a ragged cuff the ways out
+                                                  # of the body point in all directions, and flaps would stand off the wrist
         crease = body.signed(pos)[0] < CLEAR_BODY  # where the painted garment itself is in or on the body: an armpit, a sleeve
                                                   # pressed on the trunk. The sheet can only follow the garment there
         for _ in range(3):
@@ -714,13 +741,19 @@ def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=No
             if not bad.any():
                 break
             pushed += int(bad.sum())
-            P[bad] += out[bad] * (CLEAR_BODY - sd[bad])[:, None]
+            cand = P[bad] + out[bad] * (CLEAR_BODY - sd[bad])[:, None]
+            ok = np.linalg.norm(cand - start[bad], axis=1) <= far
+            P[np.where(bad)[0][ok]] = cand[ok]
         eu0, _ = edges_of(t)
-        for it in range(30):                      # the middles of edges and triangles too: lift their corners as far as the
+        alone = np.arange(len(P))[:, None]
+        for it in range(36):                      # the middles of edges and triangles too: lift their corners as far as the
             moved = False                         # deepest of them needs, the body's way out
-            for q, owners in ((P[t].mean(1), t), (0.5 * (P[eu0[:, 0]] + P[eu0[:, 1]]), eu0)):
+            last = it >= 30                       # what is left may go farther, but not where the garment itself is in the body
+            for q, owners in ((P[t].mean(1), t), (0.5 * (P[eu0[:, 0]] + P[eu0[:, 1]]), eu0), *([(P.copy(), alone)] if last else [])):
                 sd, out, _ = body.signed(q)
                 bad = np.where(sd < CLEAR_BODY)[0]
+                if last and crease.any():
+                    bad = bad[cKDTree(pos[crease]).query(q[bad], distance_upper_bound=0.5 * edge)[0] == np.inf]
                 if not len(bad):
                     continue
                 moved = True
@@ -734,17 +767,18 @@ def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=No
                 way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-20)
                 cand = P[lifted] + way[lifted] * need[lifted, None]
                 ok = body.signed(cand)[0] >= CLEAR_BODY            # a move that puts the point itself into the body is not made
+                ok &= last | (np.linalg.norm(cand - start[lifted], axis=1) <= far)
                 idx = np.where(lifted)[0][ok]
                 P[idx] = cand[ok]
                 pushed += int(len(bad))
-            if not moved:
+            if not moved and last:
                 break
     # how free each point is
     sg = surface_graph(P, t)
     be, eu, ec = boundary_edges(t)
     sl = [lp for lp in loops(be) if len(lp) >= 3]
     if not sl:
-        raise Refuse('its sheet has no open edge to hang from (a closed garment)')
+        raise Closed('its sheet has no open edge to hang from (a closed garment)')
     ys = np.array([P[lp, 1].mean() for lp in sl])
     top = [lp for lp, y in zip(sl, ys) if y >= np.quantile(P[:, 1], 0.75)] or [sl[int(np.argmax(ys))]]
     hang = sorted(set(v for lp in top for v in lp))
@@ -767,19 +801,22 @@ def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=No
     if bones is not None:
         dom = sj[np.arange(len(P)), np.argmax(sw, 1)]
         limb = np.array([bool(LIMB.search(names[j])) for j in dom])
+        H = height
         d = np.full(len(P), np.inf)
+        wraps = np.zeros(len(P), bool)
         for j in np.unique(dom[limb]):
             m = limb & (dom == j)
             for a, b in bones.get(int(j), []):
                 ab = b - a
                 u = np.clip(((P[m] - a) @ ab) / max(ab @ ab, 1e-12), 0, 1)
                 d[m] = np.minimum(d[m], np.linalg.norm(P[m] - (a + u[:, None] * ab), axis=1))
-        H = height
+                wraps |= m & goes_round(P, a, b, 0.06 * H, 0.03 * H)
+        limb &= wraps
         term = np.where(limb, np.clip((d - 0.055 * H) / (0.05 * H), 0, 1), 1.0)
         tight = limb & (term < 0.05)
         red = np.minimum(red, term)
     close = np.zeros(len(P), bool)
-    if body is not None and mode == 'base':
+    if body is not None and mode in ('base', 'separate'):
         gap = np.abs(body.signed(P)[0])
         red = np.minimum(red, np.clip((gap - 0.015) / 0.06, 0, 1))
         close = gap < 0.015
@@ -892,13 +929,27 @@ def run(src, out, edge=None, report=None):
         a = np.asarray(wpos[j], float)
         bones[jidx[j]] = [(a, np.asarray(wpos[c], float)) for c in kids] or [(a, a)]
     rep = {'model': Path(src).name, 'mode': mode, 'sheets': []}
-    made = []
+    made, solid = [], []
     for gi, gname in gs:
         try:
             s = make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge, bones)
+        except Closed as e:
+            if len(gs) == 1:
+                raise Refuse(f'{gname}: {e}')
+            solid.append(gi)
+            continue
         except Refuse as e:
             raise Refuse(f'{gname}: {e}')
         made.append((gi, sheet_name(gname), s))
+    if not made:
+        raise Refuse('all its garments are closed: there is no cloth in it')
+    for gi in solid:                              # a belt holds the cloth that it lies on
+        from scipy.spatial import cKDTree
+        tree = cKDTree(read_piece(doc, binc, gi)[0])
+        for _, _, s in made:
+            s['red'] = np.minimum(s['red'], np.clip((tree.query(s['P'])[0] - 0.015) / 0.06, 0, 1)).astype(np.float32)
+            s['info']['held_points'], s['info']['free_points'] = int((s['red'] < 0.05).sum()), int((s['red'] > 0.95).sum())
+    rep['solid'] = [nodes[gi]['name'] for gi in solid]
     for gi, name, s in made:
         add_sheet(doc, binc, gi, name, s)
         entry = {'name': name, 'from': nodes[gi]['name'], 'points': s['info']['points'],
@@ -906,7 +957,7 @@ def run(src, out, edge=None, report=None):
                  'hold_bones': s['info']['hold_bones']}
         doc.setdefault('extras', {}).setdefault('sheets', []).append(entry)
         rep['sheets'].append({**entry, **s['info']})
-    if mode != 'base':
+    if mode not in ('base', 'separate'):
         rep['note'] = ('no body of its own under the clothes (split by colour parts): points are held at the top openings, where a '
                        'sleeve is one piece with the body and where cloth wraps an arm or a leg closely, but not where it lies close on the trunk')
     write_glb(out, doc, binc)
@@ -1043,6 +1094,8 @@ def main(argv=None):
         print(f'SHEET {s["name"]}: {s["points"]} points, {s["triangles"]} triangles, edges {s["median_edge_m"] * 100:.1f} cm '
               f'(longest {s["longest_edge_m"] * 100:.1f}), {s["off_garment_m"]["max"] * 1000:.1f} mm off the garment at most, '
               f'held by {", ".join(s["hold_bones"]) or "nothing"}')
+    if rep['solid']:
+        print(f'SOLID {", ".join(rep["solid"])}: closed, so no cloth; stays as it is and holds what it lies on')
     if rep.get('note'):
         print(f'NOTE {rep["note"]}')
     if a.views:

@@ -29,6 +29,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Clothes on a skinned, animated character | the plugin, `FastSoftBody3D` with `body_meshes` |
 | Fur or hair that moves | the plugin, `FastHair3D` |
 | Skin that dents where something touches it | the plugin, `FastFlesh3D`; for plain wobble Godot's `SpringBoneSimulator3D` |
+| A painted character whose clothes should move, come off and go on again | the plugin, `FastOutfit3D` |
 | Skin that glows with a light behind it | the plugin, `FastSkin3D`, which sets up what Godot has |
 | Cloth in water or oil, that gets wet and dries | the plugin, `FluidArea3D` |
 | Cloth that is light in one place and heavy in another | the plugin, `heaviest` |
@@ -352,6 +353,11 @@ this mesh (`body_meshes`), comes out a little around them, and swings when the c
 - **`max_depth`** is how deep something can press in, 4 cm. **`firmness`** makes that harder, **`swing`** and **`damping`** are for the wobble.
 - **`cell`** is the distance between the computed points. On an AMD integrated GPU a whole person takes 0.5 ms at 2.5 cm and 0.9 ms at 1.5 cm.
 - The character's own capsule, its ragdoll and hit boxes on its bones do not press into it.
+- **A face that talks and blinks** with blend shapes (shape keys) works, also when the skin is recorded: dents stay whole, lids and lips do not swing after
+  their own movement, and a beard of `FastHair3D` goes with the chin. Measured with a head of 12,466 points and 68 shapes: up to 1.4.0 a dent of 10.6 mm vanished when the
+  shapes added up to 1 and stood out by 12.9 mm at 2, and the roots of a beard were up to 31 mm off; now 10.6 mm throughout and under 0.1 mm.
+  All 68 at once add 0.01 ms of GPU time here and 0.4 ms in Godot's own drawing. Reading them takes 0.05 to 0.14 s at the start.
+  Without compute shaders hair follows the bones only.
 
 There are no muscles, and the volume is not kept exactly: the bulge is an approximation. A heavy ball that lies on it creeps a few millimetres.
 Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` records the skin too, and plays it on the same character.
@@ -374,6 +380,36 @@ body in metres. Your materials are not changed, the node works on copies.
 - The light needs shadows. The sun and `OmniLight3D` shine through; **`SpotLight3D` does not** in 4.8.
 - The sun needs a fine shadow: with `directional_shadow_max_distance` up to 20 m fingers were clean, from 35 m on they got steps, and at Godot's 100 m patches.
 - It took 1.2 to 1.5 ms of the integrated GPU at 900×720, nearly all of it for the soft edges and next to nothing for the glow.
+
+## Clothes of a painted character
+
+A character that was made as one painted shell has clothes that bend only with its bones. `FastOutfit3D` puts real cloth in their place, in the
+colours of the paint. Add it as a child of the imported character; nothing else is needed.
+
+It looks for skinned meshes called **`sheet_NAME`**, on the same skeleton as the character: one layer of a garment with 1,000 to 5,000 points, a few
+millimetres off the skin. The red of the vertex colour says how far a point may swing: 0 is held by the body, 1 goes as far as `max_distance`.
+A painted garment called `clothes_NAME` is hidden while its cloth is there. The tool
+[`garment_sheet.py`](https://github.com/Sairampv98/video-lab/blob/linux-validation/studio/tools/garment_sheet.py) makes such sheets from the painted garment.
+
+```gdscript
+var outfit := FastOutfit3D.new()
+character.add_child(outfit)
+await outfit.dressed
+outfit.cloth("skirt").wind = Vector3(0, 0, -3)   # each garment is a FastSoftBody3D
+outfit.take_off("skirt")                         # shows what is under it
+outfit.put_on("skirt")                           # in whatever pose the character is now
+```
+
+- **`take_off()` and `put_on()`** work while the character moves. The other garments do not notice it. What is off costs nothing.
+- `weight` in kg/m², `bend_give`, `wind`, `gusts`, `max_distance` and `pull_limit` are for all garments; `cloth(NAME)` is for one.
+- Files and materials are not changed. Without the node the character is as it was.
+- **What it cannot do:** it does not invent the body under the clothes. If the model has none there, `take_off()` shows the painted shell. Sleeves and
+  tights stay on the arm or leg and only their folds follow the bones. A sleeve that was painted onto the side of the trunk opens in the armpit
+  when the arm goes up: make the character with its arms away from the body.
+- Tested with a made-up figure in skirt and shirt (2,150 points) and with a painted man in an open coat (1,687 points), walking and turning. No point of
+  the skirt was in a leg, also not after dressing again in the middle of a step. The shirt went up to 3.2 mm into the trunk, the coat up to 1.8 mm
+  into the body (12 pictures of the walk were looked at). The figure's shirt, painted onto the side of its trunk, stretches to 4.7 times its length in the armpits.
+- On an AMD integrated GPU the coat takes 3.2 ms for each tick, skirt and shirt together 4.6 ms. Getting dressed takes 1 to 2 s once.
 
 ## Quality
 
@@ -548,10 +584,11 @@ which they broke took up to 4 ms with Jolt and 10 ms with GodotPhysics3D.
 |---|---|---|
 | 1 cloth, 2,304 points | 1.0 | 0.6 |
 | 1 cloth, 9,216 points | 2.6 | 0.7 |
-| 2 cloths that touch, 2,304 points each | 4.5 | 2.5 |
+| 2 cloths that touch, 2,304 points each | 3.4 | 2.5 |
 | 10,000 strands of fur | 0.5 | 0.35 |
 | 50,000 strands of fur | 1.9 | 0.9 |
-| A dancer: three skirts, two sleeves, a cape, long hair; 5,788 points | 15 | 7 |
+| A dancer: three skirts, two sleeves, a cape, long hair; 5,788 points | 13 | 7 |
+| A painted man in an open coat, 1,687 points | 3.2 | |
 | Fire, 32×64×32 cells | 0.3 | |
 | Fire, 48×96×48 cells | 1.3 | |
 | Explosion, 64×64×64 cells | 1.5 | |
@@ -562,7 +599,7 @@ which they broke took up to 4 ms with Jolt and 10 ms with GodotPhysics3D.
 The figures for the T4 are from version 1.2; nothing newer was measured there. To draw fire or water adds to this what they cover of the
 picture; the scenes with one of them took less than 1 ms for the whole view.
 
-At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next to nothing of that on the integrated GPU.
+At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves little of that on the integrated GPU.
 
 **To make it faster:** lower the [quality](#quality); use fewer points; put cloth that never touches other cloth on layers that do not meet; leave
 `self_collision` off; switch `tinynedo/found_by_rays` off when nothing looks for the cloth; hand distant cloth to Godot with
@@ -599,6 +636,10 @@ At 60 frames a second a frame has 16.7 ms for everything. The dancer leaves next
 **`FastFlesh3D`**: soft skin of a character. `body` (empty: the parent), `softness`, `max_depth`, `parts`, `painted`, `firmness`, `reach` (how far
 a dent goes around what presses), `bulge`, `friction`, `swing`, `damping`, `collision_layer`, `collision_mask`, `cell`, `precision`. `on_gpu()` and
 `error` say whether it works and why not.
+
+**`FastOutfit3D`**: the clothes of a painted character as cloth, see [above](#clothes-of-a-painted-character). `max_distance`, `weight`, `bend_give`,
+`wind`, `gusts`, `pull_limit`; `garments()`, `cloth(name)`, `is_on(name)`, `take_off(name)`, `put_on(name)`; the signal `dressed`, and `error`.
+A `clothes_NAME` without a sheet, such as a belt, stays solid and goes on and off like the others.
 
 **`FastHair3D`**: hair or fur on a mesh. `grow_on` (empty: the parent), `strands`, `points_each`, `length`, `uneven`, `comb`, `lie`,
 `half_width`, `root_tint` and `tip_tint` shape it; `only_bones`, `bald_bones` and `only_boxes` say where; `stiffness`, `damping`,
@@ -813,7 +854,7 @@ Check your own computer with
 
     godot --path PROJECT --fixed-fps 60 --script res://addons/godot_tinynedo/fast/selftest.gd -- dropin
 
-or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `fur`, `longhair`, `flesh`, `skin`, `quality`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
+or `contact`, `seen`, `net`, `weight`, `wet`, `wear`, `outfit`, `fur`, `longhair`, `flesh`, `shapes`, `skin`, `quality`, `fire`, `water`, `break`, `replay`, `fallback`. These need no model. The person and the fox in the pictures
 are not part of the plugin; the dances are CC0 animations of [Mesh2Motion](https://mesh2motion.org).
 
 ### The tinyNeDO nodes

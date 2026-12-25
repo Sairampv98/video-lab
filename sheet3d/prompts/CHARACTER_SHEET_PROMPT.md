@@ -239,7 +239,8 @@ Name the files `crown_front.png`, `mace_left.png` and so on.
 ## 8. Base body set (for separate clothes and hair; works for any character)
 
 The base body is the **same character, in the same pose, with its clothes and hair taken off**:
-a plain grey bodysuit instead of clothes, and bald. The program builds the body from these
+a plain grey suit without sleeves instead of clothes, and bald. Neck, arms, hands and feet show the
+character's own skin, so nothing has to be repainted later. The program builds the body from these
 pictures, and each garment and the hair from the difference with the normal pictures.
 
 Use a new chat with an image model that takes a reference picture. Make the FRONT first, then use
@@ -250,7 +251,7 @@ it as a second reference for the other three views, so all four match.
 ```
 This picture is the FRONT view of my character, for a program that builds a 3D model from pictures. Redraw exactly this character, from exactly this camera, in exactly this pose, size and position in the picture, with the same plain white background and the same flat, even light.
 
-Change only this: take off all clothes, shoes, armour, jewellery and accessories, and the hair, and dress the character instead in a plain, smooth, skin-tight, mid-grey bodysuit that covers it from the neck to the wrists and ankles. The head is bald. The hands, feet, face, ears and skin (or fur, or scales) that showed before still show, unchanged.
+Change only this: take off all clothes, shoes, armour, jewellery and accessories, and the hair, and dress the character instead in a plain, smooth, close-fitting, mid-grey sports suit without sleeves. The suit covers the whole trunk, from the collarbones down, and the legs to the ankles. The neck, the arms from the shoulders to the fingers, and the feet are bare and show the character's own skin (or fur, or scales), in the same colour as its face and hands. The head is bald. The face and ears stay unchanged.
 
 Keep the body's shape, proportions and muscles exactly as they would be under the clothes. Do not make it slimmer, taller or more muscular. No text, no labels, no second copy, no shadow on the ground.
 ```
@@ -259,7 +260,7 @@ Keep the body's shape, proportions and muscles exactly as they would be under th
 (`back`, `left`, `right`), then send:**
 
 ```
-The first picture is the base body FRONT view of my character. The second picture is the same character, with clothes and hair, from another camera. Draw the base body (the same grey bodysuit, bald, the same body) from exactly the camera, pose, size and position of the second picture, with the same plain white background and flat light. Draw nothing from the second picture's clothes or hair.
+The first picture is the base body FRONT view of my character. The second picture is the same character, with clothes and hair, from another camera. Draw the base body (the same grey suit without sleeves, bare neck, arms and feet, bald, the same body) from exactly the camera, pose, size and position of the second picture, with the same plain white background and flat light. Draw nothing from the second picture's clothes or hair.
 ```
 
 Name them `base_front.png`, `base_back.png`, `base_left.png` and `base_right.png`, and send them

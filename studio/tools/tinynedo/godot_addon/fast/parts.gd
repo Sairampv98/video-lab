@@ -193,6 +193,19 @@ static func mean_edge(tris: PackedInt32Array, at: PackedVector3Array) -> float:
 	return sum / maxi(many, 1)
 
 
+## The `r` for entries() at which nine of ten triangles stay in one piece.
+static func reaches(tris: PackedInt32Array, at: PackedVector3Array) -> float:
+	var all := PackedFloat32Array()
+	for t in range(0, tris.size() / 3, maxi(1, tris.size() / 3 / 500)):
+		all.append(0.6001 * _longest(at[tris[t * 3]], at[tris[t * 3 + 1]], at[tris[t * 3 + 2]]))
+	all.sort()
+	return all[all.size() * 9 / 10] if all.size() > 0 else 0.0
+
+
+static func _longest(a: Vector3, b: Vector3, c: Vector3) -> float:
+	return sqrt(maxf(a.distance_squared_to(b), maxf(b.distance_squared_to(c), c.distance_squared_to(a))))
+
+
 ## Places on the triangles, so that no point of one is further than `r` from one of its places: what the grid looks for.
 static func entries(tris: PackedInt32Array, at: PackedVector3Array, r: float, first: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
@@ -200,7 +213,7 @@ static func entries(tris: PackedInt32Array, at: PackedVector3Array, r: float, fi
 		var a := at[tris[t * 3]]
 		var b := at[tris[t * 3 + 1]]
 		var c := at[tris[t * 3 + 2]]
-		var long := sqrt(maxf(a.distance_squared_to(b), maxf(b.distance_squared_to(c), c.distance_squared_to(a))))
+		var long := _longest(a, b, c)
 		var m := clampi(ceili(long * 0.6 / r), 1, 40)
 		if m == 1:
 			out.append(first + t)

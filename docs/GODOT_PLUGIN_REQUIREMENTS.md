@@ -162,12 +162,13 @@ Looked up on 2026-12-24 for it:
 | https://threejs.org/examples/webgpu_materials_sss.html | MIT (three.js) | no neural network: a cheap formula and a picture of the thickness | the idea, for step 2 |
 | https://github.com/maddiehuang/webgl-subsurface-scattering | none | an approximation in WebGL, with a hand | look at it only, copy nothing |
 
-**A painted model that dresses itself** (asked by the user on 2026-12-24, who put it after the quality slider; not begun; hair first, it gains most): the skin, clothes and hair of a
+**A painted model that dresses itself** (asked by the user on 2026-12-24, who put it after the quality slider; clothes: built 2026-12-25, `FastOutfit3D`; hair: not begun, waits for the hair piece from sheet3d): the skin, clothes and hair of a
 character that is one painted shell are to be replaced by `FastFlesh3D`, cloth and `FastHair3D`, in the colours of the paint. `studio/tools/layers.py`
 splits such a model into body, clothes and hair already (`studio/LAYERS.md`): by itself if there is a second set of pictures in a grey suit and
-bald, otherwise the parts are marked by hand and the clothes stay painted on the body. Missing: one step in the plugin that takes the three pieces
-and sets up the nodes, with the hair colour taken from the paint. Not tried: whether split clothes (119,000 triangles on the cyclops) can be computed
-as they are; they probably need a coarser mesh inside, as flesh has.
+bald, otherwise the parts are marked by hand and the clothes stay painted on the body. Split clothes have
+far too many triangles to be computed (119,000 on the cyclops), so `studio/tools/garment_sheet.py` makes one light layer of each, `sheet_NAME`, and
+`FastOutfit3D` puts those on as cloth, takes them off and puts them on again. Missing: the same for hair, with its colour taken from the paint, and a
+character that has a real body under its clothes.
 
 ## What is missing beside the wishes
 
@@ -188,6 +189,27 @@ MuTracer and Rayzee clean the noise with Intel's Open Image Denoise; Rayzee also
 for materials (35,336 numbers). pmndrs/pathtracer studies a small network that learns the light while it renders; its own table calls the
 timings "NOT a result". For webgpu-path-tracer the README names none. Path tracing itself is not required (user, 2026-12-24).
 
+## A character in separate parts (user, 2026-12-25)
+
+The user showed a concept sheet with every layer of clothes, prop and material drawn by itself, and wants a character to come apart in the same way: base body, skin, eyes, hair,
+hands, toes, clothes, belt and so on. Such a sheet is the source of the design. For building, each part is drawn alone from front, back and side, in the camera of the base body.
+
+| Part | How it is kept |
+|---|---|
+| Base body with skin, hands and toes | one mesh, so that it does not crack at the wrists; close-up pictures for hands and feet |
+| Eyes, teeth, tongue | meshes of their own |
+| Hair | a piece of its own on a bald head, then strands |
+| Each layer of clothes | `clothes_NAME` and `sheet_NAME`, on and off |
+| Belt, straps, shoes, jewellery | solid `clothes_NAME`, on and off |
+| Bag, weapon, book | props on a bone |
+| Swatches of cloth | roughness, weight and stiffness of that garment |
+| Expressions | shapes of the face for talking and blinking, as shape keys in the GLB with their names |
+
+Where each part comes from is in `CHARACTER_REQUIREMENTS.md`: faces of realistic humans from Google's GNM Head, cartoons, animals and the cyclops from
+sheet3d's carved head. That shape keys work with the plugin was measured, see "Shape keys of a face" in the handover.
+
+First proof: the cyclops, see the handover.
+
 ## The order from here
 
 **Changed by the user on 2026-12-24, and work may start:** saving and replaying a simulation comes before flesh. Then a wide test of hair, Godot's
@@ -202,7 +224,7 @@ After that, 1 and 2 are the user's decision, the rest is a suggestion.
    plugin has the parts for it: skinned meshes that cloth lies on, soft bodies, contacts. Read NeDO-Web-Sim first. Test: a finger into a
    cheek, a belt around a belly, a landing after a jump, on the person of `dancer`.
 3. **The quality slider.** Built, see answer 1 above. Open: every scene once on lavapipe.
-   After it comes the painted model that dresses itself, hair first (user, 2026-12-24).
+   After it comes the painted model that dresses itself (user, 2026-12-24): clothes are built, hair is next.
 4. **Presets for skin (see "Skin that glows"), glass, wax and jelly** from what Godot has, measured on the integrated GPU.
 5. **Things that work together:** water wets cloth and fur, fire lights cloth and burns it, dust from what breaks.
 6. Bending and splinters, ropes, cutting of soft bodies.

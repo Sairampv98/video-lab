@@ -1,0 +1,10 @@
+# A water wheel (machinery): a wheel 1.6 m across with eight paddles on an axle, held by two posts on a base; 1.9 m high. Metres, Z up.
+# Joint notes (tools/joints.py, Y up as in the GLB): water_wheel.joints.json
+units("m")
+_rim = pipe(0.8, 0.74, 0.3) | move(0, 0, -0.15)
+_hub = cyl(0.12, 0.3, z0=-0.15)
+_spokes = [box(1.5, 0.06, 0.06, z0=-0.03) | rot(0, 0, i * 45) for i in range(4)]
+_paddles = [box(0.22, 0.05, 0.3, z0=-0.15) | move(0.88, 0, 0) | rot(0, 0, i * 45 + 22.5) for i in range(8)]
+_axle = cyl(0.05, 1.2, z0=-0.6)
+wheel = union([_rim, _hub, _axle] + _spokes + _paddles) | rot(90, 0, 0) | move(0, 0, 0.98) | mat("wet wood", color=(0.42,0.3,0.18), roughness=0.6)
+stand = box(0.14, 0.14, 1.08, z0=0) | move(0, 0.5, 0) | add(box(0.14, 0.14, 1.08, z0=0) | move(0, -0.5, 0)) | add(box(0.3, 1.14, 0.1, z0=0)) | mat("stone", color=(0.5,0.5,0.48), roughness=0.9)

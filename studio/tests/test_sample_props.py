@@ -6,17 +6,20 @@ Each script is built with sculta as a set piece is (script3d.sculta_glb). For ev
 - its height is the one the script's first line gives, in metres;
 - the picture is there and small.
 Set one (batch 6): a sword, a hammer, a potion bottle, a stool. Set two (batch 7): a lantern (gadget), a crowned orb
-(artifact), a round shield, a key (collectable). Needs sculta (sheet3d/bin/<os>/); skipped without it.
+(artifact), a round shield, a key (collectable). Set three (batch 8), with joint notes in KIND.joints.json: a cart
+with two wheels, a door in its frame, a water wheel (machinery). Their notes are added with tools/joints.py: nothing
+moves at rest, `check` finds no fault, a wheel turns about its own axle and the door swings about its hinge. Needs sculta (sheet3d/bin/<os>/); skipped without it.
 
 Run: <venv python> -m unittest tests.test_sample_props
 """
-import sys, tempfile, unittest
+import json, sys, tempfile, unittest
 from pathlib import Path
 
 import numpy as np
 
 STUDIO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDIO / 'tools'))
+import joints as J  # noqa: E402
 import rig_clips as rc  # noqa: E402
 import script3d as S  # noqa: E402
 
@@ -31,6 +34,9 @@ KINDS = {
     'crowned_orb': (0.181, ['orb', 'bands', 'cross']),
     'round_shield': (0.63, ['board', 'rim', 'boss']),
     'key': (0.012, ['bow', 'shaft', 'bit']),
+    'cart': (0.70, ['body', 'wheel_l', 'wheel_r']),
+    'door': (2.20, ['frame', 'door']),
+    'water_wheel': (1.904, ['wheel', 'stand']),
 }
 
 
@@ -53,17 +59,16 @@ def pieces(v, tri):
     return len({top(k) for k in set(key[tri].ravel())})
 
 
-def built(kind, td):
-    glb = Path(td) / f'{kind}.glb'
-    S.sculta_glb((PROPS / kind / f'{kind}.sculta').read_text(encoding='utf-8'), glb, Path(td) / 'work')
-    doc, binc = rc.read_glb(glb)
+def built(kind, td, doc=None, binc=None):
+    if doc is None:
+        glb = Path(td) / f'{kind}.glb'
+        S.sculta_glb((PROPS / kind / f'{kind}.sculta').read_text(encoding='utf-8'), glb, Path(td) / 'work')
+        doc, binc = rc.read_glb(glb)
     parts = {}
     for n in doc['nodes']:
         if 'mesh' not in n:
             continue
-        w = np.eye(4)
-        if 'matrix' in n or 'translation' in n or 'rotation' in n or 'scale' in n:
-            w = rc.local_matrix(n)
+        w = J.world(doc, doc['nodes'].index(n))
         vs, ts, off = [], [], 0
         for p in doc['meshes'][n['mesh']]['primitives']:
             v = np.asarray(rc.accessor(doc, binc, p['attributes']['POSITION']), float)
@@ -89,6 +94,36 @@ class T(unittest.TestCase):
                 self.assertTrue(first.startswith('#'), f'{kind}: the first line says what it is and how big')
                 pic = PROPS / kind / f'{kind}.png'
                 self.assertTrue(pic.exists() and pic.stat().st_size < 60_000, f'{kind}: a small picture')
+
+    def test_set_three_moves_on_its_joint_notes(self):
+        for kind, moving in (('cart', ['wheel_l', 'wheel_r']), ('door', ['door']), ('water_wheel', ['wheel'])):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as td:
+                glb = Path(td) / f'{kind}.glb'
+                S.sculta_glb((PROPS / kind / f'{kind}.sculta').read_text(encoding='utf-8'), glb, Path(td) / 'work')
+                doc, binc = rc.read_glb(glb)
+                rest = built(kind, td, doc, binc)
+                notes = json.loads((PROPS / kind / f'{kind}.joints.json').read_text(encoding='utf-8'))
+                for n in notes:
+                    J.from_note(doc, binc, n)
+                self.assertEqual(J.check(doc), [])
+                self.assertEqual(sorted(p for p, _ in J.notes(doc)), sorted(moving))
+                now = built(kind, td, doc, binc)
+                for name in rest:
+                    np.testing.assert_allclose(now[name][0], rest[name][0], atol=1e-5, err_msg=f'{kind}: {name} moved at rest')
+                for n in notes:
+                    pivot = np.array(n['pivot'], float)
+                    v0 = now[n['part']][0]
+                    turned = built(kind, td, J.turn(doc, n['part'], 90), binc)[n['part']][0]
+                    # every point keeps its distance from the axis through the pivot, and the part does move
+                    axis = np.array(n['axis'], float) / np.linalg.norm(n['axis'])
+                    off = lambda v: np.linalg.norm(np.cross(v - pivot, axis), axis=1)
+                    np.testing.assert_allclose(off(turned), off(v0), atol=1e-5)
+                    self.assertGreater(np.abs(turned - v0).max(), 0.1)
+                    if kind == 'door':      # opened a quarter turn, the door stands across the doorway, out of the frame
+                        self.assertAlmostEqual(turned[:, 2].min(), -0.88, delta=0.01)
+                        self.assertLess(turned[:, 0].max(), -0.44 + 0.08)
+                    else:                   # a wheel turned a quarter turn still touches the ground (or hangs as high)
+                        self.assertAlmostEqual(turned[:, 1].min(), v0[:, 1].min(), delta=0.02)
 
     def test_one_piece_is_counted_right(self):
         v = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [5, 5, 5], [6, 5, 5], [5, 6, 5]], float)

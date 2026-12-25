@@ -103,6 +103,13 @@ class T(unittest.TestCase):
         j.update(parent='body', kind='slide', limits=None)
         self.assertIn('without limits', ' '.join(J.check(doc)))
 
+    def test_a_wheel_turns_freely(self):
+        doc, binc = chest()
+        J.add(doc, binc, 'lid', HINGE, 'hinge', (1, 0, 0), None, 3.0, free=True)
+        self.assertEqual(J.check(doc), [])
+        doc['nodes'][1]['extras']['joint']['limits'] = [0, 90]
+        self.assertIn('without limits', ' '.join(J.check(doc)))
+
     def test_the_command_line(self):
         doc, binc = chest()
         with tempfile.TemporaryDirectory() as t:

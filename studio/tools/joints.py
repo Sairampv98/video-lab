@@ -8,11 +8,13 @@ A moving part is a node of its own whose origin is the pivot it turns or slides 
            ball (turns any way about the pivot, limits optional: the largest swing in degrees), fixed (does not move)
   axis     in the part's own axes, as it stands at rest; any length, it is only a direction
   limits   [least, most] from the rest pose, which is 0
+  free     true for a hinge that turns round and round (a wheel): it has no limits
   mass_kg  for the physics later
   parent   the name of the node the part is held by (it moves with it)
 
     python -I tools/joints.py add MODEL.glb --part lid --pivot X,Y,Z --kind hinge --axis=-1,0,0 --limits 0,110
                                     [--mass 2] [--parent body] [--out NEW.glb]
+    python -I tools/joints.py from MODEL.glb NOTES.json [--out NEW.glb]
     python -I tools/joints.py list MODEL.glb
     python -I tools/joints.py check MODEL.glb
 
@@ -20,10 +22,12 @@ add: the pivot is in metres in the model's own space (Y up). The part's origin i
 other way, so nothing moves at rest; children of the part keep their places too. Without --parent, the part's parent in
 the node tree is used. Writes to MODEL.glb unless --out is given. Write a list
 that starts with a minus with an equals sign: --axis=-1,0,0.
+from: adds every note of a JSON list, each {"part", "pivot", "kind", "axis", "limits", "mass_kg", "parent", "free"},
+as studio/samples/props keeps them beside a prop's sculta script (KIND.joints.json).
 list: one line per part with a note. check: one plain sentence per fault, and exit code 1 if there is any.
 Nothing in Godot reads the notes yet.
 """
-import argparse, copy, sys
+import argparse, copy, json, sys
 from pathlib import Path
 
 import numpy as np
@@ -99,7 +103,7 @@ def move_origin(doc, binc, i, pivot):
             c['translation'] = [float(x) for x in np.asarray(c.get('translation', [0, 0, 0]), float) - pl]
 
 
-def add(doc, binc, part, pivot, kind, axis=(0, 1, 0), limits=None, mass_kg=1.0, parent=None):
+def add(doc, binc, part, pivot, kind, axis=(0, 1, 0), limits=None, mass_kg=1.0, parent=None, free=False):
     i = find(doc, part)
     if parent is None:
         up = parents(doc)
@@ -108,8 +112,16 @@ def add(doc, binc, part, pivot, kind, axis=(0, 1, 0), limits=None, mass_kg=1.0, 
     note = {'kind': kind, 'axis': [float(x) for x in axis], 'mass_kg': float(mass_kg), 'parent': parent}
     if limits is not None:
         note['limits'] = [float(x) for x in limits]
+    if free:
+        note['free'] = True
     doc['nodes'][i].setdefault('extras', {})['joint'] = note
     return note
+
+
+def from_note(doc, binc, n):
+    """add one note written as a JSON object (see `from`)"""
+    return add(doc, binc, n['part'], n['pivot'], n['kind'], n.get('axis', (0, 1, 0)), n.get('limits'), n.get('mass_kg', 1.0),
+               n.get('parent'), n.get('free', False))
 
 
 def notes(doc):
@@ -128,7 +140,9 @@ def check(doc):
         if kind != 'fixed' and (not isinstance(axis, list) or len(axis) != 3 or np.linalg.norm(np.asarray(axis, float)) < 1e-9):
             out.append(f'"{part}" needs an axis of three numbers that are not all 0.')
         lim = j.get('limits')
-        if kind in ('hinge', 'slide') and lim is None:
+        if j.get('free') and (kind != 'hinge' or lim is not None):
+            out.append(f'"{part}" turns freely, so it must be a hinge without limits.')
+        elif kind in ('hinge', 'slide') and lim is None and not j.get('free'):
             out.append(f'"{part}" is a {kind} without limits: give the least and the most, in {UNITS[kind]}.')
         elif lim is not None and kind == 'fixed':
             out.append(f'"{part}" is fixed, so its limits mean nothing: take them out or choose another kind.')
@@ -178,6 +192,7 @@ def main():
     a = sub.add_parser('add'); a.add_argument('model'); a.add_argument('--part', required=True); a.add_argument('--pivot', required=True)
     a.add_argument('--kind', choices=KINDS, required=True); a.add_argument('--axis', default='0,1,0'); a.add_argument('--limits')
     a.add_argument('--mass', type=float, default=1.0); a.add_argument('--parent'); a.add_argument('--out')
+    f = sub.add_parser('from'); f.add_argument('model'); f.add_argument('notes'); f.add_argument('--out')
     for c in ('list', 'check'):
         sub.add_parser(c).add_argument('model')
     o = ap.parse_args()
@@ -187,6 +202,12 @@ def main():
         note = add(doc, binc, o.part, nums(o.pivot), o.kind, nums(o.axis), nums(o.limits) if o.limits else None, o.mass, o.parent)
         rc.write_glb(o.out or o.model, doc, binc)
         print(f'JOINT {o.part}: {note}')
+        for s in check(doc):
+            print('  ' + s)
+    elif o.cmd == 'from':
+        for n in json.loads(Path(o.notes).read_text(encoding='utf-8')):
+            print(f'JOINT {n["part"]}: {from_note(doc, binc, n)}')
+        rc.write_glb(o.out or o.model, doc, binc)
         for s in check(doc):
             print('  ' + s)
     elif o.cmd == 'list':

@@ -246,8 +246,11 @@ class Script:
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
                 where = f'environment {env["id"]}, set piece {sp_.get("id")}'
-                if not any(k in sp_ or not new(sp_, k) for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'water', *BE.PIECES)):
-                    e.append(f'{where}: it needs one of sculta, prop, rock, loverocks, floor_plan, water, flag, sheet or soft_ball')
+                if not any(k in sp_ or not new(sp_, k) for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'room', 'water', *BE.PIECES)):
+                    e.append(f'{where}: it needs one of sculta, prop, rock, loverocks, floor_plan, room, water, flag, sheet or soft_ball')
+                if 'room' in sp_:                          # cloud batch 34: a room from measurements, every impossible number named
+                    import room as RM
+                    e += RM.problems(sp_['room'], where, props if whole('props') else ())
                 if 'floor_plan' in sp_ and not (isinstance(sp_['floor_plan'], dict) and sp_['floor_plan'].get('picture')
                                                 and float(sp_['floor_plan'].get('width_m', 0) or 0) > 0):
                     e.append(f'{where}: floor_plan needs a picture and width_m')
@@ -1195,6 +1198,15 @@ def cmd_env(s, a):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'floor_plan' in p and floor_plan_room(p, s.pictures_dir(a), edir / f'{p["id"]}.glb'):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            elif 'room' in p:                              # cloud batch 34: walls, openings and furniture from the numbers
+                import room as RM
+                rep = RM.build(p['room'], edir / f'{p["id"]}.glb')
+                print(f'ENV set piece {p["id"]}: a room {rep["size_m"][0]:g} x {rep["size_m"][1]:g} x {rep["size_m"][2]:g} m, '
+                      f'{rep["openings"]} openings, furniture {", ".join(rep["furniture"]) or "none"}')
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+                for name, prop, pos, turn in RM.props_of(p['room'], p['at'], p.get('face_deg', 0), entry['pos'][2]):
+                    pieces.append({'name': f'Set_{p["id"]}_{name}', 'id': f'{p["id"]}_{name}', 'pos': pos, 'rot': [0, 0, turn],
+                                   'kind': 'set_piece', 'glb': f'models/{prop}.glb', 'radius': 0.5})
             elif 'rock' in p or 'loverocks' in p:
                 rocks.append(dict(p, rock=p.get('rock', 'granite')))
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
@@ -1204,6 +1216,8 @@ def cmd_env(s, a):
                 CT.write_pond(edir / f'{p["id"]}.glb', p, 11)
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             entry['radius'] = float(max(p['water']['size_m']) if 'water' in p else p.get('size_m', 2.0)) / 2 + 0.5
+            if 'room' in p:                                # trees keep clear of the whole room
+                entry['radius'] = math.hypot(float(p['room']['width_m']), float(p['room']['length_m'])) / 2 + 0.8
             pieces.append(entry)
         # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped; its boulders become rocks
         inst = jload(edir / 'rc' / 'forest_instances.json')['instances']

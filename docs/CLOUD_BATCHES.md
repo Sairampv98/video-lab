@@ -25,7 +25,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 
 | No. | Batch | Size | State |
 |---|---|---|---|
-| 1 | The desk shows a model's parts, face and clips | M | |
+| 1 | The desk shows a model's parts, face and clips | M | done, d087c20 |
 | 2 | Joint notes for props with moving parts | S | |
 | 3 | The list of bone chains that may swing | S | |
 | 4 | Swimming and slithering clips | M | |

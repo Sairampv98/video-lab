@@ -46,7 +46,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 19 | Anime: a small synth for score and foley (A5) | M | done, d02b465 |
 | 20 | Anime: speed lines and impact frames (A6, needs 16) | S | done, 3b7f2f0 |
 | 21 | Anime: neon signs and brush lettering (A7) | M | done, fc8425a |
-| 22 | Anime: rain that stops (A8) | S | |
+| 22 | Anime: rain that stops (A8) | S | done, bb6e7bd |
 | 23 | Anime: the "what looks fake" list in the film skill (A9) | S | |
 | 24 | Anime: a 10 s test film at 540p (A10, needs 15 to 18 and SAI's yes to the look) | M | |
 

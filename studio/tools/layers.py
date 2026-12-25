@@ -191,6 +191,13 @@ def lab(rgb):
     return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
 
 
+def welded(pos, tris):
+    """the triangles with every place numbered once. A textured model has its points twice along the seams of the texture,
+    and by the point numbers it falls into hundreds of patches that seem to have nothing to do with each other"""
+    _, inv = np.unique(np.round(pos, 6), axis=0, return_inverse=True)
+    return inv.reshape(-1)[tris]
+
+
 def smooth_labels(tris, on, nverts, rounds=2):
     """a triangle follows most of its corners, a corner follows most of its triangles: removes speckle"""
     for _ in range(rounds):
@@ -256,8 +263,9 @@ def classify_base(cl, tris, base_pos, base_col, height, stand_off, colour_de, jo
     off = d > stand_off * height
     v_on = np.where(head_zone, off, off | (de > colour_de))
     on = v_on[tris].sum(1) >= 2
-    on = smooth_labels(tris, on, len(d))
-    on = drop_small(tris, on, len(d))
+    joined = welded(cl['POSITION'], tris)
+    on = smooth_labels(joined, on, len(d))
+    on = drop_small(joined, on, len(d))
     lab_t = on.astype(np.int8)
     lab_t[on & head_zone[tris].all(1)] = 2
     return lab_t, d
@@ -290,6 +298,19 @@ def own_hair(doc, ni):
     return next((i for i, n in enumerate(doc['nodes']) if i != ni and n.get('name') == 'hair' and 'mesh' in n), None)
 
 
+def primitive(doc, binc, a, t):
+    """a piece's points and triangles written to the model, with the material added last"""
+    return {'attributes': {
+        'POSITION': acc_add(doc, binc, a['POSITION'].astype(np.float32), 'VEC3', target=34962),
+        'NORMAL': acc_add(doc, binc, a['NORMAL'].astype(np.float32), 'VEC3', target=34962),
+        'COLOR_0': acc_add(doc, binc, a['COLOR_0'].astype(np.float32), 'VEC4', 5121, normalized=True, target=34962),
+        'JOINTS_0': acc_add(doc, binc, a['JOINTS_0'], 'VEC4', 5123 if a['JOINTS_0'].max() > 255 else 5121, target=34962),
+        'WEIGHTS_0': acc_add(doc, binc, a['WEIGHTS_0'].astype(np.float32), 'VEC4', target=34962),
+        **({'TEXCOORD_0': acc_add(doc, binc, a['TEXCOORD_0'].astype(np.float32), 'VEC2', target=34962)}
+           if 'TEXCOORD_0' in a else {})},
+        'indices': acc_add(doc, binc, t.reshape(-1, 1), 'SCALAR', 5125, target=34963), 'material': len(doc['materials']) - 1}
+
+
 def build(doc, binc, ni, pieces, mode, report, extra=()):
     """replace the skinned mesh by one mesh per piece (body, clothes, hair) on the same skin"""
     node = doc['nodes'][ni]
@@ -306,15 +327,7 @@ def build(doc, binc, ni, pieces, mode, report, extra=()):
         if 'TEXCOORD_0' not in a:
             mat.get('pbrMetallicRoughness', {}).pop('baseColorTexture', None)
         doc['materials'].append(mat)
-        prim = {'attributes': {
-            'POSITION': acc_add(doc, binc, a['POSITION'].astype(np.float32), 'VEC3', target=34962),
-            'NORMAL': acc_add(doc, binc, a['NORMAL'].astype(np.float32), 'VEC3', target=34962),
-            'COLOR_0': acc_add(doc, binc, a['COLOR_0'].astype(np.float32), 'VEC4', 5121, normalized=True, target=34962),
-            'JOINTS_0': acc_add(doc, binc, a['JOINTS_0'], 'VEC4', 5123 if a['JOINTS_0'].max() > 255 else 5121, target=34962),
-            'WEIGHTS_0': acc_add(doc, binc, a['WEIGHTS_0'].astype(np.float32), 'VEC4', target=34962),
-            **({'TEXCOORD_0': acc_add(doc, binc, a['TEXCOORD_0'].astype(np.float32), 'VEC2', target=34962)}
-               if 'TEXCOORD_0' in a else {})},
-            'indices': acc_add(doc, binc, t.reshape(-1, 1), 'SCALAR', 5125, target=34963), 'material': len(doc['materials']) - 1}
+        prim = primitive(doc, binc, a, t)
         doc['meshes'].append({'name': name, 'primitives': [prim] + (list(extra) if name == 'body' else [])})
         if name == 'body':
             node['mesh'] = len(doc['meshes']) - 1
@@ -430,6 +443,50 @@ def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=
     return rep
 
 
+def scalp(model, out):
+    """Adds the node "scalp" to a model that came with its hair: a copy of the skull under the hair, with the body's bone
+    weights and colours, for strands to grow on. It lies exactly on the body, so whoever draws the model hides it.
+    Hair also touches the cheeks and the back, where none grows: the scalp is what the hair covers above the eyes, and
+    behind the ears down to the nape. The eyes and the nape follow from the skull's breadth, as in sheet3d/src/skull.rs."""
+    from scipy.spatial import cKDTree
+    doc, binc = read_glb(model)
+    ni, a, tris, _ = skinned_mesh(doc, binc)
+    hi = own_hair(doc, ni)
+    if hi is None:
+        raise SystemExit('no node "hair": the scalp is made for a model that came with its hair as a piece of its own')
+    if any(n.get('name') == 'scalp' for n in doc['nodes']):
+        raise SystemExit('the model has a node "scalp" already')
+    prims = [p['attributes'] for p in doc['meshes'][doc['nodes'][hi]['mesh']]['primitives']]
+    hp, hn = (np.concatenate([acc_read(doc, binc, p[k]) for p in prims]) for k in ('POSITION', 'NORMAL'))
+    p, height = a['POSITION'], float(np.ptp(a['POSITION'][:, 1]))
+    top = float(p[:, 1].max())
+
+    def row(y):
+        return p[abs(p[:, 1] - y) < 0.004 * height]
+    breadth = 0.08 * height
+    for _ in range(12):             # the skull is widest 0.61 of its breadth below the crown
+        breadth = 0.5 * (breadth + float(np.ptp(row(top - 0.61 * breadth)[:, 2])))
+    eyes, brow = top - 0.71 * breadth, row(top - 0.61 * breadth)
+    ears = 0.5 * float(brow[:, 0].min() + brow[:, 0].max())
+    d, nn = cKDTree(hp).query(p, workers=-1)
+    under = (d < 0.006 * height) & (np.einsum('ij,ij->i', a['NORMAL'], hn[nn]) < 0)     # the hair's inside faces the skull
+    grows = (p[:, 1] > eyes) | ((p[:, 0] < ears) & (p[:, 1] > eyes - 0.42 * breadth))
+    joined = welded(p, tris)
+    on = drop_small(joined, smooth_labels(joined, (under & grows)[tris].sum(1) >= 2, len(p)), len(p))
+    if not on.any():
+        raise SystemExit('the hair covers no part of the head')
+    on = ~drop_small(joined, ~on, len(p))                    # small holes in it
+    s, t, _ = submesh(a, tris, on)
+    old = doc['meshes'][doc['nodes'][ni]['mesh']]['primitives'][0].get('material')
+    mat = json.loads(json.dumps(doc['materials'][old])) if old is not None else {}
+    doc.setdefault('materials', []).append(dict(mat, name='scalp'))
+    doc['meshes'].append({'name': 'scalp', 'primitives': [primitive(doc, binc, s, t)]})
+    doc['nodes'].append({'name': 'scalp', 'mesh': len(doc['meshes']) - 1, 'skin': doc['nodes'][ni]['skin']})
+    doc['scenes'][doc.get('scene', 0)]['nodes'].append(len(doc['nodes']) - 1)
+    write_glb(out, doc, binc)
+    return {'triangles': int(len(t)), 'vertices': int(len(s['POSITION'])), 'breadth_m': round(breadth, 4), 'eyes_y': round(eyes, 4)}
+
+
 def parts(regions):
     """the colour parts of a sheet3d regions model: [{name, colour '#rrggbb' (sRGB), share of the surface}]"""
     doc, binc = read_glb(regions)
@@ -465,10 +522,15 @@ def main(argv=None):
     s.add_argument('--colour-diff', type=float, default=10.0, help='with --base: a colour this different from the base body is clothes')
     s.add_argument('--report')
     sh = sub.add_parser('show'); sh.add_argument('model')
+    sc = sub.add_parser('scalp', help='add the node "scalp" under the hair a model came with'); sc.add_argument('model'); sc.add_argument('--out', required=True)
     pp = sub.add_parser('parts'); pp.add_argument('regions')
     a = ap.parse_args(argv)
     if a.cmd in ('show', 'parts'):
         print(json.dumps(show(a.model) if a.cmd == 'show' else parts(a.regions), indent=1))
+        return 0
+    if a.cmd == 'scalp':
+        rep = scalp(a.model, a.out)
+        print(f'SCALP {rep["triangles"]:,} triangles under the hair, not to be drawn with the body -> {a.out}')
         return 0
     rep = split(a.model, a.out, base=a.base, regions=a.regions,
                 clothes=[x for x in a.clothes.split(',') if x], hair=[x for x in a.hair.split(',') if x],

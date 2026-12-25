@@ -155,6 +155,41 @@ class T(unittest.TestCase):
                 self.assertEqual(sorted(names), ['body', 'clothes', 'hair'], how)
                 self.assertEqual({p['name']: p['triangles'] for p in rep['pieces']}['hair'], len(t), 'the hair is not the one the model came with')
 
+    def test_the_scalp_is_the_skull_under_the_hair_and_nothing_below_it(self):
+        """long hair touches the cheeks and the back too, and none grows there"""
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            head = lambda r: tube(lambda y: r, lambda y: SKIN, rings=160, seg=64)
+            p, c, t = head(0.15)                                             # its points twice along seams, in patches of 32 triangles
+            patch = np.arange(len(t)) // 32; key, back = np.unique(np.c_[np.repeat(patch, 3), t.ravel()], axis=0, return_inverse=True)
+            skinned_glb(td / 'm.glb', [('model', p[key[:, 1]], c[key[:, 1]], back.reshape(-1, 3).astype(np.uint32))])
+            with self.assertRaises(SystemExit):
+                LY.scalp(td / 'm.glb', td / 'none.glb')                        # no hair of its own
+            doc, binc = LY.read_glb(td / 'm.glb'); binc = bytearray(binc)
+            # hair all round from 1 m up, closed on the skull; its inside faces the skull
+            (p, c, t), (q, _, _) = head(0.15), head(0.20)
+            t = t[p[t][:, :, 1].min(1) > 1.0]; n = LY.normals(p, t.astype(np.int64))
+            hole = (abs(p[:, 1] - 1.9) < 0.013) & (p[:, 0] > 0.148)                # a speck the hair does not touch
+            inner = np.where(hole[:, None], p * (1.12, 1, 1.12), p)
+            doc['meshes'].append({'primitives': [{'attributes': {
+                'POSITION': LY.acc_add(doc, binc, np.r_[inner, q].astype(np.float32), 'VEC3'), 'NORMAL': LY.acc_add(doc, binc, np.r_[-n, n].astype(np.float32), 'VEC3')},
+                'indices': LY.acc_add(doc, binc, np.r_[t[:, ::-1], t + len(p)].astype(np.uint32).reshape(-1, 1), 'SCALAR', 5125)}]})
+            doc['nodes'].append({'name': 'hair', 'mesh': 1, 'skin': 0}); doc['scenes'][0]['nodes'].append(len(doc['nodes']) - 1)
+            LY.write_glb(td / 'm.glb', doc, bytes(binc))
+            LY.scalp(td / 'm.glb', td / 'out.glb')
+            d, b = LY.read_glb(td / 'out.glb')
+            node = next(x for x in d['nodes'] if x['name'] == 'scalp'); a = d['meshes'][node['mesh']]['primitives'][0]
+            v, w, j = (LY.acc_read(d, b, a['attributes'][k], k != 'JOINTS_0') for k in ('POSITION', 'WEIGHTS_0', 'JOINTS_0'))
+            tri = v[LY.acc_read(d, b, a['indices'], False).reshape(-1, 3).astype(int)]
+        self.assertEqual(node['skin'], 0); self.assertAlmostEqual(float(np.linalg.norm(v[:, [0, 2]], axis=1).max()), 0.15, places=5)
+        self.assertTrue((w.sum(1) > 0.99).all() and (j[v[:, 1] > 1.7][:, 0] == 2).all(), 'the scalp moves with the head')
+        eyes, nape = 2 - 0.71 * 0.3, 2 - (0.71 - 0.42) * 0.3 - 2 * 0.42 * 0.3      # the head is 0.3 m wide
+        self.assertAlmostEqual(float(v[v[:, 0] > 0.05][:, 1].min()), eyes, delta=0.03, msg='in front no lower than the eyes')
+        self.assertAlmostEqual(float(v[:, 1].min()), nape, delta=0.03, msg='behind down to the nape')
+        area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1).sum() / 2
+        whole = np.pi * 0.15 * ((2 - eyes) + (2 - nape))
+        self.assertAlmostEqual(area / whole, 1, delta=0.06, msg='no holes in it')
+
     def test_a_piece_with_its_own_material_stays_with_the_body(self):
         p, c, t = clothed()
         skinned_glb(self.d / 'mouth.glb', [('body', p, c, t), ('mouth_inside', p[:30], c[:30], np.array([[0, 1, 2]], np.uint32))])

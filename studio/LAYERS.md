@@ -48,9 +48,12 @@ python -I tools/layers.py parts model_regions.glb
 python -I tools/layers.py split model.glb --regions model_regions.glb --clothes top,bottom --hair top_2 --out layered.glb
 python -I tools/layers.py show layered.glb
 python -I tools/garment_sheet.py layered.glb --out with_sheets.glb
+python -I tools/layers.py scalp model.glb --out with_scalp.glb
 ```
 
-The last line adds a light, open sheet of cloth for every node `clothes` or `clothes_NAME`; that sheet is what the Godot plugin moves.
+`garment_sheet.py` adds a light, open sheet of cloth for every node `clothes` or `clothes_NAME`; that sheet is what the Godot plugin moves.
+`scalp` adds the node `scalp` to a model that came with its hair: the part of the skull under the hair, for strands to grow on. It lies
+exactly on the body, so hide it when you draw the model.
 
 ## How well it works (the cyclops, 21 Dec)
 

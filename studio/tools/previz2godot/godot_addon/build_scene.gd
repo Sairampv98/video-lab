@@ -65,6 +65,8 @@ func _build(d: Dictionary, out: String) -> void:
 	shot_root.set("shot_name", String(d["id"]))
 	shot_root.set_meta("events", d["events"])
 	shot_root.set_meta("palette", d.get("palette", {}))
+	if d.get("on_twos", false):
+		shot_root.set_meta("on_twos", true)        # shot_driver.gd holds the characters' poses two frames
 
 	for n in d["nodes"]:
 		var node := Node3D.new()
@@ -122,6 +124,7 @@ func _build(d: Dictionary, out: String) -> void:
 		_sway(d["nodes"])
 		_meadow(d["nodes"])
 		_rain(d["nodes"])
+	_signs(d["nodes"])
 
 	for lb in d["labels"]:
 		_label(lb)
@@ -487,6 +490,23 @@ func _meadow(all: Array) -> void:
 		stats["meadow"] = stats.get("meadow", 0) + 1
 
 
+## Neon signs from the spec's 'sign' (script3d.py sign_objects): one neon_sign.gd under each sign's node.
+func _signs(all: Array) -> void:
+	for n in all.filter(func(x): return x.get("sign") != null):
+		var sg: Dictionary = n["sign"]
+		var it: Node3D = load("res://addons/previz2godot/neon_sign.gd").new()
+		it.name = "Neon"
+		it.seed = int(sg.get("seed", 3))
+		it.letters = int(sg.get("letters", 4))
+		it.width = float(sg.get("width_m", 1.6))
+		it.colour = col(String(sg.get("color", "#ff3fa0")))
+		it.flicker = float(sg.get("flicker", 0.15))
+		nodes[n["name"]].add_child(it)
+		own(it)
+		it.add_to_group("shot_time", true)
+		stats["signs"] = stats.get("signs", 0) + 1
+
+
 ## Rain from the spec's 'rain' (tools/rain.py): every drop worked out in the shaders from shot_time (rain.gd).
 func _rain(all: Array) -> void:
 	for n in all.filter(func(x): return x.get("rain") != null):
@@ -510,6 +530,12 @@ func _rain(all: Array) -> void:
 		it.grid_n = int(r.get("grid_n", 0))
 		it.water = r.get("water", [])
 		it.lying = r.get("lying", [])
+		var fz = r.get("freeze", null)
+		if fz != null:                               # rain that stops (rain.gd)
+			it.freeze_t = float(fz["at_s"])
+			it.freeze_at = Vector2(float(fz["at"][0]), float(fz["at"][1]))
+			it.wave = float(fz.get("wave_mps", 12.0))
+			it.thaw_t = float(fz.get("thaw_s", -1.0))
 		stats["rain"] = stats.get("rain", 0) + 1
 
 

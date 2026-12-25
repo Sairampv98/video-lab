@@ -37,8 +37,18 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 10 | A volcano | M | done, 64f28fd |
 | 11 | A city street | M | done, c9fe799 |
 | 12 | The three video toolkits: what is new in them for us | S | done, c5cc248 |
-| 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | |
-| 14 | The same list as a page on the desk (needs 13) | S | |
+| 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | done, c676ccd |
+| 14 | The same list as a page on the desk (needs 13) | S | done, 1acbda8 |
+| 15 | Anime: a cel look for Godot shots (A1) | M | done, e9ad30e |
+| 16 | Anime: the mask pass and a painted background (A2, needs 15) | M | done, 011b3c1 |
+| 17 | Anime: characters on twos (A3) | S | done, aba6e2e |
+| 18 | Anime: checks for a finished film (A4) | S | done, 1e26d21 |
+| 19 | Anime: a small synth for score and foley (A5) | M | done, d02b465 |
+| 20 | Anime: speed lines and impact frames (A6, needs 16) | S | done, 3b7f2f0 |
+| 21 | Anime: neon signs and brush lettering (A7) | M | done, fc8425a |
+| 22 | Anime: rain that stops (A8) | S | done, bb6e7bd |
+| 23 | Anime: the "what looks fake" list in the film skill (A9) | S | done, b249a17 |
+| 24 | Anime: a 10 s test film at 540p (A10, needs 15 to 18 and SAI's yes to the look) | M | done, bf635c9 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -78,6 +88,11 @@ sentence with a next step for each item and no Python error, and a complete mach
 
 **14. The set-up page.** `setup_check.py --json` shown on a "Set up" page of the desk (`studio/tools/review_desk.py` and `desk.html`): needed things first, missing ones in red with their next step, and a "check again" button. *Done when* a
 missing optional program doesn't look like a fault.
+
+**15 to 24. The anime batches.** Each one is written out in `docs/ANIME_FROM_CODE.md` under the same letter (15 = A1, 16 = A2, and so on
+to 24 = A10): read only that batch's paragraph there, plus the files it names. The Godot plugin (`studio/tools/tinynedo`) stays untouched;
+a new look goes in its own file beside `shot_look.gd`, which gets only the call. Use our own characters, never the seeconever films'
+mascot, and copy no code from those repos.
 
 ## Who does the rest
 

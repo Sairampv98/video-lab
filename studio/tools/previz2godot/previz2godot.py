@@ -64,6 +64,8 @@ def build_json(spec, models, project):
     out = {'id': d['id'], 'fps': spec.fps, 'frames': spec.frames, 'duration': spec.duration, 'models': models,
            'nodes': [], 'labels': [], 'camera': {}, 'tracks': [], 'clip_tracks': [], 'events': spec.events(),
            'palette': d.get('palette', {}), 'floor': d.get('floor', True), 'floor_color': d.get('floor_color', '#E9E2D4')}
+    if d.get('on_twos'):
+        out['on_twos'] = True                        # characters' clips on twos (shot_driver.gd)
     has_model = {o['name'] for o in spec.objects if o.get('model')}
     for o in spec.order:
         pos, q, sc = node_xform(*ss.trs(o.get('pos', [0, 0, 0]), o.get('rot', [0, 0, 0]), o.get('scale', [1, 1, 1])))
@@ -72,12 +74,15 @@ def build_json(spec, models, project):
              'hide_with_models': bool(o.get('stand_in_for') in has_model), 'clips': o.get('clips'), 'xfade': o.get('xfade', 0.3),
              'loop_clips': o.get('loop_clips', ['idle', 'look']),
              'follow': o.get('follow'), 'rig': o.get('rig'), 'attach': o.get('attach'), 'props': {k: meta_value(k, v) for k, v in o.get('props', {}).items()}}
+        n['props']['shot_group'] = spec.group_id(o)     # lead, second, crowd ...: the anime look draws these as cel (anime_look.gd)
         if o.get('bends') or o.get('body'):          # what cloth and hair need (tools/bends.py), solved while it renders
             n['bends'], n['body'] = o.get('bends', []), o.get('body', [])
         if o.get('sway'):                            # a tree in the wind (tree_wind.gd)
             n['sway'] = o['sway']
         if o.get('meadow'):                          # blades and flowers (meadow.gd, tools/meadow.py)
             n['meadow'] = o['meadow']
+        if o.get('sign'):                            # a neon sign (neon_sign.gd)
+            n['sign'] = o['sign']
         if o.get('rain'):                            # streaks, crowns, rings and lying drops (rain.gd, tools/rain.py)
             n['rain'] = dict(o['rain'], streak_s=round(0.5 / spec.fps, 5))
         if o.get('face'):

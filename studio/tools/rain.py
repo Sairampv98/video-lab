@@ -7,13 +7,18 @@ box area_m across round what the camera looks at; each makes a crown where it la
 pond (a set piece with "water"); lying_on names set pieces whose upward faces have clear drops lying on them (lying_per_m2, 400
 by default, lying_mm 3). A scene's own "rain" wins over its place's, and "rain": false clears it. Godot works every drop out from
 the shot's time alone (previz2godot/godot_addon/rain.gd), so a frame looks the same however it is reached.
+
+Rain that stops: "freeze": {"at_s": 3.0, "at": [x, y], "wave_mps": 12, "thaw_s": 6.0} (seconds of the shot, its handles
+included): from at_s a wave runs out from [x, y] (default: what the camera looks at) and stops each drop it reaches, with a small
+overshoot; at thaw_s (optional) they all fall on.
 """
 import math
 import random
 
 import numpy as np
 
-KEYS = {'rate', 'speed_mps', 'drop_mm', 'area_m', 'high_m', 'lying_on', 'lying_per_m2', 'lying_mm', 'colour', 'seed'}
+KEYS = {'rate', 'speed_mps', 'drop_mm', 'area_m', 'high_m', 'lying_on', 'lying_per_m2', 'lying_mm', 'colour', 'seed', 'freeze'}
+FREEZE_KEYS = {'at_s', 'at', 'wave_mps', 'thaw_s'}
 GRID = 25
 
 
@@ -33,6 +38,17 @@ def problems(d):
                           ('lying_per_m2', 0, 5000), ('lying_mm', 0.5, 10)):
             if k in r and not (isinstance(r[k], (int, float)) and lo <= r[k] <= hi):
                 e.append(f'{w}: rain: {k} must be a number from {lo} to {hi}')
+        fz = r.get('freeze')
+        if fz is not None:
+            if not isinstance(fz, dict) or not isinstance(fz.get('at_s'), (int, float)) or fz['at_s'] < 0:
+                e.append(f'{w}: rain: freeze needs "at_s", the second of the shot it starts')
+            else:
+                for k in sorted(set(fz) - FREEZE_KEYS):
+                    e.append(f'{w}: rain: freeze: "{k}" is not a freeze key ({", ".join(sorted(FREEZE_KEYS))})')
+                if 'thaw_s' in fz and not (isinstance(fz['thaw_s'], (int, float)) and fz['thaw_s'] > fz['at_s']):
+                    e.append(f'{w}: rain: freeze: thaw_s must come after at_s')
+                if 'wave_mps' in fz and not (isinstance(fz['wave_mps'], (int, float)) and fz['wave_mps'] > 0):
+                    e.append(f'{w}: rain: freeze: wave_mps must be more than 0')
         for p in r.get('lying_on', []) if isinstance(r.get('lying_on', []), list) else ['?']:
             if p not in pieces:
                 e.append(f'{w}: rain: lying_on names "{p}", which is no set piece')
@@ -114,5 +130,9 @@ def shot_object(env, sc, objects, ground, cam_keys, wind, out_dir):
     o = {'seed': int(r.get('seed', 11)), 'centre': [round(v, 3) for v in tgt], 'size_m': size, 'rate': float(r.get('rate', 60)),
          'speed_mps': float(r.get('speed_mps', 7)), 'high_m': float(r.get('high_m', 6)), 'drop_mm': float(r.get('drop_mm', 2)),
          'grid': grid, 'grid_n': GRID, 'water': water[:8], 'lying': lying, 'wind': list(wind)}
+    if r.get('freeze'):
+        fz = r['freeze']
+        o['freeze'] = {'at_s': float(fz['at_s']), 'at': [round(float(v), 3) for v in fz.get('at', tgt)], 'wave_mps': float(fz.get('wave_mps', 12)),
+                       **({'thaw_s': float(fz['thaw_s'])} if 'thaw_s' in fz else {})}
     return {'name': 'Rain', 'parent': None, 'pos': [0, 0, 0], 'rot': [0, 0, 0], 'group': 'set', 'shapes': [], 'rain': o,
             'meta': {'surface': 'rain'}}

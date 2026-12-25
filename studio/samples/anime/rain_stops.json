@@ -1,0 +1,122 @@
+{
+ "format": "video_script.v1",
+ "id": "rain_stops",
+ "title": "The rain stops",
+ "fps": 24,
+ "on_twos": true,
+ "characters": [
+  {
+   "id": "mira",
+   "name": "Mira",
+   "kind": "biped",
+   "height_m": 1.6,
+   "look": "a cheerful young fox who walks upright, orange fur, white chest, big ears",
+   "clothes": "a teal jacket and brown trousers",
+   "hair_or_fur": "short orange fur",
+   "tail": "bushy orange tail with a white tip",
+   "wears": [],
+   "holds": []
+  }
+ ],
+ "props": [],
+ "environments": [
+  {
+   "id": "street",
+   "name": "Rainy street",
+   "biome": "city_street",
+   "terrain": "gentle",
+   "water": false,
+   "tree_density": 1.0,
+   "clearing_m": 14,
+   "time_of_day": "dusk",
+   "sky": "overcast",
+   "look": "A wet city street at dusk, two neon signs in an invented script.",
+   "set_pieces": [],
+   "seed": 7,
+   "signs": [
+    {
+     "at": [
+      -1.6,
+      3.0
+     ],
+     "up_m": 1.9,
+     "width_m": 1.4,
+     "color": "#ff3fa0",
+     "seed": 4,
+     "flicker": 0.15
+    },
+    {
+     "at": [
+      1.7,
+      3.5
+     ],
+     "up_m": 2.3,
+     "width_m": 1.2,
+     "color": "#33ddff",
+     "seed": 9,
+     "letters": 3,
+     "flicker": 0
+    }
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "beat": "Mira walks in the rain; it stops around her; she looks up; it falls again",
+   "environment": "street",
+   "hold_s": 6.35,
+   "camera": {
+    "shot": "wide",
+    "on": [
+     "mira"
+    ],
+    "push": 0.1
+   },
+   "rain": {
+    "rate": 150,
+    "freeze": {
+     "at_s": 3.5,
+     "at": [
+      0.0,
+      0.0
+     ],
+     "wave_mps": 4.0,
+     "thaw_s": 8.0
+    },
+    "drop_mm": 3,
+    "speed_mps": 7,
+    "area_m": 14
+   },
+   "cast": [
+    {
+     "id": "mira",
+     "at": [
+      -2.2,
+      0.3
+     ],
+     "face_deg": 80,
+     "move_to": [
+      0.0,
+      0.0
+     ],
+     "move": [
+      0.0,
+      0.32
+     ],
+     "turn_to_deg": 20
+    }
+   ],
+   "vo": [
+    {
+     "who": "narrator",
+     "text": "Then, for a moment, the rain just stopped."
+    }
+   ]
+  }
+ ],
+ "style": "anime, cel shaded characters over a painted background",
+ "voices": {
+  "narrator": "am_michael"
+ }
+}

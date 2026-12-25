@@ -8,7 +8,7 @@
     python -I tools/script3d.py vo       SCRIPT.json --out OUT                   OUT/<id>.vo.json for tools/voice.py
     python -I tools/script3d.py shots    SCRIPT.json --out OUT                   one shot spec per scene, scenes.v1, clips.json
     python -I tools/script3d.py godot    SCRIPT.json --out OUT [--only S01]      Godot project, import, previz2godot per shot
-    python -I tools/script3d.py render   SCRIPT.json --out OUT [--only S01] [--look outdoor] [--frames N]
+    python -I tools/script3d.py render   SCRIPT.json --out OUT [--only S01] [--look outdoor|anime] [--frames N] [--paint]
     python -I tools/script3d.py pages    SCRIPT.json --out OUT [--only S02]      page scenes (maps, words, sketches) and cards (tools/pages.py)
     python -I tools/script3d.py vfx      SCRIPT.json --out OUT [--only S08]      effects, cards, layouts, on-screen text (tools/vfx.py)
     python -I tools/script3d.py mix      SCRIPT.json --out OUT                   voice + cut sounds -> OUT/mix.wav (tools/mix.py)
@@ -1941,6 +1941,7 @@ def cmd_shots(s, a):
                          'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
             tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
         BE.add(s.d, sc, s.envs[sc['environment']], objs, out, models, met, g.at, head, dur)
+        objs += sign_objects(s.envs[sc['environment']], g.at)             # neon signs (godot_addon/neon_sign.gd)
         if s.envs[sc['environment']].get('meadow') is not None:            # blades and flowers, planted by Godot (tools/meadow.py)
             objs.append(MD.shot_object(s.envs[sc['environment']], env['objects'], g.at, cam_keys, *BE.wind_of(s.envs[sc['environment']])))
         if RN.of(s.envs[sc['environment']], sc):                            # rain worked out from the shot's time (tools/rain.py)
@@ -1950,6 +1951,8 @@ def cmd_shots(s, a):
                            'trees_left_out': dropped},
                 'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
                 'palette': {'name': 'outdoor', 'outdoor': scene_light(s.envs[sc['environment']], env['outdoor'], sc)}}
+        if sc.get('on_twos', s.d.get('on_twos', False)):                   # characters hold each pose two frames (shot_driver.gd)
+            spec['on_twos'] = True
         if spec['palette']['outdoor'].get('mist'):                         # the mist lies on the land the camera looks at
             spec['palette']['outdoor']['mist']['foot'] = round(min(g.at(*k['target'][:2]) for k in cam_keys) - 0.5, 3)
         kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')
@@ -2081,6 +2084,43 @@ def cmd_godot(s, a):
     return 0
 
 
+def sign_objects(env, ground):
+    """shot objects for a place's neon signs: each a node at its spot, its bottom edge up_m above the ground, facing face_deg"""
+    objs = []
+    for i, sg in enumerate(env.get('signs', [])):
+        x, y = sg['at']
+        objs.append({'name': f'Sign{i + 1}', 'parent': None, 'pos': [x, y, round(float(ground(x, y)) + float(sg.get('up_m', 2.4)), 3)],
+                     'rot': [0, 0, float(sg.get('face_deg', 0))], 'group': 'set', 'shapes': [],
+                     'sign': {'seed': int(sg.get('seed', 3 + i)), 'letters': int(sg.get('letters', 4)), 'width_m': float(sg.get('width_m', 1.6)),
+                              'color': sg.get('color', '#ff3fa0'), 'flicker': float(sg.get('flicker', 0.15))}})
+    return objs
+
+
+def anime_fx_args(sc, out, fps):
+    """paint.py's options for a scene's anime_fx: a smear of the background and impact frames (two frames from each time,
+    in seconds of the shot or the name of one of its events)"""
+    fx = sc.get('anime_fx') or {}
+    args = []
+    if fx.get('smear') is not None:
+        sm = fx['smear']
+        args += ['--smear', 'radial' if sm == 'radial' else f'{sm[0]},{sm[1]}', '--smear-px', str(fx.get('smear_px', 40))]
+    if fx.get('impact'):
+        events = {}
+        spec = out / 'shots' / f'{sc["id"]}.shotspec.json'
+        if spec.exists():
+            events = {e['name']: float(e['t']) for e in jload(spec).get('events', [])}
+        frames = []
+        for at in fx['impact']:
+            if isinstance(at, str) and at not in events:
+                raise SystemExit(f'{sc["id"]}: anime_fx impact at {at!r}, but the shot has no such event')
+            f = int(round((events[at] if isinstance(at, str) else float(at)) * fps))
+            frames += [f, f + 1]
+        args += ['--impact-frames', ','.join(str(f) for f in frames)]
+        if fx.get('impact_colour'):
+            args += ['--impact-colour', fx['impact_colour']]
+    return args
+
+
 def cmd_render(s, a):
     out = Path(a.out)
     proj = out / 'godot'
@@ -2095,21 +2135,38 @@ def cmd_render(s, a):
         if a.only and sc['id'] not in a.only.split(','):
             continue
         blur = int((sc.get('camera') or {}).get('motion_blur') or 0)        # sub-frames averaged in linear light (render.py --sub)
-        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'png' if blur > 1 else 'avi',
+        paint = bool(getattr(a, 'paint', False))                           # painted background: PNG frames, a mask pass, paint.py
+        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'png' if blur > 1 or paint else 'avi',
                 '--res', a.res, '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}',
                 '--renderer', RENDERERS[renderer_of(s, a)][0], *(['--sub', str(blur)] if blur > 1 else [])]
         if a.frames:
             args += ['--from', '0', '--to', str(int(a.frames) - 1)]
         rc, log, dt = run(args, timeout=4 * 3600)
-        src = tmp / sc['id'] / 'frame%08d.png' if blur > 1 else tmp / f'{sc["id"]}.avi'
-        if rc != 0 or not (src.parent.exists() if blur > 1 else src.exists()):
+        src = tmp / sc['id'] / 'frame%08d.png' if blur > 1 or paint else tmp / f'{sc["id"]}.avi'
+        if rc != 0 or not (src.parent.exists() if blur > 1 or paint else src.exists()):
             print(f'RENDER {sc["id"]}: FAILED\n{log[-1500:]}'); return 1
+        if paint:
+            # the same frames again as a mask (characters white), then the background painted (tools/paint.py)
+            margs = list(args)
+            margs[margs.index('--look') + 1] = 'anime'
+            margs[margs.index('--name') + 1] = sc['id'] + '_mask'
+            rc, log, dtm = run(margs + ['--extra', '--pass mask'], timeout=4 * 3600)
+            if rc != 0:
+                print(f'RENDER {sc["id"]}: the mask pass FAILED\n{log[-1500:]}'); return 1
+            rc, log, dtp = run([sys.executable, '-I', HERE / 'paint.py', '--beauty', tmp / sc['id'], '--mask', tmp / (sc['id'] + '_mask'),
+                                '--out', tmp / (sc['id'] + '_painted'), *anime_fx_args(sc, out, int(s.d.get('fps', 24)))], timeout=4 * 3600)
+            if rc != 0:
+                print(f'RENDER {sc["id"]}: painting FAILED\n{log[-1500:]}'); return 1
+            dt += dtm + dtp
+            for d in (sc['id'], sc['id'] + '_mask'):
+                shutil.rmtree(tmp / d)
+            src = tmp / (sc['id'] + '_painted') / 'frame%08d.png'
         mp4 = clips / f'{sc["id"]}.mp4'
-        rate = ['-framerate', str(int(s.d.get('fps', 24)))] if blur > 1 else []
+        rate = ['-framerate', str(int(s.d.get('fps', 24)))] if blur > 1 or paint else []
         rc2, log2, _ = run([ff, '-y', '-v', 'error', *rate, '-i', src, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4])
         if rc2 != 0:
             print(log2[-800:]); return 1
-        if blur > 1:
+        if blur > 1 or paint:
             shutil.rmtree(src.parent)
         else:
             src.unlink()
@@ -2280,6 +2337,7 @@ def main():
     ap.add_argument('script')
     ap.add_argument('--out'); ap.add_argument('--pictures'); ap.add_argument('--only'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--res', default='1920x1080'); ap.add_argument('--look', default='outdoor'); ap.add_argument('--frames')
+    ap.add_argument('--paint', action='store_true', help='render: paint the background behind the characters (tools/paint.py)')
     ap.add_argument('--renderer', choices=sorted(RENDERERS), default=None,
                     help='Godot renderer (default: the script\'s "renderer", else compatibility)')
     ap.add_argument('--quality', choices=list(MQ.LEVELS), help='godot: one model quality for everything (default: the script\'s "quality" and "model_quality")')

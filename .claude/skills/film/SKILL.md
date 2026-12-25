@@ -56,7 +56,9 @@ plain look; on a page, flat colours. Render it small and short (`RES=480x270 FRA
     python -I tools/film.py stills OUT/clips/s01.mp4 --out stills.png
 
 Look at all six and write down the three things that look most wrong (what a carpenter, a gardener or a camera operator would
-laugh at). Fix the worst one first, then look again. Do not fix two things between two looks.
+laugh at). Go down `looks_fake.md` beside this file in its order (light, contact, scale, material, camera, effects) and use its
+three habits: shrink the frame, turn it grey, flip it. Fix the worst one first, then look again. Do not fix two things between two
+looks. The review desk shows the same list on every stage page.
 
 ## 5. Before and after
 

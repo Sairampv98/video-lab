@@ -10,6 +10,8 @@ nav{overflow:auto;border-right:1px solid var(--line);padding:8px}
 nav button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;margin:2px 0;background:none;border:1px solid transparent;color:var(--ink);padding:6px 8px;border-radius:6px;cursor:pointer}
 nav button.on{background:#1a2230;border-color:#2b3644}nav .n{color:var(--dim);font-size:11px;width:18px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#6b7280}.dot.approved{background:var(--ok)}.dot.waiting{background:var(--wait)}.dot.notes{background:var(--warn)}.dot.stale{background:#c792ea}.dot.failed{background:var(--bad)}
+.setup-row .dot{display:inline-block;background:#6b7280}.setup-row.found .dot{background:var(--ok)}.setup-row.missing .dot{background:var(--bad)}.setup-row.some .dot{background:var(--warn)}
+.setup-row.missing .setup-state,.setup-row.missing .setup-next,.setup-head.missing{color:var(--bad)}.setup-row.some .setup-state{color:var(--warn)}.setup-row.optional .setup-state,.setup-row.optional .setup-next{color:var(--dim)}.setup-head.found{color:var(--ok)}.setup-note{color:var(--warn)}
 main{overflow:auto;padding:12px 16px}
 footer{grid-column:1/3;border-top:1px solid var(--line);background:#0a0e13;max-height:150px;overflow:auto;font:12px ui-monospace,Consolas,monospace;color:#9fb0c1;padding:6px 14px;white-space:pre-wrap}
 footer:empty{display:none}
@@ -38,6 +40,7 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 .prompt pre{white-space:pre-wrap;background:#0a0e13;padding:8px;border-radius:6px;max-height:160px;overflow:auto;font-size:12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.grid2>div{min-width:0}
 .help{background:#0f1620;border-left:3px solid var(--acc);padding:6px 10px;margin:4px 0 8px;color:#c9d6e3;border-radius:4px}
+.fake{margin:4px 0 8px;color:#c9d6e3}.fake summary{cursor:pointer;color:var(--acc)}.fake-body{max-height:40vh;overflow:auto;padding:4px 10px}.fake-body h4{margin:8px 0 2px}.fake-body p{margin:2px 0}
 .where{font:12px ui-monospace,Consolas,monospace;color:#9fb0c1;word-break:break-all}.how{color:#c9d6e3}
 .map{background:#0a0e13;border:1px solid var(--line);border-radius:6px;cursor:crosshair;margin:4px 0 10px}.map text{fill:#c9d6e3;font-size:11px}.map text.dim{fill:var(--dim)}
 .map .g{stroke:#1a222c}.map .g.o{stroke:#33404f}.map .water{fill:#1d4f7a;stroke:#3f8ccf}.map .soft{fill:#5a4a1a;stroke:#e0b030}.map .piece,.map .flag,.map .sheet,.map .soft_ball{fill:#2a2f36;stroke:#5c6773}
@@ -86,6 +89,7 @@ function pageSig() {
   if (cur === '__script') return 'script';
   if (cur === '__moves') return 'moves';
   if (cur === '__driver') return 'driver';
+  if (cur === '__setup') return 'setup';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
@@ -117,6 +121,7 @@ async function load() {
   if (cur === '__script' && $('#scriptform')) return;      // and the Script page
   if (cur === '__moves' && $('#moves')) return;            // and the Movements page
   if (cur === '__driver' && $('#driver')) return;          // and the Driver page
+  if (cur === '__setup' && $('#setup')) return;            // and the Set up page
   keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
@@ -131,6 +136,7 @@ function drawNav() {
   mk('__models', 'Models: pictures, generators, words', '', '★');
   mk('__moves', 'Movements: clips for each character', '', '★');
   mk('__driver', 'Driver: an LLM at the review stops', '', '★');
+  mk('__setup', 'Set up: what this computer needs', '', '⚙');
 }
 function draw() {
   const m = $('#main');
@@ -141,6 +147,7 @@ function draw() {
   if (cur === '__script') return drawScript(m);
   if (cur === '__moves') return drawMoves(m);
   if (cur === '__driver') return drawDriver(m);
+  if (cur === '__setup') return drawSetup(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
   const assets = s.assets;
@@ -148,6 +155,7 @@ function draw() {
   m.innerHTML = `<h2>${esc(s.id)} ${s.title && s.title !== s.id ? `<small class="dim">${esc(s.title)}</small>` : ''} <span class="chip ${esc(rv.state || '')}">${esc(rv.state || 'not reviewed')}</span>
      <button id="approve" class="primary">Looks right</button></h2>
    ${s.help ? `<div class="help"><b>What this step does:</b> ${esc(s.help)}</div>` : ''}
+   <details class="fake" id="fakelist"><summary>What makes a shot look made by a computer (the film skill's list)</summary><div class="dim">loading…</div></details>
    ${s.id === 'pictures' ? `<div class="row"><button id="gopics" class="primary">Open the Pictures and prompts page</button></div>` : ''}
    ${s.sources.length ? `<div class="row" id="sources"><b>Made from:</b></div>` : ''}
    <div class="row"><input type="text" id="note" size="60" placeholder="what should change here? (a fix note)"> <button id="addnote">Add fix note</button></div>
@@ -161,6 +169,7 @@ function draw() {
   $('#approve').onclick = () => api('/api/approve', {stage: s.id});
   if ($('#gopics')) $('#gopics').onclick = () => { cur = '__pictures'; drawNav(); draw(); };
   $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) { $('#note').value = ''; api('/api/note', {stage: s.id, text: t}); } };
+  fakeList();
   m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { layout = b.dataset.l; draw(); });
   $('#sync').onclick = () => document.querySelectorAll('#viewer video,#viewer audio').forEach(v => { v.currentTime = 0; v.play(); });
   for (const e of s.sources) { const r = $('#sources'); const b = document.createElement('span');
@@ -414,6 +423,36 @@ async function drawChoices(m) {
   }
 }
 // ---- Models: how each model is made: from pictures (sheet3d), with a generator, or uploaded; changed with words
+// Set up: tools/setup_check.py --json. Only something needed and missing is red; a missing optional program is grey,
+// and one used by only some steps is amber, so neither looks like a fault.
+// the film skill's checklist (.claude/skills/film/looks_fake.md), loaded once and shown on every stage page
+let FAKE = null;
+async function fakeList() {
+  const el = $('#fakelist'); if (!el) return;
+  if (FAKE === null) FAKE = (await (await fetch('/api/looks_fake', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json()).text || '';
+  const lines = FAKE.split('\n').filter(l => l.trim() && !l.startsWith('# '));
+  el.querySelector('div').outerHTML = '<div class="fake-body">' + lines.map(l => l.startsWith('## ') ? `<h4>${esc(l.slice(3))}</h4>` :
+    l.startsWith('- ') ? `<p>• ${esc(l.slice(2).replace(/\*\*/g, ''))}</p>` : `<p class="dim">${esc(l)}</p>`).join('') + '</div>';
+}
+async function drawSetup(m) {
+  m.innerHTML = '<div id="setup"><h2>Set up</h2><div class="dim">Checking this computer…</div></div>';
+  const d = await (await fetch('/api/setup', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  if (cur !== '__setup') return;
+  if (!d.ok_run) { m.innerHTML = `<div id="setup"><h2>Set up</h2><p>${esc(d.error)}</p><button id="setupagain">Check again</button></div>`;
+    $('#setupagain').onclick = () => drawSetup(m); return; }
+  const state = x => x.found ? 'found' : x.need === 'needed' ? 'missing' : x.need === 'optional' ? 'optional' : 'some';
+  const word = {found: 'found', missing: 'missing, needed', optional: 'not installed (optional)', some: 'not installed (only for some steps)'};
+  const bad = d.items.filter(x => state(x) === 'missing');
+  m.innerHTML = `<div id="setup"><h2>Set up <small class="dim">what this computer has and needs</small> <button id="setupagain">Check again</button></h2>
+    <p class="setup-head ${bad.length ? 'missing' : 'found'}">${bad.length ? `${bad.length} needed thing${bad.length > 1 ? 's are' : ' is'} missing: ${esc(bad.map(x => x.name).join(', '))}.` : 'Everything needed is here.'}</p>
+    <table class="cues">${d.items.map(x => `<tr class="setup-row ${state(x)}" data-item="${esc(x.id)}">
+      <td style="width:190px"><span class="dot"></span> <b>${esc(x.name)}</b></td>
+      <td><span class="setup-state">${word[state(x)]}</span> · ${esc(x.what)}${x.found ? `<br><small class="dim">${esc(x.where)}</small>` :
+        `<br><span class="setup-next">${esc(x.next)}</span>${x.where ? ` <small class="dim">(${esc(x.where)})</small>` : ''}`}</td></tr>`).join('')}</table>
+    <h3>This computer</h3><ul>${d.computer.map(c => `<li class="${c.ok ? '' : 'setup-note'}">${esc(c.text)}</li>`).join('')}</ul>
+    <p class="dim">Settings file: ${esc(d.settings)}. Versions are checked by tools/check_pins.py.</p></div>`;
+  $('#setupagain').onclick = () => drawSetup(m);
+}
 async function drawModels(m) {
   m.innerHTML = '<div id="models"><h2>Models</h2><div class="dim">Looking for generators and accelerators…</div></div>';
   const d = await (await fetch('/api/models', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
@@ -860,7 +899,7 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // changed, and not while you are typing in it
 async function load_light() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
-  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver') return;
+  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver' || cur === '__setup') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

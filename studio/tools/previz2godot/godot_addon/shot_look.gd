@@ -1,12 +1,14 @@
 extends Node
 ## Swappable shading layer for scenes built by previz2godot (an autoload; the scene itself carries no lights).
-## Chosen on the command line: -- --look plain|pretty|ids  [--exposure F] [--sun F] [--no-dof] [--pass beauty|alpha]
+## Chosen on the command line: -- --look plain|pretty|outdoor|anime|ids  [--exposure F] [--sun F] [--no-dof] [--pass beauty|alpha]
 ##   plain  : flat key + fill, cream background, no post effects (fast drafts)
 ##   pretty : the studio look from STYLE.md: AgX, exposure 1.1, warm sun with soft PCSS shadows, SSAO, glow,
 ##            a shadow-catcher floor that melts into the background, depth of field on the shot's target
 ##   outdoor: daylight for scenes built from a video script (tools/script3d.py): a procedural sky, a sun and fog whose
 ##            colours and direction come from the root's palette meta ("outdoor": sun_dir, sun_color, sun_energy,
 ##            sky_top, sky_horizon, ground, ambient_energy, fill, fog_color, fog_density, exposure), long shadows, no floor
+##   anime  : the outdoor (or pretty) light with characters drawn as cel animation: three flat tones and an ink line
+##            (anime_look.gd)
 ##   ids    : every stand-in shape unshaded in its previz group colour on black, labels and floor hidden.
 ##            It matches cpp-motion-guide's ID pass, so compare.py can measure how well the two renders agree.
 ## A look reads only what every built shot has: ShotCamera, ShotTarget, the Floor group and previz_group metas.
@@ -275,6 +277,10 @@ func _mist(scene: Node, env: Environment, sun: DirectionalLight3D, m: Dictionary
 	_add(scene, fv)
 	var foot := float(m.get("foot", 0.0))                    # the land under what the camera looks at (script3d.py)
 	fv.position = Vector3(0.0, foot + h * 4.0, 0.0)          # the box stands on it, 8 heights tall: the mist thins out upwards
+
+
+func _look_anime(scene: Node) -> void:
+	load(get_script().resource_path.get_base_dir().path_join("anime_look.gd")).apply(self, scene)
 
 
 func _look_ids(scene: Node) -> void:

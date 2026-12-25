@@ -187,7 +187,12 @@ Not faults of the shape, but open too:
   the belt was measured; cause not looked for, other people not measured.
 - Waiting for SAI (25 Dec: wait, don't build): the head as a larger picture of its own for cartoons, animals and the cyclops. sheet3d does not read
   the face close-ups today, and the plugin session agrees that it would help. Not part of the agreed order yet.
-- Waiting for the plugin session: one coat for four characters. It first measures the doctor's coat; neither session starts before that.
+- One coat for four characters: the plugin session has measured the doctor's coat (25 Dec), the start is SAI's decision. The coat was stiff because
+  neck, fronts and hem are one edge and all of it was held; now only the top is, 681 of 1,671 points swing (103 before) and 0.05% are
+  deeper than 2 mm in the body. Its change to `garment_sheet.py` is not committed yet. Between the shoulder joints there are 27.8 cm (doctor), 27.4
+  (walker), 25.0 (police), 23.6 (mannequin) and 22.4 (woman), so each body needs its own rest shape of the same sheet. When a flap
+  swings away the coat's shape and paint show on the body under it: the doctor needs closed legs in trousers and a trunk in a shirt, for
+  which sheet3d has no tool yet. Node name: `clothes_coat`.
 - The woman's cheeks and neck have patches where hair hid them, and the doctor's hair has a flat patch above the ear
   (round 61).
 - `bones.py face` reports eyes on the mannequin, which has none. Next in the head's step: the fitted GNM head for

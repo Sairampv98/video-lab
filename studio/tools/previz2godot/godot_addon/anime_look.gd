@@ -134,6 +134,7 @@ static func apply(look: Node, scene: Node) -> void:
 
 ## The mask for tools/paint.py (`--pass mask`): characters and their ink pure white, everything else (the set, trees, rain,
 ## the sky) pure black, so the painting filter knows what to leave alone. Same camera, same moves, same depth of field.
+## A mesh whose own shader moves its points keeps that shader's movement and only its colour changes (batch 28).
 static func mask_pass(scene: Node, ink_px: float) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -154,7 +155,87 @@ static func mask_pass(scene: Node, ink_px: float) -> void:
 	ink.set_shader_parameter("ink", Color.WHITE)
 	white.next_pass = ink
 	for g in scene.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).material_override = white if is_character(g) else black
+		var k: bool = is_character(g)
+		var moved := _moved_by_shader(g as GeometryInstance3D)
+		if moved == null:
+			(g as GeometryInstance3D).material_override = white if k else black
+		else:
+			# batch 28: a mesh whose points its own shader moves (rain, and later hair and replayed cloth) keeps that movement
+			# and changes only its colour, so its mask is where the picture shows it
+			(g as GeometryInstance3D).material_override = mask_material(moved, Color.WHITE if k else Color.BLACK)
+
+
+## The ShaderMaterial of a mesh whose spatial shader has its own vertex() (it may move the points), or null.
+static func _moved_by_shader(g: GeometryInstance3D) -> ShaderMaterial:
+	var mats: Array = [g.material_override]
+	if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+		for s in (g as MeshInstance3D).mesh.get_surface_count():
+			mats.append((g as MeshInstance3D).get_active_material(s))
+	elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null and (g as MultiMeshInstance3D).multimesh.mesh != null:
+		var mm: Mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		for s in mm.get_surface_count():
+			mats.append(mm.surface_get_material(s))
+	for m in mats:
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader != _cel_shader:   # the cel shader moves nothing
+			var code: String = (m as ShaderMaterial).shader.code
+			if code.contains("shader_type spatial") and code.contains("void vertex("):
+				return m
+	return null
+
+
+static var _mask_shaders := {}
+
+## A copy of the material (all its parameters) whose shader keeps everything but draws one flat colour: unshaded, no light(),
+## and the colour written last in fragment(), so the vertex movement and any ALPHA or discard that shapes it stay.
+static func mask_material(m: ShaderMaterial, colour: Color) -> ShaderMaterial:
+	var key := "%d_%s" % [m.shader.get_instance_id(), colour.to_html()]
+	if not _mask_shaders.has(key):
+		var sh := Shader.new()
+		sh.code = mask_code(m.shader.code, colour)
+		_mask_shaders[key] = sh
+	var out: ShaderMaterial = m.duplicate()
+	out.shader = _mask_shaders[key]
+	out.next_pass = null
+	return out
+
+
+static func mask_code(code: String, colour: Color) -> String:
+	var c := _cut_function(code, "light")
+	var rm := RegEx.create_from_string("render_mode\\s+([^;]*);")
+	var hit := rm.search(c)
+	if hit == null:
+		c = c.replace("shader_type spatial;", "shader_type spatial;\nrender_mode unshaded;")
+	elif not hit.get_string(1).contains("unshaded"):
+		c = c.substr(0, hit.get_start(1)) + "unshaded, " + c.substr(hit.get_start(1))
+	var col := "vec3(%.1f, %.1f, %.1f)" % [colour.r, colour.g, colour.b]
+	var f := c.find("void fragment()")
+	if f < 0:
+		return c + "\nvoid fragment() { ALBEDO = %s; }\n" % col
+	var end := _closing_brace(c, c.find("{", f))
+	return c.substr(0, end) + "\tALBEDO = %s; EMISSION = vec3(0.0);\n" % col + c.substr(end)
+
+
+## the text without the function `void NAME(...) { ... }`
+static func _cut_function(code: String, name: String) -> String:
+	var at := code.find("void %s(" % name)
+	if at < 0:
+		return code
+	var end := _closing_brace(code, code.find("{", at))
+	return code.substr(0, at) + code.substr(end + 1)
+
+
+## where the brace that closes the one at `open` stands
+static func _closing_brace(code: String, open: int) -> int:
+	var depth := 0
+	for i in range(open, code.length()):
+		var ch := code[i]
+		if ch == "{":
+			depth += 1
+		elif ch == "}":
+			depth -= 1
+			if depth == 0:
+				return i
+	return code.length()
 
 
 static func _make_ink() -> Shader:

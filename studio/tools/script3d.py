@@ -92,8 +92,40 @@ VOLCANO = {'land_biome': 'temperate', 'plants': None, 'light_from_above': False,
            'sun_color': [1.0, 0.62, 0.4], 'sun_energy': 1.1, 'sky_top': [0.33, 0.3, 0.3], 'sky_horizon': [0.62, 0.42, 0.3],
            'ground': [0.16, 0.14, 0.13], 'ambient_energy': 0.5, 'fog_color': [0.45, 0.36, 0.31], 'fog_density': 0.006,
            'exposure': 1.0, 'saturation': 1.05}
-PLACES = {'under_water': UNDER_WATER, 'volcano': VOLCANO}            # settings that are not a rootcause biome of their own
-PLACE_META = ('land_biome', 'plants', 'light_from_above', 'backdrop', 'backdrop_at')     # the rest of a setting is its palette
+
+
+def street_sculta(houses=7, seed=7):
+    """A city street in sculta (metres, Z up): a road 7 m wide running away from the camera along +Y, a raised pavement
+    on each side and a row of plain houses behind each pavement, with roofs, doors and windows of their own colours.
+    The road's top is 2 cm above the stage's ground, the pavements' 17 cm; the houses go 3 m into the ground, so a
+    gently rolling land does not show under them."""
+    import random
+    rnd = random.Random(seed)
+    walls = [(0.82, 0.74, 0.62), (0.7, 0.42, 0.33), (0.86, 0.82, 0.72), (0.55, 0.6, 0.66), (0.78, 0.62, 0.45), (0.62, 0.66, 0.55)]
+    lines = ['units("m")',
+             'road = box(7, 104, 0.6, z0=-0.58) | move(0, 22, 0) | mat("asphalt", color=(0.17,0.17,0.18), roughness=0.9)',
+             'lines = [box(0.15, 3, 0.02, z0=0.02) | move(0, -28 + i * 6, 0) for i in range(17)] | mat("paint", color=(0.92,0.9,0.82), roughness=0.6)',
+             'pavement_l = box(2.6, 104, 0.75, z0=-0.58) | move(-4.8, 22, 0) | mat("paving", color=(0.6,0.6,0.58), roughness=0.85)',
+             'pavement_r = box(2.6, 104, 0.75, z0=-0.58) | move(4.8, 22, 0) | mat("paving", color=(0.6,0.6,0.58), roughness=0.85)']
+    for side, sx in (('l', -1), ('r', 1)):
+        y = -26.0
+        for k in range(1, houses + 1):
+            w, h, d = rnd.uniform(6.5, 9.0), rnd.uniform(6.0, 10.5), rnd.uniform(7.0, 9.0)
+            x, yc, c = sx * (6.3 + d / 2), y + w / 2, walls[rnd.randrange(len(walls))]
+            roof = f'cone({max(w, d) * 0.7072:.3f}, 0.01, {rnd.uniform(2.0, 3.2):.2f}, segs=4, z0={h:.2f}) | rot(0, 0, 45) | scale({d / max(w, d):.3f}, {w / max(w, d):.3f}, 1)'
+            door = f'box(0.12, 1.1, 2.1, z0=0.17) | move({-sx * d / 2:.3f}, 0, 0)'
+            win = ' | '.join(f'add(box(0.12, 1.2, 1.3, z0={z}) | move({-sx * d / 2:.3f}, {dy}, 0))' for z in (3.2, 6.0) if z + 1.6 < h for dy in (-w / 4, w / 4))
+            lines.append(f'house_{side}_{k} = box({d:.2f}, {w:.2f}, {h + 3:.2f}, z0=-3) | add({roof}) | move({x:.3f}, {yc:.3f}, 0) '
+                         f'| mat("wall_{side}{k}", color=({c[0]}, {c[1]}, {c[2]}), roughness=0.8)')
+            lines.append(f'front_{side}_{k} = {door}' + (f' | {win}' if win else '') + f' | move({x:.3f}, {yc:.3f}, 0) | mat("frames", color=(0.2,0.24,0.3), roughness=0.5)')
+            y += w + rnd.uniform(0.0, 0.6)
+    return '\n'.join(lines) + '\n'
+
+
+CITY_STREET = {'land_biome': 'temperate', 'plants': None, 'rocks': False, 'light_from_above': False, 'backdrop': street_sculta(),
+               'backdrop_at': [0.0, 0.0], 'backdrop_sink': 0.0, 'ground': [0.36, 0.36, 0.37], 'fog_density': 0.004, 'saturation': 1.1}
+PLACES = {'under_water': UNDER_WATER, 'volcano': VOLCANO, 'city_street': CITY_STREET}     # settings that are not a rootcause biome
+PLACE_META = ('land_biome', 'plants', 'rocks', 'light_from_above', 'backdrop', 'backdrop_at', 'backdrop_sink')    # the rest is its palette
 HEAVY_TREES = {'live_oak': 'european_beech', 'american_elm': 'european_beech', 'southern_magnolia': 'european_beech'}
 COLOURS = {  # colour words in the script -> sRGB 0..1, longest match first
     'golden-tan': (0.78, 0.58, 0.32), 'golden': (0.85, 0.64, 0.25), 'gold': (0.9, 0.7, 0.2), 'tan': (0.76, 0.6, 0.42),
@@ -1182,13 +1214,15 @@ def cmd_env(s, a):
         species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees}) if not sea else []
         if sea and not place['plants']:                # bare land: no trees, only the ecosystem's boulders
             trees = []
+        if sea and place.get('rocks') is False:        # and in a town not even those
+            boulders = []
         if sea and place['plants'] == 'kelp':          # water plants where the land's trees would stand
             for v, step in ((1, 0.25), (2, 0.18)):
                 sculta_glb(KELP.format(step=step), edir / f'tree_kelp_{v}.glb', edir / 'work')
         if sea and place.get('backdrop'):              # far behind the stage, sunk a little into the land
             sculta_glb(place['backdrop'], edir / 'backdrop.glb', edir / 'work')
             bx, by = place['backdrop_at']
-            objects.append({'name': 'Backdrop', 'glb': f'env/{e["id"]}/backdrop.glb', 'pos': [bx, by, round(g.at(bx, by) - 2.0, 3)],
+            objects.append({'name': 'Backdrop', 'glb': f'env/{e["id"]}/backdrop.glb', 'pos': [bx, by, round(g.at(bx, by) - place.get('backdrop_sink', 2.0), 3)],
                             'rot': [0, 0, 0], 'kind': 'backdrop'})
         lines = ['units("m")', 'target("godot4")']
         for sp_name in species:

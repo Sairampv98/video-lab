@@ -164,5 +164,86 @@ class T(unittest.TestCase):
                     self.assertLessEqual(set(hand[sid]['outputs']), set(made[sid]['outputs']), (pid, sid))
 
 
+REFERENCES = [  # a change, and words its one sentence must have: where, what is wrong, what is allowed
+    (lambda d: d['environments'][0].setdefault('set_pieces', []).append(
+        {'id': 'room', 'at': [0, 3], 'floor_plan': {'picture': 'plan.png', 'width_m': 6}}),
+     ['environment meadow, set piece room', 'floor plan picture "plan.png" is not in pictures/', 'did you mean "plan1.png"']),
+    (lambda d: d['characters'][0].update(materials={'body': {'from': 'materialcraft', 'file': 'cloth.mcraft'}}),
+     ['character hero, materials.body', 'MaterialCraft file "cloth.mcraft"', 'it has pictures', "named from the script's folder"]),
+    (lambda d: d['characters'][0].update(materials={'body': {'from': 'maps', 'folder': 'maps/leather'}}),
+     ['character hero, materials.body', 'folder of maps "maps/leather" does not exist']),
+    (lambda d: d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': 'The end.', 'page': {'type': 'html', 'src': 'pages/end.html'}}),
+     ['scene s02: page.src', 'the page "end.html" is not there: the folder pages/ does not exist']),
+    (lambda d: d['scenes'][0].update(cards=[{'text': 'Hi', 'on_word': 'firts'}]),
+     ['scene s01, cards entry 1', 'on_word "firts" is not a word of this scene\'s narration', 'did you mean "first"']),
+    (lambda d: d['scenes'][0].update(cards=[{'text': 'Hi', 'on_word': 'zebra'}]),
+     ['on_word "zebra" is not a word', 'it says: this is the first scene']),
+    (lambda d: d['scenes'][0].update(cards=[{'text': 'Hi', 'on_word': 'scene', 'until_word': {'word': 'scene', 'nth': 3}}]),
+     ['scene s01, cards entry 1', 'until_word asks for "scene" the 3rd time', 'says it once', 'nth is from 1 to 1']),
+    (lambda d: d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': 'A map of the road.',
+                                   'page': {'type': 'map', 'pins': [{'place': 'Ujjain', 'on_word': 'road'}, {'place': 'Kashi', 'on_word': 'river'}]}}),
+     ['scene s02, page pins entry 2: on_word "river" is not a word']),
+    (lambda d: d['scenes'].append({'id': 's02', 'kind': 'layout', 'vo': 'Both at once.', 'layout': {'type': 'split', 'panels': ['s01', 's01'],
+                                   'reveal_on_word': [None, 'twice']}}),
+     ['scene s02, layout: reveal_on_word entry 2 "twice" is not a word']),
+    (lambda d: d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': 'The end.', 'page': {'type': 'words', 'lines': [{'text': 'End', 'sound': 'splsh'}]}}),
+     ['scene s02, page lines entry 1: sound "splsh" is not a sound kind', 'did you mean "splash"', 'none or one of whoosh']),
+    (lambda d: d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': 'The end.', 'page': {'type': 'words', 'title': {'text': 'End', 'sound': 'gong.wav'}}}),
+     ['sound "gong.wav" is not a sound kind', 'sound_edits/']),
+    (lambda d: d.update(sounds={'pins': {'prompt': 'a pin'}}),
+     ['sounds: "pins" is not a sound kind', 'did you mean "pin"', 'and bed']),
+]
+GOOD_REFS = [   # what the script may name: these pass
+    lambda d: d['scenes'][0].update(cards=[{'text': 'Hi', 'on_word': 'First,', 'until_word': {'word': 'scene', 'nth': 1}}]),
+    lambda d: d['scenes'][0].update(cards=[{'text': 'Hi', 't': 0.2, 'sound': 'none'}]),
+    lambda d: d['environments'][0].setdefault('set_pieces', []).append(
+        {'id': 'room', 'at': [0, 3], 'floor_plan': {'picture': 'plan1.png', 'width_m': 6}}),
+    lambda d: d['scenes'].append({'id': 's02', 'kind': 'page', 'vo': "Don't stop. Don't.", 'page': {'type': 'words', 'lines': [
+        {'text': 'Go', 'on_word': {'word': "don't", 'nth': 2}, 'sound': 'chime'}]}}),
+]
+
+
+class References(unittest.TestCase):
+    """script3d.py check notices what the script names that is not there: a picture, a file, a sound kind, a word of the narration"""
+    def errors(self, change, pictures=None):
+        d = copy.deepcopy(GOOD); change(d)
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / 'pictures').mkdir(); (Path(td) / 'pictures' / 'plan1.png').write_bytes(b'x')
+            return S.Script(write(td, d), pictures).errors
+
+    def test_each_missing_thing_gets_one_sentence(self):
+        for change, words in REFERENCES:
+            with self.subTest(words=words[0]):
+                e = self.errors(change)
+                self.assertEqual(len(e), 1, e)
+                for w in words:
+                    self.assertIn(w, e[0])
+
+    def test_what_is_there_passes(self):
+        for i, change in enumerate(GOOD_REFS):
+            with self.subTest(i=i):
+                self.assertEqual(self.errors(change), [])
+
+    def test_pictures_folder_given(self):
+        """--pictures moves where the floor plan is looked for"""
+        add = GOOD_REFS[2]
+        with tempfile.TemporaryDirectory() as other:
+            self.assertIn('not in', ' '.join(self.errors(add, other)))
+            (Path(other) / 'plan1.png').write_bytes(b'x')
+            self.assertEqual(self.errors(add, other), [])
+
+    def test_sound_kinds_are_those_of_sfx_cuts(self):
+        import ast
+        tree = ast.parse((HERE.parent / 'tools' / 'sfx_cuts.py').read_text(encoding='utf-8'))
+        kinds = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'KINDS')
+        self.assertEqual(set(kinds), set(SC.SOUND_KINDS))
+
+    def test_check_command_names_it(self):
+        d = copy.deepcopy(GOOD); REFERENCES[4][0](d)
+        with tempfile.TemporaryDirectory() as td:
+            r = sp.run([sys.executable, '-I', str(HERE.parent / 'tools' / 'script3d.py'), 'check', str(write(td, d))], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2); self.assertIn('"firts" is not a word', r.stdout); self.assertNotIn('Traceback', r.stdout + r.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()

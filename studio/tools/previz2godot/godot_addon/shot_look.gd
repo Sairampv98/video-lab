@@ -241,7 +241,40 @@ func _look_outdoor(scene: Node) -> void:
 		_attr.dof_blur_far_enabled = true
 		_attr.dof_blur_amount = float(args.get("dof", 0.04))
 		_cam.attributes = _attr
+	var mist = o.get("mist")
+	if typeof(mist) == TYPE_DICTIONARY:
+		_mist(scene, env, sun, mist, _col(mist.get("color"), sky_mat.sky_horizon_color))
 	_cam.far = 2000.0
+
+
+## Mist with shafts of sun (tools/mist.py): Godot's volumetric fog, lit by the sun through its shadows, thick at the ground and
+## thinning out upwards (a FogVolume with a height falloff). Worked out again every frame (no temporal reprojection), so a frame
+## looks the same however it is reached. Forward+ only.
+func _mist(scene: Node, env: Environment, sun: DirectionalLight3D, m: Dictionary, colour: Color) -> void:
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0                         # only the volume below has mist in it
+	env.volumetric_fog_albedo = colour
+	env.volumetric_fog_anisotropy = 0.6                      # light scatters forward: shafts toward the sun are brightest
+	env.volumetric_fog_length = float(m.get("length_m", 80.0))
+	env.volumetric_fog_detail_spread = 2.0
+	env.volumetric_fog_ambient_inject = 0.08                  # little light from the sky: the sun's shafts and the shade stand apart
+	env.volumetric_fog_sky_affect = 0.15
+	env.volumetric_fog_temporal_reprojection_enabled = false
+	sun.light_volumetric_fog_energy = float(m.get("shafts", 1.5))
+	var fv := FogVolume.new()
+	fv.name = "Mist"
+	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+	var h := maxf(float(m.get("height_m", 3.0)), 0.1)
+	fv.size = Vector3(400.0, h * 8.0, 400.0)
+	var mat := FogMaterial.new()
+	mat.density = float(m.get("density", 0.04))
+	mat.albedo = colour
+	mat.height_falloff = 1.0 / h
+	mat.edge_fade = 0.05
+	fv.material = mat
+	_add(scene, fv)
+	var foot := float(m.get("foot", 0.0))                    # the land under what the camera looks at (script3d.py)
+	fv.position = Vector3(0.0, foot + h * 4.0, 0.0)          # the box stands on it, 8 heights tall: the mist thins out upwards
 
 
 func _look_ids(scene: Node) -> void:
@@ -275,7 +308,63 @@ func _look_ids(scene: Node) -> void:
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 
 
+## A real lens (tools/lens.py does the same sums): when the shot names a focus, the camera carries focus_m and f_stop each frame
+## and what is sharp runs from the near to the far limit of a thin lens on a 36 mm sensor; the blur past them grows to the
+## blur disc of a point far away. Keep it the same as lens.py (tests/test_macro_camera.py).
+const COC_MM := 36.0 / 1500.0
+const PX_PER_AMOUNT := 140.0               # Godot's blur disc is about 140 px wide at dof_blur_amount 1, whatever the picture's size
+                                           # (measured 24 Dec on llvmpipe at 640 and 1280 wide: 136 to 157 px for amounts 0.1 to 0.4)
+
+
+static func lens_limits(lens_mm: float, f_stop: float, focus_m: float) -> Vector2:
+	var f := lens_mm / 1000.0
+	var s := maxf(focus_m, f * 1.001)
+	var h := (lens_mm * lens_mm / (f_stop * COC_MM) + lens_mm) / 1000.0
+	var near := s * (h - f) / (h + s - 2.0 * f)
+	var far := s * (h - f) / (h - s) if s < h else INF
+	return Vector2(near, far)
+
+
+static func lens_disc(lens_mm: float, f_stop: float, focus_m: float, at_m: float) -> float:
+	var f := lens_mm / 1000.0
+	var s := maxf(focus_m, f * 1.001)
+	var d := maxf(at_m, f * 1.001)
+	return (f * f / f_stop) * absf(d - s) / (d * (s - f)) * 1000.0 / 36.0
+
+
+## Godot's depth of field for a thin lens: lens.py godot() (the same two points a side; keep them the same)
+static func lens_godot(lens_mm: float, f_stop: float, focus_m: float, width_px: float) -> Dictionary:
+	var lim := lens_limits(lens_mm, f_stop, focus_m)
+	var full := lens_disc(lens_mm, f_stop, focus_m, focus_m / 4.0)
+	var out := {"near": maxf(lim.x, 0.0005), "near_transition": maxf(lim.x - focus_m / 4.0, 0.0005),
+		"amount": minf(full * width_px / PX_PER_AMOUNT, 1.0), "far": -1.0, "far_transition": 0.0}
+	if is_finite(lim.y):
+		out["far"] = lim.y
+		out["far_transition"] = maxf(2.0 * (2.0 * focus_m - lim.y), 0.0005)
+	return out
+
+
+func _real_lens() -> void:
+	if _attr == null:
+		_attr = CameraAttributesPractical.new()
+		_cam.attributes = _attr
+	var lens := 18.0 / tan(deg_to_rad(_cam.fov) / 2.0)
+	var width := float(_cam.get_viewport().get_visible_rect().size.x)
+	var g := lens_godot(lens, float(_cam.get_meta("f_stop", 2.8)), float(_cam.get_meta("focus_m")), width)
+	_attr.dof_blur_near_enabled = true
+	_attr.dof_blur_near_distance = g["near"]
+	_attr.dof_blur_near_transition = g["near_transition"]
+	_attr.dof_blur_far_enabled = g["far"] > 0.0
+	if g["far"] > 0.0:
+		_attr.dof_blur_far_distance = g["far"]
+		_attr.dof_blur_far_transition = g["far_transition"]
+	_attr.dof_blur_amount = g["amount"]
+
+
 func _process(_delta: float) -> void:
+	if _cam and _cam.has_meta("focus_m"):
+		_real_lens()
+		return
 	if _attr and _target and _cam:
 		var d := _cam.global_position.distance_to(_target.global_position)
 		_attr.dof_blur_far_distance = d * 1.6

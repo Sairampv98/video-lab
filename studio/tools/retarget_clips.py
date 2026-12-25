@@ -929,6 +929,124 @@ def retarget(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0
     return report
 
 
+def joint_names(doc):
+    """the names of a GLB's skin joints (all its nodes when it has no skin)"""
+    if doc.get('skins'):
+        return {doc['nodes'][j].get('name', '') for j in doc['skins'][0]['joints']}
+    return {n.get('name', '') for n in doc['nodes']}
+
+
+def native_body(doc, folder):
+    """which of Mesh2Motion's bodies this model's skeleton is (its joints, all its leg joints among them, are that body's
+    rest pose's joints, as in a model made in Mesh2Motion or taken from its library), or None. Its clips then fit as they are and are not carried over"""
+    ours, best = joint_names(doc), (0.0, None)
+    for b in BODIES:
+        f = Path(folder) / b / 'rest-pose.glb'
+        if not f.is_file():
+            continue
+        theirs = joint_names(read_clip(f)[0])
+        legs = {n.format(s=s) for c in BODIES[b]['legs'].values() for n in c for s in BODIES[b]['sides']} | {BODIES[b]['hips'], BODIES[b]['head']}
+        if not legs <= ours:
+            continue
+        known = len(ours & theirs) / max(len(ours), 1)             # a model may leave out joints (fingers), never add its own
+        if known >= 0.95 and len(ours & theirs) / max(len(theirs), 1) > best[0]:
+            best = (len(ours & theirs) / max(len(theirs), 1), b)
+    return best[1]
+
+
+def _height_of(doc, binc, name):
+    """(world height of a joint above the lowest joint, the world scale of its parent) in the pose the nodes rest in"""
+    ts = np.zeros(1)
+    pose = play(doc, binc, None, ts)
+    floor = min(p[0, 1] for _, p in pose.values())
+    par = {c: i for i, n in enumerate(doc['nodes']) for c in n.get('children', [])}
+    i = next(k for k, n in enumerate(doc['nodes']) if n.get('name') == name)
+    k = 1.0
+    j = par.get(i)
+    while j is not None:
+        k *= float(np.mean(doc['nodes'][j].get('scale', [1, 1, 1])))
+        j = par.get(j)
+    return pose[name][1][0, 1] - floor, k
+
+
+def turn_to_x(doc):
+    """a Mesh2Motion model faces +Z, ours face +X: put the scene's top nodes under one node turned 90 degrees about +Y"""
+    sc = doc['scenes'][doc.get('scene', 0)]
+    doc['nodes'].append({'name': 'face_x', 'rotation': [0.0, math.sin(math.pi / 4), 0.0, math.cos(math.pi / 4)], 'children': list(sc['nodes'])})
+    sc['nodes'] = [len(doc['nodes']) - 1]
+
+
+def copy_clips(model, folder, body_name, out, names=None, credit='Mesh2Motion (CC0 1.0)', prefix=''):
+    """write `out`: a model whose skeleton is Mesh2Motion's own (native_body) with that body's clips added as they are, each
+    named `prefix` + its name; returns {name: length_s, loops, speed_mps}, as retarget does. Turns are copied joint by joint;
+    the hips' path is scaled from the clips' legs to this model's, and no other joint moves, so a model built heavier or
+    taller than the clips' own keeps its bones' lengths"""
+    body = BODIES[body_name]
+    files, rest = load_body(folder, body)
+    names = list(names or files)
+    missing = [n for n in names if n not in files]
+    if missing:
+        raise ValueError(f'no clip {", ".join(missing)} in {folder}; it has {", ".join(files)}')
+    doc, binc = rc.read_glb(model)
+    new = [prefix + n for n in names]
+    if any(a.get('name') in new for a in doc.get('animations', [])):
+        doc['animations'] = [a for a in doc['animations'] if a.get('name') not in new]
+        binc = rc.compact(doc, binc)
+    doc.setdefault('animations', [])
+    by_name = {n.get('name'): i for i, n in enumerate(doc['nodes'])}
+    rdoc, rbin = read_clip(Path(folder) / 'rest-pose.glb')
+    hm, km = _height_of(doc, binc, body['hips'])
+    hc, kc = _height_of(rdoc, rbin, body['hips'])
+    size = hm / max(hc, 1e-9)                                      # the model against the clips' skeleton, in the world
+    local = size * kc / km                                         # and in the hips' parent's own space
+    h0 = np.array(doc['nodes'][by_name[body['hips']]].get('translation', [0, 0, 0]), float)
+    r0 = None
+    info = doc.setdefault('extras', {}).setdefault('clips', {})
+    report = {}
+    for name in names:
+        src, sbin = read_clip(files[name])
+        anim = src['animations'][0]
+        sname = {i: n.get('name') for i, n in enumerate(src['nodes'])}
+        if r0 is None:
+            ri = next(i for i, n in sname.items() if n == body['hips'])
+            r0 = np.array(src['nodes'][ri].get('translation', [0, 0, 0]), float)
+        length = max(float(rc.accessor(src, sbin, s['input'])[-1, 0]) for s in anim['samplers'])
+        an = {'name': prefix + name, 'samplers': [], 'channels': []}
+        times = {}
+        for ch in anim['channels']:
+            j, path = by_name.get(sname.get(ch['target']['node'])), ch['target']['path']
+            if j is None or path == 'scale' or (path == 'translation' and sname[ch['target']['node']] != body['hips']):
+                continue
+            smp = anim['samplers'][ch['sampler']]
+            if smp['input'] not in times:
+                times[smp['input']] = rc.add_accessor(doc, binc, rc.accessor(src, sbin, smp['input']).astype(float), 'SCALAR')
+            v = rc.accessor(src, sbin, smp['output']).astype(float)
+            if path == 'translation':
+                v = h0 + local * (v - r0)
+            how = smp.get('interpolation', 'LINEAR')
+            an['samplers'].append({'input': times[smp['input']], 'output': rc.add_accessor(doc, binc, v, 'VEC4' if path == 'rotation' else 'VEC3'),
+                                   'interpolation': how})
+            an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': j, 'path': path}})
+        doc['animations'].append(an)
+        clip, _, loops, _ = whole(lambda ts: play(src, sbin, anim, ts), length, body, rest)
+        speed = 0.0
+        if loops and not AFLOAT.search(name):
+            feet = []
+            for kind, chain in body['legs'].items():
+                for sd in body['sides']:
+                    fl = [n.format(s=sd) for n in body['floor'][kind]]
+                    ch = [n.format(s=sd) for n in chain]
+                    reach = sum(np.linalg.norm(rest[b][1][0] - rest[a][1][0]) for a, b in zip(ch, ch[1:]))
+                    up = np.min([clip[n][1][:, 1] - rest[n][1][0, 1] for n in fl], 0)
+                    feet.append({'goal': np.mean([clip[n][1] for n in fl], 0), 'up': np.maximum(up, 0), 'low': 0.035 * reach})
+            speed = stride(feet, hc) * size
+        report[name] = {'length_s': round(length, 3), 'loops': bool(loops), 'speed_mps': round(float(speed), 3)}
+        info.setdefault('lengths_s', {})[prefix + name] = report[name]['length_s']
+        info.setdefault('retargeted', {})[prefix + name] = dict(report[name], source=f'{body_name}/{files[name].name}', credit=credit, native=True)
+    rc.write_glb(out, doc, binc)
+    return report
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('model', nargs='?'); ap.add_argument('--from', dest='folder', required=True); ap.add_argument('--body', required=True, choices=sorted(BODIES))

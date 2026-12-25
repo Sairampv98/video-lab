@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 import char_edit as CE     # noqa: E402
 import script3d as S       # noqa: E402
 import test_bones as TB    # noqa: E402
+import test_retarget_clips as TR   # noqa: E402
 
 JAW = {'op': 'add', 'name': 'jaw', 'parent': 'head', 'at': [0, 1.65, 0], 'face': {'kind': 'jaw', 'open_deg': 10},
        'region': {'shape': 'box', 'min': [0.05, 1.6, -0.1], 'max': [0.2, 1.65, 0.1]}, 'soft': 0.0, 'take_from': ['head']}
@@ -98,6 +99,101 @@ class EditFile(unittest.TestCase):
         self.write('mia', {'format': 'x'})
         self.assertEqual(CE.main(['check', str(sp)]), 2)
         self.assertEqual(CE.main(['show', str(sp), 'sam']), 0)
+
+
+class Writer(unittest.TestCase):
+    """char_edit.add and drop are the one writer of edit files: the desk and any later editor go through them"""
+
+    def setUp(self):
+        self.keep = tempfile.TemporaryDirectory(); self.project = Path(self.keep.name)
+
+    def tearDown(self):
+        self.keep.cleanup()
+
+    def test_add_lists_and_drops_and_logs_every_change(self):
+        d = script()
+        CE.add(self.project, d, 'sam', 'face', {'jaw': {'open_deg': 18}}, by='desk', when='t1')
+        CE.add(self.project, d, 'sam', 'clips', {'walk': [{'pace': 0.9}]}, by='desk', when='t2')
+        CE.add(self.project, d, 'sam', 'bones', TAIL, when='t3')
+        x = CE.read(self.project, 'sam')
+        self.assertEqual([w for _, _, w in CE.items(x)], ['bones: add tail_1', 'face: jaw {"open_deg": 18}', 'clips: walk {"pace": 0.9}'])
+        self.assertEqual([(g['when'], g['by']) for g in x['log']], [('t1', 'desk'), ('t2', 'desk'), ('t3', 'hand')])
+        self.assertEqual(CE.drop(self.project, d, 'sam', 3, by='desk', when='t4'), 'clips: walk {"pace": 0.9}')
+        x = CE.read(self.project, 'sam')
+        self.assertNotIn('clips', x); self.assertEqual(x['log'][-1]['what'], 'removed clips: walk {"pace": 0.9}')
+        self.assertEqual(CE.problems(d, self.project), [])
+        text = CE.path(self.project, 'sam').read_text()
+        self.assertEqual(text, CE.dump(x), 'always the same layout, so a change shows as a small diff')
+        for section, value, words in (('clips', {'wlak': [{'pace': 1}]}, 'no motion script "wlak"'), ('clips', {'walk': [{'fly': 2}]}, 'a change is one of'),
+                                      ('clips', {'walk': [{'pace': 9}]}, 'pace is 0.2 to 5'), ('clips', {'walk': [{'turn': 3}]}, 'can not be made'),
+                                      ('face', {'jaw': {'open_deg': 90}}, 'open_deg'), ('shape', {'a': 1}, 'no section "shape"'),
+                                      ('log', {'a': 1}, 'no section "log"')):
+            with self.assertRaises(ValueError) as e:
+                CE.add(self.project, d, 'sam', section, value)
+            self.assertIn(words, str(e.exception))
+            self.assertEqual(CE.path(self.project, 'sam').read_text(), text, f'{section}: a mistake writes nothing')
+        with self.assertRaises(ValueError):
+            CE.add(self.project, d, 'nobody', 'face', {'jaw': {'open_deg': 10}})
+        with self.assertRaises(ValueError):
+            CE.drop(self.project, d, 'sam', 9)
+
+    def test_the_command_line_adds_lists_and_drops(self):
+        sp = self.project / 'script.json'; sp.write_text(json.dumps(script()))
+        self.assertEqual(CE.main(['add', str(sp), 'sam', 'clips', '{"walk": [{"stride": 0.9}]}', '--what', 'shorter steps']), 0)
+        self.assertEqual(CE.main(['add', str(sp), 'sam', 'clips', '{"walk": [{"pace": "fast"}]}']), 2)
+        self.assertEqual(CE.main(['list', str(sp), 'sam']), 0)
+        self.assertEqual(CE.read(self.project, 'sam')['log'][0]['what'], 'shorter steps')
+        self.assertEqual(CE.main(['drop', str(sp), 'sam', '1']), 0)
+        self.assertEqual(CE.items(CE.read(self.project, 'sam')), [])
+
+    def test_a_clip_edit_survives_every_rebuild_and_can_be_removed(self):
+        """the clips step plays the scripts on a fresh model each build: the edit file's changes go on each time, on the
+        script and on its styled versions, and are gone once removed"""
+        import clip_source as CS
+        d = script()
+        CE.add(self.project, d, 'sam', 'clips', {'walk': [{'pace': 0.5}]})
+
+        def build(do):
+            glb = self.project / 'work' / 'sam.glb'; glb.parent.mkdir(exist_ok=True); TR.person_glb(glb)
+            said = []
+            got = CS.scripted(glb, 'sam', None, False, [{'do': do}], {}, said.append, edits=CE.clips(self.project, 'sam'))
+            return TR.R.rc.read_glb(glb)[0]['extras']['clips']['lengths_s'][next(iter(got.values()))['clip']], said
+
+        plain, said = build('walk')
+        self.assertAlmostEqual(plain, 3.3, 2); self.assertTrue(any('changed by its edit file' in s for s in said), said)
+        self.assertAlmostEqual(build('walk')[0], plain, 3, 'a second build gives the same edited clip')
+        self.assertGreater(build('walk+tired')[0], plain, 'the edit of the walk goes on the tired walk too')
+        CE.add(self.project, d, 'sam', 'clips', {'pray': [{'pace': 0.5}]})
+        self.assertTrue(any('WARN' in s and 'pray' in s for s in build('walk')[1]), 'an edit of a clip it does not play is named')
+        CE.drop(self.project, d, 'sam', 1); CE.drop(self.project, d, 'sam', 1)
+        self.assertAlmostEqual(build('walk')[0], 1.667, 2)
+        said = []
+        CS.add(self.project / 'work' / 'sam.glb', {'id': 'sam'}, {'scenes': []}, {}, say=said.append, edits={'walk': [{'pace': 0.5}]})
+        self.assertTrue(any('WARN' in s and 'plays no motion scripts' in s for s in said), 'ready-made clips take no changes, and it says so')
+
+    def test_script3d_hands_the_clips_to_the_clip_step(self):
+        src = (HERE.parent / 'tools' / 'script3d.py').read_text(encoding='utf-8')
+        self.assertIn("edits=CE.clips(", src)
+
+    def test_the_desk_lists_adds_and_removes_through_char_edit(self):
+        import review_desk as D
+        here = self.project / 'job'; (here / 'out').mkdir(parents=True)
+        (here / 'job.json').write_text(json.dumps({'format': 'pipeline_job.v1', 'name': 't', 'out': (here / 'out').as_posix(),
+                                                   'stages': [{'id': 'models', 'cmd': ['x'], 'outputs': []}]}))
+        (here / 'script.json').write_text(json.dumps(script()))
+        desk = D.Desk(here / 'job.json')
+        self.assertEqual(desk.edits('sam'), [])
+        got = desk.edit_add('sam', 'clips', {'walk': [{'pace': 0.9}]}, 'slower')
+        self.assertEqual(got['edits'], [{'n': 1, 'section': 'clips', 'words': 'clips: walk {"pace": 0.9}'}])
+        self.assertEqual(CE.read(here, 'sam')['log'][0], {**CE.read(here, 'sam')['log'][0], 'by': 'desk', 'what': 'slower'})
+        with self.assertRaises(ValueError):
+            desk.edit_add('sam', 'clips', {'walk': [{'pace': 'fast'}]})
+        self.assertEqual(desk.edit_drop('sam', 1)['edits'], [])
+        html = (HERE.parent / 'tools' / 'review_desk' / 'desk.html').read_text(encoding='utf-8')
+        self.assertIn('/api/edit_drop', html); self.assertIn('/api/edit_add', html)
+        part = (HERE.parent / 'tools' / 'review_desk.py').read_text(encoding='utf-8').split('def edits(')[1].split('def layer_info')[0]
+        self.assertIn('CE.add(', part); self.assertIn('CE.drop(', part)
+        self.assertNotIn('write_text', part, 'the desk writes no edit file itself')
 
 
 if __name__ == '__main__':

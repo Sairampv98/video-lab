@@ -63,9 +63,14 @@
  "scenes": [
   {
    "id": "a01",
-   "beat": "a tower hides the jump; a cape",
+   "beat": "a tower hides the jump; a cape; he talks through the bounce",
    "environment": "fair",
-   "vo": "One two three four five six seven eight nine ten eleven twelve.",
+   "vo": [
+    {
+     "who": "sam",
+     "text": "One two three four five six. Look at me, I can bounce. Seven eight nine ten eleven twelve."
+    }
+   ],
    "cast": [
     {
      "id": "sam",
@@ -104,8 +109,8 @@
       0.0
      ],
      "during": [
-      0.5,
-      0.78
+      0.3,
+      0.5
      ],
      "times": 2,
      "up_m": 0.4,
@@ -131,7 +136,7 @@
      }
     ]
    },
-   "hold_s": 8.0
+   "hold_s": 4.0
   },
   {
    "id": "a02",
@@ -190,7 +195,216 @@
      }
     ]
    }
+  },
+  {
+   "id": "a03",
+   "beat": "a ball from her left: she flinches the other way",
+   "environment": "fair",
+   "vo": "One two three four five six seven eight nine ten.",
+   "hold_s": 1.0,
+   "cast": [
+    {
+     "id": "sam",
+     "at": [
+      3.1,
+      -5
+     ],
+     "face_deg": -90,
+     "holds": [
+      "ball"
+     ],
+     "actions": [
+      {
+       "do": "throw",
+       "prop": "ball",
+       "to": "mia",
+       "during": [
+        0.1,
+        0.5
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mia",
+     "at": [
+      1.0,
+      -5
+     ],
+     "face_deg": 0
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       2.0,
+       -9.2,
+       0.9
+      ],
+      "target": [
+       2.0,
+       -5,
+       0.5
+      ],
+      "lens": 40
+     }
+    ]
+   }
+  },
+  {
+   "id": "a04",
+   "beat": "props round a contact: he picks up a ball, walks to the castle with it, bounces, sits and throws it to Mia",
+   "environment": "fair",
+   "vo": [
+    {
+     "who": "sam",
+     "text": "I found a ball. Watch me bounce with it. Now catch, Mia!"
+    }
+   ],
+   "cast": [
+    {
+     "id": "sam",
+     "at": [
+      -3.6,
+      -2.6
+     ],
+     "face_deg": 0,
+     "actions": [
+      {
+       "do": "pick_up",
+       "prop": "ball",
+       "during": [
+        0.02,
+        0.1
+       ]
+      },
+      {
+       "do": "throw",
+       "prop": "ball",
+       "to": "mia",
+       "during": [
+        0.82,
+        0.95
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ball",
+     "at": [
+      -3.0,
+      -2.6
+     ]
+    },
+    {
+     "id": "mia",
+     "at": [
+      2.6,
+      -3.4
+     ],
+     "face_deg": 150
+    }
+   ],
+   "contacts": [
+    {
+     "do": "bounce",
+     "who": "sam",
+     "on": "castle",
+     "at": [
+      0.2,
+      0.0
+     ],
+     "during": [
+      0.32,
+      0.55
+     ],
+     "times": 2,
+     "up_m": 0.4,
+     "then": "sit"
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       0.0,
+       -10.5,
+       2.4
+      ],
+      "target": [
+       -0.3,
+       -0.8,
+       0.8
+      ],
+      "lens": 28
+     }
+    ]
+   },
+   "hold_s": 4.5
+  },
+  {
+   "id": "a05",
+   "beat": "a crawl moves by its clip's own path: the hands and knees stay where they rest",
+   "environment": "fair",
+   "vo": "She crawls along the grass, one hand at a time.",
+   "hold_s": 1.0,
+   "cast": [
+    {
+     "id": "mia",
+     "at": [
+      -2.4,
+      -4.6
+     ],
+     "face_deg": 0,
+     "move_to": [
+      -1.45,
+      -4.6
+     ],
+     "move": [
+      0.1,
+      0.95
+     ],
+     "actions": [
+      {
+       "do": "crawl",
+       "from": "mesh2motion",
+       "loops": true,
+       "during": [
+        0.1,
+        0.95
+       ]
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       -1.9,
+       -6.6,
+       0.6
+      ],
+      "target": [
+       -1.9,
+       -4.6,
+       0.2
+      ],
+      "lens": 30
+     }
+    ]
+   }
   }
  ],
- "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film"
+ "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film",
+ "voices": {
+  "sam": "am_michael"
+ }
 }

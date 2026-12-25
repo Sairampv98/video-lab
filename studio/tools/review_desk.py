@@ -662,6 +662,9 @@ class Desk:
         self.log_path = self.out / 'review' / 'desk_run.log'
         self.dry = bool(os.environ.get('REVIEW_DESK_DRYRUN'))
         self.roots = [self.out.resolve(), self.here.resolve(), (STUDIO / 'node_modules' / 'three').resolve()]
+        import shelf as SH
+        if SH.folder().exists():
+            self.roots.append(SH.folder().resolve())               # the pictures of the ready characters
         pics = self.here / 'pictures'
         if pics.exists():
             self.roots.append(pics.resolve())
@@ -1063,6 +1066,65 @@ class Desk:
         return {'ok': True, 'out': f'{st["provider"]} ({st["model"]}) is driving, up to {steps} steps; its actions show below'}
 
     # ---- models: how each one is made (pictures, a generator, words), the accelerators, and uploading a model
+    # ---- Script: a form that writes script.json, checked after every change (studio/WITHOUT_AN_LLM.md step 4)
+    def script_form(self):
+        """the script, the schema the form is drawn from, what the lists offer, and what is wrong now"""
+        import shelf as SH
+        d = self.script()
+        if d is None:
+            return {'ok': False, 'error': 'No script.json next to the job: python -I tools/script3d.py new FOLDER makes one.'}
+        schema = json.loads((STUDIO / 'schemas' / 'video_script.v1.json').read_text(encoding='utf-8'))
+        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None}
+                 for k, v in SH.entries().items()]
+        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'problems': self.script_check(d)['problems']}
+
+    def script_check(self, d):
+        """every mistake script3d.py check would name in d, without saving it: it is written beside script.json for a moment,
+        so that files named from the project folder are found"""
+        import script3d as S3
+        import script_check as SC
+        if not isinstance(d, dict):
+            return {'ok': True, 'problems': ['the script must be one object']}
+        tmp = self.here / '.script_form_check.json'
+        try:
+            tmp.write_text(json.dumps(d, indent=1), encoding='utf-8')
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):
+                found = list(S3.Script(tmp).errors)
+        except SystemExit as e:
+            found = [str(e)]
+        finally:
+            tmp.unlink(missing_ok=True)
+        return {'ok': True, 'problems': found}
+
+    def script_save(self, d):
+        """write the form's script as script.json (the old one kept as script.json.bak); when job.json no longer fits it, write
+        that again from the script too (the old one kept, as script3d.py new --job does). Saved with mistakes too, so nothing
+        typed is lost; the first step of the run names them"""
+        import script_check as SC
+        import new_project as NP
+        if not isinstance(d, dict) or not isinstance(d.get('scenes'), list):
+            raise ValueError('the script must be an object with scenes')
+        sp = self.here / 'script.json'
+        if sp.exists():
+            shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        sp.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+        problems = self.script_check(d)['problems']
+        said = []
+        if not problems and SC.job_problems(d, sp) and self.job_path.name == 'job.json':
+            old, n = self.here / 'job.old.json', 2
+            while old.exists():
+                old, n = self.here / f'job.old{n}.json', n + 1
+            self.job_path.replace(old)
+            fresh = NP.make_job(d, self.here)
+            fresh['out'] = self.job.get('out', fresh['out'])                # the old job's out folder is kept
+            NP.write_job(self.job_path, fresh)
+            self.job, _, self.out, self.ctx = PL.load_job(self.job_path)
+            said.append(f'job.json written again to fit the script (the old one is {old.name})')
+        self.mark_saved(f'{sp.as_posix()}#script', self.job['stages'][0]['id'])
+        return {'ok': True, 'problems': problems, 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
+                + '; press Run on / re-render to make the video'}
+
     def models_data(self):
         import gen3d
         d = self.script() or {}
@@ -1073,7 +1135,7 @@ class Desk:
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
                 extra = {}
                 if kind == 'character':
-                    extra = self.layer_info(c)
+                    extra = {**self.layer_info(c), 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
@@ -1083,8 +1145,32 @@ class Desk:
         mdir = self.here / 'materials'
         lib = {'materialcraft': sorted(f.relative_to(self.here).as_posix() for f in mdir.rglob('*') if f.suffix in ('.sbs', '.mcmat')) if mdir.exists() else [],
                'maps': sorted(f.relative_to(self.here).as_posix() for f in mdir.iterdir() if f.is_dir() and MT.find_maps(f)) if mdir.exists() else []}
+        import shelf as SH
+        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'by': v['by'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
+                  'here': (SH.folder() / f'{k}.glb').is_file()} for k, v in SH.entries().items()]
         return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets,
-                'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix()}
+                'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix(), 'shelf': ready}
+
+    def edits(self, cid):
+        """the hand edits of a character's edit file (tools/char_edit.py) as the desk lists them: [{n, section, words}]"""
+        import char_edit as CE
+        try:
+            x = CE.read(self.here, cid) or {}
+        except (SystemExit, Exception) as e:
+            return [{'n': 0, 'section': 'problem', 'words': str(e)[:200]}]
+        return [{'n': i + 1, 'section': s, 'words': w} for i, (s, _, w) in enumerate(CE.items(x))]
+
+    def edit_add(self, cid, section, value, what=None):
+        """add an edit through char_edit.py, the one writer of edit files"""
+        import char_edit as CE
+        CE.add(self.here, self.script() or {}, cid, section, value, by='desk', what=what)
+        return {'ok': True, 'edits': self.edits(cid)}
+
+    def edit_drop(self, cid, n):
+        """take one edit out through char_edit.py"""
+        import char_edit as CE
+        words = CE.drop(self.here, self.script() or {}, cid, int(n), by='desk')
+        return {'ok': True, 'removed': words, 'edits': self.edits(cid)}
 
     def layer_info(self, c):
         """the clothes-and-hair choice of a character: its setting, the base body pictures found, and the colour parts
@@ -1142,6 +1228,12 @@ class Desk:
                 ch['layers'] = ly
             else:
                 ch['layers'] = ly if ly in ('base', 'none') else None
+        if 'shelf' in fields and group == 'characters':
+            import shelf as SH
+            pick = str(fields['shelf'] or '').strip()
+            if pick and SH.problem(pick):
+                raise ValueError(SH.problem(pick))
+            ch['shelf'] = pick or None
         if 'materials' in fields:
             mats = {}
             for piece, src in (fields['materials'] or {}).items():
@@ -1655,6 +1747,10 @@ def make_handler(desk, key):
                     if d['status'] not in ('kept', 'saved', 'open'):
                         return self.send(400, {'error': 'status'})
                     return self.send(200, desk.decide(d['file'], d['status']))
+                if u.path == '/api/edit_add':
+                    return self.send(200, desk.edit_add(d['id'], d['section'], d['value'], d.get('what')))
+                if u.path == '/api/edit_drop':
+                    return self.send(200, desk.edit_drop(d['id'], d['n']))
                 if u.path == '/api/approve':
                     return self.send(200, self.pipe('approve', d['stage']))
                 if u.path == '/api/note':
@@ -1673,6 +1769,12 @@ def make_handler(desk, key):
                     return self.send(200, desk.captions_save(d['cues']))
                 if u.path == '/api/captions_preview':
                     return self.send(200, desk.captions_preview())
+                if u.path == '/api/script_form':
+                    return self.send(200, desk.script_form())
+                if u.path == '/api/script_check':
+                    return self.send(200, desk.script_check(d.get('script')))
+                if u.path == '/api/script_save':
+                    return self.send(200, desk.script_save(d.get('script')))
                 if u.path == '/api/models':
                     return self.send(200, desk.models_data())
                 if u.path == '/api/models_save':

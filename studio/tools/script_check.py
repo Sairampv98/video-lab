@@ -279,6 +279,10 @@ def job_problems(data, script_path):
             m = re.fullmatch(r'\{out\}/([^/*]+)\.(vo\.json|scenes\.v1\.json)', f)
             if m and m[1] != data.get('id'):
                 say('name', f'it names the files of "{m[1]}", but this script\'s id is "{data.get("id")}"{again}')
+        cmd = [x for x in st.get('cmd', []) if isinstance(x, str)]
+        for flag, want, what in (('--title', data.get('title'), 'title'), ('--fps', data.get('fps', 24), 'fps'), ('--voice', data.get('voice', 'am_michael'), 'voice')):
+            if flag in cmd[:-1] and want is not None and cmd[cmd.index(flag) + 1] != str(want):
+                say(flag, f'stage {st.get("id")} still has the {what} "{cmd[cmd.index(flag) + 1]}", but the script\'s is "{want}"{again}')
         for f in st.get('inputs', []):
             m = re.fullmatch(r'\{here\}/([^*?\[]+)', f)
             if m and not (here / m[1]).exists():
@@ -290,3 +294,152 @@ def job_problems(data, script_path):
     if pages and 'pages' not in ids and 'plan' in ids:
         say('pages', f'scene {pages[0]} is a page or has cards, but there is no pages stage{again}')
     return found
+
+
+# ---------------------------------------------------------------- what the script names: files, sounds, words
+
+SOUND_KINDS = ('whoosh', 'riser', 'boom', 'impact', 'pin', 'stamp', 'pen', 'pop', 'splash', 'chime')   # tools/sfx_cuts.py KINDS
+WORD_KEYS = ('on_word', 'until_word', 'glow_word', 'reveal_on_word')
+FILE_LIKE = re.compile(r'\.(wav|mp3|ogg|flac|m4a|aac|png|jpe?g|webp|svg|gif|html?)$', re.I)
+
+
+def norm_word(w):
+    """a word as tools/pages.py matches it against the narration's timing: small letters and digits, apostrophes kept"""
+    return re.sub(r"[^a-z0-9']", '', str(w).lower())
+
+
+def narration(sc):
+    vo = sc.get('vo')
+    if isinstance(vo, str):
+        return vo
+    if isinstance(vo, list):
+        return ' '.join(x.get('text', '') for x in vo if isinstance(x, dict) and isinstance(x.get('text'), str))
+    return ''
+
+
+def _missing_file(f, what, base_label):
+    """one sentence for a file that is not there, with the near names in its folder"""
+    folder = f.parent
+    if not folder.is_dir():
+        return f'{what} "{f.name}" is not there: the folder {base_label} does not exist'
+    have = sorted(x.name for x in folder.iterdir() if not x.name.startswith('.'))
+    near = close_to(f.name, have, 0.6)
+    if near:
+        return f'{what} "{f.name}" is not in {base_label}; did you mean "{near}"?'
+    if not have:
+        return f'{what} "{f.name}" is not in {base_label}, which is empty'
+    return f'{what} "{f.name}" is not in {base_label}; it has ' + ', '.join(have[:8]) + (f' and {len(have) - 8} more' if len(have) > 8 else '')
+
+
+def _where(base, path):
+    return base + (', ' + ' '.join(path) if path else '')
+
+
+def _cues(node, path):
+    """(path, key, value) for every word cue and every sound under a scene"""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == 'vo':
+                continue
+            if k in WORD_KEYS or k == 'sound':
+                yield path, k, v
+            elif isinstance(v, (dict, list)):
+                yield from _cues(v, path + [k])
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _cues(v, path[:-1] + [f'{path[-1]} entry {i + 1}'] if path else [f'entry {i + 1}'])
+
+
+def reference_problems(data, script_path, pictures=None):
+    """What the script names that is not there: a picture, a MaterialCraft file or an html page that does not exist; a sound kind
+    that tools/sfx_cuts.py does not have (it would silently become a pop); a word in on_word (until_word, glow_word,
+    reveal_on_word) that the scene's narration does not say, or not as often as nth asks. One sentence each."""
+    found = []
+    here = Path(script_path).resolve().parent
+    pdir = Path(pictures).absolute() if pictures else here / 'pictures'
+
+    def rel(p):
+        try:
+            return p.relative_to(here).as_posix() + '/' if p != here else 'the script\'s folder'
+        except ValueError:
+            return p.as_posix() + '/'
+
+    def file_at(base, name):
+        f = Path(name)
+        return f if f.is_absolute() else base / f
+    # files
+    for kind, label in (('characters', 'character'), ('props', 'prop')):
+        for x in data.get(kind, []) if isinstance(data.get(kind), list) else []:
+            if not isinstance(x, dict) or not isinstance(x.get('materials'), dict):
+                continue
+            for piece, src in x['materials'].items():
+                if not isinstance(src, dict):
+                    continue
+                where = f'{label} {x.get("id")}, materials.{piece}'
+                for k, what in (('file', 'the MaterialCraft file'), ('image', 'the picture'), ('folder', 'the folder of maps')):
+                    v = src.get(k)
+                    if not isinstance(v, str) or not v.strip():
+                        continue
+                    f = file_at(here, v)
+                    if k == 'folder' and not f.is_dir():
+                        found.append(f'{where}: {what} "{v}" does not exist (a folder is named from the script\'s folder)')
+                    elif k != 'folder' and not f.is_file():
+                        found.append(f'{where}: ' + _missing_file(f, what, rel(f.parent)) + ' (named from the script\'s folder)')
+    for env in data.get('environments', []) if isinstance(data.get('environments'), list) else []:
+        for sp_ in env.get('set_pieces', []) if isinstance(env, dict) and isinstance(env.get('set_pieces'), list) else []:
+            fp = sp_.get('floor_plan') if isinstance(sp_, dict) else None
+            if isinstance(fp, dict) and isinstance(fp.get('picture'), str) and fp['picture'].strip():
+                f = file_at(pdir, fp['picture'])
+                if not f.is_file():
+                    found.append(f'environment {env.get("id")}, set piece {sp_.get("id")}: '
+                                 + _missing_file(f, 'the floor plan picture', rel(f.parent)) + ' (it is named from the pictures folder)')
+    # sounds
+    if isinstance(data.get('sounds'), dict):
+        for k in data['sounds']:
+            if k not in SOUND_KINDS + ('bed',):
+                near = close_to(k, SOUND_KINDS + ('bed',), 0.6)
+                found.append(f'sounds: "{k}" is not a sound kind' + (f'; did you mean "{near}"?' if near else '')
+                             + f'; the kinds are {", ".join(SOUND_KINDS)} and bed')
+    for sc in data.get('scenes', []) if isinstance(data.get('scenes'), list) else []:
+        if not isinstance(sc, dict):
+            continue
+        base = f'scene {sc.get("id")}'
+        pg = sc.get('page')
+        if isinstance(pg, dict) and isinstance(pg.get('src'), str) and pg['src'].strip():
+            f = file_at(here, pg['src'])
+            if not f.is_file():
+                found.append(f'{base}: page.src: ' + _missing_file(f, 'the page', rel(f.parent)) + ' (it is named from the script\'s folder)')
+        said = [norm_word(w) for w in narration(sc).split()]
+        said = [w for w in said if w]
+        for path, key, v in _cues(sc, []):
+            where = _where(base, path)
+            if key == 'sound':
+                if isinstance(v, str) and v not in SOUND_KINDS + ('none',):
+                    near = close_to(v, SOUND_KINDS, 0.6)
+                    found.append(f'{where}: sound "{v}" is not a sound kind' + (f'; did you mean "{near}"?' if near else '')
+                                 + f'; it is none or one of {", ".join(SOUND_KINDS)}'
+                                 + ('. A sound file of your own goes in projects/<id>/sound_edits/ (templates/VIDEO_SCRIPT.md)'
+                                    if FILE_LIKE.search(v) else ''))
+                continue
+            for i, cue in enumerate(v if isinstance(v, list) else [v]):
+                if cue is None:
+                    continue
+                w, nth = (cue.get('word'), cue.get('nth', 1)) if isinstance(cue, dict) else (cue, 1)
+                if not isinstance(w, str) or not isinstance(nth, int) or isinstance(nth, bool):
+                    continue
+                label = f'{key} entry {i + 1}' if isinstance(v, list) else key
+                if not said:
+                    continue                    # a missing or empty narration is said once, by the schema check or script3d.py
+                times = said.count(norm_word(w))
+                if times == 0:
+                    near = close_to(norm_word(w), sorted(set(said)), 0.6)
+                    found.append(f'{where}: {label} "{w}" is not a word of this scene\'s narration'
+                                 + (f'; did you mean "{near}"?' if near else '; it says: ' + ' '.join(said[:14]) + (' ...' if len(said) > 14 else '')))
+                elif nth > times:
+                    found.append(f'{where}: {label} asks for "{w}" the {ordinal(nth)} time, but the narration says it '
+                                 + ('once' if times == 1 else f'{times} times') + f'; nth is from 1 to {times}')
+    return found
+
+
+def ordinal(n):
+    return f'{n}{"th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")}'

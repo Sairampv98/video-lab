@@ -4,6 +4,7 @@ unimate_cpu.py that need no weights. The bodies are made here, so no downloaded 
     python -m unittest tests.test_clip_check        (from the studio folder)
 """
 import contextlib
+import math
 import io
 import sys
 import tempfile
@@ -126,6 +127,55 @@ class Feet(unittest.TestCase):
             knee = RC.q_mat(q1) @ u
             np.testing.assert_allclose(knee + RC.q_mat(q1) @ RC.q_mat(q2) @ v, d, atol=1e-6)
             self.assertGreater(knee[0] * -d[1] + knee[1] * d[0], 0)      # in front of the line from hip to ankle
+
+
+def with_clip(src, out, name, frames, hips=None, turns=None):
+    """the model with one clip: hips [(x, y, z) a frame] for spine_1's place, turns {joint: [(x, y, z, w) a frame]}"""
+    doc, binc = RC.read_glb(src)
+    idx = {n.get('name'): i for i, n in enumerate(doc['nodes'])}
+    tin = RC.add_accessor(doc, binc, np.arange(frames) / 24, 'SCALAR')
+    an = {'name': name, 'samplers': [], 'channels': []}
+    for node, path, vals in ([('spine_1', 'translation', hips)] if hips is not None else []) + [(j, 'rotation', q) for j, q in (turns or {}).items()]:
+        an['samplers'].append({'input': tin, 'output': RC.add_accessor(doc, binc, np.array(vals, float), 'VEC3' if path == 'translation' else 'VEC4'), 'interpolation': 'LINEAR'})
+        an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': idx[node], 'path': path}})
+    doc['animations'] = [an]
+    RC.write_glb(out, doc, binc)
+    return CC.Body(out), an
+
+
+class OnTheFloor(unittest.TestCase):
+    """what counts as standing on the floor, and what else lies on it"""
+
+    def setUp(self):
+        self.keep = tempfile.TemporaryDirectory(); self.tmp = Path(self.keep.name)
+        two_legs(self.tmp / 'm.glb')
+
+    def tearDown(self):
+        self.keep.cleanup()
+
+    def test_a_foot_coming_down_in_the_air_is_no_slide(self):
+        """both feet 5 cm up (more than GROUNDED, less than OFF_FLOOR), one swinging fast: the lowest foot is not standing"""
+        n = 12
+        swing = [[math.sin(a / 2), 0, 0, math.cos(a / 2)] for a in np.radians(np.linspace(-30, 30, n))]
+        body, an = with_clip(self.tmp / 'm.glb', self.tmp / 'a.glb', 'leap', n, hips=[[0, 1.05, 0]] * n, turns={'leg_1_l': swing})
+        r = CC.check_clip(body, an, 0.0, inside=False)
+        self.assertGreater(r['hover_pct'], CC.GROUNDED * 100)
+        self.assertEqual(r['slide_pct'], 0.0)
+
+    def test_a_standing_foot_that_slips_is_still_seen(self):
+        n = 12
+        body, an = with_clip(self.tmp / 'm.glb', self.tmp / 'b.glb', 'skid', n, hips=[[x, 1.0, 0] for x in np.linspace(0, 0.3, n)])
+        r = CC.check_clip(body, an, 0.0, inside=False)
+        self.assertGreater(r['slide_pct'], 10); self.assertGreater(r['touch_pct'], 10)
+
+    def test_a_body_that_lies_and_slips_is_told_by_its_part(self):
+        """lying on its side (feet off the floor), pushed along: the slip is on the body, not the feet"""
+        n = 12
+        side = [[0, 0, math.sin(math.pi / 4), math.cos(math.pi / 4)]] * n
+        body, an = with_clip(self.tmp / 'm.glb', self.tmp / 'c.glb', 'lie', n, hips=[[x, 0.1, 0] for x in np.linspace(0, 0.4, n)], turns={'spine_1': side})
+        r = CC.check_clip(body, an, 0.0, inside=False)
+        self.assertGreater(r['touch_pct'], 10, r)
+        self.assertIn(r['touch_part'], ('body', 'leg_l', 'leg_r'))
 
 
 class UniMateParts(unittest.TestCase):

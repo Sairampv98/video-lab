@@ -83,7 +83,7 @@ def problems(d):
                 e.append(f'{w}: the contact, with actions before and after it, is all it does in this scene; leave out move_to '
                          '(the contact\'s `at` makes it walk there)')
             if c.get('holds') is not None and not (isinstance(c['holds'], list) and len(c['holds']) <= 1):
-                e.append(f'{w}: `holds` is one prop at most during a contact, in its hands the whole scene')
+                e.append(f'{w}: `holds` is one prop at most during a contact')
             du = x.get('during', [0.2, 0.6])
             for a in c.get('actions') or []:
                 if x['do'] == 'leap':
@@ -91,10 +91,16 @@ def problems(d):
                 if not isinstance(a, dict):
                     continue
                 if a.get('prop'):
-                    e.append(f'{w}: action "{a.get("do")}": it holds nothing in a scene with a contact'); continue
+                    e += prop_problems(w, a, x, du); continue
                 ad = a.get('during', [0.2, 0.8])
                 if pair(ad) and pair(du) and ad[0] < du[1] and du[0] < ad[1]:
                     e.append(f'{w}: action "{a.get("do")}" is during the contact; put it before or after `during`')
+            for o in sc.get('cast') or []:                      # somebody gives it something
+                for a in o.get('actions') or [] if o is not c else ():
+                    if isinstance(a, dict) and a.get('do') == 'give' and a.get('to') == x['who'] and pair(du) and \
+                            pair(a.get('during', [0.2, 0.8])) and a.get('during', [0.2, 0.8])[0] >= du[0]:
+                        e.append(f'{w}: {o.get("id")} gives it {a.get("prop")} after its contact begins; it takes things only before '
+                                 'it walks to the piece, standing on the ground')
             if 'at' in x and (x['do'] != 'bounce' or not (isinstance(x['at'], list) and len(x['at']) == 2
                                                          and all(isinstance(v, (int, float)) for v in x['at']))):
                 e.append(f'{w}: `at` is for a bounce: the place [x, y] on the set piece where it lands'
@@ -120,6 +126,27 @@ def problems(d):
                 if k in x and not (isinstance(x[k], (int, float)) and x[k] > 0):
                     e.append(f'{w}: `{k}` must be more than 0')
     return e
+
+
+BEFORE_ONLY = ('pick_up', 'put_down', 'give')             # on the ground, where the props plan puts the prop and the other one
+
+
+def prop_problems(w, a, x, du):
+    """an action with a prop by somebody with a contact: one that hands it from or to a place or a person (tools/handling.py)
+    comes before the walk to the piece, where it stands on the ground; a throw may also come once it sits; never during the
+    jump or the bounce, where the hands are busy"""
+    import handling as HD
+    if not HD.handles(a):
+        return [f'{w}: action "{a.get("do")}" with {a.get("prop")}: in a scene with a contact only pick_up, put_down, give and throw are done with a prop']
+    ad = a.get('during', [0.2, 0.8])
+    if not (pair(ad) and pair(du)) or ad[0] < du[0]:
+        return []
+    if a['do'] in BEFORE_ONLY:
+        return [f'{w}: action "{a["do"]}" {a["prop"]} starts during or after the contact; it comes before the walk to the piece, '
+                'standing on the ground (start it before `during`)']
+    if x.get('then') != 'sit' or ad[0] < du[1]:
+        return [f'{w}: action "throw" {a["prop"]} falls during the contact; throw before `during`, or after it with "then": "sit"']
+    return []
 
 
 # ------------------------------------------------ small mathematics
@@ -806,10 +833,11 @@ def hold_of(d, c, models, who, say=print, where=''):
     return pid, clip
 
 
-def holding(act, held_glb, pid, clip, local, ts):
-    """(pose, sides): `local` with the arms that hold the prop turned as in the first frame of its held clip, the whole scene.
-    The hands close round it and the arms keep it in front of the chest while the body walks and jumps. held_glb: the model
-    with that clip, when the actor's own copy has lost it. sides: the arms it takes ('l', 'r' or both)"""
+def holding(act, held_glb, pid, clip, local, ts, w=None):
+    """(pose, sides): `local` with the arms that hold the prop turned as in the first frame of its held clip, the whole scene,
+    or as much as `w` (0 to 1 per frame) says: only while the prop is in the hands. The hands close round it and the arms keep
+    it in front of the chest while the body walks and jumps. held_glb: the model with that clip, when the actor's own copy has
+    lost it. sides: the arms it takes ('l', 'r' or both)"""
     src = act if clip in act.anims else Actor(held_glb)
     hp = pose(src, clip, ts[:1])
     ip = pose(src, 'idle', ts[:1]) if 'idle' in src.anims else None
@@ -832,8 +860,28 @@ def holding(act, held_glb, pid, clip, local, ts):
         for j in rc.under(src.rig, top) if top is not None else ():
             k = act.rig.idx(name.get(j, ''))
             if j in hp and k is not None and k in local:
-                out[k] = np.repeat(hp[j][:1], len(ts), 0)
+                want = np.repeat(hp[j][:1], len(ts), 0)
+                out[k] = want if w is None else mix({k: out[k]}, {k: want}, w)[k]
     return out, ''.join(sorted(sides))
+
+
+def hold_point(act, local, place, f, pid):
+    """where the bone hold_<pid> is at frame f, in the model's space with the body placed by `place`: the point a prop held
+    there leaves the hand from. None if it has no such bone"""
+    k = act.rig.idx(f'hold_{pid}')
+    up = act.rig.parent.get(k) if k is not None else None
+    if up is None:
+        return None
+    W = act.worlds(np.zeros(1), {j: v[f:f + 1] for j, v in local.items()}, place[f:f + 1])
+    if up not in W:
+        return None
+    L = np.asarray(rc.local_matrix(act.doc['nodes'][k]), float)
+    fx = act.fixed.get(k, {})
+    if 'rotation' in fx:
+        L[:3, :3] = CC.quat_mats(np.asarray(fx['rotation'], float)[None])[0]
+    if 'translation' in fx:
+        L[:3, 3] = fx['translation']
+    return (W[up][0] @ L)[:3, 3]
 
 
 def over_the_chest(actor, sit, act, ts, sides):
@@ -1224,8 +1272,11 @@ CC_INT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: 
 
 
 # ------------------------------------------------ one scene
-def plan(d, sc, models, pieces, out, head, dur, total, fps, ground=lambda x, y: 0.0, say=print):
-    """bakes the contacts of a scene. pieces: {id: the place's own object, with its pos, rot and glb}. Returns None, or
+def plan(d, sc, models, pieces, out, head, dur, total, fps, ground=lambda x, y: 0.0, say=print, around=(), hands=None):
+    """bakes the contacts of a scene. pieces: {id: the place's own object, with its pos, rot and glb}. around: the place's
+    other objects (trees, set pieces: env.json "objects"), which a jump on a soft piece walks round and the camera must see
+    past. hands: the scene's props plan (tools/handling.py plan): what somebody with a contact does with props before its bounce
+    and after it sits goes into its baked clip, and it holds them only while they are in its hands. Returns None, or
     {'who': {character: {glb, pos, deg, height, clip}}, 'pieces': {set piece: glb}, 'more': [objects], 'facts': [...]}"""
     if not sc.get('contacts'):
         return None
@@ -1234,11 +1285,14 @@ def plan(d, sc, models, pieces, out, head, dur, total, fps, ground=lambda x, y: 
     ts = np.arange(int(round(total * fps)) + 2) / fps
     got = {'who': {}, 'pieces': {}, 'more': [], 'facts': []}
     script, cast = pieces_of(d, sc), {c['id']: c for c in sc.get('cast', [])}
+    if hands:                                                   # where the props plan has it stand to reach a prop
+        cast.update({c['id']: c for c in hands['cast'] if c.get('id') in cast})
     for on in dict.fromkeys(x['on'] for x in sc['contacts']):
         t = time.time()
         mine = [x for x in sc['contacts'] if x['on'] == on]
         run = on_water if script[on].get('water') else on_soft
-        facts = run(d, sc, script[on], pieces[on], mine, cast, models, folder, got, ts, head, dur, total, fps, Path(out), say, ground=ground)
+        facts = run(d, sc, script[on], pieces[on], mine, cast, models, folder, got, ts, head, dur, total, fps, Path(out), say, ground=ground,
+                    around=[o for o in around if o is not pieces[on] and o.get('id', o.get('name')) != on], props=hands)
         got['facts'] += [{**f, 'seconds': round(time.time() - t, 2)} for f in facts]
     return got
 
@@ -1247,7 +1301,7 @@ def actor_of(models, out, who):
     return Actor(out / models[who]['glb'])
 
 
-def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=None):
+def on_water(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=None, around=(), props=None):
     a, b, level = pond(piece)
     pos, tag = np.array(obj['pos'], float), f'{sc["id"]}__{piece["id"]}'
     sheet = Sheet([-a / 2, -b / 2], [a / 2, b / 2], 110, 0.75 * math.sqrt(G * 0.06 * min(a, b)), 0, 0.9, ellipse(a / 2 * 1.03, b / 2 * 1.03, 0.12))
@@ -1375,7 +1429,7 @@ def with_room(soft, room):
     return wide
 
 
-def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
+def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None, free=None):
     """how somebody who stands at `start` gets onto the piece at `spot` (both in the script): it walks to a place beside the
     piece, `reach` away from it, and jumps from there. Of the places round the piece it takes one where the jump is lowest,
     and of those the nearest. shape: points of its body in the script's axes, looking to +X, round the point that goes along
@@ -1383,7 +1437,8 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
     jump has to go. seen(place in the script, how high the jump goes): whether the camera sees it there and in the air; of
     the places it sees, the lowest jump wins, and only when it sees none, any place. Returns (the place, in the script; parts of
     the way of the jump, 0 to 1; how high its lowest point must be there so that no part of it touches the piece; how high the
-    jump goes; whether the camera sees it, None without `seen`), or None when `start` is on the piece"""
+    jump goes; whether the camera sees it, None without `seen`), or None when `start` is on the piece. free(place in the
+    script): False where it cannot stand or cannot walk there from `start` (a tree, another set piece, somebody standing)"""
     S, P0, lo, hi = home(start), home(spot), soft.lo[:2], soft.hi[:2]
     if (S > lo - 0.02).all() and (S < hi + 0.02).all():
         return None
@@ -1407,6 +1462,8 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
         walk = S + (E - S) * np.linspace(0, 1, 30)[:, None]    # and walks round it, not over it
         if ((walk > lo - 0.1) & (walk < hi + 0.1)).all(1).any():
             continue
+        if free is not None and not free(away(E)):             # nor through a tree, another piece or somebody
+            continue
         need = np.max(top_at(wide, (E + (P0 - E) * us[:, None])[:, None] + body[None]) - shape[None, :, 2], axis=1)
         best.append((apex(away(E), us, need), float(np.linalg.norm(E - S)), E, need))
     if not best:
@@ -1418,6 +1475,91 @@ def way_on(soft, home, away, spot, start, reach, shape, room, apex, seen=None):
     low = min(x[0] for x in best)
     A, _, E, need = min((x for x in best if x[0] <= low + 0.15), key=lambda x: x[1])
     return away(E), us, need, A, shown
+
+
+GLB_SIZE = {}
+
+
+def glb_size(path):
+    """(width across, height) of a GLB from its accessors' bounds (glTF Y up), read once"""
+    if path not in GLB_SIZE:
+        try:
+            doc, _ = rc.read_glb(path)
+            lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+            for m in doc.get('meshes', []):
+                for pr in m['primitives']:
+                    a = doc['accessors'][pr['attributes']['POSITION']]
+                    if 'min' in a:
+                        lo, hi = np.minimum(lo, a['min']), np.maximum(hi, a['max'])
+            GLB_SIZE[path] = (float(max(hi[0] - lo[0], hi[2] - lo[2])), float(hi[1] - lo[1])) if np.isfinite(lo).all() else (1.0, 1.0)
+        except (OSError, ValueError, KeyError):
+            GLB_SIZE[path] = (1.0, 1.0)
+    return GLB_SIZE[path]
+
+
+def blockers(around, out, people, near_xy, far=25.0):
+    """what stands in the way, as upright cylinders [(x, y, radius on the ground, radius higher up, foot z, top z)], in the
+    script's space: trees (a trunk at the ground, the crown above a third of the height), other set pieces, and the people
+    standing in the scene (`people`: [(x, y, z, height)])"""
+    got = []
+    for o in around:
+        pos = np.array(o.get('pos', [0, 0, 0]), float)
+        if o.get('kind') not in ('tree', 'set_piece') or np.linalg.norm(pos[:2] - near_xy) > far:
+            continue
+        k = float(np.mean(o.get('scale', [1, 1, 1])))
+        wide, tall = glb_size(Path(out) / o['glb']) if o.get('glb') else (2 * float(o.get('radius', 0.5)), 2.0)
+        wide, tall = wide * k, tall * k
+        if o['kind'] == 'tree':
+            crown = float(o.get('radius', 0.5 * wide))
+            got.append((pos[0], pos[1], max(0.15, 0.06 * crown), 0.8 * crown, pos[2], pos[2] + tall, 0.35))
+        else:
+            got.append((pos[0], pos[1], 0.5 * wide, 0.5 * wide, pos[2], pos[2] + tall, 1.0))
+    for x, y, z, h in people:
+        got.append((x, y, 0.18 * h, 0.18 * h, z, z + h, 1.0))
+    return got
+
+
+def walk_clear(block, a, b, room):
+    """whether somebody `room` wide walks from a to b (the script's ground) past every blocker's foot"""
+    for x, y, r, _, _, _, _ in block:
+        c = np.array([x, y]); d = b - a
+        u = float(np.clip(np.dot(c - a, d) / max(np.dot(d, d), 1e-9), 0, 1))
+        if np.linalg.norm(a + u * d - c) < r + room:
+            return False
+    return True
+
+
+def sight_clear(block, cam, p, near=0.3):
+    """whether the line from the camera to p (the script's space) passes every blocker, but for its last `near` metres"""
+    cam, p = np.asarray(cam, float), np.asarray(p, float)
+    d = p - cam
+    for x, y, r0, r1, z0, z1, up in block:
+        for u in np.linspace(0, 1 - near / max(np.linalg.norm(d), near + 1e-6), 60):
+            q = cam + u * d
+            if not z0 <= q[2] <= z1:
+                continue
+            r = r0 if q[2] < z0 + up * (z1 - z0) else r1
+            if math.hypot(q[0] - x, q[1] - y) < r:
+                return False
+    return True
+
+
+def shot_camera(sc, cast, models, ground, total, head, dur):
+    """the camera of a scene given only as a shot type, from where the cast stands at the start (the final camera also
+    follows the walks, so this is near it, not the same): one place, or None"""
+    import script3d as S3
+    class G:
+        at = staticmethod(lambda x, y: ground(x, y))
+    subjects = []
+    for c in cast.values():
+        if c.get('id') in models:
+            at = list(c.get('at', [0, 0]))[:2]
+            subjects.append({'id': c['id'], 'height': float(models[c['id']].get('height_m', 1.7)), 'keys': [[0.0, [*at, ground(*at)]]]})
+    try:
+        keys = S3.camera_keys(sc, subjects, G, total, head, dur)
+    except (KeyError, ValueError, ZeroDivisionError, IndexError):
+        return None
+    return np.array(keys[0]['position'], float) if keys and 'position' in keys[0] else None
 
 
 def camera_at(sc, t):
@@ -1457,7 +1599,7 @@ def apex_over(ground, up, us, need, clear):
     return A
 
 
-def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=lambda x, y: 0.0):
+def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, total, fps, out, say, ground=lambda x, y: 0.0, around=(), props=None):
     import clip_source as CS                                  # an action's clip, and what marks a clip's source
     pos, a = np.array(obj['pos'], float), math.radians(obj.get('rot', [0, 0, 0])[2])
     back = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])     # the script's space to the piece's
@@ -1476,6 +1618,9 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         rest = 0.4 * dent
         spot, start, deg = spot_of(x), np.array(c.get('at', [0, 0]), float), float(c.get('face_deg', 0))
         t0, top_z = head + x.get('during', [0.2, 0.6])[0] * dur, float(pos[2]) + soft.bed
+        mh = (props or {}).get('people', {}).get(x['who']) or {}      # what it does with props (tools/handling.py)
+        moves = [m_ for m_ in mh.get('moves', []) if m_[2].get('hold_clip')]
+        before = max((b_ for a_, b_, _ in moves if a_ < t0), default=None)    # done standing where it is, before it walks
         p = None                                                # its poses for jumping
         try:
             import motion_script as MS
@@ -1504,21 +1649,31 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             P = P[np.unique(np.round(P[:, :2] / (0.02 * tall)), axis=0, return_index=True)[1]]      # what hangs lowest, all over it
             half = float(np.abs(P[:, :2]).max())
             cam, seen = camera_at(sc, t0 - head), None
+            if cam is None and (sc.get('camera') or {}).get('shot'):     # a shot type: where it will stand, near enough
+                cam = shot_camera(sc, cast, models, ground, total, head, dur)
+            people = [(*np.array(o.get('at', [0, 0]), float)[:2], ground(*o.get('at', [0, 0])[:2]), float(models[o['id']].get('height_m', 1.7)))
+                      for o in cast.values() if o.get('id') != x['who'] and o.get('id') in models and 'at' in o
+                      and o.get('id') in {k.get('id') for k in d.get('characters', [])}]      # a prop that stands in the cast is no person
+            block = blockers(around, out, people, spot)
             if cam is not None:                                 # the camera has to see the take-off and the flight
                 def seen(E, A):
                     g0 = ground(*E) - top_z
                     v, T = first_flight(g0, A)
                     at = [(E, g0 + k * tall) for k in (0.5, 0.9)] + [(E + (spot - E) * u, g0 + v * u * T - 0.5 * G * (u * T) ** 2 + 0.5 * tall)
                                                                      for u in (0.2, 0.4, 0.6, 0.8)]
-                    return all(in_sight(soft, home, top_z, cam, [*q, top_z + z]) for q, z in at)
+                    return all(in_sight(soft, home, top_z, cam, [*q, top_z + z]) and sight_clear(block, cam, [*q, top_z + z]) for q, z in at)
             way = way_on(soft, home, away, spot, start, half + 0.3, P, 0.03 * tall,      # with a run-up
-                         lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall), seen)
+                         lambda E, us, need: apex_over(ground(*E) - top_z, up, us, need, 0.06 * tall), seen,
+                         lambda E: walk_clear(block, start, np.asarray(E, float), half))
             if way is None:
                 say(f'scene {sc["id"]}: {x["who"]} bounce: WARN it stands on {piece["id"]} in the cast, or cannot walk round it, so it starts at the contact\'s `at`')
             elif way[4] is False:
                 say(f'scene {sc["id"]}: {x["who"]} bounce: WARN the camera sees no place round {piece["id"]} to jump from, so it jumps from the best '
                     f'one, out of sight; another `at`, another place in the cast or another camera')
                 start = spot
+        if not way and before is not None and t0 < before + 0.2:
+            t0 = before + 0.2
+            say(f'scene {sc["id"]}: {x["who"]} bounce: what it does with props first ends at {before - head:.1f} s, so it jumps at {t0 - head:.1f} s')
         turns = []                                              # (from, to, degrees) of each time it steps round on the spot
         if way:
             edge = way[0]
@@ -1529,7 +1684,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             h_end = near(h_jump, deg)
             pause = turn_time(h_jump - h_go)                    # it has walked there, steps round to the piece, and then jumps
             if far <= 0.2:
-                t0 = max(t0, pause)
+                t0 = max(t0, pause, (before + 0.1 + pause) if before is not None else 0)
             if far > 0.2:
                 speeds = info.get('walk_speeds_mps') or {}
                 if speeds:
@@ -1545,6 +1700,9 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                     say(f'scene {sc["id"]}: {x["who"]} bounce: WARN the walk to {piece["id"]} takes {need + pause:.1f} s, so it jumps at '
                         f'{need + pause + 0.1 - head:.1f} s and not at the start of `during`; a later `during` or a nearer `at` in the cast')
                     t0 = need + pause + 0.1
+                if before is not None and t0 - need - pause < before + 0.1:
+                    t0 = before + 0.1 + need + pause
+                    say(f'scene {sc["id"]}: {x["who"]} bounce: what it does with props first ends at {before - head:.1f} s, so it walks then and jumps at {t0 - head:.1f} s')
                 walk.update(t=(t0 - pause - need, t0 - pause), m=far)
                 first_turn = max(0.0, walk['t'][0] + 0.1 - turn_time(h_go - deg))
                 turns.append((first_turn, max(first_turn + 0.4, walk['t'][0] + 0.1), h_go - deg))
@@ -1626,12 +1784,55 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
                     local = raise_wave(act, local, ts, s, w)
             played.append(clip['clip'])
             done.append({'do': y['do'], 'from_s': round(ta, 2), 'to_s': round(tb, 2), 'moves': 'arms, chest and head' if walking or sitting else 'whole body'})
-        held = hold_of(d, c, models, x['who'], say, f'scene {sc["id"]}: ')
-        if held:                                                # its arms keep what it holds, also in the air; they leave the bed
-            local, with_ = holding(act, out / models[x['who']]['glb'], *held, local, ts)
-            seat = seat and holding(act, out / models[x['who']]['glb'], *held, seat, ts)[0]
-            for s_ in with_:
-                free[s_] = np.ones(len(ts))
+        # what it does with props: the move's clip at its time (the whole body while it stands before the walk, the arms, the chest
+        # and the head once it sits); never while it walks, jumps or bounces, where its hands are busy
+        handled = []
+        for a_, b_, k in moves:
+            name, lab = k['hold_clip'], f'scene {sc["id"]}: {x["who"]} {k.get("do")} {k.get("prop")}'
+            on_way = walk is not None and walk.get('t') and a_ < walk['t'][1] and b_ > walk['t'][0]
+            if name not in act.anims:
+                say(f'{lab}: WARN it has no clip for this; run the models step again'); continue
+            if on_way or (a_ < busy[1] and b_ > busy[0]):
+                say(f'{lab}: WARN it falls at {a_ - head:.1f} to {b_ - head:.1f} s, while it {"walks to" if on_way else "jumps or bounces on"} '
+                    f'{piece["id"]}; left out: do it before the contact, or a throw after it sits')
+                continue
+            ap = pose(act, name, ts, a_, False)
+            w = window(ts, a_, b_, 0.2)
+            sitting = x.get('then') == 'sit' and a_ >= settle
+            used = arms_used(act, ap, w, pose(act, 'idle', ts) if 'idle' in act.anims else None) if sitting else ()
+            for s in used:
+                free[s] = np.maximum(free[s], w)
+            if sitting and seat is None:
+                seat = local
+            if sitting and len(used) < 2:
+                local = over_the_chest(act, local, mix_some(local, ap, w, chest), ts, used)
+            else:
+                local = mix_some(local, ap, w, chest if sitting else whole)
+            played.append(name)
+            handled.append(k)
+            done.append({'do': k.get('do'), 'prop': k.get('prop'), 'from_s': round(a_, 2), 'to_s': round(b_, 2), 'moves': 'arms, chest and head' if sitting else 'whole body'})
+        # its arms keep what it holds while it is in its hands, also in the air; they leave the bed
+        spans, glb_h = mh.get('spans') or [], out / models[x['who']]['glb']
+        held, with_ = None, ''
+        if spans:
+            for a_, b_, pid in spans:
+                clip = (((models[x['who']].get('held') or {}).get(pid) or {}).get('clips') or {}).get('idle')
+                if not clip:
+                    say(f'scene {sc["id"]}: {x["who"]} holds {pid}: WARN it has no clips to hold {pid} with (see the models step); left out'); continue
+                w = window(ts, a_, ts[-1] + 1 if b_ is None else b_, 0.2)
+                local, sides = holding(act, glb_h, pid, clip, local, ts, w)
+                seat = seat and holding(act, glb_h, pid, clip, seat, ts, w)[0]
+                for s_ in sides:
+                    free[s_] = np.maximum(free[s_], w)
+                held, with_ = held or pid, ''.join(sorted(set(with_) | set(sides)))
+        elif not props or x['who'] not in (props.get('people') or {}):
+            held = hold_of(d, c, models, x['who'], say, f'scene {sc["id"]}: ')
+            if held:
+                local, with_ = holding(act, glb_h, *held, local, ts)
+                seat = seat and holding(act, glb_h, *held, seat, ts)[0]
+                for s_ in with_:
+                    free[s_] = np.ones(len(ts))
+                held = held[0]
         still = np.repeat(np.eye(4)[None], len(ts), 0)
         V = act.write(None, ts, dict(seat or local), still)      # who sits does not slide when an arm goes up
         spine = V.mean(1)[:, [0, 2]]
@@ -1655,13 +1856,20 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
             still = T @ still
             step = max(1, int(round(fps / 4)))
             keys = [[round(float(ts[k]), 3), [float(place[k, 0]), float(place[k, 1]), round(top_z + float(z[k]), 3)]] for k in range(0, len(ts), step)]
+        releases = []                                           # where each throw leaves the hand, in the scene's space
+        for k in handled:
+            if k.get('do') == 'throw':
+                f_ = min(len(ts) - 1, int(round((float(k['switch_s']) + next(a_ for a_, b_, kk in moves if kk is k)) * fps)))
+                q = hold_point(act, local, still, f_, k['prop'])
+                if q is not None:
+                    releases.append({'prop': k['prop'], 't': round(float(ts[f_]), 4), 'at': [round(float(v), 4) for v in stage(q, spot, deg, top_z)]})
         glb = folder / f'{sc["id"]}__{x["who"]}.glb'
         V = stage(act.write(None, ts, local, still), spot, deg, 0.0)
         bodies.append((V - [pos[0], pos[1], 0]) @ back.T)
         sits.append((act, glb, local, still, spot, deg, hands, ease(ts, settle + 0.1, settle + 0.6), free))
         got['who'][x['who']] = {'glb': f'contacts/{glb.name}', 'pos': [float(spot[0]), float(spot[1]), top_z], 'deg': deg,
                                 'look': [float(spot[0]), float(spot[1]), top_z], 'keys': keys, 'height': tall + 0.5 * up,
-                                'sources': sorted(k for k, m in CS.MARK.items() if any(n.startswith(m) for n in played))}
+                                'sources': sorted(k for k, m in CS.MARK.items() if any(n.startswith(m) for n in played)), 'releases': releases}
         f = {'who': x['who'], 'do': 'bounce', 'on': piece['id'], 'lands_s': [round(float(t), 3) for t in lands], 'dent_m': round(dent, 3), 'bed_m': round(soft.bed, 3)}
         if way:
             f['turns_s'] = [[round(a_ - head, 2), round(b_ - head, 2), round(by)] for a_, b_, by in turns if abs(by) >= 20]
@@ -1673,7 +1881,7 @@ def on_soft(d, sc, piece, obj, mine, cast, models, folder, got, ts, head, dur, t
         if done:
             f['actions'] = done
         if held:
-            f.update(holds=held[0], holds_with=with_)
+            f.update(holds=held, holds_with=with_)
         facts.append(f)
     for B, f in zip(bodies, facts):                             # a part of the body in what stands round the bed
         top = top_at(soft, B[..., :2], inner=True)              # over the bed, as the body's heights are

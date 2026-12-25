@@ -110,14 +110,33 @@ def inputs_missing(stage, ctx):
     return out
 
 
+def read_by_cmd(stage, ctx):
+    """the project's own files a stage's command names (script.json, look.json ...): it reads them, so they count as its
+    inputs even when "inputs" leaves them out. Files under the out folder are not counted, nor its outputs"""
+    here, out = Path(ctx['here']).resolve(), Path(ctx['out']).resolve()
+    made = {p.resolve() for o in stage.get('outputs', []) for p in match_files(expand(o, ctx))}
+    got = []
+    for arg in stage.get('cmd', []):
+        if not isinstance(arg, str) or '{here}' not in arg:
+            continue
+        p = Path(expand(arg, ctx))
+        try:
+            p = p.resolve()
+            if p.is_file() and here in p.parents and out not in p.parents and p not in made:
+                got.append(p)
+        except OSError:
+            pass
+    return got
+
+
 def newest_input(stage, ctx):
     t = 0.0
-    for i in stage.get('inputs', []) + stage.get('watch', []):      # watch: files that may not exist (your edits)
-        for p in match_files(expand(i, ctx)):
-            try:
-                t = max(t, p.stat().st_mtime)
-            except OSError:
-                pass
+    files = [p for i in stage.get('inputs', []) + stage.get('watch', []) for p in match_files(expand(i, ctx))]   # watch: files that may not exist (your edits)
+    for p in files + read_by_cmd(stage, ctx):
+        try:
+            t = max(t, p.stat().st_mtime)
+        except OSError:
+            pass
     return t
 
 

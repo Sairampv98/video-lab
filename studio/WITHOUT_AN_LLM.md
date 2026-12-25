@@ -44,8 +44,8 @@ That checker had rules of its own and did not use `schemas/video_script.v1.json`
 
 - **It can already be used:** upload a `.glb` on the review desk's Models page, or save it as `models_edit/<character>.glb`.
   Mesh2Motion's fox went through all 20 stages that way.
-- **Two faults:** it keeps its own size (1.69 m high; the script said 0.6), so the camera saw only its belly, and it stands
-  still. `rig_clips.py` finds no legs on Mesh2Motion's bone names (tried on the fox, the zombie and the spider).
+- **Two faults (fixed 24 Dec, step 3 below):** it kept its own size (1.69 m high; the script said 0.6), so the camera saw only
+  its belly, and it stood still: `rig_clips.py` finds no legs on Mesh2Motion's bone names (tried on the fox, the zombie and the spider).
 - **The library:** Mesh2Motion has 49 characters with bones and 342 clips. Its `RigConfig.ts` marks five as not CC0: Carrot the
   cat, Bunny, Jay and Sintel (CC-BY), and Sophia (CC-SA 4.0).
 
@@ -78,17 +78,34 @@ SAI chose steps 1 and 2 on 23 Dec; both are done. The rest is a suggestion.
    and the allowed values. No Python errors. *Done when* all eight mistakes above get such a sentence.
    Built: `tools/script_check.py`, with no new package. All eight get their sentence, in one run. 4,504 scripts with random damage
    gave no Python error. The schema now also describes the entries of a page's lists, the camera keys and the transitions.
-   Not checked: whether a picture, a sound or a word named in `on_word` exists.
+   Since 24 Dec (cloud-studio) it also says when a picture, a file, a sound kind or a word named in `on_word` (and
+   `until_word`, `glow_word`, `reveal_on_word`) is not there: `reference_problems` in `tools/script_check.py`.
 2. **Done, 23 Dec: `script3d.py new`.** Makes a project folder with `script.json`, `look.json` and a `job.json` whose file names come from the
    script. *Done when* the one-scene project runs through at the first try.
    Built: `tools/new_project.py` and `templates/job.json`. Two new projects ran through all their stages at the first try: one scene,
    19 stages; and a scene with text plus an end card at 30 frames a second, 21 stages. The character is a plain stand-in figure
    until its pictures are made. The optional Stable Audio stage is not in the new `job.json`.
-3. **A shelf of ready characters.** Pick one by its picture; it is scaled to the script's height and gets its own clips. Only
-   CC0 ones, or the credit is written into the video's description. *Done when* the fox walks at 0.6 m.
-4. **A form on the desk that writes the script.** The schema's 23 closed lists become menus and its numbers sliders; the person types
+3. **Done, 24 Dec (cloud-studio): a shelf of ready characters.** Pick one by its picture; it is scaled to the script's height
+   and gets its own clips. Only CC0 ones, or the credit is written into the video's description. *Done when* the fox walks at 0.6 m.
+   Built: `tools/shelf.py` and `pins/mesh2motion-shelf.json`: 34 of Mesh2Motion's own models with bones (people, the fox, dog,
+   panda, horse, two birds, the dragon, a lizard and a T-rex), each pinned by its sha256; left out, with the reason: five marked
+   CC-BY or CC-SA in Mesh2Motion's list, and the shark, whale, snake and spider (no walking body here). `python tools/shelf.py get`
+   fetches them from GitHub and draws each one's picture. In the script: `"shelf": "fox"`; on the desk's Models page: a
+   **Ready character** list with the picture. Both faults found on 22 Dec are fixed for every model whose skeleton is
+   Mesh2Motion's own (`retarget_clips.native_body`): it is turned to face +X and scaled to `height_m`, and it plays its own
+   body's clips as they are (`retarget_clips.copy_clips`, the hips' path scaled to its legs), with no presets. The credit goes
+   into `models.json` and the video's description. The fox at 0.6 m was rendered through all 19 stages and looked at.
+4. **Done, 24 Dec (cloud-studio): a form on the desk that writes the script.** The schema's 23 closed lists become menus and its numbers sliders; the person types
    the title, the names, the looks and the story. The check runs after every change. *Done when* a person who has never seen
    the JSON makes the one-scene video.
+   Built: the desk's **Script** page (`tools/review_desk.py` script_form, script_check, script_save; `desk.html` drawScript). It is
+   drawn from `schemas/video_script.v1.json`: every closed list it shows is a menu, every number a slider with a box beside it, words
+   a box; the video, its characters (with the shelf and its pictures), props, places and scenes with who is in them and where
+   they walk. Fields it does not show stay as they are in script.json. The check runs 0.4 s after every change and names the problems
+   on the page; Save writes script.json (the old one kept), and writes job.json again when the script no longer fits it (a new place
+   or scene, a new title, fps or voice), keeping the old one. A new id is followed in the scenes. In Chrome, from a project made by
+   `script3d.py new`, only the Script page and Run on / re-render made the one-scene video of the fox (19 of 19 stages).
+   The pipeline now counts the project files a step's command names (script.json) as its inputs, so a saved change is made again.
 5. **Only then a small model,** if people still ask for it: it turns a typed sentence into a menu choice, and the person confirms.
    *Done when* it beats the menu in a test; otherwise leave it out.
 

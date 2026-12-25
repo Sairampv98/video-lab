@@ -42,9 +42,13 @@ import script_check as SC  # noqa: E402
 import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
 import bends as BE         # noqa: E402
+import meadow as MD        # noqa: E402
+import mist as MI          # noqa: E402
+import rain as RN          # noqa: E402
 import contacts as CT      # noqa: E402
 import flinch as FL        # noqa: E402
 import char_edit as CE     # noqa: E402
+import shelf as SH         # noqa: E402
 
 WIN = sys.platform == 'win32'
 EXE = '.exe' if WIN else ''
@@ -135,8 +139,9 @@ def hexc(rgb):
 # ---------------------------------------------------------------- the script
 
 class Script:
-    def __init__(self, path):
+    def __init__(self, path, pictures=None):
         self.path = Path(path).resolve()
+        self.pictures = pictures                    # --pictures: where the floor plans are, if not beside the script
         self.d, bad = SC.read(path)
         self.errors, self.notes = [bad] if bad else [], []
         if bad:
@@ -233,7 +238,8 @@ class Script:
             for i in [x for x in cam.get('on', []) if x is not None] + ([cam['from']] if cam.get('from') else []):
                 if i not in cast + pieces and new(s, 'cast') and all(c.get('id') for c in s.get('cast', [])) and s.get('environment') in envs:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
-        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent)
+        e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d) + MI.problems(d) + RN.problems(d)
+        e += SC.reference_problems(d, self.path, self.pictures)
 
     def ok(self):
         return not self.errors
@@ -635,6 +641,32 @@ def cmd_models(s, a):
         views = find_views(pdir, cid)
         build = can_build(kind, views)
         edited = ME.edited_model(s.path, cid)     # a hand edit in Blender, or a model uploaded in the review desk, wins
+        if not edited and kind == 'character' and c.get('shelf'):      # then a ready character from the shelf (tools/shelf.py)
+            import shelf as SH
+            try:
+                ready = SH.path(c['shelf'])
+            except ValueError as err:
+                print(f'MODEL {cid}: WARN {err}; built as if it had no shelf')
+                ready = None
+            if ready:
+                key = sha([ready], spec_key(c) + 'S')
+                if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
+                    res[cid] = old[cid]
+                    print(f'MODEL {cid}: unchanged (shelf {c["shelf"]})')
+                    continue
+                t0 = time.time()
+                import rig_clips as RC
+                import retarget_clips as RT
+                doc_, bin_ = RC.read_glb(ready)
+                RT.turn_to_x(doc_)
+                k_ = float(c['height_m']) / max(RC.Rig(doc_).height, 1e-6)
+                RC.scale(doc_, bin_, k_)
+                RC.write_glb(glb, doc_, bin_)
+                res[cid] = {'kind': kind, 'glb': f'models/{cid}.glb', 'height_m': float(c['height_m']), 'source': 'shelf', 'shelf': c['shelf'],
+                            'credit': SH.credit(c['shelf']), 'views': sorted(views), 'key': key, 'seconds': round(time.time() - t0, 1),
+                            'char_kind': c.get('kind'), 'attached': []}
+                print(f'MODEL {cid}: from the shelf, {SH.credit(c["shelf"])}; scaled by {k_:.3f} to {float(c["height_m"]):.2f} m')
+                continue
         if edited and not (kind == 'character' and glb_skinned(edited)):
             key = sha([edited], spec_key(c) + mats_key(c, s) + 'U')
             if old.get(cid, {}).get('key') == key and glb.exists() and not a.force:
@@ -816,12 +848,22 @@ def cmd_models(s, a):
             bspec = CE.bone_spec(s.path.parent, c['id'], bspec, work)    # with the edit file's moves (tools/char_edit.py)
         if res[c['id']]['source'] == 'pictures' and bspec.exists() and jload(bspec).get('moves'):
             grip += ['--moves', bspec]
-        rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
-        if rc == 0 and tmp.exists():
-            os.replace(tmp, glb)
+        own = CS.native(glb) if glb.exists() else None              # Mesh2Motion's own skeleton (a ready character): its own clips, no presets
+        if own:
+            rc, log, option = 0, f'CLIPS {glb.name}: Mesh2Motion\'s {own} skeleton, so its own {own} clips and no presets', getattr(a, 'animation', None)
+            if (option or (c.get('animation') or {}).get('from') or 'preset') == 'preset':
+                option = 'mesh2motion'
+            jsave(rep, {'clips': {}, 'native': own})
+        else:
+            rc, log, _ = run([sys.executable, '-I', HERE / 'rig_clips.py', glb, '--out', tmp, '--report', rep] + grip)
+            option = getattr(a, 'animation', None)
+        if rc == 0 and (own or tmp.exists()):
+            if not own:
+                os.replace(tmp, glb)
             res[c['id']]['clips'] = jload(rep)
             print(log.strip().splitlines()[-1])
-            CS.add(glb, c, s.d, res[c['id']]['clips'], getattr(a, 'animation', None))     # clips from Mesh2Motion or UniMate, when asked for
+            CS.add(glb, c, s.d, res[c['id']]['clips'], option,                     # clips from Mesh2Motion or UniMate, when asked for
+                   edits=CE.clips(s.path.parent, c['id']))                        # and the edit file's clip changes
             FL.add(c, s.d, res[c['id']], glb)                                      # flinching, for who a ball can hit
             HD.add(c, CE.script_for(s.d, s.path.parent, c['id']), res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
         else:
@@ -831,8 +873,9 @@ def cmd_models(s, a):
     built = sum(1 for v in res.values() if v['source'].startswith('pictures'))
     made = sum(1 for v in res.values() if v['source'].startswith('generated'))
     yours = sum(1 for v in res.values() if v['source'] == 'uploaded')
-    print(f'MODELS {built} built from pictures, {made} generated, {yours} uploaded, '
-          f'{len(res) - built - made - yours} stand-ins -> {out / "models.json"}')
+    ready = sum(1 for v in res.values() if v['source'] == 'shelf')
+    print(f'MODELS {built} built from pictures, {made} generated, {yours} uploaded, {ready} from the shelf, '
+          f'{len(res) - built - made - yours - ready} stand-ins -> {out / "models.json"}')
     return 0
 
 
@@ -957,6 +1000,8 @@ def scene_light(e, pal, sc):
     shadows do not jump at a cut; `fill` is a soft light without shadows that goes with the camera. `"sun_from": "original"`
     gives the light scenes had before sun_from was made: the sun where the place's own sky puts it, and no fill"""
     pal, own = dict(pal), e.get('time_of_day', 'noon')
+    if MI.of(e, sc):
+        pal['mist'] = MI.of(e, sc)           # volumetric fog with shafts of sun (tools/mist.py)
     tod = sc.get('time_of_day', own)
     if tod != own:
         pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]
@@ -1086,20 +1131,12 @@ def cmd_env(s, a):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             entry['radius'] = float(max(p['water']['size_m']) if 'water' in p else p.get('size_m', 2.0)) / 2 + 0.5
             pieces.append(entry)
-        # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped
+        # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped; its boulders become rocks
         inst = jload(edir / 'rc' / 'forest_instances.json')['instances']
         clearing = float(e.get('clearing_m', 14))
         cap = int(round(70 * min(1.5, max(0.2, float(e.get('tree_density', 1.0))))))
         swap = HEAVY_TREES
-        trees = []
-        for it in inst:
-            p = to_stage(*it['position'])
-            d = math.hypot(p[0], p[1])
-            if d < clearing or d > 110 or any(math.hypot(p[0] - q['pos'][0], p[1] - q['pos'][1]) < q['radius'] + 3 for q in pieces):
-                continue
-            trees.append((d, p, it))
-        trees.sort(key=lambda t: t[0])
-        trees = trees[:cap]
+        trees, boulders = forest_parts(inst, to_stage, clearing, pieces, cap)
         species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees})
         lines = ['units("m")', 'target("godot4")']
         for sp_name in species:
@@ -1111,6 +1148,10 @@ def cmd_env(s, a):
                              f'| leaves(mode="spray_card", season="summer")')
         for p in rocks:
             lines.append(f'rock_{p["id"]} = rock(preset="{p["rock"]}", size_m={float(p.get("size_m", 2.0)):.2f}, joints=3, moss=0.45, burial=0.24, res=32, seed={seed + len(p["id"])})')
+        stones = sorted({boulder_preset(it['species']) for _, _, it in boulders})
+        for st in stones:
+            for v in (1, 2):
+                lines.append(f'stone_{st}_{v} = rock(preset="{st}", size_m=1.00, joints=3, moss=0.45, burial=0.24, res=32, seed={seed * 10 + v})')
         (edir / 'pieces.rcp').write_text('\n'.join(lines) + '\n', encoding='utf-8')
         rc, log, _ = run([rootcause, 'eval', edir / 'pieces.rcp', '--out', 'glb', '--out-dir', edir / 'rc_pieces'])
         if rc != 0:
@@ -1120,6 +1161,13 @@ def cmd_env(s, a):
                 glb_static(edir / 'rc_pieces' / f'tree_{sp_name}_{v}.glb', edir / f'tree_{sp_name}_{v}.glb')
         for p in rocks:
             shutil.copyfile(edir / 'rc_pieces' / f'rock_{p["id"]}.glb', edir / f'{p["id"]}.glb')
+        for st in stones:
+            for v in (1, 2):
+                shutil.copyfile(edir / 'rc_pieces' / f'stone_{st}_{v}.glb', edir / f'stone_{st}_{v}.glb')
+        for n, (d, p, it) in enumerate(boulders):
+            sc = round(float(it.get('height_m', 1.0)) * float(it.get('scale', 1.0)), 3)
+            objects.append({'name': f'Rock_{n:03d}', 'glb': f'env/{e["id"]}/stone_{boulder_preset(it["species"])}_{1 + n % 2}.glb', 'pos': p,
+                            'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)], 'scale': [sc, sc, sc], 'kind': 'rock', 'radius': 0.5 * sc})
         for n, (d, p, it) in enumerate(trees):
             spn = swap.get(it['species'], it['species'])
             v = 1 + n % 2
@@ -1135,6 +1183,27 @@ def cmd_env(s, a):
         print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
               f'{len(pieces)} set pieces, {envj["seconds"]} s')
     return 0
+
+
+def boulder_preset(species):
+    """the rock preset of an ecosystem's boulder ('granite_boulder' -> 'granite'), or None for a plant"""
+    return species[:-len('_boulder')] if species.endswith('_boulder') else None
+
+
+def forest_parts(inst, to_stage, clearing, pieces, cap):
+    """the ecosystem's instances kept for the place: (trees, boulders), each [(distance, stage position, instance)], nearest
+    first, out of the clearing and away from the set pieces. An ecosystem also scatters boulders on the ground ('granite_boulder');
+    rootcause builds those with rock(), not tree(), so they never go in with the trees (a temperate place failed with "unknown
+    species granite_boulder" whenever one of them was among the nearest)."""
+    trees, boulders = [], []
+    for it in inst:
+        p = to_stage(*it['position'])
+        d = math.hypot(p[0], p[1])
+        if d < clearing or d > 110 or any(math.hypot(p[0] - q['pos'][0], p[1] - q['pos'][1]) < q['radius'] + 3 for q in pieces):
+            continue
+        (boulders if boulder_preset(it['species']) else trees).append((d, p, it))
+    trees.sort(key=lambda t: t[0]); boulders.sort(key=lambda t: t[0])
+    return trees[:cap], boulders[:max(4, cap // 4)]
 
 
 def floor_plan_room(p, pdir, dst):
@@ -1280,6 +1349,91 @@ def char_track(c, info, g, dur, head):
     return pos_k, rot_k
 
 
+UNEVEN = 0.35            # a clip whose speed over its loop varies more than this (spread over mean) moves the body by its own travel
+
+
+def clip_gait(out, info, clip, cache):
+    """(length_s, speeds) over one loop of a clip of this character: how fast its body has to go at each frame so that what lies
+    on the floor stays (clip_check.gait), or None for a clip that goes at an even speed or touches no floor. Kept beside the
+    model (models/<id>.gait.json) until the model changes"""
+    glb = out / info['glb']
+    key = (str(glb), clip)
+    if key in cache:
+        return cache[key]
+    side = glb.with_suffix('.gait.json')
+    stamp = f'{glb.stat().st_size}:{int(glb.stat().st_mtime)}' if glb.exists() else ''
+    data = jload(side) if side.exists() else {}
+    if data.get('model') != stamp:
+        data = {'model': stamp, 'clips': {}}
+    if clip not in data['clips']:
+        import clip_check as CC
+        try:
+            body = CC.Body(glb)
+            an = next((a for a in body.doc.get('animations', []) if a.get('name') == clip), None)
+            g = CC.gait(body, an) if an else None
+        except (OSError, ValueError, KeyError, StopIteration):
+            g = None
+        data['clips'][clip] = None if g is None else {'length_s': round(float(g[0]), 4), 'speeds': [round(float(v), 4) for v in g[1]]}
+        if glb.exists():
+            jsave(side, data)
+    g = data['clips'][clip]
+    got = None
+    if g and g['speeds']:
+        v = g['speeds']
+        mean = sum(v) / len(v)
+        spread = (sum((x - mean) ** 2 for x in v) / len(v)) ** 0.5
+        if mean > 0.02 and spread / mean > UNEVEN:
+            got = (g['length_s'], v)
+    cache[key] = got
+    return got
+
+
+def by_clips(pos_k, c, ck, clips, gait, g, dur, head, fps=24, say=None):
+    """the place keys of a walk (char_track) again, where a clip that goes in pushes and pauses plays during it (a crawl): the
+    body goes forward as fast as that clip's own travel at each moment, so what rests on the floor stays, instead of at one even
+    speed under which a resting hand slides. The walk keeps its start, end and length, and gets going and stops in half a second
+    (an even walk eases over its whole length, which would change the clip's pace all the way). ck: its clip keys
+    [[t, name]], clips: {name: clip in the model}, gait(clip): clip_gait for this character"""
+    if 'move_to' not in c or not ck:
+        return pos_k
+    m0, m1 = c.get('move', [0.2, 0.8])
+    t0, t1 = head + m0 * dur, head + m1 * dur
+    if t1 - t0 < 0.1:
+        return pos_k
+    n = max(2, int(math.ceil((t1 - t0) * fps)))
+    ts = [t0 + (t1 - t0) * i / n for i in range(n + 1)]
+    w, uneven, own = [], False, 0.0
+    for t in [(a + b) / 2 for a, b in zip(ts, ts[1:])]:             # the middle of each frame: a clip's pace is from one frame to the next
+        on = [k for k in ck if k[0] <= t + 1e-6]
+        start, name = (on[-1][0], on[-1][1]) if on else (0.0, ck[0][1])
+        p = 1.0
+        got = gait(clips.get(name, name))
+        if got:
+            L, v = got
+            p = v[int(((t - start) % L) / L * len(v)) % len(v)] / (sum(v) / len(v))     # the pace from that frame of it to the next
+            uneven, own = True, sum(v) / len(v)
+        ramp = min(0.5, 0.2 * (t1 - t0))                             # it gets going and stops in half a second, at its clip's pace between
+        w.append(ease_in_out(min(t - t0, t1 - t) / ramp) * p if ramp > 0 else p)
+    if not uneven:
+        return pos_k
+    C = [0.0]
+    for a in w:
+        C.append(C[-1] + a)
+    if C[-1] <= 0:
+        return pos_k
+    (x0, y0), (x1, y1) = c['at'], c['move_to']
+    goes = own * C[-1] * (t1 - t0) / n                              # how far its clip itself goes in that time
+    if say and goes > 0 and not 0.75 < math.hypot(x1 - x0, y1 - y0) / goes < 1.33:
+        say(f'{c["id"]}: WARN its clip goes {goes:.2f} m in its move and the script asks {math.hypot(x1 - x0, y1 - y0):.2f} m, so what rests '
+            'on the floor still slides; make move_to about that far, or the move that much longer or shorter')
+    out = [k for k in pos_k if k[0] <= t0 + 1e-6]
+    for t, cum in list(zip(ts, C))[1:]:
+        e = cum / C[-1]
+        x, y = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e
+        out.append([round(t, 3), [round(x, 4), round(y, 4), round(g.at(x, y), 3)], 'linear'])
+    return out + [k for k in pos_k if k[0] > t1 + 1e-6]
+
+
 def speaks(s, ch, who):
     """does the voice line's `who` belong to this character? its own "who", its id, or a word of its name"""
     if not who:
@@ -1340,6 +1494,19 @@ def face_track(s, sc, c, out, head, lead, total):
         t += rnd.uniform(2.5, 5.0)
     said = [k[0] for k in keys[1:-1]]
     return {'mouth': keys, 'blinks': blinks, 'spoken': [min(said), max(said)] if said else None}
+
+
+def released(hands, met):
+    """put where each throw of somebody with a contact leaves its hand (contacts.py `releases`, from its baked clip) on the
+    prop's flight, so that the prop flies on from the hand and does not jump to where a standing body would have it"""
+    if not hands or not met:
+        return
+    for m in met['who'].values():
+        for r in m.get('releases') or []:
+            for fl in (hands['props'].get(r['prop']) or {}).get('flights', []):
+                if abs(fl[0] - r['t']) < 0.06:
+                    del fl[5:]
+                    fl.append(r['at'])
 
 
 def contact_object(s, sc, c, info, m, out, head, lead, total):
@@ -1421,13 +1588,28 @@ def hfov(lens):
     return 2 * math.atan(18.0 / lens)
 
 
+def lens_of(k, cam, subjects):
+    """the focus of one camera key in the shot spec's words (previz2godot/shotspec.py Spec.focus): focus_on with focus_up
+    (its eyes, nine tenths of its height, unless the key says), or focus_m; f_stop. The camera's own focus_on and f_stop
+    count for every key that names none."""
+    out, on = {}, k.get('focus_on') or (None if 'focus_m' in k else cam.get('focus_on'))
+    if on:
+        tall = next((float(x['height']) for x in subjects if x['id'] == on), 1.0)
+        out.update(focus_on=on, focus_up=round(float(k.get('focus_up_m', cam.get('focus_up_m', 0.9 * tall))), 4))
+    elif 'focus_m' in k:
+        out['focus_m'] = float(k['focus_m'])
+    if 'f_stop' in k or 'f_stop' in cam:
+        out['f_stop'] = float(k.get('f_stop', cam.get('f_stop')))
+    return out
+
+
 def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
     """Camera keys for a scene from its shot type and the subjects' tracks. subjects: [{id, height, pos_keys or pos}]"""
     cam = sc['camera']
     shot = cam['shot']
     if shot == 'keys':
         return [{'t': round(k['t'] + head, 3), 'position': k['position'], 'target': k['target'], 'lens': k.get('lens', 35),
-                 'easing': k.get('easing', 'in_out_sine')} for k in cam['keys']]
+                 'easing': k.get('easing', 'in_out_sine'), **lens_of(k, cam, subjects)} for k in cam['keys']]
     lens = cam.get('lens') or {'establishing': 22, 'wide': 28, 'two_shot': 35, 'medium': 45, 'close': 60, 'over_shoulder': 40, 'orbit': 32}[shot]
     side = math.radians(float(cam.get('side_deg', 0)))
     away = (math.sin(side), -math.cos(side))          # from the subject toward the camera
@@ -1498,7 +1680,7 @@ def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
             tgt = [c[0], c[1], tz]
         pz = max(pz, g.at(px, py) + 0.5)
         keys.append({'t': round(t, 3), 'position': [round(px, 3), round(py, 3), round(pz, 3)],
-                     'target': [round(v, 3) for v in tgt], 'lens': lens, 'easing': 'in_out_sine' if n == 2 else 'linear'})
+                     'target': [round(v, 3) for v in tgt], 'lens': lens, 'easing': 'in_out_sine' if n == 2 else 'linear', **lens_of({}, cam, subjects)})
     keys[0]['t'] = 0.0
     keys[-1]['t'] = round(total, 3)
     return keys
@@ -1579,7 +1761,10 @@ def cmd_shots(s, a):
         objs, tracks = [], []
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
-        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at)
+        gaits = {}
+        met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at,
+                      around=[o for o in env['objects'] if o.get('kind') in ('tree', 'set_piece')], hands=hands)
+        released(hands, met)                                    # a throw from a contact leaves from its baked hand
         for f in met['facts'] if met else []:
             print(f'CONTACT {sc["id"]}: ' + ', '.join(f'{k} {v}' for k, v in f.items()))
         hits, more = FL.scene(s, sc, hands, met, models, out, g, head, dur, total, fps, char_track)     # who a ball hits, and when
@@ -1595,6 +1780,8 @@ def cmd_shots(s, a):
                 sources |= set(m.get('sources', []))
                 continue
             pos_k, rot_k = char_track(c, info, g, dur, head)
+            if info.get('source') == 'shelf':
+                sources.add('mesh2motion-models')
             obj = {'name': c['id'], 'parent': None, 'pos': pos_k[0][1], 'rot': rot_k[0][1], 'group': 'lead',
                    'shapes': [{'prim': 'cyl', 'size': [0.4 * info['height_m'], 0.4 * info['height_m'], info['height_m']],
                                'at': [0, 0, info['height_m'] / 2], 'rot': [0, 0, 0], 'color': '#C9A66B'}],
@@ -1617,6 +1804,8 @@ def cmd_shots(s, a):
                     obj['attach'] = HD.attach(c['id'], hands)
                 obj['xfade'] = 0.25
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': ck})
+                pos_k = by_clips(pos_k, c, ck, obj['clips'], lambda n, info=info: clip_gait(out, info, n, gaits), g, dur, head, fps,
+                                 lambda m: print(f'MOVE {sc["id"]}: {m}'))
             if ft:
                 obj['face'] = dict(info['face'], mouth=ft['mouth'], blinks=ft['blinks'])
             objs.append(obj)
@@ -1666,11 +1855,17 @@ def cmd_shots(s, a):
                          'clips': {CT.CLIP: CT.CLIP}, 'loop_clips': [], 'xfade': 0.0})
             tracks.append({'object': o['name'], 'prop': 'clip', 'keys': [[0.0, CT.CLIP]]})
         BE.add(s.d, sc, s.envs[sc['environment']], objs, out, models, met, g.at, head, dur)
+        if s.envs[sc['environment']].get('meadow') is not None:            # blades and flowers, planted by Godot (tools/meadow.py)
+            objs.append(MD.shot_object(s.envs[sc['environment']], env['objects'], g.at, cam_keys, *BE.wind_of(s.envs[sc['environment']])))
+        if RN.of(s.envs[sc['environment']], sc):                            # rain worked out from the shot's time (tools/rain.py)
+            objs.append(RN.shot_object(s.envs[sc['environment']], sc, env['objects'], g.at, cam_keys, BE.wind_of(s.envs[sc['environment']])[0], out))
         spec = {'format': 'shotspec/1', 'id': sc['id'], 'title': sc.get('beat', sc['id']), 'fps': fps, 'duration_s': total, 'up': 'z', 'units': 'm',
                 'source': {'script': s.path.name, 'scene': sc['id'], 'environment': sc['environment'], 'head_s': head, 'tail_s': tail, 'use_s': dur,
                            'trees_left_out': dropped},
                 'floor': False, 'camera': {'sensor_mm': 36, 'keys': cam_keys}, 'objects': objs, 'tracks': tracks, 'labels': [], 'events': [],
                 'palette': {'name': 'outdoor', 'outdoor': scene_light(s.envs[sc['environment']], env['outdoor'], sc)}}
+        if spec['palette']['outdoor'].get('mist'):                         # the mist lies on the land the camera looks at
+            spec['palette']['outdoor']['mist']['foot'] = round(min(g.at(*k['target'][:2]) for k in cam_keys) - 0.5, 3)
         kept = apply_edits(spec, s.path.parent / 'edits' / f'{sc["id"]}.json')
         jsave(shots_dir / f'{sc["id"]}.shotspec.json', spec)
         scenes.append({'id': sc['id'], 'beat': sc.get('beat', ''), 'duration_s': dur, 'transition': trans, 'vo': vo_text(sc),
@@ -1697,7 +1892,7 @@ DEFAULT_RENDERER = 'compatibility'   # OpenGL: about 25% faster and half the mem
 
 
 def renderer_of(s, a=None):
-    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device
+    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) or MI.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device; mist needs volumetric fog
     if r not in RENDERERS:
         r = {v[0]: k for k, v in RENDERERS.items()}.get(r, DEFAULT_RENDERER)
     return r
@@ -1723,7 +1918,7 @@ renderer/rendering_method="{method}"
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/directional_shadow/size=4096
-
+{fog}
 [autoload]
 
 ShotLook="*res://addons/previz2godot/shot_look.gd"
@@ -1767,7 +1962,8 @@ def cmd_godot(s, a):
     method, feature = RENDERERS[renderer_of(s, a)]
     if BE.wanted(s.d) and renderer_of(s, a) == 'compatibility':
         print('GODOT: capes, hair, flags, sheets and soft balls need --renderer forward_plus'); return 1
-    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'"), method=method, feature=feature),
+    fog = 'environment/volumetric_fog/volume_size=128\nenvironment/volumetric_fog/volume_depth=96\n' if MI.wanted(s.d) else ''   # finer shafts in mist
+    (proj / 'project.godot').write_text(PROJECT.format(title=s.d['title'].replace('"', "'"), method=method, feature=feature, fog=fog),
                                         encoding='utf-8')
     fonts = STUDIO / 'round3' / 'pilot' / 'fonts'
     if fonts.exists() and not (proj / 'fonts').exists():
@@ -1812,24 +2008,29 @@ def cmd_render(s, a):
     for sc in s.scenes3d:
         if a.only and sc['id'] not in a.only.split(','):
             continue
-        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'avi', '--res', a.res,
-                '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}',
-                '--renderer', RENDERERS[renderer_of(s, a)][0]]
+        blur = int((sc.get('camera') or {}).get('motion_blur') or 0)        # sub-frames averaged in linear light (render.py --sub)
+        args = [sys.executable, '-I', r2, '--project', proj, '--shot', sc['id'], '--look', a.look, '--format', 'png' if blur > 1 else 'avi',
+                '--res', a.res, '--out', tmp, '--name', sc['id'], '--label', f'script3d-{s.d["id"]}-{sc["id"]}',
+                '--renderer', RENDERERS[renderer_of(s, a)][0], *(['--sub', str(blur)] if blur > 1 else [])]
         if a.frames:
             args += ['--from', '0', '--to', str(int(a.frames) - 1)]
         rc, log, dt = run(args, timeout=4 * 3600)
-        avi = tmp / f'{sc["id"]}.avi'
-        if rc != 0 or not avi.exists():
+        src = tmp / sc['id'] / 'frame%08d.png' if blur > 1 else tmp / f'{sc["id"]}.avi'
+        if rc != 0 or not (src.parent.exists() if blur > 1 else src.exists()):
             print(f'RENDER {sc["id"]}: FAILED\n{log[-1500:]}'); return 1
         mp4 = clips / f'{sc["id"]}.mp4'
-        rc2, log2, _ = run([ff, '-y', '-v', 'error', '-i', avi, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4])
+        rate = ['-framerate', str(int(s.d.get('fps', 24)))] if blur > 1 else []
+        rc2, log2, _ = run([ff, '-y', '-v', 'error', *rate, '-i', src, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4])
         if rc2 != 0:
             print(log2[-800:]); return 1
-        avi.unlink()
+        if blur > 1:
+            shutil.rmtree(src.parent)
+        else:
+            src.unlink()
         frames = int(round(jload(out / 'shots' / f'{sc["id"]}.shotspec.json')['duration_s'] * int(s.d.get('fps', 24)))) if not a.frames else int(a.frames)
         times.append({'scene': sc['id'], 'seconds': round(dt, 1), 'frames': frames, 's_per_frame': round(dt / max(1, frames), 3), 'res': a.res,
                       'renderer': renderer_of(s, a)})
-        print(f'RENDER {sc["id"]}: {frames} frames in {dt:.0f} s ({dt / max(1, frames):.2f} s a frame) -> {mp4}')
+        print(f'RENDER {sc["id"]}: {frames} frames in {dt:.0f} s ({dt / max(1, frames):.2f} s a frame) -> {mp4}' + (f', motion blur from {blur} sub-frames' if blur > 1 else ''))
     with open(out / 'render_times.jsonl', 'a', encoding='utf-8') as f:
         for t in times:
             f.write(json.dumps(t) + '\n')
@@ -1968,6 +2169,7 @@ def cmd_verify(s, a):
            'stand_ins': sorted(k for k, x in models.items() if x['source'] == 'stand-in'),
            'generated': sorted(k for k, x in models.items() if x['source'].startswith('generated')),
            'uploaded': sorted(k for k, x in models.items() if x['source'] == 'uploaded'),
+           'from_the_shelf': sorted(k for k, x in models.items() if x['source'] == 'shelf'),
            'black_s': [[round(a, 2), round(b, 2)] for a, b in blacks], 'silences_s': [round(q, 2) for q in quiet],
            'delivered_true_peak_dbtp': peak, 'delivered_lufs': loud, 'thumbnail_ok': thumb_ok, 'warnings': warnings}
     jsave(out / 'verify.json', res)
@@ -1998,7 +2200,7 @@ def main():
     ap.add_argument('--animation', choices=CS.SOURCES,
                     help='models: where clips come from when an action names no source (default: the character\'s "animation", else preset)')
     a = ap.parse_args()
-    s = Script(a.script)
+    s = Script(a.script, a.pictures)
     if s.errors:
         print('SCRIPT has problems:\n  ' + '\n  '.join(s.errors))
         return 2

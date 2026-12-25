@@ -8,6 +8,13 @@ extends Node3D
 ## User arguments (after --): --from N  start at frame N (characters and simulations are pre-rolled up to it)
 ##                            --to N    quit after frame N (Movie Maker's --quit-after is the exact guard)
 ##                            --hold    keep running after the last frame (editor previews)
+##                            --warm    draw one frame more first, which render.py throws away: the first frame a renderer
+##                                      draws can lack what later frames build on (volumetric fog is not yet lit by the sun's
+##                                      shadows), so without it a frame drawn first looks different from the same frame drawn
+##                                      later. It is the frame before --from (frame 0 drawn twice when --from is 0).
+##                            --sub N   draw N sub-frames for every frame, for motion blur (render.py averages them): sub-frame
+##                                      k of frame f shows f / fps + shutter * ((k + 0.5) / N - 0.5) / fps, so the N are spread
+##                                      over --shutter (default 0.5) of a frame, centred on the frame's own time
 
 signal shot_event(name: String, t: float)
 
@@ -23,6 +30,9 @@ var _events: Array = []
 var _last_t := -1.0
 var _to := -1
 var _hold := false
+var _sub := 1
+var _shutter := 0.5
+var _warm := false
 
 
 func _ready() -> void:
@@ -54,8 +64,15 @@ func _ready() -> void:
 	var look := get_node_or_null("/root/ShotLook")
 	if look != null:
 		look.apply(self)
-	var start := int(a.get("from", "0"))
-	_to = int(a.get("to", str(frames - 1)))
+	_sub = maxi(1, int(a.get("sub", "1")))
+	_shutter = clampf(float(a.get("shutter", "0.5")), 0.0, 1.0)
+	var start := int(a.get("from", "0")) * _sub
+	_to = (int(a.get("to", str(frames - 1))) + 1) * _sub - 1
+	if a.has("warm"):
+		if start > 0:
+			start -= 1            # the frame before is drawn first and thrown away
+		else:
+			_warm = true          # frame 0 is drawn twice; applying it again moves nothing (its step is 0)
 	frame = 0
 	while frame < start:          # pre-roll: characters and simulations carry state from frame to frame
 		apply_frame(frame, false)
@@ -65,16 +82,29 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if frame > _to and _hold:
 		return
-	apply_frame(mini(frame, frames - 1), true)
+	if _warm:
+		_warm = false
+		apply_frame(0, false)
+		return
+	apply_frame(mini(frame, frames * _sub - 1), true)
 	if frame >= _to and not _hold:
 		get_tree().quit()          # takes effect after this frame is drawn and written
 	frame += 1
 
 
+## the time that drawn frame (or sub-frame) j shows
+func time_of(j: int) -> float:
+	if _sub == 1:
+		return float(j) / float(fps)
+	var f := j / _sub
+	var k := j % _sub
+	return maxf(0.0, (float(f) + _shutter * ((float(k) + 0.5) / float(_sub) - 0.5)) / float(fps))
+
+
 func apply_frame(f: int, emit := true) -> void:
-	var t := float(f) / float(fps)
+	var t := time_of(f)
 	_player.seek(t, true)
-	var dt := 0.0 if f == 0 else 1.0 / float(fps)
+	var dt := 0.0 if f == 0 else maxf(0.0, t - time_of(f - 1))
 	for tr in _trees:
 		(tr as AnimationTree).advance(dt)
 	for n in get_tree().get_nodes_in_group("shot_follow"):

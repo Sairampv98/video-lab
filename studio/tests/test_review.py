@@ -94,6 +94,32 @@ class Draft(unittest.TestCase):
             self.assertIn('clip: skipped', log)                         # stages without draft_args are not redone
 
 
+class ReadByCmd(unittest.TestCase):
+    def test_a_project_file_named_in_a_command_is_an_input(self):
+        """a stage that reads the script is redone when the script changes, even if its "inputs" leave the script out;
+        what it writes into the project folder itself does not make it run again and again"""
+        with tempfile.TemporaryDirectory() as d:
+            job, out = make_job(d)
+            j = json.loads(job.read_text())
+            j['stages'][-1]['cmd'] = py('import json;open("{here}/src/made.txt","w").write("x");'
+                                        'json.dump({"read":open("{here}/src/script.txt").read()},open("{out}/report.json","w"))') + ['{here}/src/script.txt', '{here}/src/made.txt']
+            j['stages'][-1]['outputs'] = ['{out}/report.json', '{here}/src/made.txt']
+            j['stages'][2]['inputs'] = ['{out}/models/cube.glb']          # so that nothing before it reads the script
+            job.write_text(json.dumps(j))
+            rc, log = pipe('run', job)
+            self.assertEqual(rc, 0, log)
+            rc, log = pipe('run', job)
+            self.assertIn('report: skipped', log, 'what it writes itself is no reason to run again')
+            time.sleep(1.2)
+            (Path(d) / 'src' / 'script.txt').write_text('v2\n')
+            later = time.time() + 5
+            os.utime(Path(d) / 'src' / 'script.txt', (later, later))
+            rc, log = pipe('run', job)
+            self.assertEqual(rc, 0, log)
+            self.assertIn('report: done', log)
+            self.assertEqual(json.loads((out / 'report.json').read_text())['read'], 'v2\n')
+
+
 class Sheets(unittest.TestCase):
     def test_clay_render_shows_the_model(self):
         with tempfile.TemporaryDirectory() as d:

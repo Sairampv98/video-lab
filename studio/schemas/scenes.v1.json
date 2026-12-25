@@ -51,7 +51,7 @@
         "transition": {"$ref": "#/$defs/transition"},
         "continues_into_next": {"type": "boolean",
           "description": "Match cut: the camera move carries into the next scene. The join is hard (no blend); the next scene must continue the motion."},
-        "animation": {"type": "array", "items": {"enum": ["mesh2motion", "mixamo", "unimate"]}, "description": "where clips in this scene come from besides our presets, for the credits"},
+        "animation": {"type": "array", "items": {"enum": ["mesh2motion", "mesh2motion-models", "mixamo", "unimate"]}, "description": "where clips in this scene come from besides our presets, and mesh2motion-models when a ready character from the shelf is in it, for the credits"},
         "handles_s": {"$ref": "#/$defs/handles"},
         "vo_lead_s": {"type": "number", "minimum": 0, "maximum": 5,
           "description": "J cut: this scene's voice starts this many seconds before its picture does (under the previous scene)."},

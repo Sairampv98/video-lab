@@ -76,6 +76,10 @@ def build_json(spec, models, project):
             n['bends'], n['body'] = o.get('bends', []), o.get('body', [])
         if o.get('sway'):                            # a tree in the wind (tree_wind.gd)
             n['sway'] = o['sway']
+        if o.get('meadow'):                          # blades and flowers (meadow.gd, tools/meadow.py)
+            n['meadow'] = o['meadow']
+        if o.get('rain'):                            # streaks, crowns, rings and lying drops (rain.gd, tools/rain.py)
+            n['rain'] = dict(o['rain'], streak_s=round(0.5 / spec.fps, 5))
         if o.get('face'):
             n['face'] = o['face']          # jaw and blinks from the voice (face_player.gd)
         for sh in o.get('shapes', []):
@@ -121,6 +125,11 @@ def build_json(spec, models, project):
                       {'node': '__camera', 'type': 'rotation_3d', 'values': cam_rot},
                       {'node': '__camera', 'type': 'fov', 'values': cam_fov},
                       {'node': '__target', 'type': 'position_3d', 'values': tgt_pos}]
+    if spec.focus(0.0) is not None:              # a real lens: shot_look.gd turns these into the depth of field (tools/lens.py)
+        fo = [spec.focus(t) for t in fr_t]
+        out['tracks'] += [{'node': '__camera', 'type': 'meta', 'name': 'focus_m', 'values': [round(f[0], 5) for f in fo]},
+                          {'node': '__camera', 'type': 'meta', 'name': 'f_stop', 'values': [round(f[1], 4) for f in fo]}]
+        out['camera'].update(focus_m=round(fo[0][0], 5), f_stop=round(fo[0][1], 4))
     return out
 
 

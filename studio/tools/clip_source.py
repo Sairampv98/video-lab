@@ -18,6 +18,7 @@ Order: the action's own "from", then --animation, then the character's "animatio
 Mesh2Motion's clips are read from MESH2MOTION_CLIPS (default: dl/anim/cc0_clips in this repo), one folder per body.
 """
 import hashlib
+import json
 import re
 import subprocess as sp
 import sys
@@ -196,10 +197,11 @@ def drop_old(glb, keep=()):
     return old
 
 
-def add(glb, char, script, info, option=None, say=print):
+def add(glb, char, script, info, option=None, say=print, edits=None):
     """Add to the GLB the clips the script asks for that are not presets, and to `info` (the character's "clips" in
     models.json) what the shots need: `actions` {key: clip, loops, from}, `names` {idle | talk | a walk: clip in the GLB}
-    and `walk_speeds_mps`. Changes neither when everything comes from the presets."""
+    and `walk_speeds_mps`. Changes neither when everything comes from the presets. `edits`: the character's clip changes
+    from its edit file ({motion script: [changes]}, tools/char_edit.py), made on those scripts when they are played."""
     import rig_clips as rc
     cid, an = char['id'], char.get('animation') or {}
     usual = option or an.get('from') or 'preset'
@@ -252,18 +254,32 @@ def add(glb, char, script, info, option=None, say=print):
         say(f'ACTION {cid}: WARN animation.style "{an["style"]}" is only for clips from scripts; not used')
     if stand or by['script']:
         try:
-            made.update(scripted(glb, cid, an.get('body'), stand, by['script'], info, say, an.get('style')))
+            made.update(scripted(glb, cid, an.get('body'), stand, by['script'], info, say, an.get('style'), edits))
         except Exception as err:
             say(f'ACTION {cid}: WARN no motion scripts, the presets are used ({err})')
+    elif edits:
+        say(f'ACTION {cid}: WARN its edit file changes the clips {", ".join(sorted(edits))}, but it plays no motion scripts; '
+            'only clips from scripts take changes (an action with "from": "script", or "animation": {"from": "script"})')
     if made:
         info['actions'] = made
     return info
 
 
+def native(glb):
+    """the Mesh2Motion body whose own skeleton this model has (a ready character from the shelf, or a model made in
+    Mesh2Motion), or None: such a model takes that body's clips as they are and has no presets"""
+    import rig_clips as rc
+    import retarget_clips as R
+    return R.native_body(rc.read_glb(glb)[0], clips_dir())
+
+
 def ready_made(glb, cid, body, stand, acts, info, say):
     import rig_clips as rc
     import retarget_clips as R
-    body = body or body_of(rc.read_glb(glb)[0]['nodes'])
+    own = native(glb)
+    if own and body and body != own:
+        say(f'ACTION {cid}: WARN animation.body is "{body}", but its skeleton is Mesh2Motion\'s {own}: the {own} clips are used')
+    body = own or body or body_of(rc.read_glb(glb)[0]['nodes'])
     if body is None:
         raise ValueError('no legs to tell its body from: set animation.body')
     have = available(body)
@@ -271,7 +287,7 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         raise ValueError(f'no clips in {clips_dir() / body}: set MESH2MOTION_CLIPS')
     usual = STAND[body]
     need = [n for n in ([usual['idle']] + ([usual['talk']] if 'talk' in usual else []) + list(usual['walks']) if stand else []) if n in have]
-    paces = {n: v for n, v in usual.get('paces', {}).items() if stand and v[0] in have}
+    paces = {n: v for n, v in usual.get('paces', {}).items() if stand and v[0] in have and not own}    # a native skeleton plays the clips as they are
     good = []
     for x in acts:
         if plain(x['do']) in have:
@@ -283,8 +299,11 @@ def ready_made(glb, cid, body, stand, acts, info, say):
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__m2m.glb')
     try:
-        rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces,
-                         stands=[usual[k] for k in ('idle', 'talk') if k in usual] if stand and body == 'human' else ())
+        if own:
+            rep = R.copy_clips(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'])
+        else:
+            rep = R.retarget(glb, clips_dir() / body, body, tmp, need, prefix=MARK['mesh2motion'], paces=paces,
+                             stands=[usual[k] for k in ('idle', 'talk') if k in usual] if stand and body == 'human' else ())
         tmp.replace(glb)
     finally:
         tmp.unlink(missing_ok=True)
@@ -295,13 +314,15 @@ def ready_made(glb, cid, body, stand, acts, info, say):
             names.update({n: 'm2m_' + n for n in walks})
             walks.update({n: v for n, v in (info.get('walk_speeds_mps') or {}).items() if n in usual.get('ours', ())})
             info['walk_speeds_mps'] = walks
+        if 'talk' not in names and 'talk' not in (info.get('clips') or {}) and 'idle' in names:
+            names['talk'] = names['idle']                  # a body with no clip for talking stands while it talks
         info['names'] = names
-    say(f'ACTION {cid}: Mesh2Motion {body} clips {", ".join(need + list(paces))}')
+    say(f'ACTION {cid}: Mesh2Motion {body} clips {", ".join(need + list(paces))}' + (' (its own skeleton: played as they are)' if own else ''))
     return {key_of(x): {'clip': 'm2m_' + plain(x['do']), 'loops': bool(rep[plain(x['do'])]['loops'] if x.get('loops') is None else x['loops']),
                         'from': 'mesh2motion'} for x in good}
 
 
-def scripted(glb, cid, body, stand, acts, info, say, style=None):
+def scripted(glb, cid, body, stand, acts, info, say, style=None, edits=None):
     import motion_script as M
     import rig_clips as rc
     body = body or body_of(rc.read_glb(glb)[0]['nodes'])
@@ -320,7 +341,7 @@ def scripted(glb, cid, body, stand, acts, info, say, style=None):
         return {}
     tmp = Path(glb).with_name(Path(glb).stem + '__scr.glb')
     try:
-        rep = M.play_on(glb, tmp, need, [own[n] for n in (SCRIPTED['idle'], SCRIPTED['talk']) if n in own])
+        rep = M.play_on(glb, tmp, need, [own[n] for n in (SCRIPTED['idle'], SCRIPTED['talk']) if n in own], extra=edits)
         tmp.replace(glb)
     finally:
         tmp.unlink(missing_ok=True)
@@ -334,6 +355,12 @@ def scripted(glb, cid, body, stand, acts, info, say, style=None):
             if style:                                      # which walk it takes is decided as without the style: a tired walk is slow,
                 info['walk_pick_mps'] = M.speeds(glb, walks)               # and going by that it would jog to be there in time
         info['names'] = names
+    played = set(need) | {M.split(n)[0] for n in need}
+    for n in sorted(set(edits or {}) - played):
+        say(f'ACTION {cid}: WARN its edit file changes the clip {n}, which it does not play; left as it is')
+    for n in need:
+        if rep[n].get('edited'):
+            say(f'ACTION {cid}: {n} changed by its edit file: ' + ', '.join(json.dumps(c) for c in rep[n]['edited']))
     limits = sorted({rep[x['do']]['licence'] for x in good if rep[x['do']]['rig'] != 'mesh2motion'})
     say(f'ACTION {cid}: motion scripts {", ".join(need)}' + (f' ({"; ".join(limits)})' if limits else ''))
     return {key_of(x): {'clip': rep[x['do']]['clip'], 'loops': bool(rep[x['do']]['loops'] if x.get('loops') is None else x['loops']), 'from': 'script',

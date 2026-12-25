@@ -10,6 +10,10 @@ scenes side by side, so the story channel's explainers and the 3D stories go thr
 1. **Script.** `python -I tools/script3d.py new <id>` makes `projects/<id>` with a script that runs, `look.json` and `job.json`.
    Write `projects/<id>/script.json` (prompt below), then check it:
    `python -I tools/script3d.py check projects/<id>/script.json`
+   It also names what the script points to that is not there: a floor plan picture (looked for in `pictures/`, or the
+   folder given with `--pictures`), a material's file, picture or folder and a page's `src` (both named from the script's
+   folder), a `sound` that is not one of the sound kinds, and a word in `on_word`, `until_word`, `glow_word` or
+   `reveal_on_word` that the scene's narration does not say (or not as often as `nth` asks).
 2. **Pictures.** `python -I tools/script3d.py pictures projects/<id>/script.json --out OUT` writes one prompt file per
    character, prop and place into `OUT/pictures/`, and `OUT/PICTURES.md`, the list of what is still missing. Make the
    pictures in your image model, one new chat per character, and save them in `projects/<id>/pictures/<asset id>/` with
@@ -61,7 +65,9 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
 * **characters**: `id`, `name`, `kind` (`biped` walks upright, `quadruped` on four legs), `height_m`, `look`,
   `clothes`, `hair_or_fur`, `tail`, `wears` and `holds` (prop ids), `notes`. These are the same fields the character
   sheet prompt uses, so keep the look concrete: colours, shapes, sizes. Keep manes and hair short and close; long loose
-  hair and open arches build poorly.
+  hair and open arches build poorly. `"shelf": "fox"` takes a ready character instead (`python tools/shelf.py list`:
+  Mesh2Motion's own CC0 models with bones, people and animals): no pictures are needed, it is scaled to `height_m` and
+  stands, walks and runs on its own clips. Fetch them once with `python tools/shelf.py get`.
 * **props**: `id`, `name`, `height_m`, `look`, `goes_on` ("lion, head" puts it on that character's head bone), and `grip`
   for one that a person holds: see "Things in people's hands" below.
 * **environments**: `biome` (`tropical`, `temperate`, `alpine_timberline`, `arid_oasis`), `terrain` (`gentle`,
@@ -131,6 +137,29 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
     `[{t, position, target, lens, easing}]`, stage metres). `on` lists who the shot frames (cast ids or set piece
     ids), `side_deg` turns the camera round them (0 = from -Y, 90 = from +X), `push` moves in over the scene (negative
     pulls out), `lens` in mm overrides the default.
+  * A real lens (the macro camera): `focus_on` (a cast or prop id) keeps that one in focus while it moves, at its eyes
+    (nine tenths of its height) unless `focus_up_m` says; `f_stop` is the aperture (2.8 when a focus is named; smaller is
+    shallower). Both may stand on the camera, for every key, or on each key: a key with another `focus_on`, or `focus_m`
+    (a distance), pulls the focus there with the key's easing. Example: `"camera": {"shot": "keys", "f_stop": 2,
+    "keys": [{"t": 0, ..., "lens": 85, "focus_on": "bee"}, {"t": 1.2, ..., "focus_on": "bee"}, {"t": 2.0, ...,
+    "focus_on": "dog"}]}` holds on the bee and pulls to the dog between 1.2 and 2.0 s. Godot can blur a background only
+    so far (a disc about 140 px wide), less than a real macro lens.
+  * A `meadow` on the scene's environment (tools/meadow.py) is thick grass and flowers that move in the place's `wind` and let
+    the low sun through, planted round the stage centre: `{"size_m": 24, "blades_per_m2": 300, "height_m": 0.35,
+    "flowers_per_m2": 3, "grass": "#4f7f2a", "tip": "#c9d87a", "bloom": ["#f4f1e6", "#f2c94c"]}`, every key optional. Set
+    pieces keep a bare circle; past 6 m from the camera fewer blades are planted. A camera in the grass (z 0.3 m, a
+    `focus_on` and `f_stop` 2 to 4) gives the macro look. Measured: 1.26 s a frame at 960x540 with about 62,000 blades.
+  * `mist` on an environment, or on one scene (which wins; `false` clears it), is mist with shafts of sun (tools/mist.py):
+    `{"density": 0.03, "height_m": 5, "shafts": 4}`, and `color`. It is thick at the ground and thins out upwards; the sun's
+    shadows through it make the shafts, so look toward the sun past trees or set pieces (`sun_from` "back"). It needs
+    Forward+, which the shot then takes. Measured: 0.75 s a frame at 960x540.
+  * `rain` on an environment, or on one scene (which wins; `false` clears it), is rain worked out from the shot's time
+    (tools/rain.py): `{"rate": 90, "speed_mps": 7, "drop_mm": 2, "area_m": 10, "lying_on": ["leaf"]}`. Streaks fall in a box
+    round what the camera looks at, each drop makes a crown where it lands on the ground and rings where it lands on a pond (a
+    set piece with `water`), and the upward faces of the `lying_on` set pieces have clear drops on them. Measured: 0.71 s a
+    frame at 960x540 with 1,300 drops falling at a time.
+  * `motion_blur`: sub-frames averaged into each frame (4 is plenty), with a shutter of half a frame. The render takes
+    that many times longer (measured: 0.34 s a frame plain, 1.07 s with the lens and 4 sub-frames, at 480x270).
   * `transition`: the join into the next scene, as in `scenes.v1` (`cut`, `dissolve`, `fadeblack`, `whip`, `flash`,
     `wipe-left` and the rest) with `length_s`.
 * Scene length comes from the narration: the voice is made first, and each scene lasts its narration plus `hold_s`.
@@ -221,7 +250,8 @@ Rules:
 - Characters: id (lower case, _), name, kind "biped" (walks upright, even an animal), "quadruped",
   "legless" (fish, snakes) or "many-legs" (spiders, crabs, insects, octopuses), height_m, look,
   clothes, hair_or_fur, tail, wears and holds (prop ids), notes. Concrete colours and shapes; manes, hair and fur kept
-  short and close to the body; clothes fitted, no long capes or loose sleeves.
+  short and close to the body; clothes fitted, no long capes or loose sleeves. Or "shelf": one of the ready characters
+  (tools/shelf.py list) when one fits: it needs no pictures.
 - Props: id, name, height_m, look (solid shapes, no open arches or thin gaps), goes_on ("<character id>, head" or
   "<character id>, grip_r") when worn or held.
 - Environments: id, name, biome (tropical | temperate | alpine_timberline | arid_oasis), terrain (gentle | hilly |
@@ -230,6 +260,9 @@ Rules:
   face_deg} plus either "rock": granite | sandstone | limestone | basalt | slate with size_m, or "sculta": a short model
   in the sculta language (units("m"); prims box, cyl, pipe, cone, sphere; ops move, rot, bevel, mat(name, color=(r,g,b))),
   standing on z = 0 and centred on x = y = 0.
+  An environment may have meadow {size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, bloom: [colours]} (thick
+  grass and flowers in its wind; all keys optional), mist {density, height_m, shafts, color} and rain {rate, speed_mps,
+  drop_mm, area_m, lying_on: [set piece ids]} (a scene may have its own of either, or false) and wind {mps, toward_deg, gusts}.
 - A scene may instead be "kind": "page" with page {type: map | words | strip | end_card, ...} (no environment, cast or
   camera), or "kind": "layout" with layout {type: split, panels: [two scene ids]}; any scene may have cards [{text,
   style, on_word, at}]. Use pages for history, places and lists, 3D for the story itself.
@@ -237,7 +270,7 @@ Rules:
   glow | flash | rain | snow, at: id or [x, y], up_m, t: fraction or [start, end], size_m}] (only where the story has
   one), cast [{id, at: [x, y], face_deg, move_to,
   move: [start, end], turn_to_deg, talks: [start, end] while that character speaks}], camera {shot: establishing | wide | two_shot | medium | close | over_shoulder |
-  orbit, on: [ids], from: id (over_shoulder only), side_deg, push}, transition {type, length_s}.
+  orbit, on: [ids], from: id (over_shoulder only), side_deg, push, focus_on: id, f_stop, motion_blur: 4}, transition {type, length_s}.
 - The stage: metres, the camera starts at -Y looking toward +Y, +X is screen right. face_deg 0 = facing the camera,
   90 = facing right, -90 = facing left, 180 = away. Keep the action within 8 m of the centre; characters who talk face
   each other (about 70 and -100); walks of 3 to 6 m.

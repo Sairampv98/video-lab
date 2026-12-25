@@ -1,6 +1,7 @@
 # Handover: the Godot plugin (cloth, hair, soft bodies on the GPU)
 
-State of 2026-12-24, version 1.4.0. For a session that goes on with the plugin. **What the user wants, how far each wish is, and all sources
+State of 2026-12-25: version 1.4.0 is released, and much has been added since that is in this repository only. For a session that goes on with the plugin.
+**What is next is under "Where it stands and what comes next".** **What the user wants, how far each wish is, and all sources
 with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 
 ## Prompt to paste
@@ -18,6 +19,67 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 >
 > Ask me before you commit or push. Both repositories are public.
 
+## Where it stands and what comes next (2026-12-25)
+
+- All branches of video-lab on GitHub were level at `ca4683f`, with the plugin's last commit `087b7fc` in it, its files unchanged. The sheet3d session reports the whole suite on
+  that state as passed (91 modules, 620 tests). The plugin session itself ran only `test_garment_sheet` and `test_tinynedo` (52 tests, before the merge). Linux was not run.
+- **Not in the public plugin repository yet**, only here: `FastFlesh3D`, `FastSkin3D`, `FastQuality`, `FastOutfit3D`, replay of soft skin, faces with shape keys, what the film capes needed, the
+  faster contact search and the fixes that came with them.
+- Nothing below is begun. The order is a suggestion of the plugin session; the user has seen it and decides what starts.
+
+1. **Names of body parts in `flesh.gd`** (`SOFT`). See "New bones" below.
+2. **The coat on the new doctor**, against the old one. Its depth in the body (1.8 mm in the README) was measured before the faster contact search, so it has to be measured again anyway.
+3. **One tool for clothes of any character** out of the cyclops scripts `reg.py` and `dress.py`, then hair and shoes in the same way. With it the faults of the
+   cyclops: ragged neckline at the back, a splinter at the hem, jeans seams nobody drew, a belt that keeps holding the tunic after it is off, and its depth, which was never measured.
+4. **Hair and cloth with the anime look.** See below.
+5. **The same skirt and the same walk as Humanoit**, for a fair comparison (its figures are under "Shape keys of a face"), and less stretch in fast clips.
+6. **Painted hair to strands**: `FastHair3D` on the node `scalp`, in the colours of the painted hair.
+7. **A checker for character files**: does a GLB have the nodes, names and bones that the plugin needs?
+8. **The new adult.** A file of `studio/tools/makehuman.py` in Godot (teeth, tongue, brows, lashes and eyes as nodes of their own, ARKit names), a cloth on a moving
+   face, then the shared clip. What the adult has to be able to do is in `GODOT_PLUGIN_REQUIREMENTS.md`.
+9. **The next version of the plugin**: first the whole suite, every scene and Linux; then ask the user. `outfit.gd` and the other new files need their
+   `.uid` files (made by `godot --import` in the public repository), and both READMEs change.
+
+Later: fire and water, R11 to R17 in `REQUIREMENTS.md` (a carried flame that trails behind, a jet of air, a jet of fuel, sea, river, rain on water, light under and on water, water that
+glows; the order is written there), and what else is under "The order from here" in the requirements.
+
+### New bones (2026-12-25, from the sheet3d session)
+
+- Four-legged animals have four bones in each leg: `fleg_1..4_l/r` (shoulder, elbow, wrist, paw) and `hleg_1..4_l/r` (hip, knee, hock, paw). People have `toe_l` and `toe_r`
+  under `leg_3_l` and `leg_3_r`. Nothing was renamed.
+- **`flesh.gd` does not know them all, not fixed.** It takes the first entry of `SOFT` that is contained in the bone's name. So `leg_3`, now the wrist or the hock, is hard, and the
+  paw `leg_4` counts as `leg`, 0.9 soft except for its end. `toe` is right already. Until then `parts` can say it: `{"fleg_4": 0.0, "hleg_4": 0.0}`.
+- A name that is not in the list counts as fully soft: tails, wings, fins, ears, tentacles. Trap when they are added: "ear" is in "forearm" and "fin" is in "finger", so
+  they have to stand after those.
+- Many-legged animals have chains `leg1_1_l`, `leg1_2_l` and so on, from front to back, with no bone for the foot: the last one stands on the ground. For
+  `flesh.gd` all of them are `leg`, 0.9 soft; an insect should probably be hard.
+- **No twist bones until the plugin is ready** (the user's decision in `DECISIONS.md`, "Skeletons by kind"). `flesh.gd` takes the middle of a bone's children as the bone's end, and an arm bone
+  without children for a forearm without a hand. Both would be wrong with a twist bone. Agreed name, if they come: `arm_1_twist_l`, a child of `arm_1_l`.
+- The same decision: tails, ears, tentacles and wing tips are bone chains with Godot's springs, long hair is strands without bones, slimes have no skeleton unless they walk.
+- **Joints of people moved** (hips, knees, elbows, shoulders, neck, ankles; the doctor's hips were 36 cm too low). A `sheet_NAME` made on an older build does not fit a new one: make
+  those of the doctor, the woman and, when it is built again, the cyclops anew.
+- New builds: `D:\video-studio-out\anim-tests\joints_2026-12-25\doctor` and `woman` (`model.glb`, `layered.glb`, `with_sheets.glb`), with a note for this session beside them. The old doctor:
+  `C:\Users\user\work\video-lab\dl\sheet3d_tests\tools\ab\r64b\doctor`. **Do not test with the `with_sheets.glb` there:** they were made before `goes_round()` was merged and hold too
+  much (doctor: 1,100 of 1,671 points held, 103 free; woman: 910 of 1,660 held, 14 free). Run `garment_sheet.py` on `layered.glb` first.
+- To measure the depth: `D:\video-studio-out\godot-plugin-tests\garment`. `figd.gd` walks and turns the character and writes the cloth and the bones to `dump_$Q.json` (`Q` from the environment),
+  `depth.py` (run from `studio/`, reads `dump.json`) compares them with the body. `go.sh` and `st.sh` start a script or a part of the self test in a Godot project `proj` with a chosen copy of the add-on.
+  Those three hold paths of a temporary folder: change them first.
+
+### Notes in the files that Godot does not read yet
+
+- `studio/tools/joints.py` writes a joint note into the extras of a prop's node: `joint` with `kind`, `axis`, `limits`, `mass_kg` and `parent`; the node's origin is the pivot. Samples:
+  `studio/samples/props/cart`, `door`, `water_wheel`.
+- `studio/tools/swing.py` writes the chains that may swing into the extras of the GLB: `swing`, a list of `first`, `last` and `stiffness` (0 loose, 1 stiff).
+
+### The anime look and the plugin (read in the code, not tried)
+
+`studio/tools/previz2godot/godot_addon/anime_look.gd` gives each character flat tones and ink through the materials of the surfaces.
+
+- `strands.gd` sets `material_override`, which wins, so strand hair gets neither tones nor ink. A recorded cloth whose original had a `material_override` is in the same position.
+- The mask pass puts one white material over everything. Hair played by `FastReplay3D` gets its shape in its shader (`replay_hair.gdshader`), so the mask will not show it where it is. Computed hair, cloth
+  and skin and recorded cloth are written into the mesh itself, so they should be in the right place there.
+- `wet.gd` darkens with an overlay, which lies over the flat tones as well and stays on in the mask pass.
+
 ## Where things are
 
 | What | Where |
@@ -27,6 +89,8 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 | Tests that belong to the suite | `studio/tests/test_tinynedo.py`; they run `fast/selftest.gd` and need a GPU and Godot |
 | Bigger scenes, behind the figures in the README | `studio/tools/tinynedo/scenes`, started with `run_scenes.py` |
 | The two models for `dancer` and `fox` | on the user's computer only: `D:\video-studio-out\godot-plugin-tests\models`. Do not publish the files |
+| Results, pictures and scripts of single tests | `D:\video-studio-out\godot-plugin-tests`: `cyclops`, `face`, `garment`, `cape`, `skin`, `quality`, `hair`, `versus` |
+| Published pictures | repository `video-lab-pictures`, `dl/godot_plugin_tests` (the cyclops and the face, `be303ee`) |
 | Godot on a free Colab T4 | `studio/guides/godot-on-colab.md`, `studio/tools/colab_godot` |
 
 The GPU solver is in `godot_addon/fast`:
@@ -55,16 +119,16 @@ round 51 were kept. Checked after the merge, on the user's computer:
 
 Do not build or commit `sheet3d.exe` and `sculpta.exe` on the plugin's branch: that is what conflicted.
 
-Version 1.3.0 came after that merge. It is on `tinynedo-gpu`, made in the worktree `video-lab-nedo`, and in the public repository, but not yet in
-`linux-validation`. Checked for it: the 26 tests of `test_tinynedo.py` and the scenes, not the whole suite.
+Everything after it, from version 1.3.0 to `087b7fc`, came into all branches with the merge of 2026-12-25 (`ca4683f`), made by the sheet3d session.
 
 ## Before you change anything
 
-1. `git log --oneline -5 -- studio/tools/tinynedo` on the merged branch shows the commit of version 1.3.0 (`9c36638`).
-2. Compare `godot_addon` with `addons/godot_tinynedo` of the public repository. Only the `.uid` files may differ, which are kept
-   there only. If the merge changed something, find out which side is right before you copy.
+1. `git pull --ff-only` in `video-lab-nedo`. `git log --oneline -5 -- studio/tools/tinynedo` shows `087b7fc` or something newer.
+2. Compare `godot_addon` with `addons/godot_tinynedo` of the public repository. That one is at 1.4.0 (`444f2a2`), so everything listed above as not public
+   differs. After a release only the `.uid` files may differ, which are kept there only.
 3. From `studio/`: `python tests/test_tinynedo.py`, then `python tools/tinynedo/scenes/run_scenes.py`. Both need `GODOT` in
-   `studio.env`. In a worktree without that file, set `STUDIO_ENV` to the one of the main clone.
+   `studio.env`. In a worktree without that file, set `STUDIO_ENV` to the one of the main clone, and `MESH2MOTION_CLIPS` to its `dl/anim/cc0_clips`. Python is
+   the main clone's `.venv/Scripts/python.exe`. The whole suite in two halves: `tests/run_all.py --jobs 3 --part 1/2` and `--part 2/2`.
 4. Expected from the scenes: `physics` 1 wrong at 30 ticks and 0 at 60, 120 and 240; `hard` 1 wrong with Jolt and 2 with
    GodotPhysics3D; `coarse` 10 wrong (15 up to 1.4.0); `net` 0 of 135 fallen (5 at 1.4.0, all over the rim).
 
@@ -126,7 +190,9 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - A scene run with `--script` does not load the autoload: add `fast/takeover.gd` by hand, as the scenes do.
 - A new buffer in `soft.comp` also has to be in the list of names in `world.gd`, or no operation gets its data.
 - Headless Godot has no GPU device. Tests need a window.
-- Measure times one after the other, everything else in parallel.
+- Measure times one after the other, everything else in parallel. Another session uses the same computer: tell it before a measurement that needs quiet.
+- A mesh that is not an `ArrayMesh` returns untyped lists of its shapes; `copy()` in `flesh.gd` puts them into a typed one.
+- A dent needs time to settle: the self test waits 180 pictures before it takes the first depth in `shapes`.
 - The README exists twice. The one in `godot_addon` has full addresses for the pictures and no demo picture; the one at the root of the
   public repository has relative ones. Change both.
 
@@ -141,7 +207,11 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - A quality slider from Mesa's lavapipe (no GPU) up to strong GPUs; 1.3.0 gets a tag, a release and an updated README. Replay and the wide hair test
   came first (both done on 2026-12-24), flesh comes next. Work has started. Details in `GODOT_PLUGIN_REQUIREMENTS.md`.
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
-- The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
+- Every approval was for one commit or push and is used up, the last ones for `087b7fc` and the pictures on 2026-12-25. Ask again each time. The repositories are public.
+- One character first, from pictures to a filmed scene with moving hair, soft skin and one real garment, before the rest of the taxonomy.
+- A character comes in separate parts, and garments are drawn one by one and then put together. The base body wears a plain grey suit; no naked figures.
+- No photogrammetry. Solved tools are used and not built again, such as Google's GNM Head for realistic faces.
+- The models of the doctor, the woman, `person`, the dancer and the fox are not published. Of the cyclops only pictures are, and only in `video-lab-pictures`.
 
 ## A painted character that dresses itself (2026-12-25)
 
@@ -174,8 +244,8 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
   the tunic. `sheet3d build --prop` is not for clothes: it makes boxes of them.
 - `garment_sheet.py` leaves a closed garment (a belt) solid, and it holds the cloth that it lies on. In mode `separate` no underside is opened.
 - Not good yet: the neckline is ragged at the back and shows a little grey of the base suit there. The drawn trousers have the seams of jeans, no picture showed that part. The base pictures show a suit with sleeves, so `dress.py` paints arms and neck in
-  the colour of the skin; the prompt for base pictures (section 8) now asks for a suit without sleeves. How deep the cloth goes into
-  this body was looked at in pictures, not measured. The belt keeps holding the tunic after it is taken off, because the freedom is fixed in the file.
+  the colour of the skin; the prompt for base pictures (section 8) now asks for a suit without sleeves. That text has not been tried with a picture model yet. How deep the cloth goes into
+  this body was looked at in pictures, not measured. The hem has a splinter. The belt keeps holding the tunic after it is taken off, because the freedom is fixed in the file.
 
 ## Shape keys of a face (2026-12-25)
 
@@ -190,7 +260,11 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
   their own, shapes with ARKit names (`eyeBlinkLeft`, `jawOpen`), each mesh with only the shapes that move it. So match shapes by name, never by index. The jaw turns by its bone.
 - Its yardstick for cloth, not measured here: the NeDO solver of Humanoit, a skirt of 4,080 points on a walking body, 5 s of film in 148 s on the processor, no point in the
   body in the frames that were checked, stretch at most 6 %. To compare, the plugin has to run the same skirt and the same walk.
-- Not tested: a cloth on a moving face, lips or lids that share a place in the rest pose (points at one place are one point), and Linux.
+- Cost of the shapes on the AMD integrated GPU: the plugin takes 0.43 to 0.44 ms with none or with all 68, Godot's own drawing of them 0.32 to 0.73 ms. Reading them at
+  the start takes 52 to 136 ms.
+- The weight of `tinynedo_rest` is set just before each picture (`frame_pre_draw`), after animations and scripts have set theirs.
+- Files: `D:\video-studio-out\godot-plugin-tests\face` (`head_glb.py` makes the head from GNM, `head_sparse.glb`, `flesh.gd`, `beard.gd`, `replay.gd`, `cost.gd`).
+- Not tested: `FastSkin3D` together with shapes, a cloth on a moving face, lips or lids that share a place in the rest pose (points at one place are one point), and Linux.
 
 ## A cape that flew up while its wearer stood still (2026-12-25, found by the cloud session, fixed)
 

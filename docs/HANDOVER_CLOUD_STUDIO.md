@@ -622,7 +622,7 @@ Commit: `shots: a clip that goes in pushes and pauses moves its character by its
   model changes. The step warns (`MOVE ... WARN`) when the script's distance and the clip's own travel in that time differ by more than
   a third, because then what rests slides anyway.
 - This is the rule for every clip, not only the crawl: it reads each clip's own travel, so a new clip that lurches is handled too.
-  (Mesh2Motion's `crawl-rm` file, the crawl with its own root path, agrees with what is read from the floor; it is not needed.)
+  Mesh2Motion's `crawl-rm` file (the crawl with its own root path) is not used; it was not compared with what is read from the floor.
 - Looked at (`anim_check` scene a05, Mia crawling 0.95 m, `crawl_before_after.mp4` and `.png`: even speed above, its own path below):
   measured on the shot's own keys, what rests on the floor slides 0.87 m over 0.80 m of travel at an even speed (109%) and 0.26 m
   over 0.67 m (38%) with its own path. 0.34 s a frame at 960x540.

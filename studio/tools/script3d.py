@@ -66,6 +66,18 @@ SUN_ELEV = {'morning': 20.0, 'noon': 58.0, 'golden_hour': 10.0, 'dusk': 4.0, 'ni
 CLOUDS = {'clear': 0.1, 'fair': 0.35, 'cloudy': 0.65, 'overcast': 0.9}
 # rootcause has no Indian species yet; some of its species are too heavy to plant 70 times (live oak 364k triangles,
 # American elm 578k, southern magnolia 99k, against 8k for the beech), so those are swapped for the beech
+# A place under water (biome "under_water"): rootcause's temperate land as the sea bed, its plants' places for water
+# plants made with sculta, and a blue fog that hides the distance with the light coming from straight above.
+UNDER_WATER = {'land_biome': 'temperate', 'sun_dir': [0.08, -0.99, 0.1], 'sun_color': [0.75, 0.92, 1.0], 'sun_energy': 1.3,
+               'sky_top': [0.32, 0.62, 0.78], 'sky_horizon': [0.06, 0.27, 0.42], 'ground': [0.58, 0.53, 0.38],
+               'ambient_energy': 0.7, 'fog_color': [0.05, 0.25, 0.38], 'fog_density': 0.045, 'exposure': 1.0, 'saturation': 1.1,
+               'shadow_distance': 40.0}
+KELP = '''units("m")
+_s0 = tube([(0.12 * sin(i * 0.7), 0.05 * cos(i * 0.9), i * {step}) for i in range(13)], r=0.035)
+_s1 = tube([(0.12 * sin(i * 0.7 + 2.1), 0.05 * cos(i * 0.9 + 2.1), i * {step}) for i in range(13)], r=0.03) | move(0.25, 0.1, 0)
+_s2 = tube([(0.12 * sin(i * 0.7 + 4.2), 0.05 * cos(i * 0.9 + 4.2), i * {step} * 0.8) for i in range(13)], r=0.03) | move(-0.15, 0.22, 0)
+plant = union([_s0, _s1, _s2]) | mat("kelp", color=(0.28,0.42,0.16), roughness=0.6)
+'''
 HEAVY_TREES = {'live_oak': 'european_beech', 'american_elm': 'european_beech', 'southern_magnolia': 'european_beech'}
 COLOURS = {  # colour words in the script -> sRGB 0..1, longest match first
     'golden-tan': (0.78, 0.58, 0.32), 'golden': (0.85, 0.64, 0.25), 'gold': (0.9, 0.7, 0.2), 'tan': (0.76, 0.6, 0.42),
@@ -1013,6 +1025,9 @@ def scene_light(e, pal, sc):
         pal['sun_color'], pal['sky_top'], pal['sky_horizon'] = TIMES[tod]
         pal['fog_color'], pal['sun_energy'], pal['ambient_energy'] = pal['sky_horizon'], SUN_ENERGY[tod], NIGHT_AMBIENT if tod == 'night' else 0.55
     where = sc.get('sun_from', e.get('sun_from', 'front_left'))
+    if e.get('biome') == 'under_water':           # the light comes down through the water, the same in every scene
+        pal['sun_dir'], pal['fill'] = list(UNDER_WATER['sun_dir']), 0.3
+        return pal
     if where == 'original':
         pal.pop('fill', None)
         return pal
@@ -1055,6 +1070,8 @@ def env_palette(e, sky, pic):
         except Exception as ex:  # noqa: BLE001
             pal['picture_error'] = str(ex)
     pal['fog_color'] = pal['sky_horizon']
+    if e.get('biome') == 'under_water':            # the water's colours and the light from the surface, whatever the sky
+        pal.update({k: v for k, v in UNDER_WATER.items() if k != 'land_biome'})
     return pal
 
 
@@ -1080,8 +1097,10 @@ def cmd_env(s, a):
         edir.mkdir(parents=True)
         seed = int(e.get('seed', 7))
         tod = e.get('time_of_day', 'noon')
-        rcp = RCP.format(seed=seed, peak=TERRAIN[e.get('terrain', 'gentle')], biome=e['biome'], density=float(e.get('tree_density', 1.0)),
-                         water='water = water_network(terrain="land", river_thresh=0.035, lake_height_m=6.0, waterfall_deg=24.0)\n' if e.get('water') else '',
+        sea = e['biome'] == 'under_water'
+        rcp = RCP.format(seed=seed, peak=TERRAIN[e.get('terrain', 'gentle')], biome=UNDER_WATER['land_biome'] if sea else e['biome'],
+                         density=float(e.get('tree_density', 1.0)),
+                         water='water = water_network(terrain="land", river_thresh=0.035, lake_height_m=6.0, waterfall_deg=24.0)\n' if e.get('water') and not sea else '',
                          cover=CLOUDS[e.get('sky', 'fair')], elev=SUN_ELEV[tod], az=130.0 if tod != 'golden_hour' else 250.0)
         (edir / 'world.rcp').write_text(rcp, encoding='utf-8')
         rc, log, _ = run([rootcause, 'eval', edir / 'world.rcp', '--out', 'glb,instances_json,sky_json,manifest', '--out-dir', edir / 'rc'])
@@ -1143,7 +1162,10 @@ def cmd_env(s, a):
         cap = int(round(70 * min(1.5, max(0.2, float(e.get('tree_density', 1.0))))))
         swap = HEAVY_TREES
         trees, boulders = forest_parts(inst, to_stage, clearing, pieces, cap)
-        species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees})
+        species = sorted({swap.get(t[2]['species'], t[2]['species']) for t in trees}) if not sea else []
+        if sea:                                        # water plants where the land's trees would stand
+            for v, step in ((1, 0.25), (2, 0.18)):
+                sculta_glb(KELP.format(step=step), edir / f'tree_kelp_{v}.glb', edir / 'work')
         lines = ['units("m")', 'target("godot4")']
         for sp_name in species:
             tall = sp_name not in ('banana', 'fern', 'alpine_shrub', 'tussock_grass')
@@ -1175,18 +1197,18 @@ def cmd_env(s, a):
             objects.append({'name': f'Rock_{n:03d}', 'glb': f'env/{e["id"]}/stone_{boulder_preset(it["species"])}_{1 + n % 2}.glb', 'pos': p,
                             'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)], 'scale': [sc, sc, sc], 'kind': 'rock', 'radius': 0.5 * sc})
         for n, (d, p, it) in enumerate(trees):
-            spn = swap.get(it['species'], it['species'])
+            spn = 'kelp' if sea else swap.get(it['species'], it['species'])
             v = 1 + n % 2
             sc = float(it.get('scale', 1.0))
             objects.append({'name': f'Tree_{n:03d}', 'glb': f'env/{e["id"]}/tree_{spn}_{v}.glb', 'pos': p, 'rot': [0, 0, round(float(it.get('yaw_deg', 0)), 2)],
-                            'scale': [sc, sc, sc], 'kind': 'tree', 'radius': 3.0 * sc})
+                            'scale': [sc, sc, sc], 'kind': 'tree', 'radius': (1.0 if sea else 3.0) * sc})
         objects += pieces
         pic = env_picture(s.pictures_dir(a), e['id'])
         envj = {'id': e['id'], 'centre_godot': [cx, cy, cz], 'flatness_var': round(var, 4), 'ground': ground, 'objects': objects,
-                'outdoor': env_palette(e, sky, pic), 'trees': len(trees), 'species': species, 'seconds': round(time.time() - t0, 2)}
+                'outdoor': env_palette(e, sky, pic), 'trees': len(trees), 'species': ['kelp'] if sea else species, 'seconds': round(time.time() - t0, 2)}
         jsave(edir / 'env.json', envj)
         shutil.rmtree(edir / 'rc_pieces', ignore_errors=True)
-        print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(species)}), '
+        print(f'ENV {e["id"]}: stage at ({cx:.1f}, {cy:.1f}, {cz:.1f}) flatness {var:.3f} m², {len(trees)} trees ({", ".join(envj["species"])}), '
               f'{len(pieces)} set pieces, {envj["seconds"]} s')
     return 0
 

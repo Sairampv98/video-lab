@@ -36,6 +36,9 @@ laptop, on a Claude cloud session (4 CPU cores, no GPU), or (only where marked i
 - Strength: fastest good-looking 3D here, AgX tone mapping, soft shadows, SSAO, glow and DOF for free, low RAM, free camera in the editor.
 - Weakness: Forward+ needs Vulkan (Radeon here; on a GPU-less cloud box only Compatibility through a software GL, see COLAB-PLAN).
   Text inside 3D must be meshes in the GLB or Label3D. Godot is MIT; no export templates needed for Movie Maker.
+- Films from code (24 Dec): a real lens with motion blur (camera `focus_on`, `f_stop`, `motion_blur`), a meadow (environment `meadow`), rain
+  (environment or scene `rain`), mist with shafts of sun, and a zoom through scales (`tools/zoom.py`). `tools/film.py` checks such a film:
+  stills, before and after, the same frame twice, motion, the seam of a loop, sound.
 
 ### M02. Flagship: Godot plates + 2D overlay layer + Natron composite
 - What: Godot writes lossless passes (beauty, alpha, depth as PNG sequences). A 2D tool writes titles, callouts,

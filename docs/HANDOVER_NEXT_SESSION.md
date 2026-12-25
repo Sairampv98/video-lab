@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 24 Dec 2026, after round 51 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
+Last updated 25 Dec 2026, after round 60 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -19,8 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: on Windows sheet3d of round 59 and Sculpta of round 54, on Linux still sheet3d of round 51 and Sculpta of round 43
-  (the branch `cloud-studio` has rounds 56 and 54).** When you pull a newer engine source, unpack it
+- **Programs in git: sheet3d of round 59 and Sculpta of round 54, on Windows and on Linux.** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
@@ -60,7 +59,7 @@ cp $W/newbin/{sculpta,sheet3d} $W/oldbin/            # oldbin = the programs bef
 $PY sheet3d/devtools/ab2.py before newbin            # all nine, the "before"; about 6 minutes with 3 at once
 ```
 
-The scores should be these, within 0.01 or so (mean outline / colour match, round 54 on Windows; the Linux programs still give round 51's, see `HANDOVER_CLOUD_ROUNDS.md`). Since round 50 `match_views.py` also
+The scores should be these, within 0.01 or so (mean outline / colour match, round 54 on Windows; the later rounds changed only the lion's, see `HANDOVER_CLOUD_ROUNDS.md`). Since round 50 `match_views.py` also
 scores pictures named `front_left` and the like, so the lion's and the hare's 45 degree views count, at the angle they are labelled;
 `sheet3d/devtools/bestyaw.py TAG CHARS` scores each at the angle it was really drawn from (outline: hare 91.49, lion 92.13, sample 93.90, second person 94.09):
 
@@ -183,8 +182,7 @@ Not faults of the shape, but open too:
   the loincloth, because the back picture shows the cloth's end over it there.
 - Heels are rounded off underneath: 15 to 28 mm above the ground on all five CC0 people, although the side picture shows them flat (round 60).
 - Built hands bend down at the wrist instead of going on in the arm's line, so the arm span is 81 to 112 mm short (round 60).
-- Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI said yes to both on 24 Dec.
-- `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
+- Row 23: step 5 (a small model that only suggests a menu choice) is open; steps 3 and 4 were built on 24 Dec.
 
 ## Tools for it
 

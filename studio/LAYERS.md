@@ -40,7 +40,10 @@ python -I tools/layers.py split model.glb --base base_model.glb --out layered.gl
 python -I tools/layers.py parts model_regions.glb
 python -I tools/layers.py split model.glb --regions model_regions.glb --clothes top,bottom --hair top_2 --out layered.glb
 python -I tools/layers.py show layered.glb
+python -I tools/garment_sheet.py layered.glb --out with_sheets.glb
 ```
+
+The last line adds a light, open sheet of cloth for every node `clothes` or `clothes_NAME`; that sheet is what the Godot plugin moves.
 
 ## How well it works (the cyclops, 21 Dec)
 

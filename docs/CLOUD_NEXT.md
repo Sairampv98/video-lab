@@ -63,7 +63,8 @@ Reason for the order: first what shows in every video, then what spoils single s
 7. **One small edit file per character** for changes made by hand in the rig editor or by an LLM, applied after each build. Write the
    format down in `docs/` first and ask the user before building it.
    The format is written down in `docs/CHARACTER_EDIT_FILE.md`. SAI asked for a small one: built in round 49 (`tools/char_edit.py`:
-   bones, moves, face, grips, log). Still to build: shape strokes, clip changes, the rig editor and the desk.
+   bones, moves, face, grips, log). The desk's list and clip changes came on
+   24 Dec (`docs/HANDOVER_CLOUD_STUDIO.md`, step 3). Still to build: shape strokes and the rig editor.
 
 Small known faults, only when a step passes by them: the castle's front edge folds sharply; small triangles in the water sheet; a flinch from the left or
 right was only tested, never looked at; a thrown prop is never caught.

@@ -70,15 +70,20 @@ stand-ins, not on the sheet3d lion (before and after frames in the release for i
     mode viewport), not `--resolution`. Fixed on 2026-12-23: `render.py` sets the project's size.
 
 From the cloud rounds 44 to 48 (23 Dec), each seen as the round says in `HANDOVER_CLOUD_ROUNDS.md`:
-16. Round 44: the place to jump on from is checked only against the castle itself; other set pieces, trees and people standing in
-    the camera's way are not counted, and a camera given only as a shot type (`wide`, `medium`) is not known when the contact is
-    planned, so the jump may still be out of sight there.
-17. Round 44: `projects/anim_check/run.sh` with `ONLY=a01` passes `--only a01` to the `env` step too, which then builds nothing.
-18. Round 45: the moving mouth of somebody in a contact is not seen in a render yet: no scene of `anim_check` has a spoken line.
+16. ~~Round 44: the place to jump on from is checked only against the castle itself.~~ Fixed on 2026-12-24: it is seen past trees, set
+    pieces and people, and a camera given only as a shot type is planned with.
+17. ~~Round 44: `projects/anim_check/run.sh` with `ONLY=a01` builds no environment.~~ Fixed on 2026-12-24.
+18. ~~Round 45: the moving mouth of somebody in a contact is not seen in a render yet.~~ Seen close up on 2026-12-24: it moves with the words.
 19. Round 46: in a contact scene a character cannot pick a prop up, give it or throw it (it can only hold one the whole scene), and
     a wave with the arm that holds it is covered by the hold.
 20. Round 48: on the desk's map a set piece without water is drawn as a circle as big as the env step measured it (the castle's
     3 m), not its own shape.
+
+From the cloud VM's work of 24 Dec (`HANDOVER_CLOUD_STUDIO.md`):
+21. A cape flies up over the head after a throw when the thrower faces -X (scene a03). The plugin session works on it.
+22. In a contact the feet slide while turning on the spot and crouching for the jump (seen with `film.py`).
+23. The first frame Godot draws after it starts can differ from the same frame drawn later (volumetric fog). `render.py` draws one frame
+    first and throws it away.
 
 Older, from HANDOVER-ANIMATION.md:
 10. The castle GLB is 60 MB and the splash 29 MB for one short scene.
@@ -87,7 +92,9 @@ Older, from HANDOVER-ANIMATION.md:
 13. Some tears in the water sheet still show small triangles close up.
 14. ~~A character in a contact has no moving mouth and holds nothing.~~ Fixed on 2026-12-23 (rounds 45 and 46): it talks and
     blinks, and it can hold one prop the whole scene.
-15. `crawl` slides 61.6 %, `sprint` 10.5 %, the dragon's `death` 65 % and `attack` 15.6 %; the T. rex's arms are too short for props.
+15. Sliding, measured again on 2026-12-24: `sprint` was a fault of the measure (0.5 to 0.6 % now). `crawl` moves its character by its own
+    pushes now and slides 38 % instead of 109 % of its way (scene a05). The dragon's `death` slides in the clip itself, its `attack` 3.0 %. The
+    T. rex's arms are too short for props.
 
 Found and fixed on 2026-12-23, seen in Godot renders on the user's computer:
 - A hand with a bucket swung round while the other hand put something down: bent far over, the chest's forward axis points

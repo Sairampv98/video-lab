@@ -8,6 +8,15 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## After round 60 (25 Dec 2026): the three branches are one again
+
+`linux-validation` and `tinynedo-gpu` both stand at `65a8f64`. It holds `cloud-studio` (`docs/HANDOVER_CLOUD_STUDIO.md`: films from code, garment
+sheets, a shelf of ready characters, the Script page, rain, meadow, mist, zoom), the Godot plugin's skin glow and soft skin, and rounds 59 and 60.
+
+- The Linux programs are new: sheet3d of round 59, Sculpta of round 54.
+- Reported by the plugin session, which merged: Windows 509 tests, 7 skipped, none failed; Linux 509, 8 skipped, none failed after `test_review` was
+  repeated with `studio/node_modules` in place. Checked here after the merge: the two tail tests, `test_tail` and `test_mist` pass on Windows.
+
 ## Round 60 (25 Dec 2026, on SAI's computer): how far the builds are from the true surface
 
 Commit: `devtools: the distance of a build to the model its pictures show`. Only a measuring tool; the programs are unchanged.
@@ -108,7 +117,7 @@ and the models are those of round 54, so no model got better by this.
 ## Round 54 (24 Dec 2026, on SAI's computer): one hairline on the side of the head
 
 Commit: `Sculpta: the front and side pictures meet on the head where their colours agree (row 15b-16)`. Second step on the two people below
-90%. Only Sculpta is changed. **The Linux programs are still those of round 51 (Sculpta of round 43): build them with `mk.sh`.** The new
+90%. Only Sculpta is changed. The Linux programs were not rebuilt in this round. The new
 engine source is in git; unpack it before `mk.sh`, which keeps the folder it finds.
 
 - The front picture's hairline lies at another place on the head than the side picture's. The two met at a fixed angle, so hair, skin and
@@ -131,7 +140,7 @@ engine source is in git; unpack it before `mk.sh`, which keeps the folder it fin
 ## Round 53 (24 Dec 2026, on SAI's computer): arms as far back as the side picture shows them
 
 Commit: `sheet3d: the arm's depth from its colour in the side picture (row 15b-16)`. First step on the two people below 90%. Only sheet3d
-is changed. **The Linux programs are still those of round 51 (Sculpta of round 43).**
+is changed. The Linux programs were not rebuilt in this round.
 
 - The sample's and the second person's "45 degree" pictures are drawn from about 30 degrees in front and 145 to 150 behind. Read as 45 and
   135 they put the arm at depths that contradict each other, so the arms stayed at the body's middle. The drawings have them up to 4%
@@ -153,7 +162,7 @@ is changed. **The Linux programs are still those of round 51 (Sculpta of round 4
 ## Round 52 (24 Dec 2026, on SAI's computer): the line along the jaw and the stripes on the neck
 
 Commit: `sheet3d + Sculpta: a jaw that rises to the ears and a round neck, no line and no stripes (row 15b-16)`. What round 43 left of
-fault 10. Only Sculpta is changed. **The Linux programs are still those of round 51 (Sculpta of round 43): build them with `mk.sh`.** The
+fault 10. Only Sculpta is changed. The Linux programs were not rebuilt in this round. The
 new engine source is in git; unpack it before `mk.sh`, which keeps the folder it finds.
 
 - Both are in the shape: they show in the grey views, and stay without the 45 degree pictures, `section_rows` or `trunk=`.
@@ -253,7 +262,7 @@ SAI asked for.
   grips to `handling.add`.
 - Tried on `anim_check` with an edit file for Sam (jaw 30 degrees, the ball in one hand, right): the models step built him again and
   `models.json` has `open_deg` 30 and a one-hand grip. The file was taken out again; nothing of it is in git.
-- Not built: `shape` strokes, `clips` changes, the rig editor writing to it, a list on the desk's Models page.
+- Not built: `shape` strokes, the rig editor writing to it. (`clips` changes and the desk's list: 24 Dec, `docs/HANDOVER_CLOUD_STUDIO.md`.)
 - Test: `tests/test_char_edit.py` (5 tests; one applies the edit file's bones to the small model of `test_bones`). All tests: 377,
   8 skipped, none failed.
 

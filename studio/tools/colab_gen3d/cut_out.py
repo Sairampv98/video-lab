@@ -13,8 +13,9 @@ from scipy import ndimage as ni
 VIEWS = ('front', 'left', 'back', 'right', 'a45', 'a-45', 'a135', 'a-135')
 
 
-def cut(im, near=1):
-    """im: a path or a picture. near: how close to the background's colour a shut-in patch has to be; more for pictures that a network drew"""
+def cut(im, near=1, speck=0.002):
+    """im: a path or a picture. near: how close to the background's colour a shut-in patch has to be; more for pictures that a network drew.
+    speck: what is smaller than this share of the body goes"""
     a = np.asarray((im if isinstance(im, Image.Image) else Image.open(im)).convert('RGB')).astype(np.float32)
     edge = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     off = np.abs(a - np.median(edge, 0)).max(2); lab, _ = ni.label(off <= 10)
@@ -25,7 +26,7 @@ def cut(im, near=1):
     lab, n = ni.label(solid)
     if n > 1:                                                   # specks beside the body go
         size = np.bincount(lab.ravel()); size[0] = 0
-        solid = size[lab] > 0.002 * size.max()
+        solid = size[lab] > speck * size.max()
     inner = ni.binary_erosion(solid, iterations=1)
     alpha = np.where(inner, 255, np.where(solid, 160, 0)).astype(np.uint8)
     at = ni.distance_transform_edt(~inner, return_distances=False, return_indices=True)         # no rim of the background's colour

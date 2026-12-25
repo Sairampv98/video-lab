@@ -144,7 +144,7 @@ def hi3dgen(seed):
         os.environ.update(ATTN_BACKEND='xformers', SPARSE_ATTN_BACKEND='xformers', SPCONV_ALGO='native'); os.chdir(SRC / 'hi3dgen'); sys.path.insert(0, '.')
         from hi3dgen.pipelines import Hi3DGenPipeline
         p = Hi3DGenPipeline.from_pretrained(str(W / 'hi3dgen/trellis-normal-v0-1')); rec = {}; ims = {}
-        n = torch.hub.load(str(SRC / 'stablenormal'), 'StableNormal_turbo', yoso_version='yoso-normal-v1-8-1', source='local', local_cache_dir=str(W / 'hi3dgen'), pretrained=True)
+        n = torch.hub.load(str(SRC / 'stablenormal'), 'StableNormal_turbo', yoso_version='yoso-normal-v1-8-1', source='local', local_cache_dir=str(W / 'hi3dgen'))
         for w in people:
             t = time.time(); ims[w] = n(p.preprocess_image(pic(w), resolution=1024), resolution=768, match_input_resolution=True, data_type='object')
             ims[w].save(out / f'{w}_normal.png'); rec[w] = {'normal_s': round(time.time() - t, 1)}
@@ -220,6 +220,8 @@ def era3d_3d(seed): return trellis(seed, lambda w: [OUT / 'era3d' / f'{w}_{v}.pn
 
 
 SIDES = {'left': 'left side view', 'back': 'back view', 'right': 'right side view'}
+# the camera LoRA of 2511 means the picture's left: its "left side view" shows the person's right side
+MIRROR = {'left': 'right side view', 'back': 'back view', 'right': 'left side view'}
 
 
 def drawn(name, draw):
@@ -233,7 +235,7 @@ def drawn(name, draw):
         for w in people:
             f = pic(w); f = f.crop(f.getchannel('A').getbbox())
             for v in SIDES:
-                im = cut(Image.open(d / f'{w}_{v}.png').convert('RGB'), 5); im = im.crop(im.getchannel('A').getbbox()); k = f.height / im.height
+                im = cut(Image.open(d / f'{w}_{v}.png').convert('RGB'), 5, 0.1); im = im.crop(im.getchannel('A').getbbox()); k = f.height / im.height
                 im = im.resize((max(1, round(im.width * k)), f.height), Image.LANCZOS); s = round(f.height * 1.25); o = Image.new('RGBA', (s, s), (0, 0, 0, 0))
                 o.paste(im, ((s - im.width) // 2, (s - im.height) // 2)); o.save(out / f'{w}_{v}.png')
         return {}
@@ -250,7 +252,7 @@ def qwen(seed):
     """Qwen-Image-Edit 2511 in 4 bit with fal's camera LoRA, by studio/tools/colab_qwen/qwen_t4.py"""
     def draw(d, people):
         import os
-        (d / 'jobs.json').write_text(json.dumps({f'{w}_{v}': {'pics': [f'{w}.png'], 'words': f'<sks> {t} eye-level shot medium shot'} for w in people for v, t in SIDES.items()}))
+        (d / 'jobs.json').write_text(json.dumps({f'{w}_{v}': {'pics': [f'{w}.png'], 'words': f'<sks> {t} eye-level shot medium shot'} for w in people for v, t in MIRROR.items()}))
         os.environ.update(QWEN_BASE=str(C / 'qwen2509'), QWEN_MODEL=str(W / 'qwen2511/nunchaku_qwen_image_edit_2511_ultimate_speed_int4.safetensors'))
         tool(['python3', str(C / 'qwen_t4.py'), 'encode', str(d / 'jobs.json'), str(d / 'job.pt')])
         tool([str(C / 'nk/bin/python'), str(C / 'qwen2511.py'), 'draw', str(d / 'job.pt'), str(d), '--size', '768x1024', '--seed', str(seed),

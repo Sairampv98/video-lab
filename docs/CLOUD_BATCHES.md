@@ -57,7 +57,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 27 | Anime look: no sliding feet on twos | S | done, 23975ed |
 | 28 | Anime look: the mask follows what a shader moves | S | done, 85461c6 |
 | 29 | "The rain stops", second version (needs 26 and 27) | M | done, edd0ed8 |
-| 30 | The same project made twice, with the newer steps (R1) | M | |
+| 30 | The same project made twice, with the newer steps (R1) | M | done, dd331c8 |
 | 31 | One file to double-click that opens the desk (R3) | S | |
 | 32 | Story seeds for `script3d.py new` | S | |
 | 33 | One explainer scene with Manim or Motion Canvas | M | |

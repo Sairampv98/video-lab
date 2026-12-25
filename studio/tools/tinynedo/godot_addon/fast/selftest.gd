@@ -1017,6 +1017,9 @@ func _flesh() -> void:
 		hand += int(f._flesh.ground.pose.points(f._flesh.ground.skin)[e].y > 0.51)
 	got["soft_points"] = f._flesh.count
 	got["soft_in_hand"] = hand
+	got["by_name"] = {}
+	for bone in ["fleg_4_l", "hleg_4_r", "hleg_3_r", "hleg_1_l", "leg_1_l", "leg_3_r", "leg1_1_l", "leg12_3_r", "thigh_l", "tail_1"]:
+		got.by_name[bone] = Flesh.how_soft(bone)
 	var ring := CylinderMesh.new()
 	ring.top_radius = 0.12
 	ring.bottom_radius = 0.12

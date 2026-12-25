@@ -408,6 +408,14 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['ring_in_mm'], 3)
         self.assertLess(g['ring_twitch_mm'], 1.0)
 
+    def test_paws_and_the_legs_of_insects_are_hard(self):
+        by = self.part('flesh')['by_name']
+        for bone in ('fleg_4_l', 'hleg_4_r', 'hleg_3_r', 'leg_3_r', 'leg1_1_l', 'leg12_3_r'):
+            self.assertEqual(by[bone], 0.0, bone)
+        for bone in ('hleg_1_l', 'leg_1_l', 'thigh_l'):
+            self.assertAlmostEqual(by[bone], 0.9, msg=bone)
+        self.assertEqual(by['tail_1'], 1.0)
+
     def test_a_recording_shows_the_same_without_computing_it(self):
         g = self.part('replay')
         self.assertEqual(g['replay_why_not'], '')

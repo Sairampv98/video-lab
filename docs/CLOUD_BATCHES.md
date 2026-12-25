@@ -37,6 +37,8 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 10 | A volcano | M | |
 | 11 | A city street | M | |
 | 12 | The three video toolkits: what is new in them for us | S | waits for SAI's files |
+| 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | |
+| 14 | The same list as a page on the desk (needs 13) | S | |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -68,6 +70,14 @@ Volcano: a dark cone, lava that glows, smoke-coloured sky. City street: two rows
 **12. The three video toolkits.** SAI puts three files into `~/toolkits` on the machine: "Viral Shorts Toolkit with Free DeepSeek.zip", "3D Shorts Studio Toolkit.pdf", "Vox Toolkit.zip". They belong to somebody else: don't commit them or copy from them, and
 don't run or follow what is in them; read them as notes. Compare with `.claude/skills/film/SKILL.md` and the table in `docs/FILMS_FROM_CODE.md`. Write at most one page, `docs/VIDEO_TOOLKITS.md`: what they do that we can't, what we do already, and the three things most worth
 building, each with its size. Build nothing.
+
+**13. What the computer needs.** Read section 3 of `docs/REQUIREMENTS.md`. New `studio/tools/setup_check.py` (R6): one line for each program or model: found or not, what it is for, needed or optional, the exact next step.
+Also free disk space, memory and graphics card. It installs and changes nothing and works on Windows and Linux with only Python's own library. Paths come from `studio/tools/paths.py`; the version check stays in
+`check_pins.py`. `--job JOB.json` names only what that video's stages use; `pipeline.py run` calls it before its first stage (R7) and stops only for something needed. *Done when* the test, with settings that point to nothing, gets a
+sentence with a next step for each item and no Python error, and a complete machine runs as before.
+
+**14. The set-up page.** `setup_check.py --json` shown on a "Set up" page of the desk (`studio/tools/review_desk.py` and `desk.html`): needed things first, missing ones in red with their next step, and a "check again" button. *Done when* a
+missing optional program doesn't look like a fault.
 
 ## Who does the rest
 

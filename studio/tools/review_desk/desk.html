@@ -436,10 +436,19 @@ function drawNew(m) {
   m.innerHTML = `<h2>New video</h2><div id="newvideo">
    <div class="help">A new project folder that runs at once: one scene with a stand-in character, ready to change on the Script page.
    The desk then turns to it; this project stays where it is.</div>
+   <div class="row"><label>Start from <select id="newseed"><option value="">one empty scene</option></select></label></div>
+   <div class="help dim" id="newhook"></div>
    <div class="row"><input id="newtitle" placeholder="Title of the video" size="40" maxlength="120"> <button id="newgo" class="primary">Make it</button></div></div>`;
+  // batch 32: the ready story outlines (templates/story_seeds.json): hook, turn and end, with scenes, places and characters
+  fetch('/api/seeds', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'}).then(r => r.json()).then(d => {
+    const sel = $('#newseed'); if (!sel) return;
+    for (const x of d.seeds || []) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; o.dataset.hook = x.hook; sel.append(o); }
+    sel.onchange = () => { const o = sel.selectedOptions[0]; $('#newhook').textContent = o.dataset.hook || '';
+      if (o.value && !$('#newtitle').value.trim()) $('#newtitle').value = o.textContent; };
+  });
   $('#newgo').onclick = async () => {
     const t = $('#newtitle').value.trim(); if (!t) { toast('Give the video a title.'); return; }
-    const j = await api('/api/new', {title: t});
+    const j = await api('/api/new', {title: t, seed: $('#newseed').value || null});
     if (j.ok) { cur = null; location.search = `?k=${KEY}`; }
   };
 }

@@ -2,12 +2,14 @@
 
     python -I tools/script3d.py new FOLDER [--title "My video"]     a new project, or the missing files of one
     python -I tools/script3d.py new FOLDER --job                    write job.json again after the script's places or scenes changed
+    python -I tools/script3d.py new FOLDER --seed NAME              start from a ready story outline (templates/story_seeds.json)
+    python -I tools/script3d.py new --seeds                         list the story outlines
 
 FOLDER is a path, or a bare name for studio/projects/<name>. script.json starts as one scene with a stand-in character, so
 the project runs before any picture is made. A file that is there is never overwritten; --job keeps the old job.json as
 job.old.json. The steps come from templates/job.json; the file names each step makes and waits for come from the script.
 """
-import argparse, json, re
+import argparse, json, math, re
 from pathlib import Path
 
 import script_check as SC
@@ -29,6 +31,46 @@ def starter(pid, title):
                           'terrain': 'gentle', 'time_of_day': 'morning', 'sky': 'fair', 'seed': 7}],
         'scenes': [{'id': 's01', 'vo': 'This is the first scene. Change these words, and run it again.', 'environment': 'meadow',
                     'cast': [{'id': 'hero', 'at': [0, 0]}], 'camera': {'shot': 'medium', 'on': ['hero']}}],
+    }
+
+
+def seeds():
+    """the ready story outlines (cloud batch 32): {name: outline}, in the file's order"""
+    return {x['id']: x for x in json.loads((TEMPLATES / 'story_seeds.json').read_text(encoding='utf-8'))['seeds']}
+
+
+def _face(frm, to):
+    """face_deg from one place towards another: 0 faces the camera (-Y), 90 faces +X"""
+    return round(math.degrees(math.atan2(to[0] - frm[0], -(to[1] - frm[1]))))
+
+
+def from_seed(pid, title, seed):
+    """a script from a story outline: its characters and places, one scene for each of its scenes (the hook on the first, the
+    turn in the middle, the end on the last), each cast member standing, or walking to where the outline says"""
+    o = seeds()[seed]
+    scenes = []
+    n = len(o['scenes'])
+    for i, sc in enumerate(o['scenes']):
+        part = 'hook' if i == 0 else ('end' if i == n - 1 else 'turn')
+        cast = []
+        for cid, at, to in sc['cast']:
+            c = {'id': cid, 'at': at}
+            if to:
+                c['move_to'] = to
+                c['face_deg'] = _face(at, to)
+            else:
+                others = [x[2] or x[1] for x in sc['cast'] if x[0] != cid]
+                if others:
+                    c['face_deg'] = _face(at, others[0])
+            cast.append(c)
+        scenes.append({'id': f's{i + 1:02d}', 'beat': f'{part}: {o[part]} {sc["action"]}', 'environment': sc['place'], 'vo': sc['vo'],
+                       'cast': cast, 'camera': {'shot': sc.get('shot', 'medium'), 'on': [c['id'] for c in cast]}})
+    return {
+        'format': 'video_script.v1', 'id': pid, 'title': title or o['name'], 'fps': 24, 'voice': 'am_michael',
+        'style': 'Warm storybook look, soft shapes, clear colours.',
+        'characters': [dict(c) for c in o['characters']], 'props': [],
+        'environments': [dict(e, seed=7) for e in o['places']],
+        'scenes': scenes,
     }
 
 
@@ -76,10 +118,20 @@ def write_job(path, job):
 
 def main(argv):
     ap = argparse.ArgumentParser(prog='script3d.py new', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('folder')
+    ap.add_argument('folder', nargs='?')
     ap.add_argument('--title')
+    ap.add_argument('--seed', help='start from this story outline (--seeds lists them)')
+    ap.add_argument('--seeds', action='store_true', help='list the story outlines')
     ap.add_argument('--job', action='store_true', help='write job.json again from the script (the old one is kept as job.old.json)')
     a = ap.parse_args(argv)
+    if a.seeds:
+        for k, o in seeds().items():
+            print(f'{k:<15} {o["name"]:<16} {o["hook"]}')
+        return 0
+    if not a.folder:
+        ap.error('give a folder')
+    if a.seed and a.seed not in seeds():
+        print(f'NEW: there is no story outline "{a.seed}"; these are: {", ".join(seeds())}'); return 2
     folder = STUDIO / 'projects' / a.folder if re.fullmatch(r'[\w-]+', a.folder) else Path(a.folder).resolve()
     script, look, job = folder / 'script.json', folder / 'look.json', folder / 'job.json'
     if a.job and not script.exists():
@@ -89,7 +141,8 @@ def main(argv):
         if not pid:
             print('NEW: the folder\'s name needs a letter or digit (a to z, 0 to 9); it becomes the project\'s id'); return 2
         folder.mkdir(parents=True, exist_ok=True)
-        script.write_text(json.dumps(starter(pid, a.title or pid.replace('_', ' ').capitalize()), indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+        d = from_seed(pid, a.title, a.seed) if a.seed else starter(pid, a.title or pid.replace('_', ' ').capitalize())
+        script.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
         print(f'NEW wrote {script}')
     elif a.title:
         print('NEW: script.json is there already, so --title was not used; change "title" in it')

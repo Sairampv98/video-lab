@@ -1,0 +1,1032 @@
+{
+ "format": "story_seeds.v1",
+ "note": "Ready story outlines for `script3d.py new --seed NAME` (cloud batch 32). Written for video-lab, in our own words; stand-in characters until pictures exist.",
+ "seeds": [
+  {
+   "id": "chase",
+   "name": "The chase",
+   "kind": "chase",
+   "hook": "A small thief grabs something precious and runs.",
+   "turn": "The chaser loses sight of the thief at a fork in the street.",
+   "end": "The thief is caught by a trick, not by speed.",
+   "characters": [
+    {
+     "id": "pip",
+     "name": "Pip",
+     "kind": "quadruped",
+     "height_m": 0.4,
+     "look": "a quick grey squirrel with a bushy striped tail"
+    },
+    {
+     "id": "bram",
+     "name": "Bram",
+     "kind": "biped",
+     "height_m": 1.7,
+     "look": "a tall baker in a white apron and a flat cap"
+    }
+   ],
+   "places": [
+    {
+     "id": "market",
+     "name": "Market street",
+     "biome": "city_street",
+     "terrain": "gentle",
+     "time_of_day": "morning",
+     "sky": "fair",
+     "look": "a busy street of shops on a bright morning"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "market",
+     "action": "Pip snatches a bun from Bram's cart and dashes off",
+     "vo": "Every morning Bram baked one perfect bun. This morning, someone else wanted it.",
+     "cast": [
+      [
+       "pip",
+       [
+        -1,
+        0
+       ],
+       [
+        4,
+        1
+       ]
+      ],
+      [
+       "bram",
+       [
+        -2,
+        0.5
+       ],
+       null
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "market",
+     "action": "Bram runs after Pip and stops, out of breath",
+     "vo": "Bram ran as fast as a baker can run, which is not very fast.",
+     "cast": [
+      [
+       "bram",
+       [
+        -3,
+        0
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     ],
+     "shot": "medium"
+    },
+    {
+     "place": "market",
+     "action": "Bram puts a second bun on the cart and waits; Pip creeps back for it",
+     "vo": "So Bram stopped running, and started thinking.",
+     "cast": [
+      [
+       "bram",
+       [
+        -1,
+        0
+       ],
+       null
+      ],
+      [
+       "pip",
+       [
+        4,
+        1
+       ],
+       [
+        -0.4,
+        0.2
+       ]
+      ]
+     ],
+     "shot": "two_shot"
+    }
+   ]
+  },
+  {
+   "id": "rescue",
+   "name": "The rescue",
+   "kind": "rescue",
+   "hook": "A little goat is stuck on a ledge above a river.",
+   "turn": "The rope is too short to reach.",
+   "end": "The rescuer uses the river itself to float a raft under the ledge.",
+   "characters": [
+    {
+     "id": "lumi",
+     "name": "Lumi",
+     "kind": "biped",
+     "height_m": 1.6,
+     "look": "a young ranger in a green jacket with a coil of rope"
+    },
+    {
+     "id": "kid",
+     "name": "Kid",
+     "kind": "quadruped",
+     "height_m": 0.6,
+     "look": "a small white goat with tiny horns"
+    }
+   ],
+   "places": [
+    {
+     "id": "gorge",
+     "name": "River gorge",
+     "biome": "alpine_timberline",
+     "terrain": "mountain",
+     "time_of_day": "golden_hour",
+     "sky": "fair",
+     "look": "a rocky gorge with pines and a fast river"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "gorge",
+     "action": "Kid bleats on a high ledge; Lumi hears it and runs to the edge",
+     "vo": "High above the river, something was crying for help.",
+     "cast": [
+      [
+       "kid",
+       [
+        2,
+        2
+       ],
+       null
+      ],
+      [
+       "lumi",
+       [
+        -3,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "shot": "establishing"
+    },
+    {
+     "place": "gorge",
+     "action": "Lumi throws the rope; it falls short",
+     "vo": "Lumi threw her rope as far as it would go. It was not far enough.",
+     "cast": [
+      [
+       "lumi",
+       [
+        0,
+        0
+       ],
+       null
+      ]
+     ],
+     "shot": "medium"
+    },
+    {
+     "place": "gorge",
+     "action": "Lumi pushes a log raft into the water and guides it under the ledge; Kid jumps down",
+     "vo": "If the rope could not go up, the river could carry help along.",
+     "cast": [
+      [
+       "lumi",
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        1
+       ]
+      ],
+      [
+       "kid",
+       [
+        2,
+        2
+       ],
+       [
+        1.6,
+        1.2
+       ]
+      ]
+     ],
+     "shot": "wide"
+    }
+   ]
+  },
+  {
+   "id": "mystery",
+   "name": "The mystery",
+   "kind": "mystery",
+   "hook": "Every night one lantern in the village goes out.",
+   "turn": "The culprit is not a person at all.",
+   "end": "A moth family was nesting in the lantern; they get a lamp of their own.",
+   "characters": [
+    {
+     "id": "ada",
+     "name": "Ada",
+     "kind": "biped",
+     "height_m": 1.5,
+     "look": "a curious girl in a yellow raincoat holding a notebook"
+    },
+    {
+     "id": "moth",
+     "name": "Moth",
+     "kind": "many-legs",
+     "height_m": 0.2,
+     "look": "a large soft brown moth with feathery feelers"
+    }
+   ],
+   "places": [
+    {
+     "id": "lanes",
+     "name": "Village lanes",
+     "biome": "city_street",
+     "terrain": "gentle",
+     "time_of_day": "night",
+     "sky": "clear",
+     "look": "quiet lanes at night lit by a few lanterns"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "lanes",
+     "action": "Ada walks past the dark lantern and writes in her notebook",
+     "vo": "Seven nights, seven times, the same lantern went dark.",
+     "cast": [
+      [
+       "ada",
+       [
+        -2,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "lanes",
+     "action": "Ada hides and watches; a moth flies to the lantern",
+     "vo": "So Ada waited in the dark to see who did it.",
+     "cast": [
+      [
+       "ada",
+       [
+        -1,
+        0.5
+       ],
+       null
+      ],
+      [
+       "moth",
+       [
+        2,
+        1
+       ],
+       [
+        0.6,
+        0.4
+       ]
+      ]
+     ],
+     "shot": "two_shot"
+    },
+    {
+     "place": "lanes",
+     "action": "Ada hangs a little lamp of its own beside the lantern",
+     "vo": "The thief only wanted somewhere warm to stay.",
+     "cast": [
+      [
+       "ada",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "moth",
+       [
+        0.6,
+        0.4
+       ],
+       [
+        0.9,
+        0.2
+       ]
+      ]
+     ],
+     "shot": "medium"
+    }
+   ]
+  },
+  {
+   "id": "how_it_works",
+   "name": "How it works",
+   "kind": "how-it-works",
+   "hook": "Why does a seed know which way is up?",
+   "turn": "Turn the seed upside down and the root still grows down.",
+   "end": "Tiny grains inside each cell sink, and the plant follows them.",
+   "characters": [
+    {
+     "id": "guide",
+     "name": "Guide",
+     "kind": "biped",
+     "height_m": 1.7,
+     "look": "a friendly gardener with round glasses and a sun hat"
+    }
+   ],
+   "places": [
+    {
+     "id": "garden",
+     "name": "Garden",
+     "biome": "temperate",
+     "terrain": "gentle",
+     "time_of_day": "morning",
+     "sky": "fair",
+     "look": "a small vegetable garden with neat rows"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "garden",
+     "action": "The guide holds up a seed and asks the question",
+     "vo": "Plant a seed upside down, and it will still find its way.",
+     "cast": [
+      [
+       "guide",
+       [
+        0,
+        0
+       ],
+       null
+      ]
+     ],
+     "shot": "medium"
+    },
+    {
+     "place": "garden",
+     "action": "The guide walks along the rows, pointing at roots going down",
+     "vo": "Every root goes down, and every shoot goes up. How does it know?",
+     "cast": [
+      [
+       "guide",
+       [
+        -2,
+        0
+       ],
+       [
+        2,
+        0
+       ]
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "garden",
+     "action": "The guide crouches and explains the sinking grains",
+     "vo": "Inside each cell are heavy grains. They sink, and the root grows towards them.",
+     "cast": [
+      [
+       "guide",
+       [
+        0,
+        0
+       ],
+       null
+      ]
+     ],
+     "shot": "close"
+    }
+   ]
+  },
+  {
+   "id": "lost_and_found",
+   "name": "Lost and found",
+   "kind": "journey",
+   "hook": "A young turtle is swept far from home by a storm.",
+   "turn": "Every way back looks the same.",
+   "end": "It follows the warm current it remembers from hatching.",
+   "characters": [
+    {
+     "id": "tiko",
+     "name": "Tiko",
+     "kind": "quadruped",
+     "height_m": 0.5,
+     "look": "a young green sea turtle with a patterned shell"
+    }
+   ],
+   "places": [
+    {
+     "id": "reef",
+     "name": "Reef",
+     "biome": "under_water",
+     "terrain": "gentle",
+     "time_of_day": "noon",
+     "sky": "fair",
+     "look": "a coral reef in blue water"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "reef",
+     "action": "Tiko drifts in, tired, and looks around",
+     "vo": "After the storm, Tiko woke somewhere it had never been.",
+     "cast": [
+      [
+       "tiko",
+       [
+        -3,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "shot": "establishing"
+    },
+    {
+     "place": "reef",
+     "action": "Tiko swims one way, stops, turns back",
+     "vo": "Every reef looked like home, and none of them was.",
+     "cast": [
+      [
+       "tiko",
+       [
+        0,
+        0
+       ],
+       [
+        2,
+        0.5
+       ]
+      ]
+     ],
+     "shot": "medium"
+    },
+    {
+     "place": "reef",
+     "action": "Tiko swims off with purpose along the reef",
+     "vo": "Then it felt the warm water it had known since it was small, and followed it home.",
+     "cast": [
+      [
+       "tiko",
+       [
+        -1,
+        0
+       ],
+       [
+        4,
+        1
+       ]
+      ]
+     ],
+     "shot": "wide"
+    }
+   ]
+  },
+  {
+   "id": "race",
+   "name": "The race",
+   "kind": "race",
+   "hook": "Two friends race to the top of a hill.",
+   "turn": "The faster one stops to help a stranger.",
+   "end": "They arrive together and the stranger was the judge.",
+   "characters": [
+    {
+     "id": "rin",
+     "name": "Rin",
+     "kind": "biped",
+     "height_m": 1.6,
+     "look": "a sprinter in a red tracksuit"
+    },
+    {
+     "id": "odo",
+     "name": "Odo",
+     "kind": "biped",
+     "height_m": 1.7,
+     "look": "a calm runner in a blue vest"
+    },
+    {
+     "id": "elder",
+     "name": "Elder",
+     "kind": "biped",
+     "height_m": 1.5,
+     "look": "an old woman with a walking stick and a big basket"
+    }
+   ],
+   "places": [
+    {
+     "id": "hill",
+     "name": "Hillside",
+     "biome": "temperate",
+     "terrain": "hilly",
+     "time_of_day": "golden_hour",
+     "sky": "fair",
+     "look": "a grassy hill with a winding path"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "hill",
+     "action": "Rin and Odo set off running up the path",
+     "vo": "First to the top wins. That was the deal.",
+     "cast": [
+      [
+       "rin",
+       [
+        -3,
+        0
+       ],
+       [
+        1,
+        0.5
+       ]
+      ],
+      [
+       "odo",
+       [
+        -3,
+        0.8
+       ],
+       [
+        0,
+        1
+       ]
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "hill",
+     "action": "Rin stops beside the elder, who has dropped her basket",
+     "vo": "Rin was ahead, until she saw the basket on the path.",
+     "cast": [
+      [
+       "rin",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "elder",
+       [
+        0.8,
+        0.2
+       ],
+       null
+      ]
+     ],
+     "shot": "two_shot"
+    },
+    {
+     "place": "hill",
+     "action": "All three reach the top; the elder hands Rin the ribbon",
+     "vo": "At the top, the old woman smiled. She had been the judge all along.",
+     "cast": [
+      [
+       "rin",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "odo",
+       [
+        1,
+        0.3
+       ],
+       null
+      ],
+      [
+       "elder",
+       [
+        -0.8,
+        0.2
+       ],
+       null
+      ]
+     ],
+     "shot": "medium"
+    }
+   ]
+  },
+  {
+   "id": "storm_shelter",
+   "name": "Storm shelter",
+   "kind": "survival",
+   "hook": "A storm rolls in and the animals have nowhere to hide.",
+   "turn": "The biggest one is the most frightened.",
+   "end": "They shelter together under the one who thought it was useless.",
+   "characters": [
+    {
+     "id": "bolo",
+     "name": "Bolo",
+     "kind": "quadruped",
+     "height_m": 2.2,
+     "look": "a huge shy elephant with big ears"
+    },
+    {
+     "id": "zee",
+     "name": "Zee",
+     "kind": "quadruped",
+     "height_m": 0.5,
+     "look": "a striped meerkat standing up tall"
+    }
+   ],
+   "places": [
+    {
+     "id": "plain",
+     "name": "Dry plain",
+     "biome": "arid_oasis",
+     "terrain": "gentle",
+     "time_of_day": "dusk",
+     "sky": "overcast",
+     "look": "a dry plain with a single palm and a far oasis"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "plain",
+     "action": "Zee spots dark clouds and runs to warn the others",
+     "vo": "Zee always saw the storm first.",
+     "cast": [
+      [
+       "zee",
+       [
+        2,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "plain",
+     "action": "Bolo hides his face behind his ears",
+     "vo": "Bolo was the biggest of them all, and the most afraid.",
+     "cast": [
+      [
+       "bolo",
+       [
+        0,
+        0
+       ],
+       null
+      ]
+     ],
+     "shot": "medium"
+    },
+    {
+     "place": "plain",
+     "action": "Zee and the small animals shelter under Bolo",
+     "vo": "But when the rain came, Bolo was the only roof on the plain.",
+     "cast": [
+      [
+       "bolo",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "zee",
+       [
+        0.4,
+        0.3
+       ],
+       [
+        0.1,
+        0.1
+       ]
+      ]
+     ],
+     "shot": "two_shot"
+    }
+   ]
+  },
+  {
+   "id": "first_day",
+   "name": "First day",
+   "kind": "slice-of-life",
+   "hook": "A robot starts its first day at a bakery.",
+   "turn": "It follows the recipe too exactly and the bread is flat.",
+   "end": "It learns that a baker tastes as well as measures.",
+   "characters": [
+    {
+     "id": "unit",
+     "name": "Unit",
+     "kind": "biped",
+     "height_m": 1.4,
+     "look": "a small round robot with a whisk for one hand"
+    },
+    {
+     "id": "mara",
+     "name": "Mara",
+     "kind": "biped",
+     "height_m": 1.65,
+     "look": "a cheerful baker with flour on her sleeves"
+    }
+   ],
+   "places": [
+    {
+     "id": "street",
+     "name": "Bakery street",
+     "biome": "city_street",
+     "terrain": "gentle",
+     "time_of_day": "morning",
+     "sky": "cloudy",
+     "look": "a street with a little bakery on the corner"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "street",
+     "action": "Unit rolls up to the bakery and waves",
+     "vo": "Unit had read every recipe ever written. Today it would bake.",
+     "cast": [
+      [
+       "unit",
+       [
+        -3,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "street",
+     "action": "Mara and Unit look at a flat loaf",
+     "vo": "It weighed every grain and timed every second. The bread was flat.",
+     "cast": [
+      [
+       "unit",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "mara",
+       [
+        1,
+        0.3
+       ],
+       null
+      ]
+     ],
+     "shot": "two_shot"
+    },
+    {
+     "place": "street",
+     "action": "Unit tastes the dough and nods",
+     "vo": "So Mara taught it the one step no recipe writes down: taste it.",
+     "cast": [
+      [
+       "unit",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "mara",
+       [
+        1,
+        0.3
+       ],
+       null
+      ]
+     ],
+     "shot": "medium"
+    }
+   ]
+  },
+  {
+   "id": "the_gift",
+   "name": "The gift",
+   "kind": "heartfelt",
+   "hook": "A child wants to give a gift but has nothing to buy it with.",
+   "turn": "Everything in the shops costs too much.",
+   "end": "The gift is something they made: a song.",
+   "characters": [
+    {
+     "id": "nia",
+     "name": "Nia",
+     "kind": "biped",
+     "height_m": 1.2,
+     "look": "a small child in a woolly hat and a long scarf"
+    },
+    {
+     "id": "grandpa",
+     "name": "Grandpa",
+     "kind": "biped",
+     "height_m": 1.7,
+     "look": "an old man in a cardigan with a warm smile"
+    }
+   ],
+   "places": [
+    {
+     "id": "snowy",
+     "name": "Snowy lane",
+     "biome": "alpine_timberline",
+     "terrain": "gentle",
+     "time_of_day": "dusk",
+     "sky": "cloudy",
+     "look": "a lane of small houses and pines in light snow"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "snowy",
+     "action": "Nia walks along the shop windows, counting her coins",
+     "vo": "Nia had three coins and one grandpa, and his birthday was today.",
+     "cast": [
+      [
+       "nia",
+       [
+        -3,
+        0
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     ],
+     "shot": "wide"
+    },
+    {
+     "place": "snowy",
+     "action": "Nia stops, thinks, and smiles",
+     "vo": "Nothing in the windows cost three coins. So she would make something.",
+     "cast": [
+      [
+       "nia",
+       [
+        0,
+        0
+       ],
+       null
+      ]
+     ],
+     "shot": "close"
+    },
+    {
+     "place": "snowy",
+     "action": "Nia sings to Grandpa at his door",
+     "vo": "She gave him the only thing that was all hers: a song.",
+     "cast": [
+      [
+       "nia",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "grandpa",
+       [
+        1,
+        0.4
+       ],
+       null
+      ]
+     ],
+     "shot": "two_shot"
+    }
+   ]
+  },
+  {
+   "id": "return_home",
+   "name": "Return home",
+   "kind": "journey",
+   "hook": "A traveller comes back to a home that has changed.",
+   "turn": "Nobody recognises them.",
+   "end": "An old dog does, and the village follows.",
+   "characters": [
+    {
+     "id": "sol",
+     "name": "Sol",
+     "kind": "biped",
+     "height_m": 1.75,
+     "look": "a traveller in a dusty long coat with a backpack"
+    },
+    {
+     "id": "old_dog",
+     "name": "Old dog",
+     "kind": "quadruped",
+     "height_m": 0.6,
+     "look": "an old brown dog with a grey muzzle"
+    }
+   ],
+   "places": [
+    {
+     "id": "village",
+     "name": "Village edge",
+     "biome": "volcano",
+     "terrain": "gentle",
+     "time_of_day": "golden_hour",
+     "sky": "fair",
+     "look": "a stone village at the foot of a quiet volcano"
+    }
+   ],
+   "scenes": [
+    {
+     "place": "village",
+     "action": "Sol walks into the village, looking around",
+     "vo": "Ten years away, and the village had changed.",
+     "cast": [
+      [
+       "sol",
+       [
+        -3,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "shot": "establishing"
+    },
+    {
+     "place": "village",
+     "action": "Sol stands alone as people pass by",
+     "vo": "Nobody stopped. Nobody knew the face.",
+     "cast": [
+      [
+       "sol",
+       [
+        0,
+        0
+       ],
+       null
+      ]
+     ],
+     "shot": "medium"
+    },
+    {
+     "place": "village",
+     "action": "The old dog runs to Sol, tail wagging",
+     "vo": "Except one. Some friends never forget.",
+     "cast": [
+      [
+       "sol",
+       [
+        0,
+        0
+       ],
+       null
+      ],
+      [
+       "old_dog",
+       [
+        3,
+        1
+       ],
+       [
+        0.6,
+        0.2
+       ]
+      ]
+     ],
+     "shot": "two_shot"
+    }
+   ]
+  }
+ ]
+}

@@ -52,14 +52,15 @@ def slug(title):
     return s or 'video'
 
 
-def new_project(title, folder=None):
-    """a new project folder that runs (script.json, look.json, job.json); a name that is taken gets _2, _3 ..."""
+def new_project(title, folder=None, seed=None):
+    """a new project folder that runs (script.json, look.json, job.json), from a story outline when seed names one
+    (templates/story_seeds.json); a name that is taken gets _2, _3 ..."""
     base = Path(folder) if folder else projects() / slug(title)
     p, n = base, 2
     while (p / 'job.json').exists() and folder is None:
         p, n = base.with_name(f'{base.name}_{n}'), n + 1
     p.parent.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([sys.executable, '-I', str(HERE / 'script3d.py'), 'new', str(p), '--title', title],
+    r = subprocess.run([sys.executable, '-I', str(HERE / 'script3d.py'), 'new', str(p), '--title', title] + (['--seed', seed] if seed else []),
                        cwd=STUDIO, capture_output=True, text=True, timeout=300)
     if r.returncode != 0 or not (p / 'job.json').exists():
         raise RuntimeError(f'could not make the project {p}: {(r.stdout + r.stderr)[-400:]}')

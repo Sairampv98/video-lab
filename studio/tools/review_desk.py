@@ -670,12 +670,16 @@ class Desk:
         if pics.exists():
             self.roots.append(pics.resolve())
 
-    def new_video(self, title):
-        """R3: "New video" makes a project folder that runs (tools/start_desk.py) and turns the desk to it"""
+    def new_video(self, title, seed=None):
+        """R3: "New video" makes a project folder that runs (tools/start_desk.py), from a story outline when seed names one
+        (batch 32), and turns the desk to it"""
         if not title or len(title) > 120:
             return {'ok': False, 'error': 'give the video a title of up to 120 letters'}
+        import new_project as NP
+        if seed and seed not in NP.seeds():
+            return {'ok': False, 'error': f'there is no story outline "{seed}"'}
         import start_desk
-        p = start_desk.new_project(title)
+        p = start_desk.new_project(title, seed=seed)
         self.__init__(p / 'job.json')
         start_desk.remember(p / 'job.json')
         return {'ok': True, 'folder': p.as_posix(), 'out': f'New video "{title}" in {p.as_posix()}'}
@@ -1811,7 +1815,10 @@ def make_handler(desk, key):
                 if u.path == '/api/setup':
                     return self.send(200, setup_list())
                 if u.path == '/api/new':
-                    return self.send(200, desk.new_video(str(d.get('title') or '').strip()))
+                    return self.send(200, desk.new_video(str(d.get('title') or '').strip(), d.get('seed') or None))
+                if u.path == '/api/seeds':
+                    import new_project as NP
+                    return self.send(200, {'ok': True, 'seeds': [{'id': k, 'name': o['name'], 'hook': o['hook']} for k, o in NP.seeds().items()]})
                 if u.path == '/api/looks_fake':
                     return self.send(200, {'ok': True, 'text': LOOKS_FAKE.read_text(encoding='utf-8') if LOOKS_FAKE.exists() else ''})
                 if u.path == '/api/fields':

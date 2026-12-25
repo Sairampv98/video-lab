@@ -38,7 +38,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 11 | A city street | M | done, c9fe799 |
 | 12 | The three video toolkits: what is new in them for us | S | done, c5cc248 |
 | 13 | Check what the computer needs, and say how to get it (**do this one first**) | M | done, c676ccd |
-| 14 | The same list as a page on the desk (needs 13) | S | |
+| 14 | The same list as a page on the desk (needs 13) | S | done, 1acbda8 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

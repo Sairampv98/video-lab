@@ -182,7 +182,8 @@ Not faults of the shape, but open too:
 - Built hands bend down at the wrist instead of going on in the arm's line, so the arm span is 81 to 112 mm short (round 60).
 - The woman's cheeks and neck have patches where hair hid them, and the doctor's hair has a flat patch above the ear
   (round 61).
-- `bones.py face` reports eyes on the mannequin, which has none. Next in the head's step: eyeballs and lids built as parts, then ears.
+- `bones.py face` reports eyes on the mannequin, which has none. Next in the head's step: the fitted GNM head for
+  realistic humans (eyeballs, lids, ears, teeth, speech shapes), see `docs/CHARACTER_REQUIREMENTS.md`.
 - Row 23: step 5 (a small model that only suggests a menu choice) is open; steps 3 and 4 were built on 24 Dec.
 
 ## Tools for it

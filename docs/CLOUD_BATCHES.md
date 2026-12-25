@@ -28,7 +28,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 1 | The desk shows a model's parts, face and clips | M | done, d087c20 |
 | 2 | Joint notes for props with moving parts | S | done, 78bef42 |
 | 3 | The list of bone chains that may swing | S | done, ac1d529 |
-| 4 | Swimming and slithering clips | M | |
+| 4 | Swimming and slithering clips | M | done, 024921f |
 | 5 | Six and eight legs walk like insects | M | |
 | 6 | Sample props, set one | S | |
 | 7 | Sample props, set two | S | |

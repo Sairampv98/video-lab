@@ -34,7 +34,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 7 | Sample props, set two | S | done, 87411d6 |
 | 8 | Sample props, set three (needs 2) | S | done, 8ab347a |
 | 9 | A place under water | M | done, e2b06ba |
-| 10 | A volcano | M | |
+| 10 | A volcano | M | done, 64f28fd |
 | 11 | A city street | M | |
 | 12 | The three video toolkits: what is new in them for us | S | waits for SAI's files |
 

@@ -128,6 +128,7 @@ func apply_frame(f: int, emit := true) -> void:
 	if _twos:
 		_hold_walkers(clip_time(t))
 	var dt := 0.0 if f == 0 else maxf(0.0, clip_time(t) - clip_time(time_of(f - 1)))
+	get_tree().set_meta("tinynedo_hold", _twos and f > 0 and dt == 0.0)     # clothes and hair of godot_tinynedo stand still as well
 	for tr in _trees:
 		(tr as AnimationTree).advance(dt)
 	for n in get_tree().get_nodes_in_group("shot_follow"):

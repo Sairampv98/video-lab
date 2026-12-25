@@ -45,11 +45,12 @@ func shot(twos: bool) -> Dictionary:
 	var node := AnimationNodeAnimation.new(); node.animation = "spin"
 	at.tree_root = node; at.active = true
 	root.add_child(drv)
-	var out := {"part": [], "cam": []}
+	var out := {"part": [], "cam": [], "hold": []}
 	for f in 7:
 		drv.apply_frame(f, false)
 		out["part"].append(snappedf(part.quaternion.get_euler().y, 0.0001))
 		out["cam"].append(snappedf(cam.position.x, 0.0001))
+		out["hold"].append(get_meta("tinynedo_hold"))
 	drv.queue_free()
 	return out
 func go() -> void:
@@ -85,11 +86,13 @@ class InGodot(unittest.TestCase):
         t = self.got['twos']
         self.assertEqual(steps(t['part']), [False, True, False, True, False, True], t['part'])
         self.assertEqual(steps(t['cam']), [True] * 6, 'the camera moves every frame')
+        self.assertEqual(t['hold'], [False, True] * 3 + [False], 'clothes and hair are told to wait')
 
     def test_on_ones_as_before(self):
         o = self.got['ones']
         self.assertEqual(steps(o['part']), [True] * 6, o['part'])
         self.assertEqual(o['cam'], self.got['twos']['cam'])
+        self.assertFalse(any(o['hold']))
 
 
 class Travels(unittest.TestCase):

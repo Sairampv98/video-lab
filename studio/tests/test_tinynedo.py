@@ -278,6 +278,11 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['stretch_after_bone_jump'], 1.2, 'a clip that has the place of the character in its bones')
         self.assertLess(g['hem_after_bone_jump_m'], 0.9 * g['hem_m'])
 
+    def test_clothes_stand_still_while_a_drawing_is_held(self):
+        new1, held1, new2, held2 = self.part('wear')['on_twos_mm']
+        self.assertGreater(min(new1, new2), 5)
+        self.assertEqual([held1, held2], [0, 0])
+
     def test_a_cape_stays_down(self):
         g = self.part('wear')                                   # 0.5 m long: -0.5 is hanging straight
         self.assertLess(g['cape_at_start_0_m'], -0.4, 'put on in a pose far from the rest pose')

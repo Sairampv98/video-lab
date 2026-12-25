@@ -73,14 +73,18 @@ glows; the order is written there), and what else is under "The order from here"
   `studio/samples/props/cart`, `door`, `water_wheel`.
 - `studio/tools/swing.py` writes the chains that may swing into the extras of the GLB: `swing`, a list of `first`, `last` and `stiffness` (0 loose, 1 stiff).
 
-### The anime look and the plugin (read in the code, not tried)
+### The anime look and the plugin
 
 `studio/tools/previz2godot/godot_addon/anime_look.gd` gives each character flat tones and ink through the materials of the surfaces.
 
-- `strands.gd` sets `material_override`, which wins, so strand hair gets neither tones nor ink. A recorded cloth whose original had a `material_override` is in the same position.
-- The mask pass puts one white material over everything. Hair played by `FastReplay3D` gets its shape in its shader (`replay_hair.gdshader`), so the mask will not show it where it is. Computed hair, cloth
-  and skin and recorded cloth are written into the mesh itself, so they should be in the right place there.
-- `wet.gd` darkens with an overlay, which lies over the flat tones as well and stays on in the mask pass.
+- **Open:** `strands.gd` sets `material_override`, which wins, so strand hair gets neither tones nor ink. A recorded cloth whose original had a `material_override` is in the same
+  position. `wet.gd` darkens with an overlay, which lies over the flat tones as well.
+- **The mask pass** shows our hair since 2026-12-25: hair and mask cover the same place (99.6 %; before, the hair was missing, because `mask_code()` did not look into the files that a shader
+  includes). All five shaders of `fast/` compile as masks; replayed hair was checked for that only. What lies over a mesh, such as the dark of wet cloth, is left out of the mask.
+- **On twos** (`on_twos`): the characters stand still in every second frame, and a coat went on swinging around them (51 mm a frame at the hem). `shot_driver.gd` now sets the meta `tinynedo_hold`
+  of the scene tree in those frames: clothes, hair and skin wait, and the next frame computes the time of both in two ticks, with the body halfway in the first. Measured with the
+  doctor's coat from drawing to drawing, change of speed: 57 mm for a smooth body, 85 before, 65 now; in the body more than 2 mm: 0.19, 0.65 and 0.13 % of the points. Cloth without a
+  skeleton in the scene (a flag alone) still moves on every frame.
 
 ## Where things are
 

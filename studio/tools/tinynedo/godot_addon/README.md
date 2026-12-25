@@ -73,6 +73,10 @@ of its vertex colour 0 at the waistband and 1 at the hem, and set `max_distance`
 **A cape.** The same, with all its weight on the upper back bone, only the upper edge pinned (`set_point_pinned`, no attachment), and
 `pull_limit` 4. It goes along when the character is put elsewhere, also by a clip that moves it with its bones.
 
+**Animation on twos.** A character that is drawn in a new pose only every second frame should have clothes that wait as well. In each frame that
+only repeats the pose, call `get_tree().set_meta("tinynedo_hold", true)`, in the others `false`. Clothes, hair and skin then stand still too, and the next
+frame computes the time of both.
+
 **Fur.** Add a `FastHair3D` as a child of the animal's `MeshInstance3D`. Set `strands` and `length`; `only_bones` and
 `bald_bones` say where it grows.
 

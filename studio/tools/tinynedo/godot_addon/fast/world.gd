@@ -331,6 +331,13 @@ func _with_frames() -> bool:
 	return not _follows.is_empty() or _all.any(func(s: Soft) -> bool: return s.pose != null)
 
 
+## Meta of the scene tree: true in a frame in which the characters stand still because they are drawn on twos. Clothes, hair and skin
+## then stand still with them, and the next frame computes the time of both: otherwise a coat swings on around a frozen body.
+const HOLD := &"tinynedo_hold"
+var _held := 0.0
+var _rows_was := PackedFloat32Array()          # the bones as they were at the end of the last tick
+
+
 func _ready() -> void:
 	RenderingServer.frame_pre_draw.connect(_frame)
 
@@ -346,7 +353,10 @@ func _frame() -> void:
 	elif _watching:
 		_watching = false
 	if error == "" and is_inside_tree() and _with_frames() and not get_tree().paused:
-		_now(minf(get_process_delta_time(), 0.05))
+		_held = minf(_held + minf(get_process_delta_time(), 0.05), 0.1)
+		if not get_tree().get_meta(HOLD, false):
+			_now(_held)
+			_held = 0.0
 	_draw()
 
 
@@ -390,6 +400,7 @@ func _store(k: String, bytes: PackedByteArray, least := 16) -> void:
 
 func _rebuild() -> void:
 	_dirty = false
+	_rows_was = PackedFloat32Array()
 	_whole = 2
 	var old := _buf
 	_buf = {}
@@ -1098,7 +1109,11 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		worn = _all.filter(func(o: Soft) -> bool: return _state.has(o)) + _hairs.filter(func(o: Hair) -> bool: return not o._new)
 	for k in way:
 		RenderingServer.call_on_render_thread(_tick.bind(1.0 / 60.0, hits, smoothstep(0.0, 0.8, float(k) / way), worn))
-	RenderingServer.call_on_render_thread(_tick.bind(dt, hits))
+	var parts := ceili(dt / 0.05 - 0.01)           # after a held frame at 24 a second: twice, with the body halfway in the first
+	for k in parts:
+		if k > 0 and space != null:
+			hits = _shapes(space, dt / parts).merged({"fluids": hits.fluids, "damp": hits.damp})
+		RenderingServer.call_on_render_thread(_tick.bind(dt / parts, hits, 1.0, [], float(k + 1) / parts))
 	if profile or _watching:
 		cost["cpu shapes"] = (t1 - t0) / 1000.0
 		cost["cpu tick"] = (Time.get_ticks_usec() - t1) / 1000.0
@@ -1116,6 +1131,7 @@ func _carry(dt: float) -> void:
 		if o.has_meta("place"):
 			var was: Transform3D = o.get_meta("place")
 			if was.origin.distance_to(now.origin) > 1.0:
+				_rows_was = PackedFloat32Array()
 				if o is Soft:
 					o.move = now * was.affine_inverse() * o.move
 					o.held_at = Vector3.INF
@@ -1192,7 +1208,8 @@ func _write(k: String, bytes: PackedByteArray) -> void:
 		_rd.buffer_update(_buf[k], 0, bytes.size(), bytes)
 
 
-func _tick(dt: float, hits: Dictionary, into := 1.0, worn := []) -> void:
+## `part`: how far the bodies are on their way from where the last tick left them to the pose they are in.
+func _tick(dt: float, hits: Dictionary, into := 1.0, worn := [], part := 1.0) -> void:
 	if _dirty:
 		_rebuild()
 	if _total == 0 or error != "":
@@ -1266,6 +1283,11 @@ func _tick(dt: float, hits: Dictionary, into := 1.0, worn := []) -> void:
 		var rows := PackedFloat32Array()
 		for p in _poses:
 			p.rows(rows, into)
+		if part == 1.0:
+			_rows_was = rows
+		elif _rows_was.size() == rows.size():
+			for k in rows.size():
+				rows[k] = lerpf(_rows_was[k], rows[k], part)
 		_write("bone", rows.to_byte_array())
 	var h := maxi(1, ceili(most * dt * 60.0 - 0.01))    # small steps of the same length at any frame rate
 	most = clampi(maxi(ceili(h * _strain(hits)), _hurry(hits)), 1, 60)

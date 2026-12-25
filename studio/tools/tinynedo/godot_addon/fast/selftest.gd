@@ -494,6 +494,20 @@ func _wear() -> void:
 	got["hem_m"] = hem
 	got["hem_after_bone_jump_m"] = _hem(skirt)
 	got["stretch_after_bone_jump"] = _stretch(skirt)
+	got["on_twos_mm"] = []                                      # a new pose, held, a new pose, held
+	var driver = Takeover.driver(skirt)
+	for t in 4:
+		var was: PackedVector3Array = driver.world.points_of(driver.soft)
+		if t % 2 == 0:
+			skeleton.rotation.y += 0.16
+		set_meta("tinynedo_hold", t % 2 == 1)
+		await process_frame
+		var most := 0.0
+		var now: PackedVector3Array = driver.world.points_of(driver.soft)
+		for i in now.size():
+			most = maxf(most, now[i].distance_to(was[i]))
+		got.on_twos_mm.append(1000.0 * most)
+	remove_meta("tinynedo_hold")
 	skirt.queue_free()
 	await process_frame
 	for limit: float in [0.0, 4.0]:                             # a cape: put on far from the rest pose, then a fall of 0.6 m at 3 g

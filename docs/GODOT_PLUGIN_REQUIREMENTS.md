@@ -223,7 +223,7 @@ table; its own order of work is set by SAI.
 | **C3** | Every loose part is written down as "swings" or "fixed, because ..." | **Yes, small.** `swing.py` lists only what swings, so a forgotten part looks the same as one that is meant to be still. Belongs into the checker for character files | plugin session |
 | **C4** | The user marks a fault on a picture, and only that picture or part is made again | **Yes, later.** Belongs to the review desk, see `ASSET_EDITOR_PLAN.md` | sheet3d, later, with the editor |
 | **C5** | Fingers get their weights apart from the body, blended at the wrist | **Only for models that a generator made.** Our own hands are pieces with their own finger bones | later |
-| **C6** | A clean mesh of quads | **Not now.** No free tool for it was checked, and cloth uses the sheets of `garment_sheet.py`, not the model's own mesh. Look at it again if a face folds badly | nobody |
+| **C6** | A clean mesh of quads | **For models that a generator made: a free tool works**, see S1 below (2026-12-25). Not for our own builds: cloth uses the sheets of `garment_sheet.py`, not the model's own mesh. Look at it again if a face folds badly | nobody |
 | **C7** | The same pose in every view, a neutral face, a gap between the feet | **We have the same pose and the gap.** Their T pose is not for us: our prompts and sheet3d use an A-pose, arms 40 degrees out | done |
 
 Done when:
@@ -234,6 +234,34 @@ Done when:
 - **C4:** one marked garment is made again, and all other files keep their checksums.
 
 Proposed order: C3 with the checker, C2 with the tool for clothes, C1 when SAI gives it a place in sheet3d's order, C4 with the editor.
+
+## Spellcast3D, looked at for us (user, 2026-12-25)
+
+https://github.com/IgorAherne/Spellcast3d, version 1.1.4, commit `5b2e910`. A program for one's own PC that goes from a picture to a 3D model, a clean mesh and baked textures, many
+objects at once. It solves the part of our work between "a generator made a shape" and "the shape can be used". It has no bones, no clothes, no hair and no animation. Its own code is
+**AGPL-3.0**: we may run it beside video-lab, but copy nothing from it. The parts below have licences of their own.
+
+**What was run here:** its steps for the processor, in an environment of their own on D: (`repo-tests/spellcast_test`; the script is `retopo_bake.py` there). The whole program needs an NVIDIA
+card, which this PC does not have; its picture-to-3D step is prepared for the T4 (`spellcast.sh` and `spellcast_t4.py` on the branch `gen3d-t4-tests`) and **has not run yet**.
+
+| Model | Triangles before | After | Time | Distance to the true doctor, half / 90 % of the surface |
+|---|---|---|---|---|
+| The true doctor (CC0, Mesh2Motion), textured | 922 | 11,896; 9 of 10 faces were quads before they were cut into triangles | 18 s | not measured, his arms are in another pose |
+| Doctor by TRELLIS, 8 pictures | 195,362 | 8,134 | 22 s | 6.1 / 17.7 mm; 6.6 / 19.9 before |
+| Doctor by TripoSG | 504,702 | 7,708 | 23 s | 8.6 / 25.4 mm; 9.6 / 32.4 before |
+
+The baked colours of the true doctor look like the original. Faults seen: thin sheets break. The back of his coat is missing between the legs, and the two generated doctors have 8 and 19 holes at the
+coat. Colours that are stored in the points of a mesh, as in our TRELLIS files, are not read, so that doctor came out white. No edge loops at elbows and knees are made on purpose; how such a mesh
+bends was not tested.
+Its own tests of the baker, run here: 348 passed, 11 skipped, 2 failed. Both failures are the same sphere; the one looked at misses the limit by 4 of 11,150 points of colour at the edge of a patch.
+
+| | Idea | Fits us? | Who |
+|---|---|---|---|
+| **S1** | Clean mesh of quads, new texture layout, then bake colour and fine shape onto it | **Yes, for models from a generator.** Instant Meshes (BSD-3-Clause) and xatlas (MIT) may be built in; the baker is AGPL, so ours has to be written or Blender's used. This answers C6 | open |
+| **S2** | One 3D model from front, left, back and right with Pixal3D (MIT code; it also loads parts that are not for commercial use, such as MoGe-2's weights, which guess the camera of a single picture) | **To be measured** against sheet3d and TRELLIS with 8 pictures. Its "left" is the person's own left, as ours is | plugin session, on the T4 |
+| **S3** | Repaint a finished model: several views drawn in one picture, so that their colours agree, then put back on the texture | **Yes, it is C2 with a better way to keep the views alike.** They use Qwen-Image 2.1 (research licence), we have Qwen-Image-Edit 2511 (Apache-2.0) | with C2 |
+| **S4** | All objects go through one step before the next network is loaded | **Yes, small.** Our Colab scripts do it within a model already | done |
+| **S5** | TriFlow makes a mesh like an artist's | **No**, non-commercial licence. LATO.2 (MIT) does the same and was not tried | nobody |
 
 ## The order from here
 
@@ -318,6 +346,8 @@ Checked on GitHub and Hugging Face on 2026-12-25. What was run and what was only
 | Repository | Licence | What it is good for | Read |
 |---|---|---|---|
 | https://github.com/nanocle/Charakuru | **its own, not open source**: free to use below JPY 100 million of revenue or funding, what is made with it is free to use, but no part of the kit may go into another product | one picture to a VRM 1.0 avatar in anime style. Tripo Studio (a paid web service) makes, splits, textures and rigs the meshes, Blender scripts add weights, spring bones and 26 face shapes. Named by the user on 2026-12-25 | version 2.0.0: instructions and skills read, the app started, one character taken as far as the first request. No model made: that needs a Tripo account |
+| https://github.com/IgorAherne/Spellcast3d | **AGPL-3.0**, its tools have licences of their own | picture to 3D, clean mesh, baked textures, for many objects at once. **A source of ideas and a program to compare with**, see "Spellcast3D, looked at for us" | mesh and bake tried here, picture to 3D not yet |
+| https://github.com/IgorAherne/instant-meshes-py | BSD-3-Clause | clean mesh of quads in 2 to 3 seconds on the processor, with a Python interface; the fork Spellcast3D uses | tried |
 | https://github.com/VAST-AI-Research/UniRig | MIT, its weights too | gives a finished mesh a skeleton and weights. The sheet3d session ran it on a T4 on 2026-12-25 (8.9 GB): worse than our joints on people (25 against 32 mm on average), better on the legs of animals. Its bones have no names. Numbers in `CONCEPT_ART_TAXONOMY.md` on `linux-validation` | tried |
 | https://github.com/VAST-AI-Research/SkinTokens | MIT, its weights too | the successor of UniRig by the same makers, skeleton and weights in one step. Says 14 GB, which is tight on a T4 | model card |
 | https://github.com/microsoft/TRELLIS | MIT | in video-lab already (`studio/gen3d`), and measured: further from the true shape than sheet3d on all four people | in use |

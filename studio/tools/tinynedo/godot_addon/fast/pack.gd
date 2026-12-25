@@ -1,7 +1,7 @@
 extends RefCounted
 ## Reads what the GPU has computed back in a form that can be kept (pack.comp).
 
-const OPS: Array[String] = ["GRID", "MESH", "WET", "BOX"]
+const OPS: Array[String] = ["GRID", "MESH", "DENT", "WET", "BOX"]
 const ROWS := 8192                             # strands in one column of the picture
 
 var error := ""
@@ -35,6 +35,11 @@ func _init() -> void:
 
 func mesh(vertices: RID, count: int) -> PackedByteArray:
 	return _run("MESH", vertices, Vector4.ZERO, Vector4i(count, 0, 0, 0), count, count * 20)
+
+
+## The dents of a skin, 12 bytes for each point that was computed. See played_skin.gd for the way back.
+func dents(from: RID, count: int, scale: float) -> PackedByteArray:
+	return _run("DENT", from, Vector4(8192.0 * scale, 0, 0, 0), Vector4i(count, 0, 0, 0), count, count * 12)
 
 
 ## How wet each vertex is, a byte for each. `at` is as in world.gd, `Soft.surfaces`.

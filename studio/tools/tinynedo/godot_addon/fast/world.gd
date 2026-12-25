@@ -101,7 +101,7 @@ class Flesh:
 	var rows := PackedByteArray()              # `Flesh` in flesh.comp, one for each
 	var ring := PackedInt32Array()
 	var fine := PackedByteArray()              # `Fine` there, the vertices of all surfaces
-	var surfaces := []                         # [vertex buffer, its vertices, first in `fine`, how many there]
+	var surfaces := []                         # [vertex buffer, its vertices, first in `fine`, how many there, surface]
 	var substeps := 4
 	var layer := 1
 	var mask := 1

@@ -1,12 +1,12 @@
 extends SceneTree
 ## Godot's own way against the plugin, on the same task, in the same light. Godot is on the left, the plugin on the right.
-##   -- cloth|hair|fire|water|break  film     both side by side: four pictures in versus_NAME.png, and what can be measured
-##   -- cloth|hair|fire|water|break  watch    both, until the window is closed
-##   -- cloth|hair|fire|water|break  godot|ours|none    one of them alone, or the empty scene: whole frames by the clock
+##   -- cloth|hair|skin|fire|water|break  film     both side by side: four pictures in versus_NAME.png, and what can be measured
+##   -- cloth|hair|skin|fire|water|break  watch    both, until the window is closed
+##   -- cloth|hair|skin|fire|water|break  godot|ours|none    one of them alone, or the empty scene: whole frames by the clock
 ## Godot's side uses what Godot 4.8 offers for the task and is set up as well as we know: SoftBody3D with Jolt, cards of hair on
-## SpringBoneSimulator3D, GPUParticles3D with turbulence and collision, a pane that is swapped for pieces cut beforehand.
+## SpringBoneSimulator3D, a belly bone on the same, GPUParticles3D with turbulence and collision, a pane that is swapped for pieces cut beforehand.
 const A := "res://addons/godot_tinynedo/"
-const APART := 1.05                       # metres from the middle to each side
+var apart := 1.05                       # metres from the middle to each side
 const FRAMES := 300
 const HEAD := 0.22                        # radius
 const BOX := Vector3(1.4, 0.8, 1.4)       # of the water
@@ -36,7 +36,7 @@ func _initialize() -> void:
 	var t0 := Time.get_ticks_usec()
 	for side in ["godot", "ours"]:
 		if how == side or how in ["film", "watch"]:
-			var x := -APART if side == "godot" else APART
+			var x := -apart if side == "godot" else apart
 			call("_%s_%s" % [what, side], x)
 			_label("Godot's own" if side == "godot" else "plugin", x)
 	var start := (Time.get_ticks_usec() - t0) / 1000.0
@@ -54,6 +54,8 @@ func _step() -> void:
 	tick += 1
 	for m in movers:
 		m.position.x = m.get_meta("x") + 0.3 * sin(tick * 0.09)
+	if what == "skin":
+		_skin_step()
 	await process_frame
 
 
@@ -71,7 +73,7 @@ func _time(start: float) -> void:
 
 
 func _film() -> void:
-	var at: Array = {"break": [14, 22, 34, 120], "water": [14, 32, 70, 298]}.get(what, [40, 75, 110, 200])
+	var at: Array = {"break": [14, 22, 34, 120], "water": [14, 32, 70, 298], "skin": [30, 108, 215, 296]}.get(what, [40, 75, 110, 200])
 	var out := Image.create(1280, 720, false, Image.FORMAT_RGB8)
 	for t in FRAMES:
 		await _step()
@@ -93,6 +95,8 @@ func _wrong() -> String:
 		bad = "cloth not on the GPU"
 	if hair_ours != null and not hair_ours.on_gpu():
 		bad = "hair not on the GPU"
+	if belly_ours != null and not belly_ours.on_gpu():
+		bad = "skin not on the GPU: " + belly_ours.error
 	for n in root.get_children():
 		if n.get("why_not") is String and n.why_not != "":
 			bad = n.why_not
@@ -113,11 +117,15 @@ func _mat(c: Color, both := false) -> StandardMaterial3D:
 
 
 func _stage() -> void:
+	if what == "skin":
+		apart = 0.45
 	var dark := what == "fire"
 	var cam := Camera3D.new()
 	cam.fov = 29
 	root.add_child(cam)
 	cam.look_at_from_position(Vector3(0, 1.5, 4.3), Vector3(0, 0.85, 0))
+	if what == "skin":
+		cam.look_at_from_position(Vector3(0.1, 1.15, 2.1), Vector3(0.1, 0.95, 0))
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -150,7 +158,9 @@ func _label(text: String, x: float) -> void:
 	l.font_size = 64
 	l.pixel_size = 0.0016
 	l.outline_size = 16
-	l.position = Vector3(x, 1.8, 0)
+	l.position = Vector3(x, 1.38 if what == "skin" else 1.8, 0)
+	if what == "skin":
+		l.pixel_size = 0.0009
 	root.add_child(l)
 
 
@@ -173,6 +183,179 @@ func _ball(b: PhysicsBody3D, r: float, at: Vector3, c: Color) -> PhysicsBody3D:
 func _mover(b: Node3D) -> void:
 	b.set_meta("x", b.position.x)
 	movers.append(b)
+
+
+# ------------------------------------------------------------------------------------------------ skin: a belly that hops, stops and is pressed
+
+const RINGS := 80
+const ROUND := 96
+const TALL := 0.8
+const BELLY_STIFF := 3.0                  # with these three it swings as far as the plugin's belly; the best of six settings tried
+const BELLY_DRAG := 0.2
+const BELLY_RADIUS := 0.06
+const PRESS := 0.07                        # radius of the ball
+var bodies := {}                           # side: the skeleton
+var pressers := {}                         # side: the ball
+var belly_ours: Node
+var belly_now := {}                        # side: the points as they are drawn, in the body
+var belly_home := PackedVector3Array()     # as they were made
+var swings := {"godot": [], "ours": []}    # the foremost point of the belly in every picture, against its place when stiff
+var presses := {}
+
+
+## The front of the belly looks to the right, so that a dent can be seen in the outline.
+func _belly(side: String, x: float) -> MeshInstance3D:
+	var sk := Skeleton3D.new()
+	var bones := [["hips", -1, Vector3.ZERO], ["spine", 0, Vector3(0, 0.3, 0)], ["chest", 1, Vector3(0, 0.25, 0)], ["neck", 2, Vector3(0, 0.25, 0)]]
+	if side == "godot":
+		bones += [["belly", 1, Vector3(0.02, 0.07, 0)], ["belly_end", 4, Vector3(0.2, 0, 0)]]
+	for b in bones:
+		sk.add_bone(b[0])
+		var i := sk.get_bone_count() - 1
+		sk.set_bone_parent(i, b[1])
+		sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, b[2]))
+	sk.reset_bone_poses()
+	sk.position = Vector3(x, 0.45, 0)
+	root.add_child(sk)
+	bodies[side] = sk
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var p := PackedVector3Array()
+	var which := PackedInt32Array()
+	var share := PackedFloat32Array()
+	var index := PackedInt32Array()
+	for i in RINGS + 1:
+		var y := TALL * i / RINGS
+		var high := clampf((y / TALL - 0.5) * 1.96, -0.98, 0.98)
+		for k in ROUND + 1:
+			var t := TAU * k / ROUND
+			var front := pow(maxf(cos(t), 0.0), 2.0) * exp(-pow((y - 0.36) / 0.13, 2.0))
+			var r := 0.16 * sqrt(1.0 - high * high) + 0.08 * front
+			p.append(Vector3(r * cos(t), y, r * sin(t)))
+			var up := clampf((y - 0.2) / 0.2, 0.0, 1.0)
+			var top := clampf((y - 0.45) / 0.2, 0.0, 1.0)
+			var soft := 0.9 * smoothstep(0.05, 0.7, front) if side == "godot" else 0.0
+			which.append_array([0, 1, 2, 4 if side == "godot" else 0])
+			share.append_array([(1.0 - up) * (1.0 - soft), up * (1.0 - top) * (1.0 - soft), top * (1.0 - soft), soft])
+			if i < RINGS and k < ROUND:
+				var a := i * (ROUND + 1) + k
+				index.append_array([a, a + 1, a + ROUND + 1, a + 1, a + ROUND + 2, a + ROUND + 1])
+	arrays[Mesh.ARRAY_VERTEX] = p
+	arrays[Mesh.ARRAY_INDEX] = index
+	arrays[Mesh.ARRAY_BONES] = which
+	arrays[Mesh.ARRAY_WEIGHTS] = share
+	var tool := SurfaceTool.new()
+	tool.create_from_arrays(arrays)
+	tool.generate_normals()
+	var m := MeshInstance3D.new()
+	m.mesh = tool.commit()
+	m.mesh.surface_set_material(0, _mat(Color(0.87, 0.64, 0.52)))
+	sk.add_child(m)
+	m.skin = sk.create_skin_from_rest_transforms()
+	m.skeleton = NodePath("..")
+	var b := AnimatableBody3D.new()
+	b.sync_to_physics = false
+	pressers[side] = _ball(b, PRESS, Vector3(x + 0.6, 0.85, 0), Color(0.25, 0.4, 0.75, 0.35))
+	return m
+
+
+## One bone more in the belly, which swings and evades a ball: how it is done in Godot today.
+func _skin_godot(x: float) -> void:
+	var m := _belly("godot", x)
+	var sk: Skeleton3D = bodies.godot
+	var sim := SpringBoneSimulator3D.new()
+	sk.add_child(sim)
+	sim.setting_count = 1
+	sim.set_root_bone_name(0, "belly")
+	sim.set_end_bone_name(0, "belly_end")
+	sim.set_radius(0, BELLY_RADIUS)
+	sim.set_stiffness(0, BELLY_STIFF)
+	sim.set_drag(0, BELLY_DRAG)
+	sim.set_gravity(0, 0.0)
+	var hit := SpringBoneCollisionSphere3D.new()
+	hit.radius = PRESS
+	sim.add_child(hit)
+	sim.set_enable_all_child_collisions(0, true)
+	pressers.godot.set_meta("hit", hit)
+	if how != "film":
+		return
+	var made: Array = m.mesh.surface_get_arrays(0)
+	sim.modification_processed.connect(func() -> void:
+		var pose: Array[Transform3D] = []
+		for b in sk.get_bone_count():
+			pose.append(sk.get_bone_global_pose(b) * sk.get_bone_global_rest(b).affine_inverse())
+		var now := PackedVector3Array()
+		for v in made[Mesh.ARRAY_VERTEX].size():
+			var q := Vector3.ZERO
+			for j in 4:
+				q += pose[made[Mesh.ARRAY_BONES][v * 4 + j]] * made[Mesh.ARRAY_VERTEX][v] * made[Mesh.ARRAY_WEIGHTS][v * 4 + j]
+			now.append(q)
+		belly_now["godot"] = [made[Mesh.ARRAY_VERTEX], now])
+
+
+func _skin_ours(x: float) -> void:
+	belly_ours = load(A + "flesh.gd").new()
+	_belly("ours", x).add_child(belly_ours)
+	if how == "film":
+		await process_frame
+		await process_frame
+		belly_ours._flesh.watch = func(b: PackedByteArray) -> void:
+			var d := b.to_float32_array()
+			var home: PackedVector3Array = belly_ours._flesh.ground.pose.points(belly_ours._flesh.ground.skin)
+			var now := PackedVector3Array()
+			for e in d.size() / 20:
+				home[e] -= bodies.ours.position                     # given in the world
+				now.append(home[e] + Vector3(d[e * 20], d[e * 20 + 1], d[e * 20 + 2]))
+			belly_now["ours"] = [home, now]
+
+
+## Three hops of 12 cm, a dead stop, then the ball comes from the front, 5 cm deep, and goes again.
+func _skin_step() -> void:
+	var high := 0.12 * absf(sin(PI * tick / 33.0)) if tick < 99 else 0.0
+	var way := smoothstep(170.0, 205.0, float(tick)) * (1.0 - smoothstep(225.0, 250.0, float(tick)))
+	for side: String in bodies:
+		var x := -apart if side == "godot" else apart
+		bodies[side].position.y = 0.45 + high
+		pressers[side].position = Vector3(x + lerpf(0.6, 0.24 + PRESS - 0.05, way), 0.83, 0)
+		if pressers[side].has_meta("hit"):
+			pressers[side].get_meta("hit").global_position = pressers[side].position
+		if not belly_now.has(side):
+			continue
+		var home: PackedVector3Array = belly_now[side][0]
+		var now: PackedVector3Array = belly_now[side][1]
+		var tip := 0
+		for e in home.size():
+			if home[e].x > home[tip].x:
+				tip = e
+		swings[side].append([tick, now[tip] - home[tip]])
+		if tick == 218:
+			var middle: Vector3 = pressers[side].position - bodies[side].position
+			var inside := 0.0
+			var far := 0.0                 # how much skin moves that is more than 7 cm away from the ball
+			for e in home.size():
+				inside = maxf(inside, PRESS - now[e].distance_to(middle))
+				if home[e].distance_to(middle) > PRESS + 0.07:
+					far = maxf(far, now[e].distance_to(home[e]))
+			presses[side] = "ball %.0f mm in the skin, skin 7 cm away moved %.0f mm" % [inside * 1000, far * 1000]
+
+
+func _say_skin() -> String:
+	var out := []
+	for side in ["godot", "ours"]:
+		var most := 0.0
+		var after := 0.0
+		var still := 0
+		for s in swings[side]:
+			var d: float = s[1].length()
+			if s[0] < 99:
+				most = maxf(most, d)
+			elif s[0] < 165:
+				after = maxf(after, d)
+				if d > 0.001:
+					still = s[0] - 99
+		out.append("%s: belly swings %.0f mm in the hops, %.0f after the stop, quiet after %.2f s; %s" % [side, most * 1000, after * 1000, still / 60.0,
+				presses.get(side, "not pressed")])
+	return " | ".join(out)
 
 
 # ------------------------------------------------------------------------------------------------ cloth: two sheets on a ball
@@ -208,7 +391,7 @@ func _cloth_ours(x: float) -> void:
 func _say_cloth() -> String:
 	var out := ""
 	for side in sheets:
-		var middle := Vector3(-APART if side == "godot" else APART, 0.75, 0)
+		var middle := Vector3(-apart if side == "godot" else apart, 0.75, 0)
 		var at := []
 		for b in sheets[side]:
 			var p := PackedVector3Array()

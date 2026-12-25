@@ -379,8 +379,11 @@ class DropIn(unittest.TestCase):
     def test_a_recording_shows_the_same_without_computing_it(self):
         g = self.part('replay')
         self.assertEqual(g['replay_why_not'], '')
-        self.assertEqual(sorted(g['kinds']), ['body', 'hair', 'soft', 'volume', 'volume'])
-        self.assertEqual(g['shown'], 5)
+        self.assertEqual(sorted(g['kinds']), ['body', 'hair', 'skin', 'soft', 'volume', 'volume'])
+        self.assertEqual(g['shown'], 6)
+        self.assertLess(g['skin_off_m'], 0.0002)
+        self.assertGreater(g['skin_dent_m'], 0.005)            # the ball was in it, so that there was something to record
+        self.assertFalse(g['skin_soft_again'])
         self.assertLess(g['cloth_off_m'], 0.001)
         self.assertLess(g['ball_off_m'], 0.001)
         self.assertFalse(g['computed_again'])

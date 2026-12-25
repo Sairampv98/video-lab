@@ -1037,6 +1037,7 @@ func _replay() -> void:
 	var file := "user://selftest_replay_%d.res" % OS.get_process_id()
 	var was := PackedVector3Array()
 	var fell := 0.0
+	var skin_was := PackedVector3Array()
 	for round_ in 2:
 		var all := Node3D.new()
 		var s := _sheet(Vector3(0, 1.2, 0), 16, 1.0, SoftNode)
@@ -1068,6 +1069,26 @@ func _replay() -> void:
 		ball.add_child(see)
 		ball.position = Vector3(6, 9, 0)
 		all.add_child(ball)
+		var slab := MeshInstance3D.new()
+		slab.name = "Slab"
+		slab.mesh = BoxMesh.new()
+		slab.mesh.size = Vector3(0.4, 0.1, 0.4)
+		slab.mesh.subdivide_width = 20
+		slab.mesh.subdivide_depth = 20
+		slab.position = Vector3(9, 1, 0)
+		var flesh := Flesh.new()
+		flesh.name = "Flesh"
+		slab.add_child(flesh)
+		all.add_child(slab)
+		var press := AnimatableBody3D.new()
+		press.name = "Press"
+		press.sync_to_physics = false
+		var round_shape := CollisionShape3D.new()
+		round_shape.shape = SphereShape3D.new()
+		round_shape.shape.radius = 0.05
+		press.add_child(round_shape)
+		press.position = Vector3(9, 1.085, 0)
+		all.add_child(press)
 		var r := Replay.new()
 		r.name = "Replay"
 		r.mode = Replay.Mode.RECORD if round_ == 0 else Replay.Mode.PLAY
@@ -1081,6 +1102,7 @@ func _replay() -> void:
 				if r.recording.count == 21 and was.is_empty():
 					was = _points(s)
 					fell = ball.position.y
+					skin_was = flesh._own.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 			got["kinds"] = r.recording.tracks.map(func(t: Dictionary) -> String: return t.kind)
 			got["late"] = r.late
 		else:
@@ -1092,6 +1114,17 @@ func _replay() -> void:
 				var t: Dictionary = r.recording.tracks[k]
 				if t.kind == "soft":
 					node = r._shown[k].node
+				if t.kind == "skin":
+					var there: PackedVector3Array = r._shown[k].skin.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					var home: PackedVector3Array = slab.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					var skin_off := 0.0
+					var dent := 0.0
+					for v in there.size():
+						skin_off = maxf(skin_off, there[v].distance_to(skin_was[v]))
+						dent = maxf(dent, there[v].distance_to(home[v]))
+					got["skin_off_m"] = skin_off
+					got["skin_dent_m"] = dent
+					got["skin_soft_again"] = flesh.on_gpu()
 				if t.kind == "body":
 					got["ball_off_m"] = absf(r._shown[k].node.global_position.y - fell)
 			var off := 0.0

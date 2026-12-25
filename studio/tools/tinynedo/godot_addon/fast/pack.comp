@@ -44,6 +44,42 @@ void main() {
 }
 #endif
 
+#ifdef OP_DENT                              // n.x: points of a flesh; box.x: steps in a unit. `dent` in flesh.comp, its last two of five
+int less(float x, float steps) { return int(clamp(round(x * steps), -32767.0, 32767.0)); }
+float at(uint i) { return uintBitsToFloat(v[i]); }
+void main() {
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u, k = i * 20u + 12u;
+    if (i >= uint(pc.n.x)) return;
+    ivec3 p = ivec3(less(at(k), pc.box.x), less(at(k + 1u), pc.box.x), less(at(k + 2u), pc.box.x));
+    ivec3 n = ivec3(less(at(k + 4u), 128.0), less(at(k + 5u), 128.0), less(at(k + 6u), 128.0)) * 64;
+    to[i * 3u] = uint(p.x & 0xffff) | uint(p.y) << 16u; to[i * 3u + 1u] = uint(p.z & 0xffff) | uint(n.x) << 16u;
+    to[i * 3u + 2u] = uint(n.y & 0xffff) | uint(n.z) << 16u;
+}
+#endif
+#ifdef OP_SPREAD                            // the way back, like OP_SHOW in flesh.comp. n: vertices, their first in `fine`, all of the surface
+struct Fine { vec4 p, n; uvec4 k; };
+layout(set = 0, binding = 2, std430) readonly buffer F { Fine fine[]; };
+int half_(uint i, bool high) { int x = int(v[i]); return high ? x >> 16 : bitfieldExtract(x, 0, 16); }
+vec3 way(uint e) { return vec3(half_(e * 3u, false), half_(e * 3u, true), half_(e * 3u + 1u, false)) / pc.box.x; }
+vec3 turn(uint e) { return vec3(half_(e * 3u + 1u, true), half_(e * 3u + 2u, false), half_(e * 3u + 2u, true)) / 8192.0; }
+vec2 oct(vec3 n) {
+    n /= abs(n.x) + abs(n.y) + abs(n.z);
+    vec2 o = n.z >= 0.0 ? n.xy : (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1 : -1, n.y >= 0.0 ? 1 : -1);
+    return o * 0.5 + 0.5;
+}
+uint pack(vec2 x) { uvec2 u = uvec2(clamp(x, 0.0, 1.0) * 65535.0); return u.x | (u.y << 16); }
+void main() {
+    uint i = gl_GlobalInvocationID.x + gl_GlobalInvocationID.y * 65536u;
+    if (i >= uint(pc.n.x)) return;
+    Fine f = fine[uint(pc.n.y) + i]; uint e = uint(f.n.w); vec3 s = vec3(unpackUnorm2x16(f.k.w), 0); s.z = 1.0 - s.x - s.y;
+    vec3 p = f.p.xyz + s.x * way(f.k.x) + s.y * way(f.k.y) + s.z * way(f.k.z);
+    vec3 n = f.n.xyz + s.x * turn(f.k.x) + s.y * turn(f.k.y) + s.z * turn(f.k.z);
+    n = dot(n, n) > 1e-6 ? normalize(n) : f.n.xyz;
+    for (uint k = 0u; k < 3u; ++k) to[e * 3u + k] = floatBitsToUint(p[k]);
+    to[uint(pc.n.z) * 3u + e * 2u] = pack(oct(n));
+}
+#endif
+
 #ifdef OP_BOX                               // n.x: points of strands, four numbers each; out: lowest and highest corner in mm
 layout(set = 0, binding = 2, std430) buffer Box { int lo[3]; int hi[3]; };
 void main() {

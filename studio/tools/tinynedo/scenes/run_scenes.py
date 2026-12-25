@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 ADDON = HERE.parent / 'godot_addon'
 JOLT, OWN = 'Jolt Physics', 'GodotPhysics3D'
 CLIPS = ('kick_spin', 'charleston', 'idle_subtle')
-VERSUS = ('cloth', 'hair', 'fire', 'water', 'break')
+VERSUS = ('cloth', 'hair', 'skin', 'fire', 'water', 'break')
 QUALITY = ('cloth', 'hair', 'skin', 'fire', 'water')
 STYLES = ('long', 'wavy', 'curly', 'afro', 'short', 'tail', 'pigtails', 'beard')
 # name: runs of (engine, frames a second, script, what comes after --)

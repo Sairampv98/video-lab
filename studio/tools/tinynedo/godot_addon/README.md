@@ -351,7 +351,7 @@ this mesh (`body_meshes`), comes out a little around them, and swings when the c
 - The character's own capsule, its ragdoll and hit boxes on its bones do not press into it.
 
 There are no muscles, and the volume is not kept exactly: the bulge is an approximation. A heavy ball that lies on it creeps a few millimetres.
-Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` does not record flesh yet.
+Characters of 185,000 vertices take about 1.7 s to start. `FastReplay3D` records the skin too, and plays it on the same character.
 
 ## Light in the skin
 
@@ -427,13 +427,18 @@ only sees what the plugin and the view cost, and it cannot help when something e
 
 ## Record once, play anywhere
 
-`FastReplay3D` records what the plugin computes, and plays it without computing it again: cloth and soft bodies, hair, fire, water, and
+`FastReplay3D` records what the plugin computes, and plays it without computing it again: cloth and soft bodies, soft skin, hair, fire, water, and
 rigid bodies with the pieces that break off. For a film or a comic, compute it once at the highest quality; for a game, show an
 expensive effect cheaply. It looks the same every time, and `time` jumps to any moment.
 
 1. Put a `FastReplay3D` next to what is to be recorded, or name that in `source`. Set `mode` to Record, and `seconds` and `rate`.
 2. Run the scene with `godot --path PROJECT --fixed-fps 60 SCENE.tscn`. A slow computer then takes longer, but drops nothing.
 3. Set `mode` to Play. The nodes stay in the scene; they are hidden and compute nothing.
+
+**Soft skin** is recorded as dents in the character's own mesh. The skeleton, the animation and the materials stay the scene's own, so play the same
+animation, started at the same moment, or the dents come at the wrong time. Five seconds of a painted character of 142,000 vertices took 4.8 MB at 30 pictures a second.
+Played, the slab of the self-test is within 0.1 mm of the computed one. Computing the skin added 1.1 to 2.7 ms to a frame on the integrated GPU,
+playing it no more than the 0.5 ms by which the rounds differ. It needs Forward+ or Mobile; in the Compatibility renderer the skin stays hard, and the output says so.
 
 | Scene `replay.gd`, 1280×720, AMD Radeon integrated GPU | Median | 19 of 20 frames under | Start |
 |---|---|---|---|
@@ -503,6 +508,7 @@ milliseconds:
 |---|---|---|---|---|
 | Two sheets on a ball, 2,304 points each | 0.72 | **1.05** | 4.57 | Godot's sheets pass through each other at 90 of 240 points looked at, the plugin's at 0 of 330 |
 | Hair on a moving head | 0.76 | **1.85** (200 cards on spring bones) | 5.9 (8,000 strands) | none of Godot's points in the head, the plugin's at most 1 mm. More styles and what they look like: the next table |
+| A soft belly that hops, stops and gets a ball pressed in | 1.32 | **1.42** (one bone on a spring) | 2.15 | both swing alike, 25 and 23 mm. Under the ball Godot's belly turns aside in one piece: skin 7 cm away moves 83 mm, a fold appears, and the ball is still 29 mm in it. The plugin's flattens where the ball is: 2 mm in it, skin 7 cm away moves 1 mm. **For swinging alone take Godot's** |
 | Fire with a ball moving through it | 0.81 | **1.35** (350 particles) | 2.02 | the plugin's flame parts at the ball and closes above it; Godot's reads as puffs, but looks good from afar |
 | Water that breaks loose, with a cork | 0.82 | 2.80 (8,000 particles) | **2.52** | Godot's drops end in one layer 0.07 m high and the cork lies on the ground; the plugin's level is 0.33 m (0.32 expected) and the cork floats |
 | A ball through a window pane | 0.81 | 0.86 (cut beforehand) | 0.87 (30 pieces) | Godot's whole pane falls into squares at once and does not slow the ball; the plugin's breaks where it is hit and slows it |

@@ -112,7 +112,7 @@ func on_gpu() -> bool:
 ## Again with the mesh and the properties as they are now.
 func start() -> void:
 	stop()
-	if not is_inside_tree():
+	if not is_inside_tree() or has_meta("replayed"):      # FastReplay3D shows what it has recorded
 		return
 	error = _start()
 	if error != "":
@@ -417,23 +417,14 @@ func _draw_mesh(topo: Dictionary, only: PackedInt32Array, tris: PackedInt32Array
 				it = [a, b, c, u.x, u.y]
 		if not it.is_empty():
 			on[i] = it
-	_own = ArrayMesh.new()
-	_own.blend_shape_mode = _mesh.blend_shape_mode if _mesh is ArrayMesh else Mesh.BLEND_SHAPE_MODE_NORMALIZED
-	for k in _mesh.get_blend_shape_count() if _mesh is ArrayMesh else 0:
-		_own.add_blend_shape(_mesh.get_blend_shape_name(k))
+	_own = copy(_mesh)
 	var fine := StreamPeerBuffer.new()
 	var many := 0
 	var base := 0
 	for s in _mesh.get_surface_count():
 		var arrays := _mesh.surface_get_arrays(s)
 		var count: int = arrays[Mesh.ARRAY_VERTEX].size()
-		var flags := Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER
-		var kind := Mesh.PRIMITIVE_TRIANGLES
-		if _mesh is ArrayMesh:
-			kind = _mesh.surface_get_primitive_type(s)
-			flags |= _mesh.surface_get_format(s) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
-		_own.add_surface_from_arrays(kind, arrays, _mesh.surface_get_blend_shape_arrays(s) if _mesh is ArrayMesh else [], _lods(s, count), flags)
-		_own.surface_set_material(s, _mesh.surface_get_material(s))
+		var kind: int = _mesh.surface_get_primitive_type(s) if _mesh is ArrayMesh else Mesh.PRIMITIVE_TRIANGLES
 		var first := many
 		var normals = arrays[Mesh.ARRAY_NORMAL]
 		var places: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -460,17 +451,38 @@ func _draw_mesh(topo: Dictionary, only: PackedInt32Array, tris: PackedInt32Array
 					fine.put_u16(roundi(it[4] * 65535.0))
 					many += 1
 		if many > first:
-			_flesh.surfaces.append([RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(_own.get_rid(), s), count, first, many - first])
+			_flesh.surfaces.append([RenderingServer.mesh_surface_get_vertex_buffer_rd_rid(_own.get_rid(), s), count, first, many - first, s])
 		base += count
 	_flesh.fine = fine.data_array
 	_show(_own)
 
 
+## The same mesh, and the GPU may write into it.
+static func copy(mesh: Mesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	var made := mesh as ArrayMesh              # null for a box, a ball and so on
+	if made != null:
+		out.blend_shape_mode = made.blend_shape_mode
+		for k in made.get_blend_shape_count():
+			out.add_blend_shape(made.get_blend_shape_name(k))
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var flags: int = Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER
+		var kind := Mesh.PRIMITIVE_TRIANGLES
+		if made != null:
+			kind = made.surface_get_primitive_type(s)
+			flags |= made.surface_get_format(s) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		out.add_surface_from_arrays(kind, arrays, made.surface_get_blend_shape_arrays(s) if made != null else [],
+				_lods(mesh, s, arrays[Mesh.ARRAY_VERTEX].size()), flags)
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	return out
+
+
 ## The levels of detail an imported mesh has, as add_surface_from_arrays() wants them.
-func _lods(s: int, vertices: int) -> Dictionary:
+static func _lods(mesh: Mesh, s: int, vertices: int) -> Dictionary:
 	var out := {}
-	if _mesh is ArrayMesh:
-		for l: Dictionary in RenderingServer.mesh_get_surface(_mesh.get_rid(), s).get("lods", []):
+	if mesh is ArrayMesh:
+		for l: Dictionary in RenderingServer.mesh_get_surface(mesh.get_rid(), s).get("lods", []):
 			var bytes: PackedByteArray = l.index_data
 			var index := PackedInt32Array()
 			if vertices <= 65536:
@@ -484,9 +496,13 @@ func _lods(s: int, vertices: int) -> Dictionary:
 
 ## What the node draws. Another mesh makes the instance forget the materials set for its surfaces, and its blend shapes.
 func _show(mesh: Mesh) -> void:
-	RenderingServer.instance_set_base(_mesh_node.get_instance(), mesh.get_rid() if mesh != null else RID())
-	for s in _mesh_node.get_surface_override_material_count():
-		if _mesh_node.get_surface_override_material(s) != null:
-			RenderingServer.instance_set_surface_override_material(_mesh_node.get_instance(), s, _mesh_node.get_surface_override_material(s).get_rid())
-	for k in _mesh_node.get_blend_shape_count():
-		RenderingServer.instance_set_blend_shape_weight(_mesh_node.get_instance(), k, _mesh_node.get_blend_shape_value(k))
+	draw(_mesh_node, mesh)
+
+
+static func draw(node: MeshInstance3D, mesh: Mesh) -> void:
+	RenderingServer.instance_set_base(node.get_instance(), mesh.get_rid() if mesh != null else RID())
+	for s in node.get_surface_override_material_count():
+		if node.get_surface_override_material(s) != null:
+			RenderingServer.instance_set_surface_override_material(node.get_instance(), s, node.get_surface_override_material(s).get_rid())
+	for k in node.get_blend_shape_count():
+		RenderingServer.instance_set_blend_shape_weight(node.get_instance(), k, node.get_blend_shape_value(k))

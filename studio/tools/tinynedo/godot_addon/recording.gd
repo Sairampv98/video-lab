@@ -17,5 +17,5 @@ func bytes() -> int:
 	for t in tracks:
 		for d: PackedByteArray in t.data:
 			sum += d.size()
-		sum += t.at.size() * 4
+		sum += t.at.size() * 4 + t.get("fine", PackedByteArray()).size()
 	return sum

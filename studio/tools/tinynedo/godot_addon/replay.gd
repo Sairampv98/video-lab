@@ -1,7 +1,7 @@
 @tool
 class_name FastReplay3D
 extends Node3D
-## Records cloth, hair, fire, water and rigid bodies once and plays them back without computing them again: at the best quality
+## Records cloth, soft skin, hair, fire, water and rigid bodies once and plays them back without computing them again: at the best quality
 ## the computer that recorded can do, also on one without a GPU for it, and the same every time.
 ##
 ## Put it next to what is to be recorded and name that in `source`. Set `mode` to RECORD and run the scene, best with
@@ -14,6 +14,8 @@ const Wet := preload("res://addons/godot_tinynedo/fast/wet.gd")
 const Takeover := preload("res://addons/godot_tinynedo/fast/takeover.gd")
 const Recording := preload("res://addons/godot_tinynedo/recording.gd")
 const Hair := preload("res://addons/godot_tinynedo/strands.gd")
+const Flesh := preload("res://addons/godot_tinynedo/flesh.gd")
+const Played := preload("res://addons/godot_tinynedo/fast/played_skin.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 const Water := preload("res://addons/godot_tinynedo/water.gd")
 const Quality := preload("res://addons/godot_tinynedo/quality.gd")
@@ -121,6 +123,9 @@ func _exit_tree() -> void:
 	if RenderingServer.frame_post_draw.is_connected(_take):
 		RenderingServer.frame_post_draw.disconnect(_take)
 		Quality.held -= 1
+	for z in _shown:                           # a character gets its own skin back
+		if z.get("skin") != null:
+			z.skin.stop()
 
 
 func _source() -> Node:
@@ -165,6 +170,8 @@ func _take() -> void:
 		var at := Transform3D.IDENTITY
 		var got := PackedByteArray()
 		var there: bool = is_instance_valid(_live[k].node) and _live[k].node.is_inside_tree()
+		if there and t.kind == "skin":         # it has started again, or is gone
+			there = is_instance_valid(_live[k].by) and _live[k].by._flesh == _live[k].flesh
 		if there:
 			at = _back * _live[k].node.global_transform
 			there = _live[k].node.is_visible_in_tree()
@@ -212,6 +219,8 @@ func _find(node: Node, from: Node) -> void:
 			t = _soft(node, live)
 		elif node is Hair:
 			t = _hair(node, live)
+		elif node is Flesh:
+			t = _skin(node, live)
 		elif node is Fire or node is Water:
 			t = _volume(node, live)
 		elif node is MeshInstance3D and node.mesh != null:
@@ -257,6 +266,25 @@ func _soft(node: SoftBody3D, live: Dictionary) -> Dictionary:
 	else:
 		wet = false
 	return {"kind": "soft", "mesh": mesh, "material": node.material_override, "over": over, "wet": count if wet else 0}
+
+
+## Only the points that were computed, and once how they are spread over the mesh. They are as they were before the skeleton moves
+## them: mesh, skeleton, animation and materials are the character's own when it is played.
+func _skin(node: Flesh, live: Dictionary) -> Dictionary:
+	if not node.on_gpu() or not node._flesh._buf.has("dent"):
+		return {}
+	live.node = node._mesh_node
+	live.by = node
+	live.flesh = node._flesh
+	var surfaces := []
+	for s in node._mesh.get_surface_count():
+		surfaces.append(node._mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX].size())
+	var parts := []
+	for z in node._flesh.surfaces:
+		parts.append([z[4], z[1], z[2], z[3]])
+	var fine: PackedByteArray = node._flesh.fine
+	return {"kind": "skin", "body": _source().get_path_to(node._mesh_node), "surfaces": surfaces, "parts": parts, "count": node._flesh.count,
+		"scale": node._made.scale, "fine": fine.compress(FileAccess.COMPRESSION_ZSTD), "fine_size": fine.size()}
 
 
 func _hair(node: Hair, live: Dictionary) -> Dictionary:
@@ -326,6 +354,8 @@ func _read(t: Dictionary, live: Dictionary) -> PackedByteArray:
 					var some: PackedByteArray = _pack.wet(s[3], s[4], s[1]) if s[3].is_valid() and live.driver._damp else PackedByteArray()
 					some.resize(s[1])
 					out.append_array(some)
+		"skin":
+			out = _pack.dents(live.flesh._buf.dent, t.count, t.scale)
 		"hair":
 			var got := _pack.hair(live.world, live.hair)
 			for z in _due:
@@ -343,6 +373,12 @@ func _read(t: Dictionary, live: Dictionary) -> PackedByteArray:
 # -------------------------------------------------------------------------------------------------------------- play
 
 func _build(t: Dictionary) -> Dictionary:
+	if t.kind == "skin":
+		var on := _source().get_node_or_null(t.body) as MeshInstance3D
+		var skin := Played.new(on, t)
+		if skin.error != "":
+			push_warning("FastReplay3D: %s stays hard: %s" % [t.body, skin.error])
+		return {"node": on, "skin": skin if skin.error == "" else null}
 	var node := MeshInstance3D.new()
 	node.mesh = t.mesh
 	var out := {"node": node}
@@ -402,6 +438,10 @@ func _show(picture: int) -> void:
 		var t := recording.tracks[k]
 		var node: MeshInstance3D = _shown[k].node
 		var i: int = picture - t.first
+		if t.kind == "skin":                   # the character is shown, hidden and moved by the scene
+			if _shown[k].skin != null and i >= 0 and i < t.seen.size() and t.seen[i] == 1:
+				_shown[k].skin.show(t.data[i].decompress(t.size, FileAccess.COMPRESSION_ZSTD))
+			continue
 		node.visible = i >= 0 and i < t.seen.size() and t.seen[i] == 1
 		if not node.visible:
 			continue

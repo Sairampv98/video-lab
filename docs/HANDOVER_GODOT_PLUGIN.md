@@ -143,6 +143,14 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
+## Soft skin: replay and the comparison, after 1.4.0 (2026-12-25)
+
+- `FastReplay3D` records the `dent` buffer of a `FastFlesh3D` (12 bytes for each computed point, `OP_DENT` in `pack.comp`) and once the table `fine`,
+  which spreads the points over the vertices. `fast/played_skin.gd` plays it with `OP_SPREAD`. A first way recorded every vertex and played without
+  compute shaders, but five seconds took 234 MB instead of 4.8 and a frame longer than computing it, so it was dropped.
+- A scene that sets `time` by hand and moves the character by hand has to use the same moment for both; one picture off looks like no replay at all.
+- Scene `versus` has the task `skin`. Six settings of the spring bone were tried; the one in the file swings as far as the plugin's belly.
+
 ## Light in the skin, after 1.4.0 (2026-12-24)
 
 - `skin.gd` (`FastSkin3D`), self-test part `skin`. Read in Godot 4.8's `scene_forward_lights_inc.glsl`: skin mode ignores the colour of the

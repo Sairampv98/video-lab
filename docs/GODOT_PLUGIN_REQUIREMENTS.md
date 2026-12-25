@@ -142,6 +142,10 @@ in `docs/CONCEPT_ART_TAXONOMY.md`, with how far each kind of character is and wh
 only people: fur, wings, tails, slimes, spirits. The shared goal of this round is one new adult, from pictures to a filmed Godot scene with moving hair,
 soft skin and one real garment.
 
+**What the new adult has to be able to do** (user, 2026-12-25): talk, blink, clasp the hands, move the fingers and the toes, put on shoes and take
+them off, "etc". So it needs a jaw and mouth shapes, eyelids over eyes of their own, a bone chain for each finger and toe, bare feet under shoes that
+are pieces of their own, and hands that touch without going through each other.
+
 **No photogrammetry** (user, 2026-12-24: not now and not in the foreseeable future). COLMAP 4.2.1 with default settings placed none of the pictures of three
 character sheets, and of a rendered model none of 8 views but all of 36.
 
@@ -194,7 +198,7 @@ added that wet cloth and hair turn darker and that this vanishes as they dry, an
 After that, 1 and 2 are the user's decision, the rest is a suggestion.
 
 1. **Tag and release 1.3.0**: done, and 1.4.0 as well.
-2. **Flesh.** A first version is there, `FastFlesh3D`. Open: a comparison with `SpringBoneSimulator3D`, and `FastReplay3D` recording it. Points of the skinned mesh that are held softly to where the skeleton puts them, with the contacts that cloth already has. The
+2. **Flesh.** Built, `FastFlesh3D`, and recorded by `FastReplay3D`. Compared with `SpringBoneSimulator3D` (scene `versus`, task `skin`): Godot's is cheaper and as good for swinging, but it cannot dent a skin. Points of the skinned mesh that are held softly to where the skeleton puts them, with the contacts that cloth already has. The
    plugin has the parts for it: skinned meshes that cloth lies on, soft bodies, contacts. Read NeDO-Web-Sim first. Test: a finger into a
    cheek, a belt around a belly, a landing after a jump, on the person of `dancer`.
 3. **The quality slider.** Built, see answer 1 above. Open: every scene once on lavapipe.

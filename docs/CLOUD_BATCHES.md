@@ -60,7 +60,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 30 | The same project made twice, with the newer steps (R1) | M | done, dd331c8 |
 | 31 | One file to double-click that opens the desk (R3) | S | done, eefc304 |
 | 32 | Story seeds for `script3d.py new` | S | done, 061f9b8 |
-| 33 | One explainer scene with Manim or Motion Canvas | M | |
+| 33 | One explainer scene with Manim or Motion Canvas | M | done, 81d2c90 |
 | 34 | A room from measurements | M | |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to

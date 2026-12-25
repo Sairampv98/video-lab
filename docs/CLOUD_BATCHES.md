@@ -54,7 +54,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 24 | Anime: a 10 s test film at 540p (A10, needs 15 to 18 and SAI's yes to the look) | M | done, bf635c9 |
 | 25 | The Linux programs of sheet3d, built again | S | done, 6469dd7 |
 | 26 | Anime look: softer shadows, clean ink, calmer textures | M | done, b9edf8e |
-| 27 | Anime look: no sliding feet on twos | S | |
+| 27 | Anime look: no sliding feet on twos | S | done, 23975ed |
 | 28 | Anime look: the mask follows what a shader moves | S | |
 | 29 | "The rain stops", second version (needs 26 and 27) | M | |
 | 30 | The same project made twice, with the newer steps (R1) | M | |

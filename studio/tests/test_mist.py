@@ -61,8 +61,11 @@ class WarmUp(unittest.TestCase):
             t = Path(t); (t / 'proj' / 'shots').mkdir(parents=True)
             (t / 'proj' / 'shots' / 's.godot.json').write_text(json.dumps({'fps': 24, 'frames': 10}))
             fake = t / 'godot.py'; fake.write_text(FAKE)
-            sh = t / 'godot.sh'; sh.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n'); sh.chmod(0o755)
-            env = dict(os.environ, GODOT=str(sh), FAKE_LOG=str(t / 'log.json'))
+            if os.name == 'nt':                          # Windows starts no shell script
+                sh = t / 'godot.cmd'; sh.write_text(f'@"{sys.executable}" "{fake}" %*\n')
+            else:
+                sh = t / 'godot.sh'; sh.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n'); sh.chmod(0o755)
+            env = dict(os.environ, GODOT=str(sh), FAKE_LOG=str(t / 'log.json'), STUDIO_TIMINGS=str(t / 'timings.jsonl'))
             r = sp.run([sys.executable, '-I', str(STUDIO / 'tools' / 'previz2godot' / 'render.py'), '--project', str(t / 'proj'), '--shot', 's',
                         '--from', '2', '--to', '4', '--res', '8x8', '--out', str(t / 'out'), '--name', 'x', '--min-free-gb', '0', *extra],
                        capture_output=True, text=True, env=env)

@@ -16,7 +16,7 @@ from datetime import datetime
 import psutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG = os.path.join(os.path.dirname(HERE), 'catalogue', 'timings.jsonl')
+LOG = os.environ.get('STUDIO_TIMINGS') or os.path.join(os.path.dirname(HERE), 'catalogue', 'timings.jsonl')   # tests name another
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--label', required=True)

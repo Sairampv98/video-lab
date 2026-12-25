@@ -88,7 +88,7 @@
         "terrain": {"enum": ["gentle", "hilly", "mountain"], "default": "gentle"},
         "water": {"type": "boolean", "default": false, "description": "rivers and a lake from rootcause's water network"},
         "tree_density": {"type": "number", "minimum": 0, "maximum": 2, "default": 1.0},
-        "rain": {"type": ["object", "boolean"], "description": "rain (tools/rain.py): rate, speed_mps, drop_mm, area_m, high_m, lying_on, lying_per_m2, lying_mm"},
+        "rain": {"type": ["object", "boolean"], "description": "rain (tools/rain.py): rate, speed_mps, drop_mm, area_m, high_m, lying_on, lying_per_m2, lying_mm, freeze {at_s, at, wave_mps, thaw_s}: rain that stops in a wave and falls on again"},
         "mist": {"type": ["object", "boolean"], "description": "mist with shafts of sun (tools/mist.py): density, height_m, color, shafts, length_m; Forward+"},
         "meadow": {"type": "object", "description": "thick grass and flowers that move in the wind (tools/meadow.py): size_m, blades_per_m2, height_m, flowers_per_m2, grass, tip, back, bloom, near_m, most, seed"},
         "signs": {"type": "array", "description": "neon signs in an invented script (godot_addon/neon_sign.gd): no real words or brands", "items": {"type": "object", "required": ["at"], "additionalProperties": false, "properties": {

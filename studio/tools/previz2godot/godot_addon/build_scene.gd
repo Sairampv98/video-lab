@@ -530,6 +530,12 @@ func _rain(all: Array) -> void:
 		it.grid_n = int(r.get("grid_n", 0))
 		it.water = r.get("water", [])
 		it.lying = r.get("lying", [])
+		var fz = r.get("freeze", null)
+		if fz != null:                               # rain that stops (rain.gd)
+			it.freeze_t = float(fz["at_s"])
+			it.freeze_at = Vector2(float(fz["at"][0]), float(fz["at"][1]))
+			it.wave = float(fz.get("wave_mps", 12.0))
+			it.thaw_t = float(fz.get("thaw_s", -1.0))
 		stats["rain"] = stats.get("rain", 0) + 1
 
 

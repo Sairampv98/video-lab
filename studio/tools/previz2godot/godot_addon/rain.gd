@@ -7,6 +7,12 @@ extends Node3D
 ## The settings come from the shot spec (tools/rain.py), in the script's axes (Z up). The rain falls in a box `size` metres across
 ## round `centre`, from `high` metres above the land, whose heights come as a grid; `water` lists circles of still water
 ## [x, y, radius, level] where a drop makes rings instead of a crown; `lying` lists the drops that lie on things [x, y, z, radius].
+##
+## Rain that stops (cloud batch 22): from `freeze_t` (seconds of the shot) a wave runs out from `freeze_at` at `wave` m/s; each
+## drop stops where it is when the wave reaches it, with a small overshoot (it goes on a little and springs back), and its streak
+## shrinks to a bead. Its own clock stands still until `thaw_t`, when every drop falls on again from where it hung. Where the
+## drop is in each of its falls decides when the wave reaches it, so this too is worked out from the time alone (a short loop
+## over its falls since `freeze_t`). freeze_t < 0: no freeze.
 
 @export var seed := 11
 @export var centre := Vector2.ZERO
@@ -23,6 +29,10 @@ extends Node3D
 @export var water: Array = []
 @export var lying: Array = []
 @export var most := 60000
+@export var freeze_t := -1.0
+@export var freeze_at := Vector2.ZERO
+@export var wave := 12.0
+@export var thaw_t := -1.0
 var shot_time := 0.0:
 	set(v):
 		shot_time = v
@@ -46,6 +56,10 @@ uniform bool has_heights = false;
 uniform float grid_n = 2.0;
 uniform vec4 water[8];
 uniform int waters = 0;
+uniform float freeze_t = -1.0;
+uniform vec2 freeze_at;
+uniform float wave = 12.0;
+uniform float thaw_t = -1.0;
 float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + seed * 17.13) * 43758.5453); }
 vec2 spot(float k, float n) {                    // where drop k falls the n-th time, in the script's x and y
 	return centre + (vec2(h1(vec2(k, n)), h1(vec2(n + 3.1, k * 1.7))) - 0.5) * size;
@@ -63,6 +77,37 @@ int wet(vec2 xy) {                               // the water a place lies in, o
 	return -1;
 }
 vec3 godot(vec2 xy, float z) { return vec3(xy.x, z, -xy.y); }
+// the time drop k stops: the first of its falls (each from its own spot) during which the wave reaches that spot. A fall that
+// would start where the wave has already been does not happen: the answer is then -1 - (when it would have started), and the
+// drop stays away until the thaw. 1e9: not yet (up to the shot's time t)
+float reach(float k, float off) {
+	float n0 = floor(freeze_t / fall + off);
+	for (int i = 0; i < 96; i++) {
+		float n = n0 + float(i);
+		float a = (n - off) * fall;
+		if (a > t) break;
+		float r = freeze_t + distance(spot(k, n), freeze_at) / max(wave, 0.01);
+		if (r < a + fall) return r >= a ? r : -1.0 - a;
+	}
+	return 1e9;
+}
+// drop k's own clock: the shot's time until the freeze wave reaches it, then (nearly) still until the thaw
+float clock(float k, float off) {
+	if (freeze_t < 0.0) return t;
+	float r = reach(k, off);
+	if (r < 0.0) r = -1.0 - r;                     // kept away: its clock waits at the start of that fall
+	if (t <= r) return t;
+	if (thaw_t >= 0.0 && t >= thaw_t) return t - (thaw_t - r);
+	float tau = t - r;
+	return r + 0.045 * exp(-tau / 0.03) * sin(tau * 6.2832 / 0.09);      // goes on a little, springs back, hangs
+}
+float stillness(float k, float off) {             // 0 falling, 1 hanging, 2 kept away
+	if (freeze_t < 0.0) return 0.0;
+	float r = reach(k, off);
+	if (r < 0.0) return (thaw_t >= 0.0 && t >= thaw_t) ? 0.0 : (t >= -1.0 - r ? 2.0 : 0.0);
+	if (t <= r || (thaw_t >= 0.0 && t >= thaw_t)) return 0.0;
+	return clamp((t - r) / 0.06, 0.0, 1.0);
+}
 """
 
 const STREAK := """
@@ -72,16 +117,18 @@ uniform vec4 colour : source_color;
 %s
 void vertex() {
 	float k = INSTANCE_CUSTOM.x;
-	float u = t / fall + INSTANCE_CUSTOM.y;
+	float u = clock(k, INSTANCE_CUSTOM.y) / fall + INSTANCE_CUSTOM.y;
 	float n = floor(u);
 	u = fract(u);
+	float still = stillness(k, INSTANCE_CUSTOM.y);
 	vec2 xy = spot(k, n);
 	int w = wet(xy);
 	float ground = w >= 0 ? water[w].w : land(xy);
 	vec3 drift = wind * (1.0 - u) * fall;       // it lands at xy; the wind carried it there
 	vec3 p = godot(xy, ground + high * (1.0 - u)) - drift;
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz));  // the streak turns to face the camera
-	VERTEX = p + side * VERTEX.x + vec3(0.0, VERTEX.y, 0.0);
+	VERTEX = p + side * VERTEX.x + vec3(0.0, VERTEX.y * mix(1.0, 0.08, min(still, 1.0)), 0.0);   // a hanging drop is a bead
+	if (still > 1.5) VERTEX = p;                 // kept away: nothing drawn
 }
 void fragment() {
 	ALBEDO = colour.rgb;
@@ -99,7 +146,7 @@ uniform float life = 0.18;
 varying float fade;
 void vertex() {
 	float k = INSTANCE_CUSTOM.x;
-	float u = t / fall + INSTANCE_CUSTOM.y;
+	float u = clock(k, INSTANCE_CUSTOM.y) / fall + INSTANCE_CUSTOM.y;
 	float n = floor(u) - 1.0;                  // the drop that landed last
 	float age = fract(u) * fall;
 	vec2 xy = spot(k, n);
@@ -164,6 +211,10 @@ func _material(code: String, extra := {}) -> ShaderMaterial:
 		w.append(Vector4.ZERO)
 	m.set_shader_parameter("water", w)
 	m.set_shader_parameter("waters", mini(water.size(), 8))
+	m.set_shader_parameter("freeze_t", freeze_t)
+	m.set_shader_parameter("freeze_at", freeze_at)
+	m.set_shader_parameter("wave", wave)
+	m.set_shader_parameter("thaw_t", thaw_t)
 	for k in extra:
 		m.set_shader_parameter(k, extra[k])
 	m.set_shader_parameter("t", shot_time)

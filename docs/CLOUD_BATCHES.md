@@ -30,7 +30,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 3 | The list of bone chains that may swing | S | done, ac1d529 |
 | 4 | Swimming and slithering clips | M | done, 024921f |
 | 5 | Six and eight legs walk like insects | M | done, d9e3c6e |
-| 6 | Sample props, set one | S | |
+| 6 | Sample props, set one | S | done, 806bc1a |
 | 7 | Sample props, set two | S | |
 | 8 | Sample props, set three (needs 2) | S | |
 | 9 | A place under water | M | |

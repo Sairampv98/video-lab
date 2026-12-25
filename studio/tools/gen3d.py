@@ -1,5 +1,5 @@
 """3D model generators beside sheet3d: picture to 3D (TripoSR, Stable Fast 3D), text to 3D, and a model changed with
-words (TRELLIS). Nothing is bundled: put a generator's folder (its code and weights) in GEN3D_DIR and the studio finds
+words (TRELLIS), and a dressed person with bones and a face from words (MakeHuman, tools/makehuman.py). Nothing is bundled: put a generator's folder (its code and weights) in GEN3D_DIR and the studio finds
 it, offers it in the review desk's Models page, and runs it on the fastest accelerator there is. See studio/GEN3D.md.
 
     python -I tools/gen3d.py list                       which generators are ready, and the accelerators found
@@ -103,7 +103,7 @@ def run(bid, image=None, prompt=None, mesh=None, out=None, device='auto', seed=1
     work.mkdir(parents=True)
     tok = {'py': py, 'dir': str(d), 'weights': str(d / 'weights'), 'image': images[0] if images else '',
            'prompt': prompt or '', 'mesh': str(Path(mesh).resolve()) if mesh else '', 'work': str(work), 'device': device,
-           'seed': str(seed), 'adapters': str(STUDIO / 'gen3d' / 'adapters')}
+           'seed': str(seed), 'adapters': str(STUDIO / 'gen3d' / 'adapters'), 'tools': str(HERE)}
     cmd = [y for x in b['cmd'] for y in (images if x == '{images}' else [_fill(x, tok)])]
     if len(images) > 1 and '{images}' not in b['cmd']:
         log(f'GEN3D {bid}: takes one picture, so it gets {Path(images[0]).name} only')

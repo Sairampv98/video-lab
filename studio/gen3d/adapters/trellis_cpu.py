@@ -1,6 +1,10 @@
 """Run TRELLIS (github.com/microsoft/TRELLIS, MIT) image to 3D without a graphics card, for tools/gen3d.py.
 
     python trellis_cpu.py --repo DIR --weights DIR --image front.png [left.png back.png ...] --seed N --out mesh.glb
+                          [--device cpu|cuda|auto]
+
+With --device cuda the networks run on an NVIDIA card in 16-bit, still without the two libraries below, which have no build
+for new Python and PyTorch versions (a free Colab T4, for example). The surface is always taken out on the processor.
 
 TRELLIS asks for two CUDA-only libraries. This file stands in for the few parts of them it uses, in plain PyTorch, and
 leaves the TRELLIS folder as it was cloned:
@@ -60,11 +64,11 @@ def neighbours(coords, k):
     lo = c[:, 1:].min(0).values
     size = (c[:, 1:].max(0).values - lo + 1 + 2 * r).tolist()
     p = c[:, 1:] - lo + r
-    step = torch.tensor([size[1] * size[2], size[2], 1])
+    step = torch.tensor([size[1] * size[2], size[2], 1], device=c.device)
     at = c[:, 0] * (size[0] * size[1] * size[2]) + (p * step).sum(1)
-    table = torch.full(((int(c[:, 0].max()) + 1) * size[0] * size[1] * size[2],), n, dtype=torch.int32)
-    table[at] = torch.arange(n, dtype=torch.int32)
-    d = torch.arange(-r, r + 1)
+    table = torch.full(((int(c[:, 0].max()) + 1) * size[0] * size[1] * size[2],), n, dtype=torch.int32, device=c.device)
+    table[at] = torch.arange(n, dtype=torch.int32, device=c.device)
+    d = torch.arange(-r, r + 1, device=c.device)
     off = (torch.stack(torch.meshgrid(d, d, d, indexing='ij'), -1).reshape(-1, 3) * step).sum(1)
     return torch.stack([table[at + o] for o in off.tolist()], 1)
 
@@ -187,7 +191,7 @@ def surface_extractor(c2m):
             self._calc_layout()
 
         def __call__(self, x, training=False):
-            res, rv, cells, f = self.res, self.res + 1, x.coords[:, 1:].long(), x.feats.float()
+            res, rv, cells, f = self.res, self.res + 1, x.coords[:, 1:].long().cpu(), x.feats.float().cpu()
             get = lambda n: self.get_layout(f, n)
             pos, val, _ = c2m.sparse_cube2verts(cells.int(), torch.cat([get('sdf') + self.sdf_bias, get('deform')] + ([get('color')] if self.use_color else []), -1), training=False)
             pos = pos.long()
@@ -228,15 +232,17 @@ def surface_extractor(c2m):
 # ---------------------------------------------------------------- the networks, one at a time
 class OneAtATime:
     """the pipeline's `models`: loads a network when it is asked for and lets go of the one before"""
-    def __init__(self, weights, files, log):
-        self.weights, self.files, self.log, self.name, self.net = Path(weights), files, log, None, None
+    def __init__(self, weights, files, log, device='cpu'):
+        self.weights, self.files, self.log, self.device, self.name, self.net = Path(weights), files, log, torch.device(device), None, None
 
     def __getitem__(self, name):
         if name != self.name:
             self.name = self.net = None
             gc.collect()
             t = time.time()
-            self.net = self.picture_model() if name == 'image_cond_model' else self.load(self.weights / self.files[name])
+            if self.device.type == 'cuda':
+                torch.cuda.empty_cache()
+            self.net = (self.picture_model() if name == 'image_cond_model' else self.load(self.weights / self.files[name])).to(self.device)
             self.name = name
             self.log(f'loaded {name} in {time.time() - t:.0f} s')
         return self.net
@@ -248,7 +254,8 @@ class OneAtATime:
         from safetensors.torch import load_file
         from trellis import models
         c = json.loads(Path(f'{path}.json').read_text())
-        net = getattr(models, c['name'])(**{**c['args'], 'use_fp16': False})     # the saved 16-bit numbers become 32-bit
+        # on a processor the saved 16-bit numbers become 32-bit; a graphics card runs them as they are
+        net = getattr(models, c['name'])(**{**c['args'], 'use_fp16': self.device.type == 'cuda' and c['args'].get('use_fp16', False)})
         net.load_state_dict(load_file(f'{path}.safetensors'))
         return net.eval()
 
@@ -258,16 +265,17 @@ class OneAtATime:
         return net.eval()
 
 
-def build(repo, weights, log=print):
+def build(repo, weights, log=print, device='cpu'):
+    dev = torch.device(device)
     pipe_class = install(repo)
     from torchvision import transforms
     from trellis.pipelines import samplers
     args = json.loads((Path(weights) / 'pipeline.json').read_text())['args']
 
     class Pipe(pipe_class):
-        device = torch.device('cpu')
+        device = dev
     p = Pipe()
-    p.models = OneAtATime(weights, args['models'], log)
+    p.models = OneAtATime(weights, args['models'], log, dev)
     for s in ('sparse_structure_sampler', 'slat_sampler'):
         setattr(p, s, getattr(samplers, args[s]['name'])(**args[s]['args']))
         setattr(p, s + '_params', args[s]['params'])
@@ -280,9 +288,9 @@ def write_glb(mesh, out):
     """y up, facing +z; glTF vertex colours are linear, the network's are sRGB"""
     import numpy as np
     import trimesh
-    v, c = mesh.vertices.numpy(), mesh.vertex_attrs[:, :3].clamp(0, 1).numpy()
+    v, c = mesh.vertices.cpu().numpy(), mesh.vertex_attrs[:, :3].clamp(0, 1).cpu().numpy()
     c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
-    m = trimesh.Trimesh(v @ np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]]), mesh.faces.numpy(), process=False)
+    m = trimesh.Trimesh(v @ np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]]), mesh.faces.cpu().numpy(), process=False)
     m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=(np.c_[c, np.ones(len(c))] * 255).round().astype(np.uint8))
     Path(out).resolve().parent.mkdir(parents=True, exist_ok=True)
     m.export(out)
@@ -294,8 +302,11 @@ def main():
     ap.add_argument('--repo', required=True); ap.add_argument('--weights', required=True); ap.add_argument('--image', nargs='+', required=True)
     ap.add_argument('--seed', type=int, default=1); ap.add_argument('--out', required=True)
     ap.add_argument('--steps', type=int, default=25, help='steps in each of the two stages (TRELLIS: 25); fewer is faster and rougher')
+    ap.add_argument('--device', default='cpu', choices=['cpu', 'cuda', 'auto'], help='auto: an NVIDIA card if PyTorch sees one')
     ap.add_argument('--threads', type=int, default=0, help='processor cores to use (0: all real ones)')
     a = ap.parse_args()
+    if a.device == 'auto':
+        a.device = 'cuda' if torch.cuda.is_available() else 'cpu'
     import psutil
     from PIL import Image
     me = psutil.Process()
@@ -307,7 +318,7 @@ def main():
     def log(s):
         i = me.memory_info()
         print(f'[{time.time() - t0:6.0f} s, {i.rss / 2**30:4.1f} GB now, {getattr(i, "peak_wset", i.rss) / 2**30:4.1f} GB at most] {s}', flush=True)
-    p = build(a.repo, a.weights, log)
+    p = build(a.repo, a.weights, log, a.device)
     ims = [p.preprocess_image(Image.open(f)) for f in a.image]
     cond = p.get_cond(ims)
     cond['neg_cond'] = cond['neg_cond'][:1]

@@ -25,7 +25,7 @@ a clip turns a joint by a small rotation in the axes of its rest pose:
 Fingers (sheet3d hands with index/middle/ring/pinky/thumb _1.._3 joints) curl a little in every clip, about the axis
 across each finger toward the palm; `--grip r` closes a hand round a held prop. A jaw and eye joints made by bones.py
 (node extras "face", or the names jaw / eye_l / eye_r / eye) move too: idle blinks once, talk blinks once and moves
-the jaw. `--moves FILE` swings any other bone (one added by hand in Blender, or by bones.py) in the clips it names.
+the jaw. A face with lid shapes (ARKit's eyeBlinkLeft and eyeBlinkRight) blinks with those. `--moves FILE` swings any other bone (one added by hand in Blender, or by bones.py) in the clips it names.
 The cycle length and stride length go in the GLB's extras (`clips`), so the shot step can work out speed.
 """
 import argparse, json, math, re, struct, sys
@@ -112,11 +112,17 @@ TYPES = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 COMPS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 
 
-def accessor(doc, binc, i):
+def accessor(doc, binc, i, a=None):
     """the values of accessor i, one row per element"""
-    a = doc['accessors'][i]
+    a = a or doc['accessors'][i]
     dt = np.dtype(COMPS[a['componentType']])
     n = TYPES[a['type']]
+    if 'sparse' in a:              # only the rows that differ are stored (Blender writes face shapes like this)
+        s = a['sparse']
+        v = np.array(accessor(doc, binc, i, {k: x for k, x in a.items() if k != 'sparse'}))
+        at = accessor(doc, binc, i, {**s['indices'], 'count': s['count'], 'type': 'SCALAR'}).ravel().astype(int)
+        v[at] = accessor(doc, binc, i, {**s['values'], 'count': s['count'], 'type': a['type'], 'componentType': a['componentType'], 'normalized': a.get('normalized', False)})
+        return v
     if 'bufferView' not in a:
         return np.zeros((a['count'], n))
     bv = doc['bufferViews'][a['bufferView']]
@@ -132,8 +138,8 @@ def accessor(doc, binc, i):
 
 def compact(doc, binc):
     """Drop accessors and buffer views nothing refers to any more, and the bytes they held. Index order is kept.
-    Files with sparse accessors or buffer extensions are left as they are; short numbers are no such extension."""
-    if any(acc.get('sparse') for acc in doc.get('accessors', [])) or set(doc.get('extensionsUsed') or []) - {'KHR_mesh_quantization'}:
+    Files with buffer extensions are left as they are; short numbers are no such extension."""
+    if set(doc.get('extensionsUsed') or []) - {'KHR_mesh_quantization'}:
         return binc
     used = set()
     for m in doc.get('meshes', []):
@@ -153,6 +159,7 @@ def compact(doc, binc):
     amap = {old: new for new, old in enumerate(i for i in range(len(accs)) if i in used)}
     views_used = {accs[i]['bufferView'] for i in amap if 'bufferView' in accs[i]}
     views_used |= {im['bufferView'] for im in doc.get('images', []) if 'bufferView' in im}
+    views_used |= {accs[i]['sparse'][k]['bufferView'] for i in amap if 'sparse' in accs[i] for k in ('indices', 'values')}
     views = doc.get('bufferViews', [])
     vmap, out, new_views = {}, bytearray(), []
     for i, v in enumerate(views):
@@ -171,6 +178,8 @@ def compact(doc, binc):
         acc = dict(accs[old])
         if 'bufferView' in acc:
             acc['bufferView'] = vmap[acc['bufferView']]
+        if 'sparse' in acc:
+            acc['sparse'] = {**acc['sparse'], **{k: {**acc['sparse'][k], 'bufferView': vmap[acc['sparse'][k]['bufferView']]} for k in ('indices', 'values')}}
         new_accs.append(acc)
     doc['accessors'] = new_accs
     for im in doc.get('images', []):
@@ -654,6 +663,23 @@ def face_joints(rig):
     return jaw, eyes
 
 
+def lid_shapes(rig):
+    """[(mesh node, [which of its shapes shut an eye], how many shapes it has)]: a face with real lids (ARKit's names) blinks with
+    them, and its eyeballs keep their size"""
+    out = []
+    for i, n in enumerate(rig.doc['nodes']):
+        names = ((rig.doc['meshes'][n['mesh']].get('extras') or {}).get('targetNames') or []) if 'mesh' in n else []
+        shut = [k for k, x in enumerate(names) if x in ('eyeBlinkLeft', 'eyeBlinkRight')]
+        if shut:
+            out.append((i, shut, len(names)))
+    return out
+
+
+def blink_in(clip, t):
+    """how far the eyes are shut (0..1) at time t of a clip"""
+    return blink_amount(t, {'idle': 1.7, 'talk': 1.15, 'blink': 0.0, 'point': 1.5}[clip]) if clip in ('idle', 'talk', 'blink', 'point') else 0.0
+
+
 def local_axis(rig, j, axis):
     """a direction in the character's space (+X forward, +Y up, -Z its left) in joint j's own rest frame"""
     R = rig.world[j][:3, :3]
@@ -744,6 +770,9 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
     roll = max(0.0, min(1.0, (H - 0.5) / 1.0))      # a tall figure rolls heel to toe and shifts its weight; a tiny one hops less
     hands = find_hands(rig)
     jaw, eyes = face_joints(rig)
+    lids = lid_shapes(rig)
+    if lids:
+        eyes = []                   # the lids shut, the eyeballs are not squeezed
     moves = [dict(m, node=rig.idx(m.get('bone', '')), clips=m.get('clips', 'all')) for m in moves]
     for m in moves:
         if m['node'] is None:
@@ -863,15 +892,7 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
                         add(j, q_axis(ax, a))
         # face: blinks and the jaw
         if eyes:
-            b = 0.0
-            if clip == 'idle':
-                b = blink_amount(t, 1.7)
-            elif clip == 'talk':
-                b = blink_amount(t, 1.15)
-            elif clip == 'blink':
-                b = blink_amount(t, 0.0)
-            elif clip == 'point':
-                b = blink_amount(t, 1.5)
+            b = blink_in(clip, t)
             for j, closed in eyes:
                 scl[j] = np.array([1.0, 1.0 - (1.0 - closed) * b, 1.0])
         if jaw:                  # a channel in every clip, so the mouth shuts again when talk ends
@@ -899,7 +920,7 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
         frames = [pose(c, float(t)) for t in ts]
         plant_feet(rig, legs, c, ts, frames, root, cycle, stride, leg_len, quad, roll)
         clips[c] = {'times': ts, 'frames': frames}
-    meta = {'moves': sum(1 for m in moves if m['node'] is not None), 'fingers': sorted(hands), 'grip': sorted(set(grip) & set(hands)), 'jaw': bool(jaw), 'eyes': len(eyes), 'cycle_s': cycle, 'stride_m': round(stride, 4),
+    meta = {'moves': sum(1 for m in moves if m['node'] is not None), 'fingers': sorted(hands), 'grip': sorted(set(grip) & set(hands)), 'jaw': bool(jaw), 'eyes': len(eyes) or (2 if lids else 0), 'cycle_s': cycle, 'stride_m': round(stride, 4),
             'walk_speeds_mps': {w: round(stride / lengths[w], 3) for w in WALKS}, 'leg_m': round(leg_len, 4), 'height_m': round(H, 4),
             'four_legs': quad, 'legs': len(legs), 'arms': len(arms), 'arms_lowered_deg': [round(downs[id(a)][1], 1) for a in arms]}
     return clips, root, meta
@@ -964,6 +985,11 @@ def main():
             vals = np.array([s0 * sc.get(i, np.ones(3)) for _, _, sc in c['frames']])
             samplers.append({'input': tin, 'output': add_accessor(doc, binc, vals, 'VEC3'), 'interpolation': 'LINEAR'})
             channels.append({'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'scale'}})
+        for i, shut, n in lid_shapes(rig):              # in every clip, so the eyes open again when the next one starts
+            w = np.zeros((len(c['times']), n))
+            w[:, shut] = np.array([[blink_in(name, float(t))] for t in c['times']])
+            samplers.append({'input': tin, 'output': add_accessor(doc, binc, w.reshape(-1), 'SCALAR'), 'interpolation': 'LINEAR'})
+            channels.append({'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'weights'}})
         anims.append({'name': name, 'samplers': samplers, 'channels': channels})
     doc.setdefault('extras', {})['clips'] = {'lengths_s': {k: round(float(v['times'][-1]), 4) for k, v in clips.items()},
                                              'walk_stride_m': meta['stride_m'], 'walk_speeds_mps': meta['walk_speeds_mps']}

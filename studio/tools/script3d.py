@@ -723,8 +723,14 @@ def cmd_models(s, a):
             try:
                 G.run(gen, image=str(views['front']) if 'front' in views else None, prompt=c.get('model_prompt'),
                       out=work / cid / 'generated.glb', log=print)
-                G.fit_height(work / cid / 'generated.glb', glb, float(c['height_m']))
-                if kind == 'character':
+                if kind == 'character' and glb_skinned(work / cid / 'generated.glb'):        # it came with bones (tools/makehuman.py)
+                    import rig_clips as RC
+                    doc_, bin_ = RC.read_glb(work / cid / 'generated.glb')
+                    RC.scale(doc_, bin_, float(c['height_m']) / max(RC.Rig(doc_).height, 1e-6)); RC.write_glb(glb, doc_, bin_)
+                    shutil.copyfile(glb, work / cid / 'rigged.glb')
+                else:
+                    G.fit_height(work / cid / 'generated.glb', glb, float(c['height_m']))
+                if kind == 'character' and not glb_skinned(glb):
                     print(f'MODEL {cid} WARN: a generated character has no bones yet, so it does not walk or talk; '
                           f'rig it in Blender (tools/model_edit.py) or build it from pictures')
             except SystemExit as e:
@@ -821,7 +827,7 @@ def cmd_models(s, a):
             goes = s.props[pid].get('goes_on', '')
             if ',' in goes:
                 bone = goes.split(',', 1)[1].strip() or bone
-            if r['source'] != 'pictures':
+            if r['source'] != 'pictures' and not (r['source'].startswith('generated') and glb_skinned(mdir / f'{c["id"]}.glb')):
                 r.setdefault('loose', []).append({'prop': pid, 'bone': bone})
                 continue
             if any(x['prop'] == pid for x in r.get('attached', [])) and r.get('key') == old.get(c['id'], {}).get('key') \
@@ -842,7 +848,7 @@ def cmd_models(s, a):
         tmp = mdir / f'{c["id"]}__clips.glb'
         rep = work / f'{c["id"]}_clips.json'
         rep.parent.mkdir(parents=True, exist_ok=True)
-        grip = ['--grip', 'r'] if fixed[c['id']] and res[c['id']]['source'] == 'pictures' else []
+        grip = ['--grip', 'r'] if fixed[c['id']] and (res[c['id']]['source'] == 'pictures' or res[c['id']].get('attached')) else []
         bspec = s.path.parent / 'bones' / f'{c["id"]}.json'
         if res[c['id']]['source'] == 'pictures':
             bspec = CE.bone_spec(s.path.parent, c['id'], bspec, work)    # with the edit file's moves (tools/char_edit.py)

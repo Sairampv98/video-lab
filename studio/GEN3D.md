@@ -6,7 +6,8 @@ sheet3d builds every character and prop from its pictures. Beside it the studio 
 |---|---|---|---|
 | `triposr` | one picture to a 3D model | MIT (code and weights) | NVIDIA, AMD (ROCm), Intel (XPU), Apple, CPU |
 | `sf3d` | one picture to a textured 3D model (Stable Fast 3D) | Stability AI Community License: free for research, non-commercial use, and commercial use under US$1M revenue a year | NVIDIA, AMD (ROCm), Intel (XPU), Apple, CPU |
-| `trellis_image` | one to eight pictures of a subject to a 3D model with vertex colours | MIT (its picture network DINOv2: Apache-2.0) | CPU, with about 5 GB of free memory |
+| `makehuman` | words to a **dressed person with bones** and a face that moves | what it makes is CC0; the program MPFB is GPL-3.0 | CPU, about 11 seconds; needs Blender |
+| `trellis_image` | one to eight pictures of a subject to a 3D model with vertex colours | MIT (its picture network DINOv2: Apache-2.0) | NVIDIA (tested on a Tesla T4), or the CPU with about 5 GB of free memory |
 | `trellis_text` | words to a 3D model | MIT | NVIDIA with 16 GB or more only |
 | `trellis_edit` | change a model with words (a clean-up, new colours, a new material) | MIT | NVIDIA with 16 GB or more only |
 
@@ -15,7 +16,7 @@ finds it**: its Models page then offers it for each character and prop, and it r
 computer has. The list is `studio/gen3d/backends.json`; the code is `tools/gen3d.py` and `tools/accel.py`.
 
 Which one: TripoSR is MIT all the way and the safer default. Stable Fast 3D gives a cleaner, textured model, but read its
-licence first. Both make a model with **no bones**, so a generated character stands still: use one for props, or rig
+licence first. Every one but `makehuman` makes a model with **no bones**, so such a character stands still: use one for props, or rig
 the character in Blender (`tools/model_edit.py`), or keep building characters from pictures.
 
 ## Where the folders go
@@ -52,6 +53,23 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
+## People from words (MakeHuman)
+
+```
+python -I tools/makehuman.py setup          MPFB into a Blender profile of its own, and two CC0 packs (282 MB)
+python -I tools/makehuman.py list           the words it knows; clothes, hair and skins
+python -I tools/makehuman.py make --words "a tall young woman, long hair, casual, green eyes" --seed 3 --out w.glb
+```
+
+In a script: `{"id": "guard", "kind": "biped", "height_m": 1.8, "model_from": "makehuman", "model_prompt": "a strong man, short hair, suit"}`. The person gets the same clips as a sheet3d character, holds
+and wears props, talks and blinks with real lids. Words are looked up, not understood; one it doesn't know is named in the output. The seed gives the face. Use it for extras and stand-ins:
+it does not look like a picture you give it. Everybody it makes is dressed.
+
+## Humanoit, a character editor for people
+
+`tools/humanoit.py` gets and starts it (`terms`, `setup`, `cloth`, `open`). Its character files are Epic Games', so each person reads and accepts Epic's agreement; nothing is fetched before that. Export
+"Game-ready GLB" from it and upload that on the Models page. **Not tested:** that export with our clips. Keep its files and models out of public repositories.
+
 ## TRELLIS without a graphics card
 
 `trellis_image` needs only the plain CPU build of PyTorch:
@@ -70,6 +88,9 @@ Measured on a Ryzen 5 5600H with 16 GB of memory, one picture, 25 steps: 31 minu
 work running, at most 4.5 GB of memory. Several pictures take longer; that was not timed. With the same input, all 51 layers compared
 give the same numbers as on a Colab T4 to within 0.43 %, the rounding of the T4's half precision. The finished models still differ a
 little, mostly on the sides the picture does not show, because TRELLIS invents those.
+
+The same adapter runs on an NVIDIA card (`--device cuda`, chosen by itself when the generator's PyTorch sees one), so spconv and xformers are not needed there either. Tesla T4, 25 Dec: one picture 78 s with
+loading the models, eight pictures 161 to 166 s.
 
 One trap for anyone who changes the stand-ins: spconv saves the weight of a 1x1 layer as `[out, 1, 1, 1, in]` but multiplies with the
 same numbers read as `[in, out]`. TRELLIS was trained that way. The plain reading gives grey, torn models.
@@ -116,7 +137,7 @@ upload aside. `models_edit/` is not in git.
 ## Adding another generator
 
 Copy an entry of `backends.json` into your own file and point `GEN3D_EXTRA` at it. `cmd` is the command line, with
-`{py} {dir} {weights} {image} {prompt} {mesh} {work} {device} {seed} {adapters}` filled in; `output` is where the
+`{py} {dir} {weights} {image} {prompt} {mesh} {work} {device} {seed} {adapters} {tools}` filled in; `output` is where the
 model lands. If the project has no command line of its own, write a small adapter like `gen3d/adapters/trellis_run.py`.
 
 Not tested here: this computer cannot download the weights (huggingface.co is closed to it), so only the wiring is

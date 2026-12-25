@@ -127,6 +127,9 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-25 | Goal: an editor like Humanoit for any character, prop and place | Plan in `ASSET_EDITOR_PLAN.md`: the window is the review desk, Blender works behind it without a window, Godot is the stage |
+| 2026-12-25 | Replace those tools, or use them | SAI: reach the same output ourselves after testing; learn from them, make our own where needed, use as is where needed. Free data and trained models stay, the programs around them are replaced once ours passes the same test (`ASSET_EDITOR_PLAN.md`) |
+| 2026-12-25 | MakeHuman, Humanoit and TRELLIS as options for the user | SAI: hook them in. MakeHuman and TRELLIS are on the desk's Models page; Humanoit is set up by each person who accepts Epic's terms (`studio/GEN3D.md`) |
 | 2026-12-24 | 24: which hands the sample person gets | SAI: keep the right size, so the drawn hands stay, until the fingers have to move; then that character gets fingers that can move. Suggested way for that: hands built from a close-up picture of the hand (`hand_back`), which keeps the size; not tried on this character yet |
 | 2026-12-25 | Free character makers (SAI's list): use what is solved instead of building it again | SAI: add the list to the requirements, test what we need. Tested: Google's GNM Head (Apache-2.0) fits our realistic people better than our own faces and brings lids, eyeballs, teeth, tongue and speech shapes, so our own eyeballs and lids are not built for them. Cartoons and animals keep the carved head. `docs/CHARACTER_REQUIREMENTS.md` |
 | 2026-12-25 | sheet3d after the lion's tail: what comes next, and when it is good enough | SAI: yes to this order: the true distance (round 60, done); the head (a skull under the hair, the hair as a piece of its own, ears and eyelids; human heads only); one trial of surface direction read from a picture, for the face and folds (with Qwen, the Gemini API or both, as we like); clothes and hair marked in the pictures. The last point and the goal came through the plugin session. Good enough: no visible fault at film distance in a turn and a walk, half of the surface within 4 mm and 90% within 10 mm |
@@ -161,6 +164,6 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 | 2026-12-20 | Run the expert reviews before more features | Yes, in Antigravity (six reports in `docs/review/reports/2026-12-21`) |
 | 2026-12-20 | SoundCraft or Audacity for sound edits | Audacity |
 | 2026-12-20 | Godot renderer | Compatibility by default |
-| 2026-12-20 | humanoit | Not used (needs Epic MetaHuman files); its MIT eye-motion and retarget code can be reused |
+| 2026-12-20 | humanoit | Changed on 25 Dec, see above. Then: not used (needs Epic MetaHuman files); its MIT eye-motion and retarget code can be reused |
 | 2026-12-19 | Depth Anything V2 Small | Used in sheet3d (Small only; Base and Large are non-commercial) |
 | 2026-12-19 | Phase 2 order | Script template, sheet3d stage, environments, Godot two-way, VFX, story-channel stages (all done) |

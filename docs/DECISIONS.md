@@ -127,6 +127,7 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-25 | Fire, water and light; when to merge | SAI: record what is missing (R11 to R17 in `REQUIREMENTS.md`) and wait until the cloud machine has finished its batches; `cloud-batches` is merged then |
 | 2026-12-25 | Step 1 of that order, the joints | Built: 21 of 30 joints within 3 cm (6 before), worst 48 mm (359 before); table in `CONCEPT_ART_TAXONOMY.md`. Whether UniRig does better is step 2 |
 | 2026-12-25 | Order of the next work | SAI agreed: 1. joints (elbow, hip, knee, toe) within 3 cm on the five measured people; 2. one trial of UniRig on the T4, same models and measure; 3. the GNM head; 4. belt pouches, hair length, heels, hands; 5. one coat that fits four characters; 6. a sample of each waiting kind of the taxonomy, then props and places |
 | 2026-12-25 | Skeletons by kind | SAI agreed: tails, ears, tentacles and wing tips are bone chains, the clip moves them and Godot's springs add swing; long hair is strands without bones; slimes have no skeleton unless they walk; floating beings end in cloth; robots and golems are one mesh with each part on one bone; props have separate parts with a pivot and a joint note. No twist bones until the plugin is ready for them |

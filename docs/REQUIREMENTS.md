@@ -51,3 +51,28 @@ To build:
 - **R10** One guide for a new person, `docs/START_HERE.md`: from an empty computer to the first video, tried on a clean machine.
 
 Order: R6, R7, R8, R10, R3, R1, R2, R9, R4. R6 with R7 is batch 13 of `CLOUD_BATCHES.md`, R8 is batch 14.
+
+## 4. Fire, water and light
+
+SAI, 25 Dec 2026: fire has to answer to breath, movement and fuel; water has to look like a sea, a river or a pond, and light has to play in it. Building waits until the cloud batches are done.
+Read in the code and tests that day; nothing was filmed again.
+
+| | Today |
+|---|---|
+| Fire (`FastFire3D`) | a computed 3D flame: rises, leans with one wind for the whole box, goes round bodies and is stirred by them |
+| Water (`FastWater3D`) | a computed box of water: basin, breaking dam, tap. One highlight of the sun, the sky's colour as reflection, a bent view of what is behind it, darker with depth |
+| Pond, rain, mist | a pond as a sheet; 3D rain with rings on ponds; sun shafts in misty **air** (`studio/tools/mist.py`) |
+
+To build:
+
+- **R11** A carried fire trails behind; the node's own speed is not used now.
+- **R12** Blowing at one place: a jet of air with a place, a direction and a strength; a gentle one feeds the flame, a hard one can put it out.
+- **R13** Blowing fuel in: a jet of fuel with a place, a direction and a speed. Now there is only more `fuel` at the source or `burst()`.
+- **R14** Open sea from a ready MIT one (two are named in `GODOT_PLUGIN_REQUIREMENTS.md`); a river that flows through; rain that disturbs the computed water; foam and spray.
+- **R15** Light **under water**: the moving net of bright lines on the sea bed (caustics), shafts of light that move with the waves, the bright underside of the surface. None of it exists.
+  *Done when* the lines and the shafts come from the same waves as the surface, and move with them.
+- **R16** Light **on water**: the glittering path of a low sun, made of many small flashes on small waves, with small stars at the brightest ones; long, broken reflections of lamps at night. Now one smooth highlight, and lamps are not reflected.
+- **R17** Water that **glows by itself** (sea sparkle at night): blue light where the water is stirred, at the shore and round a moving body, which also lights the sand near it.
+
+R15 to R17 come from three pictures SAI gave: a view under water, a sea against the sun, a glowing bay at night. Order: R15 and R16 first (drawing only, no new computing), then R11 to R13 in the
+fire node, R14, R17.

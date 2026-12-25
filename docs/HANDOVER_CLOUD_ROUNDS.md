@@ -13,7 +13,7 @@ To pick up: `git fetch origin && git checkout linux-validation && git pull`, the
 Commit: `devtools: the distance of a build to the model its pictures show`. Only a measuring tool; the programs are unchanged.
 
 - Why: the outline score is nearly used up and cannot see hollows, faces or hands. `sheet3d/devtools/true_distance.py TAG` compares a build with
-  the CC0 model its pictures were filmed from, both ways and for each part of the body. It takes under a minute for five people.
+  the CC0 model its pictures were filmed from, both ways and for each part of the body. It takes 17 s for five people.
 - Checked: the original, posed as it was filmed, covers its own pictures 99.6 to 99.7% (walker, police; front and left). It is 0.000 mm from
   itself, and points moved out by 5 mm read 5.00 mm.
 - Mean of five people (walker, doctor, mannequin, police, woman) with sheet3d of round 59. Half / 90% of the surface lie within, in mm:
@@ -33,7 +33,7 @@ Commit: `devtools: the distance of a build to the model its pictures show`. Only
 - The head is good where the hair is short; the woman with long hair has 4.6 / 13.9 and 7.0 / 19.6. These models have simple faces, so the
   figures say little about eyelids and ears.
 - New faults it showed, now in `docs/HANDOVER_NEXT_SESSION.md`: every heel is rounded off underneath and stands 15 to 28 mm above the ground;
-  built hands bend down at the wrist and end too early, so the arm span is 81 to 112 mm short; the seat of the walker is filled in.
+  built hands bend down at the wrist and end too early, so the arm span is 81 to 112 mm short; the seat of the walker is filled in, up to 57 mm too far back in the middle.
 
 ## Round 59 (24 Dec 2026, on SAI's computer): a tail that hangs down starts at the waist and has bones
 

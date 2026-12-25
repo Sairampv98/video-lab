@@ -346,6 +346,61 @@
     ]
    },
    "hold_s": 4.5
+  },
+  {
+   "id": "a05",
+   "beat": "a crawl moves by its clip's own path: the hands and knees stay where they rest",
+   "environment": "fair",
+   "vo": "She crawls along the grass, one hand at a time.",
+   "hold_s": 1.0,
+   "cast": [
+    {
+     "id": "mia",
+     "at": [
+      -2.4,
+      -4.6
+     ],
+     "face_deg": 0,
+     "move_to": [
+      -1.45,
+      -4.6
+     ],
+     "move": [
+      0.1,
+      0.95
+     ],
+     "actions": [
+      {
+       "do": "crawl",
+       "from": "mesh2motion",
+       "loops": true,
+       "during": [
+        0.1,
+        0.95
+       ]
+      }
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "keys",
+    "keys": [
+     {
+      "t": 0,
+      "position": [
+       -1.9,
+       -6.6,
+       0.6
+      ],
+      "target": [
+       -1.9,
+       -4.6,
+       0.2
+      ],
+      "lens": 30
+     }
+    ]
+   }
   }
  ],
  "style": "stylised 3D render, smooth shapes and clean colours, like a 3D animated film",

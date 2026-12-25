@@ -1349,6 +1349,91 @@ def char_track(c, info, g, dur, head):
     return pos_k, rot_k
 
 
+UNEVEN = 0.35            # a clip whose speed over its loop varies more than this (spread over mean) moves the body by its own travel
+
+
+def clip_gait(out, info, clip, cache):
+    """(length_s, speeds) over one loop of a clip of this character: how fast its body has to go at each frame so that what lies
+    on the floor stays (clip_check.gait), or None for a clip that goes at an even speed or touches no floor. Kept beside the
+    model (models/<id>.gait.json) until the model changes"""
+    glb = out / info['glb']
+    key = (str(glb), clip)
+    if key in cache:
+        return cache[key]
+    side = glb.with_suffix('.gait.json')
+    stamp = f'{glb.stat().st_size}:{int(glb.stat().st_mtime)}' if glb.exists() else ''
+    data = jload(side) if side.exists() else {}
+    if data.get('model') != stamp:
+        data = {'model': stamp, 'clips': {}}
+    if clip not in data['clips']:
+        import clip_check as CC
+        try:
+            body = CC.Body(glb)
+            an = next((a for a in body.doc.get('animations', []) if a.get('name') == clip), None)
+            g = CC.gait(body, an) if an else None
+        except (OSError, ValueError, KeyError, StopIteration):
+            g = None
+        data['clips'][clip] = None if g is None else {'length_s': round(float(g[0]), 4), 'speeds': [round(float(v), 4) for v in g[1]]}
+        if glb.exists():
+            jsave(side, data)
+    g = data['clips'][clip]
+    got = None
+    if g and g['speeds']:
+        v = g['speeds']
+        mean = sum(v) / len(v)
+        spread = (sum((x - mean) ** 2 for x in v) / len(v)) ** 0.5
+        if mean > 0.02 and spread / mean > UNEVEN:
+            got = (g['length_s'], v)
+    cache[key] = got
+    return got
+
+
+def by_clips(pos_k, c, ck, clips, gait, g, dur, head, fps=24, say=None):
+    """the place keys of a walk (char_track) again, where a clip that goes in pushes and pauses plays during it (a crawl): the
+    body goes forward as fast as that clip's own travel at each moment, so what rests on the floor stays, instead of at one even
+    speed under which a resting hand slides. The walk keeps its start, end and length, and gets going and stops in half a second
+    (an even walk eases over its whole length, which would change the clip's pace all the way). ck: its clip keys
+    [[t, name]], clips: {name: clip in the model}, gait(clip): clip_gait for this character"""
+    if 'move_to' not in c or not ck:
+        return pos_k
+    m0, m1 = c.get('move', [0.2, 0.8])
+    t0, t1 = head + m0 * dur, head + m1 * dur
+    if t1 - t0 < 0.1:
+        return pos_k
+    n = max(2, int(math.ceil((t1 - t0) * fps)))
+    ts = [t0 + (t1 - t0) * i / n for i in range(n + 1)]
+    w, uneven, own = [], False, 0.0
+    for t in [(a + b) / 2 for a, b in zip(ts, ts[1:])]:             # the middle of each frame: a clip's pace is from one frame to the next
+        on = [k for k in ck if k[0] <= t + 1e-6]
+        start, name = (on[-1][0], on[-1][1]) if on else (0.0, ck[0][1])
+        p = 1.0
+        got = gait(clips.get(name, name))
+        if got:
+            L, v = got
+            p = v[int(((t - start) % L) / L * len(v)) % len(v)] / (sum(v) / len(v))     # the pace from that frame of it to the next
+            uneven, own = True, sum(v) / len(v)
+        ramp = min(0.5, 0.2 * (t1 - t0))                             # it gets going and stops in half a second, at its clip's pace between
+        w.append(ease_in_out(min(t - t0, t1 - t) / ramp) * p if ramp > 0 else p)
+    if not uneven:
+        return pos_k
+    C = [0.0]
+    for a in w:
+        C.append(C[-1] + a)
+    if C[-1] <= 0:
+        return pos_k
+    (x0, y0), (x1, y1) = c['at'], c['move_to']
+    goes = own * C[-1] * (t1 - t0) / n                              # how far its clip itself goes in that time
+    if say and goes > 0 and not 0.75 < math.hypot(x1 - x0, y1 - y0) / goes < 1.33:
+        say(f'{c["id"]}: WARN its clip goes {goes:.2f} m in its move and the script asks {math.hypot(x1 - x0, y1 - y0):.2f} m, so what rests '
+            'on the floor still slides; make move_to about that far, or the move that much longer or shorter')
+    out = [k for k in pos_k if k[0] <= t0 + 1e-6]
+    for t, cum in list(zip(ts, C))[1:]:
+        e = cum / C[-1]
+        x, y = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e
+        out.append([round(t, 3), [round(x, 4), round(y, 4), round(g.at(x, y), 3)], 'linear'])
+    return out + [k for k in pos_k if k[0] > t1 + 1e-6]
+
+
 def speaks(s, ch, who):
     """does the voice line's `who` belong to this character? its own "who", its id, or a word of its name"""
     if not who:
@@ -1676,6 +1761,7 @@ def cmd_shots(s, a):
         objs, tracks = [], []
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when
+        gaits = {}
         met = CT.plan(s.d, sc, models, {o['id']: o for o in env['objects'] if o['kind'] == 'set_piece' and 'glb' in o}, out, head, dur, total, fps, ground=g.at,
                       around=[o for o in env['objects'] if o.get('kind') in ('tree', 'set_piece')], hands=hands)
         released(hands, met)                                    # a throw from a contact leaves from its baked hand
@@ -1718,6 +1804,8 @@ def cmd_shots(s, a):
                     obj['attach'] = HD.attach(c['id'], hands)
                 obj['xfade'] = 0.25
                 tracks.append({'object': c['id'], 'prop': 'clip', 'keys': ck})
+                pos_k = by_clips(pos_k, c, ck, obj['clips'], lambda n, info=info: clip_gait(out, info, n, gaits), g, dur, head, fps,
+                                 lambda m: print(f'MOVE {sc["id"]}: {m}'))
             if ft:
                 obj['face'] = dict(info['face'], mouth=ft['mouth'], blinks=ft['blinks'])
             objs.append(obj)

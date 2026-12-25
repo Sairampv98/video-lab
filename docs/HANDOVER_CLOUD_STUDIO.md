@@ -13,7 +13,8 @@ this session owns are changed, so SAI can merge it without conflicts. Nothing he
   `studio/tools/film.py` and the skill `.claude/skills/film/SKILL.md`), all of 8c (macro camera, meadow, mist, rain, zoom through scales).
 - **Done too:** the two proof films (8d), at half size and then at full size (see Step 8d). Everything on SAI's list is built.
 - **Done after that:** step 6a, props in a contact scene (SAI said yes to the plan on 25 Dec; see Step 6a).
-- **Next:** waits on SAI: the crawl in step 5 (move the character by the clip's own path, or leave crawl as it is; see Step 5).
+- **Done last:** step 5's crawl: a clip that goes in pushes and pauses moves its character by its own travel (SAI said build it on
+  25 Dec; see "Step 5, the crawl"). Everything on SAI's list is built; nothing waits on SAI.
 - **Order since SAI's addition of 24 Dec:** ~~merge `origin/linux-validation` once `b718641` is in it, run all tests~~ (done); the garment sheet (`studio/tools/garment_sheet.py`); the plugin runs (only after the merge); then old steps 3, 4, 5 and 6;
   then the rest of 8 (short fur is out of 8c: the plugin's `FastHair3D` does it). Step 7 stays skipped (no Blender Python here).
   `studio/tools/layers.py` and `studio/LAYERS.md` now belong to the sheet3d session.
@@ -289,7 +290,7 @@ Godot prints: `Godot Engine v4.8.stable.official.6b1d9928d` and `Vulkan 1.4.318 
     once (the knee coming forward stays within 1 cm of its lowest point all the way), so the crawl goes forward in pushes and pauses. A
     character moves along its path at one even speed (1.39 m/s for the woman), so a hand at rest slides under it. What would fix it is
     to move the character by the clip's own path (`crawl_rm`), as fast as the clip goes at each moment; the shots step does not do that
-    for any clip yet. Waiting for SAI: build that, or leave crawl as it is.
+    for any clip yet. SAI said build it (25 Dec): see "Step 5, the crawl" below.
   - dragon `death`: 35.3 -> 18.6% of the height (feet); **touch 66.0% on the body**, matching the 65% of point 15. The clip, read on its
     own skeleton: from 0.84 to 2.10 s the hips drop from 0.50 to 0.15 of the height while they move 0.47 m sideways, with the head already
     at 0.15 of the height, so the dragon slides over onto its side while it lies on the floor. It is in the clip; a fall that rolls
@@ -604,3 +605,31 @@ SAI said yes to the plan on 25 Dec. What somebody with a bounce does with a prop
 - Still wrong: a throw from a sitting body may fly through a low wall of the piece (the flight does not see the piece); the cape
   flies up after a throw (the plugin's, as before).
 - All tests: 503, 8 skipped (the same eight), none failed.
+
+## Step 5, the crawl: a clip that goes in pushes and pauses moves its character by its own travel
+
+Commit: `shots: a clip that goes in pushes and pauses moves its character by its own travel (step 5, crawl)`.
+
+- **How fast a clip goes, frame by frame** (`clip_check.gait`): for a clip made in place, the speed the body needs at each frame so
+  that whatever lies on the floor then stays (a foot, a hand, a knee, the body), worked out from those parts themselves; frames with
+  nothing on the floor take their speed from the frames round them, and a three-frame median takes away a sole rolling from heel to
+  toe. Mesh2Motion's crawl on the woman: 0 to 1.65 m/s round its loop (spread 1.4 times its mean); its walk stays at 0.63 m/s
+  (spread 0.06).
+- **The shots step** (`script3d.clip_gait`, `by_clips`): where a clip whose speed spreads more than 0.35 of its mean plays during a
+  walk (a crawl as an action during `move_to`), the character goes forward as fast as that clip at each moment, from the frame of the
+  clip that plays then; it still starts, ends and arrives where and when the script says, and gets going and stops in half a second.
+  An even clip (any walk) keeps its path exactly as before. The speeds are kept beside the model (`models/<id>.gait.json`) until the
+  model changes. The step warns (`MOVE ... WARN`) when the script's distance and the clip's own travel in that time differ by more than
+  a third, because then what rests slides anyway.
+- This is the rule for every clip, not only the crawl: it reads each clip's own travel, so a new clip that lurches is handled too.
+  (Mesh2Motion's `crawl-rm` file, the crawl with its own root path, agrees with what is read from the floor; it is not needed.)
+- Looked at (`anim_check` scene a05, Mia crawling 0.95 m, `crawl_before_after.mp4` and `.png`: even speed above, its own path below):
+  measured on the shot's own keys, what rests on the floor slides 0.87 m over 0.80 m of travel at an even speed (109%) and 0.26 m
+  over 0.67 m (38%) with its own path. 0.34 s a frame at 960x540.
+- Tests (`test_gait.py`, 2): a walk's gait is even and a walk played in lurches has a gait that follows its pace (correlation over
+  0.9), kept beside the model; a lurching body on the new path ends where and when the script says and what rests slides 0.3 m
+  instead of 1.3 m at an even speed (fails without the change), and a walk keeps its even path.
+- Still wrong: 38% is left in the crawl, partly because a crawl's hands rest against the hips (they move with the body, not with the
+  floor) and partly where the clip starts with a cross-fade; flinch.py still sees the walker on its even path when it works out who a
+  ball hits.
+- All tests: 505, 8 skipped (the same eight), none failed.

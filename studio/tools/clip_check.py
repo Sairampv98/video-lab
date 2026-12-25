@@ -211,6 +211,39 @@ def inside_share(body, V, joints, rng, points=120, tris=1500):
     return np.array([(np.abs(winding(v[mine], v[rest])) > 0.5).mean() for v in V])
 
 
+def gait(body, anim, fps=24):
+    """(length_s, speeds) of a clip made in place: how fast the body has to go forward (+X) at each frame of it so that whatever
+    lies on the floor then stays where it is (a foot, a hand, a knee, the body), worked out from those parts themselves. Frames
+    where nothing is on the floor take their speed from the frames round them; a three-frame median takes away the odd frame where
+    a sole rolls from heel to toe. None when nothing is ever on the floor (a flight, a swim)"""
+    L = max(float(accessor(body.doc, body.bin, s['input'])[-1, 0]) for s in anim['samplers'])
+    n = max(2, int(round(L * fps)))
+    ts = np.linspace(0, L, n + 1)
+    dt = L / n
+    V = body.skin(body.worlds(anim, ts))
+    H = body.H
+    parts = {g: np.nonzero(body.share(js) > 0.5)[0] for g, js in body.groups().items()}
+    limbs = np.unique(np.concatenate([v for v in parts.values()] + [np.zeros(0, int)]))
+    parts['body'] = np.setdiff1d(np.arange(V.shape[1]), limbs)
+    v = np.full(n, np.nan)
+    for t in range(n):
+        got = []
+        for s in parts.values():
+            if len(s) and (V[t:t + 2, s, 1].min(1) - body.floor).max() < GROUNDED * H:
+                y = V[t, s, 1]
+                c = s[y <= y.min() + 0.004 * H]                     # the part of it that is down
+                got.append(-(V[t + 1, c, 0] - V[t, c, 0]).mean() / dt)
+        if got:
+            v[t] = float(np.median(got))
+    ok = ~np.isnan(v)
+    if not ok.any():
+        return None
+    k = np.arange(n)
+    v = np.interp(k, k[ok], v[ok], period=n)
+    v = np.median(np.stack([np.roll(v, 1), v, np.roll(v, -1)]), 0)
+    return L, np.maximum(v, 0.0)
+
+
 def check_clip(body, anim, speed=0.0, inside=True, fps=24):
     name = anim.get('name', '?')
     L = max(float(accessor(body.doc, body.bin, s['input'])[-1, 0]) for s in anim['samplers'])

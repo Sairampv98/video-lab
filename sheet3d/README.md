@@ -125,6 +125,14 @@ colour: change it in Blender (Base Color) or Godot (Albedo) to recolour that par
 line: `sheet3d recolour model_regions_tint.glb top=#1f4f9a skin=#7f6a9a`. For an older model:
 `sheet3d regions model.glb`. Details and examples are in `material_regions/README.txt`.
 
+## Hair as a piece of its own
+
+A two-legged character whose hair has another colour than the face gets its hair as a node of its own, `hair`, on the same
+skeleton. Under it the body ends in a skull whose size follows from the width of the face, so a face between long hair is
+no wider than it is, and the hair can move over a head. The outline round both stays the one in the pictures. `report.txt`
+says whether hair was found, and `_hair_zone`, `_skull` and `_cap` in the script are the shapes to edit. With
+`--one-piece-hair` head and hair stay one piece, as before.
+
 ## Depth from the pictures (optional)
 
 The `depth` folder has two Python scripts that work out depth from a build's front and back

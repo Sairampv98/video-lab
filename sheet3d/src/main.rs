@@ -19,6 +19,7 @@ mod preview;
 mod script;
 mod sheet;
 mod skel;
+mod skull;
 mod tail;
 mod trace;
 mod wings;
@@ -88,6 +89,7 @@ BUILD OPTIONS
   --detail N              mesh detail, 1 = normal, 2 = finer and slower (default: 2 for two-legged
                           characters, so faces and fingers keep their shape; 1 for the rest)
   --finger-spread N       two-legged characters: how far apart the built fingers fan, 1 = as before
+  --one-piece-hair        two-legged characters: no skull under the hair, hair and head in one piece
                           (about 9 degrees between the outer fingers and the hand's line), 2 = twice as far
   --shadow N --grey N     background removal: how dark a grey shadow may be (38) and how grey (24)
   --no-run                only write the engine script and pictures
@@ -324,6 +326,7 @@ fn run() -> Result<(), String> {
                 seg,
                 keep_gaps: !has("--close-gaps"),
                 prop_engine: get("--engine").map(|s| s.to_string()),
+                one_piece_hair: has("--one-piece-hair"),
                 finger_spread: get("--finger-spread").map(|d| d.parse().unwrap_or(1.0f64).clamp(0.0, 4.0)).unwrap_or(1.0),
             };
             println!("Building a {} ...", if character { "character" } else { "prop" });

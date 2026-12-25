@@ -17,6 +17,9 @@ Two ways, one before the build and one after it:
   clothes are a copy of those parts lifted a little off it: they can be hidden, recoloured, given their own material or
   moved by cloth, but under them the body still shows the painted clothes.
 
+A model that comes with its hair as a piece of its own (sheet3d builds people so, over a skull) keeps that node "hair" as it
+is; no second one is cut out of the body.
+
 The output keeps the normal model's skeleton, its bone edits and face joints: the body, clothes and hair are three
 meshes (nodes "body", "clothes", "hair") skinned to the same joints, each with its own material, so every animation
 clip moves them together. The base body takes the bone weights of the nearest point of the normal model. The pieces are
@@ -282,6 +285,11 @@ def fit_body(body_pos, body_col, cl, tris, lab_t, gap):
     return pos.astype(np.float32), col, int(push.sum()), nn
 
 
+def own_hair(doc, ni):
+    """the node of the hair, when the model was built with it as a piece of its own; None otherwise"""
+    return next((i for i, n in enumerate(doc['nodes']) if i != ni and n.get('name') == 'hair' and 'mesh' in n), None)
+
+
 def build(doc, binc, ni, pieces, mode, report, extra=()):
     """replace the skinned mesh by one mesh per piece (body, clothes, hair) on the same skin"""
     node = doc['nodes'][ni]
@@ -315,6 +323,11 @@ def build(doc, binc, ni, pieces, mode, report, extra=()):
             doc['nodes'].append({'name': name, 'mesh': len(doc['meshes']) - 1, 'skin': skin})
             scene['nodes'].append(len(doc['nodes']) - 1)
         out_pieces.append({'name': name, 'triangles': int(len(t)), 'vertices': int(len(a['POSITION']))})
+    hi = own_hair(doc, ni) if 'hair' not in pieces else None
+    if hi is not None:
+        a = doc['meshes'][doc['nodes'][hi]['mesh']]['primitives']
+        out_pieces.append({'name': 'hair', 'triangles': sum(doc['accessors'][p['indices']]['count'] // 3 for p in a),
+                           'vertices': sum(doc['accessors'][p['attributes']['POSITION']]['count'] for p in a)})
     # drop the old mesh (no node uses it now), then the bytes nothing refers to
     used = {n['mesh'] for n in doc['nodes'] if 'mesh' in n}
     keep = [i for i in range(len(doc['meshes'])) if i in used]
@@ -346,6 +359,9 @@ def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=
     lift_m = 0.004 * height if lift_m is None else lift_m
     joints = joint_points(doc, binc)
     rep = {'model': str(clothed), 'height_m': round(height, 3)}
+    own = own_hair(doc, ni) is not None
+    if own:
+        rep['hair'] = 'the piece the model came with'
     if base:
         bdoc, bbin = read_glb(base)
         _, ba, btri, _ = skinned_mesh(bdoc, bbin, bake=True)
@@ -356,12 +372,14 @@ def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=
                           np.median(cl['POSITION'][:, 2]) - np.median(ba['POSITION'][:, 2])], np.float32)
         ba['POSITION'] = ba['POSITION'] + shift
         lab_t, dist = classify_base(cl, tris, ba['POSITION'], ba['COLOR_0'], height, stand_off, colour_de, joints)
+        if own:                     # under it is a skull, which is body
+            lab_t[lab_t == 2] = 0
         bpos, bcol, pushed, nn = fit_body(ba['POSITION'], ba['COLOR_0'], cl, tris, lab_t, lift_m)
         body = {'POSITION': bpos, 'NORMAL': normals(bpos, btri), 'COLOR_0': bcol,
                 'JOINTS_0': cl['JOINTS_0'][nn], 'WEIGHTS_0': cl['WEIGHTS_0'][nn]}
         rep['body_points_pulled_in'] = pushed
         pieces = {'body': (body, btri)}
-        for code, name in ((1, 'clothes'), (2, 'hair')):
+        for code, name in ((1, 'clothes'), (2, 'hair'))[:1 if own else 2]:
             a, t, used = submesh(cl, tris, lab_t == code)
             if len(t):
                 a = lift(a, np.maximum(0.0, lift_m - dist[used]))
@@ -389,7 +407,7 @@ def split(clothed, out, base=None, regions=None, clothes=(), hair=(), stand_off=
         if head is not None:
             above = ra['POSITION'][rtri].mean(1)[:, 1] > head[1]
         headwear = re.compile(r'hat|cap|helmet|hood|crown|turban|band|scarf|veil|mask|glass', re.I)
-        for name, want in (('clothes', clothes), ('hair', hair)):
+        for name, want in (('clothes', clothes), ('hair', hair))[:1 if own else 2]:
             sel = np.isin(part, list(want))
             if name == 'clothes':
                 keep = np.isin(part, [x for x in set(part.tolist()) if headwear.search(str(x))])

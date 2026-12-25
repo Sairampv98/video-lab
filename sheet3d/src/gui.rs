@@ -391,6 +391,7 @@ fn do_build(st: &Arc<Mutex<State>>, body: &[u8]) -> Result<String, String> {
         keep_gaps: j.get("close_gaps").and_then(|v| v.num()).unwrap_or(0.0) <= 0.0,
         prop_engine: None,
         finger_spread: 1.0,
+        one_piece_hair: false,
     };
     let rep = build::build(&o)?;
     {

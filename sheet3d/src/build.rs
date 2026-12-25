@@ -30,6 +30,8 @@ pub struct Opts {
     pub prop_engine: Option<String>,
     /// two-legged characters: how far apart the built fingers fan (1 = the usual)
     pub finger_spread: f64,
+    /// people: leave the hair one piece with the head, as it was before the skull (skull.rs)
+    pub one_piece_hair: bool,
 }
 
 pub struct Report {
@@ -438,7 +440,40 @@ fn build_once(o: &Opts) -> Result<Report, String> {
         } else {
             (0.0, 1.5, 0.012 * h)
         };
-        let opts = script::CharOpts { resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), puff: puff.clone(), hanging: hanging.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || puff.is_some() || hanging.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
+        // The skull under the hair and the hair as a piece of its own: from the outlines the hull has got so far
+        let hair = {
+            let front = match (&hanging, &v.front, &wings) {
+                (Some(t), Some(c), None) => {
+                    let mut m = c.mask.clone();
+                    crate::tail::front_without_hanging(&mut m, v.left.mask.h, t, w, h);
+                    Some(m)
+                }
+                (_, Some(c), None) => Some(c.mask.clone()),
+                _ => None,
+            };
+            let mut side = nose.as_ref().map_or_else(|| v.left.mask.clone(), |n| face::without_nose(&v, n));
+            if let Some(p) = &puff {
+                crate::tail::without_puff(&mut side, p);
+            }
+            if let Some(t) = &hanging {
+                crate::tail::without_hanging(&mut side, t, false);
+            }
+            front.filter(|_| !o.one_piece_hair).and_then(|f| crate::skull::find(&v, &f, &side))
+        };
+        if let Some(hd) = &hair {
+            for (m, name) in [(&hd.front, "front_face_mask.png"), (&hd.left, "left_face_mask.png"), (&hd.front_cap, "front_cap_mask.png"), (&hd.left_cap, "left_cap_mask.png"), (&hd.hair_front, "hair_front_mask.png"), (&hd.hair_left, "hair_left_mask.png")] {
+                let s = ((640.0 / m.w.max(m.h) as f32).ceil() as usize).max(1);
+                crate::img::soft_mask(m, m.w * s, m.h * s).save(o.out.join(name).to_str().unwrap())?;
+            }
+            for name in names.iter().map(|n| n.to_string()).chain(angled.iter().map(|(n, _)| n.clone())) {
+                let at = |f: String| o.out.join(f).to_str().unwrap().to_string();
+                let (img, _) = crate::img::Img::load(&at(format!("{name}.png")))?;
+                let (mask, _) = crate::img::Img::load(&at(format!("{name}_mask.png")))?;
+                crate::skull::hair_picture(&img, &Mask::from_img(&mask), hd).save(&at(format!("hair_{name}.png")))?;
+            }
+            notes.push(format!("{} hair found by its colour, down to {:.0} cm below the top of the head: a piece of its own (hair) over a skull {:.1} cm across", if hd.long { "long" } else { "short" }, 100.0 * hd.end * h, 100.0 * hd.breadth * h));
+        }
+        let opts = script::CharOpts { hair: hair.is_some(), resolution: res, round, section, section_rows, oval, soften, hidden: if v.kind == prep::Kind::Biped { 0.25 } else { 0.0 }, power: 8.0, edge: if v.kind == prep::Kind::Biped { 0.1 } else { 0.05 } * l.min(w).min(h), wrist: if v.kind == prep::Kind::Biped { 0.11 * h } else { 0.0 }, texture: !angled.is_empty(), hands: v.kind == prep::Kind::Biped, hand_shape: hand_shape.clone(), colour_only: colour_only.clone(), finger_spread: o.finger_spread, nose: nose.clone(), puff: puff.clone(), hanging: hanging.clone(), top_hull, cuts: crate::tail::arm_ghosts(&v, &chains), left_hull: nose.is_some() || puff.is_some() || hanging.is_some() || hull_px.is_some() || own_masks, barrel, wings: wings.as_ref().map(|g| (1.5 * res, g.tilted)), own_masks };
         if angled.is_empty() {
             // with only the four straight pictures, the body's sides are seen face-on by none of
             // them, and a picture texture stretches the outline across them: blended colours look better
@@ -459,7 +494,7 @@ fn build_once(o: &Opts) -> Result<Report, String> {
         let res = l.max(w).max(h) / (150.0 * detail);
         let up = (640.0 / v.left.mask.w.max(v.left.mask.h) as f64).ceil().max(1.0);
         let soften = (1.5 * up).clamp(1.5, 8.0);
-        let opts = script::CharOpts { resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, section_rows: Vec::new(), oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, puff: None, hanging: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
+        let opts = script::CharOpts { hair: false, resolution: res, round: 0.004 * l.max(w).max(h), section: 2.0, section_rows: Vec::new(), oval: 0.0, soften, hidden: 0.0, power: 8.0, edge: 0.05 * l.min(w).min(h), wrist: 0.0, texture: true, hands: false, hand_shape: None, colour_only: Vec::new(), finger_spread: 1.0, nose: None, puff: None, hanging: None, top_hull: false, cuts: Vec::new(), left_hull: false, barrel: None, wings: None, own_masks: false };
         let (text, fades) = script::sculpta(&v, &names, &angled, &[], &opts, &source);
         prep::fade_wrists(&v, &o.out, &fades)?;
         script_path = o.out.join("model.sculpta");

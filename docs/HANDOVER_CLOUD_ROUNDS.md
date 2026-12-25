@@ -8,6 +8,44 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 61 (25 Dec 2026, on SAI's computer): a skull under the hair, and the hair as a piece of its own
+
+Commit: `sheet3d: a skull under the hair, the hair as a piece of its own`. `sheet3d.exe` for Windows is new, Sculpta is unchanged, **the Linux
+program is not rebuilt** (it is still sheet3d of round 59 and builds head and hair in one piece).
+
+- The fault: the pictures show one outline round head and hair, so a face between long hair came out as wide as the hair, and there was no
+  head for hair to move over.
+- New in `sheet3d/src/skull.rs`, for two-legged characters with a front and a back picture. Hair and skin are told apart by colour. The face
+  keeps the width of its skin. Where hair hides the head stands a skull: its crown 0.71 breadths above the eyes, 1.32 breadths deep. That was
+  measured on six CC0 heads; on four others it was off by 13 mm at most.
+- The model has a node `hair` on the same skeleton, with colours from pictures in which everything but hair is painted over with the nearest
+  hair. The hair is at least about 6 mm thick. Its bone weights follow the body's, so both move together in the walk.
+- No hair is looked for when face and hair have one colour (the mannequin, the lion, the hare: the same byte for byte), or with
+  `--one-piece-hair`.
+- Three wrong turns, all in the tests now: a dark line drawn round the figure made a man with short hair one with hair to his hips; ears and
+  a collar gave the hair their colour; a brown shirt is nearer to brown hair than to skin. So the hair must be joined to the crown, and it
+  ends where the colour of its back edge changes for good.
+- `layers.py` keeps the hair a model came with and does not cut out a second piece.
+- **`true_distance.py` was wrong about hidden surface.** Its cells hold two samples on average, so some are empty, and it looked through the
+  gaps: 88% of a ball inside another ball counted as visible. Now it is none. The table of round 60 below is measured again; its conclusions stand.
+- Results (before is round 58e with the corrected tool). Outline / colour at the true angles, and the head in mm, half / 90% of the surface:
+
+| | Outline / colour before | now | Head, built to true before | now | Head, true to built before | now |
+|---|---|---|---|---|---|---|
+| woman | 94.06 / 96.40 | 93.94 / 96.50 | 4.6 / 13.8 | 3.5 / 11.2 | 5.9 / 16.8 | 4.8 / 14.7 |
+| police | 93.76 / 97.22 | 93.71 / 97.34 | 2.8 / 8.0 | 3.1 / 7.9 | 3.0 / 8.4 | 3.1 / 8.7 |
+| walker | 94.32 / 99.04 | 94.31 / 99.01 | 2.9 / 6.7 | 2.9 / 7.1 | 3.1 / 7.1 | 3.2 / 7.6 |
+| doctor | 93.61 / 96.30 | 93.60 / 96.28 | 3.0 / 7.8 | 2.9 / 7.9 | 3.3 / 8.4 | 3.0 / 8.3 |
+| sample | 93.90 / 92.50 | 93.91 / 92.45 | | | | |
+| second person | 94.09 / 90.11 | 94.09 / 90.18 | | | | |
+
+- The cost: a build takes 8 to 23 s longer (woman 16 to 35 s, sample 34 to 57 s) and the files are 1 to 7 MB larger.
+- Open: the woman's nose is a bulge in profile, and her cheeks and neck beside the hair have patches; the doctor's hair has a flat grey patch above
+  the ear; the skull keeps the colours of the hair painted on it, which shows only when the hair moves off it; the ears are only painted.
+  `bones.py face` looks for the woman's eyes at her neck (1.47 m instead of about 1.60 m), with the old build as well.
+- Tests: `studio/tests/test_hair.py` (four, all fail with the program before), one in `test_layers.py`. All tests on Windows: 514, 6 skipped, none
+  failed. `run_tests.py` ran only the 35 modules listed in `docs/GET_EVERYTHING.md`; it takes all 68 now (one of them a plain script).
+
 ## After round 60 (25 Dec 2026): the three branches are one again
 
 `linux-validation` and `tinynedo-gpu` both stand at `65a8f64`. It holds `cloud-studio` (`docs/HANDOVER_CLOUD_STUDIO.md`: films from code, garment
@@ -25,21 +63,22 @@ Commit: `devtools: the distance of a build to the model its pictures show`. Only
   the CC0 model its pictures were filmed from, both ways and for each part of the body. It takes 17 s for five people.
 - Checked: the original, posed as it was filmed, covers its own pictures 99.6 to 99.7% (walker, police; front and left). It is 0.000 mm from
   itself, and points moved out by 5 mm read 5.00 mm.
-- Mean of five people (walker, doctor, mannequin, police, woman) with sheet3d of round 59. Half / 90% of the surface lie within, in mm:
+- Mean of five people (walker, doctor, mannequin, police, woman) with sheet3d of round 59. Half / 90% of the surface lie within, in mm
+  (measured again in round 61 with the corrected tool):
 
 | Part | Built to true | True to built | Over 10 mm, in % of the whole surface |
 |---|---|---|---|
-| All | 3.7 / 13.9 | 3.9 / 16.1 | 17.2 and 20.1 |
-| Head | 3.2 / 8.6 | 3.9 / 10.3 | 0.6 and 1.3 |
-| Hands | 10.8 / 25.9 | 13.2 / 37.6 | 1.9 and 2.7 |
-| Arms | 5.4 / 14.0 | 4.8 / 13.2 | 3.9 and 2.8 |
-| Trunk | 4.9 / 18.3 | 5.4 / 20.2 | 6.7 and 7.7 |
-| Legs | 2.9 / 8.3 | 2.9 / 7.9 | 3.0 and 2.7 |
-| Feet | 4.5 / 13.8 | 7.1 / 27.8 | 1.0 and 2.9 |
+| All | 3.6 / 13.8 | 3.8 / 15.7 | 16.8 and 19.5 |
+| Head | 3.2 / 8.6 | 3.6 / 9.5 | 0.6 and 1.0 |
+| Hands | 10.9 / 26.6 | 13.5 / 37.7 | 1.9 and 2.7 |
+| Arms | 5.3 / 13.9 | 4.9 / 13.0 | 3.8 and 2.9 |
+| Trunk | 4.9 / 18.1 | 5.3 / 19.1 | 6.6 and 7.3 |
+| Legs | 2.9 / 8.0 | 2.9 / 7.8 | 2.8 and 2.6 |
+| Feet | 4.4 / 13.7 | 7.0 / 27.8 | 1.0 and 3.0 |
 
 - The goal is half within 4 mm and 90% within 10 mm, both ways. The first half is reached on the mean of the five (walker and doctor miss it),
   the second is not. The figures of 19 Dec in `sheet3d/docs/STRESS_TEST.md` come from another figure and another tool; do not compare them.
-- The head is good where the hair is short; the woman with long hair has 4.6 / 13.9 and 7.0 / 19.6. These models have simple faces, so the
+- The head is good where the hair is short; the woman with long hair has 4.6 / 13.8 and 5.9 / 16.8. These models have simple faces, so the
   figures say little about eyelids and ears.
 - New faults it showed, now in `docs/HANDOVER_NEXT_SESSION.md`: every heel is rounded off underneath and stands 15 to 28 mm above the ground;
   built hands bend down at the wrist and end too early, so the arm span is 81 to 112 mm short; the seat of the walker is filled in, up to 57 mm too far back in the middle.

@@ -22,7 +22,7 @@ Run with the studio's Python, from any folder. BINDIR is `newbin` or `oldbin` in
 | `true_distance.py TAG [chars] [--json OUT]` | how far a build is from the CC0 model its pictures show, in mm, for each part of the body |
 | `bestyaw.py TAGS CHARS` | outline and colour, each angled view at the angle it fits best (drawn "45s" are often turned less) |
 | `ears.py TAG..` | the hare's outline in the ears' band (top 22%), per view |
-| `run_tests.py [K/N [WORKERS]]` | the test list of `docs/GET_EVERYTHING.md`, or part K of N |
+| `run_tests.py [K/N [WORKERS]]` | every test module in `studio/tests`, or part K of N |
 | `seamjump.py`, `rough.py`, `shelves.py`, `moved.py`, `armlines.py` | measure seams, sharp edges, ledges, differences, skeletons |
 | `bodies.py OUT BEFORE AFTER` | all characters before and after, on one sheet |
 | `arms.py`, `wrists.py`, `tips.py`, `foot.py`, `trunksheet.py`, `tailsheet.py`, `armcut.py` | pictures for looking at |

@@ -1,10 +1,9 @@
-"""run_tests.py [K/N [WORKERS]] : the test list of docs/GET_EVERYTHING.md, or part K of N of it"""
+"""run_tests.py [K/N [WORKERS]] : every module in studio/tests, or part K of N of them"""
 import os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
-from dev_paths import PY as py, REPO as repo, STUDIO as studio, WORK
+from dev_paths import PY as py, STUDIO as studio, WORK
 logs = os.path.join(WORK, "tests"); os.makedirs(logs, exist_ok=True)
-doc = open(os.path.join(repo, "docs", "GET_EVERYTHING.md"), encoding="utf-8").read()
-mods = list(dict.fromkeys(re.findall(r"\btests\.(test_\w+)", doc)))
+mods = sorted(f[:-3] for f in os.listdir(os.path.join(studio, "tests")) if re.fullmatch(r"test_\w+\.py", f) and f != "test_vector_bridge.py")
 jobs = [(m, [py, "-m", "unittest", "tests." + m]) for m in mods]
 jobs.append(("script_vector_bridge", [py, "-I", os.path.join("tests", "test_vector_bridge.py")]))
 # run_tests.py [K/N [WORKERS]] : part K of N, shared out by the time each module took last time (tests/times.json)

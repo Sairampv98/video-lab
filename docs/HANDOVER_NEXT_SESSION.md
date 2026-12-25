@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 25 Dec 2026, after round 60 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
+Last updated 25 Dec 2026, after round 61 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -19,7 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: sheet3d of round 59 and Sculpta of round 54, on Windows and on Linux.** When you pull a newer engine source, unpack it
+- **Programs in git: sheet3d of round 61 on Windows and of round 59 on Linux (build it again there: it has no skull and no node `hair`), Sculpta of round 54 on both.** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
@@ -87,10 +87,8 @@ Traps:
 3. `$PY sheet3d/devtools/ab2.py after newbin`, then `$PY sheet3d/devtools/bodies.py all.png before after`, and look at all nine.
 4. Add a test to `studio/tests/test_body_parts.py`. In `studio/`: `SHEET3D=$W/oldbin/sheet3d $PY -m unittest tests.test_body_parts -k NAME` has to
    fail, and pass with `newbin`.
-5. Copy the programs to `sheet3d/bin/linux` and run all tests: `$PY sheet3d/devtools/run_tests.py` (216 tests on Windows, about 4 minutes on that machine;
-   `test_vector_bridge` always says "NO TESTS RAN"). 16 test files that came with `anim-clips` are not in that list. In `studio/`, on Windows
-   all 149 pass, on Linux nobody has tried yet:
-   `$PY -m unittest tests.test_{bends,clip_check,contacts,flinch,hold,join_golden,light,motion_script,pins,rebuild_check,render_size,retarget_clips,shotcut_mcp,tinynedo,tree_wind,trellis_cpu}`
+5. Copy the programs to `sheet3d/bin/linux` and run all tests: `$PY sheet3d/devtools/run_tests.py` (514 tests on Windows, about 7 minutes there with three at once,
+   6 skipped).
    Since `d550d0e`, `cd studio && python tests/run_all.py` runs every test file on both systems (371 after round 47, 8 skipped on Linux).
 6. If Sculpta changed: `pack_engine.sh --write`. Write the docs (see SAI's rules), commit, copy `newbin` to `oldbin`, tell SAI the result.
 
@@ -182,6 +180,9 @@ Not faults of the shape, but open too:
   the loincloth, because the back picture shows the cloth's end over it there.
 - Heels are rounded off underneath: 15 to 28 mm above the ground on all five CC0 people, although the side picture shows them flat (round 60).
 - Built hands bend down at the wrist instead of going on in the arm's line, so the arm span is 81 to 112 mm short (round 60).
+- The woman's nose is a bulge in profile, her cheeks and neck have patches where hair hid them, and the doctor's hair has a flat patch above the ear
+  (round 61).
+- `bones.py face` looks for the woman's eyes at her neck, 13 cm too low. Next in the head's step: ears, eyelids, eyes.
 - Row 23: step 5 (a small model that only suggests a menu choice) is open; steps 3 and 4 were built on 24 Dec.
 
 ## Tools for it
@@ -197,12 +198,12 @@ Not faults of the shape, but open too:
 - `armlines.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.
 - `shelves.py TAG..` counts level ledges on the trunk; `ablate.py CHAR VARIANT..` builds one character again with one part of
   the hull left out, to find a cause; `sidediff.py OUT TAGA TAGB CHARS` compares side outlines with the picture;
-  `foot.py TAG` makes close views of the foot; `run_tests.py K/N WORKERS` runs part K of N of the test list.
+  `foot.py TAG` makes close views of the foot; `run_tests.py K/N WORKERS` runs part K of N of all test modules.
 - `ab2.py TAG BINDIR [names]` builds and scores characters into `tools/ab/TAG`: walker, sample, person, doctor, mannequin,
   police, woman, bhasuraka (the lion), shashaka (the hare). All nine take about 2 minutes. `tools/ab/round34` is the "before".
 - `bestyaw.py TAGS CHARS` scores each angled view at the angle it fits best; `ears.py TAG` the hare's ears.
 - `ledge.py TAG TAG` measures the chest's step beside the armpit. `bash cl.sh TAG` makes close-ups.
-- `run_tests.py` runs the whole list of GET_EVERYTHING, four at a time, in about 75 seconds.
+- `run_tests.py` runs every module in `studio/tests`, four at a time unless told otherwise.
 
 On SAI's computer Rust is in `D:\video-studio-out\tools\rust`, not on PATH; `mk.sh` sets it.
 

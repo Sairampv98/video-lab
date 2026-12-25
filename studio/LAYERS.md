@@ -5,6 +5,13 @@ skeleton: **body**, **clothes** and **hair** (a hat or turban counts as hair). E
 them together; each has its own material, so a garment can be hidden, recoloured, given a MaterialCraft cloth, or moved
 by cloth later (BoneDry). The pieces are listed in the GLB's extras (`layers`).
 
+## People come with their hair as a piece of its own
+
+Since round 61 (25 Dec 2026) `sheet3d build` tells hair from skin by colour and builds a two-legged character's hair as the
+node `hair`, over a skull that belongs to the body. `layers.py` keeps that node as it is and only splits the clothes off; parts named
+with `--hair` are then left with the body. It needs a front and a back picture, and hair whose colour is clearly not the
+skin's. A bald head, a mask, fur and animals stay one piece, and so does everyone built with `sheet3d build --one-piece-hair`.
+
 ## Two ways
 
 **Before the build: the base body pictures (best).** Make the base body set with `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md`

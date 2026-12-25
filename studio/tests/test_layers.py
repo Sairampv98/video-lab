@@ -134,6 +134,27 @@ class T(unittest.TestCase):
         cp, _, _ = self.piece(self.d / 'out.glb', 'clothes')
         self.assertGreater(np.linalg.norm(cp[:, [0, 2]], axis=1).min(), 0.157, 'lifted off the body (0.004 of the height)')
 
+    def test_hair_the_model_came_with_is_kept_and_not_cut_out_twice(self):
+        """sheet3d builds people with the hair as a node of its own over a skull (skull.rs)"""
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            skinned_glb(td / 'm.glb', [('model', *clothed())]); skinned_glb(td / 'b.glb', [('model', *base())])
+            doc, binc = LY.read_glb(td / 'm.glb'); binc = bytearray(binc)
+            cap = tube(lambda y: 0.22 if y > 1.8 else 0.0, lambda y: HAIR)
+            skinned_glb(td / 'cap.glb', [('hair', *cap)])
+            _, a, t, _ = LY.skinned_mesh(*LY.read_glb(td / 'cap.glb'))
+            doc['meshes'].append({'primitives': [{'attributes': {
+                'POSITION': LY.acc_add(doc, binc, a['POSITION'], 'VEC3'), 'NORMAL': LY.acc_add(doc, binc, a['NORMAL'], 'VEC3'),
+                'JOINTS_0': LY.acc_add(doc, binc, a['JOINTS_0'], 'VEC4', 5121), 'WEIGHTS_0': LY.acc_add(doc, binc, a['WEIGHTS_0'], 'VEC4')},
+                'indices': LY.acc_add(doc, binc, t.astype(np.uint32).reshape(-1, 1), 'SCALAR', 5125)}]})
+            doc['nodes'].append({'name': 'hair', 'mesh': 1, 'skin': 0}); doc['scenes'][0]['nodes'].append(len(doc['nodes']) - 1)
+            LY.write_glb(td / 'm.glb', doc, bytes(binc))
+            for how in ({'base': td / 'b.glb'}, {'regions': td / 'm.glb', 'clothes': ['model'], 'hair': ['model']}):
+                rep = LY.split(td / 'm.glb', td / 'out.glb', **how)
+                names = [n['name'] for n in LY.read_glb(td / 'out.glb')[0]['nodes'] if 'mesh' in n]
+                self.assertEqual(sorted(names), ['body', 'clothes', 'hair'], how)
+                self.assertEqual({p['name']: p['triangles'] for p in rep['pieces']}['hair'], len(t), 'the hair is not the one the model came with')
+
     def test_a_piece_with_its_own_material_stays_with_the_body(self):
         p, c, t = clothed()
         skinned_glb(self.d / 'mouth.glb', [('body', p, c, t), ('mouth_inside', p[:30], c[:30], np.array([[0, 1, 2]], np.uint32))])

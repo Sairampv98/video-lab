@@ -12,6 +12,7 @@ import json, re, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
+from scipy.ndimage import maximum_filter
 from scipy.spatial import cKDTree
 
 REPO = Path(__file__).resolve().parents[2]
@@ -90,8 +91,11 @@ def outside(q, cell=0.004, ways=90):
     seen = np.zeros(len(q), bool); k = np.arange(ways) + 0.5; z = 1 - 2 * k / ways; az = np.pi * (1 + 5 ** 0.5) * k
     for w in np.c_[np.sqrt(1 - z * z) * np.cos(az), z, np.sqrt(1 - z * z) * np.sin(az)]:
         e = np.cross(w, (0, 1, 0) if abs(w[1]) < 0.9 else (1, 0, 0)); e /= np.linalg.norm(e); g = np.cross(w, e)
-        i, j = ((q @ v / cell).astype(int) for v in (e, g)); i -= i.min(); j -= j.min(); c = i * (j.max() + 1) + j; far = q @ w
-        top = np.full(c.max() + 1, -np.inf); np.maximum.at(top, c, far); seen |= far > top[c] - 0.006
+        i, j = ((q @ v / cell).astype(int) for v in (e, g)); i -= i.min(); j -= j.min(); far = q @ w
+        top = np.full((i.max() + 3, j.max() + 3), -np.inf); np.maximum.at(top, (i + 1, j + 1), far)
+        # the cells round it hide a point too: a cell holds about two samples, so one in eight is empty, and through those
+        # gaps the skull under the hair counted as surface
+        seen |= far > maximum_filter(top, 3)[i + 1, j + 1] - 0.006
     return seen
 
 

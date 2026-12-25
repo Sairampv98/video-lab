@@ -97,12 +97,12 @@ git clone -b linux-validation https://github.com/Sairampv98/video-lab.git && cd 
 VL_BUNDLE=~/dl/toolchain-linux-2026-12-19 bash studio/tools/linux/setup_linux.sh
 cd studio && export STUDIO_ENV=$PWD/studio.linux.env PATH=~/video-lab-linux/bin:$PATH GODOT_BIN=~/video-lab-linux/bin/godot-bin
 # tools for working on sheet3d, with the pictures: sheet3d/devtools/README.md
-# sheet3d, only after changing its source (the bins in sheet3d/bin are of round 56 on Windows, with Sculpta of round 54, and still of round 51 on Linux, with Sculpta of round 43; sheet3d/devtools/mk.sh builds Sculpta as well)
+# sheet3d, only after changing its source (the bins in sheet3d/bin are of round 61 on Windows and of round 59 on Linux, both with Sculpta of round 54; sheet3d/devtools/mk.sh builds Sculpta as well)
 (cd ../sheet3d && cargo build --release && cp target/release/sheet3d bin/linux/)
 # tests (about 3 minutes)
 python -m unittest tests.test_stages tests.test_review tests.test_voice tests.test_bones tests.test_rig_clips tests.test_vfx \
   tests.test_pages tests.test_plan_timeline tests.test_editor_bridge tests.test_scenes_and_handles tests.test_godot_twoway \
-  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts tests.test_floorplan tests.test_quad_body tests.test_mesh_quality tests.test_wings tests.test_tail tests.test_legless tests.test_crumbs tests.test_many_legs tests.test_repaint tests.test_arm_middle tests.test_body_section tests.test_armpit tests.test_body_parts tests.test_script_check
+  tests.test_thumbnail tests.test_vector_bridge tests.test_gen3d tests.test_layers tests.test_hair tests.test_materials tests.test_driver tests.test_loverocks tests.test_cc0_sample tests.test_crafts tests.test_floorplan tests.test_quad_body tests.test_mesh_quality tests.test_wings tests.test_tail tests.test_legless tests.test_crumbs tests.test_many_legs tests.test_repaint tests.test_arm_middle tests.test_body_section tests.test_armpit tests.test_body_parts tests.test_script_check
 python -I tests/test_vector_bridge.py    # a plain script: unittest finds no tests in it
 # a whole video: draft first (skips the colour grade), then the final
 python -I tools/pipeline.py run projects/how_it_travelled/job.json --draft

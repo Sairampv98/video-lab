@@ -636,6 +636,8 @@ pub struct CharOpts {
     pub wings: Option<(f64, bool)>,
     /// the hull takes all three outlines from *_hull_mask.png (a body without legs: one scale, thin fins widened)
     pub own_masks: bool,
+    /// the hair is a piece of its own (skull.rs): the body takes *_face_mask.png, the hair hair_*_mask.png and its own pictures
+    pub hair: bool,
 }
 
 pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Chain], o: &CharOpts, source: &str) -> (String, Vec<WristFade>) {
@@ -781,8 +783,18 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     for c in &o.cuts {
         keep.push_str(&format!(" | carve({c}, k={})", f(0.01 * h)));
     }
+    let sides = hull_views.join(", ");
+    let hull = |views: &str| format!("hull(size=(L, W, H), {views}, round={}{}, oval={}, soften={}{limbs}){keep}", f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften));
+    // the same hull with other front and side outlines (the first two in the list)
+    let with = |kind: &str| std::iter::once(format!("front=\"front_{kind}_mask.png\", left=\"left_{kind}_mask.png\"")).chain(hull_views.iter().filter(|x: &&String| !x.starts_with("front=") && !x.starts_with("left=")).cloned()).collect::<Vec<_>>().join(", ");
+    if o.hair {
+        let _ = writeln!(s, "\n# Head and hair: _outer is the outline the pictures show, _skull the body without the hair, _cap the skull a little larger");
+        let _ = writeln!(s, "# (the hair is nowhere thinner), _hair_zone where the pictures show hair.");
+        let _ = writeln!(s, "_outer = {}\n_skull = {}\n_cap = {}", hull(&sides), hull(&with("face")), hull(&with("cap")));
+        let _ = writeln!(s, "_hair_zone = hull(size=(L, W, H), front=\"hair_front_mask.png\", left=\"hair_left_mask.png\", section=12, round=0.001, soften=1)");
+    }
     let _ = writeln!(s, "\nbody = blend(0,");
-    let _ = writeln!(s, "    hull(size=(L, W, H), {}, round={}{}, oval={}, soften={}{}){keep},", hull_views.join(", "), f(o.round), if o.section > 0.0 { format!(", section={}", f(o.section)) } else { String::new() }, f(o.oval), f(o.soften), limbs);
+    let _ = writeln!(s, "    {},", if o.hair { "_skull".into() } else { hull(&sides) });
     for c in chains {
         // A straight line from the shoulder to the fingertips runs along the lower edge of an arm in an A pose; the elbow's
         // flesh then stood out under the arm as a thin rod. It goes to the arm's middle, as the limb line above does.
@@ -865,6 +877,15 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         _ => String::new(),
     };
     let _ = writeln!(s, "  | paint_views(size=(L, W, H), {}, power={}, edge={}{}{}{})", paint.join(", "), f(o.power), f(o.edge), if o.hidden > 0.0 { format!(", hidden={}", f(o.hidden)) } else { String::new() }, if o.texture { ", texture=1" } else { "" }, face);
+    // the hair is written after the hands; its pictures hold nothing but hair, and the rule for faces does not count
+    let hair = o.hair.then(|| {
+        let own = paint.join(", ").replace(".png\"", "\u{1}").split('\u{1}').map(|x| match x.rfind('"') {
+            Some(q) if !x[q + 1..].ends_with("_mask") => format!("{}\"hair_{}", &x[..q], &x[q + 1..]),
+            _ => x.to_string(),
+        }).collect::<Vec<_>>().join(".png\"");
+        let c = mean_color(v);
+        format!("\nhair = blend(0, _outer, _cap)\n  | keep(_hair_zone, k=0)\n  | carve(_skull, k=0)\n  | mesh(voxel={}, crumbs=0.03)\n  | mat(\"hair\", color=({}, {}, {}), roughness=0.6)\n  | paint_views(size=(L, W, H), {own}, power={}, edge={}{}{})\n", f(0.6 * o.resolution), f(c[0]), f(c[1]), f(c[2]), f(o.power), f(o.edge), if o.hidden > 0.0 { format!(", hidden={}", f(o.hidden)) } else { String::new() }, if o.texture { ", texture=1" } else { "" })
+    });
     for hd in &hands {
         // after the colours are painted, so the side pictures still see the hand drawn over the body.
         // The hull's own hand is as deep front to back as the side pictures allow, and the side pictures see it over the
@@ -901,6 +922,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             }
             s.push_str(&hand_part(hd, h, skin, wrist, o.hand_shape.as_ref(), o.finger_spread));
         }
+    }
+    if let Some(x) = hair {
+        s.push_str(&x);
     }
     // Wings and fins are thin, and the engine gives a bone the reach of its own thickness: the thick spine beside them took
     // all their skin, and no clip could move them. So their bones are written apart, with a quarter of their length as

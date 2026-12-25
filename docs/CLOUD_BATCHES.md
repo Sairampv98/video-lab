@@ -18,6 +18,9 @@ The first lines of each session, to paste (change the number):
 - **Leave alone:** `sheet3d/src`, Sculpta, `studio/tools/makehuman.py`, the Godot plugin, `garment_sheet.py`. Others work there. In `rig_clips.py` add only a call to your own new file.
 - Everything free: open source and CC0. No pictures of real people, nothing downloaded from outside the machine's list of allowed hosts.
 - Write code comments and docs in plain English. When a batch is done, put "done" and the commit in the table.
+- Keep each file's own line endings. In batch 13 `studio/tools/pipeline.py` was changed from Windows endings to Linux endings, and the whole file looked rewritten.
+- A tool in `studio/tools` and a helper in `studio/tests` must not share a name. In batch 19 that broke two test modules. Run `tests.test_module_names` before every push.
+- Run the tests of every module that imports a file you changed, not only the new test.
 
 ## The batches
 
@@ -49,6 +52,16 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 22 | Anime: rain that stops (A8) | S | done, bb6e7bd |
 | 23 | Anime: the "what looks fake" list in the film skill (A9) | S | done, b249a17 |
 | 24 | Anime: a 10 s test film at 540p (A10, needs 15 to 18 and SAI's yes to the look) | M | done, bf635c9 |
+| 25 | The Linux programs of sheet3d, built again | S | |
+| 26 | Anime look: softer shadows, clean ink, calmer textures | M | |
+| 27 | Anime look: no sliding feet on twos | S | |
+| 28 | Anime look: the mask follows what a shader moves | S | |
+| 29 | "The rain stops", second version (needs 26 and 27) | M | |
+| 30 | The same project made twice, with the newer steps (R1) | M | |
+| 31 | One file to double-click that opens the desk (R3) | S | |
+| 32 | Story seeds for `script3d.py new` | S | |
+| 33 | One explainer scene with Manim or Motion Canvas | M | |
+| 34 | A room from measurements | M | |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -93,6 +106,26 @@ missing optional program doesn't look like a fault.
 to 24 = A10): read only that batch's paragraph there, plus the files it names. The Godot plugin (`studio/tools/tinynedo`) stays untouched;
 a new look goes in its own file beside `shot_look.gd`, which gets only the call. Use our own characters, never the seeconever films'
 mascot, and copy no code from those repos.
+
+**25. The Linux programs.** `sheet3d/bin/linux` lacks the joints and animal legs of 25 Dec. Build both programs with `bash sheet3d/devtools/mk.sh` (it needs Rust; it keeps a `sculpta-src` folder it finds, so remove an old one in the work folder first) and copy `sheet3d` and `sculpta` to `sheet3d/bin/linux`. Change no source. *Done when* `test_skeleton_joints` and `test_animal_joints` fail with the old programs and pass with the new ones. In `docs/REQUIREMENTS.md`, change only the note at R2.
+
+**26. Softer shadows, clean ink, calmer textures.** File: `studio/tools/previz2godot/godot_addon/anime_look.gd`. The Windows session drew four sheet3d characters with the look. A cartoon with plain colours looked good. Three things were wrong on the others: the shadow tone is too dark and too purple; small ink marks appear inside the body, on hands and folds, where the ink shell comes through; and textures made from photos keep all their fine detail, so the character looks like a photo with an outline. Make the shadow lighter and closer to the character's own colour, draw ink only along the outline and where the depth really jumps, and add a setting that calms the texture (a blurrier level of it, or fewer colours), on by default for textured characters. Use characters of the shelf with a busy texture, no pictures of real people. *Done when* the test counts no dark pixels inside a character away from its outline, the shadow tone keeps the hue within a few degrees, and the old tests of the look pass.
+
+**27. No sliding feet on twos.** File: `studio/tools/previz2godot/godot_addon/shot_driver.gd`. With `on_twos` the clip holds for two frames while the character's path moves on every frame, so a standing foot slides. Hold the character's own path for the same two frames; camera, props, rain and effects still move every frame. *Done when* the world position of a walking character's standing foot is the same in both frames of a pair, and the camera still moves in each frame.
+
+**28. The mask follows what a shader moves.** File: `anime_look.gd`, only `mask_pass`. It gives every mesh a plain white or black material. A mesh whose points are moved by its own shader (rain now, hair and replayed cloth of the plugin later) is then drawn at rest, in the wrong place. Keep the shader's movement and change only the colour. Don't touch `studio/tools/tinynedo`. *Done when* a test mesh with a small shader that shifts its points has its mask where the picture shows it.
+
+**29. "The rain stops", second version.** Files: `studio/samples/anime`. A character of the shelf instead of the stand-in; the street light enough to read; the signs fixed to walls; the hanging drops big enough to see at 540p; no long streak right at the camera; the frozen drops hang between the camera and the character, too. Look at six stills before the full render. *Done when* `film.py qc` is clean and you have looked at the stills. Commit no video.
+
+**30. The same project made twice.** Tool: `studio/tools/rebuild_check.py`. A small job with a shelf character, a clip, rain, the anime look with `--paint` and a synth score, made twice from clean folders and compared. *Done when* the table is in `docs/REQUIREMENTS.md` at R1 (change only those lines), and each difference is mended or explained.
+
+**31. One file to double-click.** `Start video-lab.cmd` and `start-video-lab.sh` in the main folder: start the review desk, open it in the browser, and show the Set up page when something needed is missing. "New video" stands on the desk's first page. The `.cmd` file needs Windows line endings; you can't run it, so say that in the report: the Windows session tries it. *Done when* the shell file works on a machine where nothing was started before, and a test checks what the desk's first page offers.
+
+**32. Story seeds.** `script3d.py new` can start from a ready story outline: about ten outlines in one JSON file, in your own words (hook, turn, end, scenes with place and action), such as a chase, a rescue, a mystery, a how-it-works. Take no text from the toolkits. *Done when* `script3d.py new --seed NAME` writes a script that `script3d.py check` accepts for each seed, and the desk's form offers the list.
+
+**33. One explainer scene.** Try Manim or Motion Canvas for the channel about data structures: binary search on an array, 10 seconds, on the CPU, joined to another clip with `studio/tools/join.py`. First read the licence in the project's own repo. If a host for the packages is blocked, name it, stop, and don't look for a way round. *Done when* there is a method in `studio/METHODS.md` that says when to use it and what one second costs in time, or a clear no with the reason.
+
+**34. A room from measurements.** `script3d.py` has `floor_plan`. Add a room: length, width and height, doors and windows with their places, furniture as named boxes or props, all from plain numbers in the script. Reading photos is not part of it. *Done when* `check` names each impossible number in a plain sentence, and a picture shows the room from inside with light through the window.
 
 ## Who does the rest
 

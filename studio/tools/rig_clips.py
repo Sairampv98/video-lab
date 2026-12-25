@@ -25,7 +25,8 @@ a clip turns a joint by a small rotation in the axes of its rest pose:
 Fingers (sheet3d hands with index/middle/ring/pinky/thumb _1.._3 joints) curl a little in every clip, about the axis
 across each finger toward the palm; `--grip r` closes a hand round a held prop. A jaw and eye joints made by bones.py
 (node extras "face", or the names jaw / eye_l / eye_r / eye) move too: idle blinks once, talk blinks once and moves
-the jaw. A face with lid shapes (ARKit's eyeBlinkLeft and eyeBlinkRight) blinks with those. `--moves FILE` swings any other bone (one added by hand in Blender, or by bones.py) in the clips it names.
+the jaw. A face with lid shapes (ARKit's eyeBlinkLeft and eyeBlinkRight) blinks with those, and without a jaw joint it talks with jawOpen.
+`--moves FILE` swings any other bone (one added by hand in Blender, or by bones.py) in the clips it names.
 The cycle length and stride length go in the GLB's extras (`clips`), so the shot step can work out speed.
 """
 import argparse, json, math, re, struct, sys
@@ -693,6 +694,18 @@ def lid_shapes(rig):
     return out
 
 
+def jaw_shapes(rig):
+    """[(mesh node, number of its jawOpen shape)] of a face that opens its mouth by a shape; empty when the model has a jaw joint, which does it then"""
+    if face_joints(rig)[0]:
+        return []
+    out = []
+    for i, n in enumerate(rig.doc['nodes']):
+        names = ((rig.doc['meshes'][n['mesh']].get('extras') or {}).get('targetNames') or []) if 'mesh' in n else []
+        if 'jawOpen' in names:
+            out.append((i, names.index('jawOpen')))
+    return out
+
+
 def blink_in(clip, t):
     """how far the eyes are shut (0..1) at time t of a clip"""
     return blink_amount(t, {'idle': 1.7, 'talk': 1.15, 'blink': 0.0, 'point': 1.5}[clip]) if clip in ('idle', 'talk', 'blink', 'point') else 0.0
@@ -716,6 +729,9 @@ def blink_amount(t, at, close=0.07, hold=0.04, open_=0.12):
     if u < close + hold:
         return 1.0
     return 1.0 - (u - close - hold) / open_
+
+
+TALK_WIDE = 0.35                 # how much of jawOpen, the widest a mouth goes, everyday speech uses
 
 
 def talk_open(t, length):
@@ -940,7 +956,7 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
         frames = [pose(c, float(t)) for t in ts]
         plant_feet(rig, legs, c, ts, frames, root, cycle, stride, leg_len, quad, roll)
         clips[c] = {'times': ts, 'frames': frames}
-    meta = {'moves': sum(1 for m in moves if m['node'] is not None), 'fingers': sorted(hands), 'grip': sorted(set(grip) & set(hands)), 'jaw': bool(jaw), 'eyes': len(eyes) or (2 if lids else 0), 'cycle_s': cycle, 'stride_m': round(stride, 4),
+    meta = {'moves': sum(1 for m in moves if m['node'] is not None), 'fingers': sorted(hands), 'grip': sorted(set(grip) & set(hands)), 'jaw': bool(jaw or jaw_shapes(rig)), 'eyes': len(eyes) or (2 if lids else 0), 'cycle_s': cycle, 'stride_m': round(stride, 4),
             'walk_speeds_mps': {w: round(stride / lengths[w], 3) for w in WALKS}, 'leg_m': round(leg_len, 4), 'height_m': round(H, 4),
             'four_legs': quad, 'legs': len(legs), 'arms': len(arms), 'arms_lowered_deg': [round(downs[id(a)][1], 1) for a in arms]}
     return clips, root, meta
@@ -1009,9 +1025,12 @@ def main():
             vals = np.array([s0 * sc.get(i, np.ones(3)) for _, _, sc in c['frames']])
             samplers.append({'input': tin, 'output': add_accessor(doc, binc, vals, 'VEC3'), 'interpolation': 'LINEAR'})
             channels.append({'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'scale'}})
+        jaws = dict(jaw_shapes(rig))
         for i, shut, n in lid_shapes(rig):              # in every clip, so the eyes open again when the next one starts
             w = np.zeros((len(c['times']), n))
             w[:, shut] = np.array([[blink_in(name, float(t))] for t in c['times']])
+            if i in jaws and name == 'talk':
+                w[:, jaws[i]] = [TALK_WIDE * talk_open(float(t), float(c['times'][-1])) for t in c['times']]
             samplers.append({'input': tin, 'output': add_accessor(doc, binc, w.reshape(-1), 'SCALAR'), 'interpolation': 'LINEAR'})
             channels.append({'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'weights'}})
         anims.append({'name': name, 'samplers': samplers, 'channels': channels})

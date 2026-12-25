@@ -109,12 +109,12 @@ def texture_colours(doc, binc, pr, uv):
     return (np.hstack([rgb, c[:, 3:4]]) * f).astype(np.float32)
 
 
-def skinned_mesh(doc, binc, bake=False):
+def skinned_mesh(doc, binc, bake=False, node=None):
     """(node index, attributes {name: array}, triangles (n,3), triangle part names) of the model's skinned mesh,
     its primitives joined; the part name is the primitive's material name (the colour regions). The UVs come along
     (TEXCOORD_0) when every primitive has them; with bake, a textured primitive's texture goes into its vertex colours,
-    so the pieces can be coloured from the vertices alone."""
-    ni = next((i for i, n in enumerate(doc['nodes']) if 'mesh' in n and 'skin' in n), None)
+    so the pieces can be coloured from the vertices alone. node: another mesh than the first."""
+    ni = node if node is not None else next((i for i, n in enumerate(doc['nodes']) if 'mesh' in n and 'skin' in n), None)
     if ni is None:
         raise SystemExit('no skinned mesh: layers works on a model with a skeleton (a sheet3d build)')
     mesh = doc['meshes'][doc['nodes'][ni]['mesh']]
@@ -451,7 +451,8 @@ def scalp(model, out):
     behind the ears down to the nape. The eyes and the nape follow from the skull's breadth, as in sheet3d/src/skull.rs."""
     from scipy.spatial import cKDTree
     doc, binc = read_glb(model)
-    ni, a, tris, _ = skinned_mesh(doc, binc)
+    skull = next((i for i, n in enumerate(doc['nodes']) if n.get('name') == 'head' and 'mesh' in n and 'skin' in n), None)      # a head of its own (gnm_head.py)
+    ni, a, tris, _ = skinned_mesh(doc, binc, node=skull)
     hi = own_hair(doc, ni)
     if hi is None:
         raise SystemExit('no node "hair": the scalp is made for a model that came with its hair as a piece of its own')
@@ -459,7 +460,8 @@ def scalp(model, out):
         raise SystemExit('the model has a node "scalp" already')
     prims = [p['attributes'] for p in doc['meshes'][doc['nodes'][hi]['mesh']]['primitives']]
     hp, hn = (np.concatenate([acc_read(doc, binc, p[k]) for p in prims]) for k in ('POSITION', 'NORMAL'))
-    p, height = a['POSITION'], float(np.ptp(a['POSITION'][:, 1]))
+    p = a['POSITION']
+    height = float(p[:, 1].max() - (p if skull is None else skinned_mesh(doc, binc)[1]['POSITION'])[:, 1].min())
     top = float(p[:, 1].max())
 
     def row(y):

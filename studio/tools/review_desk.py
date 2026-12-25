@@ -1,6 +1,7 @@
 """Review desk: a desktop window for the pipeline's review stops, with Edit buttons that open the right program.
 
-    python -I tools/review_desk.py JOB.json [--port 8770] [--no-window]
+    python -I tools/review_desk.py JOB.json [--port 8770] [--no-window] [--page setup]
+    start-video-lab.sh / Start video-lab.cmd   the same without a command line (tools/start_desk.py)
     python -I tools/pipeline.py desk JOB.json            (the same)
 
 It serves a page on 127.0.0.1 only (with a one-time key in the address) and opens it in Chrome's app mode, so it
@@ -669,6 +670,20 @@ class Desk:
         if pics.exists():
             self.roots.append(pics.resolve())
 
+    def new_video(self, title, seed=None):
+        """R3: "New video" makes a project folder that runs (tools/start_desk.py), from a story outline when seed names one
+        (batch 32), and turns the desk to it"""
+        if not title or len(title) > 120:
+            return {'ok': False, 'error': 'give the video a title of up to 120 letters'}
+        import new_project as NP
+        if seed and seed not in NP.seeds():
+            return {'ok': False, 'error': f'there is no story outline "{seed}"'}
+        import start_desk
+        p = start_desk.new_project(title, seed=seed)
+        self.__init__(p / 'job.json')
+        start_desk.remember(p / 'job.json')
+        return {'ok': True, 'folder': p.as_posix(), 'out': f'New video "{title}" in {p.as_posix()}'}
+
     def load(self):
         if self.state_path.exists():
             try:
@@ -1135,7 +1150,7 @@ class Desk:
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
                 extra = {}
                 if kind == 'character':
-                    extra = {**self.layer_info(c), 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
+                    extra = {**self.layer_info(c), 'head': c.get('head') or 'carved', 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
@@ -1145,10 +1160,11 @@ class Desk:
         mdir = self.here / 'materials'
         lib = {'materialcraft': sorted(f.relative_to(self.here).as_posix() for f in mdir.rglob('*') if f.suffix in ('.sbs', '.mcmat')) if mdir.exists() else [],
                'maps': sorted(f.relative_to(self.here).as_posix() for f in mdir.iterdir() if f.is_dir() and MT.find_maps(f)) if mdir.exists() else []}
+        import gnm_head as GH
         import shelf as SH
         ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'by': v['by'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
                   'here': (SH.folder() / f'{k}.glb').is_file()} for k, v in SH.entries().items()]
-        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets,
+        return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets, 'gnm_head': GH.ready(),
                 'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix(), 'shelf': ready}
 
     def edits(self, cid):
@@ -1228,6 +1244,10 @@ class Desk:
                 ch['layers'] = ly
             else:
                 ch['layers'] = ly if ly in ('base', 'none') else None
+        if 'head' in fields and group == 'characters':
+            if fields['head'] not in ('carved', 'gnm'):
+                raise ValueError(f'a head is carved or gnm, not {fields["head"]}')
+            ch['head'] = 'gnm' if fields['head'] == 'gnm' else None
         if 'shelf' in fields and group == 'characters':
             import shelf as SH
             pick = str(fields['shelf'] or '').strip()
@@ -1799,6 +1819,11 @@ def make_handler(desk, key):
                     return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/setup':
                     return self.send(200, setup_list())
+                if u.path == '/api/new':
+                    return self.send(200, desk.new_video(str(d.get('title') or '').strip(), d.get('seed') or None))
+                if u.path == '/api/seeds':
+                    import new_project as NP
+                    return self.send(200, {'ok': True, 'seeds': [{'id': k, 'name': o['name'], 'hook': o['hook']} for k, o in NP.seeds().items()]})
                 if u.path == '/api/looks_fake':
                     return self.send(200, {'ok': True, 'text': LOOKS_FAKE.read_text(encoding='utf-8') if LOOKS_FAKE.exists() else ''})
                 if u.path == '/api/fields':
@@ -1842,12 +1867,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('job'); ap.add_argument('--port', type=int, default=8770)
     ap.add_argument('--no-window', action='store_true')
+    ap.add_argument('--page', help='the page to open on, such as setup')
     a = ap.parse_args(argv)
     desk = Desk(a.job)
     key = secrets.token_urlsafe(16)
     srv = ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(desk, key))
     srv.daemon_threads = True
-    url = f'http://127.0.0.1:{srv.server_address[1]}/?k={key}'
+    url = f'http://127.0.0.1:{srv.server_address[1]}/?k={key}' + (f'&page={urllib.parse.quote(a.page)}' if a.page else '')
     print(f'review desk for {desk.job.get("name")}: {url}', flush=True)
     if not a.no_window:
         open_window(url)

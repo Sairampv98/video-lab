@@ -1,6 +1,6 @@
 # Next session: the faults still seen in the models
 
-Last updated 25 Dec 2026, after round 64 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
+Last updated 25 Dec 2026, after round 65 (faults 1 to 11 done; left of fault 9: the ragged edge between the hare's legs). The order of the work is now in
 `docs/CLOUD_NEXT.md`. Written so that a Claude session on
 a new Linux machine can carry on with nothing but the two repos.
 
@@ -19,7 +19,7 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: sheet3d of round 64 and Sculpta of round 63 on Windows, sheet3d of round 59 and Sculpta of round 54 on Linux (build both again there: no skull, no node `hair`, and side pictures paint the arms).** When you pull a newer engine source, unpack it
+- **Programs in git: sheet3d and Sculpta of round 65 on Windows, sheet3d of round 59 and Sculpta of round 54 on Linux (build both again there: no skull, no node `hair`, and side pictures paint the arms).** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
@@ -178,8 +178,22 @@ Not faults of the shape, but open too:
   outline score can jump by 3% without a visible change. See round 35.
 - ~~The lion's tail has no bones and starts with a flat cut at the belt.~~ Done in round 59. Left: its upper part is painted in the colours of
   the loincloth, because the back picture shows the cloth's end over it there.
-- Heels are rounded off underneath: 15 to 28 mm above the ground on all five CC0 people, although the side picture shows them flat (round 60).
-- Built hands bend down at the wrist instead of going on in the arm's line, so the arm span is 81 to 112 mm short (round 60).
+- ~~Heels rounded off underneath; built hands that bend down at the wrist.~~ Done in round 65.
+- Left after round 65: the mannequin's thumb, built beside its real place; skin-coloured specks on the thigh beside the wrist (police, woman);
+  the upper arm goes up to 3 cm into the chest in the walk; the Linux programs are not rebuilt (cloud batch 35).
+- Merged on 25 Dec: cloud batches 25 to 34. The anime look calms a textured character's texture, which wiped painted eyes off the face; what hangs on
+  the head bone now keeps its texture (`anime_look.gd`). `Start video-lab.cmd` was tried on Windows and works. Next cloud batches: 35 to 38.
+- The police officer's waist is too wide between the straight views: above the belt (1.0 to 1.1 m) the build stands 10 to 22 mm outside the true
+  surface at about 50 to 70 and 95 to 110 degrees from the front, on both sides, and 11 mm inside it at 130 degrees on her left. Seen in round 65 while
+  the belt was measured; cause not looked for, other people not measured.
+- Waiting for SAI (25 Dec: wait, don't build): the head as a larger picture of its own for cartoons, animals and the cyclops. sheet3d does not read
+  the face close-ups today, and the plugin session agrees that it would help. Not part of the agreed order yet.
+- One coat for four characters: the plugin session has measured the doctor's coat (25 Dec), the start is SAI's decision. The coat was stiff because
+  neck, fronts and hem are one edge and all of it was held; now only the top is, 681 of 1,671 points swing (103 before) and 0.05% are
+  deeper than 2 mm in the body. Its change to `garment_sheet.py` is not committed yet. Between the shoulder joints there are 27.8 cm (doctor), 27.4
+  (walker), 25.0 (police), 23.6 (mannequin) and 22.4 (woman), so each body needs its own rest shape of the same sheet. When a flap
+  swings away the coat's shape and paint show on the body under it: the doctor needs closed legs in trousers and a trunk in a shirt, for
+  which sheet3d has no tool yet. Node name: `clothes_coat`.
 - The woman's cheeks and neck have patches where hair hid them, and the doctor's hair has a flat patch above the ear
   (round 61).
 - `bones.py face` reports eyes on the mannequin, which has none. Next in the head's step: the fitted GNM head for

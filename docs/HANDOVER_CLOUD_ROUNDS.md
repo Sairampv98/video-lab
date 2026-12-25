@@ -8,6 +8,39 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 65 (25 Dec 2026, on SAI's computer): flat soles, hands where the picture shows them, hair down the back
+
+Commit: `sheet3d: flat soles, hands along their outline, long hair down the back`. New for Windows: `sheet3d.exe`, `sculpta.exe`, and the engine
+source. **The Linux programs are not rebuilt.**
+
+Distance to the true surface in mm, half / 90%, true to built (what is missing shows there):
+
+| | feet before | feet now | hands before | hands now | all before | all now |
+|---|---|---|---|---|---|---|
+| walker | 7.7 / 27.3 | 3.5 / 8.3 | 9.0 / 33.7 | 5.7 / 10.6 | 4.7 / 17.0 | 4.4 / 14.3 |
+| doctor | 7.3 / 33.3 | 3.0 / 8.8 | 14.4 / 33.0 | 6.1 / 12.3 | 4.5 / 17.5 | 4.1 / 14.4 |
+| mannequin | 6.8 / 23.7 | 2.8 / 9.5 | 9.2 / 31.9 | 4.7 / 21.1 | 3.4 / 15.0 | 3.0 / 12.0 |
+| police | 7.0 / 27.2 | 3.6 / 9.8 | 15.5 / 34.3 | 4.9 / 11.7 | 3.2 / 14.8 | 3.0 / 12.0 |
+| woman | 5.4 / 26.4 | 3.3 / 9.1 | 16.1 / 39.3 | 4.7 / 11.5 | 3.3 / 13.4 | 3.1 / 11.3 |
+
+- **Soles.** The lowest row of a picture holds only the tips of the toes, and the engine went on with that row under the ground when it smoothed
+  the widths of the round section. So the section shrank to the toes there, and the heel hung up to 45 mm in the air. Now each foot goes on with
+  the widest of its lowest rows (`full_sole` in `views.rs`). The police officer's written walk slides 2.4% of the stride instead of 9.2%.
+- **Hands.** A built hand had one fixed curl, so its fingers pointed down where the picture's go on in the arm's line, and the arm span was 81 to
+  112 mm short. A hanging hand is seen on its narrow side from the front, so the middle line of its outline shows how it is bent: palm and
+  fingers follow it (`hand_line` in `script.rs`). Hidden hands keep the curl. The wrist takes its own width, not the forearm's; fingers are as
+  wide as a quarter of the palm; the knob on the back of the hand is gone. The bones `grip_l`, `grip_r` and the finger bones moved with it.
+- **Long hair.** Below the place where it leaves the side outline, hair lies flat on the back and only the picture from behind shows it. It was
+  painted on the back there. Now it is followed by its colour, compared with its own unevenness (`lying` in `skull.rs`): the woman's hair
+  goes 45 cm down instead of 37, in one piece. A dress in the hair's colour tells nothing, and then it ends as before.
+- **Belt pouches: nothing to restore on the police officer.** The true model has them only painted on, too. TRELLIS makes them stand out, but its
+  relief is further from the truth than the smooth build (`relief.py`: 5.7 mm without it, 6.6 with half of it, 9.3 with all of it).
+  Pouches in relief need another character to measure, one whose original has them.
+- Open: the mannequin's thumb stands apart in the front picture and is built beside it; a few skin-coloured specks on the thigh beside the wrist
+  (police, woman); in the walk the upper arm still goes up to 3 cm into the chest (as before).
+- Tests: `test_flat_sole`, `test_hand_place`, `test_long_hair_goes_on_flat_on_the_back`; all fail with the programs before. The 33 modules that use the
+  builder pass on Windows.
+
 ## Round 64 (25 Dec 2026, on SAI's computer): neck, nose and eyes of a head with long hair
 
 Commit: `sheet3d: the head bone at the chin under long hair, the nose ends at the lip`. `sheet3d.exe` for Windows is new. **The Linux programs are

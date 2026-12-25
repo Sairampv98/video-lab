@@ -75,6 +75,15 @@ laptop, on a Claude cloud session (4 CPU cores, no GPU), or (only where marked i
 - What: Python library from 3Blue1Brown's work (MIT). Cairo renderer, CPU only.
 - Use for: proofs and equations (log2 n, halving table), bracket and stack checks, number lines.
 - Warning: first run after a font change rebuilds caches (139 s and 4.0 GB peak; 62 s and 3.2 GB after the font swap).
+- Array walks on Linux (cloud batch 33): `samples/m06_binary_search/scene.py` reads its array, target, length and title from
+  `params.json` (or the file in `PARAMS`), so one class serves any binary search: low, high and mid pointers, the compared
+  half greyed out, a line saying why. On the cloud machine's CPU (Manim CE 0.19.2 in its own venv, `MANIM_PY`), 10 s took
+  7.3 s at 960x540 24 fps and 12.3 s at 1920x1080 30 fps, start-up included: about 0.7 s and 1.2 s for each second of
+  video. `tools/plan_timeline.py` and `tools/join.py` joined it to a Godot clip with a 0.5 s fade in 1.7 s.
+  Use it when: the picture is flat diagrams that change step by step (arrays, pointers, trees, number lines) and the steps
+  come from data; it needs no browser and no graphics card. Use Motion Canvas (M05) when a code panel or live preview matters,
+  and Godot when the explainer needs 3D or characters. Render command: `$MANIM_PY -m manim render -r 960,540 --fps 24
+  --media_dir OUT samples/m06_binary_search/scene.py BinarySearch`.
 
 ### M07. DOM/SVG tween pages (anime.js, Motion, Shifty, Ola)
 - What: an HTML page exposes `window.studio.seek(t)`; tween libraries are driven by the frame clock, not by the wall clock
@@ -144,7 +153,7 @@ laptop, on a Claude cloud session (4 CPU cores, no GPU), or (only where marked i
 | M03 | cpp-motion-guide | MIT | previz, animatic, paper style | 0.019 (D3D11) | 0.026 guide, 0.13 depth, 0.42 style pass | n/a | 0.5 to 0.9 GB | yes | ID pass | measured |
 | M04 | three.js toon | MIT | browser 3D diagrams | 0.035 to 0.044 | 0.206 | 0.13 (three.js) | 1.1 to 1.7 GB | yes | yes | measured |
 | M05 | Motion Canvas | MIT | algorithm walks, code | 0.035 | 0.123 | n/a | 1.3 GB | yes (our driver) | yes | measured |
-| M06 | Manim CE (Cairo) | MIT | equations, proofs | n/a | 0.037 to 0.058 warm (0.21 cold) | n/a | 0.6 GB warm, 3.2 to 4.0 GB cold | yes | yes (`-t`) | measured |
+| M06 | Manim CE (Cairo) | MIT | equations, proofs, array walks | n/a | 0.037 to 0.058 warm (0.21 cold); Linux cloud 0.03 a frame at 540p24, 0.04 at 1080p30 (batch 33) | n/a | 0.6 GB warm, 3.2 to 4.0 GB cold | yes | yes (`-t`) | measured |
 | M07 | anime.js / Motion / Shifty / Ola on DOM | MIT | counters, walks, callouts | 0.053 to 0.066 (Chrome, GPU off) | 0.188 (SwiftShader) | n/a | 1.0 GB | yes | yes (transparent page) | measured |
 | M08 | Konva / TweenJS canvas | MIT (Konva: check) | many moving objects | 0.031 to 0.032 | 0.098 to 0.109 | n/a | 1.0 to 1.2 GB | yes | yes | measured |
 | M09 | Two.js | MIT | geometric diagrams | 0.056 | not run | n/a | 1.0 GB | yes | yes | measured |

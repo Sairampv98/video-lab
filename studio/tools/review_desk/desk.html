@@ -61,6 +61,7 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 <footer id="log"></footer>
 <script type="module">
 const KEY = '__KEY__';
+const START_PAGE = new URLSearchParams(location.search).get('page');
 let S = null, cur = null, A = null, B = null, layout = 'single', flip = 'A';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -90,6 +91,7 @@ function pageSig() {
   if (cur === '__moves') return 'moves';
   if (cur === '__driver') return 'driver';
   if (cur === '__setup') return 'setup';
+  if (cur === '__new') return 'new';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
@@ -113,6 +115,7 @@ function keepUI(fn) {
 let SIG = null;
 async function load() {
   S = await (await fetch(`/api/state?k=${KEY}`)).json();
+  if (!cur && START_PAGE) cur = '__' + START_PAGE;          // ?page=setup: tools/start_desk.py opens here when something is missing
   if (!cur) cur = (S.stages.find(s => ['waiting', 'notes', 'stale'].includes(s.review?.state)) || S.stages[0]).id;
   soft();
   if (cur === '__captions' && $('#cues')) return;          // the Captions page keeps its own state (see drawCaptions)
@@ -122,12 +125,14 @@ async function load() {
   if (cur === '__moves' && $('#moves')) return;            // and the Movements page
   if (cur === '__driver' && $('#driver')) return;          // and the Driver page
   if (cur === '__setup' && $('#setup')) return;            // and the Set up page
+  if (cur === '__new' && $('#newvideo')) return;           // and the New video page
   keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
   const n = $('#nav'); n.innerHTML = '';
   const mk = (id, label, cls, num) => { const b = document.createElement('button'); b.className = cur === id ? 'on' : '';
     b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => { cur = id; A = B = null; drawNav(); draw(); SIG = pageSig(); }; n.append(b); };
+  mk('__new', 'New video', '', '+');                       // R3: first on every page
   S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : (s.review?.state || ''), i + 1));
   mk('__script', 'Script: story, characters, places', '', '✎');
   mk('__pictures', 'Pictures and prompts', '', '★');
@@ -148,6 +153,7 @@ function draw() {
   if (cur === '__moves') return drawMoves(m);
   if (cur === '__driver') return drawDriver(m);
   if (cur === '__setup') return drawSetup(m);
+  if (cur === '__new') return drawNew(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
   const assets = s.assets;
@@ -425,6 +431,27 @@ async function drawChoices(m) {
 // ---- Models: how each model is made: from pictures (sheet3d), with a generator, or uploaded; changed with words
 // Set up: tools/setup_check.py --json. Only something needed and missing is red; a missing optional program is grey,
 // and one used by only some steps is amber, so neither looks like a fault.
+// R3: a new video: a title, then a project folder that runs (script.json with one scene and a stand-in, look.json, job.json)
+function drawNew(m) {
+  m.innerHTML = `<h2>New video</h2><div id="newvideo">
+   <div class="help">A new project folder that runs at once: one scene with a stand-in character, ready to change on the Script page.
+   The desk then turns to it; this project stays where it is.</div>
+   <div class="row"><label>Start from <select id="newseed"><option value="">one empty scene</option></select></label></div>
+   <div class="help dim" id="newhook"></div>
+   <div class="row"><input id="newtitle" placeholder="Title of the video" size="40" maxlength="120"> <button id="newgo" class="primary">Make it</button></div></div>`;
+  // batch 32: the ready story outlines (templates/story_seeds.json): hook, turn and end, with scenes, places and characters
+  fetch('/api/seeds', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'}).then(r => r.json()).then(d => {
+    const sel = $('#newseed'); if (!sel) return;
+    for (const x of d.seeds || []) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; o.dataset.hook = x.hook; sel.append(o); }
+    sel.onchange = () => { const o = sel.selectedOptions[0]; $('#newhook').textContent = o.dataset.hook || '';
+      if (o.value && !$('#newtitle').value.trim()) $('#newtitle').value = o.textContent; };
+  });
+  $('#newgo').onclick = async () => {
+    const t = $('#newtitle').value.trim(); if (!t) { toast('Give the video a title.'); return; }
+    const j = await api('/api/new', {title: t, seed: $('#newseed').value || null});
+    if (j.ok) { cur = null; location.search = `?k=${KEY}`; }
+  };
+}
 // the film skill's checklist (.claude/skills/film/looks_fake.md), loaded once and shown on every stage page
 let FAKE = null;
 async function fakeList() {
@@ -477,14 +504,14 @@ async function drawModels(m) {
       <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
       <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
-        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? shelfRow(a, i, d) + layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? shelfRow(a, i, d) + headRow(a, i, d) + layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
   m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
     const fields = {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value, model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}};
     fields.materials = {};
     m.querySelectorAll(`[data-mt="${i}"]`).forEach(sel => { const pc = sel.dataset.piece, k = `${i}_${pc}`, from = sel.value; if (!from) return;
       const v = $('#mv' + k).value, src = {from, prompt: $('#mq' + k).value, tile: $('#mtl' + k).value};
       src[{materialcraft: 'file', maps: 'folder', comfyui: 'workflow'}[from]] = v; fields.materials[pc] = src; });
-    if (a.kind === 'character') { fields.shelf = $('#sh' + i).value; const how = $('#ly' + i).value;
+    if (a.kind === 'character') { fields.shelf = $('#sh' + i).value; fields.head = $('#hd' + i).value; const how = $('#ly' + i).value;
       fields.layers = how !== 'parts' ? how : {clothes: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'clothes').map(x => x.dataset.part),
                                                  hair: [...m.querySelectorAll(`[data-lp="${i}"]`)].filter(x => x.value === 'hair').map(x => x.dataset.part)}; }
     await api('/api/models_save', {group: a.group, id: a.id, fields}); drawModels(m); });
@@ -501,6 +528,11 @@ async function drawModels(m) {
   m.querySelectorAll('[data-eadd]').forEach(b => b.onclick = async () => { const i = +b.dataset.eadd; let value;
     try { value = JSON.parse($('#ev' + i).value); } catch (e) { return toast('the change is not JSON: ' + e.message); }
     await api('/api/edit_add', {id: d.assets[i].id, section: $('#es' + i).value, value, what: $('#ew' + i).value || null}); drawModels(m); });
+}
+// a real face in place of the carved one (tools/gnm_head.py)
+function headRow(a, i, d) {
+  return `<tr><td></td><td colspan="3">Head <select id="hd${i}"><option value="carved">carved from the pictures</option><option value="gnm" ${a.head === 'gnm' ? 'selected' : ''}>real face (Google GNM)</option></select>
+    <small class="dim">for realistic people built from their pictures: eyes, lids, teeth and tongue that move. A drawn or cartoon face keeps its carved head.${d.gnm_head ? '' : ' <b>GNM is not here yet</b>: python tools/gnm_head.py setup'}</small></td></tr>`;
 }
 // a ready character from the shelf (tools/shelf.py): Mesh2Motion's own CC0 models, scaled to the script, with their own clips
 function shelfRow(a, i, d) {

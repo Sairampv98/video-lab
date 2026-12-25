@@ -1193,10 +1193,10 @@ index 9168920..d2809c8 100644
      // skeleton: explicit bones, then bones carried by parts
 diff --git a/crates/sculpta/src/views.rs b/crates/sculpta/src/views.rs
 new file mode 100644
-index 0000000..2992f25
+index 0000000..2277194
 --- /dev/null
 +++ b/crates/sculpta/src/views.rs
-@@ -0,0 +1,2461 @@
+@@ -0,0 +1,2488 @@
 +//! Multi-view reference fitting: build a solid from silhouettes seen from several sides (a visual
 +//! hull), and paint a model with the colours of pictures seen from several sides.
 +//!
@@ -1466,6 +1466,32 @@ index 0000000..2992f25
 +        g[y * w..(y + 1) * w].copy_from_slice(&o[..w]);
 +    }
 +    g
++}
++
++/// The lowest rows of a picture are ragged: the tips of the toes reach a pixel or two further down than the heel. The
++/// last row is also what goes on under the ground when the widths are blurred, and then the round section of a foot
++/// shrank to its toes there and the heel hung in the air. So within the lowest `n` rows, each part goes on downwards with
++/// its own widest row. `c`, `h`: middle and half width of the run at each cell, NaN in rows without one.
++fn full_sole(c: &mut [f32], h: &mut [f32], gw: usize, gh: usize, n: usize) {
++    let Some(last) = (0..gh).rev().find(|&y| (0..gw).any(|x| c[y * gw + x].is_finite())) else { return };
++    let top = last.saturating_sub(n);
++    for x in 0..gw {
++        let (c0, h0) = (c[top * gw + x], h[top * gw + x]);
++        if !c0.is_finite() {
++            continue;
++        }
++        let mut best = (top, c0, h0);
++        for y in top..=last {
++            let (cy, hy) = (c[y * gw + x], h[y * gw + x]);
++            // the same part: a foot, not the other one that reaches further down
++            if cy.is_finite() && (cy - c0).abs() < hy + h0 && hy >= best.2 {
++                best = (y, cy, hy);
++            }
++        }
++        for y in best.0..=last {
++            (c[y * gw + x], h[y * gw + x]) = (best.1, best.2);
++        }
++    }
 +}
 +
 +/// Inside runs along lines of a grid. `n` cells per line, `lines` lines; cell k of line l is at
@@ -1738,6 +1764,7 @@ index 0000000..2992f25
 +                row_h[i] = (0.5 * (row_b[i] - row_a[i])).max(0.5);
 +            }
 +        }
++        full_sole(&mut row_c, &mut row_h, gw, gh, ((0.008 * h as f64).round() as usize).max(2));
 +        for x in 0..gw {
 +            let mut last: Option<(f32, f32)> = None;
 +            let mut fill: Vec<Option<(f32, f32, usize)>> = vec![None; gh];

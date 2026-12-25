@@ -144,5 +144,5 @@ All reviewed in `comic-lab/docs/REPO_REVIEWS.md` and `docs/nebula/NEBULA_TESTS.m
 | `storytold/materialcraft` | `6c107ab` (0.5.1) | MIT or Apache-2.0 | materials on models: exports a material's maps (`MATERIALCRAFT_CLI`), the desk opens it to edit (`MATERIALCRAFT`); see `studio/MATERIALS.md` |
 | `lyonsno/kaminos` | `902b168` | no root licence | ideas only; UniMate weights non-commercial |
 | `azakhary/humanoit` | `29ef3b4` | MIT, but needs Epic MetaHuman files | not used |
-| `google/GNM` | `69a73d4` | Apache-2.0, models too | faces of realistic humans: lids, eyeballs, teeth, tongue, 68 face shapes; see `docs/CHARACTER_REQUIREMENTS.md` |
+| `google/GNM` | `69a73d4` | Apache-2.0, models too | faces of realistic humans: lids, eyeballs, teeth, tongue, face shapes. Get it with `python -I tools/gnm_head.py setup` (code, a Python of its own, 3 model files from Google's Hugging Face page, checked by sha256; about 0.9 GB, `GNM_DIR` in `studio.env`); see `docs/CHARACTER_REQUIREMENTS.md` |
 | MPFB (MakeHuman for Blender) | 2.0.18 | GPL-3.0-or-later, core assets CC0 | reserve: toe bones, wardrobe; same document |

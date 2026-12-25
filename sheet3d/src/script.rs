@@ -65,6 +65,10 @@ struct Hand {
     parent: String,
     /// forearm radius measured in the front picture
     r_arm: f64,
+    /// the same at the wrist itself
+    r_wrist: f64,
+    /// the hand's middle line in the front picture, from the wrist to the fingertips (empty: not seen)
+    line: Vec<P3>,
 }
 
 /// Is a model point (y, z) inside the front outline?
@@ -111,6 +115,78 @@ fn arm_radius(v: &Views, el: P3, wr: P3, h: f64) -> f64 {
     let (a, b) = (reach(1.0), reach(-1.0));
     let r = if a >= 0.05 * h || b >= 0.05 * h { a.min(b) } else { 0.5 * (a + b) };
     r.clamp(0.008 * h, 0.04 * h)
+}
+
+/// The outline across the direction `d` at the point q in the front picture: how far it reaches to both sides, up to
+/// `most`. A point just outside is moved in first (up to a third of `most`). None where there is nothing.
+fn across(v: &Views, q: P3, d: P3, most: f64, h: f64) -> Option<(P3, f64, f64)> {
+    let perp = [0.0, -d[2], d[1]];
+    let step = 0.0005 * h;
+    let is = |p: P3| front_in(v, p[1], p[2]) == Some(true);
+    let q = (0..(most / 3.0 / step) as i64).flat_map(|k| [k, -k]).map(|k| add(q, scale(perp, k as f64 * step))).find(|&p| is(p))?;
+    let reach = |s: f64| (1..).map(|k| k as f64 * step).take_while(|&x| x <= most && is(add(q, scale(perp, s * x)))).last().unwrap_or(0.0);
+    Some((q, reach(1.0), reach(-1.0)))
+}
+
+/// The wrist's radius: half the outline's width there, the least of three places close together.
+fn wrist_radius(v: &Views, wr: P3, tip: P3, r_arm: f64, h: f64) -> f64 {
+    let d = unit([0.0, tip[1] - wr[1], tip[2] - wr[2]]);
+    let r = [-0.01, 0.0, 0.01].iter().filter_map(|k| across(v, add(wr, scale(d, k * h)), d, 0.05 * h, h)).filter(|a| a.1.max(a.2) < 0.045 * h).map(|a| 0.5 * (a.1 + a.2)).fold(f64::INFINITY, f64::min);
+    if r.is_finite() { r.clamp(0.5 * r_arm, r_arm) } else { r_arm }
+}
+
+/// The middle line of a hand in the front picture, where a hanging hand is seen on its narrow side: how far it is bent
+/// and where the fingers end. Followed from the wrist in small steps; empty when it is hidden, or when it does not end at a hand's
+/// length from the wrist (a hand against the body, a long glove, a held thing).
+fn hand_line(v: &Views, wr: P3, tip: P3, h: f64) -> Vec<P3> {
+    let step = 0.004 * h;
+    let mut d = unit([0.0, tip[1] - wr[1], tip[2] - wr[2]]);
+    let first = d;
+    let mut line = vec![wr];
+    loop {
+        let last = line[line.len() - 1];
+        let Some((q, a, b)) = across(v, add(last, scale(d, step)), d, 0.05 * h, h) else { break };
+        if a.max(b) > 0.045 * h || line.len() > 45 {
+            return Vec::new();
+        }
+        let mid = add(q, scale([0.0, -d[2], d[1]], 0.5 * (a - b)));
+        line.push(mid);
+        // the way it goes, over the last tenth of the hand's length and never far from the arm's own
+        let from = line[line.len().saturating_sub(6)];
+        let went = unit([0.0, mid[1] - from[1], mid[2] - from[2]]);
+        d = if dot(went, first) > 0.5 { unit(add(scale(d, 0.6), scale(went, 0.4))) } else { d };
+    }
+    // a little smoother than the outline's pixels
+    let n = line.len();
+    let line: Vec<P3> = (0..n)
+        .map(|i| {
+            let r = i.min(n - 1 - i).min(4);
+            let w = &line[i - r..=i + r];
+            let m = [0, 1, 2].map(|k| w.iter().map(|q| q[k]).sum::<f64>() / w.len() as f64);
+            // how far forward the hand hangs, the front picture doesn't show
+            [wr[0] + (tip[0] - wr[0]) * i as f64 / (n - 1).max(1) as f64, m[1], m[2]]
+        })
+        .collect();
+    let long = line.windows(2).map(|q| len(sub(q[1], q[0]))).sum::<f64>();
+    if (0.085 * h..0.15 * h).contains(&long) { line } else { Vec::new() }
+}
+
+fn len(v: P3) -> f64 {
+    dot(v, v).sqrt()
+}
+
+/// The place this far along a line, and straight on past its end.
+fn along(line: &[P3], dist: f64) -> P3 {
+    let mut left = dist;
+    for q in line.windows(2) {
+        let l = len(sub(q[1], q[0]));
+        if l >= left && l > 0.0 {
+            return add(q[0], scale(sub(q[1], q[0]), left / l));
+        }
+        left -= l;
+    }
+    let (z, y) = (line[line.len() - 1], line[line.len().saturating_sub(6)]);
+    add(z, scale(unit(sub(z, y)), left))
 }
 
 /// The arm's depth (model x) at each point of its line. First from the side picture, where the arm's colour stands out from
@@ -217,9 +293,11 @@ impl Hand {
     }
 
     fn frame(&self) -> HandFrame {
-        let v = sub(self.tip, self.wrist);
-        let len = dot(v, v).sqrt().max(1e-9);
-        let d = scale(v, 1.0 / len);
+        // the palm goes the way the hand's line goes up to the knuckles; without a line, straight to the fingertips
+        let long: f64 = self.line.windows(2).map(|q| len(sub(q[1], q[0]))).sum();
+        let v = if self.line.is_empty() { sub(self.tip, self.wrist) } else { sub(along(&self.line, 0.5 * long), self.wrist) };
+        let len = if self.line.is_empty() { len(v).max(1e-9) } else { long };
+        let d = unit(v);
         let x = [1.0, 0.0, 0.0];
         let b = unit(sub(x, scale(d, dot(x, d))));
         let inward = [0.0, -self.wrist[1].signum(), 0.0];
@@ -336,9 +414,10 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], wrist: [[f64; 3]; 3], shape: Opt
     out.push(format!("chain([{}, {}], name=\"hand{s}\", parent=\"{}\")", p4(fr.w, ht * 0.9), p4(fr.at(0.45 * l, 0.0, 0.0), ht * 0.9), hd.parent));
     // the wrist, tapering from the forearm into the palm
     // full width past the point where the body's arm is cut off, so the cut's rim stays inside it. Further up it is slimmer
-    // than the arm and follows the arm's middle: at full width its round end stood out of the arm like a tongue
-    let rw = 1.15 * hd.r_arm;
-    let spans = [(hd.above(0.03 * h), fr.w, 0.5 * hd.r_arm, rw), (fr.w, fr.at(0.03 * h, 0.0, 0.0), rw, rw), (fr.at(0.03 * h, 0.0, 0.0), fr.at(0.075 * h, 0.0, 0.0), rw, 0.0081 * h)];
+    // than the arm and follows the arm's middle: at full width its round end stood out of the arm like a tongue. It ends
+    // inside the palm, at the knuckles: thicker than the palm there, it was a knob on the back of the hand
+    let rw = 1.15 * hd.r_wrist;
+    let spans = [(hd.above(0.03 * h), fr.w, 0.5 * hd.r_wrist, rw), (fr.w, fr.at(0.03 * h, 0.0, 0.0), rw, rw), (fr.at(0.03 * h, 0.0, 0.0), fr.at(knuckle * l, 0.0, 0.0), rw, 0.6 * ht)];
     for ((a, b, ra, rb), col) in spans.into_iter().zip(wrist) {
         let col = format!("color({}, {}, {})", f(col[0]), f(col[1]), f(col[2]));
         out.push(format!("(capsule({}, {}, {}, {}) | {col})", p3(a), p3(b), f(ra), f(rb)));
@@ -355,8 +434,9 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], wrist: [[f64; 3]; 3], shape: Opt
         f(0.85 * ht),
         p3(c)
     ));
-    let fr_r = 0.25 * ht + 0.002 * h;
-    let mut digits_spec = [("index", 0.72, 0.50, 1.0), ("middle", 0.24, 0.55, 1.0), ("ring", -0.24, 0.51, 0.95), ("pinky", -0.70, 0.40, 0.85)];
+    // a finger is about as wide as a quarter of the palm: four of them side by side
+    let fr_r = 0.22 * hb;
+    let mut digits_spec = [("index", 0.70, 0.50, 1.0), ("middle", 0.24, 0.55, 1.0), ("ring", -0.23, 0.51, 0.95), ("pinky", -0.68, 0.40, 0.82)];
     let mut radii = [None; 4];
     if let Some(sh) = shape {
         for k in 0..4 {
@@ -369,7 +449,16 @@ fn hand_part(hd: &Hand, h: f64, skin: [f64; 3], wrist: [[f64; 3]; 3], shape: Opt
         // spread fans the fingers out from the middle: a wider angle, and knuckles a little further apart
         let mut pts = vec![fr.at(knuckle * l, off * hb * 0.92 * (1.0 + 0.12 * (spread - 1.0)).max(0.8), 0.0)];
         let mut dir = unit(add(d, scale(b, off * 0.16 * spread)));
+        let root = pts[0];
+        let mut gone = 0.0;
         for (i, sg) in [0.42, 0.33, 0.25].iter().enumerate() {
+            if !hd.line.is_empty() {
+                // the picture shows how the fingers are bent: along the hand's middle line
+                gone += sg * ln * l;
+                let on = sub(along(&hd.line, knuckle * l + gone), along(&hd.line, knuckle * l));
+                pts.push(add(add(root, on), scale(b, off * 0.16 * spread * gone)));
+                continue;
+            }
             let a = (12.0 + 6.0 * i as f64).to_radians();
             dir = unit(add(scale(dir, a.cos()), scale(c, a.sin())));
             let last = *pts.last().unwrap();
@@ -751,7 +840,8 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 // only slim, human-like arms get built hands: chunky cartoon arms (mitten hands,
                 // paws) keep the hand shape the pictures give
                 slim |= r_arm <= 0.02 * h || (o.hand_shape.is_some() && r_arm <= 0.04 * h);
-                hands.push(Hand { wrist: wr, up, tip, side, parent: format!("arm_{}{}", c.joints.len() - 1, side), r_arm });
+                let line = hand_line(v, wr, tip, h);
+                hands.push(Hand { wrist: wr, up, tip, side, parent: format!("arm_{}{}", c.joints.len() - 1, side), r_arm, r_wrist: wrist_radius(v, wr, tip, r_arm, h), line });
             }
         }
         // both or none: one arm a hair over the limit left a police officer with one built hand

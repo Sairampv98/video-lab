@@ -1,13 +1,14 @@
 // A model from four sides (front, 3/4, side, above) in its colours and in grey with a raking light, to compare a
 // sheet3d build with the model its pictures came from (projects/cc0_sample, projects/cc0_zoo).
 //
-//   node tools/model_views.mjs MODEL.glb --out OUT.png [--facing x|z] [--head] [--clip talk --at 0.5]
+//   node tools/model_views.mjs MODEL.glb --out OUT.png [--facing x|z] [--head] [--clip talk --at 0.5] [--shapes jawOpen=0.6,mouthSmileLeft=1]
 //
 // --facing: the way the model faces; sheet3d's builds face +X (the default), glTF models in general +Z.
 // --head: the head only (the top 14% of the height), from the front, 3/4, side and from below, for faces.
 // --hand: the model's left hand (the part furthest out to its left), from the front, from outside, from behind and from below;
 //   --centre X,Y,Z (as printed) keeps the same framing for another build.
 // --clip / --at: pose the model at that share of one of its clips first (the talk clip opens the jaw).
+// --shapes: face shapes by name, on every mesh that has them; those that no mesh has are named in the output.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,8 +27,9 @@ const hand = argv.includes('--hand');
 const centre = opt('--centre', '');
 const clip = opt('--clip', '');
 const at = Number(opt('--at', '0.5'));
+const shapes = Object.fromEntries(opt('--shapes', '').split(',').filter(Boolean).map((s) => [s.split('=')[0], Number(s.split('=')[1] ?? 1)]));
 if (!argv[0] || !fs.existsSync(glb) || !['x', 'z'].includes(facing)) {
-  console.log('usage: node tools/model_views.mjs MODEL.glb --out OUT.png [--facing x|z] [--head | --hand] [--clip NAME --at 0.5]');
+  console.log('usage: node tools/model_views.mjs MODEL.glb --out OUT.png [--facing x|z] [--head | --hand] [--clip NAME --at 0.5] [--shapes NAME=VALUE,...]');
   process.exit(2);
 }
 const html = `<!doctype html><html><body style="margin:0">
@@ -41,6 +43,10 @@ const dl = new THREE.DirectionalLight(0xffffff, 2.2); sc.add(dl); sc.add(dl.targ
 const g = await new GLTFLoader().loadAsync('/model.glb'); sc.add(g.scene);
 if (${JSON.stringify(clip)}) { const a = g.animations.find(x => x.name === ${JSON.stringify(clip)});
   if (a) { const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(a).play(); mx.setTime(${at} * a.duration); } }
+const want = ${JSON.stringify(shapes)}, had = new Set();
+g.scene.traverse(o => { if (o.isMesh && o.morphTargetDictionary) for (const k in want) if (k in o.morphTargetDictionary) {
+  o.morphTargetInfluences[o.morphTargetDictionary[k]] = want[k]; had.add(k); } });
+window.missing = Object.keys(want).filter(k => !had.has(k)).join(', ');
 g.scene.updateMatrixWorld(true);
 const box = new THREE.Box3().setFromObject(g.scene, true), top = box.max.y, h = top - box.min.y;
 let c, m;
@@ -60,6 +66,7 @@ if (${hand}) {
   g.scene.traverse(o => { if (o.isMesh) { const p = o.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > top - 0.14 * h) hb.expandByPoint(v); } } });
   c = hb.getCenter(new THREE.Vector3()); m = 0.075 * h;
+  if (${JSON.stringify(centre)}) c = new THREE.Vector3(...${JSON.stringify(centre)}.split(',').map(Number));      // a face under long ears
 } else {
   const s = box.getSize(new THREE.Vector3()); c = box.getCenter(new THREE.Vector3()); m = 0.55 * Math.max(s.x, s.y, s.z);
 }
@@ -107,6 +114,8 @@ try {
   await page.waitForFunction('window.done === true', { timeout: 240000 });
   await page.screenshot({ path: out });
   const cen = await page.evaluate('window.centre');
+  const none = await page.evaluate('window.missing');
+  if (none) console.log('VIEWS: no mesh has the shape ' + none);
   console.log('VIEWS wrote ' + out + (cen ? ' (centre ' + cen + ', --centre keeps it)' : ''));
 } catch (e) {
   console.log('VIEWS failed: ' + e); code = 1;

@@ -65,6 +65,21 @@ In a script: `{"id": "guard", "kind": "biped", "height_m": 1.8, "model_from": "m
 and wears props, talks and blinks with real lids. Words are looked up, not understood; one it doesn't know is named in the output. The seed gives the face. Use it for extras and stand-ins:
 it does not look like a picture you give it. Everybody it makes is dressed.
 
+## A real face for people from pictures (GNM)
+
+```
+python -I tools/gnm_head.py setup                                     get it once: Google's GNM at the tested version, about 0.9 GB; needs git and Python 3.12 or newer
+python -I tools/gnm_head.py check                                     is it there
+python -I tools/gnm_head.py put --build BUILD_FOLDER --out new.glb    by hand, for one sheet3d build
+```
+
+In a script: `{"id": "officer", "kind": "biped", "height_m": 1.75, "head": "gnm"}`, or on the desk's Models page, "Head: real face". The models step fits Google's GNM head (Apache-2.0, code and
+models) to the character's pictures and puts it in place of the carved one: eyeballs, lids that close, teeth, tongue and 52 face shapes with ARKit's names. Clips and shots use them for talking and
+blinking. It takes about half a minute more. The folder is `GNM_DIR` in `studio.env`, else `gnm` in `GEN3D_DIR`.
+
+Only for realistic people. When the program is not sure of the face in the front picture (a cartoon, a drawing, an animal), the carved head stays, and the models step prints why. The front picture has to show
+the face; pictures from the sides make the depth right. How it works and what is left: `docs/CHARACTER_REQUIREMENTS.md`.
+
 ## Humanoit, a character editor for people
 
 `tools/humanoit.py` gets and starts it (`terms`, `setup`, `cloth`, `open`). Its character files are Epic Games', so each person reads and accepts Epic's agreement; nothing is fetched before that. Export

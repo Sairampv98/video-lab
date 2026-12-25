@@ -246,8 +246,11 @@ class Script:
         for env in envs.values():
             for sp_ in env.get('set_pieces', []):
                 where = f'environment {env["id"]}, set piece {sp_.get("id")}'
-                if not any(k in sp_ or not new(sp_, k) for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'water', *BE.PIECES)):
-                    e.append(f'{where}: it needs one of sculta, prop, rock, loverocks, floor_plan, water, flag, sheet or soft_ball')
+                if not any(k in sp_ or not new(sp_, k) for k in ('sculta', 'prop', 'rock', 'loverocks', 'floor_plan', 'room', 'water', *BE.PIECES)):
+                    e.append(f'{where}: it needs one of sculta, prop, rock, loverocks, floor_plan, room, water, flag, sheet or soft_ball')
+                if 'room' in sp_:                          # cloud batch 34: a room from measurements, every impossible number named
+                    import room as RM
+                    e += RM.problems(sp_['room'], where, props if whole('props') else ())
                 if 'floor_plan' in sp_ and not (isinstance(sp_['floor_plan'], dict) and sp_['floor_plan'].get('picture')
                                                 and float(sp_['floor_plan'].get('width_m', 0) or 0) > 0):
                     e.append(f'{where}: floor_plan needs a picture and width_m')
@@ -516,21 +519,85 @@ def face_of(glb):
         kind = f.get('kind') or ('jaw' if nm == 'jaw' else 'eye' if nm in ('eye', 'eye_l', 'eye_r') else None)
         if kind == 'jaw':
             face['jaw'] = {'bone': nm, 'open_deg': float(f.get('open_deg', 9))}
-        elif kind == 'eye':
+        elif kind == 'eye' and f.get('lids') != 'shapes':
             face['eyes'].append({'bone': nm, 'closed_scale': float(f.get('closed_scale', 0.12))})
-    return face if face['jaw'] or face['eyes'] else None
+    # a real face (tools/gnm_head.py, tools/makehuman.py) shuts its lids by shapes, and its mouth too when it has no jaw joint
+    has = {x for m in doc.get('meshes', []) for x in (m.get('extras') or {}).get('targetNames') or []}
+    shapes = {'blink': [x for x in ('eyeBlinkLeft', 'eyeBlinkRight') if x in has], 'jaw': 'jawOpen' if 'jawOpen' in has and not face['jaw'] else ''}
+    if shapes['blink'] or shapes['jaw']:
+        face.update(shapes=shapes, eyes=[] if shapes['blink'] else face['eyes'])
+    return face if face['jaw'] or face['eyes'] or face.get('shapes') else None
 
 
-def bone_edits(c, glb, spec, work, project=None):
+def real_head(c, glb, bdir):
+    """"head": "gnm" in the script: Google's GNM head, fitted to the pictures, in place of the carved one (tools/gnm_head.py). True when it is in"""
+    if c.get('head') in (None, '', 'carved'):
+        return False
+    if c['head'] != 'gnm':
+        print(f'MODEL {c["id"]} WARN: "head" is "gnm" or "carved", not "{c["head"]}"; kept the carved one')
+        return False
+    import gnm_head as GH
+    new = bdir / 'with_head.glb'
+    try:
+        GH.put_head(bdir, new, glb, log=lambda m: print(f'MODEL {c["id"]}: {m}'), keep=bdir)
+    except (GH.Refused, SystemExit) as e:
+        print(f'MODEL {c["id"]} WARN: {e}; kept the carved head')
+        return False
+    shutil.copyfile(new, glb)
+    return True
+
+
+def head_and_layers(c, glb, bdir, bspec, work, pdir, project, sheet3d, detail=None):
+    """what a built character gets on top: a real head when the script asks for one, its bones, and clothes and hair as pieces of their own. The face joints for the shots"""
+    own = real_head(c, glb, bdir)
+    face = CE.face(bone_edits(c, glb, bspec, work, project, own), project, c['id'])        # with its edit file (tools/char_edit.py)
+    if not own or layer_choice(c, pdir)[0] != 'base':
+        layer_split(c, glb, bdir, pdir, sheet3d, detail)          # tools/layers.py
+        return face
+    # the bare body under the clothes brings a carved head of its own: it is split first, and gets the real head then
+    whole = bdir / 'whole.glb'
+    shutil.copyfile(glb, whole)
+    shutil.copyfile(bdir / 'model.glb', glb)
+    bone_edits(c, glb, bspec, work, project, own)
+    layer_split(c, glb, bdir, pdir, sheet3d, detail)
+    if real_head(c, glb, bdir):
+        return CE.face(face_of(glb), project, c['id'])
+    print(f'MODEL {c["id"]} WARN: the real head does not fit the bare body; kept in one piece')
+    shutil.copyfile(whole, glb)
+    return face
+
+
+def script_errors(log, most=3):
+    """Godot goes on after an error in a script and still gives pictures, only wrong ones: the first of them, each once"""
+    return list(dict.fromkeys(x.strip() for x in log.splitlines() if x.strip().startswith('SCRIPT ERROR')))[:most]
+
+
+def without_face(spec, work, cid):
+    """the character's bone edits without those for a painted face (jaw, mouth, eyes, the head's joint): a real head brings its own"""
+    if not spec.exists():
+        return spec
+    x = jload(spec)
+    x['ops'] = [o for o in x.get('ops', []) if o.get('op') != 'mouth' and not o.get('face') and o.get('name') not in ('head', 'neck', 'jaw', 'mouth', 'eye', 'eye_l', 'eye_r')]
+    p = work / cid / 'bones_no_face.json'
+    p.parent.mkdir(parents=True, exist_ok=True)
+    jsave(p, x)
+    return p
+
+
+def bone_edits(c, glb, spec, work, project=None, own_face=False):
     """Apply the character's bone edits (projects/<id>/bones/<char>.json) to a fresh sheet3d model. The first build
     writes that file from what bones.py finds in the face (a jaw and eyes that blink); edit it, by hand or with an LLM,
     and every later build applies the edited file, and after it the bones of the character's edit file
     (projects/<id>/edits/<char>.json, tools/char_edit.py). A picture of the face goes to work/bones/ for the review stop.
-    Returns the face joints for the shots, or None."""
+    Returns the face joints for the shots, or None. own_face: the model has a real head, so no face is looked for."""
     tool = HERE / 'bones.py'
+    if own_face:
+        spec = without_face(spec, work, c['id'])
+        if not spec.exists() and CE.bone_spec(project, c['id'], spec, work) == spec:
+            return face_of(glb)
     pic = work.parent / 'bones' / f'{c["id"]}_face.png'
     pic.parent.mkdir(parents=True, exist_ok=True)
-    if not spec.exists():
+    if not spec.exists() and not own_face:
         spec.parent.mkdir(parents=True, exist_ok=True)
         look = ' '.join(str(c.get(k, '')) for k in ('look', 'notes')).lower()
         eyes = c.get('eyes') or (1 if ('one eye' in look or 'cyclops' in look or 'single eye' in look) else None)
@@ -551,6 +618,8 @@ def bone_edits(c, glb, spec, work, project=None):
         print(f'BONES {c["id"]}: not applied\n{log[-600:]}')
         return None
     os.replace(tmp, glb)
+    if own_face:
+        return face_of(glb)
     face = {'jaw': None, 'eyes': []}
     for b in jload(rep)['bones']:
         f = b.get('face') or {}
@@ -684,7 +753,11 @@ def glb_skinned(path):
 def spec_key(c):
     """an asset's settings that change how it is built (its quality only changes the copy Godot loads, its animation and a
     prop's grip only the clips)"""
-    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation', 'grip')}, sort_keys=True)
+    head = ''
+    if c.get('head') == 'gnm':          # built again once GNM is there, or when the tool makes another head
+        import gnm_head as GH
+        head = f'H{GH.VERSION}' if GH.ready() else 'H0'
+    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation', 'grip')}, sort_keys=True) + head
 
 
 def cmd_models(s, a):
@@ -843,8 +916,7 @@ def cmd_models(s, a):
             else:
                 shutil.copyfile(bdir / 'model.glb', glb)
                 if kind == 'character':
-                    face = CE.face(bone_edits(c, glb, bspec, work, s.path.parent), s.path.parent, cid)    # with its edit file (tools/char_edit.py)
-                    layer_split(c, glb, bdir, pdir, sheet3d, det)  # clothes and hair as their own pieces (tools/layers.py)
+                    face = head_and_layers(c, glb, bdir, bspec, work, pdir, s.path.parent, sheet3d, det)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
                     key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, spec_key(c) + mats_key(c, s) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else '') + CE.key(s.path.parent, cid))
@@ -852,7 +924,7 @@ def cmd_models(s, a):
             src = standin_prop(c) if kind == 'prop' else standin_sculta(c, c['kind'])
             sculta_glb(src, glb, work)
         if not (build and kind == 'character') or gen:
-            face = None
+            face = face_of(glb) if gen and kind == 'character' and glb_skinned(glb) else None      # a generated person can have a face
         edit = c.get('model_edit')
         if edit:                        # a model changed with words (tools/gen3d.py), after it is built
             import gen3d as G
@@ -1195,6 +1267,15 @@ def cmd_env(s, a):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             elif 'floor_plan' in p and floor_plan_room(p, s.pictures_dir(a), edir / f'{p["id"]}.glb'):
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+            elif 'room' in p:                              # cloud batch 34: walls, openings and furniture from the numbers
+                import room as RM
+                rep = RM.build(p['room'], edir / f'{p["id"]}.glb')
+                print(f'ENV set piece {p["id"]}: a room {rep["size_m"][0]:g} x {rep["size_m"][1]:g} x {rep["size_m"][2]:g} m, '
+                      f'{rep["openings"]} openings, furniture {", ".join(rep["furniture"]) or "none"}')
+                entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
+                for name, prop, pos, turn in RM.props_of(p['room'], p['at'], p.get('face_deg', 0), entry['pos'][2]):
+                    pieces.append({'name': f'Set_{p["id"]}_{name}', 'id': f'{p["id"]}_{name}', 'pos': pos, 'rot': [0, 0, turn],
+                                   'kind': 'set_piece', 'glb': f'models/{prop}.glb', 'radius': 0.5})
             elif 'rock' in p or 'loverocks' in p:
                 rocks.append(dict(p, rock=p.get('rock', 'granite')))
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
@@ -1204,6 +1285,8 @@ def cmd_env(s, a):
                 CT.write_pond(edir / f'{p["id"]}.glb', p, 11)
                 entry['glb'] = f'env/{e["id"]}/{p["id"]}.glb'
             entry['radius'] = float(max(p['water']['size_m']) if 'water' in p else p.get('size_m', 2.0)) / 2 + 0.5
+            if 'room' in p:                                # trees keep clear of the whole room
+                entry['radius'] = math.hypot(float(p['room']['width_m']), float(p['room']['length_m'])) / 2 + 0.8
             pieces.append(entry)
         # trees: the ecosystem's own positions, kept out of the clearing, nearest first, capped; its boulders become rocks
         inst = jload(edir / 'rc' / 'forest_instances.json')['instances']
@@ -1609,7 +1692,7 @@ def contact_object(s, sc, c, info, m, out, head, lead, total):
         except (OSError, ValueError, KeyError):
             names = set()
         want = [face['jaw']['bone']] if face.get('jaw') else []
-        if want and all(b in names for b in want):
+        if (want or face.get('shapes')) and all(b in names for b in want):
             ft = face_track(s, sc, c, out, head, lead, total)
             obj['face'] = dict(face, eyes=[e for e in face.get('eyes', []) if e['bone'] in names], mouth=ft['mouth'], blinks=ft['blinks'])
     return obj
@@ -2145,6 +2228,8 @@ def cmd_render(s, a):
         src = tmp / sc['id'] / 'frame%08d.png' if blur > 1 or paint else tmp / f'{sc["id"]}.avi'
         if rc != 0 or not (src.parent.exists() if blur > 1 or paint else src.exists()):
             print(f'RENDER {sc["id"]}: FAILED\n{log[-1500:]}'); return 1
+        for x in script_errors(log):
+            print(f'RENDER {sc["id"]} WARN: {x}; the pictures can be wrong')
         if paint:
             # the same frames again as a mask (characters white), then the background painted (tools/paint.py)
             margs = list(args)

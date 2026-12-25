@@ -1,0 +1,4 @@
+{"array": [3, 8, 12, 17, 21, 26, 30, 37, 41, 45, 52, 58, 63, 70, 77],
+ "target": 21,
+ "length_s": 10.0,
+ "title": "Binary search: find 21"}

@@ -1,0 +1,11 @@
+{"format": "synth_score.v1", "tempo": 84, "length_s": 16, "seed": 3,
+ "tracks": [
+  {"instrument": "pad", "gain_db": -12, "notes": [[0, "C3 G3 E4", 8, 0.6], [8, "A2 E3 C4", 8, 0.6], [16, "F2 C3 A3", 6, 0.6]]},
+  {"instrument": "piano", "gain_db": -6, "pan": -0.2, "notes": [[0, "E4", 1, 0.7], [1, "G4", 1, 0.6], [2, "C5", 2, 0.7], [4, "D5", 1, 0.6],
+     [5, "E5", 3, 0.7], [8, "C5", 1, 0.6], [9, "A4", 1, 0.6], [10, "G4", 2, 0.7], [12, "E4", 4, 0.6], [16, "F4", 2, 0.6], [18, "A4", 4, 0.6]]}
+ ],
+ "beds": [{"kind": "rain", "from": 0, "to": 16, "gain_db": -26}, {"kind": "room", "from": 0, "to": 16, "gain_db": -40}],
+ "foley": [{"kind": "bell", "at": "drop_freezes", "note": "G5", "gain_db": -8},
+           {"kind": "bell", "at": "drop_freezes", "note": "C6", "gain_db": -12, "offset_s": 1.2},
+           {"kind": "tick", "at": 3.0, "gain_db": -16},
+           {"kind": "hit", "at": 12.5, "gain_db": -10}]}

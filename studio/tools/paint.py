@@ -11,12 +11,20 @@ mask"`: characters and their ink white, everything else black). Where the mask i
 The paper and pigment are the same on every frame of a shot (screen-anchored; following the world as the camera moves is for later).
 Where the mask is white the beauty stays exactly as it was; mask values in between blend the two.
 
+For action (cloud batch 20, A6):
+  smear   the painted background smeared along a direction (--smear DX,DY, the way the background streams past, length
+          --smear-px at 1080p) or out from the middle (--smear radial, a dash toward the camera); the characters stay sharp.
+  impact  on the frames listed by --impact-frames (counted from 0 in the folder) the whole picture becomes two colours: ink
+          and one flat colour (--impact-colour), the character a solid ink shape: the "impact frame" of a hit or a landing.
+
     python -I tools/paint.py --beauty DIR --mask DIR --out DIR [--radius 8] [--paper 0.06] [--pigment 0.05] [--seed 7]
-    (as a library) paint_frame(rgb_u8, mask_u8, radius=8, paper=0.06, pigment=0.05, seed=7) -> rgb_u8
+                             [--smear DX,DY | --smear radial] [--smear-px 40] [--impact-frames 12,13] [--impact-colour #f2e6d0]
+    (as a library) paint_frame(rgb_u8, mask_u8, radius=8, paper=0.06, pigment=0.05, seed=7, smear=None, smear_px=40) -> rgb_u8
+                   impact_frame(rgb_u8, mask_u8, colour=(242, 230, 208), ink=(24, 18, 18)) -> rgb_u8
 
 --radius is in pixels of a 1080-high picture and scales with the picture's height. Frames in the folders pair up by sorted name.
 """
-import argparse, sys
+import argparse, math, sys
 from pathlib import Path
 
 import numpy as np
@@ -80,7 +88,53 @@ def noise(h, w, seed, scale, octaves=4):
     return (out - out.min()) / (np.ptp(out) + 1e-9)
 
 
-def paint_frame(rgb, mask, radius=8, paper=0.06, pigment=0.05, seed=7):
+SMEAR_TAPS = 16
+
+
+def smear_along(img, dx, dy, length):
+    """a trailing smear: the mean of the picture shifted back along (dx, dy) by 0..length pixels"""
+    n = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / n, dy / n
+    acc = np.zeros_like(img)
+    for k in range(SMEAR_TAPS):
+        d = length * k / (SMEAR_TAPS - 1)
+        acc += ndimage.shift(img, (-uy * d, -ux * d, 0), order=1, mode='nearest')
+    return acc / SMEAR_TAPS
+
+
+def smear_radial(img, amount):
+    """a zoom smear out from the middle: the mean of the picture scaled by 1 .. 1 - amount about its centre"""
+    h, w = img.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float64)
+    cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
+    acc = np.zeros_like(img)
+    for k in range(SMEAR_TAPS):
+        s = 1.0 - amount * k / (SMEAR_TAPS - 1)
+        coords = [cy + (yy - cy) * s, cx + (xx - cx) * s]
+        for c in range(img.shape[2]):
+            acc[..., c] += ndimage.map_coordinates(img[..., c], coords, order=1, mode='nearest')
+    return acc / SMEAR_TAPS
+
+
+def impact_frame(rgb, mask, colour=(242, 230, 208), ink=(24, 18, 18)):
+    """two colours only: ink where the picture is dark and wherever the characters are, the flat colour everywhere else"""
+    rgb = np.asarray(rgb)[..., :3]
+    m = np.asarray(mask)
+    m = (m[..., :3].mean(-1) if m.ndim == 3 else m) > 127
+    luma = rgb[..., 0] * 0.299 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
+    dark = luma < np.percentile(luma[~m], 30) if (~m).any() else np.zeros_like(m)
+    out = np.empty_like(rgb)
+    out[:] = np.array(colour, np.uint8)
+    out[dark | m] = np.array(ink, np.uint8)
+    return out
+
+
+def hex_rgb(h):
+    h = h.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def paint_frame(rgb, mask, radius=8, paper=0.06, pigment=0.05, seed=7, smear=None, smear_px=40):
     rgb = np.asarray(rgb)
     h, w = rgb.shape[:2]
     m = np.asarray(mask)
@@ -97,6 +151,17 @@ def paint_frame(rgb, mask, radius=8, paper=0.06, pigment=0.05, seed=7):
         g = noise(h, w, seed + 1, scale=max(3.0, h / 180.0), octaves=3) - 0.5
         p = p * (1.0 + 2.0 * paper * g[..., None])
     p = np.clip(p, 0, 1)
+    if smear is not None:
+        # fill the characters' place with the background round it first, so the smear streams background only and no
+        # character colour bleeds into it
+        keep = 1.0 - m
+        sig = max(4.0, smear_px * h / 1080.0)
+        near = ndimage.gaussian_filter(p * keep[..., None], (sig, sig, 0)) / (ndimage.gaussian_filter(keep, sig)[..., None] + 1e-6)
+        p = p * keep[..., None] + near * m[..., None]
+        if smear == 'radial':
+            p = smear_radial(p, smear_px / 1080.0 * 2.0)
+        else:
+            p = smear_along(p, smear[0], smear[1], smear_px * h / 1080.0)
     out = p * (1.0 - m[..., None]) + img * m[..., None]
     res = np.round(out * 255.0).astype(np.uint8)
     keep = m >= 1.0
@@ -109,13 +174,22 @@ def main(argv=None):
     ap.add_argument('--beauty', required=True); ap.add_argument('--mask', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--radius', type=float, default=8); ap.add_argument('--paper', type=float, default=0.06)
     ap.add_argument('--pigment', type=float, default=0.05); ap.add_argument('--seed', type=int, default=7)
+    ap.add_argument('--smear', default=None, help='DX,DY (the way the background streams) or radial')
+    ap.add_argument('--smear-px', type=float, default=40); ap.add_argument('--impact-frames', default='')
+    ap.add_argument('--impact-colour', default='#f2e6d0')
     a = ap.parse_args(argv)
+    smear = None if not a.smear else 'radial' if a.smear == 'radial' else tuple(float(v) for v in a.smear.split(','))
+    impacts = {int(v) for v in a.impact_frames.split(',') if v.strip()}
     bs = sorted(Path(a.beauty).glob('*.png')); ms = sorted(Path(a.mask).glob('*.png'))
     if not bs or len(bs) != len(ms):
         print(f'PAINT: {len(bs)} beauty frames and {len(ms)} mask frames; they must pair up'); return 1
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    for b, m in zip(bs, ms):
-        res = paint_frame(np.asarray(Image.open(b).convert('RGB')), np.asarray(Image.open(m).convert('L')), a.radius, a.paper, a.pigment, a.seed)
+    for i, (b, m) in enumerate(zip(bs, ms)):
+        rgb, mk = np.asarray(Image.open(b).convert('RGB')), np.asarray(Image.open(m).convert('L'))
+        if i in impacts:
+            res = impact_frame(rgb, mk, hex_rgb(a.impact_colour))
+        else:
+            res = paint_frame(rgb, mk, a.radius, a.paper, a.pigment, a.seed, smear, a.smear_px)
         Image.fromarray(res).save(out / b.name)
     print(f'PAINT {len(bs)} frames -> {out}')
     return 0

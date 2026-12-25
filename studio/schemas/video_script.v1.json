@@ -207,6 +207,11 @@
         }},
         "hold_s": {"type": "number", "default": 1.0, "description": "seconds added after the narration"},
         "on_twos": {"type": "boolean", "description": "this scene's characters on twos (or not), whatever the script says"},
+        "anime_fx": {"type": "object", "additionalProperties": false, "description": "action effects of `render --paint` (tools/paint.py)", "properties": {
+          "smear": {"oneOf": [{"const": "radial"}, {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}], "description": "the painted background smeared the way it streams past ([dx, dy] in the picture, x right, y down) or out from the middle (radial)"},
+          "smear_px": {"type": "number", "minimum": 0, "default": 40, "description": "how long the smear is, in pixels of a 1080-high picture"},
+          "impact": {"type": "array", "items": {"oneOf": [{"type": "number", "minimum": 0}, {"type": "string"}]}, "description": "two impact frames (ink on one flat colour) from each of these times: seconds of the shot or names of its events"},
+          "impact_colour": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}}},
         "cast": {"type": "array", "items": {"$ref": "#/$defs/placement"}, "default": []},
         "contacts": {"type": "array", "description": "what touches what and when; the movement, the splash and the dent are timed to it (tools/contacts.py)", "items": {"type": "object", "required": ["do", "who", "on"], "properties": {
           "do": {"enum": ["leap", "bounce"], "description": "leap: out of the water and in again; bounce: jumps on something soft, then stands or sits"},

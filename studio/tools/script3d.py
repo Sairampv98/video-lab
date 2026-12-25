@@ -2083,6 +2083,31 @@ def cmd_godot(s, a):
     return 0
 
 
+def anime_fx_args(sc, out, fps):
+    """paint.py's options for a scene's anime_fx: a smear of the background and impact frames (two frames from each time,
+    in seconds of the shot or the name of one of its events)"""
+    fx = sc.get('anime_fx') or {}
+    args = []
+    if fx.get('smear') is not None:
+        sm = fx['smear']
+        args += ['--smear', 'radial' if sm == 'radial' else f'{sm[0]},{sm[1]}', '--smear-px', str(fx.get('smear_px', 40))]
+    if fx.get('impact'):
+        events = {}
+        spec = out / 'shots' / f'{sc["id"]}.shotspec.json'
+        if spec.exists():
+            events = {e['name']: float(e['t']) for e in jload(spec).get('events', [])}
+        frames = []
+        for at in fx['impact']:
+            if isinstance(at, str) and at not in events:
+                raise SystemExit(f'{sc["id"]}: anime_fx impact at {at!r}, but the shot has no such event')
+            f = int(round((events[at] if isinstance(at, str) else float(at)) * fps))
+            frames += [f, f + 1]
+        args += ['--impact-frames', ','.join(str(f) for f in frames)]
+        if fx.get('impact_colour'):
+            args += ['--impact-colour', fx['impact_colour']]
+    return args
+
+
 def cmd_render(s, a):
     out = Path(a.out)
     proj = out / 'godot'
@@ -2116,7 +2141,7 @@ def cmd_render(s, a):
             if rc != 0:
                 print(f'RENDER {sc["id"]}: the mask pass FAILED\n{log[-1500:]}'); return 1
             rc, log, dtp = run([sys.executable, '-I', HERE / 'paint.py', '--beauty', tmp / sc['id'], '--mask', tmp / (sc['id'] + '_mask'),
-                                '--out', tmp / (sc['id'] + '_painted')], timeout=4 * 3600)
+                                '--out', tmp / (sc['id'] + '_painted'), *anime_fx_args(sc, out, int(s.d.get('fps', 24)))], timeout=4 * 3600)
             if rc != 0:
                 print(f'RENDER {sc["id"]}: painting FAILED\n{log[-1500:]}'); return 1
             dt += dtm + dtp

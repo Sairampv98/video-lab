@@ -1799,6 +1799,8 @@ def make_handler(desk, key):
                     return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/setup':
                     return self.send(200, setup_list())
+                if u.path == '/api/looks_fake':
+                    return self.send(200, {'ok': True, 'text': LOOKS_FAKE.read_text(encoding='utf-8') if LOOKS_FAKE.exists() else ''})
                 if u.path == '/api/fields':
                     save_fields(desk.here, d['group'], d['id'], d['fields'])
                     return self.send(200, {'ok': True})
@@ -1811,6 +1813,9 @@ def make_handler(desk, key):
                                capture_output=True, text=True)
             return {'ok': r.returncode == 0, 'out': (r.stdout + r.stderr)[-2000:]}
     return H
+
+
+LOOKS_FAKE = Path(__file__).resolve().parents[2] / '.claude' / 'skills' / 'film' / 'looks_fake.md'   # the film skill's checklist
 
 
 def setup_list():

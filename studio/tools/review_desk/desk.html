@@ -40,6 +40,7 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 .prompt pre{white-space:pre-wrap;background:#0a0e13;padding:8px;border-radius:6px;max-height:160px;overflow:auto;font-size:12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.grid2>div{min-width:0}
 .help{background:#0f1620;border-left:3px solid var(--acc);padding:6px 10px;margin:4px 0 8px;color:#c9d6e3;border-radius:4px}
+.fake{margin:4px 0 8px;color:#c9d6e3}.fake summary{cursor:pointer;color:var(--acc)}.fake-body{max-height:40vh;overflow:auto;padding:4px 10px}.fake-body h4{margin:8px 0 2px}.fake-body p{margin:2px 0}
 .where{font:12px ui-monospace,Consolas,monospace;color:#9fb0c1;word-break:break-all}.how{color:#c9d6e3}
 .map{background:#0a0e13;border:1px solid var(--line);border-radius:6px;cursor:crosshair;margin:4px 0 10px}.map text{fill:#c9d6e3;font-size:11px}.map text.dim{fill:var(--dim)}
 .map .g{stroke:#1a222c}.map .g.o{stroke:#33404f}.map .water{fill:#1d4f7a;stroke:#3f8ccf}.map .soft{fill:#5a4a1a;stroke:#e0b030}.map .piece,.map .flag,.map .sheet,.map .soft_ball{fill:#2a2f36;stroke:#5c6773}
@@ -154,6 +155,7 @@ function draw() {
   m.innerHTML = `<h2>${esc(s.id)} ${s.title && s.title !== s.id ? `<small class="dim">${esc(s.title)}</small>` : ''} <span class="chip ${esc(rv.state || '')}">${esc(rv.state || 'not reviewed')}</span>
      <button id="approve" class="primary">Looks right</button></h2>
    ${s.help ? `<div class="help"><b>What this step does:</b> ${esc(s.help)}</div>` : ''}
+   <details class="fake" id="fakelist"><summary>What makes a shot look made by a computer (the film skill's list)</summary><div class="dim">loading…</div></details>
    ${s.id === 'pictures' ? `<div class="row"><button id="gopics" class="primary">Open the Pictures and prompts page</button></div>` : ''}
    ${s.sources.length ? `<div class="row" id="sources"><b>Made from:</b></div>` : ''}
    <div class="row"><input type="text" id="note" size="60" placeholder="what should change here? (a fix note)"> <button id="addnote">Add fix note</button></div>
@@ -167,6 +169,7 @@ function draw() {
   $('#approve').onclick = () => api('/api/approve', {stage: s.id});
   if ($('#gopics')) $('#gopics').onclick = () => { cur = '__pictures'; drawNav(); draw(); };
   $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) { $('#note').value = ''; api('/api/note', {stage: s.id, text: t}); } };
+  fakeList();
   m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { layout = b.dataset.l; draw(); });
   $('#sync').onclick = () => document.querySelectorAll('#viewer video,#viewer audio').forEach(v => { v.currentTime = 0; v.play(); });
   for (const e of s.sources) { const r = $('#sources'); const b = document.createElement('span');
@@ -422,6 +425,15 @@ async function drawChoices(m) {
 // ---- Models: how each model is made: from pictures (sheet3d), with a generator, or uploaded; changed with words
 // Set up: tools/setup_check.py --json. Only something needed and missing is red; a missing optional program is grey,
 // and one used by only some steps is amber, so neither looks like a fault.
+// the film skill's checklist (.claude/skills/film/looks_fake.md), loaded once and shown on every stage page
+let FAKE = null;
+async function fakeList() {
+  const el = $('#fakelist'); if (!el) return;
+  if (FAKE === null) FAKE = (await (await fetch('/api/looks_fake', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json()).text || '';
+  const lines = FAKE.split('\n').filter(l => l.trim() && !l.startsWith('# '));
+  el.querySelector('div').outerHTML = '<div class="fake-body">' + lines.map(l => l.startsWith('## ') ? `<h4>${esc(l.slice(3))}</h4>` :
+    l.startsWith('- ') ? `<p>• ${esc(l.slice(2).replace(/\*\*/g, ''))}</p>` : `<p class="dim">${esc(l)}</p>`).join('') + '</div>';
+}
 async function drawSetup(m) {
   m.innerHTML = '<div id="setup"><h2>Set up</h2><div class="dim">Checking this computer…</div></div>';
   const d = await (await fetch('/api/setup', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();

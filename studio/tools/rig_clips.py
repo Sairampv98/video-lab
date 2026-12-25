@@ -953,6 +953,10 @@ def main():
     rig = Rig(doc)
     limbs = find_limbs(rig)
     if not limbs['legs']:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import spine_clips              # a fish or a snake: a wave along the body (tools/spine_clips.py)
+        if spine_clips.run(doc, binc, a):
+            return 0
         print(f'CLIPS {a.model}: no legs found (names leg_1_l / leg_l ...), nothing added')
         return 1
     moves = []

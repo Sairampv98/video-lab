@@ -128,6 +128,8 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 | Date | Choice | Answer |
 |---|---|---|
 | 2026-12-24 | 24: which hands the sample person gets | SAI: keep the right size, so the drawn hands stay, until the fingers have to move; then that character gets fingers that can move. Suggested way for that: hands built from a close-up picture of the hand (`hand_back`), which keeps the size; not tried on this character yet |
+| 2026-12-25 | sheet3d after the lion's tail: what comes next, and when it is good enough | SAI: yes to this order: the true distance (round 60, done); the head (a skull under the hair, the hair as a piece of its own, ears and eyelids; human heads only); one trial of surface direction read from a picture, for the face and folds; clothes and hair marked in the pictures. Good enough: no visible fault at film distance in a turn and a walk, half of the surface within 4 mm and 90% within 10 mm |
+| 2026-12-25 | The new adult for the shared clip | SAI: build it, pictures from Qwen or the Gemini API. It has to talk, blink, clasp its hands and move fingers and toes; its shoes come off |
 | 2026-12-24 | 15b-17: `studio/tools/mesh_edit.py` (hole, merge, attach, split, simplify, remesh) | SAI: yes, build it. Not started |
 | 2026-12-24 | 23, steps 3 and 4: ready CC0 characters and a form on the desk | SAI: yes, build both. Not started |
 | 2026-12-24 | 4b: the forest deer's straight back view | SAI: make it with the Gemini API. This is a yes for this picture only; it costs money (about $0.13 for a sheet of nine views, 22 Dec). Not made yet. The model refused this back view once (`PROHIBITED_CONTENT`), so the way to try is a new sheet with `tools/sheet_pictures.py`, which replaces all nine pictures |

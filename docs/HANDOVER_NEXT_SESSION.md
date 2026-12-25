@@ -181,6 +181,8 @@ Not faults of the shape, but open too:
   outline score can jump by 3% without a visible change. See round 35.
 - ~~The lion's tail has no bones and starts with a flat cut at the belt.~~ Done in round 59. Left: its upper part is painted in the colours of
   the loincloth, because the back picture shows the cloth's end over it there.
+- Heels are rounded off underneath: 15 to 28 mm above the ground on all five CC0 people, although the side picture shows them flat (round 60).
+- Built hands bend down at the wrist instead of going on in the arm's line, so the arm span is 81 to 112 mm short (round 60).
 - Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI said yes to both on 24 Dec.
 - `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
 
@@ -192,6 +194,8 @@ Not faults of the shape, but open too:
 - `seamjump.py TAG..` measures the colour jump across the seams on the arms, `arms.py OUT CHARS TAGS` puts arms side by side.
 - `rough.py TAG..` counts sharp edges on the forearms, `armbone.py TAG..` shows how far the arm bone lies from the arm's middle,
   `moved.py TAGA TAGB` shows where the body's surface moved, `vox.py CHAR ZLO ZHI SIDE` repeats a build with other voxel sizes.
+- `true_distance.py TAG [names]` measures in mm how far a build is from the CC0 model its pictures show, for each part of the body. It needs
+  the originals in `dl/sheet3d_tests/m2m` (Mesh2Motion at the commit in `studio/tools/get_clips.py`).
 - `armlines.py BINDIR [names]` prints neck, shoulder, elbow and hand heights without building the model.
 - `shelves.py TAG..` counts level ledges on the trunk; `ablate.py CHAR VARIANT..` builds one character again with one part of
   the hull left out, to find a cause; `sidediff.py OUT TAGA TAGB CHARS` compares side outlines with the picture;

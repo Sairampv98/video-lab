@@ -8,6 +8,33 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 60 (25 Dec 2026, on SAI's computer): how far the builds are from the true surface
+
+Commit: `devtools: the distance of a build to the model its pictures show`. Only a measuring tool; the programs are unchanged.
+
+- Why: the outline score is nearly used up and cannot see hollows, faces or hands. `sheet3d/devtools/true_distance.py TAG` compares a build with
+  the CC0 model its pictures were filmed from, both ways and for each part of the body. It takes under a minute for five people.
+- Checked: the original, posed as it was filmed, covers its own pictures 99.6 to 99.7% (walker, police; front and left). It is 0.000 mm from
+  itself, and points moved out by 5 mm read 5.00 mm.
+- Mean of five people (walker, doctor, mannequin, police, woman) with sheet3d of round 59. Half / 90% of the surface lie within, in mm:
+
+| Part | Built to true | True to built | Over 10 mm, in % of the whole surface |
+|---|---|---|---|
+| All | 3.7 / 13.9 | 3.9 / 16.1 | 17.2 and 20.1 |
+| Head | 3.2 / 8.6 | 3.9 / 10.3 | 0.6 and 1.3 |
+| Hands | 10.8 / 25.9 | 13.2 / 37.6 | 1.9 and 2.7 |
+| Arms | 5.4 / 14.0 | 4.8 / 13.2 | 3.9 and 2.8 |
+| Trunk | 4.9 / 18.3 | 5.4 / 20.2 | 6.7 and 7.7 |
+| Legs | 2.9 / 8.3 | 2.9 / 7.9 | 3.0 and 2.7 |
+| Feet | 4.5 / 13.8 | 7.1 / 27.8 | 1.0 and 2.9 |
+
+- The goal is half within 4 mm and 90% within 10 mm, both ways. The first half is reached on the mean of the five (walker and doctor miss it),
+  the second is not. The figures of 19 Dec in `sheet3d/docs/STRESS_TEST.md` come from another figure and another tool; do not compare them.
+- The head is good where the hair is short; the woman with long hair has 4.6 / 13.9 and 7.0 / 19.6. These models have simple faces, so the
+  figures say little about eyelids and ears.
+- New faults it showed, now in `docs/HANDOVER_NEXT_SESSION.md`: every heel is rounded off underneath and stands 15 to 28 mm above the ground;
+  built hands bend down at the wrist and end too early, so the arm span is 81 to 112 mm short; the seat of the walker is filled in.
+
 ## Round 59 (24 Dec 2026, on SAI's computer): a tail that hangs down starts at the waist and has bones
 
 Commit: `sheet3d: a hanging tail starts at the waist and has bones`. `sheet3d.exe` for Windows is new, Sculpta is unchanged, the Linux program is not rebuilt.

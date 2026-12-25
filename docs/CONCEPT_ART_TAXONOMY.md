@@ -36,6 +36,24 @@ has written down a result for that kind. The sheet3d session keeps this column.
 | Floating | beings without legs that hover | waiting | cloth, hair |
 | Miniature, swarm | tiny creatures, colonies | waiting | |
 
+### The skeletons, measured on 25 Dec
+
+`sheet3d/devtools/rig_distance.py` compares the automatic rig with the hand-made skeletons of the five CC0 people (round 64). Distance of the joints from the true place, in mm:
+
+| | walker | doctor | mannequin | police | woman |
+|---|---|---|---|---|---|
+| shoulder | 66 | 46 | 40 | 33 | 23 |
+| elbow | 102 | 92 | 105 | 51 | 87 |
+| wrist | 16 | 4 | 17 | 31 | 41 |
+| hip | 100 | 359 | 88 | 70 | 163 |
+| knee | 47 | 176 | 70 | 50 | 83 |
+| ankle | 31 | 45 | 15 | 28 | 58 |
+
+- The elbow sits at about two thirds of the arm instead of half. The hips are too low, and on the doctor the legs begin at the hem of the coat. There is no joint for the toes.
+- The joints are the fault, not the skin weights: with our joint put in the true place, half of the skin that moves lands exactly right, and what is left is close to the joint.
+  So the place to mend is `sheet3d/src/skel.rs`; Sculpta, which makes the weights, comes second.
+- Only people were measured. No free animal, bird or insect with a skeleton of its own is on this computer yet, so for the other kinds nobody knows the figure.
+
 ## Props (12)
 
 One was tried so far, a chest (container).

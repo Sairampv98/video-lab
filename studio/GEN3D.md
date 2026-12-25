@@ -6,7 +6,7 @@ sheet3d builds every character and prop from its pictures. Beside it the studio 
 |---|---|---|---|
 | `triposr` | one picture to a 3D model | MIT (code and weights) | NVIDIA, AMD (ROCm), Intel (XPU), Apple, CPU |
 | `sf3d` | one picture to a textured 3D model (Stable Fast 3D) | Stability AI Community License: free for research, non-commercial use, and commercial use under US$1M revenue a year | NVIDIA, AMD (ROCm), Intel (XPU), Apple, CPU |
-| `makehuman` | words to a **dressed person with bones** and a face that moves | what it makes is CC0; the program MPFB is GPL-3.0 | CPU, about 11 seconds; needs Blender |
+| `makehuman` | words to a **dressed person with bones** and a face that moves | what it makes is CC0; the program MPFB and our script for it (`makehuman_blender.py`) are GPL-3.0 | CPU, about 11 seconds; needs Blender |
 | `trellis_image` | one to eight pictures of a subject to a 3D model with vertex colours | MIT (its picture network DINOv2: Apache-2.0) | NVIDIA (tested on a Tesla T4), or the CPU with about 5 GB of free memory |
 | `trellis_text` | words to a 3D model | MIT | NVIDIA with 16 GB or more only |
 | `trellis_edit` | change a model with words (a clean-up, new colours, a new material) | MIT | NVIDIA with 16 GB or more only |

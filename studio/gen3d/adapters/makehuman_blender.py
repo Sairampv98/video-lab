@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This one file is GPL-3.0-or-later, because it imports MPFB, which is. The text: LICENSE.makehuman_blender.txt beside it.
 """Make and dress a person with MakeHuman's MPFB add-on, inside Blender. Called by tools/makehuman.py, never by hand:
 
     blender -b --python-exit-code 3 --python makehuman_blender.py -- WISH.json RAW.glb

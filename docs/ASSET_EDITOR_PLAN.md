@@ -74,7 +74,8 @@ The fitted GNM head (the next step for realistic people) fits in as a source for
   (`studio/tools/humanoit.py`); our own bodies are MakeHuman's (CC0), GNM's (Apache-2.0) and sheet3d's.
 - A sewing-pattern editor. Garments come from pictures of each piece, or from the CC0 wardrobe.
 
-## Open, for SAI
+## Licences
 
-- The cloth solver Humanoit uses (NeDO for Blender) and MPFB are GPL-3.0. We only start them as programs of their own. `makehuman_blender.py` runs inside Blender and calls MPFB, and this repo
-  has no licence file yet: that one script may have to be GPL-3.0. To settle before a release.
+- `studio/gen3d/adapters/makehuman_blender.py` is GPL-3.0-or-later (SAI, 25 Dec), because it calls MPFB from inside Blender. The people it makes stay CC0. `makehuman.py` only starts it.
+- The cloth solver Humanoit uses (NeDO for Blender) is GPL-3.0 too. It is started as a program of its own.
+- The repo as a whole still has no licence file.

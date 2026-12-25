@@ -210,6 +210,31 @@ sheet3d's carved head. That shape keys work with the plugin was measured, see "S
 
 First proof: the cyclops, see the handover.
 
+## Ideas from Charakuru, checked for us (user, 2026-12-25)
+
+The user wants to borrow the ideas of Charakuru (see "Characters" under the sources), not the kit: its licence forbids copying its parts, so nothing here is copied from it and everything has to be
+written by ourselves. Checked against our own prompts, documents and code, not by an experiment. The sheet3d session answered on 2026-12-25 and agrees with the
+table; its own order of work is set by SAI.
+
+| | Idea | Fits us? | Who |
+|---|---|---|---|
+| **C1** | Head and body are drawn apart, each filling its picture, and joined at the neck | **Yes, for cartoons, animals and the cyclops.** The builder does not read the face close-ups today, so a face gets only the few pixels it has in the full-body picture. Realistic people get GNM's head instead | sheet3d, not started; it asks SAI where it fits |
+| **C2** | After the model is split, each part is painted from its own front and back picture, without moving a point | **Yes.** It is the step after what the cyclops' garments do already, and would mend painted parts that no picture showed, such as his trousers | plugin session for clothes, sheet3d for body and head |
+| **C3** | Every loose part is written down as "swings" or "fixed, because ..." | **Yes, small.** `swing.py` lists only what swings, so a forgotten part looks the same as one that is meant to be still. Belongs into the checker for character files | plugin session |
+| **C4** | The user marks a fault on a picture, and only that picture or part is made again | **Yes, later.** Belongs to the review desk, see `ASSET_EDITOR_PLAN.md` | sheet3d, later, with the editor |
+| **C5** | Fingers get their weights apart from the body, blended at the wrist | **Only for models that a generator made.** Our own hands are pieces with their own finger bones | later |
+| **C6** | A clean mesh of quads | **Not now.** No free tool for it was checked, and cloth uses the sheets of `garment_sheet.py`, not the model's own mesh. Look at it again if a face folds badly | nobody |
+| **C7** | The same pose in every view, a neutral face, a gap between the feet | **We have the same pose and the gap.** Their T pose is not for us: our prompts and sheet3d use an A-pose, arms 40 degrees out | done |
+
+Done when:
+
+- **C1:** the cyclops built with and without head pictures, side by side from front, side and at an angle: the face is clearly better, and no step or change of colour shows at the neck.
+- **C2:** a garment painted this way has no smeared or invented part from any side, and its points are exactly where they were.
+- **C3:** the checker names every loose part that is in neither list. A test file with one forgotten part fails.
+- **C4:** one marked garment is made again, and all other files keep their checksums.
+
+Proposed order: C3 with the checker, C2 with the tool for clothes, C1 when SAI gives it a place in sheet3d's order, C4 with the editor.
+
 ## The order from here
 
 **Changed by the user on 2026-12-24, and work may start:** saving and replaying a simulation comes before flesh. Then a wide test of hair, Godot's
@@ -285,6 +310,26 @@ plugin has to name it. AGPL-3.0 would put its terms on the whole plugin: read it
 | https://github.com/ccincotti3/webgpu_cloth_simulator | none | cloth by XPBD with self-collision | no |
 | https://github.com/jayHuggie/Cloth_Simulation_WebGPU | none | simple cloth of springs | no |
 | https://github.com/txst54/wasm-cloth-sim | none | cloth, origami and rigid bodies | no |
+
+### Characters
+
+Checked on GitHub and Hugging Face on 2026-12-25. What was run and what was only read stands in the last column.
+
+| Repository | Licence | What it is good for | Read |
+|---|---|---|---|
+| https://github.com/nanocle/Charakuru | **its own, not open source**: free to use below JPY 100 million of revenue or funding, what is made with it is free to use, but no part of the kit may go into another product | one picture to a VRM 1.0 avatar in anime style. Tripo Studio (a paid web service) makes, splits, textures and rigs the meshes, Blender scripts add weights, spring bones and 26 face shapes. Named by the user on 2026-12-25 | version 2.0.0: instructions and skills read, the app started, one character taken as far as the first request. No model made: that needs a Tripo account |
+| https://github.com/VAST-AI-Research/UniRig | MIT, its weights too | gives a finished mesh a skeleton and weights. The sheet3d session ran it on a T4 on 2026-12-25 (8.9 GB): worse than our joints on people (25 against 32 mm on average), better on the legs of animals. Its bones have no names. Numbers in `CONCEPT_ART_TAXONOMY.md` on `linux-validation` | tried |
+| https://github.com/VAST-AI-Research/SkinTokens | MIT, its weights too | the successor of UniRig by the same makers, skeleton and weights in one step. Says 14 GB, which is tight on a T4 | model card |
+| https://github.com/microsoft/TRELLIS | MIT | in video-lab already (`studio/gen3d`), and measured: further from the true shape than sheet3d on all four people | in use |
+| https://github.com/microsoft/TRELLIS.2 | MIT; its picture network DINOv3 is under Meta's own licence, which SAI accepted | newer picture to 3D. Asks for 24 GB, but ran on a T4 here with 4.4 GB at 512 and 6.3 GB at 1024, see `studio/GEN3D.md` | tried |
+| https://github.com/VAST-AI-Research/TripoSR | MIT | in video-lab as an option (`studio/gen3d`), one picture to 3D, no bones | in use |
+| https://github.com/Tencent-Hunyuan/Hunyuan3D-2 | **its own, not open source**: not valid in the EU, the United Kingdom and South Korea, a limit of 1 million users, results may not improve other AI models | **not for us** | licence |
+| https://github.com/SUDO-AI-3D/zero123plus | code Apache-2.0, **weights CC BY-NC 4.0** | **not for us**, no commercial use of the model. More views from one picture come from Qwen here | README |
+| https://github.com/pengHTYX/Era3D | **AGPL-3.0** | **not for us**, same purpose | licence |
+| https://github.com/zhan-xu/RigNet | GPL-3.0 | older than UniRig, for the same purpose: not needed | licence |
+| https://github.com/saturday06/VRM-Addon-for-Blender | MIT in its repository | writes VRM files. Needed only if somebody wants our characters as VRM; Godot reads our GLB files | licence |
+| https://github.com/shinshin86/mesh-avatar-studio | MIT, its sample character not | one picture to a talking **2D** figure, exports WebM. Not for 3D characters; perhaps for a flat narrator in a video | README |
+| https://github.com/zeikar/iki | MIT | the same purpose, an alternative to Live2D; its figures turn about 30 degrees and no further | README |
 
 The list's own order of what to look at first: tinyNeDO, NeDO-Web-Sim, Tetrafract, Fire Pro, Roquefort, webgpu-ocean, MuTracer, Melon Jelly,
 Flowlab, softbodies.

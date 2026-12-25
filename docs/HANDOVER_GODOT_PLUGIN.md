@@ -28,7 +28,9 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - Nothing below is begun. The order is a suggestion of the plugin session; the user has seen it and decides what starts.
 
 1. **Names of body parts in `flesh.gd`** (`SOFT`). See "New bones" below.
-2. **The coat on the new doctor**, against the old one. Its depth in the body (1.8 mm in the README) was measured before the faster contact search, so it has to be measured again anyway.
+2. **The coat on the new doctor**: done on 2026-12-25, it swings. Files and the scene: `D:\video-studio-out\anim-tests\coat_2026-12-25`. Left, and both only because
+   the doctor's body is the coat: from 0.58 m up it is one solid block, closed between the legs. The loose corner of the front hem swings in under its lower edge (up to 61 mm, 0.05 % of
+   all points in 12 moments), and under a flap that swings away the painted coat shows. Nothing to mend in the solver; the doctor needs a body in trousers and shirt under the coat.
 3. **One tool for clothes of any character** out of the cyclops scripts `reg.py` and `dress.py`, then hair and shoes in the same way. With it the faults of the
    cyclops: ragged neckline at the back, a splinter at the hem, jeans seams nobody drew, a belt that keeps holding the tunic after it is off, and its depth, which was never measured.
 4. **Hair and cloth with the anime look.** See below.
@@ -47,12 +49,12 @@ glows; the order is written there), and what else is under "The order from here"
 
 - Four-legged animals have four bones in each leg: `fleg_1..4_l/r` (shoulder, elbow, wrist, paw) and `hleg_1..4_l/r` (hip, knee, hock, paw). People have `toe_l` and `toe_r`
   under `leg_3_l` and `leg_3_r`. Nothing was renamed.
-- **`flesh.gd` does not know them all, not fixed.** It takes the first entry of `SOFT` that is contained in the bone's name. So `leg_3`, now the wrist or the hock, is hard, and the
-  paw `leg_4` counts as `leg`, 0.9 soft except for its end. `toe` is right already. Until then `parts` can say it: `{"fleg_4": 0.0, "hleg_4": 0.0}`.
+- `flesh.gd` knows them since 2026-12-25 (`how_soft()`): it takes the first entry of `SOFT` that is contained in the bone's name. `leg_3`, now an animal's leg below wrist or hock,
+  and the paw `leg_4` are hard.
 - A name that is not in the list counts as fully soft: tails, wings, fins, ears, tentacles. Trap when they are added: "ear" is in "forearm" and "fin" is in "finger", so
   they have to stand after those.
 - Many-legged animals have chains `leg1_1_l`, `leg1_2_l` and so on, from front to back, with no bone for the foot: the last one stands on the ground. For
-  `flesh.gd` all of them are `leg`, 0.9 soft; an insect should probably be hard.
+  `flesh.gd` they are hard: a number right after `leg` and one after the underscore.
 - **No twist bones until the plugin is ready** (the user's decision in `DECISIONS.md`, "Skeletons by kind"). `flesh.gd` takes the middle of a bone's children as the bone's end, and an arm bone
   without children for a forearm without a hand. Both would be wrong with a twist bone. Agreed name, if they come: `arm_1_twist_l`, a child of `arm_1_l`.
 - The same decision: tails, ears, tentacles and wing tips are bone chains with Godot's springs, long hair is strands without bones, slimes have no skeleton unless they walk.
@@ -228,7 +230,8 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - `garment_sheet.py` held every cloth that lies near a leg, so the hem of an open coat could not swing. It now holds only what goes round the limb (`goes_round()`:
   7 of 8 directions within 6 % of the height; tights and sleeves go round 88 to 100 %, the coat 75 % at most). And no point is pushed farther than 0.4 edges off
   the garment to get out of the body, or flaps stand off a ragged cuff.
-- Not good: the coat still hangs rather stiffly, because its back is one piece with the body in that model. The figure of the test has its sleeves painted onto its
+- The coat still hung stiffly. Its back being one piece with the body was not the reason: neck, fronts and hem of an open coat are **one** edge, and the sheet hung from all of it.
+  Now only the top of such an edge holds (doctor of 25 December: 681 free points of 1,671 instead of 106). The figure of the test has its sleeves painted onto its
   trunk, and its shirt opens in the armpits.
 - Measuring depth on the doctor: his bones are not those of the figure. A script that knew only the figure's gave 0.0 for him without having measured anything.
 

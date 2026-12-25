@@ -348,7 +348,7 @@ Select the animal's own `AnimationPlayer`, choose `run` in the Animation panel a
 Add a `FastFlesh3D` as a child of the character's `MeshInstance3D`. The skin then gives way to physics bodies and to tight clothes that lie on
 this mesh (`body_meshes`), comes out a little around them, and swings when the character lands. Mesh, skeleton, animations and materials stay.
 
-- **How soft each part is** comes from the names of the bones: belly and thighs are soft, a head nearly hard, hands and feet hard. `parts` changes
+- **How soft each part is** comes from the names of the bones: belly and thighs are soft, a head nearly hard, hands, feet, paws and an insect's legs hard. `parts` changes
   that, for example `{"head": 0.6}` for softer cheeks. `painted` takes it from a colour of the vertices as well.
 - **`max_depth`** is how deep something can press in, 4 cm. **`firmness`** makes that harder, **`swing`** and **`damping`** are for the wobble.
 - **`cell`** is the distance between the computed points. On an AMD integrated GPU a whole person takes 0.5 ms at 2.5 cm and 0.9 ms at 1.5 cm.
@@ -407,8 +407,9 @@ outfit.put_on("skirt")                           # in whatever pose the characte
   tights stay on the arm or leg and only their folds follow the bones. A sleeve that was painted onto the side of the trunk opens in the armpit
   when the arm goes up: make the character with its arms away from the body.
 - Tested with a made-up figure in skirt and shirt (2,150 points) and with a painted man in an open coat (1,687 points), walking and turning. No point of
-  the skirt was in a leg, also not after dressing again in the middle of a step. The shirt went up to 3.2 mm into the trunk, the coat up to 1.8 mm
-  into the body (12 pictures of the walk were looked at). The figure's shirt, painted onto the side of its trunk, stretches to 4.7 times its length in the armpits.
+  the skirt was in a leg, also not after dressing again in the middle of a step. The shirt went up to 3.2 mm into the trunk. The open coat
+  swings from the collar down: in 12 moments of a walk with turns, 0.05 % of its points were deeper than 2 mm in the body, all at the inner corner of the
+  front hem, which swings in under the lower edge of the body, up to 61 mm: that model's body is the coat, one solid block from there up. A flap that swings away shows it. The figure's shirt, painted onto the side of its trunk, stretches to 4.7 times its length in the armpits.
 - On an AMD integrated GPU the coat takes 3.2 ms for each tick, skirt and shirt together 4.6 ms. Getting dressed takes 1 to 2 s once.
 
 ## Quality

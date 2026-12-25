@@ -21,6 +21,8 @@ const SOFT := [["thumb", 0.0], ["index", 0.0], ["middle", 0.0], ["ring", 0.0], [
 	["forearm", 0.35], ["lowerarm", 0.35], ["arm_2", 0.35], ["shoulder", 0.4], ["clavicle", 0.4], ["arm", 0.6],
 	["shin", 0.45], ["calf", 0.45], ["lowerleg", 0.45], ["leg_2", 0.45], ["thigh", 0.9], ["leg", 0.9]]
 
+const REST := &"tinynedo_rest"
+
 ## The body. Empty: the node this one is under.
 @export_node_path("MeshInstance3D") var body := NodePath()
 @export_group("How soft")
@@ -88,6 +90,7 @@ var _mesh: Mesh
 var _own: ArrayMesh                            # drawn in its place, the GPU writes into it
 var _flesh: World.Flesh
 var _world: Node
+var _rest_weight := 0.0                        # of REST, see keep()
 var _made := {}                                # what the properties are turned into numbers with
 
 
@@ -118,10 +121,20 @@ func start() -> void:
 	if error != "":
 		push_warning("%s stays hard: %s" % [name, error])
 		stop()
+	else:
+		RenderingServer.frame_pre_draw.connect(_keep)
+
+
+func _keep() -> void:
+	if _own != null and is_instance_valid(_mesh_node):
+		_rest_weight = keep(_mesh_node, _own, _rest_weight)
 
 
 ## The mesh is as it was without this node.
 func stop() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_keep):
+		RenderingServer.frame_pre_draw.disconnect(_keep)
+	_rest_weight = 0.0
 	if _flesh != null and is_instance_valid(_world):
 		_world.remove(_flesh)
 	_flesh = null
@@ -176,6 +189,7 @@ func _start() -> String:
 	ground.pose = pose
 	ground.size = size
 	ground.skin = pose.skin_rows(topo, only)
+	ground.bends = pose.bends(topo, only)
 	ground.tris = tris
 	_flesh = World.Flesh.new()
 	_flesh.ground = ground
@@ -457,7 +471,9 @@ func _draw_mesh(topo: Dictionary, only: PackedInt32Array, tris: PackedInt32Array
 	_show(_own)
 
 
-## The same mesh, and the GPU may write into it.
+## The same mesh, and the GPU may write into it. Godot mixes the blend shapes of an imported mesh as shares: what is not theirs is
+## the mesh itself, so a dent in it would fade as they come on, and stand out when they are more than 1 together. One more shape,
+## the mesh as it is without a dent, takes away as much as all others give: then the dent stays whole. See keep().
 static func copy(mesh: Mesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	var made := mesh as ArrayMesh              # null for a box, a ball and so on
@@ -465,6 +481,8 @@ static func copy(mesh: Mesh) -> ArrayMesh:
 		out.blend_shape_mode = made.blend_shape_mode
 		for k in made.get_blend_shape_count():
 			out.add_blend_shape(made.get_blend_shape_name(k))
+		if _shares(made):
+			out.add_blend_shape(REST)
 	for s in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(s)
 		var flags: int = Mesh.ARRAY_FLAG_USE_STORAGE_BUFFER
@@ -472,10 +490,33 @@ static func copy(mesh: Mesh) -> ArrayMesh:
 		if made != null:
 			kind = made.surface_get_primitive_type(s)
 			flags |= made.surface_get_format(s) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
-		out.add_surface_from_arrays(kind, arrays, made.surface_get_blend_shape_arrays(s) if made != null else [],
+		var shapes: Array[Array] = []
+		if made != null:
+			shapes = made.surface_get_blend_shape_arrays(s)
+		if made != null and _shares(made):
+			shapes.append([arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_TANGENT]])
+			shapes[-1].resize(shapes[0].size())
+		out.add_surface_from_arrays(kind, arrays, shapes,
 				_lods(mesh, s, arrays[Mesh.ARRAY_VERTEX].size()), flags)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	return out
+
+
+static func _shares(mesh: ArrayMesh) -> bool:
+	return mesh.get_blend_shape_count() > 0 and mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
+
+
+## Before every picture: gives REST its weight, for `mesh` from copy() that `node` draws. `was` is what this gave the last time.
+static func keep(node: MeshInstance3D, mesh: ArrayMesh, was: float) -> float:
+	var last := mesh.get_blend_shape_count() - 1
+	if last < 0 or mesh.get_blend_shape_name(last) != REST:
+		return 0.0
+	var sum := 0.0
+	for k in last:
+		sum += node.get_blend_shape_value(k)
+	if sum != was:
+		RenderingServer.instance_set_blend_shape_weight(node.get_instance(), last, -sum)
+	return sum
 
 
 ## The levels of detail an imported mesh has, as add_surface_from_arrays() wants them.

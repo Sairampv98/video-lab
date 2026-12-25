@@ -72,15 +72,15 @@ Version 1.3.0 came after that merge. It is on `tinynedo-gpu`, made in the worktr
 
 The order is a suggestion; the user has not set one. Version 1.3.0 of the same day changed this list.
 
-1. **The dancer costs about 15 ms of GPU time** on the AMD integrated GPU (22 before in the same runs), 6 of them for finding contacts (`FIND` in
-   `soft.comp`, 13 before), 5 for the steps, 4 for hair. Compare two copies by turns with `scenes/compare_cost.py`: a warm laptop
+1. **The dancer costs about 13 ms of GPU time** on the AMD integrated GPU (15 in 1.4.0), 4 of them for finding contacts (`FIND` in
+   `soft.comp`, 6 in 1.4.0), 5 for the steps, 4 for hair. Compare two copies by turns with `scenes/compare_cost.py`: a warm laptop
    changes single runs by a third. Tried without gain: entries 0.7 of an edge apart (two sheets 1.8 to 3.3 ms).
 2. **Skirts mix when they leave the water.** Seen in the film, not measured. Scene: `dancer`, clip `dive`.
 3. **Loose specks around the head** when long hair moves fast: one cause is found and gone. A point deep in the skin pulled its strand out so hard that
    the strand cracked like a whip (up to 5 m/s, 2 of 1,100 strands). `strands.comp` lets nothing that holds a strand together make speed now. Not looked for again in the dancer's film.
 4. **Cloth pressed between two boxes trembles** at up to 2 m/s. Scene: `hard`. Tried without any effect: to measure in `OP_FINISH` how fast a point
    came before any shape has pushed it, so that the push of one box is not speed towards the other.
-5. **Fast clips stretch single edges** up to 2.9 times their length and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
+5. **Fast clips stretch single edges** up to 4.9 times their length (code before the new search: 4.1) and let points 3 cm into the body. Scene: `dancer`, clip `kick_spin`.
 6. **One sheet of simple cloth is slower than with Jolt alone**: 1.5 against 1.0 ms a frame. Scene: `side`.
 7. **Not tested:** 1.3.0 on a T4 or on Linux, Intel GPUs, macOS, phones, and the `colab-mcp` way of the Colab guide.
 
@@ -143,16 +143,82 @@ computer). What is missing in them, and the wishes that are not begun, are in `G
 - Where Godot's own way is better, it may be used. Wet cloth and hair have to turn darker and lighten as they dry, and wet hair has to clump.
 - The approvals of 2026-12-24 were for the commits of versions 1.2.0 and 1.3.0 only. Both repositories are public.
 
-## A cape that flies up while its wearer stands still (2026-12-25, found by the cloud session, not fixed yet)
+## A painted character that dresses itself (2026-12-25)
 
-- Scene a03 of `projects/anim_check` on the branch `cloud-studio`: some time after the throw the cape rises over the head. No wind, the held edge
-  is still, and it happens without any capsule of the body too. So it comes from the tinyNeDO cloth (`cloth.gd`) itself.
-- `pull_limit` is not the cause: with 0 it flew in two of three starts. More steps help: with `steps_per_frame` 8 it stayed calm in five of six
-  starts, and once it hung on the shoulder from the start. With 6 steps it flew in two of three.
-- The same cape as a `FastSoftBody3D`, pinned to the same bone, with the character in `body_meshes`, stayed down in nine of nine runs.
-  To do, once `cloud-studio` is merged: `_bend()` in `previz2godot/godot_addon/build_scene.gd` makes capes that way.
-- `garment_sheet.py` of the same branch refuses the woman of round 34, split with `--clothes top,bottom,band` or `bottom,band`: "1 edges of its sheet
-  would belong to more than two triangles". One bad edge should be cut open instead.
+- `outfit.gd` (`FastOutfit3D`), self-test part `outfit`. It turns every `sheet_NAME` of an imported character into a `FastSoftBody3D`. The sheets come from
+  `studio/tools/garment_sheet.py`. Godot's import takes the vertex colour for paint, here it is the freedom of the points, so the cloth gets a copy of the material.
+- Three faults in the plugin came out with it, all fixed:
+  1. A soft body that was taken out of the tree and put back got no driver and stood still (`_enter_tree()` in `soft_body.gd`, `queue_free()` in `driver.gd`).
+  2. While a new garment settles, up to 1 s is computed in one picture. What was worn already was computed along, so it moved on by as much in one picture. It waits now (`worn` in `world.gd`).
+  3. A body that something is put on again in the middle of a movement could sweep through the new garment on its way there (`into == 0.0` in `_tick()`).
+- **The search for contacts (`OP_FIND`) is faster, with the same quality.** (Two runs of the same code can differ by 2 to 3 cm in single points, before and after.) Its time is set by the slowest group of 64 points: half of the points took as long as
+  all. So each point has to do less. The place of a corner in the middle of the tick is computed once (`OP_HALF`, kept in `aim`), duplicates are dropped before
+  they are looked at, and the pieces in the table are as wide as nine of ten triangles need (`Parts.reaches()`), not one cloth edge. A fixed factor of 0.7
+  was tried: better for clothes, but on regular grids it cuts every triangle in four, and touching sheets got 30 % slower.
+- `garment_sheet.py` held every cloth that lies near a leg, so the hem of an open coat could not swing. It now holds only what goes round the limb (`goes_round()`:
+  7 of 8 directions within 6 % of the height; tights and sleeves go round 88 to 100 %, the coat 75 % at most). And no point is pushed farther than 0.4 edges off
+  the garment to get out of the body, or flaps stand off a ragged cuff.
+- Not good: the coat still hangs rather stiffly, because its back is one piece with the body in that model. The figure of the test has its sleeves painted onto its
+  trunk, and its shirt opens in the armpits.
+- Measuring depth on the doctor: his bones are not those of the figure. A script that knew only the figure's gave 0.0 for him without having measured anything.
+
+### Garments drawn one by one: the cyclops (2026-12-25)
+
+- The user's idea, tried on the cyclops: base body, tunic, trousers and belt each by itself, then put together. It is much better than splitting one painted model:
+  the tunic has exactly four openings and the trousers three, no holes, and the trousers go on under the tunic. In Godot belt, tunic and trousers come off and go on again.
+- Files: `D:\video-studio-out\godot-plugin-tests\cyclops` (`film.png`, `dressed.glb`, `dressed_sheet.glb`, `pictures`, `scripts`). The scripts still hold rows and
+  thresholds of this one character: making a tool of them is the next step.
+- How: Qwen on a T4 draws each garment alone (`jobs.json`, `jobs2.json`, 20 s a picture). It does not keep the scale (tunic up to 1.3 times too big), so `reg.py` fits
+  each drawing onto the character's own picture, keeps the character's pixels where the garment is seen, and takes the drawing only for what was hidden.
+  `dress.py` grows a shell over the base body out to the garment's outline, clips it exactly along the outline, takes the weights from the body, and keeps the trousers under
+  the tunic. `sheet3d build --prop` is not for clothes: it makes boxes of them.
+- `garment_sheet.py` leaves a closed garment (a belt) solid, and it holds the cloth that it lies on. In mode `separate` no underside is opened.
+- Not good yet: the neckline is ragged at the back and shows a little grey of the base suit there. The drawn trousers have the seams of jeans, no picture showed that part. The base pictures show a suit with sleeves, so `dress.py` paints arms and neck in
+  the colour of the skin; the prompt for base pictures (section 8) now asks for a suit without sleeves. How deep the cloth goes into
+  this body was looked at in pictures, not measured. The belt keeps holding the tunic after it is taken off, because the freedom is fixed in the file.
+
+## Shape keys of a face (2026-12-25)
+
+- Tested with GNM's head (`OPENXR_HEAD`, 68 shapes) as a GLB in our contract: body, mouth and both eyes as nodes of their own on four bones. Godot 4.8 imports names,
+  distances and an animation of the weights exactly, from the editor and at run time. A GLB with sparse accessors gives the same and is 27 % smaller (16.6 against 22.7 MB).
+- **A shape that moves two meshes has to be set on both**: `jaw_drop` is on `body` and on `mouth` (teeth, tongue). A clip needs a track for each.
+- Two faults found and fixed. Godot imports shapes in the mode "normalized": the mesh itself counts only as 1 minus the sum of the weights, so a dent faded and
+  turned around. `flesh.gd` gives its copy one more shape, `tinynedo_rest`, with minus that sum. And contacts and hair roots did not know the shapes at all: now `OP_SKIN` adds them
+  (`Pose.bends()`, buffer `bend`). Of soft skin it moves the points along, or the lids would swing after every blink.
+- Test: part `shapes` of the self test. Scenes `physics`, `hard`, `coarse`, `net` and `stack` give the same as before.
+- What the sheet3d session will deliver (its message of 2026-12-25, no such file tried here yet): `teeth`, `tongue`, `eyebrows`, `eyelashes`, `eye_l` and `eye_r` as nodes of
+  their own, shapes with ARKit names (`eyeBlinkLeft`, `jawOpen`), each mesh with only the shapes that move it. So match shapes by name, never by index. The jaw turns by its bone.
+- Its yardstick for cloth, not measured here: the NeDO solver of Humanoit, a skirt of 4,080 points on a walking body, 5 s of film in 148 s on the processor, no point in the
+  body in the frames that were checked, stretch at most 6 %. To compare, the plugin has to run the same skirt and the same walk.
+- Not tested: a cloth on a moving face, lips or lids that share a place in the rest pose (points at one place are one point), and Linux.
+
+## A cape that flew up while its wearer stood still (2026-12-25, found by the cloud session, fixed)
+
+- Scene a03 of `projects/anim_check`: some time after the throw the cape rose over the head, without wind, with a still edge, also without any capsule
+  of the body. It came from the tinyNeDO cloth (`cloth.gd`) itself; `pull_limit` was not the cause, and more steps only made it rarer.
+- Film capes are `FastSoftBody3D` now (`_cape()` in `previz2godot/godot_addon/build_scene.gd`): a garment with all its weight on `spine_2`, its upper
+  edge pinned to the skin, `body_meshes` = the character and whatever it sits on, `pull_limit` 4, `settle` 1 s.
+- Three things in the plugin had to change for that, all of them for clips that move the character with its bones while the skeleton node stays:
+  `Pose.whereabouts()` sees such a jump (before, a skirt was stretched to 4.5 times its length); while clothes settle, the trunk (`_find_trunk()`) is in
+  its final place from the beginning and only the limbs are on their way; and `pull_limit` (`_spare()` in `world.gd`) as in `cloth.gd`.
+- Measured at 24 pictures a second, 0.51 m of cape; pictures in which the hem was higher than 25 cm under the shoulders:
+
+  | scene | pictures | tinyNeDO cloth | now |
+  |---|---|---|---|
+  | a02, throw and catch | 152 | 0 | 0 |
+  | a03, throw and wave | 152 | 24, in 17 of them above the shoulders | 0 |
+  | a04, pick up, walk, bounce, sit | 275 | 28, in 8 of them above the shoulders | 10 to 16, none above the shoulders |
+
+  Those in a04 are the landing, where the cape comes to lie on the mattress.
+- The dancer's kick, three runs before and three after: deepest point 26 to 43 mm and 25 to 46 mm, so no change. The README had 21 to 28 mm from three
+  lucky runs; it has the range of all ten now.
+- Found on the way: clothes could not be taken off while the game runs (`set_point_pinned(i, false)` did nothing once they were on), and a new
+  `total_mass` let go of their waistband. Both fixed (`_is_held()`, `_let_go()` in `world.gd`), both in the self-test part `wear`.
+- `PlaneMesh` lists its lower row first. A cape that is held by "the first points" stands on end.
+- Hair, flags, sheets and balls of a film are tinyNeDO cloth as before.
+- `garment_sheet.py` refused the woman of round 34 ("1 edges of its sheet would belong to more than two triangles"): closing a small hole could give an
+  edge a third triangle. It now picks another corner of the hole, or leaves the hole. Her sheet has 1,669 points, but only 103 of them are free,
+  because that model has no body under its clothes.
 
 ## Soft skin: replay and the comparison, after 1.4.0 (2026-12-25)
 

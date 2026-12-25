@@ -9,6 +9,7 @@ var mesh: ArrayMesh
 var _node: MeshInstance3D
 var _rd: RenderingDevice
 var _scale := 1.0
+var _rest_weight := 0.0
 var _parts := []                               # [surface, its vertices, first in `fine`, how many there]
 var _shader := RID()
 var _pipe := RID()
@@ -55,6 +56,12 @@ func _init(node: MeshInstance3D, t: Dictionary) -> void:
 			all.append(u)
 		_sets.append(_rd.uniform_set_create(all, _shader, 0))
 	Flesh.draw(node, mesh)
+	RenderingServer.frame_pre_draw.connect(_keep)
+
+
+func _keep() -> void:
+	if is_instance_valid(_node):
+		_rest_weight = Flesh.keep(_node, mesh, _rest_weight)
 
 
 func show(dents: PackedByteArray) -> void:
@@ -77,6 +84,8 @@ func show(dents: PackedByteArray) -> void:
 
 ## The character gets its own mesh back.
 func stop() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_keep):
+		RenderingServer.frame_pre_draw.disconnect(_keep)
 	if is_instance_valid(_node) and _node.is_inside_tree():
 		Flesh.draw(_node, _node.mesh)
 

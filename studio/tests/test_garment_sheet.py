@@ -78,6 +78,15 @@ def skirt(around=256, down=110, under=18, tight=False):
     return p, t
 
 
+def belt(around=64, n=10):
+    """a closed ring round the skirt, 6 cm under its upper edge"""
+    p = [[(0.155 + 0.012 * np.cos(b)) * np.cos(a), 0.94 + 0.02 * np.sin(b), (0.205 + 0.012 * np.cos(b)) * np.sin(a)]
+         for b in np.linspace(0, 2 * np.pi, n, endpoint=False) for a in np.linspace(0, 2 * np.pi, around, endpoint=False)]
+    t = grid(n, around)
+    last = grid(2, around) + (n - 1) * around
+    return np.array(p), np.concatenate([t, last % (n * around)])
+
+
 def shirt_radius(a, y):
     d = np.array([np.cos(a), np.sin(a)])
     r = np.hypot(np.cos(a) / 0.135, np.sin(a) / 0.185) ** -1          # the torso, an ellipse
@@ -143,7 +152,7 @@ def figure(path, garments=('skirt', 'shirt'), mode='base', small=False, tight=Fa
         bp.append(p); bt.append(t + base); base += len(p)
     pieces = [('body', np.concatenate(bp), np.concatenate(bt), 'body')]
     for g in garments:
-        p, t = skirt(tight=tight) if g == 'skirt' else shirt()
+        p, t = skirt(tight=tight) if g == 'skirt' else belt() if g == 'belt' else shirt()
         if small:
             p = (p - [0, 1.0, 0]) * 0.12 + [0, 1.0, 0]
         pieces.append((f'clothes_{g}', p, t, g))
@@ -173,6 +182,18 @@ def sheet(doc, binc, name):
     t = acc_read(doc, binc, pr['indices'], as_float=False).reshape(-1, 3).astype(int)
     first, tw = GS.weld(a['POSITION'].astype(np.float64), t)          # welded as the plugin welds
     return a, t, first, tw, pr, ni
+
+
+class RoundALimb(unittest.TestCase):
+    def test_tights_go_round_a_leg_and_the_flap_of_a_coat_does_not(self):
+        a, b = np.array([0.0, 0.9, 0.09]), np.array([0.0, 0.5, 0.09])
+        th, y = np.meshgrid(np.linspace(0, 2 * np.pi, 16, endpoint=False), np.linspace(0.52, 0.88, 13))
+        for name, on, want in (('tights', np.ones(th.size, bool), True), ('flap', np.sin(th.ravel()) > -0.1, False)):
+            P = np.stack([0.08 * np.cos(th.ravel()), y.ravel(), 0.09 + 0.08 * np.sin(th.ravel())], 1)[on]
+            got = GS.goes_round(P, a, b, 0.105, 0.05)
+            self.assertEqual(set(got.tolist()), {want}, name)
+        far = np.stack([0.2 * np.cos(th.ravel()), y.ravel(), 0.09 + 0.2 * np.sin(th.ravel())], 1)
+        self.assertFalse(GS.goes_round(far, a, b, 0.105, 0.05).any(), 'the hem of a skirt goes round it too, but far off')
 
 
 class T(unittest.TestCase):
@@ -283,6 +304,23 @@ class T(unittest.TestCase):
         GS.run(self.src, again)
         self.assertEqual(again.read_bytes(), self.out.read_bytes())
 
+    def test_a_closed_belt_stays_solid_and_holds_the_cloth_under_it(self):
+        with tempfile.TemporaryDirectory() as td:
+            red = {}
+            for g in (('skirt',), ('skirt', 'belt')):
+                src = figure(Path(td) / 'f.glb', garments=g, mode='separate')
+                rep = GS.run(src, Path(td) / 'o.glb')
+                self.assertEqual([s['name'] for s in rep['sheets']], ['sheet_skirt'])
+                self.assertEqual(rep['solid'], ['clothes_belt'] if 'belt' in g else [])
+                a = sheet(*read_glb(Path(td) / 'o.glb'), 'sheet_skirt')[0]
+                near = np.abs(a['POSITION'][:, 1] - 0.94) < 0.01
+                red[g] = (a['COLOR_0'][near, 0].max(), a['COLOR_0'][:, 0].max())
+            self.assertLess(red[('skirt', 'belt')][0], 0.2)
+            self.assertGreater(red[('skirt',)][0], red[('skirt', 'belt')][0])
+            self.assertGreater(red[('skirt', 'belt')][1], 0.9)                 # the hem still swings
+            with self.assertRaises(GS.Refuse):
+                GS.run(figure(Path(td) / 'b.glb', garments=('belt',), mode='separate'), Path(td) / 'p.glb')
+
     def test_colour_parts_model_gets_a_sheet_with_a_note(self):
         with tempfile.TemporaryDirectory() as td:
             src = figure(Path(td) / 'f.glb', garments=('skirt',), mode='regions')
@@ -320,6 +358,34 @@ class T(unittest.TestCase):
                     self.assertEqual(r.stdout.count('.'), r.stdout.rstrip().count('.'))
                     self.assertEqual(len(r.stdout.strip().split('\n')), 1)
                     self.assertFalse(out.exists())
+
+
+class Holes(unittest.TestCase):
+    """a patch over a small hole must not bring a third triangle to any edge (the dress of a real model was refused for one)"""
+
+    def holed(self, bridge):
+        """a flat ring round a square hole 0-1-2-3 whose corners 0 and 2 are nearest; `bridge`: the edge 0-2 is there already, and full"""
+        P = [(0, 0, 0.4), (0.5, 0, 0), (0, 0, -0.4), (-0.5, 0, 0)]
+        P += [(3 * x, 0, 3 * z) for x, _, z in P]
+        t = []
+        for k in range(4):
+            a, b = k, (k + 1) % 4
+            t += [[a, b, a + 4], [b, b + 4, a + 4]]
+        if bridge:
+            P += [(0, 1, 0), (0, -1, 0)]
+            t += [[0, 2, 8], [2, 0, 9], [0, 8, 9], [2, 9, 8]]        # a closed bit, so that it has no rim of its own
+        return np.array(t), np.array(P, float)
+
+    def most(self, t):
+        e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
+        return np.unique(e, axis=0, return_counts=True)[1].max()
+
+    def test_an_edge_that_is_full_is_not_used_again(self):
+        for bridge in (False, True):
+            t, P = self.holed(bridge)
+            got, added = GS.fill_small_holes(t, P, P[4:8], 1.0)            # the outer rim is an opening of the garment
+            self.assertLessEqual(self.most(got), 2, f'bridge {bridge}')
+            self.assertEqual(added, 2, f'bridge {bridge}: the hole is closed, the other way round if it has to be')
 
 
 if __name__ == '__main__':

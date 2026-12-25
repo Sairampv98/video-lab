@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -14,6 +14,7 @@ const Replay := preload("../replay.gd")
 const Flesh := preload("../flesh.gd")
 const SkinLight := preload("../skin.gd")
 const Quality := preload("../quality.gd")
+const Outfit := preload("../outfit.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -485,6 +486,207 @@ func _wear() -> void:
 		await process_frame
 	got["stretch_after_jump"] = _stretch(skirt)
 	got["away_m"] = _middle(skirt).distance_to(skeleton.global_position)
+	var hem := _hem(skirt)
+	skeleton.set_bone_pose_position(0, Vector3(3, 0.5, 2))      # a clip that has the place of the character in its bones
+	skeleton.set_bone_pose_rotation(0, Quaternion(Vector3.UP, 2.0))
+	await process_frame
+	await process_frame
+	got["hem_m"] = hem
+	got["hem_after_bone_jump_m"] = _hem(skirt)
+	got["stretch_after_bone_jump"] = _stretch(skirt)
+	skirt.queue_free()
+	await process_frame
+	for limit: float in [0.0, 4.0]:                             # a cape: put on far from the rest pose, then a fall of 0.6 m at 3 g
+		var cape := SoftNode.new()
+		cape.mesh = _strip()
+		cape.settle = 1.0
+		cape.pull_limit = limit
+		skeleton.add_child(cape)
+		cape.skeleton = cape.get_path_to(skeleton)
+		for i in 9:
+			cape.set_point_pinned(i, true)
+		var most := -INF
+		for t in 60:
+			await process_frame
+			if Takeover.driver(cape) != null and t < 20:
+				most = maxf(most, _rise(cape))
+		got["cape_at_start_%d_m" % int(limit)] = most
+		var from := skeleton.position
+		most = -INF
+		for t in 30:
+			skeleton.position = from - Vector3(0, minf(0.5 * 29.4 * pow(t / 60.0, 2), 0.6), 0)
+			await process_frame
+			most = maxf(most, _rise(cape))
+		got["cape_in_fall_%d_m" % int(limit)] = most
+		cape.wind = Vector3(0, 0, -4)
+		cape.gusts = 0.1 * limit                                 # 0, then 0.4
+		var low := INF
+		var high := 0.0
+		for t in 90:
+			await process_frame
+			low = minf(low, Takeover.driver(cape).soft.wind.length())
+			high = maxf(high, Takeover.driver(cape).soft.wind.length())
+		got["wind_%d_mps" % int(limit)] = [low, high]
+		cape.wind = Vector3.ZERO
+		cape.total_mass *= 2.0                                   # must not let go of the edge
+		for t in 30:
+			await process_frame
+		var hook := skeleton.global_transform * skeleton.get_bone_global_pose(1) * Vector3(0, 0.5, -0.13)
+		got["cape_held_%d_mm" % int(limit)] = 1000.0 * _edge(cape).distance_to(hook)
+		for i in 9:                                              # taken off
+			cape.set_point_pinned(i, false)
+		for t in 30:
+			await process_frame
+		got["cape_let_go_%d_m" % int(limit)] = hook.y - _edge(cape).y
+		cape.queue_free()
+		await process_frame
+
+
+## A painted character with two light sheets of cloth: dressed, a skirt taken off and put on again while the leg in it swings.
+func _outfit() -> void:
+	var skeleton := Skeleton3D.new()
+	skeleton.add_bone("leg")                                    # swings from its upper end, the trunk stands still
+	skeleton.add_bone("trunk")
+	skeleton.set_bone_parent(1, 0)
+	skeleton.set_bone_rest(0, Transform3D(Basis(), Vector3(0, 0.5, 0)))
+	skeleton.reset_bone_poses()
+	stage.add_child(skeleton)
+	var skin := Skin.new()
+	skin.add_bind(0, Transform3D(Basis(), Vector3(0, -0.5, 0)))
+	skin.add_bind(1, Transform3D(Basis(), Vector3(0, -0.5, 0)))
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true                     # as Godot imports it
+	var parts := {}
+	for one: Array in [["body", _tube(24, 21, 0.1, 0.1, 1.0, 0.0)], ["clothes_skirt", _tube(32, 13, 0.12, 0.25, 0.4, 0.3)],
+			["sheet_skirt", _red(_tube(32, 13, 0.12, 0.25, 0.4, 0.3))], ["sheet_collar", _red(_tube(32, 7, 0.12, 0.2, 0.15, 0.8))],
+			["clothes_belt", _tube(32, 3, 0.15, 0.15, 0.04, 0.58)]]:       # no sheet: it stays solid
+		var m := MeshInstance3D.new()
+		m.name = one[0]
+		m.mesh = one[1]
+		m.skin = skin
+		m.material_override = paint
+		skeleton.add_child(m)
+		m.skeleton = m.get_path_to(skeleton)
+		parts[one[0]] = m
+	var outfit := Outfit.new()
+	skeleton.add_child(outfit)
+	await outfit.dressed
+	got["garments"] = outfit.garments()
+	got["painted_hidden"] = not parts.clothes_skirt.visible and not parts.sheet_skirt.visible and not parts.sheet_collar.visible
+	got["paint_kept"] = paint.vertex_color_use_as_albedo and not outfit.cloth("skirt").material_override.vertex_color_use_as_albedo
+	var deep := {"first": 0.0, "again": 0.0}
+	var jump := 0.0
+	var before := PackedVector3Array()
+	for t in 150:
+		var q := Quaternion(Vector3.RIGHT, 0.6 * sin(t * 0.12))
+		skeleton.set_bone_pose_rotation(0, q)
+		skeleton.set_bone_pose_rotation(1, q.inverse())
+		if t == 60:
+			outfit.take_off("skirt")
+		if t == 92:                                              # the leg is far out: sin(11.04) = -1
+			outfit.put_on("skirt")
+		await process_frame
+		if t == 5:
+			got["on_gpu"] = Takeover.driver(outfit.cloth("skirt")) != null and Takeover.driver(outfit.cloth("collar")) != null
+		if t == 70:
+			got["off"] = not outfit.is_on("skirt") and Takeover.driver(outfit.cloth("skirt")) == null and outfit.is_on("collar")
+		if t > 5 and t < 60 or t > 96:
+			var k := "first" if t < 60 else "again"
+			deep[k] = maxf(deep[k], _in_leg(outfit.cloth("skirt"), skeleton))
+		var now := _points(outfit.cloth("collar")) if t > 5 else PackedVector3Array()
+		if t > 88 and t < 100 and before.size() == now.size():   # the other garment must not notice
+			for i in now.size():
+				jump = maxf(jump, 1000.0 * now[i].distance_to(before[i]))
+		before = now
+	got["belt"] = outfit.is_on("belt") and parts.clothes_belt.visible and outfit.cloth("belt") == null
+	outfit.take_off("belt")
+	got["belt_off"] = not outfit.is_on("belt") and not parts.clothes_belt.visible
+	outfit.put_on("belt")
+	got["belt_again"] = outfit.is_on("belt") and parts.clothes_belt.visible
+	got["on_again"] = outfit.is_on("skirt") and Takeover.driver(outfit.cloth("skirt")) != null
+	got["in_leg_mm"] = deep.first
+	got["in_leg_again_mm"] = deep.again
+	got["collar_jump_mm"] = jump
+	outfit.queue_free()
+	await process_frame
+	await process_frame
+	got["painted_back"] = parts.clothes_skirt.visible and skeleton.find_children("*", "SoftBody3D", true, false).is_empty()
+
+
+## The red of its vertex colour says how far a point may swing: 0 at the upper edge, 1 at the lower one.
+func _red(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var p: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var box := mesh.get_aabb()
+	var c := PackedColorArray()
+	for q in p:
+		c.append(Color(clampf(1.05 * (box.end.y - q.y) / box.size.y - 0.05, 0.0, 1.0), 0, 0))
+	arrays[Mesh.ARRAY_COLOR] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+## How deep a point is in the leg, below the place where it bends.
+func _in_leg(s: SoftBody3D, skeleton: Skeleton3D) -> float:
+	var deep := 0.0
+	var to := (skeleton.global_transform * skeleton.get_bone_global_pose(0)).affine_inverse()
+	for p in _points(s):
+		var q := to * p
+		if q.y < -0.1 and q.y > -0.5:
+			deep = maxf(deep, 0.1 - Vector2(q.x, q.z).length())
+	return 1000.0 * deep
+
+
+## A cape of 0.4 x 0.5 m behind the tube, held by its upper edge: the first 9 points.
+func _strip() -> ArrayMesh:
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(0.4, 0.5)
+	sheet.subdivide_width = 7
+	sheet.subdivide_depth = 9
+	sheet.orientation = PlaneMesh.FACE_Z
+	var arrays := sheet.get_mesh_arrays()
+	var p: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for i in p.size():
+		p[i] = Vector3(p[i].x, 0.75 - p[i].y, -0.13)             # PlaneMesh begins with the lower row
+		bones.append_array([1, 0, 0, 0])
+		weights.append_array([1.0, 0.0, 0.0, 0.0])
+	arrays[Mesh.ARRAY_VERTEX] = p
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+func _edge(s: SoftBody3D) -> Vector3:
+	var p := _points(s)
+	var sum := Vector3.ZERO
+	for i in 9:
+		sum += p[i] / 9.0
+	return sum
+
+
+## How far the lower edge of such a cape is above the upper one: hanging, -0.5.
+func _rise(s: SoftBody3D) -> float:
+	var p := _points(s)
+	var sum := 0.0
+	for i in 9:
+		sum += (p[p.size() - 9 + i].y - p[i].y) / 9.0
+	return sum
+
+
+## How far the middle of its lower edge is above that of its upper one: hanging, it is less than 0.
+func _hem(s: SoftBody3D) -> float:
+	var p := _points(s)
+	var low := 0.0
+	var high := 0.0
+	for i in 32:
+		low += p[i].y / 32.0
+		high += p[12 * 32 + i].y / 32.0
+	return low - high
 
 
 ## How deep a point is in the lower half of the tube, which does not bend.
@@ -849,6 +1051,91 @@ func _flesh() -> void:
 		deep = maxf(deep, -Vector3(dent[0][e * 20], dent[0][e * 20 + 1], dent[0][e * 20 + 2]).dot(Vector3(dent[0][e * 20 + 8], dent[0][e * 20 + 9], dent[0][e * 20 + 10])))
 	got["ring_in_mm"] = 1000.0 * deep
 	got["ring_twitch_mm"] = 1000.0 * most
+
+
+## A face in short: a slab with blend shapes as Godot imports them, one that lifts a side of it with hair on it and two that do nothing
+## where a ball presses. What is drawn is read from the picture, seen from above.
+func _shapes() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.4, 0.4)
+	plane.subdivide_width = 38
+	plane.subdivide_depth = 38
+	var arrays := plane.get_mesh_arrays()
+	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var forms: Array[Array] = []
+	for n in ["lift", "left", "right"]:
+		mesh.add_blend_shape(n)
+		var to: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+		for i in to.size():
+			match n:
+				"lift": to[i].y += 0.05 * smoothstep(0.08, 0.14, to[i].x)
+				"left": to[i].y += 0.02 * smoothstep(0.1, 0.15, to[i].z)
+				"right": to[i].y += 0.02 * smoothstep(0.1, 0.15, -to[i].z)
+		forms.append([to, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_TANGENT]])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, forms)
+	var slab := MeshInstance3D.new()
+	slab.mesh = mesh
+	var see := ShaderMaterial.new()            # how high it is, as a colour
+	see.shader = Shader.new()
+	see.shader.code = "shader_type spatial; render_mode unshaded; varying float y; void vertex() { y = VERTEX.y; } void fragment() { ALBEDO = vec3(y * 4.0 + 0.5); }"
+	slab.material_override = see
+	stage.add_child(slab)
+	root.use_hdr_2d = true
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 0.3
+	cam.position.y = 1.0
+	cam.rotation.x = -PI / 2
+	stage.add_child(cam)
+	cam.make_current()
+	var high := func(at: Vector2) -> float:    # mm
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var seen := root.get_texture().get_image()
+		return 250.0 * (seen.get_pixelv(Vector2i(cam.unproject_position(Vector3(at.x, 0, at.y)))).r - 0.5)
+	var f := Flesh.new()
+	f.max_depth = 0.03
+	slab.add_child(f)
+	var hair := Hair.new()
+	hair.strands = 200
+	hair.length = 0.02
+	hair.only_boxes = [AABB(Vector3(0.15, -1, -0.2), Vector3(0.05, 2, 0.4))] as Array[AABB]
+	hair.visible = false
+	slab.add_child(hair)
+	for t in 10:
+		await physics_frame
+		await process_frame
+	got["on_gpu"] = f.on_gpu() and hair.on_gpu()
+	slab.set_blend_shape_value(0, 1.0)
+	got["lifted_mm"] = [await high.call(Vector2(0.14, 0.0)), 50.0]      # at once, without swinging
+	for t in 5:
+		await physics_frame
+		await process_frame
+	var off := 0.0
+	var h: RefCounted = hair._hair
+	var points: PackedVector3Array = Parts.of_mesh(mesh, false).points
+	var there: PackedFloat32Array = hair._world._rd.buffer_get_data(hair._world._buf.move1, h.ground.first * 16, points.size() * 16).to_float32_array()
+	for k in range(0, h.root.size(), 8):
+		var e := int(h.root[k])
+		off = maxf(off, Vector3(there[e * 4], there[e * 4 + 1], there[e * 4 + 2]).distance_to(points[e] + Vector3(0, 0.05 * smoothstep(0.08, 0.14, points[e].x), 0)))
+	got["roots_off_mm"] = 1000.0 * off
+	slab.set_blend_shape_value(0, 0.0)
+	var ball := AnimatableBody3D.new()
+	ball.sync_to_physics = false
+	_solid(ball, SphereShape3D.new(), Vector3(0, 0.1, 0))
+	ball.get_child(0).shape.radius = 0.04
+	for t in 180:                              # until it lies still
+		await physics_frame
+		await process_frame
+		ball.position.y = lerpf(0.1, 0.025, minf(t / 60.0, 1.0))
+	var dents := []
+	for on: Array in [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.3, 0.0]]:
+		slab.set_blend_shape_value(1, on[0])
+		slab.set_blend_shape_value(2, on[1])
+		dents.append(await high.call(Vector2.ZERO))
+	got["dents_mm"] = dents
+	root.use_hdr_2d = false
 
 
 ## Without compute shaders: the same nodes, Godot's own physics, no errors.

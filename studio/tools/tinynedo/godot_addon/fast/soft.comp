@@ -58,6 +58,7 @@ layout(set = 0, binding = 24, std430) readonly buffer B24 { vec4 entry[]; };  //
 layout(set = 0, binding = 25, std430) readonly buffer B25 { vec2 len[]; };    // of a link: length at rest, kind (0 edge, 1 diagonal, 2 bending)
 layout(set = 0, binding = 29, std430) buffer B29 { vec4 aim[]; };          // where a point would be without anything in its way
 layout(set = 0, binding = 30, std430) buffer B30 { vec4 last[]; };         // how fast a point went at the end of the step before
+layout(set = 0, binding = 35, std430) readonly buffer B35 { vec4 bend[]; };       // blend shapes: first how far each is on, a float each, now and a tick ago; then for two rows of `skin` their entries, from and to; then the entries: way, which shape
 layout(set = 0, binding = 34, std430) writeonly buffer B34 { float face[]; };     // nine for a triangle: its corners, as Godot's shapes want them
 layout(set = 0, binding = 31, std430) readonly buffer B31 { vec4 load[]; };       // two for a shape: middle of its body's mass, 1 / mass; 1 / inertia, the first shape of its body
 layout(set = 0, binding = 32, std430) buffer B32 { vec4 ride[]; };         // four for a body: what the cloth did to it in this tick. Speed (w: points on it), turning, way, turned by
@@ -100,15 +101,20 @@ void main() { uint i = pc.first + gl_GlobalInvocationID.x; if (gl_GlobalInvocati
 #endif
 
 #ifdef OP_SKIN
-void main() {                               // pc.a: 1 it starts here, 2 so do its points
+void main() {                               // pc.a: 1 it starts here, 2 so do its points; pc.b: its first row in `bend`, 0 without; pc.u0: of flesh, how many blend shapes it has
     uint e = pc.first + gl_GlobalInvocationID.x;
     if (gl_GlobalInvocationID.x >= pc.count) return;
-    vec4 at = skin[e * 5u]; vec4 r = vec4(at.xyz, 1.0); vec3 p = vec3(0);
+    vec4 at = skin[e * 5u]; vec4 r = vec4(at.xyz, 1.0); vec3 p = vec3(0), by = vec3(0), go = vec3(0);
     uint i = uint(at.w);
+    if (pc.b > 0u) {
+        vec4 two = bend[pc.b + gl_GlobalInvocationID.x / 2u]; uvec2 to = uvec2(gl_GlobalInvocationID.x % 2u == 0u ? two.xy : two.zw);
+        for (uint k = to.x; k < to.y; ++k) { vec4 d = bend[k]; uint s = uint(d.w), t = s + uint(pc.u0); float now = bend[s / 4u][s % 4u]; r.xyz += now * d.xyz; by += (now - bend[t / 4u][t % 4u]) * d.xyz; }
+    }
     for (uint k = 0u; k < 8u; ++k) {
         float w = skin[e * 5u + 3u + k / 4u][k % 4u];
-        if (w > 0.0) { uint b = 3u * uint(skin[e * 5u + 1u + k / 4u][k % 4u]); p += w * vec3(dot(bone[b], r), dot(bone[b + 1u], r), dot(bone[b + 2u], r)); }
+        if (w > 0.0) { uint b = 3u * uint(skin[e * 5u + 1u + k / 4u][k % 4u]); p += w * vec3(dot(bone[b], r), dot(bone[b + 1u], r), dot(bone[b + 2u], r)); go += w * vec3(dot(bone[b].xyz, by), dot(bone[b + 1u].xyz, by), dot(bone[b + 2u].xyz, by)); }
     }
+    if (pc.u0 > 0.0) { pos[i].xyz += go; prev[i].xyz += go; move1[i].xyz += go; move0[i].xyz += go; }      // lids and lips arrive where they should: a face does not swing after its own muscles
     move1[i] = vec4(p, 1.0);
     if (pc.a > 0u) move0[i] = move1[i];
     if (pc.a == 2u) { pos[i].xyz = p; prev[i] = pos[i]; vel[i].xyz = vec3(0); }
@@ -165,6 +171,11 @@ vec3 half_way(uint i) {
     return pos[i].xyz + 0.5 * g.dt * vel[i].xyz;
 }
 
+// The search needs that three times for every triangle it looks at, so it is kept in `aim`, which is free until OP_PREDICT.
+#ifdef OP_HALF
+void main() { uint i = pc.first + gl_GlobalInvocationID.x; if (gl_GlobalInvocationID.x < pc.count) aim[i].xyz = half_way(i); }
+#endif
+
 // Two grids in one table: cloth is looked for less deep than what it is worn on, so its cells are smaller. A cell is half as
 // wide as the search goes far.
 const ivec3 SOFT = ivec3(1 << 20);
@@ -175,7 +186,7 @@ void main() {
     uint e = gl_GlobalInvocationID.x;
     if (e >= pc.count) return;
     vec4 at = entry[e]; uvec4 t = tri[uint(at.x)];
-    vec3 c = at.y * half_way(t.x) + at.z * half_way(t.y) + (1.0 - at.y - at.z) * half_way(t.z);
+    vec3 c = at.y * aim[t.x].xyz + at.z * aim[t.y].xyz + (1.0 - at.y - at.z) * aim[t.z].xyz;
     // with the slot it belongs to and whether that only follows, so OP_FIND can refuse it after one read
     spot[e] = uvec4(floatBitsToUint(c), (atomicExchange(head[cell_of(ivec3(floor(c / wide(t.w >= FOLLOWS))) + (t.w >= FOLLOWS ? ivec3(0) : SOFT))], e) & 0xffffffu) | ((t.w & 0x7fu) << 24) | (t.w >= FOLLOWS ? 0x80000000u : 0u));
 }
@@ -188,7 +199,7 @@ void main() {                               // pc.a: 0 all points, 1 or 2 every 
     uint found[K]; float far[K]; uint n = 0u;
     if (pos[i].w > 0.0) {
         uint me = info[i].x; bool itself = body[me].a.z > 0.5; float thick = body[me].a.x;
-        vec3 p = half_way(i), p0 = pos[i].xyz;
+        vec3 p = aim[i].xyz;
         for (int z = 0; z < (g.worn > 0.0 ? 304 : 152); ++z) {                                       // the cloth, then what is worn
             bool follows = z >= 152; int c = z % 152; ivec3 o;
             if (c < 27) { c = (c + 13) % 27; o = ivec3(c % 3, (c / 3) % 3, c / 9) - 1; }              // its own cell first, then those around
@@ -203,25 +214,24 @@ void main() {                               // pc.a: 0 all points, 1 or 2 every 
                 if (least > reach || (n == K && least > far[K - 1u])) continue;                      // most of them, for one read
                 uint other = (sp.w >> 24) & 0x7fu;
                 if ((sp.w >= 0x80000000u) != follows || (!follows && other == me ? !itself : !meets(g.most_shapes + other, me))) continue;
-                uint t = uint(entry[e].x); uvec4 f = tri[t];
+                uint t = uint(entry[e].x);
+                bool again = false;
+                for (uint k = 0u; k < n; ++k) again = again || found[k] == t;
+                if (again) continue;
+                uvec4 f = tri[t];
                 if (f.x == i || f.y == i || f.z == i) continue;
-                vec3 a = half_way(f.x), b = half_way(f.y), d = half_way(f.z);
+                vec3 a = aim[f.x].xyz, b = aim[f.y].xyz, d = aim[f.z].xyz;
                 vec3 s = nearest(p, a, b, d); float l = distance(p, s.x * a + s.y * b + s.z * d);
                 if (l > reach) continue;
                 if (!follows && other == me) {   // what lies next to it at rest is no contact
                     float near = min(distance(rest[i].xyz, rest[f.x].xyz), min(distance(rest[i].xyz, rest[f.y].xyz), distance(rest[i].xyz, rest[f.z].xyz)));
                     if (near < 3.0 * thick) continue;
                 }
-                bool again = false;
-                for (uint k = 0u; k < n; ++k) again = again || (found[k] & 0x7fffffffu) == t;
-                if (again) continue;
-                vec3 a0 = follows ? move0[f.x].xyz : pos[f.x].xyz, b0 = follows ? move0[f.y].xyz : pos[f.y].xyz, d0 = follows ? move0[f.z].xyz : pos[f.z].xyz;
-                uint id = t | (dot(p0 - a0, cross(d0 - a0, b0 - a0)) < 0.0 ? 0x80000000u : 0u);
                 // the nearest ones, and by number where they are equally near: the order in a cell is not always the same
                 uint k = min(n, K - 1u);
-                if (n == K && !(l < far[k] || (l == far[k] && t < (found[k] & 0x7fffffffu)))) continue;
-                while (k > 0u && (l < far[k - 1u] || (l == far[k - 1u] && t < (found[k - 1u] & 0x7fffffffu)))) { found[k] = found[k - 1u]; far[k] = far[k - 1u]; --k; }
-                found[k] = id; far[k] = l; n = min(n + 1u, K);
+                if (n == K && !(l < far[k] || (l == far[k] && t < found[k]))) continue;
+                while (k > 0u && (l < far[k - 1u] || (l == far[k - 1u] && t < found[k - 1u]))) { found[k] = found[k - 1u]; far[k] = far[k - 1u]; --k; }
+                found[k] = t; far[k] = l; n = min(n + 1u, K);
             }
         }
     }
@@ -230,9 +240,11 @@ void main() {                               // pc.a: 0 all points, 1 or 2 every 
     uint old[K];
     for (uint k = 0u; k < K; ++k) old[k] = cand[i * K + k];
     for (uint k = 0u; k < n; ++k) {
-        uvec4 f = tri[found[k] & 0x7fffffffu];
-        if (f.w >= FOLLOWS) continue;
-        vec3 a0 = pos[f.x].xyz, nn = cross(pos[f.z].xyz - a0, pos[f.y].xyz - a0);
+        uvec4 f = tri[found[k]]; bool follows = f.w >= FOLLOWS;
+        vec3 a0 = follows ? move0[f.x].xyz : pos[f.x].xyz, b0 = follows ? move0[f.y].xyz : pos[f.y].xyz, d0 = follows ? move0[f.z].xyz : pos[f.z].xyz;
+        vec3 nn = cross(d0 - a0, b0 - a0);
+        if (dot(pos[i].xyz - a0, nn) < 0.0) found[k] |= 0x80000000u;
+        if (follows) continue;
         if (abs(dot(pos[i].xyz - a0, nn)) > (body[info[i].x].a.x + body[f.w].a.x) * length(nn)) continue;
         for (uint o = 0u; o < K && old[o] != NONE; ++o) {
             uvec4 e = tri[old[o] & 0x7fffffffu];

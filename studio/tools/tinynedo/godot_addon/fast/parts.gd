@@ -193,6 +193,19 @@ static func mean_edge(tris: PackedInt32Array, at: PackedVector3Array) -> float:
 	return sum / maxi(many, 1)
 
 
+## The `r` for entries() at which nine of ten triangles stay in one piece.
+static func reaches(tris: PackedInt32Array, at: PackedVector3Array) -> float:
+	var all := PackedFloat32Array()
+	for t in range(0, tris.size() / 3, maxi(1, tris.size() / 3 / 500)):
+		all.append(0.6001 * _longest(at[tris[t * 3]], at[tris[t * 3 + 1]], at[tris[t * 3 + 2]]))
+	all.sort()
+	return all[all.size() * 9 / 10] if all.size() > 0 else 0.0
+
+
+static func _longest(a: Vector3, b: Vector3, c: Vector3) -> float:
+	return sqrt(maxf(a.distance_squared_to(b), maxf(b.distance_squared_to(c), c.distance_squared_to(a))))
+
+
 ## Places on the triangles, so that no point of one is further than `r` from one of its places: what the grid looks for.
 static func entries(tris: PackedInt32Array, at: PackedVector3Array, r: float, first: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
@@ -200,7 +213,7 @@ static func entries(tris: PackedInt32Array, at: PackedVector3Array, r: float, fi
 		var a := at[tris[t * 3]]
 		var b := at[tris[t * 3 + 1]]
 		var c := at[tris[t * 3 + 2]]
-		var long := sqrt(maxf(a.distance_squared_to(b), maxf(b.distance_squared_to(c), c.distance_squared_to(a))))
+		var long := _longest(a, b, c)
 		var m := clampi(ceili(long * 0.6 / r), 1, 40)
 		if m == 1:
 			out.append(first + t)
@@ -350,6 +363,16 @@ static func level_near(l: Dictionary, box: AABB, most: int) -> PackedInt32Array:
 		if got[t] and out.size() < most:
 			out.append(t)
 	return out
+
+
+## The wind at a moment. Its gusts never repeat within a shot, and are the same every time.
+static func gusty(wind: Vector3, gusts: float, t: float) -> Vector3:
+	if gusts <= 0.0 or wind == Vector3.ZERO:
+		return wind
+	var side := wind.cross(Vector3.UP).normalized() if absf(wind.normalized().y) < 0.9 else Vector3.RIGHT
+	var strong := sin(t * 4.1) + 0.5 * sin(t * 9.7 + 1.0)
+	var aside := sin(t * 7.9 + 2.0) + 0.5 * sin(t * 13.3)
+	return wind * (1.0 + 0.6 * gusts * strong) + (side * aside + Vector3.UP * 0.25 * sin(t * 6.7)) * (gusts * wind.length())
 
 
 ## A coarser copy of a body, good enough to lie on: of all points in a cube of this size one is left. [points, triangles]

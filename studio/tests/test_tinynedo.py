@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'fur', 'longhair', 'flesh', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -275,6 +275,29 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['inside_mm'], 2)
         self.assertLess(g['stretch'], 1.1)
         self.assertLess(g['stretch_after_jump'], 1.2)
+        self.assertLess(g['stretch_after_bone_jump'], 1.2, 'a clip that has the place of the character in its bones')
+        self.assertLess(g['hem_after_bone_jump_m'], 0.9 * g['hem_m'])
+
+    def test_a_cape_stays_down(self):
+        g = self.part('wear')                                   # 0.5 m long: -0.5 is hanging straight
+        self.assertLess(g['cape_at_start_0_m'], -0.4, 'put on in a pose far from the rest pose')
+        self.assertLess(g['cape_in_fall_4_m'], -0.4)
+        self.assertGreater(g['cape_in_fall_0_m'], -0.3, 'without the limit the body falls out of it')
+        self.assertEqual(g['wind_0_mps'], [4, 4])
+        self.assertLess(g['wind_4_mps'][0], 3.5, 'gusts')
+        self.assertGreater(g['wind_4_mps'][1], 4.5, 'gusts')
+        for k in ('0', '4'):
+            self.assertLess(g[f'cape_held_{k}_mm'], 1, 'another weight must not let go of the edge')
+            self.assertGreater(g[f'cape_let_go_{k}_m'], 0.8, 'taken off while the game runs')
+
+    def test_a_painted_character_is_dressed_undressed_and_dressed_again(self):
+        g = self.part('outfit')
+        self.assertEqual(g['garments'], ['skirt', 'collar', 'belt'])
+        for k in ('on_gpu', 'painted_hidden', 'paint_kept', 'off', 'on_again', 'painted_back', 'belt', 'belt_off', 'belt_again'):
+            self.assertTrue(g[k], k)
+        self.assertLess(g['in_leg_mm'], 2)
+        self.assertLess(g['in_leg_again_mm'], 2, 'put on while the leg is far out')
+        self.assertLess(g['collar_jump_mm'], 10, 'the garment that stays on must not notice')
 
     def test_fur_stays_on(self):
         g = self.part('fur')
@@ -361,6 +384,15 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['too_deep']['in_mm'], 33)
         self.assertLess(g['after']['in_mm'] + g['after']['out_mm'], 0.1)
         self.assertTrue(g['given_back'])
+
+    def test_a_face_that_moves_keeps_its_dents_and_its_beard(self):
+        g = self.part('shapes')
+        self.assertTrue(g['on_gpu'])
+        self.assertAlmostEqual(*g['lifted_mm'], delta=0.5, msg='a lid has to arrive at once')
+        self.assertLess(g['roots_off_mm'], 0.1)
+        self.assertLess(g['dents_mm'][0], -10)
+        for d in g['dents_mm'][1:]:
+            self.assertAlmostEqual(d, g['dents_mm'][0], delta=0.3, msg='shapes that do nothing there')
 
     def test_a_heavy_ball_comes_to_rest_on_flesh(self):
         g = self.part('flesh')

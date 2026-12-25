@@ -93,12 +93,13 @@ def key_of(act):
 
 def body_of(nodes):
     """which of Mesh2Motion's bodies a sheet3d skeleton is built like, from its bone names"""
+    from rig_clips import tail_hangs
     names = {n.get('name') or '' for n in nodes}
     has = lambda what: any(re.match(what, n) for n in names)
     if has(r'fleg_1_'):
         return 'dragon' if has(r'wing_1_') else 'fox'
     if has(r'leg_1_'):
-        return 'bird' if has(r'wing_1_') else 'kaiju' if has(r'tail_1') else 'human'
+        return 'bird' if has(r'wing_1_') else 'kaiju' if has(r'tail_1') and not tail_hangs(nodes) else 'human'
     return None
 
 

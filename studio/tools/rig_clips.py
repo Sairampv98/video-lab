@@ -228,6 +228,15 @@ def local_matrix(n):
 
 
 # ---------------------------------------------------------------- the rig
+def tail_hangs(nodes):
+    """True for a tail that hangs down behind the legs (a lion that stands like a man), False for one that reaches back
+    (a dinosaur's) and for no tail. Such a character is a person with a tail: it walks and moves like one."""
+    at = {n.get('name'): n.get('translation') or (0, 0, 0) for n in nodes}
+    steps = [at[f'tail_{k}'] for k in range(2, 9) if f'tail_{k}' in at]
+    x, y, z = (sum(s[i] for s in steps) for i in range(3))
+    return -y > math.hypot(x, z)
+
+
 class Rig:
     def __init__(self, doc):
         self.doc = doc
@@ -485,7 +494,7 @@ def plant_feet(rig, legs, clip, times, frames, root, cycle, stride, leg_len, qua
         return
     duty = 0.56 if quad else 0.62
     walk, L = clip.startswith('walk'), times[-1]
-    animal = quad or len(legs[0]['chain']) > 3 or rig.idx('tail_1') is not None       # walks on its toes, and lifts them more
+    animal = quad or len(legs[0]['chain']) > 3 or (rig.idx('tail_1') is not None and not tail_hangs(rig.doc['nodes']))       # walks on its toes, and lifts them more
     heel, toe = (0.0, 24.0) if animal else (6 + 10 * roll, 24 + 14 * roll)
     lift = (0.12 if animal else 0.06 + 0.03 * (1 - roll)) * leg_len
 
@@ -748,6 +757,7 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
 
     # a tail that has moves of its own keeps those
     tail = [] if quad else [j for j in (rig.idx(f'tail_{k}') for k in range(1, 9)) if j is not None and j not in {m['node'] for m in moves}]
+    tail_axis = np.array([1.0, 0.0, 0.0]) if tail_hangs(rig.doc['nodes']) else UP
 
     def pose(clip, t):
         """{node: delta quaternion}, the root's translation offset and {node: scale} at time t"""
@@ -867,9 +877,10 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
         if jaw:                  # a channel in every clip, so the mouth shuts again when talk ends
             o = talk_open(t, lengths['talk']) if clip == 'talk' else 0.0
             add(jaw[0], q_axis(local_axis(rig, jaw[0], LATERAL), -jaw[1] * o))
-        # a two-legged character's tail (sheet3d's tail_1, tail_2 ...): a slow wave from side to side, down to the tip
+        # a two-legged character's tail (sheet3d's tail_1, tail_2 ...): a slow wave from side to side, down to the tip;
+        # one that hangs down swings about the forward axis, because about the upright one it would only twist
         for k, j in enumerate(tail):
-            add(j, q_axis(local_axis(rig, j, UP), (5 if clip in WALKS else 3) * math.sin(2 * math.pi * t / lengths[clip] - 0.7 * k)))
+            add(j, q_axis(local_axis(rig, j, tail_axis), (5 if clip in WALKS else 3) * math.sin(2 * math.pi * t / lengths[clip] - 0.7 * k)))
         # moves an LLM or a person wrote for bones they added (a tail, an ear, a cape): a swing that loops with the clip
         for mv in moves:
             if mv['node'] is None or not (mv['clips'] == 'all' or clip in mv['clips']):

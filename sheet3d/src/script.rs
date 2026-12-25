@@ -622,6 +622,8 @@ pub struct CharOpts {
     pub nose: Option<crate::face::Nose>,
     /// a short round tail found in the side outline: taken out of left_hull_mask.png and added back as a ball
     pub puff: Option<crate::tail::Puff>,
+    /// a tail that hangs behind the legs: its part above the gap, taken out of left_hull_mask.png and added back as a tube
+    pub hanging: Option<crate::tail::Hanging>,
     /// a four-legged character's outline from above, worked out from the other pictures (top_hull_mask.png)
     pub top_hull: bool,
     /// shapes cut out of the hull: the arms' outline carried through the depth of a long body
@@ -654,7 +656,7 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
         if views.contains(&name) {
             if name == "left" && o.left_hull {
                 hull_views.push("left=\"left_hull_mask.png\"".into());
-            } else if name == "front" && (o.wings.is_some() || o.own_masks) {
+            } else if name == "front" && (o.wings.is_some() || o.own_masks || o.hanging.is_some()) {
                 hull_views.push("front=\"front_hull_mask.png\"".into());
             } else {
                 hull_views.push(format!("{name}=\"{name}_mask.png\""));
@@ -811,6 +813,9 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
     if let Some(p) = &o.puff {
         s.push_str(&crate::tail::puff_strokes(p, &f));
     }
+    if let Some(t) = &o.hanging {
+        s.push_str(&crate::tail::hanging_strokes(t, &f));
+    }
     if v.kind == Kind::Biped {
         if let Some(face) = face_strokes(v, o.nose.is_none()) {
             s.push_str(&face);
@@ -943,8 +948,11 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
             });
             let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
             let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
-            if chains.iter().any(|c| c.name == "tail") {
-                let _ = writeln!(s, "pose(\"tail_side\", tail_1=(0, 0, 10), tail_2=(0, 0, 15), tail_3=(0, 0, 15))");
+            if let Some(c) = chains.iter().find(|c| c.name == "tail") {
+                // to the side: a tail that reaches back turns about the upright axis, one that hangs down about the x axis
+                let (a, b) = (c.joints[0], c.joints[c.joints.len() - 1]);
+                let turn = |d: f64| if a[2] - b[2] > (a[0] - b[0]).abs() { format!("({}, 0, 0)", f(d)) } else { format!("(0, 0, {})", f(d)) };
+                let _ = writeln!(s, "pose(\"tail_side\", tail_1={}, tail_2={}, tail_3={})", turn(10.0), turn(15.0), turn(15.0));
             }
         }
         Kind::Prop => {}

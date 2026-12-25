@@ -86,6 +86,24 @@ class Tail(unittest.TestCase):
             self.assertNotIn('angled=', (t / 'out' / 'model.sculpta').read_text(encoding='utf-8'))
 
 
+class Hanging(unittest.TestCase):
+    """a tail that hangs down belongs to a person, one that reaches back to a dinosaur"""
+
+    @staticmethod
+    def nodes(step):
+        return [{'name': n} for n in ('arm_1_l', 'arm_1_r', 'leg_1_l', 'leg_1_r')] + [{'name': f'tail_{k}', 'translation': step} for k in range(1, 5)]
+
+    def test_who_is_a_person(self):
+        import clip_source as CS
+        import unimate_cpu as U
+        down, back = self.nodes([-0.02, -0.2, 0]), self.nodes([-0.2, -0.02, 0])
+        self.assertTrue(R.tail_hangs(down)); self.assertFalse(R.tail_hangs(back)); self.assertFalse(R.tail_hangs(down[:4]))
+        self.assertEqual([CS.body_of(n) for n in (down, back, down[:4])], ['human', 'kaiju', 'human'])
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / 'human').mkdir(); (Path(t) / 'human' / 'manifest.json').write_text('{}')
+            self.assertEqual([U.weights_for(n, t) for n in (down, back)], ['human', 'general'])
+
+
 class Gap(unittest.TestCase):
     """legs that meet at the feet surround a space: it stays open, and does not become a slab in the background's white"""
 

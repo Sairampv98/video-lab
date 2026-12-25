@@ -222,6 +222,48 @@ class T(unittest.TestCase):
             self.assertLess(np.ptp(behind[:, 1]), 16, y)
             self.assertGreater(np.ptp(behind[:, 1]), 5, y)
 
+    def test_a_hanging_tail_begins_at_the_waist_and_has_bones(self):
+        """A lion that stands like a man: above the place where the tail hangs free, tail and body are one outline from the
+        side. The whole seat was pushed out to the tail's back there, and the tail had no bones."""
+        gap, tail = [(186, 280), (214, 280), (214, 425), (186, 425)], [(195, 245), (205, 245), (205, 380), (195, 380)]
+        seat, side = [(200, 240), (245, 240), (245, 276), (200, 276)], [(243, 198), (258, 225), (258, 380), (248, 380), (248, 260), (243, 250)]
+        got = {}
+        for name in ('tail', 'none'):
+            with tempfile.TemporaryDirectory() as t:
+                td = Path(t); A.pictures(td, 90)
+                for v in ('front', 'back'):
+                    add(td / f'{v}.png', [gap], (255, 255, 255))
+                    if name == 'tail':
+                        add(td / f'{v}.png', [tail])
+                add(td / 'left.png', [seat] + ([side] if name == 'tail' else []))
+                p, script = model(td)
+                doc, _ = A.B.read_glb(td / 'out' / 'model.glb')
+                got[name] = p, script, {n.get('name') for n in doc['nodes']}
+        p, script, names = got['tail']
+        self.assertTrue({'tail_1', 'tail_2', 'tail_3', 'tail_4'} <= names, names)
+        self.assertIn('pose("tail_side", tail_1=(10, 0, 0)', script)              # it swings sideways, and does not twist
+        for y in (235, 250, 262, 300, 340):
+            behind = p[(abs(p[:, 2] - y) < 3) & (p[:, 0] < p[:, 0].min() + 6)]
+            self.assertGreater(len(behind), 3, (y, 'the tail is there'))
+            self.assertLess(np.ptp(behind[:, 1]), 16, (y, 'it is as narrow as in the front picture'))
+        self.assertFalse([n for n in got['none'][2] if n and n.startswith('tail')])
+        self.assertNotIn('left_hull_mask.png) and added back as a tube', got['none'][1])
+
+    def test_no_flap_between_the_legs_in_front_of_a_hanging_tail(self):
+        """Legs that part slowly, like wide trousers: the front picture's strip of tail in the narrow slit met the legs' own
+        depth from the side and stood as a flap between them, seen when the character walked."""
+        gap, tail = [(194, 280), (206, 280), (222, 425), (178, 425)], [(195, 245), (205, 245), (205, 380), (195, 380)]
+        seat, side = [(200, 240), (245, 240), (245, 276), (200, 276)], [(243, 198), (258, 225), (258, 380), (248, 380), (248, 260), (243, 250)]
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); A.pictures(td, 90)
+            for v in ('front', 'back'):
+                add(td / f'{v}.png', [gap], (255, 255, 255)); add(td / f'{v}.png', [tail])
+            add(td / 'left.png', [seat, side])
+            p, _ = model(td)
+        middle = p[(p[:, 2] > 284) & (p[:, 2] < 372) & (abs(p[:, 1]) < 7)]
+        self.assertGreater(len(middle), 50, 'the tail is there')
+        self.assertEqual(int((middle[:, 0] > p[:, 0].min() + 14).sum()), 0, 'and nothing in front of it')
+
     def test_hands_take_the_colour_that_is_not_in_shade(self):
         dark, light, fur = (95, 65, 52), (205, 160, 140), (200, 170, 120)
         # thin arms, so the hands are built; the cloth arms of the drawn person are painted over first

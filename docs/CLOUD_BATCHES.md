@@ -31,7 +31,7 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 4 | Swimming and slithering clips | M | done, 024921f |
 | 5 | Six and eight legs walk like insects | M | done, d9e3c6e |
 | 6 | Sample props, set one | S | done, 806bc1a |
-| 7 | Sample props, set two | S | |
+| 7 | Sample props, set two | S | done, 87411d6 |
 | 8 | Sample props, set three (needs 2) | S | |
 | 9 | A place under water | M | |
 | 10 | A volcano | M | |

@@ -1,6 +1,7 @@
 """Review desk: a desktop window for the pipeline's review stops, with Edit buttons that open the right program.
 
-    python -I tools/review_desk.py JOB.json [--port 8770] [--no-window]
+    python -I tools/review_desk.py JOB.json [--port 8770] [--no-window] [--page setup]
+    start-video-lab.sh / Start video-lab.cmd   the same without a command line (tools/start_desk.py)
     python -I tools/pipeline.py desk JOB.json            (the same)
 
 It serves a page on 127.0.0.1 only (with a one-time key in the address) and opens it in Chrome's app mode, so it
@@ -668,6 +669,16 @@ class Desk:
         pics = self.here / 'pictures'
         if pics.exists():
             self.roots.append(pics.resolve())
+
+    def new_video(self, title):
+        """R3: "New video" makes a project folder that runs (tools/start_desk.py) and turns the desk to it"""
+        if not title or len(title) > 120:
+            return {'ok': False, 'error': 'give the video a title of up to 120 letters'}
+        import start_desk
+        p = start_desk.new_project(title)
+        self.__init__(p / 'job.json')
+        start_desk.remember(p / 'job.json')
+        return {'ok': True, 'folder': p.as_posix(), 'out': f'New video "{title}" in {p.as_posix()}'}
 
     def load(self):
         if self.state_path.exists():
@@ -1799,6 +1810,8 @@ def make_handler(desk, key):
                     return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/setup':
                     return self.send(200, setup_list())
+                if u.path == '/api/new':
+                    return self.send(200, desk.new_video(str(d.get('title') or '').strip()))
                 if u.path == '/api/looks_fake':
                     return self.send(200, {'ok': True, 'text': LOOKS_FAKE.read_text(encoding='utf-8') if LOOKS_FAKE.exists() else ''})
                 if u.path == '/api/fields':
@@ -1842,12 +1855,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('job'); ap.add_argument('--port', type=int, default=8770)
     ap.add_argument('--no-window', action='store_true')
+    ap.add_argument('--page', help='the page to open on, such as setup')
     a = ap.parse_args(argv)
     desk = Desk(a.job)
     key = secrets.token_urlsafe(16)
     srv = ThreadingHTTPServer(('127.0.0.1', a.port), make_handler(desk, key))
     srv.daemon_threads = True
-    url = f'http://127.0.0.1:{srv.server_address[1]}/?k={key}'
+    url = f'http://127.0.0.1:{srv.server_address[1]}/?k={key}' + (f'&page={urllib.parse.quote(a.page)}' if a.page else '')
     print(f'review desk for {desk.job.get("name")}: {url}', flush=True)
     if not a.no_window:
         open_window(url)

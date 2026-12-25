@@ -416,8 +416,15 @@ fn quadruped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
 
 fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let [l, w, h] = v.size;
-    let s = Side { m: &v.left.mask, l, h };
     let tail = crate::tail::find(v);
+    // a tail that hangs behind the legs: without it, or the hips and knees land between the legs and the tail
+    let hanging = crate::tail::find_hanging(v);
+    let bare = hanging.as_ref().map(|t| {
+        let mut m = v.left.mask.clone();
+        crate::tail::without_hanging(&mut m, t, true);
+        m
+    });
+    let s = Side { m: bare.as_ref().unwrap_or(&v.left.mask), l, h };
     let Some(front) = v.front.as_ref().or(v.back.as_ref()) else {
         notes.push("no front view, so no skeleton was made".into());
         return Vec::new();
@@ -706,6 +713,17 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         }));
         c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints });
         notes.push(format!("a tail found behind the legs, {:.2} m long: four bones", t.line[0].0 - t.line[n].0));
+    }
+    if let Some(t) = &hanging {
+        // four bones down its middle, from the waist to near the tip
+        let n = t.line.len() - 1;
+        let z = |k: f64| t.line[0].1 + (t.line[n].1 - t.line[0].1) * k;
+        let joints = [(0.0, 0.3), (0.25, 0.3), (0.5, 0.3), (0.75, 0.3), (0.96, 0.3)].map(|(k, fill)| {
+            let p = t.line.iter().min_by(|a, b| (a.1 - z(k)).abs().total_cmp(&(b.1 - z(k)).abs())).unwrap();
+            j([p.0, t.y, p.1], fill * p.2)
+        });
+        c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: joints.to_vec() });
+        notes.push(format!("the hanging tail is {:.2} m long: four bones", t.line[0].1 - t.line[n].1));
     }
     notes.push(format!(
         "skeleton (biped): crotch z={crotch:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",

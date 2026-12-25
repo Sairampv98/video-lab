@@ -709,8 +709,10 @@ def human_clip(turn, pos, rest):
 
 
 def weights_for(nodes, folder=None):
-    """which model suits a character: the human one for two arms, two legs and no tail or wings, when it is there"""
-    names = {n.get('name') for n in nodes}
+    """which model suits a character: the human one for two arms, two legs and no wings or tail (one that hangs down is
+    no hindrance), when it is there"""
+    from rig_clips import tail_hangs
+    names = {n.get('name') for n in nodes} - ({'tail_1'} if tail_hangs(nodes) else set())
     person = {'arm_1_l', 'arm_1_r', 'leg_1_l', 'leg_1_r'} <= names and not names & {'tail_1', 'wing_1_l', 'fleg_1_l'}
     return 'human' if person and (Path(folder or model_dir()) / 'human' / 'manifest.json').exists() else 'general'
 

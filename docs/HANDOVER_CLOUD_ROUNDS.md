@@ -8,6 +8,25 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Round 59 (24 Dec 2026, on SAI's computer): a tail that hangs down starts at the waist and has bones
+
+Commit: `sheet3d: a hanging tail starts at the waist and has bones`. `sheet3d.exe` for Windows is new, Sculpta is unchanged, the Linux program is not rebuilt.
+
+- The fault, on the lion: lower down the side picture shows the tail apart from the legs. Above that, tail and body are one outline, so the hull
+  pushed the whole seat out to the tail's back line, 17 cm wide, and the tail began below it with a flat cut.
+- New in `sheet3d/src/tail.rs` (`find_hanging`): a thin run behind the legs in the side picture that the front or the back picture shows between
+  the legs too. From the waist down to where one of them shows it with a real gap on both sides, it is taken out of the side outline
+  (`left_hull_mask.png`) and built as a tube. The body keeps the curve of its seat. A straight back line was tried: the 45 degree views fitted worse.
+- The front outline loses the strip of tail in the same rows (`front_hull_mask.png`). Left in, it stood as a flap between the legs, seen in the walk.
+- Four bones, `tail_1` to `tail_4`. Hips and knees are placed without the tail.
+- The clips told people from dinosaurs by the bone `tail_1`. `rig_clips.tail_hangs` now looks at its direction: whoever has a hanging tail walks,
+  is retargeted and gets the UniMate weights of a person. The tail swings about the forward axis; about the upright one it would only twist.
+- The other eight characters are the same byte for byte. The lion at the true angles: 92.13 / 74.88 before, 91.92 / 74.59 now. That is less
+  than the score can tell apart: a finer search for the best position found 0.2 to 0.9 more on three of his builds. Looked at: standing and
+  walking, from the side and behind.
+- Tests: two in `test_body_parts.py` (both fail with the programs before), one in `test_tail.py`. All tests on Windows: 423, 6 skipped, none failed.
+- Left: the tail's upper part has the colours of the loincloth, because the back picture shows the cloth over it.
+
 ## Round 58 (24 Dec 2026, on SAI's computer): material maps on the free T4, and a notebook
 
 Commit: `Qwen on Colab: material maps, a notebook and the list of models`. No program changed.

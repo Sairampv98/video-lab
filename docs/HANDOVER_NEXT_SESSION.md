@@ -19,7 +19,8 @@ On SAI's Windows computer the repo is in `C:\Users\user\work\video-lab`; everyth
 - Faults 1 to 8 and 10 are fixed or better (rounds 35 to 43; rounds 42 and 43 were made on a cloud machine). `main`, `anim-clips` and `linux-validation` were brought together on 23 Dec
   (`7178483`), round 41 included. Another session works on `anim-clips` and merges the branches: `git fetch` before every commit, and
   pull if GitHub is ahead.
-- **Programs in git: on Windows sheet3d of round 56 and Sculpta of round 54, on Linux still sheet3d of round 51 and Sculpta of round 43.** When you pull a newer engine source, unpack it
+- **Programs in git: on Windows sheet3d of round 59 and Sculpta of round 54, on Linux still sheet3d of round 51 and Sculpta of round 43
+  (the branch `cloud-studio` has rounds 56 and 54).** When you pull a newer engine source, unpack it
   before `mk.sh`, which keeps the folder it finds: `tar xzf sheet3d/engine-source/sculpta-src.tar.gz -C $W/sculpta-src` (save your own
   changes there first).
 - Hands (24, SAI, 24 Dec): the drawn hands stay until a character's fingers have to move. See "Settled" in `docs/DECISIONS.md`.
@@ -178,8 +179,8 @@ Not faults of the shape, but open too:
 
 - `match_views.py` counts a gap that is closed all round (between the shins, when the shoes touch) as body, so a 45 degree
   outline score can jump by 3% without a visible change. See round 35.
-- The lion's tail has no bones, so it only moves with the body. It also starts with a flat cut at the belt, while the drawing shows it
-  coming from the waist (seen from the side; the same before round 42).
+- ~~The lion's tail has no bones and starts with a flat cut at the belt.~~ Done in round 59. Left: its upper part is painted in the colours of
+  the loincloth, because the back picture shows the cloth's end over it there.
 - Row 23, steps 3 (ready characters) and 4 (a form on the desk) are not started. SAI said yes to both on 24 Dec.
 - `script3d.py check` does not test whether a named picture, sound or `on_word` exists.
 

@@ -5,6 +5,7 @@ Two orange balls under the pretty look's light: the left one is a character (und
   and each of the three tones covers a real share of the ball.
 - An ink ring goes round it, as wide in pixels as asked for a 1080-high picture, scaled with the picture's height.
 - The ball that is not a character looks exactly as it does under the pretty look, so the look leaves the set alone.
+- --pass mask (batch 16): the character and its ink white, the other ball and the background black.
 - is_character follows the shot object's group (lead, second, crowd), a skeleton and the `cel` meta.
 
 Needs Godot (GODOT in studio.env); about 20 s on the cloud machine's software renderer.
@@ -61,6 +62,7 @@ func go() -> void:
 	await one(480, 270, "anime", d, "anime.png")
 	await one(480, 270, "anime", d.merged({"ink-px": "12"}), "ink_270.png")
 	await one(960, 540, "anime", d.merged({"ink-px": "12"}), "ink_540.png")
+	await one(480, 270, "anime", d.merged({"pass": "mask"}), "mask.png")
 	print("ANIME ", JSON.stringify(out)); quit()
 '''
 
@@ -145,6 +147,17 @@ class AnimeLook(unittest.TestCase):
         self.assertAlmostEqual(w270, 12 * 270 / 1080, delta=1.5, msg=f'{w270} px at 270 high')
         self.assertAlmostEqual(w540, 12 * 540 / 1080, delta=1.5, msg=f'{w540} px at 540 high')
         self.assertEqual(ink_width(load(self.tmp / 'pretty.png'), 270), 0, 'no ink in the pretty look')
+
+    def test_the_mask_pass(self):
+        """batch 16: --pass mask draws the character and its ink white and the rest black, for tools/paint.py"""
+        m = luma(load(self.tmp / 'mask.png'))
+        h, w = m.shape
+        cl, cr, r = self.geometry(h, w)
+        self.assertGreaterEqual(int(m[ball(h, w, cl, r, 1)].min()), 250)
+        self.assertLessEqual(int(m[ball(h, w, cr, r + 3, 0)].max()), 5, 'the ball that is not a character is black')
+        self.assertLessEqual(int(m[:20].max()), 5, 'the background is black')
+        ring = ball(h, w, cl, r + 1.5, 0) & ~ball(h, w, cl, r, 0)
+        self.assertGreater(float(m[ring].mean()), 128, 'the ink line counts as character')
 
     def test_the_set_is_left_as_it_was(self):
         pretty, anime = load(self.tmp / 'pretty.png'), load(self.tmp / 'anime.png')

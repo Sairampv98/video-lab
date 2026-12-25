@@ -14,7 +14,7 @@ extends RefCounted
 ##         (meta `cel_ink_px`), the same width in pixels at any distance and any picture size.
 ## The key light is the brightest DirectionalLight3D; characters are moved to their own render layer and the other directional
 ## lights (the fills) stop lighting them, so the tones stay three.
-## Options on the command line after --: --cel-keep F, --ink-px F.
+## Options on the command line after --: --cel-keep F, --ink-px F, --pass mask (the mask for tools/paint.py, below).
 
 const LAYER := 1 << 19            # render layer 20: characters only
 
@@ -95,6 +95,38 @@ static func apply(look: Node, scene: Node) -> void:
 	for mi in scene.find_children("*", "MeshInstance3D", true, false):
 		if is_character(mi):
 			cel(mi, keep, ink_px)
+	if args.get("pass", "beauty") == "mask":
+		mask_pass(scene, ink_px)
+
+
+## The mask for tools/paint.py (`--pass mask`): characters and their ink pure white, everything else (the set, trees, rain,
+## the sky) pure black, so the painting filter knows what to leave alone. Same camera, same moves, same depth of field.
+static func mask_pass(scene: Node, ink_px: float) -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	for we in scene.find_children("*", "WorldEnvironment", true, false):
+		(we as WorldEnvironment).environment = env
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color.BLACK
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.albedo_color = Color.WHITE
+	var ink := ShaderMaterial.new()
+	ink.shader = _ink_shader if _ink_shader != null else _make_ink()
+	ink.set_shader_parameter("px", ink_px)
+	ink.set_shader_parameter("ink", Color.WHITE)
+	white.next_pass = ink
+	for g in scene.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).material_override = white if is_character(g) else black
+
+
+static func _make_ink() -> Shader:
+	_ink_shader = Shader.new(); _ink_shader.code = INK
+	return _ink_shader
 
 
 ## Characters are lit by the brightest directional light only, so their tones stay three.

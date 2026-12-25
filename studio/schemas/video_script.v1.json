@@ -83,7 +83,7 @@
       "required": ["id", "name", "biome", "look"],
       "properties": {
         "id": {"$ref": "#/$defs/id"}, "name": {"type": "string"},
-        "biome": {"enum": ["temperate", "tropical", "alpine_timberline", "arid_oasis", "under_water"], "description": "rootcause ecosystem; tropical gives banana and broadleaf trees; under_water: a sea bed with water plants, blue fog that hides the distance and light from above"},
+        "biome": {"enum": ["temperate", "tropical", "alpine_timberline", "arid_oasis", "under_water", "volcano"], "description": "rootcause ecosystem; tropical gives banana and broadleaf trees; under_water: a sea bed with water plants, blue fog that hides the distance and light from above; volcano: bare land, a dark cone with glowing lava far behind the stage and a sky the colour of smoke"},
         "terrain": {"enum": ["gentle", "hilly", "mountain"], "default": "gentle"},
         "water": {"type": "boolean", "default": false, "description": "rivers and a lake from rootcause's water network"},
         "tree_density": {"type": "number", "minimum": 0, "maximum": 2, "default": 1.0},

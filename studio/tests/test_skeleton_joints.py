@@ -4,7 +4,7 @@ the outline of the legs parts (in a doctor's coat 36 cm too low), the knees foll
 out, the neck bent under the chin, the ankle stood over the middle of the foot, and the toes had no bone.
 Uses the CC0 walker's pictures and sheet3d with --no-run (a few seconds; skipped without sheet3d).
 
-Run: <venv python> -m unittest tests.test_joints
+Run: <venv python> -m unittest tests.test_skeleton_joints
 """
 import math, re, subprocess as sp, sys, tempfile, unittest
 from pathlib import Path

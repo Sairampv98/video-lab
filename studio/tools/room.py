@@ -187,15 +187,41 @@ def build(r, out):
             'furniture': [f[0] for f in furn], 'glb': str(out)}
 
 
+def floors(set_pieces, objects):
+    """cloud batch 37: each room's floor in the stage, from the place's set pieces and the env's objects (where each room
+    stands): (x, y, floor height, half width, half length, cos, sin of its turn). The floor stands LIFT above the ground at
+    the room's middle, so what stands inside stands on the floor, not 3 cm down in it."""
+    at = {o.get('id'): o for o in objects if o.get('kind') == 'set_piece'}
+    out = []
+    for p in set_pieces:
+        r, o = p.get('room'), at.get(p.get('id'))
+        if not isinstance(r, dict) or not o:
+            continue
+        t = float(r.get('wall_m', 0.15))
+        a = math.radians(o.get('rot', [0, 0, 0])[2])
+        out.append((o['pos'][0], o['pos'][1], o['pos'][2] + LIFT, float(r['width_m']) / 2 + t, float(r['length_m']) / 2 + t, math.cos(a), math.sin(a)))
+    return out
+
+
+def floor_at(fl, x, y):
+    """the height of the room floor under (x, y), or None outside every room"""
+    for cx, cy, z, hw, hl, c, s in fl:
+        dx, dy = x - cx, y - cy
+        if abs(dx * c + dy * s) <= hw and abs(-dx * s + dy * c) <= hl:
+            return z
+    return None
+
+
 def props_of(r, at, face_deg, ground_z):
-    """the furniture that is a prop of the script: (name, prop id, stage position, turn), the room set at `at`, turned face_deg"""
+    """the furniture that is a prop of the script: (name, prop id, stage position, turn), the room set at `at`, turned face_deg;
+    on the floor, LIFT above the ground under the room's middle (cloud batch 37)"""
     a = math.radians(face_deg)
     c, s = math.cos(a), math.sin(a)
     out = []
     for f in r.get('furniture', []):
         if 'prop' in f:
             x, y = f['at']
-            out.append((f.get('name', f['prop']), f['prop'], [round(at[0] + x * c - y * s, 3), round(at[1] + x * s + y * c, 3), ground_z],
+            out.append((f.get('name', f['prop']), f['prop'], [round(at[0] + x * c - y * s, 3), round(at[1] + x * s + y * c, 3), round(ground_z + LIFT, 3)],
                         face_deg + f.get('turn_deg', 0)))
     return out
 

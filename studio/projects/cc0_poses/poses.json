@@ -1,0 +1,33 @@
+{
+ "about": "Cloud batch 40: poses for tools/pose_person.py. The model faces +Z, +X is the person's left, +Y is up. A joint is either turned about a world axis by degrees (turn) or swung so that it points along a direction (point: the shortest turn that does it). Every pose starts from arms_away, the A-pose the CC0 test sheets use (arms 50 degrees down).",
+ "poses": {
+  "arms_away": [
+   ["upperarm_l", "turn", [0, 0, 1], -50],
+   ["upperarm_r", "turn", [0, 0, 1], 50]
+  ],
+  "arms_crossed": [
+   ["upperarm_l", "point", [0.18, -0.9, 0.4]],
+   ["upperarm_r", "point", [-0.18, -0.9, 0.4]],
+   ["lowerarm_l", "point", [-0.95, 0.12, 0.28]],
+   ["lowerarm_r", "point", [0.95, 0.22, 0.2]],
+   ["hand_l", "point", [-0.95, 0.12, 0.28]],
+   ["hand_r", "point", [0.95, 0.22, 0.2]]
+  ],
+  "hand_at_head": [
+   ["upperarm_r", "point", [-0.8, 0.45, 0.2]],
+   ["lowerarm_r", "point", [0.97, 0.2, 0.1]],
+   ["hand_r", "point", [0.2, 0.95, 0.2]]
+  ],
+  "hand_in_pocket": [
+   ["upperarm_r", "point", [-0.2, -0.97, 0.05]],
+   ["lowerarm_r", "point", [0.3, -0.88, 0.37]],
+   ["hand_r", "point", [0.15, -0.97, 0.15]]
+  ],
+  "foot_back_head_up": [
+   ["thigh_r", "turn", [1, 0, 0], 16],
+   ["thigh_l", "turn", [1, 0, 0], -16],
+   ["neck_01", "turn", [1, 0, 0], -10],
+   ["head", "turn", [1, 0, 0], -18]
+  ]
+ }
+}

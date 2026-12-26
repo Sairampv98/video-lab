@@ -113,8 +113,14 @@ def near(q, p, f, s, st, tree):
 
 def one(job):
     tag, c = job; name, H = WHO[c]
-    p, f, k = load(SRC / f"{name}.glb", 50); p = np.c_[p[:, 2], p[:, 1], -p[:, 0]]; p *= H / np.ptp(p[:, 1])
-    m, g, _ = load(REPO / f"dl/sheet3d_tests/tools/ab/{tag}/{c}/model.glb")
+    return c, measure(SRC / f"{name}.glb", H, REPO / f"dl/sheet3d_tests/tools/ab/{tag}/{c}/model.glb", 50)
+
+
+def measure(true_glb, H, built_glb, drop=0.0):
+    """The figures for one build against its true model: the model is brought to height H (cloud batch 40: any posed model,
+    pose_person.py's included, with drop 0)."""
+    p, f, k = load(true_glb, drop); p = np.c_[p[:, 2], p[:, 1], -p[:, 0]]; p *= H / np.ptp(p[:, 1])
+    m, g, _ = load(built_glb)
     p += (m.max(0) + m.min(0)) / 2 - (p.max(0) + p.min(0)) / 2
     N = 400000; s, st = sample(p, f, N); v = outside(s); s, st = s[v], st[v]; q, qt = sample(m, g, N, 2); w = outside(q); q, qt = q[w], qt[w]; A = cKDTree(q); r = np.random.default_rng(3)
     move = np.zeros(3)
@@ -128,7 +134,7 @@ def one(job):
         x, y = (built, true) if i is None else (built[kb == i], true[kt == i])
         out[n] = [round(1000 * float(np.quantile(z, e)), 1) for z in (x, y) for e in (0.5, 0.9)] if min(len(x), len(y)) > 50 else None
     out['far'] = {n: [round(100 * float(((z > 0.01) & (kk == i)).mean()), 1) for z, kk in ((built, kb), (true, kt))] for i, n in enumerate(PARTS)}
-    return c, out
+    return out
 
 
 if __name__ == "__main__":

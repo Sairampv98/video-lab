@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecarry', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecarry', 'fireblow', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -390,6 +390,16 @@ class DropIn(unittest.TestCase):
         self.assertAlmostEqual(g['carried_speed'], 1.5, delta=0.1)
         self.assertLess(g['carried_hot_x_m'], -0.15, 'the hot gas lies behind the source')
         self.assertLess(abs(g['still_hot_x_m']), 0.05)
+
+    def test_a_jet_of_air_feeds_a_flame_or_puts_it_out(self):
+        g = self.part('fireblow')              # cloud batch 47 (R12): the jets start after 40 frames of burning
+        self.assertLess(g['gentle_at_source_mps'], 2.5)
+        self.assertGreater(g['gentle_flame'], 1.3 * g['none_flame'], 'a gentle jet feeds the flame')
+        self.assertTrue(g['gentle_lit'])
+        self.assertGreater(g['gentle_hot_x_m'], 0.1, 'and blows it along')
+        self.assertFalse(g['hard_lit'], 'a hard jet puts it out')
+        self.assertLess(g['hard_flame'], 0.05 * g['none_flame'])
+        self.assertTrue(g['none_lit'])
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

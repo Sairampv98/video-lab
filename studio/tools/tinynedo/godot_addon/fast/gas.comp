@@ -6,6 +6,7 @@ layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 // Godot asks for every binding that is declared, used or not, so each OP declares only its own.
 struct Source { vec4 at; vec4 give; };      // where, radius; a second of it gives: fuel, smoke, temperature, and its speed upwards
 struct Solid { vec4 r0, r1, r2, size, v, spin, mid; };   // from the node's space into its own; size.w: 1 ball, 2 box, 3 capsule, 4 cylinder; mid: what it turns about
+struct Jet { vec4 at; vec4 way; vec4 give; };            // where, radius; direction times speed in m/s, w: how far it reaches; fuel in a second
 layout(set = 0, binding = 0, std430) readonly buffer B0 {
     ivec4 n;                                // cells; w: sources
     vec4 h;                                 // size of a cell, seconds of this step, vorticity, solids
@@ -14,9 +15,10 @@ layout(set = 0, binding = 0, std430) readonly buffer B0 {
     vec4 burn;                              // fuel burnt in a second, heat and smoke of one unit of it, how much it swells
     vec4 fade;                              // cooling by glowing, cooling by mixing, smoke lost in a second; 1: the floor is closed
     vec4 sun;                               // to the light; w: how dense one unit of smoke is, per metre
-    vec4 time;                              // seconds since it began
+    vec4 time;                              // seconds since it began; y: jets
     Source source[8];
     Solid solid[16];
+    Jet jet[4];
 } g;
 #if defined(OP_MOVE) || defined(OP_DIVIDE) || defined(OP_FREE)
 layout(set = 0, binding = 1) uniform sampler3D vel;                     // w: how much it turns
@@ -79,10 +81,25 @@ void main() {
         s.z += near * o.give.x * dt; s.x += near * o.give.y * dt; s.y = max(s.y, near * o.give.z);
         v += (g.up.xyz * max(0.0, o.give.w - dot(v, g.up.xyz)) - g.wind.xyz - (v - g.up.xyz * dot(v, g.up.xyz))) * min(1.0, near * 10.0 * dt);
     }
-    float burnt = s.y > 0.08 ? min(s.z, g.burn.x * dt * (0.25 + s.y)) : 0.0;
+    // jets of air or fuel (cloud batch 47): air brings what burning needs, a gentle jet feeds the flame and a hard one
+    // cools it until it goes out; fuel burns where it meets the flame
+    float feed = 0.0, chill = 0.0;
+    for (int k = 0; k < int(g.time.y); ++k) {
+        Jet j = g.jet[k]; float speed = length(j.way.xyz); if (speed <= 0.0) continue;
+        vec3 dir = j.way.xyz / speed, d = p - j.at.xyz; float along = dot(d, dir);
+        float wide = j.at.w + 0.12 * max(along, 0.0);                     // it widens as it goes and slows down
+        float near = smoothstep(1.0, 0.5, length(d - dir * along) / wide) * smoothstep(-j.at.w, 0.0, along) * smoothstep(j.way.w, 0.6 * j.way.w, along);
+        if (near <= 0.0) continue;
+        float u = speed * j.at.w / wide;
+        v += (dir * u - g.wind.xyz - v) * min(1.0, near * 10.0 * dt);
+        if (j.give.x > 0.0) { s.z += near * j.give.x * dt; continue; }
+        feed = max(feed, near * clamp(u / 1.5, 0.0, 1.0));
+        chill = max(chill, near * max(0.0, u - 2.5));
+    }
+    float burnt = s.y > 0.08 ? min(s.z, g.burn.x * dt * (0.25 + s.y) * (1.0 + 2.0 * feed)) : 0.0;
     s.z -= burnt; s.y += burnt * g.burn.y; s.x += burnt * g.burn.z;
     s.y = min(s.y, 1.5); s.y *= pow(1.0 + 3.0 * g.fade.x * dt * s.y * s.y * s.y, -1.0 / 3.0);    // glows away with the fourth power
-    s.y *= exp(-g.fade.y * dt); s.x *= exp(-g.fade.z * dt); s.z *= exp(-0.3 * dt);
+    s.y *= exp(-(g.fade.y + 6.0 * chill) * dt); s.x *= exp(-g.fade.z * dt); s.z *= exp(-0.3 * dt);
     v += g.up.xyz * ((g.up.w * s.y - g.wind.w * s.x) * dt);
 
     s.w = 0.0;

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecarry, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecarry, fireblow, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1040,14 +1040,17 @@ func _tones(seen: Image, bg: Color) -> Dictionary:
 
 
 
-## Where the hot gas of a fire is, in the node's space: the middle along x and how much there is (cloud batch 47).
-func _hot(f: Node3D) -> Vector2:
+## Where the hot gas of a fire is, in the node's space: the middle along x and how much there is, below `below` metres
+## (cloud batch 47).
+func _hot(f: Node3D, below := INF) -> Vector2:
 	var n: Vector3i = f._gas.n
 	var h: float = f.size.y / n.y
 	var g := _cells(f, "gas%d" % f._gas._turn)
 	var at := 0.0
 	var all := 0.0
 	for i in g.size() / 4:
+		if (i / n.x % n.y + 0.5) * h > below:
+			continue
 		var x := (i % n.x + 0.5 - 0.5 * n.x) * h
 		at += g[i * 4 + 1] * x
 		all += g[i * 4 + 1]
@@ -1072,6 +1075,33 @@ func _firecarry() -> void:
 		got[["still", "carried"][k] + "_hot_x_m"] = snappedf(hot.x, 0.001)
 		got[["still", "carried"][k] + "_hot"] = snappedf(hot.y, 0.1)
 	got["carried_speed"] = snappedf((fires[1].global_basis.inverse() * fires[1]._carried).x, 0.01)
+
+
+## A jet of air at the source (R12, cloud batch 47): a gentle one feeds the flame, a hard one puts it out.
+func _fireblow() -> void:
+	var fires := []
+	for k in 3:
+		var f := Fire.new()
+		f.cells = 48
+		f.position = Vector3(6.0 * k, 0, 0)
+		f.light_energy = 0.0
+		f.air_jet_radius = 0.25                # as wide as the flame
+		stage.add_child(f)
+		fires.append(f)
+	for t in 110:
+		await process_frame
+		if t == 40:                            # it burns first, then the jets start
+			for k in 3:
+				got[["none", "gentle", "hard"][k] + "_hot_before"] = snappedf(_hot(fires[k]).y, 0.1)
+				fires[k].air_jet = [0.0, 3.0, 14.0][k]
+	for k in 3:
+		var name_: String = ["none", "gentle", "hard"][k]
+		var hot := _hot(fires[k])
+		got[name_ + "_hot"] = snappedf(hot.y, 0.1)
+		got[name_ + "_hot_x_m"] = snappedf(hot.x, 0.001)
+		got[name_ + "_flame"] = snappedf(_hot(fires[k], 0.6).y, 0.1)   # at the source, where it burns
+		got[name_ + "_lit"] = fires[k].lit
+		got[name_ + "_at_source_mps"] = snappedf(fires[k].blown_at(Vector3(0, fires[k].radius * 0.5, 0)), 0.01)
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:

@@ -83,7 +83,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 39 | sheet3d: a true side view is taken for a mirrored one (A) | M | done, a66e350 |
 | 40 | Test people in other poses, from CC0 models (A) | M | done, 3ef0855 |
 | 41 | sheet3d: crossed arms (A, needs 40) | L | done, bc922da |
-| 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | open |
+| 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | done, aaf35e1 (a small flap left on the free shoulder in the pocket pose) |
 | 43 | Plugin: flat tones and ink for strand hair (B) | M | open |
 | 44 | Plugin: wet cloth in the anime look (B) | S | open |
 | 45 | Plugin: light under water, R15 (B) | L | open |

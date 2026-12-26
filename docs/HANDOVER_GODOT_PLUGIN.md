@@ -29,8 +29,19 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - For SAI: `anime_look.gd` (previz2godot, outside this track) does not call the two yet. One line each, for a hair node and
   for a cloth mesh, is in the comments above `cel()` in `strands.gd` and `fast/wet.gd`. Pictures: `docs/pictures/cel_hair_batch43.png`,
   `wet_cloth_batch44.png`. Run `tests.test_tinynedo` on a real GPU too: here only lavapipe.
-- Open: 45, 46, 47. For 45 SAI decided on 2026-12-26: search the web first for ready open source code with a licence for commercial
-  use, and name what was taken (an exception to the cloud rules' "no web research", for 45 only).
+- 45 (9da435c, 2df3bdf, fff99f6): light under water in `fast/liquid.gdshader` via new `water_light.gdshaderinc`: caustics
+  as an area ratio from each column's computed water, shafts marched through it, Snell's window from below. `FastWater3D`:
+  `sun` (else the first DirectionalLight3D), `caustics`, `shafts`. No sun: the same picture, byte for byte. Ported by hand
+  from minamo (github.com/kanaworksai-hue/minamo, MIT, 東京AI映像合同会社): Fresnel, area-ratio caustics, shift by the
+  refracted sun, shafts with the contrast re-expanded, the view from below. WaterThreeJS (MIT): nothing taken;
+  web-ocean-3d: no licence named, not read. Along the sides of the box the drops thin out, so the lines fade there.
+- 46 (30d0335): `water_glitter.gdshaderinc`: a low sun (below about 20°) and up to four lamps flash from 2 cm patches with
+  slopes of their own; `glitter`, `glint_size`, `stars`. The highlight of a high sun still uses the old fixed `to_sun`.
+- 47 (f285d95, 73c81a2, 660ec47): `FastFire3D` `trails`, air jet (`air_jet`, `blown_at()`, `lit`), fuel jet (`fuel_jet`);
+  gas.comp takes up to four jets. A still fire gives the same numbers in part `fire`.
+- For SAI: pictures `docs/pictures/water_light_batch45_*.png`, `water_glitter_batch46.png` (lavapipe). Replayed water keeps
+  the sun and lamps of the moment it was recorded. Run `tests.test_tinynedo` on a real GPU: shafts and stars cost many
+  texture reads; here only lavapipe. Track B (43 to 47) is done.
 
 ## Where it stands and what comes next (2026-12-25)
 

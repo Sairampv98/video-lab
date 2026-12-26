@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -352,6 +352,12 @@ class DropIn(unittest.TestCase):
             self.assertGreater(cel['ink_px'], 100, k)           # and an ink line
             self.assertGreater(cel['ink_at_edge'], 0.7, k)      # round the hair as a whole, not round every hair
             self.assertGreater(cel['hair_px'], 0.8 * own['hair_px'], k)
+
+    def test_wet_cloth_in_the_anime_look(self):
+        g = self.part('celwet')                # cloud batch 44: wet.gd cel(), a cloth of two flat tones, half wet
+        self.assertGreater(g['own_colours'], 8, 'its own look: a soft dark patch, many shades')
+        self.assertEqual(g['cel_colours'], 4, 'the look: the two tones and their darker steps, nothing between')
+        self.assertTrue(g['cel_meta'])
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

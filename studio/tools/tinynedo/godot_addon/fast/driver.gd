@@ -294,6 +294,8 @@ func _show_wet(on: bool) -> void:
 		return
 	if on:                                     # anew each time: it may be made of something else by now
 		_over = Wet.over(body.get_active_material(0), _darker)
+		_over.set_shader_parameter("cel", bool(body.get_meta(Wet.CEL, false)))     # the anime look (wet.gd cel())
+		body.set_meta(Wet.SHOWN, _over)
 	RenderingServer.instance_geometry_set_material_overlay(body.get_instance(), _over.get_rid() if on else RID())
 
 

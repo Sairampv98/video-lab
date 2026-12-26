@@ -33,6 +33,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | A painted character whose clothes should move, come off and go on again | the plugin, `FastOutfit3D` |
 | Skin that glows with a light behind it | the plugin, `FastSkin3D`, which sets up what Godot has |
 | Cloth in water or oil, that gets wet and dries | the plugin, `FluidArea3D` |
+| Wet cloth in a flat, inked anime look | the plugin, `fast/wet.gd` `cel()`: each flat tone one darker step, with a clear edge |
 | Cloth that is light in one place and heavy in another | the plugin, `heaviest` |
 | GodotPhysics3D and one fine sheet | the plugin; it was about three times as fast in our test |
 | One or a few simple flags or sheets, with Jolt | **Godot alone.** It is faster and looks nearly as good |

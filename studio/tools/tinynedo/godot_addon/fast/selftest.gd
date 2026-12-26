@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair (a folder after it keeps its pictures), flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -923,6 +923,80 @@ func _celhair() -> void:
 		await process_frame
 	got["skull_cel"] = Hair.cel(MeshInstance3D.new(), {})
 	DirAccess.remove_absolute(file)
+
+
+## Wet cloth in the anime look (cloud batch 44, wet.gd cel()): a cloth of two flat tones, wet on the left and dry on the
+## right with a soft change between, under the dark the plugin lays over wet cloth. Counts the colours that hold at least
+## 0.3 % of the picture: in the look the two tones and their darker steps, four, with a clear edge.
+func _celwet() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	const Wet := preload("wet.gd")
+	var view := SubViewport.new()
+	view.size = Vector2i(256, 256)
+	view.world_3d = root.world_3d
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 1.8
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 0, 3), Vector3.ZERO)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(1, 1, 3), Vector3.ZERO)
+	var at := PackedVector3Array()
+	var colours := PackedColorArray()
+	var wet := PackedFloat32Array()
+	var index := PackedInt32Array()
+	var n := 33
+	for half in 2:                                    # two strips, each its own flat tone
+		var first := at.size()
+		for i in n:
+			for row in 2:
+				var x := -1.2 + 2.4 * i / float(n - 1)
+				at.append(Vector3(x, -1.2 + 1.2 * (half + row), 0))
+				colours.append([Color(0.85, 0.55, 0.3), Color(0.3, 0.45, 0.8)][half])
+				wet.append(clampf(0.5 - x * 0.6, 0.0, 1.0))      # wet on the left, dry on the right, softly between
+		for i in n - 1:
+			var k := first + i * 2
+			index.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_CUSTOM3] = wet
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+	var flat := StandardMaterial3D.new()               # stands in for a look's flat tone
+	flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flat.vertex_color_use_as_albedo = true
+	flat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cloth := MeshInstance3D.new()
+	cloth.mesh = mesh
+	cloth.material_override = flat
+	cloth.material_overlay = Wet.over(flat, 0.45)
+	stage.add_child(cloth)
+	for look in ["own", "cel"]:
+		if look == "cel":
+			Wet.cel(cloth)
+		for t in 3:
+			await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var seen := view.get_texture().get_image()
+		if keep != "":
+			seen.save_png(keep.path_join("wet_%s.png" % look))
+		var count := {}
+		for y in seen.get_height():
+			for x in seen.get_width():
+				var c := seen.get_pixel(x, y)
+				var key := Vector3i(int(c.r * 64.0), int(c.g * 64.0), int(c.b * 64.0))
+				count[key] = count.get(key, 0) + 1
+		var colours_ := 0
+		for k in count:
+			colours_ += int(count[k] >= 0.003 * seen.get_width() * seen.get_height())
+		got[look + "_colours"] = colours_
+	got["cel_meta"] = cloth.get_meta(Wet.CEL, false)
 
 
 func _tones(seen: Image, bg: Color) -> Dictionary:

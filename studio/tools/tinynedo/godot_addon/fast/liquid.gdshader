@@ -48,38 +48,42 @@ void fragment() {
 	mat4 back = inverse(MODEL_MATRIX) * INV_VIEW_MATRIX;
 	to = min(to, dot((back * vec4(seen.xyz / seen.w, 1.0)).xyz - eye, way));
 	if (to <= from) { discard; }
-	float one = max((to - from) / float(steps), 0.4 * size.y / cells.y), at = from + 0.001, first = -1.0, deep = 0.0;
-	for (int k = 0; k < steps && at < to; ++k, at += one) {
-		if (much(eye + way * at) < edge) { continue; }
-		if (first < 0.0) {                                     // between here and the step before
-			float x = max(from, at - one), y = at;
-			for (int t = 0; t < 5; ++t) { float mid = 0.5 * (x + y); if (much(eye + way * mid) < edge) { x = mid; } else { y = mid; } }
-			first = y;
+	if (from <= 0.0 && much(eye) >= edge) {                                                     // the eye is under water
+		ALBEDO = wl_below(eye, way, to, (back * vec4(seen.xyz / seen.w, 1.0)).xyz, SCREEN_UV, FRAGCOORD.xy, PROJECTION_MATRIX * VIEW_MATRIX * MODEL_MATRIX);
+	} else {
+		float one = max((to - from) / float(steps), 0.4 * size.y / cells.y), at = from + 0.001, first = -1.0, deep = 0.0;
+		for (int k = 0; k < steps && at < to; ++k, at += one) {
+			if (much(eye + way * at) < edge) { continue; }
+			if (first < 0.0) {                                     // between here and the step before
+				float x = max(from, at - one), y = at;
+				for (int t = 0; t < 5; ++t) { float mid = 0.5 * (x + y); if (much(eye + way * mid) < edge) { x = mid; } else { y = mid; } }
+				first = y;
+			}
+			deep += one;
 		}
-		deep += one;
+		if (first < 0.0) { discard; }
+		vec3 p = eye + way * first; float e = size.y / cells.y;
+		vec3 n = -vec3(much(p + vec3(e, 0, 0)) - much(p - vec3(e, 0, 0)), much(p + vec3(0, e, 0)) - much(p - vec3(0, e, 0)), much(p + vec3(0, 0, e)) - much(p - vec3(0, 0, e)));
+		n = length(n) > 1e-5 ? normalize(n) : -way;
+		if (dot(n, way) > 0.0) { n = normalize(n - 1.02 * dot(n, way) * way); }
+		vec3 nv = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
+		vec2 uv = SCREEN_UV - vec2(nv.x, -nv.y) * bend * min(1.0, deep * 4.0);
+		vec4 behind = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, clip(texture(depth, uv).x), 1.0);
+		if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; behind = seen; }              // what stands in front of the water is not bent into it
+		vec3 bottom = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+		float sunlit = wl_sunlit();
+		if (sunlit * caustics > 0.0) {                                                              // the bright lines where it lies under water
+			vec3 under = (back * vec4(behind.xyz / behind.w, 1.0)).xyz;
+			bottom *= max(0.0, mix(1.0, wl_caustic(under), 0.8 * sunlit * caustics));
+		}
+		vec3 through = bottom * exp(-(1.0 - tint) * deep * murk * 4.0);
+		through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));
+		if (sunlit * shafts > 0.0) {                                                                // shafts of sunlight that move with the waves
+			through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(eye, way, first, to, FRAGCOORD.xy) - 1.0) * (1.0 - exp(-deep * murk)));
+		}
+		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
+		vec3 r = reflect(way, n);
+		vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0;
+		ALBEDO = mix(through, mirrored, f);
 	}
-	if (first < 0.0) { discard; }
-	vec3 p = eye + way * first; float e = size.y / cells.y;
-	vec3 n = -vec3(much(p + vec3(e, 0, 0)) - much(p - vec3(e, 0, 0)), much(p + vec3(0, e, 0)) - much(p - vec3(0, e, 0)), much(p + vec3(0, 0, e)) - much(p - vec3(0, 0, e)));
-	n = length(n) > 1e-5 ? normalize(n) : -way;
-	if (dot(n, way) > 0.0) { n = normalize(n - 1.02 * dot(n, way) * way); }
-	vec3 nv = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
-	vec2 uv = SCREEN_UV - vec2(nv.x, -nv.y) * bend * min(1.0, deep * 4.0);
-	vec4 behind = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, clip(texture(depth, uv).x), 1.0);
-	if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; behind = seen; }              // what stands in front of the water is not bent into it
-	vec3 bottom = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
-	float sunlit = wl_sunlit();
-	if (sunlit * caustics > 0.0) {                                                              // the bright lines where it lies under water
-		vec3 under = (back * vec4(behind.xyz / behind.w, 1.0)).xyz;
-		bottom *= max(0.0, mix(1.0, wl_caustic(under), 0.8 * sunlit * caustics));
-	}
-	vec3 through = bottom * exp(-(1.0 - tint) * deep * murk * 4.0);
-	through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));
-	if (sunlit * shafts > 0.0) {                                                                // shafts of sunlight that move with the waves
-		through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(eye, way, first, to, FRAGCOORD.xy) - 1.0) * (1.0 - exp(-deep * murk)));
-	}
-	float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
-	vec3 r = reflect(way, n);
-	vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0;
-	ALBEDO = mix(through, mirrored, f);
 }

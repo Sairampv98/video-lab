@@ -1467,7 +1467,8 @@ func _water() -> void:
 	got["heavy_ball_m"] = balls[1].position.y
 
 
-## Light under water (cloud batch 45): bright lines on the bottom and shafts in the water, from the waves of the computed water.
+## Light under water (cloud batch 45): bright lines on the bottom and shafts in the water, from the waves of the computed
+## water, and the underside of the surface seen from below.
 func _waterlight() -> void:
 	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	var env := WorldEnvironment.new()                 # light enough to see the bottom without the sun
@@ -1555,6 +1556,30 @@ func _waterlight() -> void:
 			waters[k].set(toggle[k], 1.0)
 			waters[k].process_mode = Node.PROCESS_MODE_INHERIT
 		sun.visible = true
+	waters.calm.process_mode = Node.PROCESS_MODE_DISABLED
+	for k: String in ["up", "grazing", "under"]:       # from under the calm water: Snell's window and the mirror beyond it
+		var view := SubViewport.new()
+		view.size = Vector2i(240, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 90.0 if k == "under" else 30.0
+		view.add_child(cam)
+		var at := Vector3(-3.0, 0.07, 0.35)
+		var to: Vector3 = {"up": Vector3(0, 1, 0.001), "grazing": Vector3(0, 0.27, -1), "under": Vector3(0, 1, -1)}[k]
+		cam.look_at_from_position(at, at + to)
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var seen := view.get_texture().get_image()
+		if keep != "":
+			seen.save_png(keep.path_join("waterlight_%s.png" % k))
+		var sum := 0.0
+		for y in range(80, 160):
+			for x in range(80, 160):
+				sum += seen.get_pixel(x, y).get_luminance() / 6400.0
+		got[k + "_brightness"] = snappedf(sum, 0.001)
 	for k in ["calm", "wave", "side"]:                 # how much the lines and shafts changed between the two moments
 		var a: PackedFloat32Array = lines[k + "_sun_60"]
 		var b: PackedFloat32Array = lines[k + "_sun_72"]

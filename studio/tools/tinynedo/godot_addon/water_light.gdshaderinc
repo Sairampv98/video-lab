@@ -114,3 +114,46 @@ float wl_shafts(vec3 start, vec3 ray, float from, float to, vec2 pixel) {
 	}
 	return weight > 0.0 ? clamp(1.0 + (sum / weight - 1.0) * 3.2, 0.1, 6.0) : 1.0;
 }
+
+// What the eye sees from under the water along `ray`, up to `to` (a wall of the box or what stands there; `behind` is
+// that point). Where the ray reaches the surface from below: inside Snell's window the world above, bent and
+// brightened by n squared, with the sun in it; outside it the light cannot leave, and the surface mirrors the water's
+// own colour. Where it does not: the bottom or a body under water, with its bright lines. Then the water between.
+vec3 wl_below(vec3 start, vec3 ray, float to, vec3 behind, vec2 screen_uv, vec2 pixel, mat4 to_clip) {
+	float one = max(to / float(steps), 0.4 * size.y / cells.y), at = 0.0, out_at = -1.0;
+	for (int k = 0; k < steps && at < to; ++k, at += one) {
+		if (much(start + ray * at) >= edge) { continue; }
+		float x = max(0.0, at - one), y = at;                  // in the water at x, out of it at y
+		for (int t = 0; t < 5; ++t) { float mid = 0.5 * (x + y); if (much(start + ray * mid) >= edge) { x = mid; } else { y = mid; } }
+		out_at = y;
+		break;
+	}
+	float sunlit = wl_sunlit();
+	vec3 own = tint * (sky * 0.10 + sun * 0.05);              // the water's own colour, as liquid.gdshader gives it
+	float deep = out_at < 0.0 ? to : out_at;
+	vec3 seen;
+	if (out_at < 0.0) {
+		seen = texture(screen, clamp(screen_uv, vec2(0.001), vec2(0.999))).rgb;
+		if (sunlit * caustics > 0.0) { seen *= max(0.0, mix(1.0, wl_caustic(behind), 0.8 * sunlit * caustics)); }
+	} else {
+		vec3 p = start + ray * out_at; float e = size.y / cells.y;
+		vec3 n = -vec3(much(p + vec3(e, 0, 0)) - much(p - vec3(e, 0, 0)), much(p + vec3(0, e, 0)) - much(p - vec3(0, e, 0)), much(p + vec3(0, 0, e)) - much(p - vec3(0, 0, e)));
+		n = length(n) > 1e-5 ? normalize(n) : vec3(0.0, 1.0, 0.0);   // out of the water
+		if (dot(n, ray) < 0.02) { n = normalize(n - (dot(n, ray) - 0.02) * ray); }
+		float fr = wl_reflected(dot(n, ray), 1.0 / WATER_N);
+		seen = own;
+		if (fr < 1.0) {
+			vec3 t = refract(ray, -n, WATER_N);
+			vec4 c = to_clip * vec4(p + t * 50.0, 1.0);
+			vec2 uv = c.xy / c.w * 0.5 + 0.5;
+			vec3 above = c.w > 0.0 ? texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb : sky;   // past the picture's edge: its edge
+			above += light * sunlit * pow(max(0.0, dot(t, normalize(light_to))), 400.0) * 4.0;
+			seen = above * WATER_N * WATER_N * (1.0 - fr) + own * fr;
+		}
+	}
+	vec3 through = seen * exp(-(1.0 - tint) * deep * murk * 4.0) + own * (1.0 - exp(-deep * murk));
+	if (sunlit * shafts > 0.0) {
+		through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(start, ray, 0.0, deep, pixel) - 1.0) * (1.0 - exp(-deep * murk)));
+	}
+	return through;
+}

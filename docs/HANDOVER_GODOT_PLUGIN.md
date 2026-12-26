@@ -29,7 +29,8 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - For SAI: `anime_look.gd` (previz2godot, outside this track) does not call the two yet. One line each, for a hair node and
   for a cloth mesh, is in the comments above `cel()` in `strands.gd` and `fast/wet.gd`. Pictures: `docs/pictures/cel_hair_batch43.png`,
   `wet_cloth_batch44.png`. Run `tests.test_tinynedo` on a real GPU too: here only lavapipe.
-- Open: 45, 46, 47. 45 asks first for a search for ready open source code, which the cloud rules do not allow; it needs a decision.
+- Open: 45, 46, 47. For 45 SAI decided on 2026-12-26: search the web first for ready open source code with a licence for commercial
+  use, and name what was taken (an exception to the cloud rules' "no web research", for 45 only).
 
 ## Where it stands and what comes next (2026-12-25)
 

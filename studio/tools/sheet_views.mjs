@@ -6,6 +6,8 @@
 //   node tools/sheet_views.mjs MODEL.glb --out DIR --id NAME [--arms 50] [--views front,back,left,right,a45,a-45,a135,a-135]
 //        [--facing z|x]        a sheet3d build faces x; --views also takes top (the head toward the picture's top edge)
 //        [--down 0,8,16]       degrees the camera looks down from; NAME_<view>_d8.png and so on for those over 0
+//        [--stride 20]         a step: the right thigh turned back by that many degrees and the left forward as far, so both
+//                              feet are as high: the back one on its toes, the front one on its heel
 //
 // --arms lowers the upper arms from a T-pose by that many degrees (0 keeps the model's own pose). The model faces +Z,
 // as glTF models do; "left" is the character's own left side, facing the picture's left edge.
@@ -27,6 +29,7 @@ const id = opt('--id', path.basename(glb, '.glb'));
 const drop = Number(opt('--arms', '50'));
 const views = opt('--views', 'front,back,left,right,a45,a-45,a135,a-135').split(',');
 const downs = opt('--down', '0').split(',').map(Number);
+const stride = Number(opt('--stride', '0'));
 const AZ = { front: 0, back: 180, left: 90, right: -90, a45: 45, 'a-45': -45, a135: 135, 'a-135': -135, top: 'top' };
 for (const v of views) if (/^y-?\d+(\.\d+)?$/.test(v)) AZ[v] = Number(v.slice(1));      // y20: any angle round the vertical, in degrees
 const facing = opt('--facing', 'z');        // the way the model faces: z (most glTF models) or x (sheet3d's builds)
@@ -52,6 +55,18 @@ g.scene.traverse(o => { if (!o.isBone || !DROP) return; const n = o.name.toLower
   const pw = new THREE.Quaternion(); o.parent.getWorldQuaternion(pw);
   const w = new THREE.Quaternion(); o.getWorldQuaternion(w);
   const nw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -side * DROP).multiply(w);
+  o.quaternion.copy(pw.invert().multiply(nw)); o.updateMatrixWorld(true); });
+g.scene.updateMatrixWorld(true);
+// --stride (cloud batch 39): the legs slant, the right foot set back, the left forward; the model faces +Z, so a
+// turn about the world's X axis swings a leg back (positive) or forward (negative)
+const STRIDE = ${stride} * Math.PI / 180;
+g.scene.traverse(o => { if (!o.isBone || !STRIDE) return; const n = o.name.toLowerCase();
+  const turn = /^(thigh_r|upperleg_r|upper_leg_r|thigh\\.r|rightupleg|leg_1_r)$/.test(n) ? STRIDE
+    : /^(thigh_l|upperleg_l|upper_leg_l|thigh\\.l|leftupleg|leg_1_l)$/.test(n) ? -STRIDE : 0;
+  if (!turn) return;
+  const pw = new THREE.Quaternion(); o.parent.getWorldQuaternion(pw);
+  const w = new THREE.Quaternion(); o.getWorldQuaternion(w);
+  const nw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), turn).multiply(w);
   o.quaternion.copy(pw.invert().multiply(nw)); o.updateMatrixWorld(true); });
 g.scene.updateMatrixWorld(true);
 const box = new THREE.Box3().setFromObject(g.scene, true), h = box.max.y - box.min.y, c = box.getCenter(new THREE.Vector3());

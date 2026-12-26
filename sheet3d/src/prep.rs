@@ -92,6 +92,65 @@ fn row_centroid(m: &Mask, y0: f32, y1: f32) -> Option<f32> {
     }
 }
 
+/// Which way the feet point in a side picture of a two-legged character, from each lower leg on its own: toes stick out
+/// farther in front of the ankle than the heel does behind it, whether the foot is flat, on its toes (a foot set back) or on
+/// its heel (a foot stepping forward). Positive: toward the picture's left; in heights of the picture. None when no foot
+/// stands out clearly. The lower legs are the separate pieces of the outline below 70 % of its height, so a step, where the
+/// legs part, gives two feet and a standing person one.
+fn foot_lead(m: &Mask) -> Option<f32> {
+    let y_top = m.h * 70 / 100;
+    let mut seen = vec![false; m.w * m.h];
+    let (mut lead, mut weight) = (0.0f32, 0.0f32);
+    for y0 in y_top..m.h {
+        for x0 in 0..m.w {
+            let i0 = y0 * m.w + x0;
+            if !m.m[i0] || seen[i0] {
+                continue;
+            }
+            // one piece: flood fill, below y_top only
+            let mut stack = vec![(x0, y0)];
+            seen[i0] = true;
+            let mut px: Vec<(usize, usize)> = Vec::new();
+            while let Some((x, y)) = stack.pop() {
+                px.push((x, y));
+                let mut near = |nx: usize, ny: usize, st: &mut Vec<(usize, usize)>| {
+                    let j = ny * m.w + nx;
+                    if ny >= y_top && m.m[j] && !seen[j] {
+                        seen[j] = true;
+                        st.push((nx, ny));
+                    }
+                };
+                if x > 0 { near(x - 1, y, &mut stack) }
+                if x + 1 < m.w { near(x + 1, y, &mut stack) }
+                if y > 0 { near(x, y - 1, &mut stack) }
+                if y + 1 < m.h { near(x, y + 1, &mut stack) }
+            }
+            let (ya, yb) = (px.iter().map(|p| p.1).min().unwrap(), px.iter().map(|p| p.1).max().unwrap());
+            let span = yb + 1 - ya;
+            if span < m.h / 20 || px.len() < 20 {
+                continue;                               // a speck, not a leg
+            }
+            // the foot: its lowest eighth; the ankle: the band just above it
+            let foot_top = yb + 1 - (span / 8).max(2);
+            let ankle = (foot_top.saturating_sub((span / 10).max(2)), foot_top);
+            let ext = |lo: usize, hi: usize| -> Option<(usize, usize)> {
+                let xs: Vec<usize> = px.iter().filter(|p| p.1 >= lo && p.1 < hi).map(|p| p.0).collect();
+                Some((*xs.iter().min()?, *xs.iter().max()?))
+            };
+            let (Some((fl, fr)), Some((al, ar))) = (ext(foot_top, yb + 1), ext(ankle.0, ankle.1)) else { continue };
+            let left = al as f32 - fl as f32;           // how far the foot reaches out left of its ankle
+            let right = fr as f32 - ar as f32;
+            lead += (left - right) * px.len() as f32;
+            weight += px.len() as f32;
+        }
+    }
+    if weight <= 0.0 {
+        return None;
+    }
+    let v = lead / weight / m.h as f32;
+    if v.abs() < 0.008 { None } else { Some(v) }    // under about 1.5 cm on a person: no clear sign
+}
+
 /// True when the model's front is at the left of this side picture.
 fn front_is_left(m: &Mask, kind: Kind) -> bool {
     match kind {
@@ -101,10 +160,14 @@ fn front_is_left(m: &Mask, kind: Kind) -> bool {
         Kind::Quadruped => mass(m, 0.0, 0.5, 0.0, 0.35) >= mass(m, 0.5, 1.0, 0.0, 0.35),
         // The body is heavier toward the head than toward the tail (a tail fin can stand higher than the head).
         Kind::Legless => mass(m, 0.0, 0.5, 0.0, 1.0) >= mass(m, 0.5, 1.0, 0.0, 1.0),
-        // Toes point forward of the shins.
-        Kind::Biped => match (row_centroid(m, 0.95, 1.0), row_centroid(m, 0.72, 0.85)) {
-            (Some(toe), Some(shin)) => toe <= shin,
-            _ => true,
+        // Toes point forward of each ankle (cloud batch 39: of the shins, as before, only when no foot shows it, because a
+        // foot set back puts the toes behind the shins).
+        Kind::Biped => match foot_lead(m) {
+            Some(v) => v > 0.0,
+            None => match (row_centroid(m, 0.95, 1.0), row_centroid(m, 0.72, 0.85)) {
+                (Some(toe), Some(shin)) => toe <= shin,
+                _ => true,
+            },
         },
     }
 }
@@ -340,7 +403,8 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
             }
         }
     };
-    let side = if front_is_left(&side.mask, kind) {
+    let turned = !front_is_left(&side.mask, kind);
+    let side = if !turned {
         side
     } else {
         notes.push("side view showed the front on the right, so it was mirrored".into());
@@ -351,7 +415,12 @@ pub fn prepare(mut inp: Inputs, kind_hint: Option<Kind>, character: bool, height
         let mirrored = side.mask.iou(&r.mask.flip_x());
         let same = side.mask.iou(&r.mask);
         let wide = (r.mask.w as f64 / r.mask.h as f64) / (side.mask.w as f64 / side.mask.h as f64);
-        if same > mirrored + 0.03 {
+        if turned && same > mirrored + 0.03 && wide <= 1.3 && wide >= 1.0 / 1.3 {
+            // cloud batch 39: LEFT was turned the wrong way and RIGHT faces the way LEFT now does: the two labels were
+            // swapped, so RIGHT, mirrored, is the true right view
+            notes.push(format!("LEFT and RIGHT were swapped on the sheet (match {same:.2} vs {mirrored:.2} mirrored), so both were mirrored"));
+            right = Some(flip(&r));
+        } else if same > mirrored + 0.03 {
             notes.push(format!(
                 "the RIGHT panel faces the same way as LEFT (match {same:.2} vs {mirrored:.2} mirrored), so it is a copy and was left out"
             ));

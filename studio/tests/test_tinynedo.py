@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecarry', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -384,6 +384,12 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['still_flash_px'], 30)
         self.assertLess(g['still_changed_px'], 0.25 * g['still_flash_px'], 'still water does not flicker')
         self.assertTrue(g['high_sun_same'], 'a high sun keeps its one highlight, as before')
+
+    def test_a_carried_fire_trails_behind(self):
+        g = self.part('firecarry')             # cloud batch 47 (R11): carried along x at 1.5 m/s
+        self.assertAlmostEqual(g['carried_speed'], 1.5, delta=0.1)
+        self.assertLess(g['carried_hot_x_m'], -0.15, 'the hot gas lies behind the source')
+        self.assertLess(abs(g['still_hot_x_m']), 0.05)
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

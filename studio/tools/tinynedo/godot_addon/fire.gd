@@ -44,6 +44,8 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 ## The part of the smoke that is lost in a second.
 @export_range(0.0, 5.0, 0.01) var fading := 0.35
 @export var wind := Vector3.ZERO
+## A fire that is carried trails behind: the node's own speed counts as wind against it. Off: the gas moves with the node.
+@export var trails := true
 @export var closed_floor := true
 ## Which bodies it goes around.
 @export_flags_3d_physics var collision_mask := 1
@@ -73,6 +75,8 @@ var _left := 0.0
 var _clock := 0.0
 var _flash := 0.0                              # light of the explosions, fades
 var _bursts := []                              # [where in the node's space, radius, strength, seconds left]
+var _was := Vector3.INF                        # where the node was at the last step
+var _carried := Vector3.ZERO                   # the node's own speed, in the world, evened out
 
 
 func _again_v(v: Vector3) -> void:
@@ -164,7 +168,14 @@ func _step(dt: float) -> void:
 	var down: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN)
 	var sun := _sun()
 	var toward: Vector3 = (into.basis * sun[0]).normalized()
-	var air := into.basis * wind
+	var moved := Vector3.ZERO
+	if trails and _was != Vector3.INF:
+		moved = (global_position - _was) / dt
+		if moved.length() > 50.0:              # put somewhere else, not carried
+			moved = Vector3.ZERO
+	_was = global_position
+	_carried = _carried.lerp(moved, 0.5)
+	var air := into.basis * (wind - _carried)  # the air stands still while the fire goes through it
 	var up := into.basis * -down.normalized()
 	var solids: PackedFloat32Array = Solids.near(self, size, collision_mask, Gas.SOLIDS).rows
 	var p := PackedFloat32Array([0, 0, 0, 0, size.y / _gas.n.y, dt, whirls, solids.size() / 28, up.x, up.y, up.z, lift, air.x, air.y, air.z, smoke_weight,

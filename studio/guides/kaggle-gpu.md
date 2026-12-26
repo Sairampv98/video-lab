@@ -57,6 +57,29 @@ was still `QUEUED` after about 20 minutes, while a notebook opened by hand got i
 | `/kaggle/working` | - | 20 GB, for results |
 | `/content` | there | there as well, so scripts written for Colab run unchanged |
 
+## Compiled libraries: keep them, do not build them twice
+
+TRELLIS.2 needs three libraries that have no ready packages for Kaggle's Python and are compiled for the card. We compiled them once and keep the result **on this
+computer, not in the repository**: `D:\video-studio-out\repo-tests\gen3d_kaggle\built\trellis2_built_py313_torch2.11.0+cu130_cu13.0_t4.zip` (36 MB).
+
+| Library | Source and commit | Licence |
+|---|---|---|
+| `o_voxel` | github.com/microsoft/TRELLIS.2, folder `o-voxel`, `75fbf018` | MIT |
+| `flex_gemm` | github.com/JeffreyXiang/FlexGEMM, `6dd94a85` | MIT |
+| `cumesh` | github.com/JeffreyXiang/CuMesh, `12289e10` | MIT |
+
+- **It fits only** Python 3.13, PyTorch 2.11.0+cu130, CUDA 13.0 and a T4. The file's name says so. Colab has another PyTorch and needs its own file.
+- **Use it:** upload it with `put` and unpack it into Python's `site-packages`, or into any folder named in `PYTHONPATH`. Then run a small operation of `cumesh` on the
+  card before the real work. Tested on 26 December 2026 from a separate folder on the second T4: all three load and `cumesh` works.
+- **Build it again** when Kaggle changes its Python, PyTorch or CUDA: 1109 seconds on Kaggle's four cores, with other steps running beside it. Settings that were
+  needed: `TORCH_CUDA_ARCH_LIST=7.5`, `CUDA_HOME=/usr/local/cuda`, the package `libeigen3-dev`, and `c++17` changed to `c++20` in the three `setup.py`. Afterwards pack the
+  result and fetch it before the session ends.
+
+**Pixal3D through Spellcast3D** (github.com/IgorAherne/Spellcast3d, `5b2e910f`, AGPL-3.0: we run it and copy nothing from it) brings its own Python 3.11 and ready
+packages. Its installer took 1193 seconds: packages 9.8 GB, weights and their half-size copies 36 GB, then 7.9 minutes of measuring the card. Nothing else may run on
+that card meanwhile. The packages are too big to keep. The measurement is kept as `spellcast_calibration.json` in the same folder; whether a new session accepts it
+is not tested.
+
 ## What went wrong
 
 | What you see | Why | What to do |

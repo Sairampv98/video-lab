@@ -8,6 +8,19 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 26 December 2026, second session
+
+- Done on cloud-batches: 41 (bc922da), 42 (aaf35e1), 36 (see the table).
+- 41: crossed arms. The elbows were taken for hands and got template hands as grey fins. With no arm standing free in
+  the front outline, the arms now stay part of the trunk's shape, with no arm bones; arms and trunk 5 mm at half.
+- 42: one arm held out puts the body to one side of the front picture; the skeleton is now built round the body's middle
+  and only an arm held like the free one is mirrored onto the other side. No hand in the air; pocket hands 6 mm (was 66).
+  Left: a small flap on the free shoulder in the pocket pose (the angled pictures are placed by their own middle).
+- 36: a closed room's ceiling took the green of the grass as its light from below; it now takes the room's floor and
+  walls. Places without a room are unchanged.
+- Rebuild sheet3d.exe on Windows (skel.rs, script.rs changed). Tests: test_arms_on_body, test_room_ceiling.
+- Open: 37, 38, 48 (track C).
+
 ## Cloud batches, 26 December 2026
 
 - Done on cloud-batches: 35 (Linux sheet3d and sculpta of round 65, 99dd3df), 39 (a66e350), 40 (3ef0855).

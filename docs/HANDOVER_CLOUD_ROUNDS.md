@@ -10,7 +10,7 @@ To pick up: `git fetch origin && git checkout linux-validation && git pull`, the
 
 ## Cloud batches, 26 December 2026, second session
 
-- Done on cloud-batches: 41 (bc922da), 42 (aaf35e1), 36 (see the table).
+- Done on cloud-batches: 41 (bc922da), 42 (aaf35e1), 36 (940df48).
 - 41: crossed arms. The elbows were taken for hands and got template hands as grey fins. With no arm standing free in
   the front outline, the arms now stay part of the trunk's shape, with no arm bones; arms and trunk 5 mm at half.
 - 42: one arm held out puts the body to one side of the front picture; the skeleton is now built round the body's middle

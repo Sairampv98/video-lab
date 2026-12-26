@@ -97,11 +97,12 @@ def add_lora(model, path, strength=1.0):
     print(f'{path.split("/")[-1]}: {n} layers', flush=True); assert n
 
 
-def from_gguf(model, path, dtype=torch.float16, others=None, prefix='', device='cpu'):
-    """`others`: the type of the weights that are not 8-bit; `device`: where the 8-bit layers go at once, to spare the memory"""
+def from_gguf(model, path, dtype=torch.float16, others=None, prefix='', device='cpu', names=()):
+    """`others`: the type of the weights that are not 8-bit; `device`: where the 8-bit layers go at once, to spare the memory;
+    `names`: pairs of beginnings, the file's and the model's, where they differ"""
     import numpy as np
     from gguf import GGUFReader
-    r = GGUFReader(path); at = {t.name.removeprefix(prefix): t for t in r.tensors}; plain, n, done = {}, 0, set()
+    r = GGUFReader(path); ours = lambda k: next((b + k[len(a):] for a, b in names if k.startswith(a)), k); at = {ours(t.name.removeprefix(prefix)): t for t in r.tensors}; plain, n, done = {}, 0, set()
     def dense(t):
         a = np.array(t.data); shape = [int(x) for x in reversed(t.shape)]; kind = t.tensor_type.name
         if kind == 'BF16': return (torch.from_numpy(a.view(np.uint8).reshape(-1, 2).copy()).view(torch.uint8).reshape(-1).view(torch.bfloat16)).reshape(shape).float()

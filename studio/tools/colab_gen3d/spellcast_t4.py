@@ -38,7 +38,7 @@ def main():
 
     def look():
         while not stop.wait(1):
-            try: peak[0] = max(peak[0], int(subprocess.run(['nvidia-smi', '--query-gpu=memory.used', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout or 0))
+            try: peak[0] = max(peak[0], int(subprocess.run(['nvidia-smi', '-i', os.environ.get('CUDA_VISIBLE_DEVICES', '0'), '--query-gpu=memory.used', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout or 0))
             except ValueError: pass
             m = {x.split(':')[0]: int(x.split()[1]) for x in open('/proc/meminfo')}; peak[1] = max(peak[1], (m['MemTotal'] - m['MemAvailable']) // 1024)
     threading.Thread(target=look, daemon=True).start(); t = time.time()

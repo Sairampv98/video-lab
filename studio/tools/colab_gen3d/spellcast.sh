@@ -13,5 +13,6 @@ views) cd $S; H=models/pixal3d/hub/models--TencentARC--Pixal3D      # the weight
   V=code/venvs/pixal3d/bin/python; H=models/pixal3d/hub; REV=$(cat $H/models--TencentARC--Pixal3D/refs/main)
   FILES=$(cd code && ../$V -c "from spellcast.install import models; print(*models.PIXAL3D_MULTI_VIEW_FILES)")
   HF_HOME=$S/models/pixal3d $V code/spellcast/launchers/mv_download.py --cache-dir $S/$H --revision $REV $FILES
-  (cd code/pixal3d && HF_HOME=$S/models/pixal3d ../venvs/pixal3d/bin/python -m pixal3d.staged.weights $S/$H/models--TencentARC--Pixal3D/snapshots/$REV); df -h /content | tail -1; echo "views: ready";;
+  (cd code/pixal3d && HF_HOME=$S/models/pixal3d ../venvs/pixal3d/bin/python -m pixal3d.staged.weights $S/$H/models--TencentARC--Pixal3D/snapshots/$REV) || true      # ends with 1: it also looks for the weights deleted above, so count the files instead
+  n=$(find $H/models--TencentARC--Pixal3D/snapshots/$REV -name '*_mv*.safetensors' | wc -l); [ $n -ge 4 ] || { echo "views: only $n of 4 weights"; exit 1; }; df -h /content | tail -1; echo "views: ready";;
 esac

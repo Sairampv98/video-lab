@@ -77,7 +77,7 @@ if PART=='sample':
   note(f'{len(items)} pictures read'); del d; p.image_cond_model=None; gc.collect()
 def eight(path):
     from eight_bit import from_gguf
-    c=json.load(open(W+'ckpts/'+Path(path).stem.replace('_Q8_0','')+'.json')); return from_gguf(models.__getattr__(c['name'])(**c['args']),path).eval()
+    c=json.load(open(W+'ckpts/'+Path(path).stem.replace('_Q8_0','')+'.json')); return from_gguf(models.__getattr__(c['name'])(**c['args']),path,names=(('time_in.','t_embedder.'),('guidance_in.','adaLN_modulation.1.'),('img_in.','input_layer.'),('final_layer.','out_layer.')),others=torch.float32).eval()     # that file's own names
 def stage(names,f):
     for k,path in names.items(): p.models[k]=eight(path) if path.endswith('.gguf') else models.from_pretrained(path).eval()
     for k in names:
@@ -111,8 +111,13 @@ for q in torch.load(str(OUT/'latents.pt'),weights_only=False):
 def s4(i):
     m=p.decode_latent(i.s,i.x,512)[0]; raw=len(m.faces)
     if raw>300000: m.simplify(300000)
-    a=m.query_vertex_attrs().float().clamp(0,1).cpu().numpy(); V=m.vertices.cpu().numpy()@np.array([[1,0,0],[0,0,-1],[0,1,0]]); f=m.faces.cpu().numpy()
+    from outer_colour import outer,linear
+    n=lambda t: t.detach().float().cpu().numpy() if torch.is_tensor(t) else np.asarray(t,np.float32)
+    v,co,at,o,z=n(m.vertices),n(m.coords),n(m.attrs),n(m.origin),float(np.ravel(n(m.voxel_size))[0]); a=outer(v,co,at,o,z)      # a plain look-up reads the skin below the cloth
+    V=v@np.array([[1,0,0],[0,0,-1],[0,1,0]]); f=m.faces.cpu().numpy()
     print(i.n,'triangles',raw,'then',len(f),'mean colour',a[:,:3].mean(0).round(2),'metal',a[:,3].mean().round(2),'opacity',a[:,5].mean().round(2))
-    trimesh.Trimesh(V,f,vertex_colors=(a[:,:3]*255).astype(np.uint8),process=False).export(OUT/f'{i.n}.glb')
+    np.savez_compressed(OUT/f'{i.n}_maps.npz',v=V.astype(np.float32),f=f.astype(np.int32),a=(a*255).round().astype(np.uint8))      # colour, metalness, roughness, opacity of every point
+    np.savez_compressed(OUT/f'{i.n}_cells.npz',coords=co.astype(np.int16),attrs=(at.clip(0,1)*255).round().astype(np.uint8),origin=o,voxel_size=z)
+    trimesh.Trimesh(V,f,vertex_colors=(linear(a[:,:3])*255).round().astype(np.uint8),process=False).export(OUT/f'{i.n}.glb')
 stage({'shape_slat_decoder':C+'shape_dec_next_dc_f16c32_fp16','tex_slat_decoder':C+'tex_dec_next_dc_f16c32_fp16'},s4)
 (OUT/'seconds.json').write_text(json.dumps({i.n:{'s':round(i.t,1)} for i in items}))

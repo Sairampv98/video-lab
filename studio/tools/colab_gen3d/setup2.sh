@@ -11,13 +11,21 @@ mid() {
     accelerate==1.1.1 huggingface-hub==0.30.2 peft==0.13.2 jaxtyping typeguard einops==0.8.0 omegaconf==2.3.0 'opencv-python-headless<4.11' trimesh==4.4.7 \
     pymeshlab pygltflib scikit-image scipy safetensors tqdm kornia==0.8.0 timm==1.0.11 easydict plyfile rembg==2.0.65 onnxruntime gguf torchdiffeq matplotlib psutil && echo "mid: ready"
 }
-build() {
+tag() { python3 -c "import sys, torch; print(f'py{sys.version_info[0]}{sys.version_info[1]}_torch{torch.__version__}_cu{torch.version.cuda}_t4')"; }
+build() {          # half an hour on Colab's two cores; with prebuilt/trellis2_built_TAG.zip of the same Python, PyTorch and CUDA only seconds
+  local site=$(python3 -c "import site; print(site.getsitepackages()[0])") z=trellis2_built_$(tag).zip
+  pip install -q easydict trimesh plyfile zstandard onnx onnxruntime; pip install -q --no-deps gguf git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8
+  if [ -f "prebuilt/$z" ]; then
+    unzip -q -o "prebuilt/$z" -d "$site"
+    python3 try_built.py && { echo "o-voxel built: 0"; echo "flexgemm built: 0"; echo "cumesh built: 0"; return; }
+  fi
   export CUDA_HOME=/usr/local/cuda TORCH_CUDA_ARCH_LIST=7.5
   apt-get install -y -qq libeigen3-dev libjpeg-dev > /dev/null 2>&1
   pip install -q easydict trimesh plyfile zstandard ninja onnx onnxruntime
   pip install -q --no-deps git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8
   sed -i 's/c++17/c++20/g' src/flexgemm/setup.py src/cumesh/setup.py src/trellis2/o-voxel/setup.py
   for d in trellis2/o-voxel flexgemm cumesh; do pip install ./src/$d --no-build-isolation --no-deps > log/build_$(basename $d).txt 2>&1; echo "$d built: $?"; done
+  mkdir -p out/built; (cd "$site" && zip -q -r "/content/out/built/$z" o_voxel* flex_gemm* cumesh*)          # comes back with the results
 }
 weights() {          # names of folders in weights/, or nothing for all
   python3 - "$@" <<'P'

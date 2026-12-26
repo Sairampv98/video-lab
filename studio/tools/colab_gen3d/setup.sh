@@ -26,7 +26,7 @@ old() {
     trimesh==4.0.5 rembg==2.0.59 onnxruntime icecream matplotlib imageio scikit-image scipy moderngl==5.10.0 xatlas==0.0.9 PyMCubes==0.1.4 \
     safetensors tqdm pymeshlab pygltflib && echo "old: ready"
 }
-new() { pip install -q rembg onnxruntime pymeshlab pygltflib xatlas omegaconf trimesh einops easydict psutil plyfile && echo "new: ready"; }
+new() { pip install -q rembg onnxruntime onnx gguf pymeshlab pygltflib xatlas omegaconf trimesh einops easydict psutil plyfile && echo "new: ready"; }
 weights() {          # names of folders in weights/, or nothing for all
   python3 - "$@" <<'P'
 import sys

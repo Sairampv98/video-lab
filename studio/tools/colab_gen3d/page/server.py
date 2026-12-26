@@ -17,12 +17,12 @@ import true_distance as T  # noqa: E402
 AB, OUT, THREE = G / 'dl/sheet3d_tests/tools/ab', G / 't4/out', LAB / 'studio/node_modules/three'; SIDES = ('front', 'left', 'back', 'right')
 MORE = json.loads(Path(a.truth).read_text(encoding='utf-8')) if a.truth else {}
 TRUE = {w: (Path(T.SRC) / f'{n}.glb', h) for w, (n, h) in T.WHO.items()} | {w: (Path(f), h) for w, (f, h, arms) in MORE.items()}; TRUE = {w: x for w, x in TRUE.items() if x[0].exists()}
-DRAWN = {'qwen': SIDES[1:], 'qwen21': SIDES[1:], 'ideogram': SIDES[1:], 'zero123': tuple('012345'), 'era3d': ('front_right', 'right', 'back', 'left', 'front_left')}
+DRAWN = {'qwen': SIDES[1:], 'qwen21': SIDES[1:], 'ideogram': SIDES[1:], 'qwen21_b': SIDES[1:], 'ideogram_b': SIDES[1:], 'zero123': tuple('012345'), 'era3d': ('front_right', 'right', 'back', 'left', 'front_left')}
 busy = {'scoring': ''}
 
 
 def load(f):
-    try: return json.loads(Path(f).read_text(encoding='utf-8'))
+    try: return json.loads(Path(f).read_text(encoding='utf-8'), parse_constant=lambda x: None)          # NaN would stop the whole page
     except (OSError, ValueError): return {}
 
 
@@ -34,7 +34,7 @@ def people(): return [f.name.removesuffix('_front.png') for f in sorted((G / 'in
 
 
 def state():
-    S = load(G / 'scores.json'); out = {'people': people(), 'scoring': busy['scoring'], 'who': {}}
+    S = load(G / 'scores.json'); V = load(G / 'views_scores.json'); K = load(G / 'looks.json'); out = {'costs': load(HERE.parent / 'costs.json'), 'people': people(), 'scoring': busy['scoring'], 'who': {}}
     models = sorted({d.name for r in (AB, OUT) if r.is_dir() for d in r.iterdir() if d.is_dir()}); times = {m: load(OUT / m / 'times.json') for m in models}
     for w in out['people']:
         L = []
@@ -44,11 +44,11 @@ def state():
             r, t = S.get(m, {}).get(w, {}), times[m].get('people', {}).get(w, {})
             L.append({'model': m, 'url': u, 'all': r.get('all'), 'triangles': r.get('triangles') or t.get('triangles'), 's': t.get('s'), 'gpu_mb': times[m].get('gpu_mb_most')})
         pics = {'true': {v: link(f'in/{w}_{v}.png', G / 'in' / f'{w}_{v}.png') for v in SIDES}}
-        for m, V in DRAWN.items():
-            p = {v: link(f'drawn/{m}/{w}_{v}.png', OUT / m / f'{w}_{v}.png') for v in V}
+        for m, VS in DRAWN.items():
+            p = {v: link(f'drawn/{m}/{w}_{v}.png', OUT / m / f'{w}_{v}.png') for v in VS}
             if any(p.values()): pics[m] = p
-        out['who'][w] = {'true': link(f'true/{w}', TRUE[w][0]) if w in TRUE else None, 'height': TRUE[w][1] if w in TRUE else 1.75, 'models': L, 'pics': pics}
-    try: out['done'] = (G / 't4/log/done.txt').read_text().splitlines()[-12:]; out['fetched'] = time.strftime('%d %b %H:%M', time.localtime((G / 't4/log/done.txt').stat().st_mtime))
+        out['who'][w] = {'true': link(f'true/{w}', TRUE[w][0]) if w in TRUE else None, 'height': TRUE[w][1] if w in TRUE else 1.75, 'models': L, 'pics': pics, 'views': {m: x[w] for m, x in V.items() if w in x}, 'sheet': link(f'looks/{w}.png', G / 'looks' / f'{w}.png'), 'looks': K.get(w, {})}
+    try: D = max((G / 't4').glob('log*/done.txt'), key=lambda f: f.stat().st_mtime); out['done'] = D.read_text().splitlines()[-12:]; out['fetched'] = time.strftime('%d %b %H:%M', time.localtime(D.stat().st_mtime))
     except OSError: out['done'] = []
     return out
 
@@ -61,6 +61,7 @@ def file(path):
     if p[0] == 'three': return THREE.joinpath(*p[1:])
     if p[0] == 'in' and len(p) == 2: return G / 'in' / p[1]
     if p[0] == 'drawn' and len(p) == 3 and p[1] in DRAWN and p[2].endswith('.png'): return OUT / p[1] / p[2]
+    if p[0] == 'looks' and len(p) == 2 and p[1].endswith('.png'): return G / 'looks' / p[1]
     if p[0] == 'true' and len(p) == 2: return TRUE.get(p[1], (None,))[0]
     if p[0] == 'model' and len(p) == 3: return AB / p[1] / p[2] / 'model.glb'
     if p[0] == 'raw' and len(p) == 3: return OUT / p[1] / f'{p[2]}.glb'
@@ -86,12 +87,28 @@ class Page(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 
+def drawn(cmd, root, log):
+    """measures the drawn sides again when a picture is newer than the last result"""
+    o = root / 'views_scores.json'; new = max((f.stat().st_mtime for m in DRAWN for f in (root / 't4/out' / m).glob('*.png')), default=0)
+    if new and (not o.exists() or o.stat().st_mtime < new) and time.time() - new > 20:
+        r = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, 'VIDEO_LAB': str(LAB)})
+        if r.returncode: log.write_text(r.stderr[-2000:], encoding='utf-8'); o.touch()
+
+
+def looks(cmd, root, log):
+    """draws the finished models beside the true person when one of them is newer than the last result"""
+    o = root / 'looks.json'; new = max((f.stat().st_mtime for f in AB.glob('*/*/model.glb')), default=0)
+    if new and (not o.exists() or o.stat().st_mtime < new):
+        r = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, 'VIDEO_LAB': str(LAB)}, creationflags=0x4000 if os.name == 'nt' else 0)
+        if r.returncode: log.write_text(r.stderr[-2000:], encoding='utf-8'); o.touch()
+
+
 def score():
     """models that came in and are newer than their turned copy; one that failed is tried again only when its file changes"""
     tried = {}
     while True:
         try:
-            new = {}
+            drawn([sys.executable, str(HERE.parent / 'views_score.py'), str(G), *(['--truth', a.truth] if a.truth else [])], G, G / 'views.log'); new = {}
             for f in OUT.glob('*/*.glb'):
                 t = f.stat().st_mtime; o = AB / f.parent.name / f.stem / 'model.glb'
                 if f.stem in TRUE and time.time() - t > 20 and tried.get(f) != t and (not o.exists() or o.stat().st_mtime < t): new.setdefault(f.parent.name, []).append((f, t))
@@ -104,7 +121,7 @@ def score():
                 with open(G / 'score.log', 'a', encoding='utf-8') as o: o.write(time.strftime('%d %H:%M ') + ','.join(new) + '\n' + r.stdout[-3000:] + r.stderr[-1500:] + '\n')
                 tried.update(x for L in new.values() for x in L)
         except Exception as e: print('scoring:', e, flush=True)
-        busy['scoring'] = ''; time.sleep(30)
+        busy['scoring'] = ''; looks([sys.executable, str(HERE.parent / 'looks.py'), str(G), *(['--truth', a.truth] if a.truth else [])], G, G / 'looks.log'); time.sleep(30)
 
 
 if __name__ == '__main__':

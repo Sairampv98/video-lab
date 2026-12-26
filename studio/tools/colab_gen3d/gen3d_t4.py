@@ -25,7 +25,7 @@ ideogram, ideogram_mv, ideogram_3d        the same three with Ideogram 4.6 dev (
 trellis, trellis8, trellis2 and the two _3d run in Colab's own Python; triposg, hunyuan21 and hi3dgen in /content/mid/bin/python (setup2.sh), the others in /content/old/bin/python (see setup.sh).
 out/MODEL/times.json keeps the seconds for each person (without loading) and the most graphics memory in use.
 """
-import argparse, json, subprocess, sys, threading, time
+import argparse, os, json, subprocess, sys, threading, time
 from pathlib import Path
 
 C = Path('/content')
@@ -40,7 +40,7 @@ class Watch:
 
     def look(self):
         while self.on:
-            s = subprocess.run(['nvidia-smi', '--query-gpu=memory.used', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout
+            s = subprocess.run(['nvidia-smi', '-i', os.environ.get('CUDA_VISIBLE_DEVICES', '0'), '--query-gpu=memory.used', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout
             self.top = max(self.top, int(s.split()[0])); time.sleep(0.5)
 
 

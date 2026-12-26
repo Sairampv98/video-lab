@@ -13,6 +13,7 @@ env1() {          # Nunchaku's Python, as studio/tools/colab_qwen/setup.sh makes
 env2() {          # Ideogram 4.6 needs diffusers from its source; the rest is Colab's own
   [ -x ideo/bin/python ] || uv venv -q --system-site-packages --python /usr/bin/python3 ideo
   uv pip install -q --python ideo/bin/python 'git+https://github.com/huggingface/diffusers@0fe91f0368fa636e43701120873fd4270a2e0915' gguf bitsandbytes accelerate 'sdnq>=0.3.0' 'transformers>=5.18.0' && echo "ideo: ready"
+  ls -d ideo/lib/python3*/site-packages/torch > /dev/null 2>&1 && uv pip uninstall -q --python ideo/bin/python torch torchvision      # a second torch without Colab's CUDA; Colab's own is seen again then
   ideo/bin/python -c "import diffusers, sdnq; print(diffusers.__version__, sdnq.__version__)"
 }
 weights() {          # one name per call: qwen2511, ideogram, qwen21. 18, 11 and 16 GB; Colab's disk does not hold everything of this folder at once

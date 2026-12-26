@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, water, waterlight (a folder keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1588,6 +1588,136 @@ func _waterlight() -> void:
 			change.append(absf(a[i] - b[i]))
 		got[k + "_moved"] = snappedf(_mean(change), 0.0001)
 
+
+
+## Light on water (cloud batch 46): the glittering path of a low sun from two places, a lamp's long reflection at
+## night, still water that does not flicker, and a high sun that keeps its one highlight.
+func _waterglitter() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.45, 0.5, 0.6)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.5, 0.55, 0.6)
+	env.environment.ambient_light_energy = 0.5
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var w := Water.new()
+	w.size = Vector3(4, 0.3, 4)
+	w.cells = 40
+	w.fill_to = Vector3(1, 0.5, 1)
+	stage.add_child(w)
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 3.0
+	lamp.light_color = Color(1.0, 0.8, 0.5)
+	lamp.omni_range = 6.0
+	lamp.visible = false
+	lamp.position = Vector3(0, 0.9, -1.4)
+	stage.add_child(lamp)
+	var bulb := MeshInstance3D.new()                   # what the camera sees of the lamp
+	bulb.mesh = SphereMesh.new()
+	bulb.mesh.radius = 0.05
+	bulb.mesh.height = 0.1
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.85, 0.6)
+	bulb.material_override = glow
+	bulb.visible = false
+	lamp.add_child(bulb)
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 240)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	view.add_child(cam)
+	var places := [[Vector3(0, 0.9, 2.6), Vector3(0, 0.1, -1.0)], [Vector3(-1.3, 0.7, 2.4), Vector3(0.6, 0.1, -1.0)]]
+	var to_sun := Vector3(0.25, 0.17, -1).normalized()        # about 10 degrees high, behind the water
+	sun.look_at_from_position(to_sun, Vector3.ZERO)
+	await _ticks(40)
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	var shot := func(glitter: float) -> Image:
+		w.glitter = glitter
+		w._light(w._box.material_override)
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	for i in places.size():                            # the path points to the sun
+		cam.look_at_from_position(places[i][0], places[i][1])
+		var with: Image = await shot.call(1.0)
+		var without: Image = await shot.call(0.0)
+		if keep != "":
+			with.save_png(keep.path_join("glitter_sun_%d.png" % i))
+		var flashes := _bright_places(with, without, 0.25)
+		got["sun_%d_flashes" % i] = flashes.size()
+		var sum := 0.0
+		for f in flashes:
+			sum += f.x
+		got["sun_%d_path_x" % i] = snappedf(sum / maxf(flashes.size(), 1.0) / view.size.x, 0.001)
+		got["sun_%d_sun_x" % i] = snappedf(cam.unproject_position(cam.global_position + to_sun * 1000.0).x / view.size.x, 0.001)
+	w.process_mode = Node.PROCESS_MODE_INHERIT       # still water runs on: the flashes stay where they are
+	cam.look_at_from_position(places[0][0], places[0][1])
+	var before: Image = await shot.call(1.0)
+	await _ticks(1)
+	var after: Image = await shot.call(1.0)
+	var a := _bright_places(before, after, -1.0)
+	var on_before := 0
+	var changed := 0
+	for y in before.get_height():
+		for x in before.get_width():
+			var p := before.get_pixel(x, y).get_luminance()
+			var q := after.get_pixel(x, y).get_luminance()
+			on_before += int(p > 0.8)
+			changed += int((p > 0.8) != (q > 0.8))
+	got["still_flash_px"] = on_before
+	got["still_changed_px"] = changed
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	sun.look_at_from_position(Vector3(0.4, 2.0, 0.6), Vector3.ZERO)  # a high sun: its one highlight, nothing new
+	var high_with: Image = await shot.call(1.0)
+	var high_without: Image = await shot.call(0.0)
+	got["high_sun_same"] = high_with.get_data() == high_without.get_data()
+	sun.visible = false                                # night, one lamp
+	env.environment.background_color = Color(0.02, 0.03, 0.06)
+	env.environment.ambient_light_energy = 0.05
+	lamp.visible = true
+	bulb.visible = true
+	w._lamps_in = 0
+	var night_with: Image = await shot.call(1.0)
+	var night_without: Image = await shot.call(0.0)
+	if keep != "":
+		night_with.save_png(keep.path_join("glitter_lamp.png"))
+	var lit := _bright_places(night_without, null, 0.5)           # the bulb itself
+	var low := 1e9
+	var high := -1e9
+	for f in lit:
+		low = minf(low, f.y)
+		high = maxf(high, f.y)
+	got["lamp_px_high"] = high - low + 1.0 if lit.size() > 0 else 0.0
+	var seen := cam.unproject_position(lamp.global_position).x
+	low = 1e9
+	high = -1e9
+	for f in _bright_places(night_with, night_without, 0.15):
+		if absf(f.x - seen) < 0.1 * view.size.x:
+			low = minf(low, f.y)
+			high = maxf(high, f.y)
+	got["reflection_px_long"] = high - low + 1.0 if high > low else 0.0
+
+
+## Pixels that are brighter in a than in b by more than `by` (b null: brighter than `by`), as (x, y).
+func _bright_places(a: Image, b: Variant, by: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if by < 0.0:
+		return out
+	for y in a.get_height():
+		for x in a.get_width():
+			var l := a.get_pixel(x, y).get_luminance()
+			if (b == null and l > by) or (b != null and l - (b as Image).get_pixel(x, y).get_luminance() > by):
+				out.append(Vector2(x, y))
+	return out
 
 ## Brightness of a minus brightness of b, for each pixel of the middle half of two pictures.
 func _difference(a: Image, b: Image) -> PackedFloat32Array:

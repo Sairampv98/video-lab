@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'waterlight', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -373,6 +373,17 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['side_moved'], 0.005, 'the shafts move with the wave')
         self.assertGreater(g['up_brightness'], 1.7 * g['grazing_brightness'],
                            'from below: bright inside the window overhead, a dark mirror beyond 49 degrees')
+
+    def test_light_on_water_glitters_towards_the_sun_and_the_lamps(self):
+        g = self.part('waterglitter')          # cloud batch 46 (R16)
+        for i in (0, 1):                       # two places of the camera
+            self.assertGreater(g[f'sun_{i}_flashes'], 50, 'a low sun makes many small flashes')
+            self.assertAlmostEqual(g[f'sun_{i}_path_x'], g[f'sun_{i}_sun_x'], delta=0.08, msg='the path points to the sun')
+        self.assertGreater(abs(g['sun_0_sun_x'] - g['sun_1_sun_x']), 0.2)
+        self.assertGreater(g['reflection_px_long'], 3 * g['lamp_px_high'], "a lamp's reflection is much longer than the lamp")
+        self.assertGreater(g['still_flash_px'], 30)
+        self.assertLess(g['still_changed_px'], 0.25 * g['still_flash_px'], 'still water does not flicker')
+        self.assertTrue(g['high_sun_same'], 'a high sun keeps its one highlight, as before')
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

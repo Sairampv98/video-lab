@@ -38,6 +38,7 @@ float much(vec3 p) {
 }
 
 #include "res://addons/godot_tinynedo/water_light.gdshaderinc"
+#include "res://addons/godot_tinynedo/water_glitter.gdshaderinc"
 
 void fragment() {
 	vec3 way = normalize(there - eye);
@@ -83,7 +84,12 @@ void fragment() {
 		}
 		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
 		vec3 r = reflect(way, n);
-		vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0;
+		float low = wl_low_sun();                                                                   // a low sun: flashes instead of one highlight
+		vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0 * (1.0 - low);
 		ALBEDO = mix(through, mirrored, f);
+		if (glitter > 0.0 && (low > 0.0 || lamps > 0)) {                                           // the glittering path, the lamps
+			vec3 calm = wl_calm_normal(p, n);
+			ALBEDO += wl_glints(p, calm, way) + wl_stars(eye, p, calm, SCREEN_UV, 1.0 / VIEWPORT_SIZE, back * INV_PROJECTION_MATRIX);
+		}
 	}
 }

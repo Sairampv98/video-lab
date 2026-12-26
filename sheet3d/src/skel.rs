@@ -855,6 +855,27 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         let tip = [toe_x - 0.004 * h, toe[1] + (toe[1] - yfoot) * 0.3 / 0.7, ball_z];
         c.push(Chain { name: "toe_l".into(), parent: Some("leg_3_l".into()), joints: vec![j(toe, r_leg * 0.6), j(tip, r_leg * 0.6)] });
     }
+    // Cloud batch 48: say plainly when the pose is one this build cannot be trusted with, and what to do about it
+    let mut odd: Vec<&str> = Vec::new();
+    if !free_l && !free_r {
+        odd.push("no arm stands clear of the body, as with crossed arms");
+    } else if !alike {
+        odd.push("one arm is raised or held against the body, as with a hand at the head or in a pocket");
+    }
+    if legs_in_step(s.m) {
+        odd.push("the legs stand in a step in the side picture");
+    }
+    if !odd.is_empty() {
+        let parts = match (odd.len(), odd[0].starts_with("the legs")) {
+            (1, true) => "legs and feet",
+            (1, false) => "arms and hands",
+            _ => "arms, hands, legs and feet",
+        };
+        notes.push(format!(
+            "WARNING: this pose cannot be built well because {}, so the {parts} of this model cannot be trusted; for a good model, give a sheet in the A pose: standing straight, feet a little apart, arms 45 degrees down and clear of the body",
+            odd.join(" and ")
+        ));
+    }
     mirror(&mut c);
     if (free_l || free_r) && !alike {
         c.retain(|c| c.name != "arm_r" && c.name != "clavicle_r");
@@ -947,6 +968,32 @@ fn recentre(f: &Mask, w: f64, h: f64) -> Option<(Mask, f64, f64, bool)> {
         }
     }
     Some((Mask { w: nw, h: f.h, m }, w * nw as f64 / f.w as f64, w * k as f64 / f.w as f64, flip))
+}
+
+/// Do the legs stand in a step in the side picture (cloud batch 48): two pieces apart, front and back, in most rows of the
+/// shins (10 to 25 % of the height). A person standing straight shows one.
+fn legs_in_step(m: &Mask) -> bool {
+    let (a, b) = ((0.75 * m.h as f64) as usize, ((0.90 * m.h as f64) as usize).min(m.h));
+    let gap = ((0.02 * m.w as f64).ceil() as usize).max(2);
+    let two = (a..b)
+        .filter(|&jj| {
+            let row = &m.m[jj * m.w..(jj + 1) * m.w];
+            let (mut pieces, mut empty, mut seen) = (0, 0usize, false);
+            for &x in row {
+                if x {
+                    if !seen || empty >= gap {
+                        pieces += 1;
+                    }
+                    seen = true;
+                    empty = 0;
+                } else {
+                    empty += 1;
+                }
+            }
+            pieces >= 2
+        })
+        .count();
+    b > a && two * 10 >= (b - a) * 6
 }
 
 /// Does an arm stand free of the body on the left (+Y, the picture's right) and on the right side of the front outline: a

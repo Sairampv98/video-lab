@@ -1192,6 +1192,14 @@ def env_palette(e, sky, pic):
     pal['fog_color'] = pal['sky_horizon']
     if e.get('biome') in PLACES:                   # the setting's own colours and light (under water, a volcano), whatever the sky
         pal.update({k: v for k, v in PLACES[e['biome']].items() if k not in PLACE_META})
+    rooms = [p['room'] for p in e.get('set_pieces', []) if isinstance(p.get('room'), dict) and p['room'].get('ceiling', True)]
+    if rooms:
+        # cloud batch 36: the light from below is the sky's ground colour, and a ceiling sees nothing else: under the green of
+        # the grass outside it came out dark green. In a closed room what a ceiling sees below is its own floor and the walls
+        # round it, so the light from below takes their colour (pictures without a room keep the ground's)
+        import room as RM
+        pal['ground'] = [round((RM.COLOURS['floor'][i] + RM.COLOURS['walls'][i]) / 2, 3) for i in range(3)]
+        pal['ground_from'] = 'room'
     return pal
 
 

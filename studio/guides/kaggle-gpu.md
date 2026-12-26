@@ -53,7 +53,7 @@ was still `QUEUED` after about 20 minutes, while a notebook opened by hand got i
 |---|---|---|
 | Cards | one T4 | two T4s. One program uses one card; give each its own with `CUDA_VISIBLE_DEVICES=0` or `1` to do two things at once |
 | Memory | 12 GB | 31 GB |
-| Disk | `df` is right | `df` shows the host's disk (2.5 TB free). The page shows a limit of about 57 GB: count with `du -sh /content` and delete weights after their last step |
+| Disk | `df` is right | `df` shows the host's disk (2.5 TB free). The page shows a limit of about 57 GB. 60 GB in `/content` worked in a test (26 December 2026); where it really ends is not known, so plan with 57: count with `du -sh /content` and delete weights after their last step |
 | `/kaggle/working` | - | 20 GB, for results |
 | `/content` | there | there as well, so scripts written for Colab run unchanged |
 
@@ -86,3 +86,6 @@ is not tested.
 |---|---|---|
 | `Could not import module 'Qwen3VLForConditionalGeneration'`, below it `operator torchvision::nms does not exist` | `uv pip install` put a newer torch into an environment made with `--system-site-packages`, and the shared torchvision does not match it | `uv pip uninstall --python ENV/bin/python torch`, then the shared torch is used |
 | an environment breaks while something is being installed | `pip install` changes the shared Python that a running step uses | install first, or wait until the steps that use it are over |
+| Spellcast3D's program for the half-size copies ends with 1 (`no copy made (FileNotFoundError ...)`) | it also looks for the single-picture weights, which were deleted to make room | check that the four `_mv` weights and their `model-dtypes` copies are there; then go on |
+| a step runs although the step before it failed | `need x && export A=0; python3 ...`: the semicolon ends the condition | `need x && A=0 python3 ...` |
+| the GPU memory in a log is 0 | `nvidia-smi` prints one line for each of the two cards | `nvidia-smi -i $CUDA_VISIBLE_DEVICES ...` |

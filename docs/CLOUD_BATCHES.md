@@ -22,9 +22,23 @@ The first lines of each session, to paste (change the number):
 - A tool in `studio/tools` and a helper in `studio/tests` must not share a name. In batch 19 that broke two test modules. Run `tests.test_module_names` before every push.
 - Run the tests of every module that imports a file you changed, not only the new test.
 
+## From 26 to 30 December 2026: use the machine's whole daily limit
+
+SAI's decision. In these days the cloud machine does the development, and the two sessions on SAI's computer rest. For these days the following replaces the rules above where they differ:
+
+- **After a batch: commit, push, take the next open one.** After about three batches, or when the context grows long, stop and tell SAI to open a new session with the same prompt.
+- **Order:** 35, 39, 40, 41, 42 (track A), then 36, 37, 38, 48 (track C). Track B, 43 to 47, is only for a session that SAI starts with the prompt for track B. When a batch is blocked, write the reason in its row and take the next one.
+- **Track A and C** go to branch `cloud-batches`: first `git merge --ff-only origin/linux-validation`. **Track B** goes to a new branch `cloud-plugin`, made from `origin/tinynedo-gpu`. Work on one branch at a time.
+- **Track A may change `sheet3d/src`; track B may change `studio/tools/tinynedo/godot_addon`, not its `upstream/`.** Every other line under "Leave alone" still counts, and also: `sheet3d/bin/windows`, `studio/tools/kaggle_gpu`, `studio/tools/colab_gen3d`, `garment_sheet.py`, section 8 of `sheet3d/prompts/CHARACTER_SHEET_PROMPT.md`.
+- **Never merge the two branches, never push to `linux-validation`, `tinynedo-gpu` or `main`, no release, no force-push.** SAI's computer tests and merges.
+- **Good characters must stay as they are.** For each change in `sheet3d/src`, build the CC0 people (walker, doctor, police, woman) with the old and the new program. Where the batch is not about them, the models have to be the same, byte for byte; if not, say what differs and why.
+- If the engine changes, pack its source again with `pack_engine.sh --write`. Build the Linux programs after each batch that changes the source.
+- The machine has no graphics card: pictures come from Mesa's lavapipe. They show whether something is right, not how fast it is. Write no speed figures into the README.
+- At the end of each day, add at most 15 lines to `docs/HANDOVER_CLOUD_ROUNDS.md` on `cloud-batches` (track B: to `docs/HANDOVER_GODOT_PLUGIN.md` on `cloud-plugin`): what is done, what is open, what SAI has to look at.
+
 ## The batches
 
-S is about half an hour of work, M about an hour. They don't depend on each other unless it says so; the order is by use.
+S is about half an hour of work, M about an hour, L two hours or more (commit in steps). They don't depend on each other unless it says so; the order is by use.
 
 | No. | Batch | Size | State |
 |---|---|---|---|
@@ -66,6 +80,16 @@ S is about half an hour of work, M about an hour. They don't depend on each othe
 | 36 | A room's ceiling in its own colour | S | open |
 | 37 | Feet on a room's floor, not in it | S | open |
 | 38 | Rain: bead size and colour from the script | S | open |
+| 39 | sheet3d: a true side view is taken for a mirrored one (A) | M | open |
+| 40 | Test people in other poses, from CC0 models (A) | M | open |
+| 41 | sheet3d: crossed arms (A, needs 40) | L | open |
+| 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | open |
+| 43 | Plugin: flat tones and ink for strand hair (B) | M | open |
+| 44 | Plugin: wet cloth in the anime look (B) | S | open |
+| 45 | Plugin: light under water, R15 (B) | L | open |
+| 46 | Plugin: light on water, R16 (B) | L | open |
+| 47 | Plugin: fire that is carried and blown at, R11 to R13 (B) | L | open |
+| 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -140,6 +164,28 @@ mascot, and copy no code from those repos.
 **37. Feet on a room's floor.** File: `studio/tools/room.py`. The floor stands 3 cm above the ground (`LIFT`), so feet sink 3 cm into it. Characters, furniture and props inside a room must stand on its floor; outside nothing changes. *Done when* a test finds a standing character's soles within 5 mm of the floor inside the room and on the ground outside.
 
 **38. Rain: bead size and colour from the script.** Files: `studio/tools/rain.py` and `rain.gd`. Drops that hang still are drawn as beads as small as the drops, a few pixels at 540p, and the script's `colour` is ignored. Add `bead_mm` (default: as now) and let `colour` work. *Done when* a test counts more bright pixels with a bigger bead and finds the script's colour in the drops, and rain without the two settings looks as before.
+
+*Batches 39 to 48 were added on 26 Dec 2026.*
+
+**39. A true side view is taken for a mirrored one.** File: `sheet3d/src/prep.rs`, `front_is_left` and the block that notes "side view showed the front on the right, so it was mirrored". For two-legged characters it compares the middle of the lowest 5 % of the outline (toes) with the middle of the shins (72 to 85 % down). A person who has one foot set back, with the legs slanting, has toes behind the shins, so a correct LEFT picture is mirrored; the correct RIGHT picture then looks like a copy and is dropped, and the 45 degree pictures are fitted to a wrong body. This was seen on one character; make a stand-in for it from a CC0 person. Use more signs than the feet: LEFT and RIGHT that mirror each other well and are labelled that way speak for the labels, and so do the 45 degree pictures and the face. A sheet whose sides really are swapped must still be put right. *Done when* a test with a CC0 person who has one foot set back fails with the old program and passes with the new one, a sheet with truly swapped sides is still corrected, and the four CC0 people do not change.
+
+**40. Test people in other poses.** The CC0 people of Mesh2Motion have skeletons (`git clone` as in `studio/projects/cc0_zoo/README.md`). Write a small tool that poses one of them by joint angles, saves the true posed model, and draws the eight pictures the way `studio/tools/cc0_zoo_pictures.py` does. Make four: arms crossed; a hand at the head; a hand in the pocket; one foot set back with the head raised. Measure sheet3d's build of each against its true model with `sheet3d/devtools/true_distance.py`, by body part. Commit the tool, the angles and the numbers; pictures only if they are small, no models. *Done when* a table shows how far sheet3d is off for the four poses and for the same person with the arms away from the body.
+
+**41. Crossed arms.** Needs 40. Today the arms come out as stumps and the sleeves tear, because the builder looks for arms beside the body in the front outline. Say first, from the report and the numbers of 40, which step goes wrong. A good way out may be modest: when no arm stands free, keep both arms as part of the trunk's shape, so that the body follows the outlines of all eight pictures, without a false skeleton for the arms, and say so in the report. *Done when* half of the arms' and trunk's surface lies within 10 mm of the true model, nothing hangs torn, and the four CC0 people do not change.
+
+**42. A hand at the head, a hand in the pocket.** Needs 40. The same goal and the same limits as 41, for one raised arm and for one arm that ends in the clothes. A free arm on the other side must keep its bones.
+
+**43. Flat tones and ink for strand hair.** Files: `studio/tools/tinynedo/godot_addon/strands.gd` and its shaders; read "Open" under the anime look in `docs/HANDOVER_GODOT_PLUGIN.md`. `strands.gd` sets `material_override`, which wins over what `anime_look.gd` sets, so strand hair gets neither flat tones nor ink. Offer the look a way to give the hair its tones, keep the movement in the shader, and draw an outline round the whole hair, not round each strand. Without the look, nothing may change. *Done when* a picture shows hair with two or three tones and an outline, a self-test counts the tones, and replayed hair works too.
+
+**44. Wet cloth in the anime look.** Files: `godot_addon/fast/wet.gd`, `wet.gdshader`. The dark of wet cloth is an overlay and lies over the flat tones as a soft patch. With the look on, wet cloth should have its own darker tones with a clear edge. *Done when* a test finds only the look's tones on a half wet cloth, and a picture without the look is the same as before.
+
+**45. Light under water (R15).** Read R15 in `docs/REQUIREMENTS.md`. File: `godot_addon/water.gd` and new shaders beside it. The moving net of bright lines on the bottom, shafts of light that move with the waves, the bright underside of the surface. The lines and shafts must come from the same waves that are drawn, not from a film loop. Look for ready open source with a licence for commercial use first and name what you took. Commit after each of the three. *Done when* the lines move when a wave passes, they are gone without a sun, and three pictures show the three parts.
+
+**46. Light on water (R16).** Read R16. The glittering path of a low sun made of many small flashes, stars at the brightest ones, and long broken reflections of lamps at night. It must not flicker from frame to frame when the water is still. *Done when* the path points to the sun from two camera places, a lamp's reflection is longer than the lamp, and the pictures of 45 have not changed.
+
+**47. Fire that is carried and blown at (R11 to R13).** Read R11, R12 and R13. File: `godot_addon/fire.gd`. In this order, one commit each: a carried flame trails behind; a jet of air with place, direction and strength feeds a small flame or puts it out; a jet of fuel with place, direction and speed. *Done when* a self-test measures each of the three, and fire that stands still looks as before.
+
+**48. A warning for poses that sheet3d cannot build.** After 41 and 42. When arms are crossed, at the head or in a pocket and the build cannot be trusted there, sheet3d's report says so in one plain sentence, with the next step: a sheet in the A pose. *Done when* the posed people of 40 get the sentence and the four CC0 people do not.
 
 ## Who does the rest
 

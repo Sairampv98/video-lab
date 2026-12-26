@@ -45,6 +45,19 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 ## How far it reaches, in metres.
 @export_range(0.1, 10.0, 0.1, "or_greater") var air_jet_reach := 1.5
 
+@export_group("Fuel jet")
+## Fuel blown in, in a second (as `fuel`). 0: none. It burns where it meets the flame and not elsewhere.
+@export_range(0.0, 40.0, 0.1, "or_greater") var fuel_jet := 0.0
+## How fast it leaves the jet, in m/s.
+@export_range(0.0, 40.0, 0.1, "or_greater") var fuel_jet_speed := 4.0
+## Where the jet starts, in the node's space, ...
+@export var fuel_jet_at := Vector3(-0.6, 0.3, 0)
+## ... and which way it blows.
+@export var fuel_jet_toward := Vector3(1, 0, 0)
+@export_range(0.01, 1.0, 0.01, "or_greater") var fuel_jet_radius := 0.06
+## How far it reaches, in metres.
+@export_range(0.1, 10.0, 0.1, "or_greater") var fuel_jet_reach := 1.5
+
 @export_group("Gas")
 ## How strongly hot gas rises, in m/s² for the hottest.
 @export_range(0.0, 60.0, 0.1) var lift := 14.0
@@ -200,6 +213,9 @@ func _step(dt: float) -> void:
 		jets.append_array([air_jet_at.x, air_jet_at.y, air_jet_at.z, air_jet_radius, way.x * air_jet, way.y * air_jet, way.z * air_jet, air_jet_reach, 0, 0, 0, 0])
 		if blown_at(Vector3(0.0, radius * 0.5, 0.0)) > 2.5 + 6.0 * radius * heat:
 			lit = false
+	if fuel_jet > 0.0 and fuel_jet_speed > 0.0 and fuel_jet_toward != Vector3.ZERO:
+		var way := fuel_jet_toward.normalized() * fuel_jet_speed
+		jets.append_array([fuel_jet_at.x, fuel_jet_at.y, fuel_jet_at.z, fuel_jet_radius, way.x, way.y, way.z, fuel_jet_reach, fuel_jet, 0, 0, 0])
 	var sources := PackedFloat32Array()
 	if emitting:
 		sources.append_array([0.0, radius * 0.5, 0.0, radius, fuel, smoke, heat if lit else 0.0, speed])

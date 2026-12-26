@@ -530,6 +530,10 @@ func _rain(all: Array) -> void:
 		it.high = float(r.get("high_m", 6.0))
 		it.drop_mm = float(r.get("drop_mm", 2.0))
 		it.streak = float(r.get("streak_s", 0.021))
+		it.bead_mm = float(r.get("bead_mm", 0.0))
+		if r.has("colour"):                         # the script's colour of the rain (cloud batch 38)
+			var c: Array = r["colour"]
+			it.colour = Color(float(c[0]), float(c[1]), float(c[2]), float(c[3]))
 		var w: Array = r.get("wind", [0, 0, 0])
 		it.wind = Vector3(float(w[0]), float(w[1]), float(w[2]))
 		it.grid = PackedFloat32Array(r.get("grid", []))

@@ -23,6 +23,7 @@ extends Node3D
 @export var drop_mm := 2.0
 @export var streak := 0.021                  # seconds of fall one streak shows (half a frame at 24 fps)
 @export var colour := Color(0.85, 0.88, 0.93, 0.45)
+@export var bead_mm := 0.0                   # a hanging drop's bead, across and high (cloud batch 38); 0: as before, as wide as the streak
 @export var wind := Vector3.ZERO             # Godot axes, m/s
 @export var grid := PackedFloat32Array()
 @export var grid_n := 0
@@ -114,6 +115,8 @@ const STREAK := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, world_vertex_coords, blend_mix, depth_draw_never, shadows_disabled;
 uniform vec4 colour : source_color;
+uniform float bead_x = 1.0;                 // a hanging drop's width and height as shares of the streak's (bead_mm)
+uniform float bead_y = 0.08;
 %s
 void vertex() {
 	float k = INSTANCE_CUSTOM.x;
@@ -127,7 +130,7 @@ void vertex() {
 	vec3 drift = wind * (1.0 - u) * fall;       // it lands at xy; the wind carried it there
 	vec3 p = godot(xy, ground + high * (1.0 - u)) - drift;
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz));  // the streak turns to face the camera
-	VERTEX = p + side * VERTEX.x + vec3(0.0, VERTEX.y * mix(1.0, 0.08, min(still, 1.0)), 0.0);   // a hanging drop is a bead
+	VERTEX = p + side * VERTEX.x * mix(1.0, bead_x, min(still, 1.0)) + vec3(0.0, VERTEX.y * mix(1.0, bead_y, min(still, 1.0)), 0.0);   // a hanging drop is a bead
 	if (still > 1.5) VERTEX = p;                 // kept away: nothing drawn
 }
 void fragment() {
@@ -248,7 +251,9 @@ func _make() -> void:
 		var s := MultiMeshInstance3D.new()
 		s.name = "Streaks"
 		s.multimesh = _instances(q, drops)
-		s.material_override = _material(STREAK)
+		# bead_mm: the hanging bead as wide and as high as that, not the streak's width and a twelfth of its length
+		var bead := {} if bead_mm <= 0.0 else {"bead_x": bead_mm / (drop_mm * 2.5), "bead_y": bead_mm / 1000.0 / maxf(speed * streak, 1e-4)}
+		s.material_override = _material(STREAK, bead)
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(s)
 		var c := CylinderMesh.new()               # a crown: an open cup of water that rises and falls

@@ -242,7 +242,7 @@ objects at once. It solves the part of our work between "a generator made a shap
 **AGPL-3.0**: we may run it beside video-lab, but copy nothing from it. The parts below have licences of their own.
 
 **What was run here:** its steps for the processor, in an environment of their own on D: (`repo-tests/spellcast_test`; the script is `retopo_bake.py` there). The whole program needs an NVIDIA
-card, which this PC does not have; its picture-to-3D step is prepared for the T4 (`spellcast.sh` and `spellcast_t4.py` on the branch `gen3d-t4-tests`) and **has not run yet**.
+card, which this PC does not have; its picture-to-3D step ran on a T4 on 26 December 2026 (`spellcast.sh` and `spellcast_t4.py` on the branch `gen3d-t4-tests`): see S2.
 
 | Model | Triangles before | After | Time | Distance to the true doctor, half / 90 % of the surface |
 |---|---|---|---|---|
@@ -258,7 +258,7 @@ Its own tests of the baker, run here: 348 passed, 11 skipped, 2 failed. Both fai
 | | Idea | Fits us? | Who |
 |---|---|---|---|
 | **S1** | Clean mesh of quads, new texture layout, then bake colour and fine shape onto it | **Yes, for models from a generator.** Instant Meshes (BSD-3-Clause) and xatlas (MIT) may be built in; the baker is AGPL, so ours has to be written or Blender's used. This answers C6 | open |
-| **S2** | One 3D model from front, left, back and right with Pixal3D (MIT code; it also loads parts that are not for commercial use, such as MoGe-2's weights, which guess the camera of a single picture) | **To be measured** against sheet3d and TRELLIS with 8 pictures. Its "left" is the person's own left, as ours is | plugin session, on the T4 |
+| **S2** | One 3D model from front, left, back and right with Pixal3D (MIT code; it also loads parts that are not for commercial use, such as MoGe-2's weights, which guess the camera of a single picture) | **Measured: the best generator.** Half of the surface within 5.2 mm on average for the four CC0 people; TRELLIS with 8 pictures 6.3, Hunyuan3D-2mv 7.0, sheet3d's own builder 3.7. The run from four pictures does not load MoGe-2; DINOv3's licence has to be read before a commercial film. From one picture only it is poor (13.3 mm). Its "left" is the person's own left, as ours is | measured, not built in |
 | **S3** | Repaint a finished model: several views drawn in one picture, so that their colours agree, then put back on the texture | **Yes, it is C2 with a better way to keep the views alike.** They use Qwen-Image 2.1 (research licence), we have Qwen-Image-Edit 2511 (Apache-2.0) | with C2 |
 | **S4** | All objects go through one step before the next network is loaded | **Yes, small.** Our Colab scripts do it within a model already | done |
 | **S5** | TriFlow makes a mesh like an artist's | **No**, non-commercial licence. LATO.2 (MIT) does the same and was not tried | nobody |

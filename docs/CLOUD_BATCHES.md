@@ -89,7 +89,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 45 | Plugin: light under water, R15 (B) | L | open |
 | 46 | Plugin: light on water, R16 (B) | L | open |
 | 47 | Plugin: fire that is carried and blown at, R11 to R13 (B) | L | open |
-| 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | open |
+| 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | done, 634a6b4 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

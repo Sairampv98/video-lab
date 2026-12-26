@@ -8,6 +8,16 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 26 December 2026, third session
+
+- Done on cloud-batches: 37 (01bc578), 38 (9e48752), 48 (634a6b4).
+- 37: inside a room, characters and furniture props stand on its floor (3 cm above the ground), not in it.
+- 38: rain's "bead_mm" and "colour" in the script now work; rain without them is the same picture as before.
+- 48: sheet3d's report warns in one sentence, with the next step (a sheet in the A pose), for crossed arms, a hand at the
+  head or in a pocket, and legs in a step. The four CC0 people get no warning and build as before.
+- Rebuild sheet3d.exe on Windows (skel.rs changed again). Tests: test_room_floor, test_rain_beads, test_pose_warning.
+- Open on the 26 to 30 December list: none of tracks A and C. Track B (43 to 47) was not for these sessions.
+
 ## Cloud batches, 26 December 2026, second session
 
 - Done on cloud-batches: 41 (bc922da), 42 (aaf35e1), 36 (940df48).

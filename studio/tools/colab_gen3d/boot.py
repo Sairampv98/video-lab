@@ -25,8 +25,8 @@ FREE = [('free1', 'need triposg hi3dgen && rm -rf weights/triposg weights/hi3dge
 QUEUE = [('triposg', f'need code2 mid w_triposg && {MID} triposg --people {R}'), ('hi3dgen_1', f'need w_hi3dgen && {MID} hi3dgen --people walker'),
          ('hi3dgen', f'{MID} hi3dgen --people {R}'), ('qwen_1', f'need nk w_qwen2511 && {NEW} qwen --people walker'), ('hunyuan21_1', f'need w_hunyuan21 && {MID} hunyuan21 --people walker'),
          ('qwen', f'{NEW} qwen --people {R}'), ('hunyuan21', f'{MID} hunyuan21 --people {R}'), ('hunyuan_mv', f'need code old w_old && {OLD} hunyuan_mv --people {F},{S}'),
-         ('qwen_mv', f'{OLD} qwen_mv --people {A}'), ('qwen21_1', f'need ideo w_qwen21 && {NEW} qwen21 --people walker'), ('qwen21', f'{NEW} qwen21 --people {R}'), ('qwen21_mv', f'{OLD} qwen21_mv --people {A}'),
-         ('ideogram_1', f'need w_ideogram && {NEW} ideogram --people walker'), ('ideogram', f'{NEW} ideogram --people {R}'), ('ideogram_mv', f'{OLD} ideogram_mv --people {A}'),
+         ('qwen_mv', f'{OLD} qwen_mv --people {A}'), ('qwen21_1', f'need ideo new w_qwen21 && {NEW} qwen21 --people walker'), ('qwen21', f'{NEW} qwen21 --people {R}'), ('qwen21_mv', f'{OLD} qwen21_mv --people {A}'),
+         ('ideogram_1', f'need new w_ideogram && {NEW} ideogram --people walker'), ('ideogram', f'{NEW} ideogram --people {R}'), ('ideogram_mv', f'{OLD} ideogram_mv --people {A}'),
          ('hunyuan_scans', f'{OLD} hunyuan --people {S},{T}'), ('triposr_scans', f'{OLD} triposr --people {S},{T}'),
          ('build', 'need w_pictures && bash -c \'eval "$(sed -n "/^build() {/,/^}/p" setup2.sh)"; build\' | tee log/built.txt; [ $(grep -c "built: 0" log/built.txt) = 3 ]'),
          ('trellis2_1', f'need w_trellis2 w_trellis && {NEW} trellis2 --people walker'), ('trellis2', f'{NEW} trellis2 --people {R}'),
@@ -38,7 +38,7 @@ QUEUE = [('triposg', f'need code2 mid w_triposg && {MID} triposg --people {R}'),
          ('qwen21_3d', f'{NEW} qwen21_3d --people {A}'), ('ideogram_3d', f'{NEW} ideogram_3d --people {A}'), ('zero123_scans', f'{OLD} zero123 --people {S}'),
          ('zero123_3d_scans', f'{NEW} zero123_3d --people {S}'), ('era3d_scans', f'{OLD} era3d --people {S}'), ('era3d_3d_scans', f'{NEW} era3d_3d --people {S}')]
 LISTS = {'prep': PREP, 'code': CODE, 'dl1': DL1, 'dl2': DL2, 'free': FREE, 'queue': QUEUE}
-SENT, N = {}, [0]
+SENT, N, SEEN = {}, [0], [0]
 
 
 def start():
@@ -63,9 +63,9 @@ def send():
 
 
 def watch(until='', minutes=60):
-    D = C / 'log/done.txt'; seen = len(D.read_text().splitlines()) if D.exists() else 0; end = time.time() + 60 * minutes; tick = 0
+    D = C / 'log/done.txt'; seen = SEEN[0]; end = time.time() + 60 * minutes; tick = 0
     while time.time() < end:
-        L = D.read_text().splitlines() if D.exists() else []; new, seen = L[seen:], len(L)
+        L = D.read_text().splitlines() if D.exists() else []; new, seen = L[seen:], len(L); SEEN[0] = seen
         for x in new: print(time.strftime('%H:%M'), x, flush=True)
         if any(x.split()[2] != '0' for x in new) or any(x.split()[1] == until for x in new): return
         tick += 1

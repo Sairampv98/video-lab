@@ -36,6 +36,8 @@ with torch.device('meta'): net = Net.from_config(Net.load_config(W, subfolder='t
 if o.do == 'encode':
     p = Pipe.from_pretrained(W, transformer=net, vae=None, torch_dtype=torch.float16, device_map=None); note('text encoder loaded'); got = {}; plain = p.encode_prompt
     if p.text_encoder.device.type != 'cuda': p.text_encoder.to('cuda')
+    for x in (*p.text_encoder.parameters(), *p.text_encoder.buffers()):      # the parts that are not in 4 bit come in two half-size formats, which one layer cannot mix
+        if x.dtype in (torch.float16, torch.bfloat16): x.data = x.data.to(torch.float32)
     Pipe._execution_device = property(lambda s: torch.device('cuda'))
 
     def keep(*x, **y): raise Enough(plain(*x, **y))                       # the pipeline sizes the pictures itself, so let it run up to here
@@ -63,9 +65,19 @@ else:
         p.scheduler = FlowMatchEulerDiscreteScheduler.from_config(p.scheduler.config, num_train_timesteps=1000, use_dynamic_shifting=True, time_shift_type='exponential',
                                                                   base_image_seq_len=256, max_image_seq_len=8192, base_shift=0.5, max_shift=0.9, shift_terminal=None)
         more = dict(sigmas=[1.0, 0.75, 0.5, 0.25], use_kv_cache=False)
+    plain, raw = p.vae.decode, {}                                        # decoding needs the room the network takes, so it waits until all are drawn
+
+    def keep(z, *x, **y): raise Enough(z.cpu())
+    p.vae.decode = keep
     for k, (e, pics) in s['jobs'].items():
         p.encode_prompt = lambda *x, e=e, **y: tuple(v.cuda().float() if torch.is_tensor(v) and v.is_floating_point() else v.cuda() if torch.is_tensor(v) else v for v in e)
         pics = [Image.open(f).convert('RGB') for f in pics]
-        with torch.no_grad(): im = p(prompt='x', image=pics if len(pics) > 1 else pics[0], width=w, height=h, num_inference_steps=o.steps, generator=torch.Generator('cuda').manual_seed(o.seed), **more).images[0]
-        im.convert('RGB').save(Path(o.out) / f'{k}.png'); lo, hi = im.convert('L').getextrema(); note(k + (' EMPTY PICTURE' if hi - lo < 10 else ''))
+        try:
+            with torch.no_grad(): p(prompt='x', image=pics if len(pics) > 1 else pics[0], width=w, height=h, num_inference_steps=o.steps, generator=torch.Generator('cuda').manual_seed(o.seed), **more)
+        except Enough as r: raw[k] = r.args[0]; note(k + ' drawn')
     big = {n: m.by for n, m in net.named_modules() if getattr(m, 'by', 1) > 1}; note(f'layers past the end of fp16: {len(big)}')
+    p.transformer = None; del net; import gc; gc.collect(); torch.cuda.empty_cache()
+    for k, z in raw.items():
+        with torch.no_grad(): d = plain(z.cuda(), return_dict=False)[0]
+        im = p.image_processor.postprocess((d[:, :, 0] if d.ndim == 5 else d).float().cpu(), output_type='pil')[0]
+        im.convert('RGB').save(Path(o.out) / f'{k}.png'); lo, hi = im.convert('L').getextrema(); note(k + (' EMPTY PICTURE' if hi - lo < 10 else ''))

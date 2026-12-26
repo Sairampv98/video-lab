@@ -28,6 +28,7 @@ def note(s): print(f'[{time.time() - t0:5.0f} s, {torch.cuda.max_memory_allocate
 
 if o.do == 'encode':
     p = Pipe.from_pretrained(W, transformer=None, dtype=D).to('cuda'); p.vae.to(torch.float32); note('text encoder loaded')      # the VAE overflows in fp16
+    Pipe._ae_channels = json.loads(Path(W + '/transformer/config.json').read_text())['in_channels'] // p.patch_size ** 2      # the pipeline asks the picture network, which is not here
     side = p.vae_scale_factor * p.patch_size; got = {}
     for k, j in json.loads(Path(o.src).read_text()).items():
         pics = [Image.open(Path(o.src).parent / f).convert('RGB') for f in j['pics']]

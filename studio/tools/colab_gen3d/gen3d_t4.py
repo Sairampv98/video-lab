@@ -261,27 +261,36 @@ def qwen(seed):
 
 
 def qwen21(seed):
-    """Qwen-Image 2.1 in 8 bit with akhaliq's camera LoRA (v2) and lightx2v's 4 steps"""
+    """Qwen-Image 2.1 in 8 bit with akhaliq's camera LoRA (v2) and lightx2v's 4 steps. At 768x1024 it draws the front again instead of a side, at 576x768 it turns the
+    person. Then its left and its right side view both show the person's right side, so the left one is drawn from a mirrored front and mirrored back."""
     def draw(d, people):
-        (d / 'jobs.json').write_text(json.dumps({f'{w}_{v}': {'pics': [f'{w}.png'], 'words': f'<mva> {t}, eye-level shot'} for w in people for v, t in SIDES.items()}))
+        from PIL import Image, ImageOps
+        for w in people: ImageOps.mirror(Image.open(d / f'{w}.png')).save(d / f'{w}_mirrored.png')
+        ask = {'left': ('_mirrored', 'left side view'), 'back': ('', 'back view'), 'right': ('', 'left side view')}
+        (d / 'jobs.json').write_text(json.dumps({f'{w}_{v}': {'pics': [f'{w}{m}.png'], 'words': f'<mva> {t}, eye-level shot'} for w in people for v, (m, t) in ask.items()}))
         py, sc = str(C / 'ideo/bin/python'), str(C / 'qwen21_t4.py')
-        tool([py, sc, 'encode', str(d / 'jobs.json'), str(d / 'job.pt'), '--size', '768x1024'])
+        tool([py, sc, 'encode', str(d / 'jobs.json'), str(d / 'job.pt'), '--size', '576x768'])
         tool([py, sc, 'draw', str(d / 'job.pt'), str(d), '--seed', str(seed), '--lora', f'{W}/qwen21/lightning.safetensors=1.0', '--lora', f'{W}/qwen21/angles_v2.safetensors=1.0'])
+        for w in people: ImageOps.mirror(Image.open(d / f'{w}_left.png')).save(d / f'{w}_left.png')
     return drawn('qwen21', draw)
 
 
-TURN = {'left': "from the person's own left side, an exact profile", 'back': 'from directly behind, only the back of the head and the body is visible',
+TURN = {'left': 'the right one of a mirrored picture', 'back': 'from directly behind, only the back of the head and the body is visible',
         'right': "from the person's own right side, an exact profile"}
 
 
 def ideogram(seed):
-    """Ideogram 4.6 dev in 4 bit; there is no camera LoRA for it, so the words have to do"""
+    """Ideogram 4.6 dev in 4 bit; there is no camera LoRA for it, so the words have to do. Asked for the left side it draws the right one
+    too, so the left one is drawn from a mirrored front and mirrored back."""
     def draw(d, people):
+        from PIL import Image, ImageOps
+        for w in people: ImageOps.mirror(Image.open(d / f'{w}.png')).save(d / f'{w}_mirrored.png')
         words = 'Show the same person {}. The camera is level with the middle of the body. The person stands in the same pose, with the same clothes, hair, shoes and proportions, full body from head to feet, on a plain white background.'
-        (d / 'jobs.json').write_text(json.dumps({f'{w}_{v}': {'pics': [f'{w}.png'], 'words': words.format(t)} for w in people for v, t in TURN.items()}))
+        (d / 'jobs.json').write_text(json.dumps({f'{w}_{v}': {'pics': [f'{w}_mirrored.png' if v == 'left' else f'{w}.png'], 'words': words.format(TURN['back' if v == 'back' else 'right'])} for w in people for v in TURN}))
         py, sc = str(C / 'ideo/bin/python'), str(C / 'ideogram_t4.py')
         tool([py, sc, 'encode', str(d / 'jobs.json'), str(d / 'job.pt'), '--size', '768x1024'])
         tool([py, sc, 'draw', str(d / 'job.pt'), str(d), '--seed', str(seed)])
+        for w in people: ImageOps.mirror(Image.open(d / f'{w}_left.png')).save(d / f'{w}_left.png')
     return drawn('ideogram', draw)
 
 

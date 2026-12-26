@@ -77,6 +77,10 @@ def from_safetensors(model, path, dtype=torch.float16, only=lambda k: True):
     lack, unknown = rest(model, plain, dtype); print(f'{n} layers of 8 bit, {len(plain)} other weights, unknown to the model: {unknown[:5]}', flush=True); return model
 
 
+# files that keep two layers in one, and the layers in the order of its rows (checked against Qwen's own weights)
+FUSED = {'gate_up': ('gate_layer', 'proj')}
+
+
 def add_lora(model, path, strength=1.0):
     """lora_A/lora_B, lora_down/lora_up or lora.down/lora.up; every part has to find its layer"""
     from safetensors.torch import load_file
@@ -86,8 +90,10 @@ def add_lora(model, path, strength=1.0):
         if cut is None: continue
         name = k.split(cut)[0]; down = sd[k.replace(cut, {'.lora_B': '.lora_A', '.lora_up': '.lora_down', '.lora.up': '.lora.down'}[cut])]
         scale = strength * (float(sd[name + '.alpha']) / down.shape[0] if name + '.alpha' in sd else 1)
-        layer = model.get_submodule(name.removeprefix('transformer.').removeprefix('diffusion_model.')); assert isinstance(layer, Rows), name
-        at = layer.w.device; layer.lora.append((down.to(at, torch.float32), up.to(at, torch.float32) * scale)); n += 1
+        name = name.removeprefix('transformer.').removeprefix('diffusion_model.'); head, _, last = name.rpartition('.'); names = [f'{head}.{x}' for x in FUSED[last]] if last in FUSED else [name]
+        for name, part in zip(names, up.chunk(len(names), 0)):
+            layer = model.get_submodule(name); assert isinstance(layer, Rows), name
+            at = layer.w.device; layer.lora.append((down.to(at, torch.float32), part.to(at, torch.float32) * scale)); n += 1
     print(f'{path.split("/")[-1]}: {n} layers', flush=True); assert n
 
 
@@ -104,7 +110,13 @@ def from_gguf(model, path, dtype=torch.float16, others=None, prefix='', device='
         if t.tensor_type.name != 'Q8_0': continue
         rows, cols = (int(x) for x in reversed(t.shape)); raw = np.array(t.data).view(np.uint8).reshape(rows, cols // 32, 34)      # a scale in fp16, then 32 numbers
         s = torch.from_numpy(raw[..., :2].copy().view(np.float16)[..., 0].astype(np.float32)); w = torch.from_numpy(raw[..., 2:].copy().view(np.int8).reshape(rows, cols))
-        b = k[:-6] + 'bias'; assert k.endswith('.weight') and isinstance(model.get_submodule(k[:-7]), nn.Linear), k
+        b = k[:-6] + 'bias'; head, _, last = k[:-7].rpartition('.')
+        if last in FUSED:
+            assert b not in at, k; N = [f'{head}.{x}' for x in FUSED[last]]; n += len(N); done.add(k)
+            for x, w2, s2 in zip(N, w.chunk(len(N), 0), s.chunk(len(N), 0)):
+                assert model.get_submodule(x).weight.shape == w2.shape, x; put(model, x, Blocks(w2.to(device), s2.to(device), None, dtype))
+            continue
+        assert k.endswith('.weight') and isinstance(model.get_submodule(k[:-7]), nn.Linear), k
         put(model, k[:-7], Blocks(w.to(device), s.to(device), dense(at[b]) if b in at else None, dtype)); n += 1; done |= {k, b}
     for k, t in at.items():
         if k not in done: plain[k] = dense(t)

@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Picture to 3D: results</title>
+<style>
+:root{--bg:#eceef0;--card:#fff;--ink:#1d2329;--soft:#5d6872;--line:#d3d8dd;--on:#155e75;--pic:#cfd5da}
+@media(prefers-color-scheme:dark){:root{--bg:#15191d;--card:#20262b;--ink:#e6eaed;--soft:#9aa6b0;--line:#343d45;--on:#5cc3dd;--pic:#59636c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font-size:17px;margin:0}h2{font-size:18px;margin:30px 0 4px}main{padding:6px 20px 60px}p{margin:4px 0 12px;color:var(--soft);max-width:80ch}
+.set{display:flex;flex-wrap:wrap;gap:4px}button{font:inherit;font-size:14px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--on);color:var(--on);font-weight:600}button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}.card.true{border-color:var(--on)}
+.card canvas{display:block;width:100%;height:360px;background:var(--pic);cursor:grab;touch-action:pan-y}.txt{padding:8px 12px 10px}.txt b{display:block}.txt small{display:block;color:var(--soft);font-size:13px}
+.num{font-variant-numeric:tabular-nums}.new{color:var(--on);font-weight:600}
+.pics{overflow-x:auto}table{border-collapse:collapse}td,th{padding:4px 8px 4px 0;text-align:left;vertical-align:top;font-weight:400}th{min-width:130px;font-weight:600}
+td img{height:230px;display:block;background:var(--pic);border-radius:6px}td span{font-size:13px;color:var(--soft)}#done{font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+</style>
+<header><h1>Picture to 3D: results</h1><div class="set" id="who"></div><div class="set" id="view"></div><div class="set" id="look"></div></header>
+<main><h2 id="name"></h2><p>Drag any model to turn all of them; the wheel with Ctrl pressed zooms. Sorted by closeness to the true person, best first. "Half within 5 mm" means that half of the model's surface lies at most 5 mm from the true one; "90 % within" shows the worse places.</p>
+<div id="grid"></div>
+<h2>Pictures drawn from the front</h2><p>These networks invent the other sides from the front picture alone. The first row shows the true sides.</p><div class="pics" id="pics"></div>
+<h2>Last steps on the T4</h2><p id="when"></p><div id="done"></div></main>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const NAMES={triposr:['TripoSR','1 picture'],hunyuan:['Hunyuan3D-2','1 picture, shape only'],hunyuan_mv:['Hunyuan3D-2mv','4 true pictures, shape only'],hunyuan21:['Hunyuan3D-2.1, 8 bit','1 picture, shape only'],
+ triposg:['TripoSG','1 picture, shape only'],hi3dgen:['Hi3DGen','1 picture, shape only'],trellis:['TRELLIS','1 picture'],trellis8:['TRELLIS','8 true pictures'],trellis2:['TRELLIS.2, 8 bit','1 picture'],
+ zero123_3d:['Zero123++ into TRELLIS','1 picture and 6 drawn'],era3d_3d:['Era3D into TRELLIS','1 picture and 5 drawn'],qwen_mv:['Qwen 2511 into Hunyuan3D-2mv','1 picture and 3 drawn, shape only'],qwen_3d:['Qwen 2511 into TRELLIS','1 picture and 3 drawn'],
+ qwen21_mv:['Qwen 2.1 into Hunyuan3D-2mv','1 picture and 3 drawn, shape only'],qwen21_3d:['Qwen 2.1 into TRELLIS','1 picture and 3 drawn'],ideogram_mv:['Ideogram into Hunyuan3D-2mv','1 picture and 3 drawn, shape only'],ideogram_3d:['Ideogram into TRELLIS','1 picture and 3 drawn'],
+ pixal3d:['Pixal3D (Spellcast3D)','1 picture'],pixal3d_mv:['Pixal3D (Spellcast3D)','4 true pictures'],scan_low:['Spellcast3D mesh, 6,000 points','made from the scan itself, no generator'],scan_low15:['Spellcast3D mesh, 15,000 points','made from the scan itself, no generator'],true_low:['Spellcast3D mesh','made from the true model, no generator'],
+ trellis8_low:['TRELLIS, 8 pictures, light mesh','reduced by Spellcast3D'],triposg_low:['TripoSG, light mesh','reduced by Spellcast3D']};
+const WHO=new Proxy({},{get:(_,w)=>w[0].toUpperCase()+w.slice(1)});
+const DRAWN={true:'True sides',qwen:'Qwen-Image-Edit 2511',qwen21:'Qwen-Image 2.1',ideogram:'Ideogram 4.6 Dev',zero123:'Zero123++',era3d:'Era3D'};
+const VIEW={Front:0,'45°':-45,Left:-90,Back:180,Right:90},$=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let S,who=location.hash.slice(1),yaw=0,tilt=5,zoom=1,clay=false,dirty=true,cards=new Map(),seen=null,sig='';
+const gl=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});gl.setPixelRatio(1);
+const cam=new THREE.PerspectiveCamera(24,1,.05,50),grey=new THREE.MeshStandardMaterial({color:0xb9b4ab,roughness:.85,side:THREE.DoubleSide}),loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const queue=[];let running=0;
+function next(){while(running<3&&queue.length){const c=queue.shift();if(c.gone)continue;running++;loader.loadAsync(c.url).then(g=>c.gone?drop(g.scene):place(c,g.scene)).catch(e=>{c.note.textContent='Could not load: '+e.message}).finally(()=>{running--;next()})}}
+function drop(o){o.traverse(m=>{if(m.isMesh){m.geometry.dispose();for(const x of [m.material].flat()){for(const v of Object.values(x))if(v?.isTexture)v.dispose();x.dispose()}}})}
+function place(c,o){const s=new THREE.Scene(),h=S.who[who].height,box=new THREE.Box3(),size=new THREE.Vector3(),mid=new THREE.Vector3();
+ o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;if(!m.geometry.attributes.normal)m.geometry.computeVertexNormals();for(const x of [m.material].flat()){x.side=THREE.DoubleSide;if(x.metalness>.5&&!x.metalnessMap)x.metalness=0;if(!x.map&&!m.geometry.attributes.color)x.color.set(0xb9b4ab)}}});
+ const p=new THREE.Group();p.add(o);if(c.true)p.rotation.y=Math.PI/2;p.updateMatrixWorld(true);box.setFromObject(p,true);box.getSize(size);const k=h/size.y;p.scale.setScalar(k);p.updateMatrixWorld(true);box.setFromObject(p,true);box.getCenter(mid);p.position.set(-mid.x,-mid.y,-mid.z);
+ s.add(p,new THREE.HemisphereLight(0xffffff,0x8a8f98,2));const a=new THREE.DirectionalLight(0xffffff,2);a.position.set(3,3,2);s.add(a);const b=new THREE.DirectionalLight(0xffffff,.8);b.position.set(-3,2,-2);s.add(b);c.scene=s;c.root=o;c.note.textContent='';dirty=true}
+function draw(){requestAnimationFrame(draw);if(!dirty)return;dirty=false;const h=S?.who[who].height||1.8,y=yaw*Math.PI/180,t=tilt*Math.PI/180,d=h*2.75/zoom;
+ cam.position.set(Math.cos(y)*Math.cos(t)*d,Math.sin(t)*d,Math.sin(y)*Math.cos(t)*d);cam.lookAt(0,0,0);
+ for(const c of cards.values()){if(!c.scene)continue;const r=c.cv.getBoundingClientRect();if(r.bottom<-100||r.top>innerHeight+100){c.late=true;continue}
+  const q=Math.min(devicePixelRatio,2),W=Math.round(r.width*q),H=Math.round(r.height*q);if(c.cv.width!==W||c.cv.height!==H){c.cv.width=W;c.cv.height=H}
+  gl.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();c.scene.overrideMaterial=clay?grey:null;gl.render(c.scene,cam);const x=c.cv.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(gl.domElement,0,0)}}
+const n=x=>x==null?'–':x.toLocaleString('en');
+function card(m){const e=el('section','card'+(m.true?' true':'')),cv=el('canvas'),t=el('div','txt'),N=m.true?['True person','what the others are measured against']:NAMES[m.model]||[m.model,''];
+ cv.setAttribute('role','img');cv.setAttribute('aria-label',N[0]);const b=el('b','',N[0]);t.append(b,el('small','',N[1]));if(m.all)t.append(el('div','num',`Half within ${m.all[0]} mm, 90 % within ${m.all[1]} mm`));
+ const x=[];if(m.triangles)x.push(n(m.triangles)+' triangles');if(m.s)x.push(n(Math.round(m.s))+' s');if(m.gpu_mb)x.push((m.gpu_mb/1000).toFixed(1)+' GB on the GPU');if(x.length)t.append(el('small','num',x.join(', ')));
+ const note=el('small','','Loading');t.append(note);if(seen&&!seen.has(m.url))b.append(el('span','new',' (new)'));e.append(cv,t);
+ let on=null;cv.onpointerdown=v=>{on=[v.clientX,v.clientY];cv.setPointerCapture(v.pointerId)};cv.onpointermove=v=>{if(!on)return;yaw+=(v.clientX-on[0])*.5;tilt=Math.max(-60,Math.min(80,tilt+(v.clientY-on[1])*.3));on=[v.clientX,v.clientY];dirty=true};cv.onpointerup=cv.onpointercancel=()=>on=null;
+ cv.addEventListener('wheel',v=>{if(!v.ctrlKey)return;v.preventDefault();zoom=Math.max(.6,Math.min(6,zoom*Math.exp(-v.deltaY*.002)));dirty=true},{passive:false});return {e,cv,note,url:m.url,true:m.true}}
+function show(){const w=S.who[who];$('name').textContent=WHO[who];for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w===who);
+ const own=m=>/^(scan|true)_low/.test(m.model)?1e6:0,far=m=>own(m)+(m.all?m.all[0]+m.all[1]:1e5);
+ const L=[{true:true,url:w.true},...w.models.sort((a,b)=>far(a)-far(b))].filter(m=>m.url),keep=new Set(L.map(m=>m.url));
+ for(const [u,c] of cards)if(!keep.has(u)){c.gone=true;c.e.remove();if(c.root)drop(c.root);cards.delete(u)}
+ for(const m of L){if(!cards.has(m.url)){const c=card(m);cards.set(m.url,c);queue.push(c)}$('grid').append(cards.get(m.url).e)}next();
+ const T=el('table');for(const [m,p] of Object.entries(w.pics)){const r=el('tr');r.append(el('th','',DRAWN[m]||m));for(const [v,u] of Object.entries(p)){const d=el('td');if(u){const i=el('img');i.src=u;i.loading='lazy';i.alt=`${DRAWN[m]}, ${v}`;d.append(i)}d.append(el('span','',/^\d$/.test(v)?'view '+(+v+1):v.replace('_',' ')));r.append(d)}T.append(r)}$('pics').replaceChildren(T);dirty=true}
+function sets(){for(const w of S.people){const b=el('button','',WHO[w]||w);b.dataset.w=w;b.onclick=()=>{who=w;history.replaceState(0,'','#'+w);show()};$('who').append(b)}
+ for(const [k,v] of Object.entries(VIEW)){const b=el('button','',k);b.onclick=()=>{yaw=v;tilt=5;zoom=1;dirty=true};$('view').append(b)}
+ const b=el('button','','Shape without colour');b.setAttribute('aria-pressed',false);b.onclick=()=>{clay=!clay;b.setAttribute('aria-pressed',clay);dirty=true};$('look').append(b)}
+async function look(){try{const s=await(await fetch('/state')).json(),x=JSON.stringify(s.who),first=!S;S=s;if(!S.who[who])who=S.people[0];if(first)sets();if(x!==sig){show();sig=x}
+ seen??=new Set();for(const w of Object.values(s.who))for(const m of w.models)if(first)seen.add(m.url);
+ $('when').textContent=s.scoring?'Measuring now: '+s.scoring:s.fetched?'Last fetched: '+s.fetched+'. The number after the name is 0 when the step worked.':'';$('done').textContent=s.done.join('\n')}catch{$('when').textContent='The page has lost its server. Start "View results.bat" again.'}setTimeout(look,15000)}
+addEventListener('scroll',()=>dirty=true,{passive:true});addEventListener('resize',()=>dirty=true);look();draw();
+</script></html>

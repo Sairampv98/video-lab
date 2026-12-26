@@ -8,6 +8,20 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 26 December 2026
+
+- Done on cloud-batches: 35 (Linux sheet3d and sculpta of round 65, 99dd3df), 39 (a66e350), 40 (3ef0855).
+- 39: sheet3d read a true LEFT picture of a person with one foot set back as mirrored and dropped RIGHT as a copy. It now
+  reads each foot against its own ankle (prep.rs `foot_lead`); a sheet with LEFT and RIGHT really swapped is still put
+  right, and the walker, doctor, police and woman build the same model.glb as before. `sheet_views.mjs --stride DEG`
+  draws a step. Test: `tests.test_side_view`. Rebuild sheet3d.exe on Windows from this source.
+- 40: `tools/pose_person.py` poses a Mesh2Motion person by joint angles; `projects/cc0_poses/README.md` has the table for
+  the doctor in five poses. Worst: the hand in the pocket (hand 7 to 12 cm off) and the step (sheet3d adds leg between
+  the parted legs, about 20 cm). Test: `tests.test_pose_person`.
+- Open, in order: 41, 42 (track A), then 36, 37, 38, 48 (track C).
+- For SAI to look at: the table in `projects/cc0_poses/README.md`; it suggests the next sheet3d work (hands against the
+  body, legs in a step).
+
 ## Round 65 (25 Dec 2026, on SAI's computer): flat soles, hands where the picture shows them, hair down the back
 
 Commit: `sheet3d: flat soles, hands along their outline, long hair down the back`. New for Windows: `sheet3d.exe`, `sculpta.exe`, and the engine
@@ -845,17 +859,3 @@ Commit: `sheet3d: arms follow their middle; the outline's own hand is cut away w
 - Left open (row 15b-20): a thin rod under each upper arm (the upper-arm bone's own flesh, where the straight bone
   leaves the arm as it bends up into the shoulder), a small ledge where the round arm sections start below the armpit,
   green patches from the waistcoat on the upper arms.
-
-## Cloud batches, 26 December 2026
-
-- Done on cloud-batches: 35 (Linux sheet3d and sculpta of round 65, 99dd3df), 39 (a66e350), 40 (3ef0855).
-- 39: sheet3d read a true LEFT picture of a person with one foot set back as mirrored and dropped RIGHT as a copy. It now
-  reads each foot against its own ankle (prep.rs `foot_lead`); a sheet with LEFT and RIGHT really swapped is still put
-  right, and the walker, doctor, police and woman build the same model.glb as before. `sheet_views.mjs --stride DEG`
-  draws a step. Test: `tests.test_side_view`. Rebuild sheet3d.exe on Windows from this source.
-- 40: `tools/pose_person.py` poses a Mesh2Motion person by joint angles; `projects/cc0_poses/README.md` has the table for
-  the doctor in five poses. Worst: the hand in the pocket (hand 7 to 12 cm off) and the step (sheet3d adds leg between
-  the parted legs, about 20 cm). Test: `tests.test_pose_person`.
-- Open, in order: 41, 42 (track A), then 36, 37, 38, 48 (track C).
-- For SAI to look at: the table in `projects/cc0_poses/README.md`; it suggests the next sheet3d work (hands against the
-  body, legs in a step).

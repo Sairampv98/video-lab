@@ -19,6 +19,18 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 >
 > Ask me before you commit or push. Both repositories are public.
 
+## Cloud batches on cloud-plugin (2026-12-26)
+
+- 43 (b345804): `FastHair3D.cel(node, opts)` gives computed or replayed hair two or three flat tones and one ink line round the
+  whole hair (each hair drawn wider, 0.25 m behind). New shaders `fast/hair_cel`, `hair_ink`, `replay_hair_cel`, `replay_hair_ink`;
+  the body of `replay_hair.gdshader` moved unchanged to `replay_hair.gdshaderinc`. Self-test part `celhair`.
+- 44 (f43890f): `fast/wet.gd` `cel(node)` makes wet cloth one darker step of each flat tone, with a clear edge and no shine;
+  `driver.gd` keeps the choice when the cloth gets wet again. Without it the picture is the same, byte for byte. Self-test part `celwet`.
+- For SAI: `anime_look.gd` (previz2godot, outside this track) does not call the two yet. One line each, for a hair node and
+  for a cloth mesh, is in the comments above `cel()` in `strands.gd` and `fast/wet.gd`. Pictures: `docs/pictures/cel_hair_batch43.png`,
+  `wet_cloth_batch44.png`. Run `tests.test_tinynedo` on a real GPU too: here only lavapipe.
+- Open: 45, 46, 47. 45 asks first for a search for ready open source code, which the cloud rules do not allow; it needs a decision.
+
 ## Where it stands and what comes next (2026-12-25)
 
 - All branches of video-lab on GitHub were level at `ca4683f`, with the plugin's last commit `087b7fc` in it, its files unchanged. The sheet3d session reports the whole suite on

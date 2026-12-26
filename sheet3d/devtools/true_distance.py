@@ -133,6 +133,9 @@ def measure(true_glb, H, built_glb, drop=0.0):
     for n, i in [("all", None)] + [(n, i) for i, n in enumerate(PARTS)]:
         x, y = (built, true) if i is None else (built[kb == i], true[kt == i])
         out[n] = [round(1000 * float(np.quantile(z, e)), 1) for z in (x, y) for e in (0.5, 0.9)] if min(len(x), len(y)) > 50 else None
+    # cloud batch 41 asks for the arms and the trunk together: crossed arms lie on the trunk
+    x, y = built[(kb == 2) | (kb == 3)], true[(kt == 2) | (kt == 3)]
+    out["arms+trunk"] = [round(1000 * float(np.quantile(z, e)), 1) for z in (x, y) for e in (0.5, 0.9)] if min(len(x), len(y)) > 50 else None
     out['far'] = {n: [round(100 * float(((z > 0.01) & (kk == i)).mean()), 1) for z, kk in ((built, kb), (true, kt))] for i, n in enumerate(PARTS)}
     return out
 

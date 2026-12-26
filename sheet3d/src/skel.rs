@@ -783,8 +783,16 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let reach = ((hand_p[0] - sh[0]).powi(2) + (hand_p[1] - sh[1]).powi(2) + (hand_p[2] - sh[2]).powi(2)).sqrt();
     let elbow = lerp(sh, hand_p, 0.5 * (1.0 - (HAND * h / reach.max(1e-9)).min(0.5)));
     let r_arm = (0.3 * r_body).max(0.004 * h);
-    c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
-    c.push(Chain { name: "arm_l".into(), parent: Some("clavicle_l".into()), joints: vec![j(sh, r_arm), j(elbow, r_arm), j(hand_p, r_arm * 0.8)] });
+    // Cloud batch 40 measured crossed arms: no arm stands free in the front outline, so the outermost point above the knees
+    // is an elbow, and the template hand put there stuck out of the body as a grey fin. With no free arm on either side
+    // the arms stay part of the trunk's shape, which follows all the outlines, and get no bones (cloud batch 41).
+    let (free_l, free_r) = free_arms(f, w, h, neck_z - 0.02 * h, parting(f, w, h).0.max(0.3 * h) + 0.02 * h);
+    if free_l || free_r {
+        c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
+        c.push(Chain { name: "arm_l".into(), parent: Some("clavicle_l".into()), joints: vec![j(sh, r_arm), j(elbow, r_arm), j(hand_p, r_arm * 0.8)] });
+    } else {
+        notes.push("no arm stands free of the body in the front view (crossed arms?), so the arms are kept as part of the trunk's shape, with no arm bones and no hands".into());
+    }
     // hip joints are as far apart in all five people, 0.054 of the height from the middle, however the feet stand
     let hip = [pelvis[0], if grown { (0.054 * h).min(waist * 0.8) } else { yfoot.min(waist * 0.8) }, hip_z];
     // The ankle stands over the back of the foot, not over its middle: a quarter from the heel, where the shoe is still short
@@ -841,11 +849,39 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: joints.to_vec() });
         notes.push(format!("the hanging tail is {:.2} m long: four bones", t.line[0].1 - t.line[n].1));
     }
-    notes.push(format!(
-        "skeleton (biped): hips z={hip_z:.3}, knees z={knee_z:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
-        hand_p[1], hand_p[2]
-    ));
+    let hands = if c.iter().any(|c| c.name == "arm_l") { format!("hands at y=±{:.3} z={:.3}", hand_p[1], hand_p[2]) } else { "no arm bones".into() };
+    notes.push(format!("skeleton (biped): hips z={hip_z:.3}, knees z={knee_z:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, {hands}, feet y=±{yfoot:.3}"));
     c
+}
+
+/// Does an arm stand free of the body on the left (+Y, the picture's right) and on the right side of the front outline: a
+/// piece of a row between `top` and `bottom` (heights) that lies wholly beside the trunk, for at least 2 % of the height.
+fn free_arms(f: &Mask, w: f64, h: f64, top: f64, bottom: f64) -> (bool, bool) {
+    let _ = w;
+    let (mut l, mut r) = (0usize, 0usize);
+    let c = f.w / 2;
+    let (ja, jb) = (((1.0 - top / h) * f.h as f64).max(0.0) as usize, (((1.0 - bottom / h) * f.h as f64) as usize).min(f.h));
+    for jj in ja..jb {
+        let row = &f.m[jj * f.w..(jj + 1) * f.w];
+        if !row[c] {
+            continue;
+        }
+        let (mut a, mut b) = (c, c);
+        while a > 0 && row[a - 1] {
+            a -= 1;
+        }
+        while b + 1 < f.w && row[b + 1] {
+            b += 1;
+        }
+        if row[b + 1..].iter().any(|&x| x) {
+            l += 1;
+        }
+        if row[..a].iter().any(|&x| x) {
+            r += 1;
+        }
+    }
+    let need = (0.02 * f.h as f64).ceil() as usize;
+    (l >= need, r >= need)
 }
 
 /// Follows the left arm (+Y, the picture's right) in from its outermost point and returns

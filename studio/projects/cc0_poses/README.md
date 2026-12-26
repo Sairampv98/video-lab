@@ -19,6 +19,7 @@ Half / 90 % of the surface within ... mm, built to true and true to built ("true
 | pose | all | head | hands | arms | trunk | legs | feet |
 |---|---|---|---|---|---|---|---|
 | arms away (A-pose) | 4 / 15, 4 / 15 | 3 / 8, 3 / 9 | 5 / 11, 6 / 12 | 4 / 16, 4 / 14 | 5 / 21, 6 / 22 | 4 / 13, 4 / 11 | 3 / 8, 3 / 9 |
+| arms crossed, batch 41 | 4 / 18, 4 / 17 | 3 / 9, 3 / 10 | 12 / 33, 16 / 37 | 11 / 31, 10 / 31 | 3 / 16, 4 / 18 | 4 / 12, 4 / 11 | 3 / 8, 3 / 9 |
 | arms crossed | 4 / 20, 4 / 18 | 3 / 8, 3 / 8 | 12 / 32, 15 / 36 | 17 / 36, 12 / 31 | 3 / 15, 3 / 17 | 4 / 12, 4 / 10 | 3 / 8, 3 / 9 |
 | hand at the head | 5 / 25, 5 / 23 | 11 / 42, 11 / 37 | 7 / 24, 6 / 18 | 9 / 38, 8 / 40 | 6 / 21, 6 / 23 | 5 / 19, 4 / 14 | 3 / 7, 3 / 9 |
 | hand in the pocket | 7 / 36, 7 / 44 | 3 / 9, 4 / 10 | 66 / 119, 34 / 84 | 8 / 42, 7 / 35 | 7 / 35, 6 / 30 | 8 / 32, 10 / 58 | 4 / 11, 5 / 27 |
@@ -26,6 +27,9 @@ Half / 90 % of the surface within ... mm, built to true and true to built ("true
 
 What it shows:
 - Arms crossed: the head, trunk and legs stay as good as in the A-pose; the crossed forearms are off by 1 to 3 cm.
+  Batch 41: the elbows were taken for hands and a template hand stuck out of each as a grey fin. Now, with no arm standing
+  free in the front outline, the arms stay part of the trunk's shape with no bones: no fins, arms and trunk together
+  5 / 25 mm (half / 90 %), the arms alone still 11 and 10 mm at half.
 - Hand at the head: the raised arm and the hand on the head spoil the head (4 cm at 90 %), the rest holds.
 - Hand in the pocket: the worst hands (the hand against the hip is built 7 to 12 cm wrong) and the arm hanging against the
   body pulls the trunk and legs off too; the model also ends up 1.7 cm too far back.

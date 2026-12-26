@@ -4,6 +4,9 @@ The CC0 doctor of Mesh2Motion is posed with tools/pose_person.py (projects/cc0_p
 tools/sheet_views.mjs, built and measured against the true posed model with sheet3d/devtools/true_distance.py.
 - Crossed arms (41): no arm bones and no template hands (before, the elbows were taken for hands, and a hand stuck out of
   each as a grey fin); half of the arms' and trunk's surface within 10 mm of the true model, both ways.
+- A hand at the head, a hand in the pocket (42): the skeleton is built round the body's middle, which one arm held out
+  puts to one side of the picture; the free arm keeps its bones and its hand, the other gets none (before, the free arm
+  was mirrored onto it: a hand hung in the air beside the hip, and in the pocket pose the neck and hips were wrong).
 Needs sheet3d, Chrome and a Mesh2Motion person (the clone in dl/sheet3d_tests/m2m or the shelf's doctor_male); two minutes.
 Run: <venv python> -m unittest tests.test_arms_on_body
 """
@@ -58,6 +61,29 @@ class ArmsOnBody(unittest.TestCase):
         self.assertLessEqual(o['arms+trunk'][0], 10.0, o)
         self.assertLessEqual(o['arms+trunk'][2], 10.0, o)
         self.assertLessEqual(o['hands'][2], 20.0, o)          # the hands are there: half of them within 2 cm
+
+    def one_arm_free(self, name):
+        with tempfile.TemporaryDirectory() as t:
+            true, H, model, report = build(name, t)
+            o = T.measure(true, H, model)
+        notes, engine = report.split('--- engine output ---')
+        self.assertIn("the skeleton was built around the body's middle", notes)
+        self.assertIn('the right arm is not held like the other one', notes)
+        self.assertIn('arm_1_l', engine)
+        self.assertNotIn('arm_1_r', engine)
+        self.assertNotIn('unknown bone', engine)
+        self.assertLessEqual(o['arms+trunk'][0], 10.0, o)
+        self.assertLessEqual(o['arms+trunk'][2], 10.0, o)
+        return notes, o
+
+    def test_hand_at_the_head(self):
+        self.one_arm_free('hand_at_head')
+
+    def test_hand_in_the_pocket(self):
+        notes, o = self.one_arm_free('hand_in_pocket')
+        self.assertLessEqual(o['hands'][0], 10.0, o)          # was 66 mm: a hand built in the air
+        z = [float(x) for x in notes.split('neck z=')[1].split(',')[:1]]
+        self.assertGreater(z[0], 1.45)                         # the neck where it is, not in the chest
 
 
 if __name__ == '__main__':

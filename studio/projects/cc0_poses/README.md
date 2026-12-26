@@ -21,7 +21,9 @@ Half / 90 % of the surface within ... mm, built to true and true to built ("true
 | arms away (A-pose) | 4 / 15, 4 / 15 | 3 / 8, 3 / 9 | 5 / 11, 6 / 12 | 4 / 16, 4 / 14 | 5 / 21, 6 / 22 | 4 / 13, 4 / 11 | 3 / 8, 3 / 9 |
 | arms crossed, batch 41 | 4 / 18, 4 / 17 | 3 / 9, 3 / 10 | 12 / 33, 16 / 37 | 11 / 31, 10 / 31 | 3 / 16, 4 / 18 | 4 / 12, 4 / 11 | 3 / 8, 3 / 9 |
 | arms crossed | 4 / 20, 4 / 18 | 3 / 8, 3 / 8 | 12 / 32, 15 / 36 | 17 / 36, 12 / 31 | 3 / 15, 3 / 17 | 4 / 12, 4 / 10 | 3 / 8, 3 / 9 |
+| hand at the head, batch 42 | 5 / 22, 5 / 22 | 11 / 41, 11 / 37 | 6 / 23, 5 / 17 | 9 / 40, 8 / 39 | 6 / 20, 6 / 23 | 4 / 14, 4 / 14 | 3 / 7, 3 / 9 |
 | hand at the head | 5 / 25, 5 / 23 | 11 / 42, 11 / 37 | 7 / 24, 6 / 18 | 9 / 38, 8 / 40 | 6 / 21, 6 / 23 | 5 / 19, 4 / 14 | 3 / 7, 3 / 9 |
+| hand in the pocket, batch 42 | 4 / 17, 4 / 18 | 3 / 9, 3 / 10 | 6 / 13, 6 / 13 | 6 / 20, 6 / 21 | 6 / 23, 7 / 27 | 4 / 14, 4 / 14 | 3 / 7, 3 / 9 |
 | hand in the pocket | 7 / 36, 7 / 44 | 3 / 9, 4 / 10 | 66 / 119, 34 / 84 | 8 / 42, 7 / 35 | 7 / 35, 6 / 30 | 8 / 32, 10 / 58 | 4 / 11, 5 / 27 |
 | foot set back, head up | 8 / 158, 6 / 21 | 4 / 13, 5 / 14 | 5 / 12, 6 / 13 | 5 / 20, 5 / 17 | 5 / 18, 6 / 21 | 16 / 188, 6 / 27 | 12 / 220, 5 / 23 |
 
@@ -33,6 +35,11 @@ What it shows:
 - Hand at the head: the raised arm and the hand on the head spoil the head (4 cm at 90 %), the rest holds.
 - Hand in the pocket: the worst hands (the hand against the hip is built 7 to 12 cm wrong) and the arm hanging against the
   body pulls the trunk and legs off too; the model also ends up 1.7 cm too far back.
+- Batch 42: one arm held out puts the body to one side of the front picture, so the skeleton was built round the wrong
+  middle (in the pocket pose the neck came out at 1.27 m) and the free arm was mirrored onto the other side, where its
+  hand hung in the air. Now the skeleton is built round the body's middle, the free arm keeps its bones and the other
+  arm stays part of the trunk's shape. Hands in the pocket pose 6 mm at half (was 66). Left: a small flap on top of the
+  free shoulder in the pocket pose; the angled pictures are placed by their own middle, which an asymmetric pose moves.
 - Foot set back, head up: the build has surface 19 to 22 cm away from any true leg or foot (built to true, 90 %), while
   nearly all of the true legs are there (true to built 2.7 cm): sheet3d adds leg where there is none, between the parted
   legs seen from the side. The report also found no nose in the side outline with the head raised.

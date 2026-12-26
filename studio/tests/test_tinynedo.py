@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -338,6 +338,20 @@ class DropIn(unittest.TestCase):
         g = self.part('longhair')              # once this never ended and stopped the GPU
         self.assertEqual(g['points'], 3600)
         self.assertLess(g['inside'] / g['points'], 0.01)
+
+    def test_strand_hair_in_the_anime_look(self):
+        g = self.part('celhair')               # cloud batch 43: strands.gd cel(), computed and replayed hair
+        self.assertEqual((g['live_why_not'], g['replayed_why_not']), ('', ''))
+        self.assertTrue(g['live_took'] and g['replayed_took'], 'cel() takes computed and replayed hair')
+        self.assertFalse(g['skull_cel'], 'a mesh that is no hair is left alone')
+        for k in ('live', 'replayed'):
+            own, cel = g[k + '_own'], g[k + '_cel']
+            self.assertGreater(own['tones'], 5, k)             # its own look: many shades, no ink
+            self.assertEqual(own['ink_px'], 0, k)
+            self.assertIn(cel['tones'], (2, 3), k)              # the look: two or three flat tones
+            self.assertGreater(cel['ink_px'], 100, k)           # and an ink line
+            self.assertGreater(cel['ink_at_edge'], 0.7, k)      # round the hair as a whole, not round every hair
+            self.assertGreater(cel['hair_px'], 0.8 * own['hair_px'], k)
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

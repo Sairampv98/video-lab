@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair (a folder after it keeps its pictures), flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -838,6 +838,131 @@ func _longhair() -> void:
 		got["points"] += 1
 		got["inside"] += int(k % 12 > 1 and Vector3(pos[k * 4], pos[k * 4 + 1], pos[k * 4 + 2]).length() < 0.095)
 	got["seconds"] = (Time.get_ticks_msec() - from) / 1000.0
+
+
+## The anime look for hair (cloud batch 43, Hair.cel()): long brown hair, computed and then replayed, drawn in its own look
+## and in the anime look. Counts the tones (shades that hold at least 3 % of the hair) and the ink, and how much of the ink
+## touches the background: an outline round the whole hair, not round every hair.
+func _celhair() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var file := "user://selftest_celhair_%d.res" % OS.get_process_id()
+	var view := SubViewport.new()
+	view.size = Vector2i(256, 256)
+	view.world_3d = root.world_3d
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0.25, 1.0, 0.65), Vector3(0, 0.9, 0))
+	var sky := WorldEnvironment.new()
+	sky.environment = Environment.new()
+	sky.environment.background_mode = Environment.BG_COLOR
+	sky.environment.background_color = Color(0.6, 0.8, 1.0)
+	sky.environment.ambient_light_color = Color(0.3, 0.3, 0.3)
+	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	stage.add_child(sky)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(3, 1, -1), Vector3.ZERO)       # from the side: one side lit, the other in shade
+	for round_ in 2:
+		var all := Node3D.new()
+		var skull := MeshInstance3D.new()
+		skull.name = "Skull"
+		skull.mesh = SphereMesh.new()
+		skull.mesh.radius = 0.1
+		skull.mesh.height = 0.2
+		var grey := StandardMaterial3D.new()              # a flat grey head, told apart from the hair by its colour; it hides the
+		grey.albedo_color = Color(0.9, 0.9, 0.9)          # ink behind it as a head does
+		grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		skull.mesh.material = grey
+		skull.position = Vector3(0, 1, 0)
+		all.add_child(skull)
+		var h := Hair.new()
+		h.name = "Hair"
+		h.strands = 1200
+		h.hairs_each = 12
+		h.root_tint = Color(0.6, 0.33, 0.15)              # brown on the grey head
+		h.tip_tint = Color(0.6, 0.33, 0.15)
+		h.length = 0.3
+		h.points_each = 12
+		h.touch_body = true
+		h.lie = 0.8
+		skull.add_child(h)
+		var r := Replay.new()
+		r.name = "Replay"
+		r.mode = Replay.Mode.RECORD if round_ == 0 else Replay.Mode.PLAY
+		r.file = file
+		r.seconds = 1.0
+		all.add_child(r)
+		stage.add_child(all)
+		var node: MeshInstance3D = h
+		var name_ := "live"
+		if round_ == 0:
+			while r.why_not == "" and (r.recording == null or r.recording.count < 30):
+				await RenderingServer.frame_post_draw
+		else:
+			name_ = "replayed"
+			r.playing = false
+			r.time = 25.5 / 30.0
+			await _ticks(6)
+			for k in r.recording.tracks.size():
+				if r.recording.tracks[k].kind == "hair":
+					node = r._shown[k].node
+		got[name_ + "_why_not"] = r.why_not
+		for look in ["own", "cel"]:
+			if look == "cel":
+				got[name_ + "_took"] = Hair.cel(node, {"tones": 3, "ink_px": 2.0})
+			for t in 4:
+				await process_frame
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			var seen := view.get_texture().get_image()
+			if keep != "":
+				seen.save_png(keep.path_join("%s_%s.png" % [name_, look]))
+			got[name_ + "_" + look] = _tones(seen, sky.environment.background_color)
+		all.queue_free()
+		await process_frame
+	got["skull_cel"] = Hair.cel(MeshInstance3D.new(), {})
+	DirAccess.remove_absolute(file)
+
+
+func _tones(seen: Image, bg: Color) -> Dictionary:
+	var w := seen.get_width()
+	var h := seen.get_height()
+	var kind := PackedByteArray()                      # 0 background, 1 ink, 2 hair, 3 head
+	kind.resize(w * h)
+	var bins := {}
+	var hair := 0
+	for y in h:
+		for x in w:
+			var c := seen.get_pixel(x, y)
+			if absf(c.r - bg.r) + absf(c.g - bg.g) + absf(c.b - bg.b) < 0.12:
+				continue
+			if maxf(c.r, maxf(c.g, c.b)) < 0.13:
+				kind[y * w + x] = 1
+				continue
+			if c.s < 0.12 and c.v > 0.6:
+				kind[y * w + x] = 3
+				continue
+			kind[y * w + x] = 2
+			hair += 1
+			var b := int(c.get_luminance() * 32.0)
+			bins[b] = bins.get(b, 0) + 1
+	var tones := 0
+	for b in bins:
+		tones += int(bins[b] >= 0.03 * hair)
+	var ink := 0
+	var edge := 0
+	for y in range(3, h - 3):
+		for x in range(3, w - 3):
+			if kind[y * w + x] != 1:
+				continue
+			ink += 1
+			var near := false
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					near = near or kind[(y + dy) * w + x + dx] == 0
+			edge += int(near)
+	return {"hair_px": hair, "tones": tones, "ink_px": ink, "ink_at_edge": float(edge) / maxf(ink, 1.0)}
 
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.

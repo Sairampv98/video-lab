@@ -28,6 +28,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Layers of cloth, or cloth that must not go through itself | the plugin |
 | Clothes on a skinned, animated character | the plugin, `FastSoftBody3D` with `body_meshes` |
 | Fur or hair that moves | the plugin, `FastHair3D` |
+| Hair in a flat, inked anime look | the plugin, `FastHair3D.cel()` on computed or replayed hair: two or three tones, one line round the whole hair |
 | Skin that dents where something touches it | the plugin, `FastFlesh3D`; for plain wobble Godot's `SpringBoneSimulator3D` |
 | A painted character whose clothes should move, come off and go on again | the plugin, `FastOutfit3D` |
 | Skin that glows with a light behind it | the plugin, `FastSkin3D`, which sets up what Godot has |

@@ -81,7 +81,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 37 | Feet on a room's floor, not in it | S | open |
 | 38 | Rain: bead size and colour from the script | S | open |
 | 39 | sheet3d: a true side view is taken for a mirrored one (A) | M | done, a66e350 |
-| 40 | Test people in other poses, from CC0 models (A) | M | open |
+| 40 | Test people in other poses, from CC0 models (A) | M | done, 3ef0855 |
 | 41 | sheet3d: crossed arms (A, needs 40) | L | open |
 | 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | open |
 | 43 | Plugin: flat tones and ink for strand hair (B) | M | open |

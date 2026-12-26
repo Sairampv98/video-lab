@@ -47,6 +47,8 @@ const DROPS := 6                               # in a full cell
 @export var sun: DirectionalLight3D
 ## How strong the bright lines on the bottom are. 0: the bottom as before.
 @export_range(0.0, 2.0, 0.01) var caustics := 1.0
+## How strong the shafts of sunlight in the water are. 0: none.
+@export_range(0.0, 2.0, 0.01) var shafts := 1.0
 
 var why_not := ""
 var profile := false
@@ -197,6 +199,8 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("light", Vector3(lit.r, lit.g, lit.b))
 	look.set_shader_parameter("light_to", to)
 	look.set_shader_parameter("caustics", caustics)
+	look.set_shader_parameter("shafts", shafts)
+	look.set_shader_parameter("shaft_steps", maxi(4, Quality.rays(steps, Quality.now(quality)) / 8))
 
 
 func _pushed(r: PackedInt32Array, who: Array[RID], back: Basis) -> void:

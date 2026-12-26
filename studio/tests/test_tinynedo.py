@@ -360,13 +360,17 @@ class DropIn(unittest.TestCase):
         self.assertTrue(g['cel_meta'])
 
     def test_light_under_water_comes_from_its_waves(self):
-        g = self.part('waterlight')            # cloud batch 45 (R15): the bright lines on the bottom
+        g = self.part('waterlight')            # cloud batch 45 (R15): the bright lines on the bottom, the shafts
         for t in (60, 72):
             for k in ('calm', 'wave'):
                 self.assertEqual(g[f'{k}_dark_{t}_lines'], 0.0, 'without a sun the water looks as before')
         self.assertGreater(g['wave_sun_72_lines'], 0.005, 'a wave that passes draws bright lines on the bottom')
         self.assertGreater(g['wave_sun_72_lines'], 1.5 * g['calm_sun_72_lines'])
         self.assertGreater(g['wave_moved'], 2 * g['calm_moved'], 'the lines move with the wave')
+        for t in (60, 72):
+            self.assertEqual(g[f'side_dark_{t}_lines'], 0.0, 'no shafts without a sun')
+        self.assertGreater(g['side_sun_72_lines'], 0.005, 'shafts in the water under a wave that falls over')
+        self.assertGreater(g['side_moved'], 0.005, 'the shafts move with the wave')
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

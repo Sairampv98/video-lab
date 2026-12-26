@@ -1467,13 +1467,13 @@ func _water() -> void:
 	got["heavy_ball_m"] = balls[1].position.y
 
 
-## Light under water (cloud batch 45): bright lines on the bottom from the waves of the computed water.
+## Light under water (cloud batch 45): bright lines on the bottom and shafts in the water, from the waves of the computed water.
 func _waterlight() -> void:
 	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	var env := WorldEnvironment.new()                 # light enough to see the bottom without the sun
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color(0.55, 0.7, 0.85)
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
 	env.environment.ambient_light_energy = 0.6
@@ -1511,6 +1511,23 @@ func _waterlight() -> void:
 		view.add_child(cam)
 		cam.look_at_from_position(Vector3(x, 2.6, 0.01), Vector3(x, 0, 0))
 		views[k] = view
+	var side := SubViewport.new()                      # the shafts: through the side of the tank, as in an aquarium
+	side.size = Vector2i(240, 240)
+	side.world_3d = root.world_3d
+	side.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(side)
+	var side_cam := Camera3D.new()
+	side_cam.fov = 40.0
+	side.add_child(side_cam)
+	side_cam.look_at_from_position(Vector3(0, 0.32, 2.1), Vector3(0, 0.3, 0))
+	views["side"] = side
+	var deep := Water.new()                            # a deeper tank whose water falls over
+	deep.size = Vector3(1.2, 1.0, 1.2)
+	deep.cells = 32
+	deep.fill_to = Vector3(0.35, 0.95, 1)
+	stage.add_child(deep)
+	waters["side"] = deep
+	var toggle := {"calm": "caustics", "wave": "caustics", "side": "shafts"}
 	var lines := {}                                    # brightness that the caustics add or take, per pixel
 	for t in 73:
 		await physics_frame
@@ -1523,7 +1540,7 @@ func _waterlight() -> void:
 				var two := []
 				for c in [1.0, 0.0]:
 					sun.visible = lit
-					waters[k].caustics = c
+					waters[k].set(toggle[k], c)
 					waters[k]._light(waters[k]._box.material_override)
 					await process_frame
 					views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -1535,10 +1552,10 @@ func _waterlight() -> void:
 				lines[name] = _difference(two[0], two[1])
 				got[name + "_lines"] = snappedf(_mean(lines[name]), 0.0001)
 		for k in views:
-			waters[k].caustics = 1.0
+			waters[k].set(toggle[k], 1.0)
 			waters[k].process_mode = Node.PROCESS_MODE_INHERIT
 		sun.visible = true
-	for k in ["calm", "wave"]:                         # how much the lines changed between the two moments
+	for k in ["calm", "wave", "side"]:                 # how much the lines and shafts changed between the two moments
 		var a: PackedFloat32Array = lines[k + "_sun_60"]
 		var b: PackedFloat32Array = lines[k + "_sun_72"]
 		var change := PackedFloat32Array()

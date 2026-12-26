@@ -75,6 +75,9 @@ void fragment() {
 	}
 	vec3 through = bottom * exp(-(1.0 - tint) * deep * murk * 4.0);
 	through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));
+	if (sunlit * shafts > 0.0) {                                                                // shafts of sunlight that move with the waves
+		through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(eye, way, first, to, FRAGCOORD.xy) - 1.0) * (1.0 - exp(-deep * murk)));
+	}
 	float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
 	vec3 r = reflect(way, n);
 	vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0;

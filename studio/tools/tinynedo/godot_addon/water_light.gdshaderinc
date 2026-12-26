@@ -2,7 +2,7 @@
 // Everything here comes from the computed water itself: the surface is the same level of `full` that liquid.gdshader
 // draws, so the bright lines on the bottom move when a wave passes, and are gone without a sun.
 //
-// Taken from minamo (https://github.com/kanaworksai-hue/minamo, MIT, (c) 2026 Tokyo AI Eizo LLC), ported by hand
+// Taken from minamo (https://github.com/kanaworksai-hue/minamo, MIT, (c) 2026 東京AI映像合同会社), ported by hand
 // from WGSL and TSL to Godot's shading language:
 // - the exact Fresnel formula of src/ocean/caustics.js and waterMaterial.js (wl_reflected);
 // - the caustics as the ratio of areas before and after refraction (Evan Wallace's method, which minamo rasterises
@@ -95,4 +95,22 @@ float wl_caustic(vec3 p) {
 	float area = abs(a.x * b.y - a.y * b.x);                 // the patch's size on the bottom over its size at the surface
 	float through = (1.0 - wl_reflected(max(dot(sun_way, n00), 0.0), WATER_N)) / (1.0 - wl_reflected(sun_way.y, WATER_N));
 	return mix(1.0, clamp(through / max(area, 0.06), 0.0, 8.0), near_wall);
+}
+
+// Shafts of light in the water between `from` and `to` along the view ray `ray` from `start`: the caustic light at
+// points along the ray, the nearer ones counting more, with the contrast expanded again after the averaging.
+// 1 under calm water; more where the ray passes through the bright sheets below the waves, less between them.
+float wl_shafts(vec3 start, vec3 ray, float from, float to, vec2 pixel) {
+	int n = max(shaft_steps, 1);
+	float jitter = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));   // the same for a pixel in every frame
+	float sum = 0.0, weight = 0.0;
+	for (int k = 0; k < n; ++k) {
+		float t = from + (to - from) * (float(k) + jitter) / float(n);
+		vec3 q = start + ray * t;
+		if (much(q) < edge) { continue; }
+		float w = exp(-2.0 * murk * (t - from));
+		sum += w * wl_caustic(q);
+		weight += w;
+	}
+	return weight > 0.0 ? clamp(1.0 + (sum / weight - 1.0) * 3.2, 0.1, 6.0) : 1.0;
 }

@@ -76,7 +76,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 32 | Story seeds for `script3d.py new` | S | done, 061f9b8 |
 | 33 | One explainer scene with Manim or Motion Canvas | M | done, 81d2c90 |
 | 34 | A room from measurements | M | done, 925faa3 |
-| 35 | The Linux programs of round 65 | S | open |
+| 35 | The Linux programs of round 65 | S | done, 99dd3df |
 | 36 | A room's ceiling in its own colour | S | open |
 | 37 | Feet on a room's floor, not in it | S | open |
 | 38 | Rain: bead size and colour from the script | S | open |

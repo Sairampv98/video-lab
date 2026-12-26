@@ -77,7 +77,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 33 | One explainer scene with Manim or Motion Canvas | M | done, 81d2c90 |
 | 34 | A room from measurements | M | done, 925faa3 |
 | 35 | The Linux programs of round 65 | S | done, 99dd3df |
-| 36 | A room's ceiling in its own colour | S | open |
+| 36 | A room's ceiling in its own colour | S | done, 940df48 |
 | 37 | Feet on a room's floor, not in it | S | open |
 | 38 | Rain: bead size and colour from the script | S | open |
 | 39 | sheet3d: a true side view is taken for a mirrored one (A) | M | done, a66e350 |

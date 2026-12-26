@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'waterlight', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -358,6 +358,15 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['own_colours'], 8, 'its own look: a soft dark patch, many shades')
         self.assertEqual(g['cel_colours'], 4, 'the look: the two tones and their darker steps, nothing between')
         self.assertTrue(g['cel_meta'])
+
+    def test_light_under_water_comes_from_its_waves(self):
+        g = self.part('waterlight')            # cloud batch 45 (R15): the bright lines on the bottom
+        for t in (60, 72):
+            for k in ('calm', 'wave'):
+                self.assertEqual(g[f'{k}_dark_{t}_lines'], 0.0, 'without a sun the water looks as before')
+        self.assertGreater(g['wave_sun_72_lines'], 0.005, 'a wave that passes draws bright lines on the bottom')
+        self.assertGreater(g['wave_sun_72_lines'], 1.5 * g['calm_sun_72_lines'])
+        self.assertGreater(g['wave_moved'], 2 * g['calm_moved'], 'the lines move with the wave')
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

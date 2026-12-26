@@ -41,6 +41,13 @@ const DROPS := 6                               # in a full cell
 @export_range(0.0, 20.0, 0.01) var murk := 1.2
 @export_range(8, 200, 1) var steps := 64
 
+@export_group("Light under water")
+## The sun that makes the bright lines on the bottom (from the waves of this water). Empty: the first visible
+## DirectionalLight3D of the scene. Without a sun, or at energy 0, there are none, and the water looks as before.
+@export var sun: DirectionalLight3D
+## How strong the bright lines on the bottom are. 0: the bottom as before.
+@export_range(0.0, 2.0, 0.01) var caustics := 1.0
+
 var why_not := ""
 var profile := false
 var cost := 0.0                                ## GPU milliseconds of one step, with `profile`
@@ -50,6 +57,8 @@ var _cells := 0                               # as it was when this water was ma
 var _box: MeshInstance3D
 var _seen: Texture3DRD
 var _drip := 0.0
+var _found: DirectionalLight3D               # the sun found in the scene when `sun` is empty
+var _look_for := 0                           # ticks until the scene is searched for a sun again
 
 
 func _again_v(v: Vector3) -> void:
@@ -163,6 +172,31 @@ func _physics_process(dt: float) -> void:
 	var look: ShaderMaterial = _box.material_override
 	for v in [["tint", tint], ["murk", murk], ["steps", Quality.rays(steps, Quality.now(quality))]]:
 		look.set_shader_parameter(v[0], v[1])
+	_light(look)
+
+
+## The sun as the shader needs it: its direction in this node's space, and its colour times its energy.
+func _light(look: ShaderMaterial) -> void:
+	var s := sun
+	if s == null:
+		if not is_instance_valid(_found) or not _found.is_inside_tree():
+			_found = null
+			_look_for -= 1
+			if _look_for <= 0:
+				_look_for = 60
+				for n in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+					if (n as DirectionalLight3D).is_visible_in_tree():
+						_found = n
+						break
+		s = _found
+	var lit := Color.BLACK
+	var to := Vector3.UP
+	if s != null and s.is_visible_in_tree():
+		lit = s.light_color * s.light_energy
+		to = (global_basis.orthonormalized().inverse() * s.global_basis.z).normalized()
+	look.set_shader_parameter("light", Vector3(lit.r, lit.g, lit.b))
+	look.set_shader_parameter("light_to", to)
+	look.set_shader_parameter("caustics", caustics)
 
 
 func _pushed(r: PackedInt32Array, who: Array[RID], back: Basis) -> void:

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, water, waterlight (a folder keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1466,6 +1466,101 @@ func _water() -> void:
 	got["light_ball_m"] = bob
 	got["heavy_ball_m"] = balls[1].position.y
 
+
+## Light under water (cloud batch 45): bright lines on the bottom from the waves of the computed water.
+func _waterlight() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()                 # light enough to see the bottom without the sun
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.55, 0.7, 0.85)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 1.2
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(0.4, 2.0, 0.6), Vector3.ZERO)
+	var sand := StandardMaterial3D.new()
+	sand.albedo_color = Color(0.78, 0.72, 0.6)
+	var views := {}
+	var waters := {}
+	for k: String in ["calm", "wave"]:
+		var x := -3.0 if k == "calm" else 3.0
+		var w := Water.new()
+		w.size = Vector3(1.6, 0.5, 1.6)
+		w.cells = 32
+		w.position = Vector3(x, 0, 0)
+		w.fill_to = Vector3(1, 0.5, 1) if k == "calm" else Vector3(0.3, 0.95, 1)
+		stage.add_child(w)
+		waters[k] = w
+		var bottom := MeshInstance3D.new()
+		bottom.mesh = PlaneMesh.new()
+		bottom.mesh.size = Vector2(2.4, 2.4)
+		bottom.material_override = sand
+		bottom.position = Vector3(x, -0.002, 0)
+		stage.add_child(bottom)
+		var view := SubViewport.new()
+		view.size = Vector2i(240, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 40.0
+		view.add_child(cam)
+		cam.look_at_from_position(Vector3(x, 2.6, 0.01), Vector3(x, 0, 0))
+		views[k] = view
+	var lines := {}                                    # brightness that the caustics add or take, per pixel
+	for t in 73:
+		await physics_frame
+		if t not in [60, 72]:
+			continue
+		for k in views:                                # the same moment of the water in every picture
+			waters[k].process_mode = Node.PROCESS_MODE_DISABLED
+		for k in views:
+			for lit in [true, false]:
+				var two := []
+				for c in [1.0, 0.0]:
+					sun.visible = lit
+					waters[k].caustics = c
+					waters[k]._light(waters[k]._box.material_override)
+					await process_frame
+					views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+					await RenderingServer.frame_post_draw
+					two.append(views[k].get_texture().get_image())
+				var name := "%s_%s_%d" % [k, "sun" if lit else "dark", t]
+				if keep != "" and lit:
+					two[0].save_png(keep.path_join("waterlight_%s.png" % name))
+				lines[name] = _difference(two[0], two[1])
+				got[name + "_lines"] = snappedf(_mean(lines[name]), 0.0001)
+		for k in views:
+			waters[k].caustics = 1.0
+			waters[k].process_mode = Node.PROCESS_MODE_INHERIT
+		sun.visible = true
+	for k in ["calm", "wave"]:                         # how much the lines changed between the two moments
+		var a: PackedFloat32Array = lines[k + "_sun_60"]
+		var b: PackedFloat32Array = lines[k + "_sun_72"]
+		var change := PackedFloat32Array()
+		for i in a.size():
+			change.append(absf(a[i] - b[i]))
+		got[k + "_moved"] = snappedf(_mean(change), 0.0001)
+
+
+## Brightness of a minus brightness of b, for each pixel of the middle half of two pictures.
+func _difference(a: Image, b: Image) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for y in range(a.get_height() / 4, a.get_height() * 3 / 4):
+		for x in range(a.get_width() / 4, a.get_width() * 3 / 4):
+			out.append(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance())
+	return out
+
+
+func _mean(v: PackedFloat32Array) -> float:
+	var sum := 0.0
+	for x in v:
+		sum += absf(x)
+	return sum / maxf(v.size(), 1.0)
 
 func _break() -> void:
 	var box := BoxMesh.new()

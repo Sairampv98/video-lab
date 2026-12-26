@@ -37,6 +37,8 @@ float much(vec3 p) {
 	return any(lessThan(uv, vec3(0.0))) || any(greaterThan(uv, vec3(1.0))) ? 0.0 : texture(full, uv).x;
 }
 
+#include "res://addons/godot_tinynedo/water_light.gdshaderinc"
+
 void fragment() {
 	vec3 way = normalize(there - eye);
 	vec3 low = (vec3(-0.5 * size.x, 0.0, -0.5 * size.z) - eye) / way, high = (vec3(0.5 * size.x, size.y, 0.5 * size.z) - eye) / way;
@@ -64,8 +66,14 @@ void fragment() {
 	vec3 nv = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	vec2 uv = SCREEN_UV - vec2(nv.x, -nv.y) * bend * min(1.0, deep * 4.0);
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, clip(texture(depth, uv).x), 1.0);
-	if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; }                            // what stands in front of the water is not bent into it
-	vec3 through = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb * exp(-(1.0 - tint) * deep * murk * 4.0);
+	if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; behind = seen; }              // what stands in front of the water is not bent into it
+	vec3 bottom = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+	float sunlit = wl_sunlit();
+	if (sunlit * caustics > 0.0) {                                                              // the bright lines where it lies under water
+		vec3 under = (back * vec4(behind.xyz / behind.w, 1.0)).xyz;
+		bottom *= max(0.0, mix(1.0, wl_caustic(under), 0.8 * sunlit * caustics));
+	}
+	vec3 through = bottom * exp(-(1.0 - tint) * deep * murk * 4.0);
 	through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));
 	float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
 	vec3 r = reflect(way, n);

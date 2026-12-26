@@ -42,6 +42,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | A game that must behave the same on every computer, such as lockstep multiplayer | **Godot alone.** GPUs round differently |
 | Fire, smoke, explosions | the plugin, `FastFire3D` |
 | Water that splashes, pours or carries things, in a box of a few metres | the plugin, `FastWater3D` |
+| Light under water: bright lines on the bottom that move with the waves | the plugin, `FastWater3D` with a `DirectionalLight3D` (`caustics`) |
 | Glass, walls, beams that break | the plugin, `FastBreakable3D`; it needs no GPU |
 | Tearing cloth, an open sea | neither; this plugin has none of them |
 

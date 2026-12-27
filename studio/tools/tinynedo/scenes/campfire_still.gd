@@ -1,5 +1,5 @@
 extends SceneTree
-## The campfire still: --script res://campfire_still.gd -- [plain|campfire] [WxH] [CELLS]. Pictures res://pics/MODE_FRAME.png: frames 140,
+## The campfire still: --script res://campfire_still.gd -- [plain|campfire|haze|body|blur|all] [WxH] [CELLS]. Pictures res://pics/MODE_FRAME.png: frames 140,
 ## 180, 220 and four in a row, 252 to 255. Without arguments: campfire, 1920x1080, 128 cells.
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 func _mat(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
@@ -57,7 +57,10 @@ func _initialize() -> void:
 	_put(ball, Vector3(-1.05, 0.28, 0.1), _mat(Color(0.75, 0.58, 0.48), 0.6))
 	_put(ball, Vector3(1.05, 0.28, 0.1), _mat(Color(0.8, 0.8, 0.8), 0.15, 1.0))
 	var f := Fire.new()
-	f.campfire = mode == "campfire"
+	f.campfire = mode != "plain"
+	f.heat_haze = mode in ["haze", "all"]                 # cloud batch 53: each alone on the campfire, or all three
+	f.glowing_body = mode in ["body", "all"]
+	f.motion_blur = mode in ["blur", "all"]
 	f.cells = int(args[2]) if args.size() > 2 else 128
 	f.cooling = 3.2
 	f.burn_rate = 4.0

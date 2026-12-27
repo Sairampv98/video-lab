@@ -105,6 +105,21 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   corners in the shadows. Highlight lamps that reach a third as far: 2 to 3 % saved, the shadows go black. Highlight lamps 0.3 m wide
   so the four run together: one white blob. Pictures: `docs/pictures/campfire_batch52.png` (plain, campfire, 960x540, 64 cells, frame
   220), `campfire_four_frames_batch52.png` (frames 252 to 255). Self-test: `selftest.gd campfire`.
+- **Heat haze, a glowing body and motion blur, cloud batch 53** (same machine, `bench_effects.gd -- firelook WxH 5`, the campfire
+  with posts behind it, three turns each, medians). Switches on FastFire3D: `heat_haze` (off below quality 0.5), `glowing_body`,
+  `motion_blur` (off below quality 1). Whole frame, ms, campfire alone / haze / body / blur / all three: 640x360 27.3 / 30.3 / 27.8 /
+  27.7 / 32.4; 1920x1080 116.7 / 131.7 / 118.7 / 127.7 / 140.3. So all three stay within 33 ms at 640x360.
+  How: the march sums the heat along each ray and where it lies; the haze bends the picture behind by a wobble that rises with that
+  heat, and leaves it straight where something stands in front of the gas. It lives in its own shader (gas.gdshader with HAZE
+  defined), because Godot copies the whole picture once a frame for any shader that reads it: only a fire with haze pays for that.
+  The body is soot that hides in proportion to how brightly it glows, no new step. The blur gives each pixel its own moment in a half
+  frame shutter and looks at where the gas was then, along its speed; the 2x2 blocks of batch 51 share four moments, so the block
+  shows a blur of four for the work of one. Same moment, `selftest.gd firelook`: the haze changes only the posts behind the hot gas
+  and with no strength nothing; the background shows through the flame's pixels 0.56 against 0.76; blur changes the flame only.
+  **Push-back:** at 1920x1080 the haze costs 15 ms, most of it Godot's copy of the picture, which our shader cannot avoid. The blur
+  costs 10 ms there: one more look into the speed grid at every place of the ray. Pictures: `docs/pictures/fire_haze_body_blur_batch53.png`
+  (campfire, all three; 960x540, 64 cells, frame 220), `fire_four_frames_batch53.png` (all three, frames 252 to 255),
+  `fire_looks_each_batch53.png` (none, haze, body, blur, the same moment, 320x320).
 
 ### When it counts as reached
 
@@ -162,11 +177,11 @@ Wanted: reflections in smooth glass, smooth metal, and water (at the right angle
 | F1 | One smooth column like a gas jet | separate tongues that break off | `campfire`, batch 52 |
 | F2 | Tips stay yellow | white-yellow core, deep red tips | `campfire`, batch 52 |
 | F3 | Lamp without shadow, a dot in shiny things | shadows; a highlight shaped like the flame | `campfire`, batch 52: shadows; four lamps up the flame, the highlight a tall blob, not yet a sharp tongue |
-| F4 | The air does not bend | heat haze over and around the flame | open |
+| F4 | The air does not bend | heat haze over and around the flame | `heat_haze`, batch 53 |
 | F5 | The lamp flickers on two sine waves in one place | strength, place and colour from the heat in the grid | `campfire`, batch 52 |
 | F6 | Logs are cold | glowing cracks, char, embers that rise | open |
-| F7 | The flame has no body | glowing soot also hides what is behind it: bright thin sheets | open |
-| F8 | Frozen, soft detail | motion blur, finer edges without a finer grid | open |
+| F7 | The flame has no body | glowing soot also hides what is behind it: bright thin sheets | `glowing_body`, batch 53 |
+| F8 | Frozen, soft detail | motion blur, finer edges without a finer grid | blur: `motion_blur`, batch 53; finer edges open |
 | F9 | A fire added after some drawn frames is invisible, thousands of errors | it burns at once | cause known, batch 49 |
 
 Prototype: `scenes/campfire_prototype.diff` (against `godot_addon`), picture scene `scenes/campfire_still.gd`. Light in a wood fire comes mostly from hot soot.

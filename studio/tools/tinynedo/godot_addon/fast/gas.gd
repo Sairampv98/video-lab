@@ -14,6 +14,7 @@ var error := ""
 var n := Vector3i.ZERO
 var gas := RID()                               # what to draw: smoke, temperature, fuel
 var shade := RID()
+var vel := RID()                               # the speed of the gas after a step, m/s (cloud batch 53: motion blur)
 var rounds := 12                               # half sweeps of the pressure
 var glow := PackedFloat32Array()               ## with `glows`: per layer of 8, how much glows, its middle (x, y, z, metres) and how hot, from a step or two ago
 var glows := false                             ## work out `glow` after each step, read back without waiting (cloud batch 52)
@@ -61,6 +62,7 @@ func _init(cells: Vector3i) -> void:
 	_params = _rd.storage_buffer_create(128 + SOURCES * 32 + SOLIDS * 112 + JETS * 48)
 	_glow_buf = _rd.storage_buffer_create(40 * 4)
 	shade = _tex.shade
+	vel = _tex.vel0
 	gas = _tex.gas0
 	for turn in 2:                             # MOVE reads gas[turn] and writes the other; speeds go 0 -> 1 -> 0 in every step
 		_sets["MOVE%d" % turn] = _bind("MOVE", "vel0", "gas%d" % turn, "vel1", "gas%d" % (1 - turn))

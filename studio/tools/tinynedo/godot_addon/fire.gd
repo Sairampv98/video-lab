@@ -9,6 +9,7 @@ const Gas := preload("res://addons/godot_tinynedo/fast/gas.gd")
 const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
+static var _hazy: Shader                       # LOOK with HAZE defined: only a fire with haze makes Godot copy the picture
 const SHADOW_STILL := 0.2                      # campfire: how far, in radii, the glow moves before the shadow is drawn again
 
 ## The box the gas can be in, in metres.
@@ -93,6 +94,14 @@ const SHADOW_STILL := 0.2                      # campfire: how far, in radii, th
 ## Each pixel of a 2x2 block looks at every fourth place and the block shares what it found: a quarter of the work for nearly the same
 ## picture (cloud batch 51). Off: every pixel looks at every place, as before 2026-12-27.
 @export var shared_march := true
+## Heat haze: what is behind the flame and the hot air over it is bent by the heat along the line of sight, a wobble that rises
+## with the gas (cloud batch 53, F4). Godot copies the picture for it once a frame. Off below quality 0.5.
+@export var heat_haze := false
+## Glowing soot hides what is behind it, so the flame has a body and bright thin sheets instead of glowing glass (F7).
+@export var glowing_body := false
+## Motion blur along the gas's speed: each pixel sees its own moment while the shutter is open, half a frame; the 2x2 blocks of
+## `shared_march` share four moments (F8). Off below quality 1.
+@export var motion_blur := false
 ## Lights what is around it. 0: no light.
 @export_range(0.0, 20.0, 0.1) var light_energy := 2.0
 
@@ -159,9 +168,10 @@ func _start() -> void:
 	if why_not != "":
 		push_warning("FastFire3D: " + why_not)
 		return
-	for k in 2:
+	for k in 3:
 		_seen.append(Texture3DRD.new())
 	_seen[1].texture_rd_rid = _gas.shade
+	_seen[2].texture_rd_rid = _gas.vel
 	_seen[0].texture_rd_rid = _gas.gas             # before the first drawing: an empty one makes the material unusable for good (F9)
 	_box = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -177,6 +187,7 @@ func _start() -> void:
 	look.shader = LOOK
 	look.set_shader_parameter("gas", _seen[0])
 	look.set_shader_parameter("shade", _seen[1])
+	look.set_shader_parameter("speed", _seen[2])
 	_box.material_override = look
 	add_child(_box, false, Node.INTERNAL_MODE_BACK)
 	_lamp = OmniLight3D.new()
@@ -246,7 +257,14 @@ func _step(dt: float) -> void:
 	_gas.step(p, sources, solids, jets)
 	_seen[0].texture_rd_rid = _gas.gas
 	var look: ShaderMaterial = _box.material_override
-	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march], ["campfire", campfire],
+	var q := Quality.now(quality)
+	var shader: Shader = hazy_look() if heat_haze and q >= 0.5 else LOOK
+	if look.shader != shader:
+		look.shader = shader
+		for k in 3:
+			look.set_shader_parameter(["gas", "shade", "speed"][k], _seen[k])
+	var blur := motion_blur and q >= 1.0
+	for v in [["size", size], ["steps", Quality.rays(steps, q)], ["body_", glowing_body], ["blur_", blur], ["shutter", 0.5 * minf(get_process_delta_time(), 2.0 / rate) if blur else 0.0], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march], ["campfire", campfire],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
 	var burning := float(emitting and lit and fuel > 0.0 and heat >= 0.08)
@@ -340,6 +358,14 @@ func _light_from_heat(dt: float) -> void:
 			l.omni_range = _lamp.omni_range * _highlight_reach
 		l.position = Vector3(g[layer * 5 + 1], g[layer * 5 + 2], g[layer * 5 + 3]) - _lamp.position    # the lamps are children of the main one
 		l.light_energy = 0.5 * light_energy * strength * g[layer * 5] / all
+
+
+## The look of the gas with heat haze: gas.gdshader with HAZE defined. Made once, when a fire first wants it.
+static func hazy_look() -> Shader:
+	if _hazy == null:
+		_hazy = Shader.new()
+		_hazy.code = LOOK.code.replace("shader_type spatial;", "shader_type spatial;\n#define HAZE")
+	return _hazy
 
 
 ## The way to the light, how bright it is, and how bright the shadow is.

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -441,6 +441,16 @@ class DropIn(unittest.TestCase):
         self.assertEqual(g['plain_lamps'], 0)
         self.assertFalse(g['off_shadow'], 'switched off, the campfire is the plain fire again')
         self.assertFalse(g['off_reads_glow'])
+
+    def test_haze_body_and_blur_change_only_what_they_should(self):
+        g = self.part('firelook')              # cloud batch 53: the same moment of a campfire, each look alone
+        self.assertGreater(g['flame_px'], 500)
+        self.assertGreater(g['haze_middle'], 0.003, 'haze bends the posts behind the hot gas')
+        self.assertLess(g['haze_sides'], 0.0005, 'and nothing away from it')
+        self.assertLess(g['haze_none'], 0.0005, 'with no strength it is the plain picture')
+        self.assertLess(g['through_body'], g['through_plain'] - 0.08, 'glowing soot hides more of what is behind')
+        self.assertGreater(g['blur_middle'], 0.0005, 'blur gives another picture of the flame')
+        self.assertLess(g['blur_sides'], 0.0005, 'and leaves the rest alone')
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

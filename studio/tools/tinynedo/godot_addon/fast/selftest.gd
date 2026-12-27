@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1300,6 +1300,107 @@ func _campfire() -> void:
 		await process_frame
 	got.off_shadow = camp._lamp.shadow_enabled
 	got.off_reads_glow = camp._gas.glows
+
+
+## Heat haze, a glowing body and motion blur (cloud batch 53), the same moment of a campfire each time: haze bends only what lies
+## behind the hot gas, and with no strength it is the plain picture; the body lets less of the background through the flame (two
+## backgrounds, the change between them); blur gives another picture of the flame and leaves the rest alone.
+func _firelook() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.1, 0.12, 0.16)
+	stage.add_child(env)
+	for x in [-0.3, -0.1, 0.1, 0.3]:                   # thin posts behind the fire, for the haze to bend
+		var post := MeshInstance3D.new()
+		post.mesh = BoxMesh.new()
+		post.mesh.size = Vector3(0.03, 3.0, 0.03)
+		post.position = Vector3(x, 1.5, -1.0)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.9, 0.9, 0.9)
+		post.material_override = m
+		stage.add_child(post)
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 320)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 0.7, 1.7), Vector3(0, 0.55, 0))
+	var f := Fire.new()
+	f.cells = 48
+	f.radius = 0.25
+	f.campfire = true
+	f.light_energy = 0.0
+	stage.add_child(f)
+	for t in 120:
+		await process_frame
+	var shot := func() -> Image:
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	f.process_mode = Node.PROCESS_MODE_DISABLED
+	var look: ShaderMaterial = f._box.material_override
+	var plain := look.shader
+	var pics := {}
+	for name_ in ["none", "haze", "haze0", "body", "blur", "none_b", "body_b"]:
+		look.shader = Fire.hazy_look() if name_.begins_with("haze") else plain
+		for k in 3:
+			look.set_shader_parameter(["gas", "shade", "speed"][k], f._seen[k])
+		look.set_shader_parameter("haze", 0.0 if name_ == "haze0" else 1.0)
+		look.set_shader_parameter("body_", name_.begins_with("body"))
+		look.set_shader_parameter("blur_", name_ == "blur")
+		look.set_shader_parameter("shutter", 1.0 / 60.0 if name_ == "blur" else 0.0)
+		env.environment.background_color = Color(0.7, 0.75, 0.8) if name_.ends_with("_b") else Color(0.1, 0.12, 0.16)
+		await process_frame
+		pics[name_] = await shot.call()
+	var diff := func(a: Image, b: Image, x0: int, x1: int) -> float:
+		var sum := 0.0
+		for y in 320:
+			for x in range(x0, x1):
+				var p: Color = a.get_pixel(x, y)
+				var q: Color = b.get_pixel(x, y)
+				sum += (absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b)) / 3.0
+		return sum / (320.0 * (x1 - x0))
+	got.haze_middle = snappedf(diff.call(pics.none, pics.haze, 120, 200), 0.0001)      # the posts behind the flame
+	got.haze_sides = snappedf(diff.call(pics.none, pics.haze, 0, 40) + diff.call(pics.none, pics.haze, 280, 320), 0.0001)
+	got.haze_none = snappedf(diff.call(pics.none, pics.haze0, 0, 320), 0.0001)
+	var through := func(a: Image, b: Image) -> float:   # over the flame's pixels: how much of the background shows through
+		var sum := 0.0
+		var n := 0
+		for y in 320:
+			for x in 320:
+				var c: Color = pics.none.get_pixel(x, y)
+				if c.r > 0.45 and c.r > c.b + 0.25:
+					sum += absf(a.get_pixel(x, y).b - b.get_pixel(x, y).b) / 0.64
+					n += 1
+		return sum / maxf(n, 1)
+	got.flame_px = 0
+	for y in 320:
+		for x in 320:
+			var c: Color = pics.none.get_pixel(x, y)
+			got.flame_px += int(c.r > 0.45 and c.r > c.b + 0.25)
+	got.through_plain = snappedf(through.call(pics.none, pics.none_b), 0.001)
+	got.through_body = snappedf(through.call(pics.body, pics.body_b), 0.001)
+	got.blur_middle = snappedf(diff.call(pics.none, pics.blur, 120, 200), 0.0001)
+	got.blur_sides = snappedf(diff.call(pics.none, pics.blur, 0, 40) + diff.call(pics.none, pics.blur, 280, 320), 0.0001)
+	f.process_mode = Node.PROCESS_MODE_INHERIT
+	if keep != "":
+		var side := Image.create(1280, 320, false, pics.none.get_format())
+		for k in 4:
+			side.blit_rect(pics[["none", "haze", "body", "blur"][k]], Rect2i(0, 0, 320, 320), Vector2i(320 * k, 0))
+		side.save_png(keep.path_join("fire_looks.png"))
+		f.heat_haze = true
+		f.glowing_body = true
+		f.motion_blur = true
+		var row := Image.create(1280, 320, false, pics.none.get_format())
+		for k in 4:
+			await process_frame
+			row.blit_rect(await shot.call(), Rect2i(0, 0, 320, 320), Vector2i(320 * k, 0))
+		row.save_png(keep.path_join("fire_looks_four_frames.png"))
 
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.

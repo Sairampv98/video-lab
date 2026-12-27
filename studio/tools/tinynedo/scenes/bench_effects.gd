@@ -1,5 +1,5 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|cel|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|cel|empty [WxH] [WARM]
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
@@ -228,6 +228,30 @@ func _campfire() -> void:
 	f.campfire = false
 	await _ticks(20)
 	await _time("fire plain not drawn", 4.0)
+
+
+## Cloud batch 53: the campfire with heat haze, a glowing body and motion blur, each alone and all three.
+func _firelook() -> void:
+	_floor()
+	for x in [-0.7, 0.7]:
+		var b := MeshInstance3D.new()
+		b.mesh = BoxMesh.new()
+		b.mesh.size = Vector3(0.1, 1.6, 0.1)
+		b.position = Vector3(x * 0.4, 0.8, -0.9)                         # posts behind the fire, for the haze to bend
+		stage.add_child(b)
+	sun.light_energy = 0.3
+	cam.look_at_from_position(Vector3(0, 1.2, 3.2), Vector3(0, 0.6, 0))
+	var f := Fire.new()
+	f.radius = 0.25
+	f.campfire = true
+	stage.add_child(f)
+	await _ticks(180)
+	for k in 3:                                                           # by turns: the machine's speed drifts
+		for look in ["campfire", "haze", "body", "blur", "all"]:
+			f.heat_haze = look in ["haze", "all"]
+			f.glowing_body = look in ["body", "all"]
+			f.motion_blur = look in ["blur", "all"]
+			await _time("look " + look, 4.0)
 
 
 func _cel() -> void:

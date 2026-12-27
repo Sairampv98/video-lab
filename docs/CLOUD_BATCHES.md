@@ -94,7 +94,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 50 | Plugin: how fast lavapipe is, and which size reaches 30 (B) | S | done, fcb883a |
 | 51 | Plugin: fire and smoke drawn cheaper at the same look (B) | L | done, e7e06fa |
 | 52 | Plugin: the campfire, F1 to F3 and F5 (B) | L | done, be6fa60 |
-| 53 | Plugin: heat haze, soot with a body, moving detail, F4, F7, F8 (B) | L | open |
+| 53 | Plugin: heat haze, soot with a body, moving detail, F4, F7, F8 (B) | L | done, 30abcce |
 | 54 | Plugin: glowing logs and embers, F6 (B) | M | open |
 | 55 | Plugin: light shafts and glitter stars cheaper at the same look (B) | L | open |
 | 56 | Plugin: the anime look of hair cheaper and steady (B) | M | open |

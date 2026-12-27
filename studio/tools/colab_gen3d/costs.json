@@ -1,0 +1,793 @@
+{
+ "gpu": "free Colab T4",
+ "tools": {
+  "triposr": {
+   "code": [
+    "https://github.com/VAST-AI-Research/TripoSR"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/stabilityai/TripoSR",
+     "gb": 1.68,
+     "revision": "5b521936b01fbe1890f6f9baed0254ab6351c04a"
+    }
+   ],
+   "gb": 1.7,
+   "install_s": {
+    "old": [
+     200,
+     170,
+     149
+    ]
+   },
+   "load_s": 204.5,
+   "person_s": [
+    3.5,
+    4.8
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 3383
+  },
+  "zero123": {
+   "code": [],
+   "weights": [
+    {
+     "link": "https://huggingface.co/sudo-ai/zero123plus-v1.2",
+     "gb": 5.58,
+     "revision": "2da07e89919e1a130c9b5add1584c70c7aa065fd"
+    }
+   ],
+   "gb": 5.6,
+   "install_s": {
+    "old": [
+     200,
+     170,
+     149
+    ]
+   },
+   "load_s": 37.7,
+   "person_s": [
+    61.2,
+    64.6
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 6745
+  },
+  "era3d": {
+   "code": [
+    "https://github.com/pengHTYX/Era3D"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/pengHTYX/MacLab-Era3D-512-6view",
+     "gb": 4.01,
+     "revision": "00732de5cb3417b2a806ced9e92879aacb67c731"
+    }
+   ],
+   "gb": 4.0,
+   "install_s": {
+    "old": [
+     200,
+     170,
+     149
+    ]
+   },
+   "load_s": null,
+   "person_s": null,
+   "whole_run_s": 454.3,
+   "gpu_mb_most": 6683
+  },
+  "hunyuan": {
+   "code": [
+    "https://github.com/Tencent-Hunyuan/Hunyuan3D-2"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/tencent/Hunyuan3D-2",
+     "gb": 4.93,
+     "revision": "9cd649ba6913f7a852e3286bad86bfa9a2d83dcf"
+    }
+   ],
+   "gb": 4.9,
+   "install_s": {
+    "old": [
+     200,
+     170,
+     149
+    ]
+   },
+   "load_s": 68.0,
+   "person_s": [
+    206.0,
+    207.4
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 6745
+  },
+  "hunyuan_mv": {
+   "code": [
+    "https://github.com/Tencent-Hunyuan/Hunyuan3D-2"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/tencent/Hunyuan3D-2mv",
+     "gb": 4.93,
+     "revision": "3a761b539b29fe4ff64714813aa9560fd66f5de0"
+    }
+   ],
+   "gb": 4.9,
+   "install_s": {
+    "old": [
+     200,
+     170,
+     149
+    ]
+   },
+   "load_s": 75.2,
+   "person_s": [
+    311.0,
+    318.1
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 6471
+  },
+  "trellis": {
+   "code": [
+    "https://github.com/microsoft/TRELLIS",
+    "https://github.com/facebookresearch/dinov2"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/microsoft/TRELLIS-image-large",
+     "gb": 2.66,
+     "revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96"
+    }
+   ],
+   "gb": 2.7,
+   "install_s": {
+    "new": [
+     56,
+     51,
+     58
+    ]
+   },
+   "load_s": null,
+   "person_s": [
+    116.7,
+    189.3
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 1641
+  },
+  "triposg": {
+   "code": [
+    "https://github.com/VAST-AI-Research/TripoSG"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/VAST-AI/TripoSG",
+     "gb": 7.95,
+     "revision": "2c1c516d22d58db486a058d98d31bb6177344e06"
+    }
+   ],
+   "gb": 7.9,
+   "install_s": {
+    "mid": [
+     87,
+     127
+    ]
+   },
+   "load_s": 131.4,
+   "person_s": [
+    87.1,
+    93.9
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 6565
+  },
+  "hunyuan21": {
+   "code": [
+    "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/tencent/Hunyuan3D-2.1",
+     "gb": 0.66,
+     "revision": "0b94677654c57bb9a6b6845cd7b704ccf551d327"
+    },
+    {
+     "link": "https://huggingface.co/Rin247/Hunyuan3D-2.1",
+     "gb": 5.2,
+     "revision": "9d3f54cb781727bc7b1c0d63a7da57db89c5fc5e"
+    },
+    {
+     "link": "https://huggingface.co/facebook/dinov2-large",
+     "gb": 1.22,
+     "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c"
+    }
+   ],
+   "gb": 7.1,
+   "install_s": {
+    "mid": [
+     87,
+     127
+    ]
+   },
+   "load_s": 52.2,
+   "person_s": [
+    269.6,
+    277.9
+   ],
+   "whole_run_s": null,
+   "gpu_mb_most": 6363
+  },
+  "hi3dgen": {
+   "code": [
+    "https://github.com/Stable-X/Hi3DGen",
+    "https://github.com/hugoycj/StableNormal"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/Stable-X/trellis-normal-v0-1",
+     "gb": 2.65,
+     "revision": "fdfac1d0e0cb3f86adcac69239c1abdd82228e17"
+    },
+    {
+     "link": "https://huggingface.co/Stable-X/yoso-normal-v1-8-1",
+     "gb": 2.63,
+     "revision": "4dd7d000d76febb68254ebe27251c2cb79dc1c2a"
+    }
+   ],
+   "gb": 5.3,
+   "install_s": {
+    "mid": [
+     87,
+     127
+    ]
+   },
+   "load_s": null,
+   "person_s": [
+    37.7,
+    39.0
+   ],
+   "whole_run_s": 418.9,
+   "gpu_mb_most": 8457
+  },
+  "trellis2": {
+   "code": [
+    "https://github.com/microsoft/TRELLIS.2",
+    "https://github.com/JeffreyXiang/FlexGEMM",
+    "https://github.com/JeffreyXiang/CuMesh"
+   ],
+   "weights": [
+    {
+     "link": "https://huggingface.co/microsoft/TRELLIS.2-4B",
+     "gb": 1.9,
+     "revision": "af44b45f2e35a493886929c6d786e563ec68364d"
+    },
+    {
+     "link": "https://huggingface.co/Aero-Ex/Trellis2-GGUF",
+     "gb": 4.28,
+     "revision": "ae55fb267a84194fa10d6d8558cef04b82fd1987"
+    },
+    {
+     "link": "https://huggingface.co/onnx-community/dinov3-vitl16-pretrain-lvd1689m-ONNX",
+     "gb": 1.21,
+     "revision": "9f74690bbbba9d76c4cce9062195fc7c95e23bb5"
+    }
+   ],
+   "gb": 7.4,
+   "install_s": {
+    "new": [
+     56,
+     51,
+     58
+    ],
+    "build": [
+     2074
+    ]
+   },
+   "load_s": null,
+   "person_s": [
+    48.4,
+    48.4
+   ],
+   "whole_run_s": 215.0,
+   "gpu_mb_most": 1905
+  },
+  "qwen": {
+   "code": [],
+   "weights": [
+    {
+     "link": "https://huggingface.co/lite-infer/qwen-image-edit-2509-lightning-4steps-nunchaku-lite-int4_r32-bnb4-text-encoder",
+     "gb": 6.51,
+     "revision": "a7826d7a168afb00cc8acd7b285df1b15a360b52"
+    },
+    {
+     "link": "https://huggingface.co/QuantFunc/Nunchaku-Qwen-Image-EDIT-2511",
+     "gb": 11.52,
+     "revision": "d011990fbdf510da1ca1f24e0db874d53a1f1f65"
+    },
+    {
+     "link": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning",
+     "gb": 0.85,
+     "revision": "107d238d68b8387e32843d0b4a2e24ceb0d3ad86"
+    },
+    {
+     "link": "https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+     "gb": 0.3,
+     "revision": "e3066224ab74263f4a5b6179cd1a3b0a15577e44"
+    }
+   ],
+   "gb": 19.2,
+   "install_s": {
+    "nk": [
+     228
+    ]
+   },
+   "load_s": null,
+   "person_s": null,
+   "whole_run_s": 1000.5,
+   "gpu_mb_most": 14315
+  },
+  "ideogram": {
+   "code": [],
+   "weights": [
+    {
+     "link": "https://huggingface.co/OzzyGT/ideogram_4_6_dev_sdnq_dynamic_4bit",
+     "gb": 11.28,
+     "revision": "9e95e52ea448e124b3862323fd0d0eb6581f8457"
+    }
+   ],
+   "gb": 11.3,
+   "install_s": {
+    "ideo": [
+     309,
+     423,
+     233
+    ]
+   },
+   "load_s": null,
+   "person_s": null,
+   "whole_run_s": 1430.9,
+   "gpu_mb_most": 10219
+  },
+  "qwen21": {
+   "code": [],
+   "weights": [
+    {
+     "link": "https://huggingface.co/lite-infer/qwen-image-2.1-turbo-nunchaku-lite-int4-r32",
+     "gb": 7.45,
+     "revision": "6dcf8de651eabdba54a47b8defc03227f9af8bbb"
+    },
+    {
+     "link": "https://huggingface.co/unsloth/Qwen-Image-2.1-GGUF",
+     "gb": 7.64,
+     "revision": "2c31ccd392b367a6637841a143813320a02dff55"
+    },
+    {
+     "link": "https://huggingface.co/lightx2v/Qwen-Image-2.1-Lightning",
+     "gb": 0.07,
+     "revision": "6b0a1176327c01522a44276c5da67331a025b6fc"
+    },
+    {
+     "link": "https://huggingface.co/akhaliq/Qwen-Image-2.1-Multiple-Angles-LoRA",
+     "gb": 0.32,
+     "revision": "175b29b6eb41307473eebc363fca8fc198216b60"
+    }
+   ],
+   "gb": 15.5,
+   "install_s": {
+    "ideo": [
+     309,
+     423,
+     233
+    ]
+   },
+   "load_s": null,
+   "person_s": null,
+   "whole_run_s": 1166.5,
+   "gpu_mb_most": 14385
+  }
+ },
+ "downloads": [
+  {
+   "run": "log_run1",
+   "step": "w_triposg",
+   "repos": [
+    "VAST-AI/TripoSG"
+   ],
+   "gb": 7.9,
+   "s": 67,
+   "mb_per_s": 119
+  },
+  {
+   "run": "log_run1",
+   "step": "w_hi3dgen",
+   "repos": [
+    "Stable-X/trellis-normal-v0-1",
+    "Stable-X/yoso-normal-v1-8-1"
+   ],
+   "gb": 5.3,
+   "s": 37,
+   "mb_per_s": 143
+  },
+  {
+   "run": "log_run1",
+   "step": "w_qwen2511",
+   "repos": [
+    "lite-infer/qwen-image-edit-2509-lightning-4steps-nunchaku-lite-int4_r32-bnb4-text-encoder",
+    "QuantFunc/Nunchaku-Qwen-Image-EDIT-2511",
+    "lightx2v/Qwen-Image-Edit-2511-Lightning",
+    "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA"
+   ],
+   "gb": 19.2,
+   "s": 403,
+   "mb_per_s": 48
+  },
+  {
+   "run": "log_run1",
+   "step": "w_hunyuan21",
+   "repos": [
+    "tencent/Hunyuan3D-2.1",
+    "facebook/dinov2-large",
+    "Rin247/Hunyuan3D-2.1"
+   ],
+   "gb": 7.1,
+   "s": 93,
+   "mb_per_s": 76
+  },
+  {
+   "run": "log_run1",
+   "step": "w_old",
+   "repos": [
+    "stabilityai/TripoSR",
+    "tencent/Hunyuan3D-2mv",
+    "tencent/Hunyuan3D-2"
+   ],
+   "gb": 11.5,
+   "s": 107,
+   "mb_per_s": 108
+  },
+  {
+   "run": "log_run1",
+   "step": "w_qwen21",
+   "repos": [
+    "lite-infer/qwen-image-2.1-turbo-nunchaku-lite-int4-r32"
+   ],
+   "gb": 7.4,
+   "s": 266,
+   "mb_per_s": 28
+  },
+  {
+   "run": "log_run1",
+   "step": "w_trellis",
+   "repos": [
+    "microsoft/TRELLIS-image-large"
+   ],
+   "gb": 2.7,
+   "s": 2250,
+   "mb_per_s": null
+  },
+  {
+   "run": "log_run1",
+   "step": "w_trellis2",
+   "repos": [
+    "microsoft/TRELLIS.2-4B",
+    "Aero-Ex/Trellis2-GGUF",
+    "onnx-community/dinov3-vitl16-pretrain-lvd1689m-ONNX"
+   ],
+   "gb": 7.4,
+   "s": 2310,
+   "mb_per_s": null
+  },
+  {
+   "run": "log_run1",
+   "step": "w_ideogram",
+   "repos": [
+    "OzzyGT/ideogram_4_6_dev_sdnq_dynamic_4bit"
+   ],
+   "gb": 11.3,
+   "s": 189,
+   "mb_per_s": 60
+  },
+  {
+   "run": "log_run2",
+   "step": "w_trellis2",
+   "repos": [
+    "microsoft/TRELLIS.2-4B",
+    "Aero-Ex/Trellis2-GGUF",
+    "onnx-community/dinov3-vitl16-pretrain-lvd1689m-ONNX"
+   ],
+   "gb": 7.4,
+   "s": 161,
+   "mb_per_s": 46
+  },
+  {
+   "run": "log_run2",
+   "step": "w_ideogram",
+   "repos": [
+    "OzzyGT/ideogram_4_6_dev_sdnq_dynamic_4bit"
+   ],
+   "gb": 11.3,
+   "s": 254,
+   "mb_per_s": 44
+  },
+  {
+   "run": "log_run2",
+   "step": "w_trellis",
+   "repos": [
+    "microsoft/TRELLIS-image-large"
+   ],
+   "gb": 2.7,
+   "s": 60,
+   "mb_per_s": 44
+  },
+  {
+   "run": "log_run2",
+   "step": "w_old",
+   "repos": [
+    "stabilityai/TripoSR",
+    "tencent/Hunyuan3D-2mv",
+    "tencent/Hunyuan3D-2"
+   ],
+   "gb": 11.5,
+   "s": 138,
+   "mb_per_s": 84
+  },
+  {
+   "run": "log_run2",
+   "step": "w_ideogram_b",
+   "repos": [
+    "OzzyGT/ideogram_4_6_dev_sdnq_dynamic_4bit"
+   ],
+   "gb": 11.3,
+   "s": 256,
+   "mb_per_s": 44
+  },
+  {
+   "run": "log_run2",
+   "step": "w_qwen21",
+   "repos": [
+    "lite-infer/qwen-image-2.1-turbo-nunchaku-lite-int4-r32",
+    "unsloth/Qwen-Image-2.1-GGUF",
+    "lightx2v/Qwen-Image-2.1-Lightning",
+    "akhaliq/Qwen-Image-2.1-Multiple-Angles-LoRA"
+   ],
+   "gb": 15.5,
+   "s": 5736,
+   "mb_per_s": null
+  },
+  {
+   "run": "log_run2",
+   "step": "w_pictures",
+   "repos": [
+    "pengHTYX/MacLab-Era3D-512-6view",
+    "sudo-ai/zero123plus-v1.2"
+   ],
+   "gb": 9.6,
+   "s": 127,
+   "mb_per_s": 75
+  },
+  {
+   "run": "log_run3",
+   "step": "w_maps",
+   "repos": [],
+   "gb": 0,
+   "s": 476,
+   "mb_per_s": null
+  },
+  {
+   "run": "log_run3",
+   "step": "w_qwen21",
+   "repos": [
+    "lite-infer/qwen-image-2.1-turbo-nunchaku-lite-int4-r32",
+    "unsloth/Qwen-Image-2.1-GGUF",
+    "lightx2v/Qwen-Image-2.1-Lightning",
+    "akhaliq/Qwen-Image-2.1-Multiple-Angles-LoRA"
+   ],
+   "gb": 15.5,
+   "s": 231,
+   "mb_per_s": 67
+  },
+  {
+   "run": "log_run3",
+   "step": "w_old",
+   "repos": [
+    "tencent/Hunyuan3D-2mv"
+   ],
+   "gb": 4.9,
+   "s": 71,
+   "mb_per_s": 69
+  },
+  {
+   "run": "log_run3",
+   "step": "w_trellis",
+   "repos": [
+    "microsoft/TRELLIS-image-large"
+   ],
+   "gb": 2.7,
+   "s": 41,
+   "mb_per_s": 65
+  },
+  {
+   "run": "log_run3",
+   "step": "w_pictures",
+   "repos": [
+    "pengHTYX/MacLab-Era3D-512-6view",
+    "sudo-ai/zero123plus-v1.2"
+   ],
+   "gb": 9.6,
+   "s": 594,
+   "mb_per_s": null
+  },
+  {
+   "run": "log_run3",
+   "step": "w_hunyuan21",
+   "repos": [
+    "tencent/Hunyuan3D-2.1",
+    "facebook/dinov2-large",
+    "Rin247/Hunyuan3D-2.1"
+   ],
+   "gb": 7.1,
+   "s": 1266,
+   "mb_per_s": null
+  }
+ ],
+ "steps_s": {
+  "uv": [
+   4,
+   25,
+   5
+  ],
+  "code2": [
+   664,
+   201,
+   189
+  ],
+  "mid": [
+   87,
+   127
+  ],
+  "code": [
+   169,
+   233,
+   146
+  ],
+  "nk": [
+   228
+  ],
+  "old": [
+   200,
+   170,
+   149
+  ],
+  "ideo": [
+   309,
+   423,
+   233
+  ],
+  "triposg": [
+   1696
+  ],
+  "new": [
+   56,
+   51,
+   58
+  ],
+  "qwen_1": [
+   255
+  ],
+  "hi3dgen_b": [
+   421
+  ],
+  "hunyuan21_1": [
+   316
+  ],
+  "qwen_b": [
+   1001
+  ],
+  "free2b": [
+   982
+  ],
+  "hunyuan21_b": [
+   903
+  ],
+  "hunyuan_mv": [
+   2297
+  ],
+  "qwen_mv": [
+   2923
+  ],
+  "qwen_mv_b": [
+   400
+  ],
+  "qwen21_1d": [
+   353
+  ],
+  "ideogram_1b": [
+   348
+  ],
+  "free_ideogram": [
+   486
+  ],
+  "build": [
+   2074
+  ],
+  "trellis_scans": [
+   420
+  ],
+  "trellis8_scans": [
+   513
+  ],
+  "trellis2_1d": [
+   240
+  ],
+  "trellis2_d": [
+   633
+  ],
+  "hunyuan_scans_b": [
+   1200
+  ],
+  "trellis2_e": [
+   115
+  ],
+  "trellis2_f": [
+   215
+  ],
+  "free_spell": [
+   5444
+  ],
+  "triposr_scans": [
+   244
+  ],
+  "ideogram_3": [
+   1432
+  ],
+  "ideogram_3d": [
+   374
+  ],
+  "ideogram_mv": [
+   1833
+  ],
+  "qwen_3d": [
+   380
+  ],
+  "maps": [
+   1304
+  ],
+  "free_maps": [
+   1307
+  ],
+  "qwen21_2": [
+   1167
+  ],
+  "free_qwen21": [
+   1166
+  ],
+  "qwen21_mv": [
+   1811
+  ],
+  "maps2511": [
+   210
+  ],
+  "qwen21_3d": [
+   420
+  ],
+  "zero123_scans": [
+   173
+  ],
+  "zero123_3d_scans": [
+   440
+  ],
+  "era3d_scans": [
+   454
+  ],
+  "era3d_3d_scans": [
+   402
+  ],
+  "hunyuan21_c": [
+   1516
+  ]
+ }
+}

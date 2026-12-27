@@ -23,6 +23,11 @@ uniform float bend = 0.04;
 uniform vec3 to_sun = vec3(0.3, 0.9, 0.2);
 uniform vec3 sun = vec3(1.0);
 uniform vec3 sky : source_color = vec3(0.6, 0.75, 0.9);
+uniform float reflect = 0.0;                    // cloud batch 57: 1, the real scene in the water, from the picture of a mirrored camera
+uniform float mirror_ = 0.0;                    // 1: a mirror, the scene nearly wholly, at any angle
+uniform sampler2D mirror_pic : filter_linear, repeat_disable;
+uniform mat4 mirror_vp;                         // from the world to the mirrored camera's picture
+uniform float mirror_reach = 1.5;               // how far away what the water mirrors stands, about: how far a tilted wave moves it
 
 varying vec3 there;
 varying vec3 eye;
@@ -85,7 +90,17 @@ void fragment() {
 		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
 		vec3 r = reflect(way, n);
 		float low = wl_low_sun();                                                                   // a low sun: flashes instead of one highlight
-		vec3 mirrored = mix(through, sky, smoothstep(-0.2, 0.4, r.y)) + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0 * (1.0 - low);
+		vec3 above = mix(through, sky, smoothstep(-0.2, 0.4, r.y));
+		if (reflect > 0.0) {                                                                         // the real scene, moved by the slope of the waves
+			vec3 at = (MODEL_MATRIX * vec4(p + (r - reflect(way, vec3(0.0, 1.0, 0.0))) * mirror_reach, 1.0)).xyz;   // a tilted wave looks elsewhere
+			vec4 c = mirror_vp * vec4(at, 1.0);
+			vec2 muv = c.xy / c.w * 0.5 + 0.5;
+			muv.y = 1.0 - muv.y;
+			float top = c.w > 0.0 ? smoothstep(0.3, 0.7, n.y) : 0.0;                                  // a steep side of the water stays as before
+			above = mix(above, texture(mirror_pic, clamp(muv, vec2(0.0), vec2(1.0))).rgb, top);
+			f = mix(f, 0.9, mirror_ * top);
+		}
+		vec3 mirrored = above + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0 * (1.0 - low);
 		ALBEDO = mix(through, mirrored, f);
 		if (glitter > 0.0 && (low > 0.0 || lamps > 0)) {                                           // the glittering path, the lamps
 			vec3 calm = wl_calm_normal(p, n);

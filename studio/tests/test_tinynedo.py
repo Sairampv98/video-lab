@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -395,6 +395,19 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['stars_points_px'], 0.5 * g['stars_old_px'], 'stars round the same flashes')
         self.assertLess(g['stars_points_px'], 2.0 * g['stars_old_px'])
         self.assertAlmostEqual(g['stars_points_x'], g['stars_old_x'], delta=0.05)
+
+    def test_water_mirrors_the_scene_by_angle_and_as_a_mirror(self):
+        g = self.part('watermirror')           # cloud batch 57: a red figure and a fire on the shore of a pond
+        self.assertTrue(g['off_at_start'], 'the old way, one colour of the sky, unless asked')
+        self.assertEqual((g['old_red_px'], g['old_fire_px']), (0, 0), 'the old way shows nothing of the scene')
+        self.assertGreater(g['angle_red_px'], 50, 'by angle the figure shows in the water')
+        self.assertGreater(g['angle_fire_px'], 20, 'and so does the fire')
+        self.assertGreater(g['mirror_red_px'], 3 * g['angle_red_px'], 'a mirror shows it much more strongly')
+        self.assertGreater(g['mirror_fire_px'], 2 * g['angle_fire_px'])
+        for k in ('angle', 'mirror'):
+            self.assertLess(abs(g[k + '_red_x']), 40, 'under the figure, not somewhere else')
+        self.assertLess(g['mirror_frame_change'], 2 * g['old_frame_change'] + 0.002, 'the reflection does not flicker')
+        self.assertGreater(g['every2_red_px'], 0.5 * g['mirror_red_px'], 'drawn every second frame, it still shows')
 
     def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
         g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame

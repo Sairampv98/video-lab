@@ -165,6 +165,28 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   quarter of a degree a frame (about 0.75 px); 15.6 % of the ink pixels change a frame with ink from every hair, 13.6 % from one in
   twelve, as much as the slow camera moves a line 2 px wide. Pictures: `docs/pictures/hair_ink_every_hair_one_in_twelve_batch56.png`
   (ink from every hair, from one in twelve), `hair_ink_four_frames_batch56.png` (one in twelve, the camera going round).
+- **Reflections in water, cloud batch 57** (same machine, `water_mirror_still.gd -- MODE 960x540`, a character and a campfire on the
+  shore of a 4 x 1.8 m pond, whole frame on the clock, turns of all ways one after the other, medians of the frame-by-frame
+  differences). First, what Godot has: with screen-space reflections on, or a reflection probe updated every frame, nothing of
+  the scene shows in our water, because it is see-through and unshaded and draws its own colour; in one run SSR drew in 130 ms
+  against 81 without, for nothing. Picture: `docs/pictures/water_ssr_probe_nothing_batch57.png`.
+  New on FastWater3D: `reflect_scene` (M3) and `mirror` (M4), both off; off is the old way, one colour of the sky. A camera
+  mirrored in the water's mean level draws the scene into a second picture with half the screen's width and height (a quarter
+  of the pixels, `mirror_size`) and a 25 % wider view; each point of the surface looks itself up there, moved by how far its
+  wave turns the reflected ray (`mirror_reach`, 1.5 m), and mixes it in by Fresnel, or at 90 % as a mirror. The mirror's picture
+  is in linear light with the same sky and lamps, so the colours match the screen's; steep sides of the water keep the old
+  look. The fire and its smoke show in it as they are; the water and its stars move to layer 20, which the mirror does not
+  draw. Cost: about 10 ms more over 146 to 160 (6 to 17 in the turns, by angle and as a mirror the same work), and about 21 at
+  full size, so a quarter of the pixels does half the work at nearly the same picture, since waves blur it anyway.
+  `mirror_every: 2` draws the mirror's picture every second frame: 6 ms less in five turns (half of what it costs), with the
+  scene in the water one frame late; an option, the default stays every frame. Dropped, with numbers: the mirror's picture
+  without lamps' shadows, 161 against 158 ms, no gain. Not done: an oblique near plane (Godot's camera has none), so things
+  standing in the water also show their part below the surface; one camera only (the viewport's or `star_camera`).
+  Same moment, `selftest.gd watermirror` (320x240): the old way shows no red of the figure and no fire in the water; by angle
+  144 red pixels and 84 of fire, as a mirror 875 and 205, under where they stand (19 px off: the reflection leans with the
+  view); every second frame 846; the most a frame changes in the water 0.0015 against 0.0009 the old way.
+  Pictures: `docs/pictures/water_reflections_old_angle_mirror_batch57.png` (old way, by angle, mirror; above still water,
+  below the water falling over), `water_mirror_four_frames_batch57.png` (the mirror with waves, four frames in a row).
 
 ### When it counts as reached
 
@@ -206,8 +228,8 @@ Wanted: reflections in smooth glass, smooth metal, and water (at the right angle
 |---|---|---|---|
 | M1 | Smooth metal | nothing of ours. Godot has probes and SSR; in the campfire still the metal ball is black with one highlight, because nothing is set up | a preset: a probe for the room, SSR on top where it pays, and the fire visible in it |
 | M2 | Smooth glass | breaking glass exists; no reflection preset | the same reflections, stronger at a flat angle, together with what is seen through it |
-| M3 | Water by angle | `liquid.gdshader` mirrors more at a flat angle, but only one flat sky colour and the sun's spot | it mirrors the real scene: shore, character, fire |
-| M4 | Water as a mirror | missing | a switch `mirror`: still water that shows the scene like a mirror, and breaks the picture up as waves come |
+| M3 | Water by angle | batch 57: `reflect_scene`, the real scene from a mirrored camera at a quarter of the pixels (before: one flat sky colour and the sun's spot) | it mirrors the real scene: shore, character, fire |
+| M4 | Water as a mirror | batch 57: `mirror`, broken up by the slope of the waves | a switch `mirror`: still water that shows the scene like a mirror, and breaks the picture up as waves come |
 
 - To check first: Godot's SSR reads only what is on the screen, and is expected not to work on see-through or unshaded materials, which our water and fire are.
   A flat mirror (a second camera below the surface) shows everything, but draws the scene twice. Ideas: a quarter-size second picture with few objects in it,

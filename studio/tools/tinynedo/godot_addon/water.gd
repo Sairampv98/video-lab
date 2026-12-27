@@ -13,6 +13,7 @@ const WaterMap := preload("res://addons/godot_tinynedo/fast/water_map.gd")
 const STARS := preload("res://addons/godot_tinynedo/fast/water_stars.gdshader")
 const STAR := preload("res://addons/godot_tinynedo/fast/water_star.gdshader")
 const MOST_PATCHES := 262144                   # star points: patches of the surface looked at, at most
+const OWN_LAYER := 1 << 19                     # with reflections, the water and its stars are on layer 20 only, which their mirror does not see
 const DROPS := 6                               # in a full cell
 
 ## The box the water is in, in metres. Its sides hold the water, but no bodies: give it walls if they must not leave.
@@ -69,7 +70,20 @@ const DROPS := 6                               # in a full cell
 ## (cloud batch 55). Off: as before.
 @export var star_points := true
 
-## The camera the star points are worked out for. Empty: the one of this node's viewport, or the first current camera that sees
+@export_group("Reflections")
+## The water mirrors the real scene, the shore, figures and fire, more at a flat angle and broken up by the waves (cloud batch 57,
+## M3): a second, smaller picture of the scene from below the surface, drawn in every frame. The water and its stars are then on
+## layer 20 only. Off: one colour of the sky, as before.
+@export var reflect_scene := false
+## A mirror (M4): still water shows the scene nearly wholly, at any angle; waves break the picture up. Turns reflect_scene on.
+@export var mirror := false
+## The size of the mirror's picture, as a part of the screen's width and of its height: 0.5 is a quarter of the pixels.
+@export_range(0.25, 1.0, 0.05) var mirror_size := 0.5
+## Draw the mirror's picture in one frame of every so many: 2 does about half the mirror's work, with the scene in the water one
+## frame late.
+@export_range(1, 4) var mirror_every := 1
+
+## The camera the star points and the reflections are worked out for. Empty: the one of this node's viewport, or the first current camera that sees
 ## this world.
 var star_camera: Camera3D
 
@@ -91,6 +105,11 @@ var _caustic_seen: Texture3DRD
 var _level_seen: Texture2DRD
 var _stars: GPUParticles3D
 var _stars_off := 0                           # ticks with the star points off
+var _mirror_view: SubViewport                  # reflections: the scene from below the surface
+var _mirror_cam: Camera3D
+var _mirror_from: Environment                  # the environment the mirror's own one was copied from
+var _mirror_turn := 0
+var _layers_before := 0                       # the water's own layers, while reflections put it on layer 20
 
 
 func _again_v(v: Vector3) -> void:
@@ -137,6 +156,10 @@ func _drop() -> void:
 	if is_instance_valid(_stars):
 		_stars.queue_free()
 	_stars = null
+	if is_instance_valid(_mirror_view):
+		_mirror_view.queue_free()
+	_mirror_view = null
+	_mirror_cam = null
 	if _liquid != null:
 		_liquid.free_all()
 	_liquid = null
@@ -328,6 +351,74 @@ func _star_points(on: bool, lit: Color, to: Vector3, at: PackedVector4Array, lit
 		how.set_shader_parameter(v[0], v[1])
 
 
+func _process(_dt: float) -> void:
+	if _box != null and _liquid != null:
+		_reflect(_box.material_override)
+
+
+## Reflections (cloud batch 57): a camera mirrored in the water's mean level draws the scene into a smaller picture; the shader looks
+## up each point of the surface in it, moved by the slope of the waves, and mixes it in by Fresnel, or nearly wholly as a mirror.
+func _reflect(look: ShaderMaterial) -> void:
+	var on := (reflect_scene or mirror) and is_visible_in_tree()
+	var cam := _camera() if on else null
+	if on and _box.layers != OWN_LAYER:
+		_layers_before = _box.layers
+		_box.layers = OWN_LAYER
+	elif not on and _box.layers == OWN_LAYER and _layers_before != 0:
+		_box.layers = _layers_before
+	if is_instance_valid(_stars):
+		_stars.layers = _box.layers
+	if cam == null:
+		look.set_shader_parameter("reflect", 0.0)
+		if is_instance_valid(_mirror_view):
+			_mirror_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	var screen := Vector2(cam.get_viewport().get_visible_rect().size)
+	var want := Vector2i((screen * mirror_size).round()).max(Vector2i(16, 16))
+	if _mirror_view == null:
+		_mirror_view = SubViewport.new()
+		_mirror_view.use_hdr_2d = true                         # linear light, as the screen the water reads, not a tone-mapped picture
+		_mirror_cam = Camera3D.new()
+		_mirror_view.add_child(_mirror_cam)
+		add_child(_mirror_view, false, Node.INTERNAL_MODE_BACK)
+		look.set_shader_parameter("mirror_pic", _mirror_view.get_texture())
+	_mirror_turn += 1
+	if mirror_every > 1:
+		_mirror_view.render_target_update_mode = SubViewport.UPDATE_ONCE if _mirror_turn % mirror_every == 0 else SubViewport.UPDATE_DISABLED
+		if _mirror_turn % mirror_every != 0:
+			look.set_shader_parameter("reflect", 1.0)
+			return
+	else:
+		_mirror_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if _mirror_view.size != want:
+		_mirror_view.size = want
+	var level := global_position.y + global_basis.y.y * size.y * (fill_to - fill_from).abs().x * (fill_to - fill_from).abs().y * (fill_to - fill_from).abs().z
+	var t := cam.global_transform
+	var flip := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)
+	var at := t.origin
+	at.y = 2.0 * level - at.y
+	_mirror_cam.fov = minf(cam.fov * 1.25, 120.0)                # a little wider: the waves and the near corners look beyond the screen's edge
+	_mirror_cam.near = cam.near
+	_mirror_cam.far = cam.far
+	_mirror_cam.cull_mask = cam.cull_mask & ~OWN_LAYER
+	var sky_look: Environment = cam.environment if cam.environment != null else get_world_3d().environment
+	if sky_look != _mirror_from:                                # the same sky and light, but not tone-mapped twice
+		_mirror_from = sky_look
+		_mirror_cam.environment = null
+		if sky_look != null:
+			_mirror_cam.environment = sky_look.duplicate()
+			_mirror_cam.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+			_mirror_cam.environment.tonemap_exposure = 1.0
+			_mirror_cam.environment.tonemap_white = 1.0
+			_mirror_cam.environment.glow_enabled = false
+	_mirror_cam.current = true
+	_mirror_cam.global_transform = Transform3D(Basis.looking_at(flip.call(-t.basis.z), flip.call(t.basis.y)), at)
+	var vp: Projection = _mirror_cam.get_camera_projection() * Projection(_mirror_cam.get_camera_transform().affine_inverse())
+	look.set_shader_parameter("mirror_vp", vp)
+	look.set_shader_parameter("reflect", 1.0)
+	look.set_shader_parameter("mirror_", 1.0 if mirror else 0.0)
+
+
 func _camera() -> Camera3D:
 	if is_instance_valid(star_camera):
 		return star_camera
@@ -335,7 +426,7 @@ func _camera() -> Camera3D:
 	if cam != null:
 		return cam
 	for c in get_tree().root.find_children("*", "Camera3D", true, false):
-		if (c as Camera3D).current and c.get_viewport().world_3d == get_world_3d():
+		if (c as Camera3D).current and c != _mirror_cam and (c as Camera3D).get_world_3d() == get_world_3d():
 			return c
 	return null
 

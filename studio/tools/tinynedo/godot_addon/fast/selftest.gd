@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror (a folder after it keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1725,6 +1725,152 @@ func _waterlightmap() -> void:
 			row.blit_rect(await shot.call(deep, 0), Rect2i(0, 0, 320, 240), Vector2i(320 * k, 0))
 		row.save_png(keep.path_join("shafts_four_frames.png"))
 
+
+## Reflections (cloud batch 57): a red figure and a fire on the far shore of a still pond, and the same figure by a pond whose water
+## falls over. The scene, the old way (one sky colour), by angle and as a mirror; where the figure shows in the water; four frames.
+func _watermirror() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.25, 0.35, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.5, 0.55, 0.65)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 0.8
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(1, 2, 1.5), Vector3.ZERO)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.8, 0.1, 0.1)
+	var ponds := []
+	var views := []
+	var cams := []
+	for k in 2:                                        # 0 still, 1 the water falls over
+		var at := Vector3(10 * k, 0, 0)
+		var ground := MeshInstance3D.new()
+		ground.mesh = PlaneMesh.new()
+		ground.mesh.size = Vector2(8, 8)
+		ground.position = at
+		stage.add_child(ground)
+		var figure := MeshInstance3D.new()
+		figure.mesh = BoxMesh.new()
+		figure.mesh.size = Vector3(0.25, 1.0, 0.25)
+		figure.material_override = red
+		figure.position = at + Vector3(-0.6, 0.5, -1.3)
+		stage.add_child(figure)
+		var pond := Water.new()
+		pond.size = Vector3(3, 0.4, 2)
+		pond.cells = 40
+		pond.glitter = 0.0
+		pond.fill_to = Vector3(1, 0.5, 1) if k == 0 else Vector3(0.45, 1.0, 1)
+		pond.position = at
+		stage.add_child(pond)
+		var view := SubViewport.new()
+		view.size = Vector2i(320, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 50.0
+		view.add_child(cam)
+		cam.look_at_from_position(at + Vector3(0, 0.6, 2.2), at + Vector3(0, 0.25, -0.6))
+		pond.star_camera = cam
+		ponds.append(pond)
+		views.append(view)
+		cams.append(cam)
+	var fire := Fire.new()                             # the fire on the still pond's shore
+	fire.cells = 32
+	fire.radius = 0.15
+	fire.size = Vector3(0.8, 1.6, 0.8)
+	fire.position = Vector3(0.6, 0.0, -1.3)
+	stage.add_child(fire)
+	for t in 40:
+		await physics_frame
+	var shot := func(k: int) -> Image:
+		ponds[k]._reflect(ponds[k]._box.material_override)
+		await process_frame
+		await process_frame
+		views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return views[k].get_texture().get_image()
+	var set_way := func(k: int, way: String) -> void:
+		ponds[k].reflect_scene = way == "angle"
+		ponds[k].mirror = way == "mirror"
+	var shore: int = int(cams[0].unproject_position(Vector3(0, 0.2, -1.0)).y) + 2       # rows below it are water
+	var figure_x: float = cams[0].unproject_position(Vector3(-0.6, 0.5, -1.3)).x
+	var fire_x: int = int(cams[0].unproject_position(Vector3(0.6, 0.3, -1.3)).x)
+	var reds := func(img: Image) -> Vector2:        # red pixels in the water: how many, and their middle
+		var n := 0
+		var x := 0.0
+		for py in range(shore, 240):
+			for px in 320:
+				var c := img.get_pixel(px, py)
+				if c.r > c.g + 0.2 and c.r > c.b + 0.2:
+					n += 1
+					x += px
+		return Vector2(n, x / maxf(n, 1))
+	var water_change := func(a: Image, b: Image) -> float:   # mean change of brightness in the water
+		var sum := 0.0
+		for py in range(shore, 240):
+			for px in 320:
+				sum += absf(a.get_pixel(px, py).get_luminance() - b.get_pixel(px, py).get_luminance())
+		return sum / (320.0 * (240 - shore))
+	got.off_at_start = not ponds[0].reflect_scene and not ponds[0].mirror
+	for p in ponds:
+		p.process_mode = Node.PROCESS_MODE_DISABLED
+	fire.process_mode = Node.PROCESS_MODE_DISABLED
+	var pics := {}
+	for way in ["old", "angle", "mirror"]:
+		set_way.call(0, way)
+		pics[way] = await shot.call(0)
+		var r: Vector2 = reds.call(pics[way])
+		got[way + "_red_px"] = int(r.x)
+		got[way + "_red_x"] = snappedf(r.y - figure_x, 0.1)              # where the figure shows, beside where it stands
+		var lit := 0                                                     # the fire's colour under it in the water
+		for py in range(shore, 240):
+			for px in range(maxi(fire_x - 20, 0), mini(fire_x + 20, 320)):
+				var c: Color = pics[way].get_pixel(px, py)
+				if c.r > 0.6 and c.r > c.b + 0.25:
+					lit += 1
+		got[way + "_fire_px"] = lit
+	got.shore_row = shore
+	for way in ["old", "mirror"]:                      # the falling water: the figure in it broken up
+		set_way.call(1, way)
+		pics["waves_" + way] = await shot.call(1)
+		got["waves_%s_red_px" % way] = int(reds.call(pics["waves_" + way]).x)
+	for p in ponds:
+		p.process_mode = Node.PROCESS_MODE_INHERIT
+	fire.process_mode = Node.PROCESS_MODE_INHERIT
+	for way in ["old", "mirror"]:                      # four frames in a row of the still pond, the water running
+		set_way.call(0, way)
+		var row := []
+		for f in 4:
+			await physics_frame
+			row.append(await shot.call(0))
+		var most := 0.0
+		for f in 3:
+			most = maxf(most, water_change.call(row[f], row[f + 1]))
+		got[way + "_frame_change"] = snappedf(most, 0.0001)
+		if way == "mirror":                            # the mirror's picture drawn every second frame only
+			ponds[0].mirror_every = 2
+			for f in 4:
+				await physics_frame
+			got.every2_red_px = int(reds.call(await shot.call(0)).x)
+			ponds[0].mirror_every = 1
+		if keep != "" and way == "mirror":
+			var strip := Image.create(1280, 240, false, row[0].get_format())
+			for f in 4:
+				strip.blit_rect(row[f], Rect2i(0, 0, 320, 240), Vector2i(320 * f, 0))
+			strip.save_png(keep.path_join("mirror_four_frames.png"))
+	if keep != "":
+		var all := Image.create(960, 480, false, pics.old.get_format())   # top: old, by angle, mirror; below: falling water, old and mirror
+		for i in 3:
+			all.blit_rect(pics[["old", "angle", "mirror"][i]], Rect2i(0, 0, 320, 240), Vector2i(320 * i, 0))
+		all.blit_rect(pics.waves_old, Rect2i(0, 0, 320, 240), Vector2i(0, 240))
+		all.blit_rect(pics.waves_mirror, Rect2i(0, 0, 320, 240), Vector2i(320, 240))
+		all.save_png(keep.path_join("reflections_old_angle_mirror.png"))
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:

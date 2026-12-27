@@ -1,5 +1,5 @@
 extends SceneTree
-## The campfire still: --script res://campfire_still.gd -- [plain|campfire|haze|body|blur|all] [WxH] [CELLS]. Pictures res://pics/MODE_FRAME.png: frames 140,
+## The campfire still: --script res://campfire_still.gd -- [plain|campfire|haze|body|blur|all|glow] [WxH] [CELLS]. Pictures res://pics/MODE_FRAME.png: frames 140,
 ## 180, 220 and four in a row, 252 to 255. Without arguments: campfire, 1920x1080, 128 cells.
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 func _mat(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
@@ -49,8 +49,6 @@ func _initialize() -> void:
 	log_mesh.top_radius = 0.06
 	log_mesh.bottom_radius = 0.07
 	log_mesh.height = 0.8
-	for i in 3:
-		_put(log_mesh, Vector3(0, 0.07, 0), _mat(Color(0.12, 0.08, 0.05)), Vector3(PI / 2, i * PI / 3, 0))
 	var ball := SphereMesh.new()
 	ball.radius = 0.28
 	ball.height = 0.56
@@ -61,6 +59,9 @@ func _initialize() -> void:
 	f.heat_haze = mode in ["haze", "all"]                 # cloud batch 53: each alone on the campfire, or all three
 	f.glowing_body = mode in ["body", "all"]
 	f.motion_blur = mode in ["blur", "all"]
+	f.embers = 600 if mode == "glow" else 0             # cloud batch 54: glowing logs and embers
+	for i in 3:
+		_put(log_mesh, Vector3(0, 0.07, 0), f.logs_look() if mode == "glow" else _mat(Color(0.12, 0.08, 0.05)), Vector3(PI / 2, i * PI / 3, 0))
 	f.cells = int(args[2]) if args.size() > 2 else 128
 	f.cooling = 3.2
 	f.burn_rate = 4.0

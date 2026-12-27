@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1401,6 +1401,99 @@ func _firelook() -> void:
 			await process_frame
 			row.blit_rect(await shot.call(), Rect2i(0, 0, 320, 320), Vector2i(320 * k, 0))
 		row.save_png(keep.path_join("fire_looks_four_frames.png"))
+
+
+## Glowing logs and embers (cloud batch 54): the logs take on the fire's heat quickly and give it up slowly, and their cracks glow;
+## embers rise above the flame, a jet of air carries them along, and once the fire is out they go out too.
+func _fireglow() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.02, 0.02, 0.03)
+	stage.add_child(env)
+	var fires := []
+	var views := []
+	for k in 2:                                        # still air, and a gentle jet of air along +x
+		var f := Fire.new()
+		f.cells = 48
+		f.radius = 0.25
+		f.campfire = true
+		f.light_energy = 0.0
+		f.embers = 400
+		f.air_jet = 2.0 * k                            # a gentle jet along +x: it blows the flame along and feeds it
+		f.air_jet_radius = 0.25
+		f.position = Vector3(8.0 * k, 0, 0)
+		stage.add_child(f)
+		fires.append(f)
+		var view := SubViewport.new()
+		view.size = Vector2i(320, 320)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		view.add_child(cam)
+		cam.look_at_from_position(f.position + Vector3(0, 0.9, 2.6), f.position + Vector3(0, 0.9, 0))
+		views.append(view)
+	var log_ := MeshInstance3D.new()
+	log_.mesh = CylinderMesh.new()
+	log_.mesh.top_radius = 0.06
+	log_.mesh.bottom_radius = 0.07
+	log_.mesh.height = 0.8
+	log_.position = Vector3(0, 0.07, 0.15)
+	log_.rotation = Vector3(0, 0, PI / 2)
+	log_.material_override = fires[0].logs_look()
+	stage.add_child(log_)
+	var shot := func(k: int) -> Image:
+		views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return views[k].get_texture().get_image()
+	var sparks := func(im: Image, above: float) -> Vector3:   # embers: bright dots above the flame, how many and their middle (x, height)
+		var n := 0
+		var x := 0.0
+		var y := 0.0
+		for py in roundi(320 * (1.0 - above)):
+			for px in 320:
+				var c: Color = im.get_pixel(px, py)
+				if c.r > 0.5 and c.r > c.b + 0.3:
+					n += 1
+					x += px
+					y += py
+		return Vector3(n, x / maxf(n, 1) - 160.0, 160.0 - y / maxf(n, 1))
+	for t in 150:
+		await process_frame
+	got.log_heat_lit = snappedf(fires[0]._logs.get_shader_parameter("heat"), 0.01)
+	for f in fires:
+		f._box.visible = false                         # the embers and the log alone
+	var pics := []
+	for k in 2:
+		pics.append(await shot.call(k))
+	var still: Vector3 = sparks.call(pics[0], 0.55)
+	var windy: Vector3 = sparks.call(pics[1], 0.0)        # the jet blows them along low down: the whole picture
+	got.embers_px = int(still.x)
+	got.embers_up_px = snappedf(still.z, 0.1)
+	got.embers_x_px = snappedf(still.y, 0.1)
+	got.windy_embers_px = int(windy.x)
+	got.windy_embers_x_px = snappedf(windy.y, 0.1)
+	var cracks := 0                                     # the log, lower part of the picture
+	for py in range(200, 320):
+		for px in 320:
+			var c: Color = pics[0].get_pixel(px, py)
+			cracks += int(c.r > 0.5 and c.r > c.b + 0.3)
+	got.cracks_px = cracks
+	for f in fires:
+		f.emitting = false
+	for t in 60:
+		await process_frame
+	got.log_heat_out_1s = snappedf(fires[0]._logs.get_shader_parameter("heat"), 0.01)
+	for t in 300:
+		await process_frame
+	got.embers_px_out_6s = int(sparks.call(await shot.call(0), 0.55).x)
+	if keep != "":
+		var side := Image.create(640, 320, false, pics[0].get_format())
+		side.blit_rect(pics[0], Rect2i(0, 0, 320, 320), Vector2i(0, 0))
+		side.blit_rect(pics[1], Rect2i(0, 0, 320, 320), Vector2i(320, 0))
+		side.save_png(keep.path_join("embers_still_windy.png"))
 
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -451,6 +451,18 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['through_body'], g['through_plain'] - 0.08, 'glowing soot hides more of what is behind')
         self.assertGreater(g['blur_middle'], 0.0005, 'blur gives another picture of the flame')
         self.assertLess(g['blur_sides'], 0.0005, 'and leaves the rest alone')
+
+    def test_logs_glow_with_the_fire_and_embers_rise_and_go_out(self):
+        g = self.part('fireglow')              # cloud batch 54
+        self.assertGreater(g['log_heat_lit'], 0.3, 'the logs take on the heat of the burning fire')
+        self.assertLess(g['log_heat_out_1s'], g['log_heat_lit'], 'out, they cool')
+        self.assertGreater(g['log_heat_out_1s'], 0.5 * g['log_heat_lit'], 'but slowly')
+        self.assertGreater(g['cracks_px'], 10, 'their cracks glow')
+        self.assertGreater(g['embers_px'], 10, 'embers above the flame')
+        self.assertGreater(g['embers_up_px'], 30)
+        self.assertLess(abs(g['embers_x_px']), 15, 'in still air straight up')
+        self.assertGreater(g['windy_embers_x_px'], g['embers_x_px'] + 10, 'a jet of air carries them along')
+        self.assertLess(g['embers_px_out_6s'], 3, 'once the fire is out they go out')
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

@@ -120,6 +120,19 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   costs 10 ms there: one more look into the speed grid at every place of the ray. Pictures: `docs/pictures/fire_haze_body_blur_batch53.png`
   (campfire, all three; 960x540, 64 cells, frame 220), `fire_four_frames_batch53.png` (all three, frames 252 to 255),
   `fire_looks_each_batch53.png` (none, haze, body, blur, the same moment, 320x320).
+- **Glowing logs and embers, cloud batch 54** (same machine, `bench_effects.gd -- fireglow WxH 5`, the campfire with three logs, three
+  turns each, medians). `FastFire3D.logs_look()` gives a material for the logs (`fast/logs.gdshader`): bark that chars towards the
+  flame and cracks that glow with the fire's heat, which they take on in about 1.5 s and give up in about 6 s; `embers` (how many at
+  once, 0: none) are GPU particles (`fast/embers.gdshader`) born where the foot of the flame is hot, carried by the gas's speed a little
+  behind it, heavier than air, cooling faster in cool air until they go out. They live in the world, so a carried fire leaves its
+  embers behind. Whole frame, ms, plain logs / glowing logs / with 600 embers / with 2000 embers: 640x360 26.7 / 25.9 / 26.1 / 27.0;
+  1920x1080 115.2 / 116.7 / 117.0 / 118.5: under 3 ms in all, within what the machine drifts at 640x360. The new way is that both read
+  what the fire already computes (its heat, its grid of speeds) and add no step of their own. `selftest.gd fireglow`: the logs at 0.49
+  while burning, 0.42 a second after the fire goes out; embers rise straight up in still air, a gentle jet of air carries them 25 px
+  along, and 6 s after the fire is out none is left. Limits: an ember that leaves the box of gas goes out at once, and embers light
+  nothing around them. Pictures: `docs/pictures/fire_logs_embers_batch54.png` (campfire with plain logs, with glowing
+  logs and 600 embers; 960x540, 64 cells, frame 220), `fire_logs_embers_four_frames_batch54.png` (frames 252 to 255),
+  `embers_still_and_blown_batch54.png` (embers alone, still air and a jet of air).
 
 ### When it counts as reached
 
@@ -179,7 +192,7 @@ Wanted: reflections in smooth glass, smooth metal, and water (at the right angle
 | F3 | Lamp without shadow, a dot in shiny things | shadows; a highlight shaped like the flame | `campfire`, batch 52: shadows; four lamps up the flame, the highlight a tall blob, not yet a sharp tongue |
 | F4 | The air does not bend | heat haze over and around the flame | `heat_haze`, batch 53 |
 | F5 | The lamp flickers on two sine waves in one place | strength, place and colour from the heat in the grid | `campfire`, batch 52 |
-| F6 | Logs are cold | glowing cracks, char, embers that rise | open |
+| F6 | Logs are cold | glowing cracks, char, embers that rise | `logs_look()`, `embers`, batch 54 |
 | F7 | The flame has no body | glowing soot also hides what is behind it: bright thin sheets | `glowing_body`, batch 53 |
 | F8 | Frozen, soft detail | motion blur, finer edges without a finer grid | blur: `motion_blur`, batch 53; finer edges open |
 | F9 | A fire added after some drawn frames is invisible, thousands of errors | it burns at once | cause known, batch 49 |

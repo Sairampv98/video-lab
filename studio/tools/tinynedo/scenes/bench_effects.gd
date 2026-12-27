@@ -1,5 +1,5 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|cel|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|empty [WxH] [WARM]
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
@@ -252,6 +252,38 @@ func _firelook() -> void:
 			f.glowing_body = look in ["body", "all"]
 			f.motion_blur = look in ["blur", "all"]
 			await _time("look " + look, 4.0)
+
+
+## Cloud batch 54: the campfire with plain logs, with glowing logs, and with embers too.
+func _fireglow() -> void:
+	_floor()
+	sun.light_energy = 0.3
+	cam.look_at_from_position(Vector3(0, 1.0, 2.4), Vector3(0, 0.6, 0))
+	var f := Fire.new()
+	f.radius = 0.25
+	f.campfire = true
+	stage.add_child(f)
+	var plain := StandardMaterial3D.new()
+	plain.albedo_color = Color(0.12, 0.08, 0.05)
+	var logs := []
+	for i in 3:
+		var l := MeshInstance3D.new()
+		l.mesh = CylinderMesh.new()
+		l.mesh.top_radius = 0.06
+		l.mesh.bottom_radius = 0.07
+		l.mesh.height = 0.8
+		l.position = Vector3(0, 0.07, 0)
+		l.rotation = Vector3(PI / 2, i * PI / 3, 0)
+		stage.add_child(l)
+		logs.append(l)
+	await _ticks(180)
+	for k in 3:                                                           # by turns: the machine's speed drifts
+		for look in ["plain logs", "glowing logs", "logs and 600 embers", "logs and 2000 embers"]:
+			for l in logs:
+				l.material_override = plain if look == "plain logs" else f.logs_look()
+			f.embers = 600 if "600" in look else (2000 if "2000" in look else 0)
+			await _ticks(30)
+			await _time(look, 4.0)
 
 
 func _cel() -> void:

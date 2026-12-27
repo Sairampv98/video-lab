@@ -9,6 +9,8 @@ const Gas := preload("res://addons/godot_tinynedo/fast/gas.gd")
 const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
+const LOGS := preload("res://addons/godot_tinynedo/fast/logs.gdshader")
+const EMBERS := preload("res://addons/godot_tinynedo/fast/embers.gdshader")
 static var _hazy: Shader                       # LOOK with HAZE defined: only a fire with haze makes Godot copy the picture
 const SHADOW_STILL := 0.2                      # campfire: how far, in radii, the glow moves before the shadow is drawn again
 
@@ -102,6 +104,9 @@ const SHADOW_STILL := 0.2                      # campfire: how far, in radii, th
 ## Motion blur along the gas's speed: each pixel sees its own moment while the shutter is open, half a frame; the 2x2 blocks of
 ## `shared_march` share four moments (F8). Off below quality 1.
 @export var motion_blur := false
+## Embers: glowing bits born where the foot of the flame is hot, carried up by the gas, cooling until they go out (cloud batch 54).
+## How many there may be at once, at quality 1; 0: none.
+@export_range(0, 4000, 10) var embers := 0
 ## Lights what is around it. 0: no light.
 @export_range(0.0, 20.0, 0.1) var light_energy := 2.0
 
@@ -121,6 +126,9 @@ var _flash := 0.0                              # light of the explosions, fades
 var _mean_glow := 0.0                          # campfire: the glow of the last seconds, which the lamp's strength is measured against
 var _glows: Array[OmniLight3D] = []            # campfire: the lamps of the tall highlight
 var _highlight_reach := 1.0                    # campfire: how far the highlight lamps reach, against the main one (0.35 tried: black shadows, 3 % saved)
+var _logs: ShaderMaterial                      # logs_look(), when asked for
+var _log_heat := 0.0                           # how hot the logs are: follows the fire's heat slowly
+var _sparks: GPUParticles3D                    # the embers
 var _lamp_at := Vector3.INF                    # campfire: the middle of the glow, evened out
 var _bursts := []                              # [where in the node's space, radius, strength, seconds left]
 var _was := Vector3.INF                        # where the node was at the last step
@@ -154,10 +162,12 @@ func _drop() -> void:
 	if _gas != null:
 		_gas.free_all()
 	_gas = null
-	for n in [_box, _lamp]:
+	for n in [_box, _lamp, _sparks]:
 		if is_instance_valid(n):
 			n.queue_free()
 	_box = null
+	_sparks = null
+	_glows.clear()
 	_lamp = null
 
 
@@ -268,6 +278,8 @@ func _step(dt: float) -> void:
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
 	var burning := float(emitting and lit and fuel > 0.0 and heat >= 0.08)
+	_burn_logs(dt, burning)
+	_embers(q, burning > 0.0)
 	burning += _flash
 	_flash *= exp(-3.0 * dt)
 	_lamp.visible = light_energy > 0.0
@@ -358,6 +370,61 @@ func _light_from_heat(dt: float) -> void:
 			l.omni_range = _lamp.omni_range * _highlight_reach
 		l.position = Vector3(g[layer * 5 + 1], g[layer * 5 + 2], g[layer * 5 + 3]) - _lamp.position    # the lamps are children of the main one
 		l.light_energy = 0.5 * light_energy * strength * g[layer * 5] / all
+
+
+## A material for the logs of this fire (cloud batch 54): bark that chars towards the flame and cracks that glow with its heat, which
+## they take on and give up slowly. Give it to the log meshes; the fire keeps it up to date.
+func logs_look() -> ShaderMaterial:
+	if _logs == null:
+		_logs = ShaderMaterial.new()
+		_logs.shader = LOGS
+	return _logs
+
+
+func _burn_logs(dt: float, burning: float) -> void:
+	if _logs == null:
+		return
+	var to := clampf(heat, 0.0, 1.0) * burning
+	_log_heat = lerpf(_log_heat, to, 1.0 - exp(-dt / (1.5 if to > _log_heat else 6.0)))   # quick to glow, slow to go dark
+	_logs.set_shader_parameter("heat", _log_heat)
+	_logs.set_shader_parameter("fire_at", global_position)
+	_logs.set_shader_parameter("reach", maxf(1.6 * radius, 0.3))
+	_logs.set_shader_parameter("clock", _clock)
+
+
+func _embers(q: float, alive: bool) -> void:
+	var count := roundi(embers * clampf(q, 0.25, 2.0))
+	if count <= 0:
+		if is_instance_valid(_sparks):
+			_sparks.queue_free()
+		_sparks = null
+		return
+	if _sparks == null:
+		_sparks = GPUParticles3D.new()
+		_sparks.lifetime = 4.0                 # in the world: a carried fire leaves its embers behind
+		_sparks.visibility_aabb = AABB(Vector3(-0.5 * size.x, 0.0, -0.5 * size.z), size).grow(2.0)
+		var how := ShaderMaterial.new()
+		how.shader = EMBERS
+		how.set_shader_parameter("gas", _seen[0])
+		how.set_shader_parameter("speed", _seen[2])
+		_sparks.process_material = how
+		var dot := QuadMesh.new()
+		dot.size = Vector2(0.012, 0.012)
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		look.vertex_color_use_as_albedo = true
+		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		dot.material = look
+		_sparks.draw_pass_1 = dot
+		_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_sparks, false, Node.INTERNAL_MODE_BACK)
+	if _sparks.amount != count:
+		_sparks.amount = count
+	var how: ShaderMaterial = _sparks.process_material
+	how.set_shader_parameter("size", size)
+	how.set_shader_parameter("radius", radius)
+	how.set_shader_parameter("alive", alive)
 
 
 ## The look of the gas with heat haze: gas.gdshader with HAZE defined. Made once, when a fire first wants it.

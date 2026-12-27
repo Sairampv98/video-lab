@@ -1076,8 +1076,17 @@ pub fn sculpta(v: &Views, views: &[&str], angled: &[(String, f64)], chains: &[Ch
                 let (a, b) = (c.joints[0], c.joints[c.joints.len() - 1]);
                 ((b[1] - a[1]).atan2(a[2] - b[2]).to_degrees() - 15.0).clamp(0.0, 80.0).round()
             });
-            let _ = writeln!(s, "\npose(\"arms_down\", arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
-            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0), arm_1_l=({}, 0, 0), arm_1_r=({turn}, 0, 0))", -turn);
+            // only the arms that have bones: crossed arms have none (cloud batch 41), and the engine warns of unknown bones
+            let has = |n: &str| chains.iter().any(|c| c.name == n);
+            let arms = format!(
+                "{}{}",
+                if has("arm_l") { format!(", arm_1_l=({}, 0, 0)", -turn) } else { String::new() },
+                if has("arm_r") { format!(", arm_1_r=({turn}, 0, 0)") } else { String::new() }
+            );
+            if !arms.is_empty() {
+                let _ = writeln!(s, "\npose(\"arms_down\"{arms})");
+            }
+            let _ = writeln!(s, "pose(\"walk\", leg_1_l=(0, -30, 0), leg_2_l=(0, 25, 0), leg_1_r=(0, 20, 0){arms})");
             if let Some(c) = chains.iter().find(|c| c.name == "tail") {
                 // to the side: a tail that reaches back turns about the upright axis, one that hangs down about the x axis
                 let (a, b) = (c.joints[0], c.joints[c.joints.len() - 1]);

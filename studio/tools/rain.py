@@ -8,6 +8,9 @@ pond (a set piece with "water"); lying_on names set pieces whose upward faces ha
 by default, lying_mm 3). A scene's own "rain" wins over its place's, and "rain": false clears it. Godot works every drop out from
 the shot's time alone (previz2godot/godot_addon/rain.gd), so a frame looks the same however it is reached.
 
+"bead_mm": a drop that hangs still (see freeze) is drawn as a bead that size across and high (default: as wide as its streak,
+a few pixels at 540p); "colour": [r, g, b] or [r, g, b, a] of the streaks (default a pale blue grey, alpha 0.45).
+
 Rain that stops: "freeze": {"at_s": 3.0, "at": [x, y], "wave_mps": 12, "thaw_s": 6.0} (seconds of the shot, its handles
 included): from at_s a wave runs out from [x, y] (default: what the camera looks at) and stops each drop it reaches, with a small
 overshoot; at thaw_s (optional) they all fall on.
@@ -17,7 +20,7 @@ import random
 
 import numpy as np
 
-KEYS = {'rate', 'speed_mps', 'drop_mm', 'area_m', 'high_m', 'lying_on', 'lying_per_m2', 'lying_mm', 'colour', 'seed', 'freeze'}
+KEYS = {'rate', 'speed_mps', 'drop_mm', 'area_m', 'high_m', 'lying_on', 'lying_per_m2', 'lying_mm', 'colour', 'seed', 'freeze', 'bead_mm'}
 FREEZE_KEYS = {'at_s', 'at', 'wave_mps', 'thaw_s'}
 GRID = 25
 
@@ -35,9 +38,12 @@ def problems(d):
         for k in sorted(set(r) - KEYS):
             e.append(f'{w}: rain: "{k}" is not a rain key ({", ".join(sorted(KEYS))})')
         for k, lo, hi in (('rate', 1, 2000), ('speed_mps', 1, 15), ('drop_mm', 0.3, 8), ('area_m', 2, 60), ('high_m', 1, 30),
-                          ('lying_per_m2', 0, 5000), ('lying_mm', 0.5, 10)):
+                          ('lying_per_m2', 0, 5000), ('lying_mm', 0.5, 10), ('bead_mm', 0.3, 30)):
             if k in r and not (isinstance(r[k], (int, float)) and lo <= r[k] <= hi):
                 e.append(f'{w}: rain: {k} must be a number from {lo} to {hi}')
+        c = r.get('colour')
+        if c is not None and not (isinstance(c, list) and len(c) in (3, 4) and all(isinstance(x, (int, float)) and 0 <= x <= 1 for x in c)):
+            e.append(f'{w}: rain: colour is [r, g, b] or [r, g, b, a], each from 0 to 1')
         fz = r.get('freeze')
         if fz is not None:
             if not isinstance(fz, dict) or not isinstance(fz.get('at_s'), (int, float)) or fz['at_s'] < 0:
@@ -130,6 +136,11 @@ def shot_object(env, sc, objects, ground, cam_keys, wind, out_dir):
     o = {'seed': int(r.get('seed', 11)), 'centre': [round(v, 3) for v in tgt], 'size_m': size, 'rate': float(r.get('rate', 60)),
          'speed_mps': float(r.get('speed_mps', 7)), 'high_m': float(r.get('high_m', 6)), 'drop_mm': float(r.get('drop_mm', 2)),
          'grid': grid, 'grid_n': GRID, 'water': water[:8], 'lying': lying, 'wind': list(wind)}
+    # cloud batch 38: a hanging drop's bead and the rain's colour (alpha 0.45, as rain.gd's own, when only r, g, b are given)
+    if 'bead_mm' in r:
+        o['bead_mm'] = float(r['bead_mm'])
+    if 'colour' in r:
+        o['colour'] = [float(x) for x in r['colour']] + ([0.45] if len(r['colour']) == 3 else [])
     if r.get('freeze'):
         fz = r['freeze']
         o['freeze'] = {'at_s': float(fz['at_s']), 'at': [round(float(v), 3) for v in fz.get('at', tgt)], 'wave_mps': float(fz.get('wave_mps', 12)),

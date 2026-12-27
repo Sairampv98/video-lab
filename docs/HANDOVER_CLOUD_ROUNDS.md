@@ -8,6 +8,43 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 26 December 2026, third session
+
+- Done on cloud-batches: 37 (01bc578), 38 (9e48752), 48 (634a6b4).
+- 37: inside a room, characters and furniture props stand on its floor (3 cm above the ground), not in it.
+- 38: rain's "bead_mm" and "colour" in the script now work; rain without them is the same picture as before.
+- 48: sheet3d's report warns in one sentence, with the next step (a sheet in the A pose), for crossed arms, a hand at the
+  head or in a pocket, and legs in a step. The four CC0 people get no warning and build as before.
+- Rebuild sheet3d.exe on Windows (skel.rs changed again). Tests: test_room_floor, test_rain_beads, test_pose_warning.
+- Open on the 26 to 30 December list: none of tracks A and C. Track B (43 to 47) was not for these sessions.
+
+## Cloud batches, 26 December 2026, second session
+
+- Done on cloud-batches: 41 (bc922da), 42 (aaf35e1), 36 (940df48).
+- 41: crossed arms. The elbows were taken for hands and got template hands as grey fins. With no arm standing free in
+  the front outline, the arms now stay part of the trunk's shape, with no arm bones; arms and trunk 5 mm at half.
+- 42: one arm held out puts the body to one side of the front picture; the skeleton is now built round the body's middle
+  and only an arm held like the free one is mirrored onto the other side. No hand in the air; pocket hands 6 mm (was 66).
+  Left: a small flap on the free shoulder in the pocket pose (the angled pictures are placed by their own middle).
+- 36: a closed room's ceiling took the green of the grass as its light from below; it now takes the room's floor and
+  walls. Places without a room are unchanged.
+- Rebuild sheet3d.exe on Windows (skel.rs, script.rs changed). Tests: test_arms_on_body, test_room_ceiling.
+- Open: 37, 38, 48 (track C).
+
+## Cloud batches, 26 December 2026
+
+- Done on cloud-batches: 35 (Linux sheet3d and sculpta of round 65, 99dd3df), 39 (a66e350), 40 (3ef0855).
+- 39: sheet3d read a true LEFT picture of a person with one foot set back as mirrored and dropped RIGHT as a copy. It now
+  reads each foot against its own ankle (prep.rs `foot_lead`); a sheet with LEFT and RIGHT really swapped is still put
+  right, and the walker, doctor, police and woman build the same model.glb as before. `sheet_views.mjs --stride DEG`
+  draws a step. Test: `tests.test_side_view`. Rebuild sheet3d.exe on Windows from this source.
+- 40: `tools/pose_person.py` poses a Mesh2Motion person by joint angles; `projects/cc0_poses/README.md` has the table for
+  the doctor in five poses. Worst: the hand in the pocket (hand 7 to 12 cm off) and the step (sheet3d adds leg between
+  the parted legs, about 20 cm). Test: `tests.test_pose_person`.
+- Open, in order: 41, 42 (track A), then 36, 37, 38, 48 (track C).
+- For SAI to look at: the table in `projects/cc0_poses/README.md`; it suggests the next sheet3d work (hands against the
+  body, legs in a step).
+
 ## Round 65 (25 Dec 2026, on SAI's computer): flat soles, hands where the picture shows them, hair down the back
 
 Commit: `sheet3d: flat soles, hands along their outline, long hair down the back`. New for Windows: `sheet3d.exe`, `sculpta.exe`, and the engine

@@ -1080,12 +1080,18 @@ class Ground:
 
     def __init__(self, x0, y0, cell, nx, ny, z):
         self.x0, self.y0, self.cell, self.nx, self.ny, self.z = x0, y0, cell, nx, ny, z
+        self.floors = []           # rooms' floors (room.floors): inside a room the height is its floor's (cloud batch 37)
 
     @classmethod
     def from_json(cls, d):
         return cls(d['x0'], d['y0'], d['cell'], d['nx'], d['ny'], d['z'])
 
     def at(self, x, y):
+        if self.floors:
+            import room as RM
+            f = RM.floor_at(self.floors, x, y)
+            if f is not None:
+                return f
         fx = min(max((x - self.x0) / self.cell, 0), self.nx - 1.001)
         fy = min(max((y - self.y0) / self.cell, 0), self.ny - 1.001)
         ix, iy = int(fx), int(fy)
@@ -1192,6 +1198,14 @@ def env_palette(e, sky, pic):
     pal['fog_color'] = pal['sky_horizon']
     if e.get('biome') in PLACES:                   # the setting's own colours and light (under water, a volcano), whatever the sky
         pal.update({k: v for k, v in PLACES[e['biome']].items() if k not in PLACE_META})
+    rooms = [p['room'] for p in e.get('set_pieces', []) if isinstance(p.get('room'), dict) and p['room'].get('ceiling', True)]
+    if rooms:
+        # cloud batch 36: the light from below is the sky's ground colour, and a ceiling sees nothing else: under the green of
+        # the grass outside it came out dark green. In a closed room what a ceiling sees below is its own floor and the walls
+        # round it, so the light from below takes their colour (pictures without a room keep the ground's)
+        import room as RM
+        pal['ground'] = [round((RM.COLOURS['floor'][i] + RM.COLOURS['walls'][i]) / 2, 3) for i in range(3)]
+        pal['ground_from'] = 'room'
     return pal
 
 
@@ -1927,6 +1941,9 @@ def cmd_shots(s, a):
             continue
         env = jload(out / 'env' / sc['environment'] / 'env.json')
         g = Ground.from_json(env['ground'])
+        if any('room' in p for p in s.envs[sc['environment']].get('set_pieces', [])):
+            import room as RM
+            g.floors = RM.floors(s.envs[sc['environment']]['set_pieces'], env['objects'])
         objs, tracks = [], []
         subjects, sources = [], set()
         hands = HD.plan(s.d, sc, models, head, dur, total)     # props that change hands: who stands where, and when

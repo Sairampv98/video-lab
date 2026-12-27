@@ -76,20 +76,20 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 32 | Story seeds for `script3d.py new` | S | done, 061f9b8 |
 | 33 | One explainer scene with Manim or Motion Canvas | M | done, 81d2c90 |
 | 34 | A room from measurements | M | done, 925faa3 |
-| 35 | The Linux programs of round 65 | S | open |
-| 36 | A room's ceiling in its own colour | S | open |
-| 37 | Feet on a room's floor, not in it | S | open |
-| 38 | Rain: bead size and colour from the script | S | open |
-| 39 | sheet3d: a true side view is taken for a mirrored one (A) | M | open |
-| 40 | Test people in other poses, from CC0 models (A) | M | open |
-| 41 | sheet3d: crossed arms (A, needs 40) | L | open |
-| 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | open |
+| 35 | The Linux programs of round 65 | S | done, 99dd3df |
+| 36 | A room's ceiling in its own colour | S | done, 940df48 |
+| 37 | Feet on a room's floor, not in it | S | done, 01bc578 |
+| 38 | Rain: bead size and colour from the script | S | done, 9e48752 |
+| 39 | sheet3d: a true side view is taken for a mirrored one (A) | M | done, a66e350 |
+| 40 | Test people in other poses, from CC0 models (A) | M | done, 3ef0855 |
+| 41 | sheet3d: crossed arms (A, needs 40) | L | done, bc922da |
+| 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | done, aaf35e1 (a small flap left on the free shoulder in the pocket pose) |
 | 43 | Plugin: flat tones and ink for strand hair (B) | M | open |
 | 44 | Plugin: wet cloth in the anime look (B) | S | open |
 | 45 | Plugin: light under water, R15 (B) | L | open |
 | 46 | Plugin: light on water, R16 (B) | L | open |
 | 47 | Plugin: fire that is carried and blown at, R11 to R13 (B) | L | open |
-| 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | open |
+| 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | done, 634a6b4 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

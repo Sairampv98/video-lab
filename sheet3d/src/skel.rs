@@ -528,7 +528,21 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         notes.push("no front view, so no skeleton was made".into());
         return Vec::new();
     };
-    let f = &front.mask;
+    // Cloud batch 42: one arm out and the other at the body (a hand in a pocket, a hand at the head) puts the body to one
+    // side of the picture's middle, where the skeleton is built. The front outline is moved so that the body's middle
+    // (between the legs' outer edges at knee height) is the picture's middle, and turned round when the arm that reaches
+    // farther out is on the right, so that it is the left arm the skeleton measures; the joints are moved back at the end.
+    let moved = recentre(&front.mask, w, h);
+    if let Some((_, _, off, flip)) = &moved {
+        notes.push(format!(
+            "the body stands {:.3} m to the {} of the front picture's middle (one arm out, the other not), so the skeleton was built around the body's middle{}",
+            off.abs(),
+            if *off > 0.0 { "right" } else { "left" },
+            if *flip { ", with the outline turned round so the arm that reaches farther out is measured" } else { "" }
+        ));
+    }
+    let w = moved.as_ref().map_or(w, |m| m.1);
+    let f = moved.as_ref().map_or(&front.mask, |m| &m.0);
     let fy = |i: usize| w * ((i as f64 + 0.5) / f.w as f64 - 0.5);
     let fz = |j: usize| h * (1.0 - (j as f64 + 0.5) / f.h as f64);
     let fat = |y: f64, z: f64| {
@@ -696,6 +710,20 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
             }
         }
     }
+    // the same on the right (-Y) side: are the two arms held alike?
+    let mut hand_r = [0.0, -hand[1], hand[2]];
+    'hand_r: for i in 0..f.w {
+        for jj in 0..f.h {
+            if f.m[jj * f.w + i] && fz(jj) > 0.25 * h {
+                let mut k = jj;
+                while k + 1 < f.h && f.m[(k + 1) * f.w + i] {
+                    k += 1;
+                }
+                hand_r = [0.0, fy(i) + 0.02 * w, 0.5 * (fz(jj) + fz(k))];
+                break 'hand_r;
+            }
+        }
+    }
     if hand[1] < sh_y + 0.05 * w {
         notes.push("arms are not clear of the body in the front view (use a T or A pose); arm bones may sit inside the torso".into());
     }
@@ -783,8 +811,18 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
     let reach = ((hand_p[0] - sh[0]).powi(2) + (hand_p[1] - sh[1]).powi(2) + (hand_p[2] - sh[2]).powi(2)).sqrt();
     let elbow = lerp(sh, hand_p, 0.5 * (1.0 - (HAND * h / reach.max(1e-9)).min(0.5)));
     let r_arm = (0.3 * r_body).max(0.004 * h);
-    c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
-    c.push(Chain { name: "arm_l".into(), parent: Some("clavicle_l".into()), joints: vec![j(sh, r_arm), j(elbow, r_arm), j(hand_p, r_arm * 0.8)] });
+    // Cloud batch 40 measured crossed arms: no arm stands free in the front outline, so the outermost point above the knees
+    // is an elbow, and the template hand put there stuck out of the body as a grey fin. With no free arm on either side
+    // the arms stay part of the trunk's shape, which follows all the outlines, and get no bones (cloud batch 41).
+    let (free_l, free_r) = free_arms(f, w, h, neck_z - 0.02 * h, parting(f, w, h).0.max(0.3 * h) + 0.02 * h);
+    // the right arm is the left one mirrored only when it is held alike (cloud batch 42)
+    let alike = free_l && free_r && (hand[1] + hand_r[1]).abs() < 0.05 * w && (hand[2] - hand_r[2]).abs() < 0.05 * h;
+    if free_l || free_r {
+        c.push(Chain { name: "clavicle_l".into(), parent: Some("spine_2".into()), joints: vec![j([neckb[0], 0.02 * w, sh_z], r_arm), j(sh, r_arm)] });
+        c.push(Chain { name: "arm_l".into(), parent: Some("clavicle_l".into()), joints: vec![j(sh, r_arm), j(elbow, r_arm), j(hand_p, r_arm * 0.8)] });
+    } else {
+        notes.push("no arm stands free of the body in the front view (crossed arms?), so the arms are kept as part of the trunk's shape, with no arm bones and no hands".into());
+    }
     // hip joints are as far apart in all five people, 0.054 of the height from the middle, however the feet stand
     let hip = [pelvis[0], if grown { (0.054 * h).min(waist * 0.8) } else { yfoot.min(waist * 0.8) }, hip_z];
     // The ankle stands over the back of the foot, not over its middle: a quarter from the heel, where the shoe is still short
@@ -817,7 +855,51 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         let tip = [toe_x - 0.004 * h, toe[1] + (toe[1] - yfoot) * 0.3 / 0.7, ball_z];
         c.push(Chain { name: "toe_l".into(), parent: Some("leg_3_l".into()), joints: vec![j(toe, r_leg * 0.6), j(tip, r_leg * 0.6)] });
     }
+    // Cloud batch 48: say plainly when the pose is one this build cannot be trusted with, and what to do about it
+    let mut odd: Vec<&str> = Vec::new();
+    if !free_l && !free_r {
+        odd.push("no arm stands clear of the body, as with crossed arms");
+    } else if !alike {
+        odd.push("one arm is raised or held against the body, as with a hand at the head or in a pocket");
+    }
+    if legs_in_step(s.m) {
+        odd.push("the legs stand in a step in the side picture");
+    }
+    if !odd.is_empty() {
+        let parts = match (odd.len(), odd[0].starts_with("the legs")) {
+            (1, true) => "legs and feet",
+            (1, false) => "arms and hands",
+            _ => "arms, hands, legs and feet",
+        };
+        notes.push(format!(
+            "WARNING: this pose cannot be built well because {}, so the {parts} of this model cannot be trusted; for a good model, give a sheet in the A pose: standing straight, feet a little apart, arms 45 degrees down and clear of the body",
+            odd.join(" and ")
+        ));
+    }
     mirror(&mut c);
+    if (free_l || free_r) && !alike {
+        c.retain(|c| c.name != "arm_r" && c.name != "clavicle_r");
+        let side = if moved.as_ref().map_or(false, |m| m.3) { "left" } else { "right" };
+        notes.push(format!("the {side} arm is not held like the other one (raised, or at the body), so it is kept as part of the trunk's shape, with no bones and no hand; the other arm keeps its bones"));
+    }
+    if let Some((_, _, off, flip)) = &moved {
+        let swap = |n: &str| match n.strip_suffix("_l") {
+            Some(b) => format!("{b}_r"),
+            None => n.strip_suffix("_r").map_or(n.to_string(), |b| format!("{b}_l")),
+        };
+        for ch in c.iter_mut() {
+            for q in ch.joints.iter_mut() {
+                if *flip {
+                    q[1] = -q[1];
+                }
+                q[1] += off;
+            }
+            if *flip {
+                ch.name = swap(&ch.name);
+                ch.parent = ch.parent.as_deref().map(swap);
+            }
+        }
+    }
     if let Some(t) = &tail {
         // Four bones along the tail's middle, thin enough to stay inside it. Towards the tip they fill most of it: the
         // hull loses what is thinner than its grid, and a thin bone would stick out there like a needle.
@@ -841,11 +923,107 @@ fn biped(v: &Views, notes: &mut Vec<String>) -> Vec<Chain> {
         c.push(Chain { name: "tail".into(), parent: Some("spine_1".into()), joints: joints.to_vec() });
         notes.push(format!("the hanging tail is {:.2} m long: four bones", t.line[0].1 - t.line[n].1));
     }
-    notes.push(format!(
-        "skeleton (biped): hips z={hip_z:.3}, knees z={knee_z:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, hands at y=±{:.3} z={:.3}, feet y=±{yfoot:.3}",
-        hand_p[1], hand_p[2]
-    ));
+    let hands = if c.iter().any(|c| c.name == "arm_l") { format!("hands at y=±{:.3} z={:.3}", hand_p[1], hand_p[2]) } else { "no arm bones".into() };
+    notes.push(format!("skeleton (biped): hips z={hip_z:.3}, knees z={knee_z:.3}, neck z={neck_z:.3}, shoulders z={sh_z:.3} y=±{sh_y:.3}, {hands}, feet y=±{yfoot:.3}"));
     c
+}
+
+/// The front outline moved so that the body's middle is the picture's middle, when it is clearly not (cloud batch 42):
+/// the middle between the legs' outer edges at 20 to 30 % of the height. Gives the moved outline, its width in metres,
+/// where the body's middle is in the model (y) and whether the outline was turned round (the arm that reaches farther out
+/// was on the right). None for a figure that stands in the middle.
+fn recentre(f: &Mask, w: f64, h: f64) -> Option<(Mask, f64, f64, bool)> {
+    let _ = h;
+    let mut mids: Vec<f64> = (((0.70 * f.h as f64) as usize)..((0.80 * f.h as f64) as usize).min(f.h))
+        .filter_map(|jj| {
+            let row = &f.m[jj * f.w..(jj + 1) * f.w];
+            let a = row.iter().position(|&x| x)?;
+            let b = row.iter().rposition(|&x| x)?;
+            Some(0.5 * (a + b) as f64)
+        })
+        .collect();
+    if mids.is_empty() {
+        return None;
+    }
+    mids.sort_by(f64::total_cmp);
+    let k = (mids[mids.len() / 2] - 0.5 * (f.w as f64 - 1.0)).round() as i64;
+    if (k.unsigned_abs() as f64) < 0.03 * f.w as f64 {
+        return None;
+    }
+    let pad = k.unsigned_abs() as usize;
+    let nw = f.w + 2 * pad;
+    let mut m = vec![false; nw * f.h];
+    for jj in 0..f.h {
+        for i in 0..f.w {
+            if f.m[jj * f.w + i] {
+                m[jj * nw + (i as i64 + pad as i64 - k) as usize] = true;
+            }
+        }
+    }
+    // body at the -Y side (k < 0): the outline reaches farther out on +Y, the picture's right, and needs no turn
+    let flip = k > 0;
+    if flip {
+        for jj in 0..f.h {
+            m[jj * nw..(jj + 1) * nw].reverse();
+        }
+    }
+    Some((Mask { w: nw, h: f.h, m }, w * nw as f64 / f.w as f64, w * k as f64 / f.w as f64, flip))
+}
+
+/// Do the legs stand in a step in the side picture (cloud batch 48): two pieces apart, front and back, in most rows of the
+/// shins (10 to 25 % of the height). A person standing straight shows one.
+fn legs_in_step(m: &Mask) -> bool {
+    let (a, b) = ((0.75 * m.h as f64) as usize, ((0.90 * m.h as f64) as usize).min(m.h));
+    let gap = ((0.02 * m.w as f64).ceil() as usize).max(2);
+    let two = (a..b)
+        .filter(|&jj| {
+            let row = &m.m[jj * m.w..(jj + 1) * m.w];
+            let (mut pieces, mut empty, mut seen) = (0, 0usize, false);
+            for &x in row {
+                if x {
+                    if !seen || empty >= gap {
+                        pieces += 1;
+                    }
+                    seen = true;
+                    empty = 0;
+                } else {
+                    empty += 1;
+                }
+            }
+            pieces >= 2
+        })
+        .count();
+    b > a && two * 10 >= (b - a) * 6
+}
+
+/// Does an arm stand free of the body on the left (+Y, the picture's right) and on the right side of the front outline: a
+/// piece of a row between `top` and `bottom` (heights) that lies wholly beside the trunk, for at least 2 % of the height.
+fn free_arms(f: &Mask, w: f64, h: f64, top: f64, bottom: f64) -> (bool, bool) {
+    let _ = w;
+    let (mut l, mut r) = (0usize, 0usize);
+    let c = f.w / 2;
+    let (ja, jb) = (((1.0 - top / h) * f.h as f64).max(0.0) as usize, (((1.0 - bottom / h) * f.h as f64) as usize).min(f.h));
+    for jj in ja..jb {
+        let row = &f.m[jj * f.w..(jj + 1) * f.w];
+        if !row[c] {
+            continue;
+        }
+        let (mut a, mut b) = (c, c);
+        while a > 0 && row[a - 1] {
+            a -= 1;
+        }
+        while b + 1 < f.w && row[b + 1] {
+            b += 1;
+        }
+        if row[b + 1..].iter().any(|&x| x) {
+            l += 1;
+        }
+        if row[..a].iter().any(|&x| x) {
+            r += 1;
+        }
+    }
+    let need = (0.02 * f.h as f64).ceil() as usize;
+    (l >= need, r >= need)
 }
 
 /// Follows the left arm (+Y, the picture's right) in from its outermost point and returns

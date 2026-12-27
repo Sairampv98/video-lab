@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror (a folder after it keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -15,6 +15,7 @@ const Flesh := preload("../flesh.gd")
 const SkinLight := preload("../skin.gd")
 const Quality := preload("../quality.gd")
 const Outfit := preload("../outfit.gd")
+const Shine := preload("../shine.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -1871,6 +1872,121 @@ func _watermirror() -> void:
 		all.blit_rect(pics.waves_old, Rect2i(0, 0, 320, 240), Vector2i(0, 240))
 		all.blit_rect(pics.waves_mirror, Rect2i(0, 0, 320, 240), Vector2i(320, 240))
 		all.save_png(keep.path_join("reflections_old_angle_mirror.png"))
+
+## Smooth metal and glass beside a campfire (cloud batch 58): the old way (Godot's materials, nothing set up) and the presets of
+## shine.gd. How bright the metal ball is outside its highlight, the glass's blinding pixels and its glow, the room probe.
+func _shine() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.01, 0.012, 0.02)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.3, 0.38, 0.55)
+	env.environment.ambient_light_energy = 0.12
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	stage.add_child(env)
+	var plain := func(c: Color, rough: float, metal: float) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = rough
+		m.metallic = metal
+		return m
+	var put := func(mesh: Mesh, at: Vector3, m: Material, turn := Vector3.ZERO) -> MeshInstance3D:
+		var n := MeshInstance3D.new()
+		n.mesh = mesh
+		n.material_override = m
+		n.position = at
+		n.rotation = turn
+		stage.add_child(n)
+		return n
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(12, 12)
+	put.call(floor_mesh, Vector3.ZERO, plain.call(Color(0.35, 0.33, 0.3), 0.8, 0.0))
+	var wall := BoxMesh.new()
+	wall.size = Vector3(7, 3.2, 0.05)
+	put.call(wall, Vector3(0, 1.6, -1.3), plain.call(Color(0.36, 0.25, 0.17), 0.8, 0.0))
+	var fire := Fire.new()
+	fire.campfire = true
+	fire.cells = 40
+	fire.position.y = 0.08
+	stage.add_child(fire)
+	var ball_mesh := SphereMesh.new()
+	ball_mesh.radius = 0.28
+	ball_mesh.height = 0.56
+	var ball: MeshInstance3D = put.call(ball_mesh, Vector3(1.0, 0.28, 0.3), null)
+	var pane_mesh := BoxMesh.new()
+	pane_mesh.size = Vector3(1.4, 1.1, 0.02)
+	var pane: MeshInstance3D = put.call(pane_mesh, Vector3(-1.0, 0.56, 0.6), null, Vector3(0, 1.2, 0))
+	var old_glass: StandardMaterial3D = plain.call(Color(0.9, 0.95, 1.0, 0.15), 0.05, 0.0)
+	old_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var room: ReflectionProbe = Shine.room(stage, Vector3(0, 1.0, 0.4), Vector3(7, 3.4, 6), [fire], [ball, pane])
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 240)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.1, 4.0), Vector3(0, 0.6, 0))
+	ball.material_override = Shine.metal(Color(0.8, 0.8, 0.8), 0.15)
+	pane.material_override = Shine.glass()
+	for t in 60:
+		await physics_frame
+	got.drawn_once = room.update_mode == ReflectionProbe.UPDATE_ONCE
+	var shot := func() -> Image:
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	var at: Vector2 = cam.unproject_position(ball.position)
+	var r := 0.28 * 120.0 / tan(deg_to_rad(20.0)) / cam.position.distance_to(ball.position)
+	var pane_at: Vector2 = cam.unproject_position(pane.position)
+	var look := func(img: Image) -> Dictionary:
+		var sum := 0.0
+		var n := 0
+		for y in range(int(at.y - r), int(at.y + r)):
+			for x in range(int(at.x - r), int(at.x + r)):
+				if Vector2(x, y).distance_to(at) < 0.8 * r:
+					var l := img.get_pixel(x, y).get_luminance()
+					if l < 0.85:                      # outside the highlight
+						sum += l
+						n += 1
+		var blind := 0
+		var glow := 0
+		for y in range(int(pane_at.y - 50), int(pane_at.y + 30)):
+			for x in range(int(pane_at.x - 22), int(pane_at.x + 22)):
+				var c := img.get_pixel(x, y)
+				if c.get_luminance() > 0.97:
+					blind += 1
+				elif c.r > 0.45 and c.r > c.b + 0.2:
+					glow += 1
+		return {"ball": snappedf(sum / maxf(n, 1), 0.001), "blind": blind, "glow": glow}
+	fire.process_mode = Node.PROCESS_MODE_DISABLED
+	room.set_process(false)
+	var pics := {}
+	for way in ["old", "new"]:
+		ball.material_override = plain.call(Color(0.8, 0.8, 0.8), 0.15, 1.0) if way == "old" else Shine.metal(Color(0.8, 0.8, 0.8), 0.15)
+		pane.material_override = old_glass if way == "old" else Shine.glass()
+		room.visible = way == "new"
+		pics[way] = await shot.call()
+		var seen: Dictionary = look.call(pics[way])
+		for k in seen:
+			got["%s_%s" % [way, k]] = seen[k]
+	room.set_process(true)                             # the fire's lamp at half: the room in the metal dims with it
+	var full: float = fire._lamp.light_energy
+	await process_frame
+	got.strength_full = snappedf(room.intensity, 0.01)
+	fire._lamp.light_energy = 0.5 * full
+	await process_frame
+	await process_frame
+	got.strength_half = snappedf(room.intensity, 0.01)
+	if keep != "":
+		var both := Image.create(640, 240, false, pics.old.get_format())     # old way left, presets right
+		both.blit_rect(pics.old, Rect2i(0, 0, 320, 240), Vector2i(0, 0))
+		both.blit_rect(pics.new, Rect2i(0, 0, 320, 240), Vector2i(320, 0))
+		both.save_png(keep.path_join("shine_old_new.png"))
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:

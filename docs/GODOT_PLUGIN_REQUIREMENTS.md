@@ -187,6 +187,25 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   view); every second frame 846; the most a frame changes in the water 0.0015 against 0.0009 the old way.
   Pictures: `docs/pictures/water_reflections_old_angle_mirror_batch57.png` (old way, by angle, mirror; above still water,
   below the water falling over), `water_mirror_four_frames_batch57.png` (the mirror with waves, four frames in a row).
+- **Smooth metal and glass, cloud batch 58** (same machine, `shine_still.gd -- MODE 960x540`, a metal ball and a pane of glass
+  beside the campfire at 64 cells, whole frame on the clock, turns of all ways one after the other, medians of the frame-by-frame
+  differences). What Godot does with nothing set up: the ball is black but for the fire's highlight spots, and the pane mirrors
+  the highlight lamps as blinding white discs. A reflection probe drawn every frame shows the lit room: 84 ms more over 135.
+  SSR: 55 ms more, and nothing shows in a ball, which mirrors mostly what is off the screen; so the presets leave SSR off
+  (**push-back** on "SSR on top where it pays": in this scene it never pays). Neither shows the flame's volume, which draws
+  itself from the screen; the fire's highlight lamps (batch 52) are what shows of it.
+  New, `shine.gd`: `Shine.metal(colour, roughness)`, `Shine.glass()` and `Shine.room(parent, at, size, fires, shiny)`. The room
+  is a reflection probe drawn once, when the fires have burned 30 frames (`redraw()` draws it again), whose strength then
+  follows the fires' lamps, so the room in the metal dims and brightens with the fire. Glass: what stands behind shows through,
+  dimmed 8 %; the reflection is added at full strength (premultiplied alpha), stronger at a flat angle (Fresnel), and lamps
+  are mirrored as discs of about a flame's size (5 degrees), so the fire shows in the glass as a soft glow of its colour.
+  Cost: with every surface reading the probe, 20 ms more (16 in the first five turns); given the shiny nodes, only they read
+  it, and the cost is within the drift (minus 3 ms in four turns), the same picture: about a quarter of the probe drawn every
+  frame's 84 ms saved entirely. Same moment, `selftest.gd shine` (320x240): the ball outside its highlight 0.321 brightness
+  against 0.038; blinding pixels in the pane 295 against 1,620, with 3,225 of the fire's colour; the fire's lamp at half,
+  the room's strength 0.5. Limit: the room in the probe does not move; a moving fire shows by its highlight lamps only.
+  Pictures: `docs/pictures/metal_glass_old_presets_batch58.png` (old way left, presets right),
+  `metal_glass_four_frames_batch58.png` (presets, four frames in a row).
 
 ### When it counts as reached
 
@@ -226,8 +245,8 @@ Wanted: reflections in smooth glass, smooth metal, and water (at the right angle
 
 | # | Surface | Now | What is wanted |
 |---|---|---|---|
-| M1 | Smooth metal | nothing of ours. Godot has probes and SSR; in the campfire still the metal ball is black with one highlight, because nothing is set up | a preset: a probe for the room, SSR on top where it pays, and the fire visible in it |
-| M2 | Smooth glass | breaking glass exists; no reflection preset | the same reflections, stronger at a flat angle, together with what is seen through it |
+| M1 | Smooth metal | batch 58: `Shine.metal` and `Shine.room`, a probe drawn once that follows the fire (before: the ball black with one highlight) | a preset: a probe for the room, SSR on top where it pays, and the fire visible in it |
+| M2 | Smooth glass | batch 58: `Shine.glass`, Fresnel, the fire as a soft glow | the same reflections, stronger at a flat angle, together with what is seen through it |
 | M3 | Water by angle | batch 57: `reflect_scene`, the real scene from a mirrored camera at a quarter of the pixels (before: one flat sky colour and the sun's spot) | it mirrors the real scene: shore, character, fire |
 | M4 | Water as a mirror | batch 57: `mirror`, broken up by the slope of the waves | a switch `mirror`: still water that shows the scene like a mirror, and breaks the picture up as waves come |
 

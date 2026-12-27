@@ -45,6 +45,7 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Light under water: bright lines on the bottom and shafts of light that move with the waves, the bright underside of the surface | the plugin, `FastWater3D` with a `DirectionalLight3D` (`caustics`, `shafts`) |
 | Light on water: the glittering path of a low sun, long broken reflections of lamps at night | the plugin, `FastWater3D` (`glitter`, `stars`) with a low `DirectionalLight3D` or `OmniLight3D` lamps |
 | The shore, figures and fire mirrored in water, more at a flat angle, or still water as a mirror broken up by waves | the plugin, `FastWater3D` (`reflect_scene`, `mirror`); Godot's screen-space reflections and reflection probes put nothing into this see-through water |
+| Smooth metal and glass that show the room and the fire | the plugin, `shine.gd` (`Shine.metal`, `Shine.glass`, `Shine.room`): a reflection probe drawn once that follows the fires' light |
 | A torch that is carried, a flame blown at or out, a jet of fuel into a fire | the plugin, `FastFire3D` (`trails`, `air_jet`, `fuel_jet`, `lit`) |
 | Glass, walls, beams that break | the plugin, `FastBreakable3D`; it needs no GPU |
 | Tearing cloth, an open sea | neither; this plugin has none of them |

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -408,6 +408,16 @@ class DropIn(unittest.TestCase):
             self.assertLess(abs(g[k + '_red_x']), 40, 'under the figure, not somewhere else')
         self.assertLess(g['mirror_frame_change'], 2 * g['old_frame_change'] + 0.002, 'the reflection does not flicker')
         self.assertGreater(g['every2_red_px'], 0.5 * g['mirror_red_px'], 'drawn every second frame, it still shows')
+
+    def test_smooth_metal_and_glass_show_the_room_and_the_fire(self):
+        g = self.part('shine')                 # cloud batch 58: a metal ball and a pane of glass beside a campfire
+        self.assertTrue(g['drawn_once'], 'the room is drawn once, not every frame')
+        self.assertLess(g['old_ball'], 0.08, 'the old way: the ball is black outside its highlight')
+        self.assertGreater(g['new_ball'], 3 * g['old_ball'], 'the presets: the lit room shows in it')
+        self.assertLess(g['new_blind'], 0.3 * g['old_blind'], 'the fire in the glass no longer a blinding white')
+        self.assertGreater(g['new_glow'], 500, 'but a glow of the colour of the fire')
+        self.assertAlmostEqual(g['strength_full'], 1.0, delta=0.05)
+        self.assertAlmostEqual(g['strength_half'], 0.5, delta=0.05, msg='the room in the metal dims with the fire')
 
     def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
         g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame

@@ -43,6 +43,19 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
   the sun and lamps of the moment it was recorded. Run `tests.test_tinynedo` on a real GPU: shafts and stars cost many
   texture reads; here only lavapipe. Track B (43 to 47) is done.
 
+## Cloud batches 49 to 59 on cloud-plugin (2026-12-27)
+
+- All done, one at a time on SAI's word, each with its numbers, push-back and dropped ideas in `docs/GODOT_PLUGIN_REQUIREMENTS.md`
+  and its pictures in `docs/pictures/*_batch5N.png` (lavapipe, 4 cores). The table in `CLOUD_BATCHES.md` ends at 59: no batch 60 yet.
+- New on the nodes: campfire, heat haze, glowing body, motion blur, glowing logs and embers (`FastFire3D`); light map and star
+  points, `reflect_scene`, `mirror`, `mirror_size`, `mirror_every`, `mirror_leave_out` (`FastWater3D`); `cel(... ink_from)` for hair;
+  `shine.gd` (metal, glass, a room probe drawn once that follows the fires); `fast/all_effects.gd` with `bench_effects.gd all|few`.
+- lavapipe, 640x360, everything at once (batch 59): 413 ms; the hair 178, the water 121, the fire 36, reflections 11, glass ~0.
+- For SAI, on the laptop: `bench_effects.gd -- all 1920x1080` and `few`, for targets 1 and 2; `tests.test_tinynedo` on a real
+  GPU (58 tests, here only lavapipe). Look at `all_effects_four_frames_batch59.png` and the old/new pictures of 55 to 59.
+- Open: the reflection shows what stands in the water below its surface too (Godot's camera has no oblique near plane); the
+  room probe does not move; the anime ink still draws the hair a second time (one pass was slower: early depth test lost).
+
 ## Where it stands and what comes next (2026-12-25)
 
 - All branches of video-lab on GitHub were level at `ca4683f`, with the plugin's last commit `087b7fc` in it, its files unchanged. The sheet3d session reports the whole suite on

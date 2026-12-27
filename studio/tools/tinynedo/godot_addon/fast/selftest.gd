@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1496,6 +1496,120 @@ func _fireglow() -> void:
 		side.save_png(keep.path_join("embers_still_windy.png"))
 
 
+## Shafts from one light map a frame, stars as points (cloud batch 55), each against the old way at the same moment: the shafts of a
+## tank whose water falls over, seen through its side, and the stars round a lamp's reflection at night.
+func _waterlightmap() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 1.2
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(0.4, 2.0, 0.6), Vector3.ZERO)
+	var deep := Water.new()                            # a tank whose water falls over: shafts under the falling wave
+	deep.size = Vector3(1.2, 1.0, 1.2)
+	deep.cells = 32
+	deep.fill_to = Vector3(0.35, 0.95, 1)
+	stage.add_child(deep)
+	var pond := Water.new()                            # a wide pond at night with a lamp: stars
+	pond.size = Vector3(4, 0.3, 4)
+	pond.cells = 40
+	pond.fill_to = Vector3(1, 0.5, 1)
+	pond.position = Vector3(10, 0, 0)
+	stage.add_child(pond)
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 3.0
+	lamp.light_color = Color(1.0, 0.8, 0.5)
+	lamp.omni_range = 6.0
+	lamp.position = Vector3(10, 0.9, -1.4)
+	lamp.visible = false
+	stage.add_child(lamp)
+	var views := []
+	for k in 2:
+		var view := SubViewport.new()
+		view.size = Vector2i(320, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 40.0 if k == 0 else 50.0
+		view.add_child(cam)
+		if k == 0:
+			cam.look_at_from_position(Vector3(0, 0.32, 2.1), Vector3(0, 0.3, 0))
+		else:
+			cam.look_at_from_position(Vector3(10, 0.9, 2.6), Vector3(10, 0.1, -1.0))
+			pond.star_camera = cam
+		views.append(view)
+	for t in 72:
+		await physics_frame
+	deep.process_mode = Node.PROCESS_MODE_DISABLED
+	pond.process_mode = Node.PROCESS_MODE_DISABLED
+	var shot := func(w: Node3D, k: int) -> Image:
+		w._light(w._box.material_override)
+		await process_frame
+		await process_frame
+		views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return views[k].get_texture().get_image()
+	var change := func(a: Image, b: Image) -> float:       # mean change of brightness
+		var sum := 0.0
+		for y in a.get_height():
+			for x in a.get_width():
+				sum += absf(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance())
+		return sum / (a.get_width() * a.get_height())
+	got.map_at_start = deep.shafts_map and deep.star_points
+	var pics := {}
+	for way in ["map", "old", "none"]:
+		deep.shafts_map = way == "map"
+		deep.shafts = 0.0 if way == "none" else 1.0
+		pics[way] = await shot.call(deep, 0)
+	got.shafts_map = snappedf(change.call(pics.map, pics.none), 0.0001)     # how much the shafts add, each way
+	got.shafts_old = snappedf(change.call(pics.old, pics.none), 0.0001)
+	got.shafts_differ = snappedf(change.call(pics.map, pics.old), 0.0001)
+	var shaft_pics: Array = [pics.old, pics.map]
+	sun.visible = false                                # night, one lamp
+	lamp.visible = true
+	pond._lamps_in = 0
+	for way in ["points", "old", "none"]:
+		pond.star_points = way == "points"
+		pond.stars = 0.0 if way == "none" else 1.0
+		pics[way] = await shot.call(pond, 1)
+	for way in ["points", "old"]:                      # the rays: pixels the stars brighten, and their middle
+		var n := 0
+		var x := 0.0
+		for py in 240:
+			for px in 320:
+				if pics[way].get_pixel(px, py).get_luminance() > pics.none.get_pixel(px, py).get_luminance() + 0.08:
+					n += 1
+					x += px
+		got["stars_%s_px" % way] = n
+		got["stars_%s_x" % way] = snappedf(x / maxf(n, 1) / 320.0, 0.001)
+	if keep != "":
+		var both := Image.create(640, 480, false, pics.points.get_format())   # old way left, new right: shafts, stars
+		both.blit_rect(shaft_pics[0], Rect2i(0, 0, 320, 240), Vector2i(0, 0))
+		both.blit_rect(shaft_pics[1], Rect2i(0, 0, 320, 240), Vector2i(320, 0))
+		both.blit_rect(pics.old, Rect2i(0, 0, 320, 240), Vector2i(0, 240))
+		both.blit_rect(pics.points, Rect2i(0, 0, 320, 240), Vector2i(320, 240))
+		both.save_png(keep.path_join("shafts_stars_old_new.png"))
+		pond.process_mode = Node.PROCESS_MODE_INHERIT  # four frames in a row of the new way, the water running
+		deep.process_mode = Node.PROCESS_MODE_INHERIT
+		deep.shafts_map = true
+		deep.shafts = 1.0
+		sun.visible = true
+		lamp.visible = false
+		var row := Image.create(1280, 240, false, pics.points.get_format())
+		for k in 4:
+			await physics_frame
+			row.blit_rect(await shot.call(deep, 0), Rect2i(0, 0, 320, 240), Vector2i(320 * k, 0))
+		row.save_png(keep.path_join("shafts_four_frames.png"))
+
+
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:
 	var cloth := _sheet(Vector3(0, 1, 0), 16, 1.0, SoftNode)
@@ -2091,6 +2205,7 @@ func _waterglitter() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 50.0
 	view.add_child(cam)
+	w.star_camera = cam                                # the stars as points are worked out for the camera they are seen with (cloud batch 55)
 	var places := [[Vector3(0, 0.9, 2.6), Vector3(0, 0.1, -1.0)], [Vector3(-1.3, 0.7, 2.4), Vector3(0.6, 0.1, -1.0)]]
 	var to_sun := Vector3(0.25, 0.17, -1).normalized()        # about 10 degrees high, behind the water
 	sun.look_at_from_position(to_sun, Vector3.ZERO)

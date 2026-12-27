@@ -133,6 +133,22 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   nothing around them. Pictures: `docs/pictures/fire_logs_embers_batch54.png` (campfire with plain logs, with glowing
   logs and 600 embers; 960x540, 64 cells, frame 220), `fire_logs_embers_four_frames_batch54.png` (frames 252 to 255),
   `embers_still_and_blown_batch54.png` (embers alone, still air and a jet of air).
+- **Light shafts and stars, cloud batch 55** (same machine, `bench_effects.gd -- water WxH 5`, the same moment of the water in every
+  case). Shafts: a compute pass (`fast/water_map.comp`) works out once a frame, for each cell of the water, the sunlight that reaches
+  it against flat water, from a map of each column's surface; the shafts then look that up once a place instead of working it out
+  there (about 200 reads of the grid each). Stars: one particle for each small patch of the surface (`fast/water_stars.gdshader`),
+  shown with four rays only when that patch flashes brightly towards the camera, instead of every pixel of the water looking at 24
+  patches round it. Switches on FastWater3D: `shafts_map` and `star_points`, both on; off is the old way. Whole frame, ms, seen from
+  above: all off / shafts / glitter without stars / with stars, new way and (old way):
+  640x360 21.8 / 25.6 (92.4) / 34.1 / 32.7 (39.6); 1920x1080 150.5 / 176.6 (763.2) / 230.1 / 230.8 (292.1). Through the side, the
+  shafts at 640x360: 20.3 against 74.5 with all off at 20.0. So the shafts cost 4 ms instead of 71 at 640x360 (5 %), 26 instead of 613
+  at 1920x1080 (4 %), and the stars nothing that the machine's drift shows, instead of 6 and 62: both together about 5 % of what they
+  cost, against the aim of a quarter. All on from above at 640x360: 37.7 instead of 117.9. Same moment, `selftest.gd waterlightmap`:
+  the shafts add 0.0127 of brightness against 0.0124 the old way (they are smoother, without the old grain); the stars brighten 581
+  pixels against 410, round the same place (0.495 and 0.491 of the width), with solid rays instead of dotted ones. Limit: the stars
+  are worked out for one camera, the viewport's or `star_camera`. Pictures: `docs/pictures/water_shafts_stars_old_new_batch55.png`
+  (old way left, new right: shafts through the side, stars round a lamp), `water_shafts_four_frames_batch55.png` (the new shafts,
+  four frames in a row).
 
 ### When it counts as reached
 

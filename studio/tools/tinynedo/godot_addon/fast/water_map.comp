@@ -1,0 +1,111 @@
+// Light maps for FastWater3D (cloud batch 55), once a frame instead of once a pixel. water_map.gd puts "#version 450" and
+// "#define OP_..." in front. LEVEL: each column's water pressed together (as wl_level) and the height of its surface (as wl_top).
+// CAUSTIC: the sunlight that reaches each cell under the surface, compared with flat water (as wl_caustic), from LEVEL.
+// The shafts look into CAUSTIC once a place instead of working out wl_caustic there; the stars read the surface from LEVEL.
+#ifdef OP_LEVEL
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+#else
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+#endif
+
+layout(set = 0, binding = 0, std430) readonly buffer P {
+    vec4 size;                              // metres; w: the level of `full` that counts as water
+    vec4 cells;
+    vec4 light_to;                          // towards the sun, in the water's space
+} g;
+layout(set = 0, binding = 1) uniform sampler3D full;
+#ifdef OP_LEVEL
+layout(set = 0, binding = 2, rg32f) uniform writeonly image2D level;
+#endif
+#ifdef OP_CAUSTIC
+layout(set = 0, binding = 2) uniform sampler2D level;
+layout(set = 0, binding = 3, r16f) uniform writeonly image3D caustic;
+#endif
+
+const float WATER_N = 1.333;
+
+float much(vec3 p) {
+    vec3 uv = vec3(p.x / g.size.x + 0.5, p.y / g.size.y, p.z / g.size.z + 0.5);
+    return any(lessThan(uv, vec3(0.0))) || any(greaterThan(uv, vec3(1.0))) ? 0.0 : texture(full, uv).x;
+}
+
+#ifdef OP_LEVEL
+void main() {
+    ivec2 c = ivec2(gl_GlobalInvocationID.xy);
+    ivec3 n = ivec3(g.cells.xyz);
+    if (c.x >= n.x || c.y >= n.z) return;
+    vec2 uv = (vec2(c) + 0.5) / vec2(n.xz);
+    vec2 xz = (uv - 0.5) * g.size.xz;
+    float hy = g.size.y / g.cells.y, sum = 0.0;
+    for (int j = 0; j < n.y; ++j) {
+        sum += min(1.0, texture(full, vec3(uv.x, (float(j) + 0.5) / g.cells.y, uv.y)).x);
+    }
+    float half_cell = 0.5 * hy, top = -1.0, edge = g.size.w;
+    if (much(vec3(xz.x, half_cell, xz.y)) >= edge) {
+        float lo = half_cell, hi = g.size.y - half_cell;
+        if (much(vec3(xz.x, hi, xz.y)) >= edge) { top = g.size.y; }
+        else {
+            for (int k = 0; k < 7; ++k) { float mid = 0.5 * (lo + hi); if (much(vec3(xz.x, mid, xz.y)) >= edge) { lo = mid; } else { hi = mid; } }
+            top = 0.5 * (lo + hi);
+        }
+    }
+    imageStore(level, c, vec4(sum * hy, top, 0.0, 0.0));
+}
+#endif
+
+#ifdef OP_CAUSTIC
+float wl_reflected(float cosi, float eta) {
+    float sint2 = (1.0 - cosi * cosi) / (eta * eta);
+    if (sint2 >= 1.0) { return 1.0; }
+    float cost = sqrt(1.0 - sint2);
+    float rs = (cosi - eta * cost) / (cosi + eta * cost);
+    float rp = (eta * cosi - cost) / (eta * cosi + cost);
+    return 0.5 * (rs * rs + rp * rp);
+}
+
+float lv(vec2 xz) {
+    vec2 uv = xz / g.size.xz + 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { return -1.0; }
+    return texture(level, uv).x;
+}
+
+vec2 land(vec2 at, float h, vec3 n, vec3 sun_way, float floor_y) {
+    vec3 t = refract(-sun_way, n, 1.0 / WATER_N);
+    return at + t.xz / max(-t.y, 0.05) * (h - floor_y);
+}
+
+void main() {
+    ivec3 c = ivec3(gl_GlobalInvocationID);
+    ivec3 n = ivec3(g.cells.xyz);
+    if (any(greaterThanEqual(c, n))) return;
+    vec3 uvw = (vec3(c) + 0.5) / vec3(n);
+    vec3 p = vec3((uvw.x - 0.5) * g.size.x, uvw.y * g.size.y, (uvw.z - 0.5) * g.size.z);
+    float result = 1.0;
+    float top = texture(level, uvw.xz).y;
+    float d = top - p.y;
+    if (top > 0.0 && d > 0.0) {
+        vec3 sun_way = normalize(g.light_to.xyz);
+        vec3 t0 = refract(-sun_way, vec3(0.0, 1.0, 0.0), 1.0 / WATER_N);
+        vec2 s = p.xz - t0.xz / max(-t0.y, 0.05) * d;
+        float e = 1.5 * g.size.x / g.cells.x;
+        vec2 ex = vec2(e, 0.0), ez = vec2(0.0, e);
+        vec2 wall = 0.5 * g.size.xz - abs(s);
+        float near_wall = smoothstep(2.0 * e, 3.5 * e, min(wall.x, wall.y));
+        s -= 0.5 * (ex + ez);
+        float h00 = lv(s), h10 = lv(s + ex), h01 = lv(s + ez);
+        float h20 = lv(s + 2.0 * ex), h11 = lv(s + ex + ez), h02 = lv(s + 2.0 * ez);
+        if (min(min(min(h00, h10), min(h01, h20)), min(h11, h02)) > 0.0) {
+            vec3 n00 = normalize(vec3(h00 - h10, e, h00 - h01));
+            vec3 n10 = normalize(vec3(h10 - h20, e, h10 - h11));
+            vec3 n01 = normalize(vec3(h01 - h11, e, h01 - h02));
+            vec2 f00 = land(s, h00, n00, sun_way, p.y);
+            vec2 a = (land(s + ex, h10, n10, sun_way, p.y) - f00) / e;
+            vec2 b = (land(s + ez, h01, n01, sun_way, p.y) - f00) / e;
+            float area = abs(a.x * b.y - a.y * b.x);
+            float through = (1.0 - wl_reflected(max(dot(sun_way, n00), 0.0), WATER_N)) / (1.0 - wl_reflected(sun_way.y, WATER_N));
+            result = mix(1.0, clamp(through / max(area, 0.06), 0.0, 8.0), near_wall);
+        }
+    }
+    imageStore(caustic, c, vec4(result));
+}
+#endif

@@ -9,6 +9,10 @@ const Liquid := preload("res://addons/godot_tinynedo/fast/liquid.gd")
 const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/liquid.gdshader")
+const WaterMap := preload("res://addons/godot_tinynedo/fast/water_map.gd")
+const STARS := preload("res://addons/godot_tinynedo/fast/water_stars.gdshader")
+const STAR := preload("res://addons/godot_tinynedo/fast/water_star.gdshader")
+const MOST_PATCHES := 262144                   # star points: patches of the surface looked at, at most
 const DROPS := 6                               # in a full cell
 
 ## The box the water is in, in metres. Its sides hold the water, but no bodies: give it walls if they must not leave.
@@ -49,6 +53,9 @@ const DROPS := 6                               # in a full cell
 @export_range(0.0, 2.0, 0.01) var caustics := 1.0
 ## How strong the shafts of sunlight in the water are. 0: none.
 @export_range(0.0, 2.0, 0.01) var shafts := 1.0
+## The shafts look the light up in a map made once a frame for the whole water, instead of working it out at each place of each
+## pixel's ray (cloud batch 55). Off: as before.
+@export var shafts_map := true
 
 @export_group("Light on water")
 ## The glittering path of a low sun (below about 20 degrees) and the long, broken reflections of up to four lamps
@@ -58,6 +65,13 @@ const DROPS := 6                               # in a full cell
 @export_range(0.005, 0.2, 0.001) var glint_size := 0.02
 ## Rays round the brightest flashes. 0: none.
 @export_range(0.0, 2.0, 0.01) var stars := 1.0
+## The rays are drawn as points, one for each small patch that flashes brightly, instead of every pixel looking for flashes round it
+## (cloud batch 55). Off: as before.
+@export var star_points := true
+
+## The camera the star points are worked out for. Empty: the one of this node's viewport, or the first current camera that sees
+## this world.
+var star_camera: Camera3D
 
 var why_not := ""
 var profile := false
@@ -72,6 +86,11 @@ var _found: DirectionalLight3D               # the sun found in the scene when `
 var _look_for := 0                           # ticks until the scene is searched for a sun again
 var _lamps: Array[Light3D] = []              # the nearest lamps
 var _lamps_in := 0                           # ticks until the scene is searched for lamps again
+var _map: RefCounted                           # the light maps (cloud batch 55)
+var _caustic_seen: Texture3DRD
+var _level_seen: Texture2DRD
+var _stars: GPUParticles3D
+var _stars_off := 0                           # ticks with the star points off
 
 
 func _again_v(v: Vector3) -> void:
@@ -107,6 +126,17 @@ func _drop() -> void:
 	if _seen != null:
 		_seen.texture_rd_rid = RID()
 	_seen = null
+	for t in [_caustic_seen, _level_seen]:
+		if t != null:
+			t.texture_rd_rid = RID()
+	_caustic_seen = null
+	_level_seen = null
+	if _map != null:
+		_map.free_all()
+	_map = null
+	if is_instance_valid(_stars):
+		_stars.queue_free()
+	_stars = null
 	if _liquid != null:
 		_liquid.free_all()
 	_liquid = null
@@ -155,6 +185,15 @@ func _start() -> void:
 	look.set_shader_parameter("full", _seen)
 	look.set_shader_parameter("cells", Vector3(n))
 	look.set_shader_parameter("size", size)
+	_map = WaterMap.new(_liquid.full, n)
+	if _map.error == "":
+		_caustic_seen = Texture3DRD.new()
+		_caustic_seen.texture_rd_rid = _map.caustic
+		_level_seen = Texture2DRD.new()
+		_level_seen.texture_rd_rid = _map.level
+		look.set_shader_parameter("light_map", _caustic_seen)
+	else:
+		_map = null
 	_box.material_override = look
 	add_child(_box, false, Node.INTERNAL_MODE_BACK)
 
@@ -214,7 +253,12 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("shaft_steps", maxi(4, Quality.rays(steps, Quality.now(quality)) / 8))
 	look.set_shader_parameter("glitter", glitter)
 	look.set_shader_parameter("glint_size", glint_size)
-	look.set_shader_parameter("stars", stars)
+	var points := star_points and _map != null and stars > 0.0 and glitter > 0.0
+	look.set_shader_parameter("stars", 0.0 if points else stars)
+	var by_map := shafts_map and _map != null and shafts > 0.0 and lit != Color.BLACK
+	look.set_shader_parameter("shafts_map", by_map)
+	if by_map or points:
+		_map.update(size, look.get_shader_parameter("edge") if look.get_shader_parameter("edge") != null else 0.45, to, by_map)
 	_lamps_in -= 1
 	if _lamps_in <= 0 or _lamps.any(func(l: Light3D) -> bool: return not is_instance_valid(l)):
 		_lamps_in = 60
@@ -234,6 +278,66 @@ func _light(look: ShaderMaterial) -> void:
 		lit_.append(Vector3.ZERO)
 	look.set_shader_parameter("lamp_at", at)
 	look.set_shader_parameter("lamp_light", lit_)
+	_star_points(points, lit, to, at, lit_)
+
+
+## Stars as points (cloud batch 55): one particle for each small patch of the surface, shown when it flashes brightly towards the camera.
+func _star_points(on: bool, lit: Color, to: Vector3, at: PackedVector4Array, lit_: PackedVector3Array) -> void:
+	if not on:                                 # hidden at once; let go only after two seconds, since a new one takes frames to fill
+		_stars_off += 1
+		if is_instance_valid(_stars):
+			(_stars.process_material as ShaderMaterial).set_shader_parameter("stars", 0.0)
+			if _stars_off > 120:
+				_stars.queue_free()
+				_stars = null
+		return
+	_stars_off = 0
+	var g := glint_size
+	var first := Vector2i(floori(-0.5 * size.x / g), floori(-0.5 * size.z / g))
+	var across := floori(0.5 * size.x / g) - first.x + 1
+	var count := mini(across * (floori(0.5 * size.z / g) - first.y + 1), MOST_PATCHES)
+	if _stars == null:
+		_stars = GPUParticles3D.new()
+		_stars.lifetime = 600.0
+		_stars.explosiveness = 1.0
+		_stars.fixed_fps = 0                    # worked out in every drawn frame, for the camera of that frame
+		_stars.interpolate = false
+		_stars.visibility_aabb = AABB(Vector3(-0.5 * size.x, 0.0, -0.5 * size.z), size).grow(1.0)
+		var how := ShaderMaterial.new()
+		how.shader = STARS
+		how.set_shader_parameter("level", _level_seen)
+		_stars.process_material = how
+		var dot := QuadMesh.new()
+		var look := ShaderMaterial.new()
+		look.shader = STAR
+		look.render_priority = 1               # after the water, which is see-through (it reads the picture) and would cover them
+		dot.material = look
+		_stars.draw_pass_1 = dot
+		_stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_stars, false, Node.INTERNAL_MODE_BACK)
+	if _stars.amount != count:
+		_stars.amount = count
+	var into := global_transform.orthonormalized().affine_inverse()
+	var cam := _camera()
+	var sunlit := float(lit.r + lit.g + lit.b > 1e-4) * smoothstep(0.02, 0.2, to.y)
+	var how: ShaderMaterial = _stars.process_material
+	for v in [["size", size], ["cells", Vector3(_liquid.n)], ["glint_size", g], ["across", across], ["first", first],
+			["eye", into * cam.global_position if cam != null else Vector3(0, 10, 0)], ["light_to", to], ["light", Vector3(lit.r, lit.g, lit.b)],
+			["low", glitter * sunlit * (1.0 - smoothstep(0.25, 0.45, to.y))], ["glitter", glitter], ["stars", stars],
+			["lamp_at", Projection(at[0], at[1], at[2], at[3])], ["lamp_light", Projection(Vector4(lit_[0].x, lit_[0].y, lit_[0].z, 0), Vector4(lit_[1].x, lit_[1].y, lit_[1].z, 0), Vector4(lit_[2].x, lit_[2].y, lit_[2].z, 0), Vector4(lit_[3].x, lit_[3].y, lit_[3].z, 0))]]:
+		how.set_shader_parameter(v[0], v[1])
+
+
+func _camera() -> Camera3D:
+	if is_instance_valid(star_camera):
+		return star_camera
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		return cam
+	for c in get_tree().root.find_children("*", "Camera3D", true, false):
+		if (c as Camera3D).current and c.get_viewport().world_3d == get_world_3d():
+			return c
+	return null
 
 
 func _find_lamps() -> void:

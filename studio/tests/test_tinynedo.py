@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -384,6 +384,17 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['still_flash_px'], 30)
         self.assertLess(g['still_changed_px'], 0.25 * g['still_flash_px'], 'still water does not flicker')
         self.assertTrue(g['high_sun_same'], 'a high sun keeps its one highlight, as before')
+
+    def test_shafts_from_a_light_map_and_stars_as_points_look_as_before(self):
+        g = self.part('waterlightmap')         # cloud batch 55: the same moment, the old way and the new
+        self.assertTrue(g['map_at_start'], 'the cheaper ways are the ones used')
+        self.assertGreater(g['shafts_old'], 0.004)
+        self.assertAlmostEqual(g['shafts_map'], g['shafts_old'], delta=0.3 * g['shafts_old'], msg='the shafts add as much light')
+        self.assertLess(g['shafts_differ'], 0.5 * g['shafts_old'])
+        self.assertGreater(g['stars_old_px'], 50)
+        self.assertGreater(g['stars_points_px'], 0.5 * g['stars_old_px'], 'stars round the same flashes')
+        self.assertLess(g['stars_points_px'], 2.0 * g['stars_old_px'])
+        self.assertAlmostEqual(g['stars_points_x'], g['stars_old_x'], delta=0.05)
 
     def test_fire_drawn_with_the_places_shared_in_2x2_blocks_looks_the_same(self):
         g = self.part('firecheap')             # cloud batch 51: a quarter of the texture reads, nearly the same picture

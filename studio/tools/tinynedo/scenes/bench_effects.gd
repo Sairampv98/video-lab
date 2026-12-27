@@ -88,9 +88,14 @@ func _mode(w: Water, c: float, s: float, g: float, st: float) -> void:
 
 func _cases(w: Water, view: String) -> void:
 	for c in [["all off", 0, 0, 0, 0], ["caustics", 1, 0, 0, 0], ["shafts", 0, 1, 0, 0], ["glitter no stars", 0, 0, 1, 0],
-			["glitter stars", 0, 0, 1, 1], ["all on", 1, 1, 1, 1], ["all off again", 0, 0, 0, 0]]:
+			["glitter stars", 0, 0, 1, 1], ["all on", 1, 1, 1, 1], ["all off again", 0, 0, 0, 0],
+			["shafts old way", 0, 1, 0, 0], ["glitter stars old way", 0, 0, 1, 1], ["all on old way", 1, 1, 1, 1]]:
+		w.shafts_map = not c[0].ends_with("old way")      # cloud batch 55: the light map and the star points, against the old way
+		w.star_points = w.shafts_map
 		_mode(w, c[1], c[2], c[3], c[4])
 		await _time("%s %s" % [view, c[0]])
+	w.shafts_map = true
+	w.star_points = true
 
 
 func _lamps() -> void:

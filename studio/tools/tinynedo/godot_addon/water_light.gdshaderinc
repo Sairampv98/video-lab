@@ -19,6 +19,8 @@ uniform vec3 light = vec3(0.0);                 // the sun's colour times its en
 uniform float caustics = 1.0;                   // 0: the bottom as before
 uniform float shafts = 1.0;                     // 0: no shafts
 uniform int shaft_steps = 8;
+uniform bool shafts_map = false;                // cloud batch 55: look the caustic light up in a map made once a frame
+uniform sampler3D light_map : filter_linear, repeat_disable;   // water_map.comp CAUSTIC, with shafts_map
 
 const float WATER_N = 1.333;
 
@@ -109,7 +111,10 @@ float wl_shafts(vec3 start, vec3 ray, float from, float to, vec2 pixel) {
 		vec3 q = start + ray * t;
 		if (much(q) < edge) { continue; }
 		float w = exp(-2.0 * murk * (t - from));
-		sum += w * wl_caustic(q);
+		float c;
+		if (shafts_map) { c = texture(light_map, vec3(q.x / size.x + 0.5, q.y / size.y, q.z / size.z + 0.5)).x; }
+		else { c = wl_caustic(q); }
+		sum += w * c;
 		weight += w;
 	}
 	return weight > 0.0 ? clamp(1.0 + (sum / weight - 1.0) * 3.2, 0.1, 6.0) : 1.0;

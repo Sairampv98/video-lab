@@ -51,14 +51,39 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
 | Wet cloth, own look / anime look | 5.5 / 6.0 | yes | yes |
 
 - Campfire prototype, 128 cells, drawing only: 22 to 23 ms, against 9 to 10 ms for the plain fire in the same scene. **Too slow.**
-- Speed on lavapipe: **not measured yet** (batch 50).
+- Speed on lavapipe, cloud batch 50 (2026-12-27): 4 CPU cores (Intel Xeon, 2.3 GHz), Mesa llvmpipe (LLVM 20.1.2), Godot 4.8,
+  `scenes/bench_effects.gd -- PART WxH 5` (5 frames to warm up, then at least 4 s and 5 frames). Whole frame on the clock, in ms, the window
+  at that size, nothing scaled up. **Bold**: within 33 ms, 30 frames a second. The water's rows are drawing only (its computing stopped, so that
+  every case sees the same water), except the last row.
+
+| Scene | 640x360 | 960x540 | 1280x720 | 1920x1080 |
+|---|---|---|---|---|
+| Empty scene (floor, sun) | **6** | **10** | **17** | 42 |
+| Fire, plain | **24** | 35 | 49 | 100 |
+| Fire, air jet / fuel jet | **26** / **25** | 35 / 38 | 50 / 53 | 107 / 111 |
+| Wet cloth over the whole picture, own look / anime look | **7** / **7** | **15** / **14** | **27** / **26** | 67 / 63 |
+| Strand hair (1,200 strands), own look / anime look | 230 / 386 | 260 / 410 | 324 / 430 | 334 / 520 |
+| Water above, no new effects | **21** | 43 | 77 | 135 |
+| Water above, caustics | **30** | 59 | 107 | 198 |
+| Water above, light shafts | 113 | 229 | 381 | 848 |
+| Water above, glitter without / with stars | 35 / 46 | 65 / 98 | 110 / 149 | 211 / 313 |
+| Water above, all on | 142 | 286 | 495 | 1109 |
+| Water side, no new effects / all on | **22** / 120 | 38 / 256 | 60 / 405 | 122 / 736 |
+| Water computing and drawn, all on | 333 | 440 | 601 | 780 |
+
+  - **The size for lavapipe is 640x360**, scaled up for the screen: there the empty scene takes 6 ms, and the plain fire (24 to 26), the water
+    with nothing new (21) and with caustics (30) reach 30 frames a second. At 960x540 only the empty scene and wet cloth do; fire is 35 to 38.
+  - **Push-back:** light shafts (113 ms at 640x360), the glitter's stars (46) and the water with all on (142) are 1.4 to 4.3 times over 33 ms
+    even at 640x360. Shafts cost 92 ms of their row, so batch 55's aim (a quarter of the cost) would bring that row to about 44, still over. Strand hair takes 230 ms at 640x360 and 334
+    at 1920x1080: its computing, not its picture, so no size reaches 30; on lavapipe it needs replay (recorded hair) or a cheaper solver.
+    The anime look of hair adds 157 ms at 640x360 (it draws the hair again); batch 56's one pass is the place to win it back.
 
 ### When it counts as reached
 
 1. **Integrated GPU, 1080p, 60 for everything (the user's target, 2026-12-27):** all effects together in one scene (character with hair and cloth, fire,
    water with all its light, reflections, breaking glass) within 16.7 ms.
 2. **Integrated GPU, 1080p, 120 for a few effects at the same time:** two or three effects in one scene within 8.3 ms.
-3. **lavapipe, 30:** one effect within 33 ms at the size batch 50 finds possible.
+3. **lavapipe, 30:** one effect within 33 ms at the size batch 50 finds possible: 640x360, scaled up.
 4. **Almost the same quality:** still and moving pictures beside the slow version at full quality. No flicker, crawling or ghost trails. The user judges.
 5. **The anime look** meets 1 to 4 too, with steady lines and tones.
 

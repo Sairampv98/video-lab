@@ -1,5 +1,7 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 47, feature off against on. Run: --script res://bench.gd -- water|shafts|fire|cel
+## Frame time of cloud batches 43 to 47, feature off against on. Run: --script res://bench.gd -- water|fire|cel|empty [WxH] [WARM]
+## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
+## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 const Hair := preload("res://addons/godot_tinynedo/strands.gd")
@@ -7,11 +9,18 @@ const Wet := preload("res://addons/godot_tinynedo/fast/wet.gd")
 var stage := Node3D.new()
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
+var size := Vector2i(1920, 1080)
+var warm := 30
 
 
 func _initialize() -> void:
 	await process_frame
-	root.size = Vector2i(1920, 1080)
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 1:
+		size = Vector2i(int(args[1].get_slice("x", 0)), int(args[1].get_slice("x", 1)))
+	if args.size() > 2:
+		warm = int(args[2])
+	root.size = size
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	root.add_child(stage)
 	stage.add_child(cam)
@@ -36,17 +45,17 @@ func _ticks(n: int) -> void:
 
 ## Average over `secs` seconds: whole frame on the clock, and the GPU time of the picture alone.
 func _time(label: String, secs := 4.0) -> void:
-	for i in 30:
+	for i in warm:
 		await process_frame
 	var t0 := Time.get_ticks_usec()
 	var n := 0
 	var gpu := 0.0
-	while Time.get_ticks_usec() - t0 < secs * 1e6:
+	while Time.get_ticks_usec() - t0 < secs * 1e6 or n < 5:
 		await process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
 		n += 1
 	print("TIME %-28s frame %7.2f ms  draw %7.2f ms  frames %d" % [label, (Time.get_ticks_usec() - t0) / 1000.0 / n, gpu / n, n])
-	root.get_texture().get_image().save_png("res://pics/%s.png" % label.replace(" ", "_"))
+	root.get_texture().get_image().save_png("res://pics/%dx%d_%s.png" % [size.x, size.y, label.replace(" ", "_")])
 
 
 func _floor(at := Vector3.ZERO) -> void:
@@ -108,6 +117,13 @@ func _water() -> void:
 	w.process_mode = Node.PROCESS_MODE_INHERIT
 	_mode(w, 1, 1, 1, 1)
 	await _time("moving all on")
+
+
+func _empty() -> void:                          # Godot's own drawing: a floor and the sun, nothing of ours
+	_floor()
+	sun.look_at_from_position(Vector3(1, 2, 1), Vector3.ZERO)
+	cam.look_at_from_position(Vector3(0, 1.2, 3.2), Vector3(0, 1.0, 0))
+	await _time("empty")
 
 
 func _fire() -> void:

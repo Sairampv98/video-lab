@@ -10,7 +10,7 @@ const LOOK := preload("wet.gdshader")
 ##   load("res://addons/godot_tinynedo/fast/wet.gd").cel(mesh_instance)        # cel(node, false) undoes it
 static func cel(node: GeometryInstance3D, on := true) -> void:
 	node.set_meta(CEL, on)
-	for m: Variant in [node.material_overlay, node.get_meta(SHOWN, null)]:
+	for m: Variant in [node.material_overlay, node.get_meta(SHOWN) if node.has_meta(SHOWN) else null]:   # get_meta(x, null) is an error when x is missing
 		if m is ShaderMaterial and (m as ShaderMaterial).shader == LOOK:
 			(m as ShaderMaterial).set_shader_parameter("cel", on)
 

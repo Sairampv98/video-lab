@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecarry, fireblow, firefuel, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, late (a folder keeps its picture), firecarry, fireblow, firefuel, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1069,6 +1069,45 @@ func _hot(f: Node3D, below := INF) -> Vector2:
 		all += g[i * 4 + 1]
 	return Vector2(at / maxf(all, 1.0e-6), all)
 
+
+
+## A fire added after 40 drawn frames burns at once and draws without errors (F9, cloud batch 49), and cel() on cloth that
+## was never wet prints no error.
+func _late() -> void:
+	const Wet := preload("wet.gd")
+	var cloth := MeshInstance3D.new()
+	cloth.mesh = PlaneMesh.new()
+	cloth.position = Vector3(0, -5, 0)
+	stage.add_child(cloth)
+	Wet.cel(cloth)
+	got["cel_meta"] = cloth.get_meta(Wet.CEL, false)
+	var view := SubViewport.new()
+	view.size = Vector2i(240, 240)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.0, 4.0), Vector3(0, 0.8, 0))
+	for t in 40:                               # drawn frames before the fire
+		await RenderingServer.frame_post_draw
+	var f := Fire.new()
+	f.cells = 48
+	f.light_energy = 0.0
+	f.rate = 20                                # its first step comes frames after it is first drawn, as at a real frame rate
+	stage.add_child(f)
+	for t in 60:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var seen := view.get_texture().get_image()
+	if OS.get_cmdline_user_args().size() > 1:
+		seen.save_png(OS.get_cmdline_user_args()[1].path_join("late.png"))
+	var flame := 0
+	for y in seen.get_height():
+		for x in seen.get_width():
+			var c := seen.get_pixel(x, y)
+			flame += int(c.r > 0.5 and c.r > c.b + 0.25)
+	got["flame_px"] = flame
 
 ## A fire that is carried trails behind it (R11, cloud batch 47); one that stands still is as before.
 func _firecarry() -> void:

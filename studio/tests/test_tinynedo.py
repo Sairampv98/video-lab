@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecarry', 'fireblow', 'firefuel', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'late', 'firecarry', 'fireblow', 'firefuel', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -384,6 +384,15 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['still_flash_px'], 30)
         self.assertLess(g['still_changed_px'], 0.25 * g['still_flash_px'], 'still water does not flicker')
         self.assertTrue(g['high_sun_same'], 'a high sun keeps its one highlight, as before')
+
+    def test_a_fire_added_late_burns_at_once_without_errors(self):
+        g = self.part('late')                  # cloud batch 49 (F9), and wet.gd cel() on cloth that was never wet
+        self.assertGreater(g['flame_px'], 200, 'the flame is drawn')
+        self.assertTrue(g['cel_meta'])
+        lines = self.logs['late'].splitlines()
+        errors = [l for k, l in enumerate(lines) if l.startswith('ERROR')
+                  and not any(w in ' '.join(lines[k:k + 2]).lower() for w in ('alsa', 'audio'))]   # no sound card here
+        self.assertEqual(errors, [])
 
     def test_a_carried_fire_trails_behind(self):
         g = self.part('firecarry')             # cloud batch 47 (R11): carried along x at 1.5 m/s

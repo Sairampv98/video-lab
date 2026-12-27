@@ -150,6 +150,7 @@ func _start() -> void:
 	for k in 2:
 		_seen.append(Texture3DRD.new())
 	_seen[1].texture_rd_rid = _gas.shade
+	_seen[0].texture_rd_rid = _gas.gas             # before the first drawing: an empty one makes the material unusable for good (F9)
 	_box = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size

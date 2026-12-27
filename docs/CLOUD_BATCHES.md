@@ -100,7 +100,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 56 | Plugin: the anime look of hair cheaper and steady (B) | M | done, bf76703 |
 | 57 | Plugin: reflections in water, by angle and with the switch `mirror`, M3, M4 (B) | L | done, 62b3f7c |
 | 58 | Plugin: smooth metal and glass, M1, M2 (B) | M | done, d330328 |
-| 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | open |
+| 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | done, 0c3c9d0 |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

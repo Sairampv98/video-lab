@@ -77,6 +77,19 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
     even at 640x360. Shafts cost 92 ms of their row, so batch 55's aim (a quarter of the cost) would bring that row to about 44, still over. Strand hair takes 230 ms at 640x360 and 334
     at 1920x1080: its computing, not its picture, so no size reaches 30; on lavapipe it needs replay (recorded hair) or a cheaper solver.
     The anime look of hair adds 157 ms at 640x360 (it draws the hair again); batch 56's one pass is the place to win it back.
+- **Fire drawn cheaper, cloud batch 51** (same machine, `bench_effects.gd -- firecheap`, two turns each, drawing = frame minus the
+  same fire not drawn): each 2x2 block of pixels shares the 40 places of a ray, every pixel looking at every fourth one (`shared_march`,
+  on; off is the old way). Drawing: 9.1 to 5.3 ms at 640x360 (58 %), 11.0 to 5.3 at 960x540 (48 %), 21.3 to 8.9 at 1280x720 (42 %),
+  44.6 to 21.4 at 1920x1080 (48 %). The whole frame with the plain fire is now 29 ms at 960x540, so fire reaches 30 there too. At
+  640x360 the half is missed: about 3 ms of the fire's drawing is the see-through pass and the copy of the depth picture, whatever
+  the march does. The fire's computing is the larger part at small sizes (11 ms at 640x360, 17 to 20 at 1920x1080), untouched here.
+  Same moment, old against new, 320x320: mean difference 0.001, flame pixels 2,234 and 2,247 (`selftest.gd firecheap`). Pictures:
+  `docs/pictures/fire_shared_batch51.png` (old, new), `fire_four_frames_batch51.png` (four frames in a row, new).
+  Dropped, with their numbers: a box round the gas, read back from the GPU, so that rays start in the gas: after 2 s the thin smoke
+  (from 0.002) fills the whole box, no gain (1920x1080: 97 to 113 ms against 96 to 114). Double steps in thin smoke with single steps
+  near the flame: 5 to 12 %, because lavapipe works both sides of a branch when neighbouring pixels differ. The view matrix once a
+  vertex instead of once a pixel, no fine detail, 20 steps: under 10 % each, or a worse picture. Not tried yet: spreading over time,
+  simulating less often.
 
 ### When it counts as reached
 

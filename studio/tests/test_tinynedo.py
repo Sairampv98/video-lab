@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'late', 'firecarry', 'fireblow', 'firefuel', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -384,6 +384,14 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['still_flash_px'], 30)
         self.assertLess(g['still_changed_px'], 0.25 * g['still_flash_px'], 'still water does not flicker')
         self.assertTrue(g['high_sun_same'], 'a high sun keeps its one highlight, as before')
+
+    def test_fire_drawn_with_the_places_shared_in_2x2_blocks_looks_the_same(self):
+        g = self.part('firecheap')             # cloud batch 51: a quarter of the texture reads, nearly the same picture
+        self.assertTrue(g['shared_at_start'], 'the cheaper way is the one used')
+        self.assertLess(g['mean_difference'], 0.01)
+        old, new = g['flame_px']
+        self.assertGreater(old, 500)
+        self.assertLess(abs(new - old), 0.1 * old)
 
     def test_a_fire_added_late_burns_at_once_without_errors(self):
         g = self.part('late')                  # cloud batch 49 (F9), and wet.gd cel() on cloth that was never wet

@@ -22,6 +22,7 @@ uniform vec3 sun = vec3(1.0);
 uniform vec3 sky = vec3(0.25);
 uniform float detail = 0.5;
 uniform float clock = 0.0;
+uniform bool shared_ = true;               // each pixel of a 2x2 block marches a quarter of the steps, the block shares them (cloud batch 51)
 
 varying vec3 there;
 varying vec3 eye;
@@ -41,6 +42,28 @@ float noise(vec3 x) {
 // what hot soot looks like: dark red, orange, yellow, nearly white
 vec3 flame(float t) { t = clamp(t, 0.0, 1.4); return vec3(1.0, 0.42 * t + 0.08, 0.16 * t * t * t) * t * t; }
 
+// Light and what lets through along the ray from `at`, every `stride` metres for `n` places, each standing for `len` metres.
+vec4 march(vec3 eye_, vec3 way, float at, float to, float stride, float len, int n) {
+	vec3 light = vec3(0.0); float through = 1.0;
+	for (int k = 0; k < n && at < to && through > 0.02; ++k, at += stride) {
+		vec3 p = eye_ + way * at, uv = vec3(p.x / size.x + 0.5, p.y / size.y, p.z / size.z + 0.5);
+		vec4 s = texture(gas, uv);
+		if (s.x + s.y < 0.004) { continue; }
+		vec3 wall = min(uv, 1.0 - uv); wall.y = 1.0 - uv.y;      // it fades out before the box ends
+		s.xy *= smoothstep(0.0, 0.12, min(wall.x, min(wall.y, wall.z)));
+		if (detail > 0.0) {                                    // finer than the grid: only what the eye wants, no physics
+			vec3 q = p / size.y * 22.0 - vec3(0.0, clock * 2.2, 0.0);
+			float finer = 1.0 + detail * (noise(q) + 0.5 * noise(q * 2.1) - 0.75) * 1.6;
+			s.xy *= max(finer, 0.0);
+		}
+		float thick = s.x * dense * len, block = 1.0 - exp(-thick);
+		vec3 lit = smoke_tint * (sun * texture(shade, uv).x + sky);
+		light += through * (lit * block + flame(s.y) * glow * smoothstep(0.22, 0.5, s.y) * len / size.y * 6.0);
+		through *= 1.0 - block;
+	}
+	return vec4(light, through);
+}
+
 void fragment() {
 	vec3 way = normalize(there - eye);
 	vec3 low = (vec3(-0.5 * size.x, 0.0, -0.5 * size.z) - eye) / way, high = (vec3(0.5 * size.x, size.y, 0.5 * size.z) - eye) / way;
@@ -49,27 +72,29 @@ void fragment() {
 	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, clip(texture(depth, SCREEN_UV).x), 1.0);
 	vec3 solid = (inverse(MODEL_MATRIX) * INV_VIEW_MATRIX * vec4(seen.xyz / seen.w, 1.0)).xyz;
 	to = min(to, dot(solid - eye, way));                       // it ends at what stands in it
-	if (to <= from) { discard; }
 	float all = length(size) / float(steps), one = max((to - from) / float(steps), 0.5 * all);
-	float at = from + one * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	vec3 light = vec3(0.0); float through = 1.0;
-	for (int k = 0; k < steps && at < to && through > 0.02; ++k, at += one) {
-		vec3 p = eye + way * at, uv = vec3(p.x / size.x + 0.5, p.y / size.y, p.z / size.z + 0.5);
-		vec4 s = texture(gas, uv);
-		if (s.x + s.y < 0.004) { continue; }
-		vec3 wall = min(uv, 1.0 - uv); wall.y = 1.0 - uv.y;      // it fades out before the box ends
-		s.xy *= smoothstep(0.0, 0.12, min(wall.x, min(wall.y, wall.z)));
-		float finer = 1.0;
-		if (detail > 0.0) {                                    // finer than the grid: only what the eye wants, no physics
-			vec3 q = p / size.y * 22.0 - vec3(0.0, clock * 2.2, 0.0);
-			finer = 1.0 + detail * (noise(q) + 0.5 * noise(q * 2.1) - 0.75) * 1.6;
-			s.xy *= max(finer, 0.0);
-		}
-		float thick = s.x * dense * one, block = 1.0 - exp(-thick);
-		vec3 lit = smoke_tint * (sun * texture(shade, uv).x + sky);
-		light += through * (lit * block + flame(s.y) * glow * smoothstep(0.22, 0.5, s.y) * one / size.y * 6.0);
-		through *= 1.0 - block;
+	vec4 got;
+	if (shared_) {
+		// Each pixel of a 2x2 block takes every fourth place, shifted by one place each, each standing for four, and the block
+		// shares what the four found: the same 40 places, a quarter of the work. The four have to run even where a ray misses, for the sharing (the
+		// differences between neighbours), so nothing is left out early here. Where the block straddles an edge of what stands
+		// in the gas, the pixel marches all places itself.
+		ivec2 px = ivec2(FRAGCOORD.xy);
+		int quarter = (px.x & 1) + 2 * (px.y & 1);
+		float jitter = fract(52.9829189 * fract(dot(vec2(px / 2) * 2.0 + 0.5, vec2(0.06711056, 0.00583715))));
+		float end = max(to, from);
+		vec4 own = march(eye, way, from + one * (jitter + float(quarter)), end, 4.0 * one, 4.0 * one, (steps + 3) / 4);
+		float sx = (px.x & 1) == 0 ? 0.5 : -0.5, sy = (px.y & 1) == 0 ? 0.5 : -0.5;
+		vec4 pair = own + sx * dFdxFine(own);
+		got = pair + sy * dFdyFine(pair);
+		float rim = max(max(abs(dFdxFine(end)), abs(dFdyFine(end))), max(abs(dFdxFine(from)), abs(dFdyFine(from))));   // also where the box itself begins
+		if (to <= from) { discard; }
+		if (rim > 2.0 * one) { got = march(eye, way, from + one * jitter, to, one, one, steps); }
+	} else {
+		if (to <= from) { discard; }
+		float at = from + one * fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		got = march(eye, way, at, to, one, one, steps);
 	}
-	ALBEDO = light;
-	ALPHA = 1.0 - through;
+	ALBEDO = got.rgb;
+	ALPHA = 1.0 - got.a;
 }

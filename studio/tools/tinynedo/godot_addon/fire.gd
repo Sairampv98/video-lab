@@ -85,6 +85,9 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 @export_range(0.0, 1.0, 0.01) var detail := 0.5
 ## Places looked at along each line of sight.
 @export_range(8, 128, 1) var steps := 40
+## Each pixel of a 2x2 block looks at every fourth place and the block shares what it found: a quarter of the work for nearly the same
+## picture (cloud batch 51). Off: every pixel looks at every place, as before 2026-12-27.
+@export var shared_march := true
 ## Lights what is around it. 0: no light.
 @export_range(0.0, 20.0, 0.1) var light_energy := 2.0
 
@@ -228,7 +231,7 @@ func _step(dt: float) -> void:
 	_gas.step(p, sources, solids, jets)
 	_seen[0].texture_rd_rid = _gas.gas
 	var look: ShaderMaterial = _box.material_override
-	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock],
+	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
 	var burning := float(emitting and lit and fuel > 0.0 and heat >= 0.08)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, late (a folder keeps its picture), firecarry, fireblow, firefuel, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1070,6 +1070,76 @@ func _hot(f: Node3D, below := INF) -> Vector2:
 	return Vector2(at / maxf(all, 1.0e-6), all)
 
 
+
+
+## The fire drawn with the places of a ray shared in 2x2 blocks against every pixel marching all of them (cloud batch 51): the same
+## moment twice, and four frames in a row of the shared way, for flicker.
+func _firecheap() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.12, 0.13, 0.16)
+	stage.add_child(env)
+	var post := MeshInstance3D.new()                   # something in the gas, for the edges
+	post.mesh = BoxMesh.new()
+	post.mesh.size = Vector3(0.12, 1.4, 0.12)
+	post.position = Vector3(0.25, 0.7, 0.3)
+	stage.add_child(post)
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 320)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.3, 3.2), Vector3(0, 1.1, 0))
+	var f := Fire.new()
+	f.cells = 48
+	f.light_energy = 0.0
+	stage.add_child(f)
+	for t in 90:
+		await process_frame
+	var shot := func() -> Image:
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	got["shared_at_start"] = f._box.material_override.get_shader_parameter("shared_") == true
+	f.process_mode = Node.PROCESS_MODE_DISABLED
+	var two := []
+	for shared in [false, true]:
+		f._box.material_override.set_shader_parameter("shared_", shared)
+		await process_frame
+		two.append(await shot.call())
+	var sum := 0.0
+	var most := 0.0
+	var lit := [0, 0]
+	for y in 320:
+		for x in 320:
+			var a: Color = two[0].get_pixel(x, y)
+			var b: Color = two[1].get_pixel(x, y)
+			var d := (absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)) / 3.0
+			sum += d
+			most = maxf(most, d)
+			lit[0] += int(a.r > 0.5 and a.r > a.b + 0.25)
+			lit[1] += int(b.r > 0.5 and b.r > b.b + 0.25)
+	got["mean_difference"] = snappedf(sum / (320.0 * 320.0), 0.0001)
+	got["most_difference"] = snappedf(most, 0.001)
+	got["flame_px"] = lit
+	f.process_mode = Node.PROCESS_MODE_INHERIT
+	var frames := []
+	for k in 4:                                        # four frames in a row, the shared way, the fire running
+		await process_frame
+		frames.append(await shot.call())
+	if keep != "":
+		var side := Image.create(640, 320, false, two[0].get_format())
+		side.blit_rect(two[0], Rect2i(0, 0, 320, 320), Vector2i(0, 0))
+		side.blit_rect(two[1], Rect2i(0, 0, 320, 320), Vector2i(320, 0))
+		side.save_png(keep.path_join("fire_old_new.png"))
+		var row := Image.create(1280, 320, false, frames[0].get_format())
+		for k in 4:
+			row.blit_rect(frames[k], Rect2i(0, 0, 320, 320), Vector2i(320 * k, 0))
+		row.save_png(keep.path_join("fire_four_frames.png"))
 
 ## A fire added after 40 drawn frames burns at once and draws without errors (F9, cloud batch 49), and cel() on cloth that
 ## was never wet prints no error.

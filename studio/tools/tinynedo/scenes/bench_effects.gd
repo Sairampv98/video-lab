@@ -1,5 +1,5 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 47, feature off against on. Run: --script res://bench.gd -- water|fire|cel|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|cel|empty [WxH] [WARM]
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
@@ -147,6 +147,24 @@ func _fire() -> void:
 		await physics_frame
 		f.position.x = -0.8 + i * 1.5 / 60.0
 	await _time("fire after carried", 1.0)
+
+
+## Cloud batch 51: the fire with every pixel marching every place, with the places shared in 2x2 blocks, and not drawn (its computing alone).
+func _firecheap() -> void:
+	_floor()
+	sun.look_at_from_position(Vector3(1, 2, 1), Vector3.ZERO)
+	cam.look_at_from_position(Vector3(0, 1.2, 3.2), Vector3(0, 1.0, 0))
+	await _time("fire none")
+	var f := Fire.new()
+	stage.add_child(f)
+	await _ticks(120)
+	for k in 2:                                                           # by turns: the machine's speed drifts
+		f.shared_march = false
+		await _time("fire every pixel", 6.0)
+		f.shared_march = true
+		await _time("fire shared 2x2", 6.0)
+	f._box.visible = false
+	await _time("fire not drawn", 6.0)
 
 
 func _cel() -> void:

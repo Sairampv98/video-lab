@@ -84,12 +84,20 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 40 | Test people in other poses, from CC0 models (A) | M | done, 3ef0855 |
 | 41 | sheet3d: crossed arms (A, needs 40) | L | done, bc922da |
 | 42 | sheet3d: a hand at the head, a hand in the pocket (A, needs 40) | L | done, aaf35e1 (a small flap left on the free shoulder in the pocket pose) |
-| 43 | Plugin: flat tones and ink for strand hair (B) | M | open |
-| 44 | Plugin: wet cloth in the anime look (B) | S | open |
-| 45 | Plugin: light under water, R15 (B) | L | open |
-| 46 | Plugin: light on water, R16 (B) | L | open |
-| 47 | Plugin: fire that is carried and blown at, R11 to R13 (B) | L | open |
+| 43 | Plugin: flat tones and ink for strand hair (B) | M | done, on every branch since 3e97e37 |
+| 44 | Plugin: wet cloth in the anime look (B) | S | done, on every branch since 3e97e37 |
+| 45 | Plugin: light under water, R15 (B) | L | done, on every branch since 3e97e37 |
+| 46 | Plugin: light on water, R16 (B) | L | done, on every branch since 3e97e37 |
+| 47 | Plugin: fire that is carried and blown at, R11 to R13 (B) | L | done, on every branch since 3e97e37 |
 | 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | done, 634a6b4 |
+| 49 | Plugin: a fire added late is invisible, F9; an error in `wet.gd` (B) | S | open |
+| 50 | Plugin: how fast lavapipe is, and which size reaches 30 (B) | S | open |
+| 51 | Plugin: fire and smoke drawn cheaper at the same look (B) | L | open |
+| 52 | Plugin: the campfire, F1 to F3 and F5 (B) | L | open |
+| 53 | Plugin: heat haze, soot with a body, moving detail, F4, F7, F8 (B) | L | open |
+| 54 | Plugin: glowing logs and embers, F6 (B) | M | open |
+| 55 | Plugin: light shafts and glitter stars cheaper at the same look (B) | L | open |
+| 56 | Plugin: the anime look of hair cheaper and steady (B) | M | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -186,6 +194,35 @@ mascot, and copy no code from those repos.
 **47. Fire that is carried and blown at (R11 to R13).** Read R11, R12 and R13. File: `godot_addon/fire.gd`. In this order, one commit each: a carried flame trails behind; a jet of air with place, direction and strength feeds a small flame or puts it out; a jet of fuel with place, direction and speed. *Done when* a self-test measures each of the three, and fire that stands still looks as before.
 
 **48. A warning for poses that sheet3d cannot build.** After 41 and 42. When arms are crossed, at the head or in a pocket and the build cannot be trusted there, sheet3d's report says so in one plain sentence, with the next step: a sheet in the A pose. *Done when* the posed people of 40 get the sentence and the four CC0 people do not.
+
+**Batches 49 to 56: rules for all of them.** First read "The long-term goal" in `docs/GODOT_PLUGIN_REQUIREMENTS.md`, with its push-back. Work on `cloud-plugin`,
+only in `studio/tools/tinynedo` (not `upstream/`) and `studio/tests`. The old way stays selectable until the laptop has measured the new one. Show the old and
+the new picture side by side, and four frames in a row for flicker. Measure on lavapipe and write the size and the number of CPU cores beside each figure;
+never guess a figure for the real GPU. An idea that loses is written down with its numbers and dropped.
+
+**49. A fire added late is invisible (F9).** In `fire.gd`, `_start()`, after `_seen[1].texture_rd_rid = _gas.shade`, add `_seen[0].texture_rd_rid = _gas.gas`.
+Tried on the laptop: errors gone, flame visible. Add a test that adds the fire after 40 drawn frames and finds flame pixels and no ERROR lines. Also: `cel()` in
+`fast/wet.gd` prints an error for a cloth without the meta `tinynedo_wet`.
+
+**50. How fast lavapipe is.** Run `scenes/bench_effects.gd` (its head says how; it needs a folder `pics` in the project) and an empty scene at 1920x1080,
+1280x720, 960x540 and 640x360. Write the table into the requirements, and name the size at which one effect can reach 30.
+
+**51. Fire and smoke drawn cheaper.** Try from the list of ideas: half and quarter size with an edge-aware scale-up, skipping empty space, spreading over
+time, simulating less often. Aim on lavapipe: at most half the present drawing time at the same look.
+
+**52. The campfire.** Bring in `scenes/campfire_prototype.diff` as an option (`campfire`); the plain fire and its tests stay as they are. Then take strength,
+place and colour of the lamp from the heat in the grid, without waiting for the GPU, and give shiny things a highlight shaped like the flame. The prototype costs
+22 to 23 ms to draw on the laptop, so build it on batch 51.
+
+**53. Haze, body, motion.** Bend the picture behind the flame by the heat along the ray; let glowing soot hide what is behind it; blur along the gas's speed.
+Each with its own switch, and tied to the quality setting.
+
+**54. Glowing logs and embers.** A material for logs with char and glowing cracks that follows the fire's heat, and embers that rise with the gas and die.
+
+**55. Light shafts and stars.** On the laptop at 1080p the shafts cost 16.6 ms and the stars 8.5 ms. Try the shafts from one light map a frame, and the stars as
+points. Aim: both together at most a quarter of the present cost.
+
+**56. The anime look of hair.** It adds 2.1 ms to the frame on the laptop. Try tones and ink in one pass. Lines must not crawl when the camera moves.
 
 ## Who does the rest
 

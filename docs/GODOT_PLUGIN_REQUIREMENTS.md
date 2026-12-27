@@ -28,6 +28,77 @@ What follows from it:
   commercial use.
 - Earlier decisions (a drop-in for `SoftBody3D`, comprehensive tests, versions stay, no forks) are in the handover, "What the user has decided".
 
+## The long-term goal: every effect fast on weak hardware (user, 2026-12-27)
+
+The user's words, in short: every effect with a problem has to be solved so that the integrated GPU runs it at 60 to 120 frames a second at almost the
+same quality, and lavapipe (the CPU) at about 30. The task is to find new ways, not to build again what exists. The same goes for the anime look. Only
+when all of it is reached have we succeeded. This replaces "not that it is fluent" for lavapipe in answer 1 below.
+
+### Where we are
+
+AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`, whole frame in ms. 60 frames a second is 16.7 ms, 120 is 8.3 ms.
+
+| Scene | Now | 60 | 120 |
+|---|---|---|---|
+| Almost empty scene (floor, sun) | 4.3 | yes | yes |
+| Fire, plain / air jet / fuel jet | 8.0 / 9.2 / 9.5 | yes | plain only |
+| Water, no new effects (above / side) | 12.3 / 11.2 | yes | no |
+| Water with caustics (above) | 13.7 | yes | no |
+| Water with light shafts (above) | 28.9 | **no** | no |
+| Water with glitter, without / with stars (above) | 14.3 / 22.7 | yes / **no** | no |
+| Water, all on (above / side) | 39.4 / 33.5 | **no** | no |
+| Strand hair, own look / anime look | 7.6 / 9.7 | yes | own look only |
+| Wet cloth, own look / anime look | 5.5 / 6.0 | yes | yes |
+
+- Campfire prototype, 128 cells, drawing only: 22 to 23 ms, against 9 to 10 ms for the plain fire in the same scene. **Too slow.**
+- Speed on lavapipe: **not measured yet** (batch 50).
+
+### When it counts as reached
+
+1. **Integrated GPU, 1080p, 60 for everything:** one full scene (character with hair and cloth, plus fire or water with all its effects) within 16.7 ms.
+2. **Integrated GPU, 1080p, 120 for one effect:** a scene with one effect within 8.3 ms.
+3. **lavapipe, 30:** one effect within 33 ms at the size batch 50 finds possible.
+4. **Almost the same quality:** still and moving pictures beside the slow version at full quality. No flicker, crawling or ghost trails. The user judges.
+5. **The anime look** meets 1 to 4 too, with steady lines and tones.
+
+### Push-back, so that the goal stays honest
+
+- **120 with everything on at 1080p is not promised.** The almost empty scene takes 4.3 ms, which leaves about 4 ms for all effects together.
+- **30 at 1080p on lavapipe is unlikely.** It is the CPU, and Godot's own drawing comes first. Measure an empty scene at several sizes, then set the size.
+  A smaller inner picture scaled up is allowed; it must be said beside every figure.
+- **Lower quality settings are not the solution.** They exist already. A saving counts at the same look.
+- **New is not a value in itself.** A known method that nobody has put into Godot counts. Every idea is measured against the present way; if it loses, write
+  down the numbers and drop it.
+- **Films do not need any of this.** A film is written frame by frame at full quality. The fast ways must never make its picture worse.
+- Speed for the integrated GPU is measured on the user's laptop only. The cloud machine measures lavapipe, and writes its number of CPU cores beside it.
+
+### Ideas to try, cheapest first (none is tested)
+
+- **Draw fog-like things small:** march fire, smoke and light shafts at half or quarter size, then scale up along the edges of the depth picture.
+- **Spread over time:** a few steps a frame, moved along with the gas's own speed and blended. Danger: ghost trails.
+- **Skip empty space:** a coarse grid of "is anything here", or a box that closes around the flame, so rays start at the fire.
+- **Light shafts from one map:** work the light through the waves out once a frame into a small texture, instead of for every step of every pixel.
+- **Stars as points:** find the few bright places once and draw small sprites there, instead of searching around every pixel.
+- **Simulate less often:** gas and water at 20 to 30 steps a second, with the picture between two steps moved along the speed.
+- **Record and replay:** play a recorded fire far away or on lavapipe.
+- **Anime look:** tones and ink in one pass over the picture instead of a second drawing of the hair.
+
+### Fire that looks real (user, 2026-12-27: "like an image comp instead of real fire")
+
+| # | Fault | What is wanted | State |
+|---|---|---|---|
+| F1 | One smooth column like a gas jet | separate tongues that break off | prototype |
+| F2 | Tips stay yellow | white-yellow core, deep red tips | prototype |
+| F3 | Lamp without shadow, a dot in shiny things | shadows; a highlight shaped like the flame | shadow in the prototype, highlight still a blob |
+| F4 | The air does not bend | heat haze over and around the flame | open |
+| F5 | The lamp flickers on two sine waves in one place | strength, place and colour from the heat in the grid | open |
+| F6 | Logs are cold | glowing cracks, char, embers that rise | open |
+| F7 | The flame has no body | glowing soot also hides what is behind it: bright thin sheets | open |
+| F8 | Frozen, soft detail | motion blur, finer edges without a finer grid | open |
+| F9 | A fire added after some drawn frames is invisible, thousands of errors | it burns at once | cause known, batch 49 |
+
+Prototype: `scenes/campfire_prototype.diff` (against `godot_addon`), picture scene `scenes/campfire_still.gd`. Light in a wood fire comes mostly from hot soot.
+
 ## The wishes and how far they are
 
 | Wish from the list | State in 1.3.0 | What is missing |
@@ -71,7 +142,7 @@ The user said to record these answers and not to start work yet. Later the same 
 **Answer 1 is built** (after 1.4.0, not released yet): the project setting `tinynedo/quality` from 0.1 to 2, where 1 is what the nodes say, a
 `quality` on every node for its own value, and `tinynedo/quality_automatic`, which goes down when the GPU is too slow and up again when there is
 room, never while a film is written. `FastQuality` in `quality.gd` holds the rules. All plugin tests pass on lavapipe. What each step costs and how it
-looks is in the README, section "Quality". On lavapipe the aim is right pictures for films and comics, not that it is fluent.
+looks is in the README, section "Quality". On lavapipe the aim was right pictures only; since 2026-12-27 it is also speed, see "The long-term goal".
 
 ## What Godot 4.8 and other addons have already
 

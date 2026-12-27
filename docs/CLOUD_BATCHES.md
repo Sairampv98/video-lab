@@ -90,7 +90,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 46 | Plugin: light on water, R16 (B) | L | done, on every branch since 3e97e37 |
 | 47 | Plugin: fire that is carried and blown at, R11 to R13 (B) | L | done, on every branch since 3e97e37 |
 | 48 | A warning for poses that sheet3d cannot build (C, after 42) | S | done, 634a6b4 |
-| 49 | Plugin: a fire added late is invisible, F9; an error in `wet.gd` (B) | S | open |
+| 49 | Plugin: a fire added late is invisible, F9; an error in `wet.gd` (B) | S | done, 69a510c |
 | 50 | Plugin: how fast lavapipe is, and which size reaches 30 (B) | S | open |
 | 51 | Plugin: fire and smoke drawn cheaper at the same look (B) | L | open |
 | 52 | Plugin: the campfire, F1 to F3 and F5 (B) | L | open |

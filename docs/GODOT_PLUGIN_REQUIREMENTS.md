@@ -55,15 +55,17 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
 
 ### When it counts as reached
 
-1. **Integrated GPU, 1080p, 60 for everything:** one full scene (character with hair and cloth, plus fire or water with all its effects) within 16.7 ms.
-2. **Integrated GPU, 1080p, 120 for one effect:** a scene with one effect within 8.3 ms.
+1. **Integrated GPU, 1080p, 60 for everything (the user's target, 2026-12-27):** all effects together in one scene (character with hair and cloth, fire,
+   water with all its light, reflections, breaking glass) within 16.7 ms.
+2. **Integrated GPU, 1080p, 120 for a few effects at the same time:** two or three effects in one scene within 8.3 ms.
 3. **lavapipe, 30:** one effect within 33 ms at the size batch 50 finds possible.
 4. **Almost the same quality:** still and moving pictures beside the slow version at full quality. No flicker, crawling or ghost trails. The user judges.
 5. **The anime look** meets 1 to 4 too, with steady lines and tones.
 
 ### Push-back, so that the goal stays honest
 
-- **120 with everything on at 1080p is not promised.** The almost empty scene takes 4.3 ms, which leaves about 4 ms for all effects together.
+- **What the targets leave for the effects:** the almost empty scene takes 4.3 ms, so all effects together get about 12 ms (60), and two or three get about
+  4 ms (120). Fire alone takes 3.7 ms of that now, and water with everything on takes 35 ms. 120 with everything on is not a target.
 - **30 at 1080p on lavapipe is unlikely.** It is the CPU, and Godot's own drawing comes first. Measure an empty scene at several sizes, then set the size.
   A smaller inner picture scaled up is allowed; it must be said beside every figure.
 - **Lower quality settings are not the solution.** They exist already. A saving counts at the same look.
@@ -82,6 +84,23 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
 - **Simulate less often:** gas and water at 20 to 30 steps a second, with the picture between two steps moved along the speed.
 - **Record and replay:** play a recorded fire far away or on lavapipe.
 - **Anime look:** tones and ink in one pass over the picture instead of a second drawing of the hair.
+
+### Reflections (user, 2026-12-27)
+
+Wanted: reflections in smooth glass, smooth metal, and water (at the right angles, or by a switch that makes it a mirror).
+
+| # | Surface | Now | What is wanted |
+|---|---|---|---|
+| M1 | Smooth metal | nothing of ours. Godot has probes and SSR; in the campfire still the metal ball is black with one highlight, because nothing is set up | a preset: a probe for the room, SSR on top where it pays, and the fire visible in it |
+| M2 | Smooth glass | breaking glass exists; no reflection preset | the same reflections, stronger at a flat angle, together with what is seen through it |
+| M3 | Water by angle | `liquid.gdshader` mirrors more at a flat angle, but only one flat sky colour and the sun's spot | it mirrors the real scene: shore, character, fire |
+| M4 | Water as a mirror | missing | a switch `mirror`: still water that shows the scene like a mirror, and breaks the picture up as waves come |
+
+- To check first: Godot's SSR reads only what is on the screen, and is expected not to work on see-through or unshaded materials, which our water and fire are.
+  A flat mirror (a second camera below the surface) shows everything, but draws the scene twice. Ideas: a quarter-size second picture with few objects in it,
+  every second frame; the screen's own picture first, and the second picture only where that has nothing.
+- Fire and smoke have to appear in the reflections too.
+- Budget on the integrated GPU at 1080p: at most 2 ms for all reflections in a scene.
 
 ### Fire that looks real (user, 2026-12-27: "like an image comp instead of real fire")
 

@@ -98,6 +98,9 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 54 | Plugin: glowing logs and embers, F6 (B) | M | open |
 | 55 | Plugin: light shafts and glitter stars cheaper at the same look (B) | L | open |
 | 56 | Plugin: the anime look of hair cheaper and steady (B) | M | open |
+| 57 | Plugin: reflections in water, by angle and with the switch `mirror`, M3, M4 (B) | L | open |
+| 58 | Plugin: smooth metal and glass, M1, M2 (B) | M | open |
+| 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -195,7 +198,7 @@ mascot, and copy no code from those repos.
 
 **48. A warning for poses that sheet3d cannot build.** After 41 and 42. When arms are crossed, at the head or in a pocket and the build cannot be trusted there, sheet3d's report says so in one plain sentence, with the next step: a sheet in the A pose. *Done when* the posed people of 40 get the sentence and the four CC0 people do not.
 
-**Batches 49 to 56: rules for all of them.** First read "The long-term goal" in `docs/GODOT_PLUGIN_REQUIREMENTS.md`, with its push-back. Work on `cloud-plugin`,
+**Batches 49 to 59: rules for all of them.** First read "The long-term goal" in `docs/GODOT_PLUGIN_REQUIREMENTS.md`, with its push-back. Work on `cloud-plugin`,
 only in `studio/tools/tinynedo` (not `upstream/`) and `studio/tests`. The old way stays selectable until the laptop has measured the new one. Show the old and
 the new picture side by side, and four frames in a row for flicker. Measure on lavapipe and write the size and the number of CPU cores beside each figure;
 never guess a figure for the real GPU. An idea that loses is written down with its numbers and dropped.
@@ -223,6 +226,14 @@ Each with its own switch, and tied to the quality setting.
 points. Aim: both together at most a quarter of the present cost.
 
 **56. The anime look of hair.** It adds 2.1 ms to the frame on the laptop. Try tones and ink in one pass. Lines must not crawl when the camera moves.
+
+**57. Reflections in water (M3, M4).** Read "Reflections" in the requirements. First test in small scenes what Godot's SSR and probes do with our water, and write it
+down. Then water that mirrors the real scene by angle, and the switch `mirror`. Pictures: a character and a fire beside the water, still and with waves.
+
+**58. Smooth metal and glass (M1, M2).** Presets from what Godot has, for a ball of metal and a pane of glass beside the campfire. The flame has to be seen in both.
+
+**59. Every effect in one scene.** Character with hair and cloth, campfire, water with all its light, reflections, breaking glass. Add it to
+`scenes/bench_effects.gd` as `all`, and `few` with three effects, each effect switchable, so that the laptop can see what each one costs in company.
 
 ## Who does the rest
 

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'water', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecarry', 'fireblow', 'firefuel', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -338,6 +338,76 @@ class DropIn(unittest.TestCase):
         g = self.part('longhair')              # once this never ended and stopped the GPU
         self.assertEqual(g['points'], 3600)
         self.assertLess(g['inside'] / g['points'], 0.01)
+
+    def test_strand_hair_in_the_anime_look(self):
+        g = self.part('celhair')               # cloud batch 43: strands.gd cel(), computed and replayed hair
+        self.assertEqual((g['live_why_not'], g['replayed_why_not']), ('', ''))
+        self.assertTrue(g['live_took'] and g['replayed_took'], 'cel() takes computed and replayed hair')
+        self.assertFalse(g['skull_cel'], 'a mesh that is no hair is left alone')
+        for k in ('live', 'replayed'):
+            own, cel = g[k + '_own'], g[k + '_cel']
+            self.assertGreater(own['tones'], 5, k)             # its own look: many shades, no ink
+            self.assertEqual(own['ink_px'], 0, k)
+            self.assertIn(cel['tones'], (2, 3), k)              # the look: two or three flat tones
+            self.assertGreater(cel['ink_px'], 100, k)           # and an ink line
+            self.assertGreater(cel['ink_at_edge'], 0.7, k)      # round the hair as a whole, not round every hair
+            self.assertGreater(cel['hair_px'], 0.8 * own['hair_px'], k)
+
+    def test_wet_cloth_in_the_anime_look(self):
+        g = self.part('celwet')                # cloud batch 44: wet.gd cel(), a cloth of two flat tones, half wet
+        self.assertGreater(g['own_colours'], 8, 'its own look: a soft dark patch, many shades')
+        self.assertEqual(g['cel_colours'], 4, 'the look: the two tones and their darker steps, nothing between')
+        self.assertTrue(g['cel_meta'])
+
+    def test_light_under_water_comes_from_its_waves(self):
+        g = self.part('waterlight')            # cloud batch 45 (R15): bright lines on the bottom, shafts, the underside
+        for t in (60, 72):
+            for k in ('calm', 'wave'):
+                self.assertEqual(g[f'{k}_dark_{t}_lines'], 0.0, 'without a sun the water looks as before')
+        self.assertGreater(g['wave_sun_72_lines'], 0.005, 'a wave that passes draws bright lines on the bottom')
+        self.assertGreater(g['wave_sun_72_lines'], 1.5 * g['calm_sun_72_lines'])
+        self.assertGreater(g['wave_moved'], 2 * g['calm_moved'], 'the lines move with the wave')
+        for t in (60, 72):
+            self.assertEqual(g[f'side_dark_{t}_lines'], 0.0, 'no shafts without a sun')
+        self.assertGreater(g['side_sun_72_lines'], 0.005, 'shafts in the water under a wave that falls over')
+        self.assertGreater(g['side_moved'], 0.005, 'the shafts move with the wave')
+        self.assertGreater(g['up_brightness'], 1.7 * g['grazing_brightness'],
+                           'from below: bright inside the window overhead, a dark mirror beyond 49 degrees')
+
+    def test_light_on_water_glitters_towards_the_sun_and_the_lamps(self):
+        g = self.part('waterglitter')          # cloud batch 46 (R16)
+        for i in (0, 1):                       # two places of the camera
+            self.assertGreater(g[f'sun_{i}_flashes'], 50, 'a low sun makes many small flashes')
+            self.assertAlmostEqual(g[f'sun_{i}_path_x'], g[f'sun_{i}_sun_x'], delta=0.08, msg='the path points to the sun')
+        self.assertGreater(abs(g['sun_0_sun_x'] - g['sun_1_sun_x']), 0.2)
+        self.assertGreater(g['reflection_px_long'], 3 * g['lamp_px_high'], "a lamp's reflection is much longer than the lamp")
+        self.assertGreater(g['still_flash_px'], 30)
+        self.assertLess(g['still_changed_px'], 0.25 * g['still_flash_px'], 'still water does not flicker')
+        self.assertTrue(g['high_sun_same'], 'a high sun keeps its one highlight, as before')
+
+    def test_a_carried_fire_trails_behind(self):
+        g = self.part('firecarry')             # cloud batch 47 (R11): carried along x at 1.5 m/s
+        self.assertAlmostEqual(g['carried_speed'], 1.5, delta=0.1)
+        self.assertLess(g['carried_hot_x_m'], -0.15, 'the hot gas lies behind the source')
+        self.assertLess(abs(g['still_hot_x_m']), 0.05)
+
+    def test_a_jet_of_air_feeds_a_flame_or_puts_it_out(self):
+        g = self.part('fireblow')              # cloud batch 47 (R12): the jets start after 40 frames of burning
+        self.assertLess(g['gentle_at_source_mps'], 2.5)
+        self.assertGreater(g['gentle_flame'], 1.3 * g['none_flame'], 'a gentle jet feeds the flame')
+        self.assertTrue(g['gentle_lit'])
+        self.assertGreater(g['gentle_hot_x_m'], 0.1, 'and blows it along')
+        self.assertFalse(g['hard_lit'], 'a hard jet puts it out')
+        self.assertLess(g['hard_flame'], 0.05 * g['none_flame'])
+        self.assertTrue(g['none_lit'])
+
+    def test_a_jet_of_fuel_burns_in_the_flame_and_only_there(self):
+        g = self.part('firefuel')              # cloud batch 47 (R13): 6 units of fuel a second along +x
+        self.assertGreater(g['fed_hot'], 2 * g['flame_hot'], 'blown into the flame, the fuel burns')
+        self.assertGreater(g['fed_hot_x_m'], g['flame_hot_x_m'] + 0.1, 'along the jet')
+        self.assertEqual(g['alone_hot'], 0.0, 'without a flame nothing burns')
+        self.assertGreater(g['alone_fuel'], 100)
+        self.assertGreater(g['alone_fuel_x_m'], g['slow_fuel_x_m'] + 0.03, 'a faster jet carries it further')
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

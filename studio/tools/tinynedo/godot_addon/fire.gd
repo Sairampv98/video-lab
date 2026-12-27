@@ -30,6 +30,33 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 @export_range(0.0, 1.5, 0.01) var heat := 0.6
 ## How fast it leaves the source, in m/s.
 @export_range(0.0, 20.0, 0.1) var speed := 0.6
+## Whether the source burns. A hard jet of air puts it out; set it again to light it.
+@export var lit := true
+
+@export_group("Air jet")
+## Blowing at the fire, in m/s where the air leaves the jet. 0: none. Gently (below about 2 m/s) it feeds the flame; hard
+## enough at the source, which a larger and hotter source takes more of, it puts the fire out.
+@export_range(0.0, 40.0, 0.1, "or_greater") var air_jet := 0.0
+## Where the jet starts, in the node's space, ...
+@export var air_jet_at := Vector3(-0.8, 0.15, 0)
+## ... and which way it blows.
+@export var air_jet_toward := Vector3(1, 0, 0)
+@export_range(0.01, 1.0, 0.01, "or_greater") var air_jet_radius := 0.08
+## How far it reaches, in metres.
+@export_range(0.1, 10.0, 0.1, "or_greater") var air_jet_reach := 1.5
+
+@export_group("Fuel jet")
+## Fuel blown in, in a second (as `fuel`). 0: none. It burns where it meets the flame and not elsewhere.
+@export_range(0.0, 40.0, 0.1, "or_greater") var fuel_jet := 0.0
+## How fast it leaves the jet, in m/s.
+@export_range(0.0, 40.0, 0.1, "or_greater") var fuel_jet_speed := 4.0
+## Where the jet starts, in the node's space, ...
+@export var fuel_jet_at := Vector3(-0.6, 0.3, 0)
+## ... and which way it blows.
+@export var fuel_jet_toward := Vector3(1, 0, 0)
+@export_range(0.01, 1.0, 0.01, "or_greater") var fuel_jet_radius := 0.06
+## How far it reaches, in metres.
+@export_range(0.1, 10.0, 0.1, "or_greater") var fuel_jet_reach := 1.5
 
 @export_group("Gas")
 ## How strongly hot gas rises, in m/s² for the hottest.
@@ -44,6 +71,8 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 ## The part of the smoke that is lost in a second.
 @export_range(0.0, 5.0, 0.01) var fading := 0.35
 @export var wind := Vector3.ZERO
+## A fire that is carried trails behind: the node's own speed counts as wind against it. Off: the gas moves with the node.
+@export var trails := true
 @export var closed_floor := true
 ## Which bodies it goes around.
 @export_flags_3d_physics var collision_mask := 1
@@ -73,6 +102,8 @@ var _left := 0.0
 var _clock := 0.0
 var _flash := 0.0                              # light of the explosions, fades
 var _bursts := []                              # [where in the node's space, radius, strength, seconds left]
+var _was := Vector3.INF                        # where the node was at the last step
+var _carried := Vector3.ZERO                   # the node's own speed, in the world, evened out
 
 
 func _again_v(v: Vector3) -> void:
@@ -164,26 +195,42 @@ func _step(dt: float) -> void:
 	var down: Vector3 = ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN)
 	var sun := _sun()
 	var toward: Vector3 = (into.basis * sun[0]).normalized()
-	var air := into.basis * wind
+	var moved := Vector3.ZERO
+	if trails and _was != Vector3.INF:
+		moved = (global_position - _was) / dt
+		if moved.length() > 50.0:              # put somewhere else, not carried
+			moved = Vector3.ZERO
+	_was = global_position
+	_carried = _carried.lerp(moved, 0.5)
+	var air := into.basis * (wind - _carried)  # the air stands still while the fire goes through it
 	var up := into.basis * -down.normalized()
 	var solids: PackedFloat32Array = Solids.near(self, size, collision_mask, Gas.SOLIDS).rows
 	var p := PackedFloat32Array([0, 0, 0, 0, size.y / _gas.n.y, dt, whirls, solids.size() / 28, up.x, up.y, up.z, lift, air.x, air.y, air.z, smoke_weight,
 		burn_rate, 1.2, soot, 1.5, cooling, 0.25, fading, float(closed_floor), toward.x, toward.y, toward.z, density, _clock, 0, 0, 0])
+	var jets := PackedFloat32Array()
+	if air_jet > 0.0 and air_jet_toward != Vector3.ZERO:
+		var way := air_jet_toward.normalized()
+		jets.append_array([air_jet_at.x, air_jet_at.y, air_jet_at.z, air_jet_radius, way.x * air_jet, way.y * air_jet, way.z * air_jet, air_jet_reach, 0, 0, 0, 0])
+		if blown_at(Vector3(0.0, radius * 0.5, 0.0)) > 2.5 + 6.0 * radius * heat:
+			lit = false
+	if fuel_jet > 0.0 and fuel_jet_speed > 0.0 and fuel_jet_toward != Vector3.ZERO:
+		var way := fuel_jet_toward.normalized() * fuel_jet_speed
+		jets.append_array([fuel_jet_at.x, fuel_jet_at.y, fuel_jet_at.z, fuel_jet_radius, way.x, way.y, way.z, fuel_jet_reach, fuel_jet, 0, 0, 0])
 	var sources := PackedFloat32Array()
 	if emitting:
-		sources.append_array([0.0, radius * 0.5, 0.0, radius, fuel, smoke, heat, speed])
+		sources.append_array([0.0, radius * 0.5, 0.0, radius, fuel, smoke, heat if lit else 0.0, speed])
 	for b in _bursts:
 		if sources.size() < Gas.SOURCES * 8:
 			sources.append_array([b[0].x, b[0].y, b[0].z, b[1], 22.0 * b[2], 10.0 * b[2], 0.9, 1.0 * b[2]])
 		b[3] -= dt
 	_bursts = _bursts.filter(func(b: Array) -> bool: return b[3] > 0.0)
-	_gas.step(p, sources, solids)
+	_gas.step(p, sources, solids, jets)
 	_seen[0].texture_rd_rid = _gas.gas
 	var look: ShaderMaterial = _box.material_override
 	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
-	var burning := float(emitting and fuel > 0.0 and heat >= 0.08)
+	var burning := float(emitting and lit and fuel > 0.0 and heat >= 0.08)
 	burning += _flash
 	_flash *= exp(-3.0 * dt)
 	_lamp.visible = light_energy > 0.0
@@ -191,6 +238,18 @@ func _step(dt: float) -> void:
 	_lamp.omni_range = maxf(4.0 * size.x, 12.0 * radius)
 	var flicker := 1.0 + 0.18 * sin(_clock * 11.0) + 0.12 * sin(_clock * 23.7 + 1.3)
 	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * burning * flicker, 0.3)
+
+
+## How fast the air jet blows at `at`, in the node's space, in m/s: as gas.comp has it, slower as the jet widens.
+func blown_at(at: Vector3) -> float:
+	if air_jet <= 0.0 or air_jet_toward == Vector3.ZERO:
+		return 0.0
+	var way := air_jet_toward.normalized()
+	var d := at - air_jet_at
+	var along := d.dot(way)
+	var wide := air_jet_radius + 0.12 * maxf(along, 0.0)
+	var near := smoothstep(1.0, 0.5, (d - way * along).length() / wide) * smoothstep(-air_jet_radius, 0.0, along) * smoothstep(air_jet_reach, 0.6 * air_jet_reach, along)
+	return near * air_jet * air_jet_radius / wide
 
 
 ## The way to the light, how bright it is, and how bright the shadow is.

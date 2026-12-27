@@ -28,10 +28,12 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | Layers of cloth, or cloth that must not go through itself | the plugin |
 | Clothes on a skinned, animated character | the plugin, `FastSoftBody3D` with `body_meshes` |
 | Fur or hair that moves | the plugin, `FastHair3D` |
+| Hair in a flat, inked anime look | the plugin, `FastHair3D.cel()` on computed or replayed hair: two or three tones, one line round the whole hair |
 | Skin that dents where something touches it | the plugin, `FastFlesh3D`; for plain wobble Godot's `SpringBoneSimulator3D` |
 | A painted character whose clothes should move, come off and go on again | the plugin, `FastOutfit3D` |
 | Skin that glows with a light behind it | the plugin, `FastSkin3D`, which sets up what Godot has |
 | Cloth in water or oil, that gets wet and dries | the plugin, `FluidArea3D` |
+| Wet cloth in a flat, inked anime look | the plugin, `fast/wet.gd` `cel()`: each flat tone one darker step, with a clear edge |
 | Cloth that is light in one place and heavy in another | the plugin, `heaviest` |
 | GodotPhysics3D and one fine sheet | the plugin; it was about three times as fast in our test |
 | One or a few simple flags or sheets, with Jolt | **Godot alone.** It is faster and looks nearly as good |
@@ -40,6 +42,9 @@ into each other. Right, plugin on: the sheets lie on top of each other.
 | A game that must behave the same on every computer, such as lockstep multiplayer | **Godot alone.** GPUs round differently |
 | Fire, smoke, explosions | the plugin, `FastFire3D` |
 | Water that splashes, pours or carries things, in a box of a few metres | the plugin, `FastWater3D` |
+| Light under water: bright lines on the bottom and shafts of light that move with the waves, the bright underside of the surface | the plugin, `FastWater3D` with a `DirectionalLight3D` (`caustics`, `shafts`) |
+| Light on water: the glittering path of a low sun, long broken reflections of lamps at night | the plugin, `FastWater3D` (`glitter`, `stars`) with a low `DirectionalLight3D` or `OmniLight3D` lamps |
+| A torch that is carried, a flame blown at or out, a jet of fuel into a fire | the plugin, `FastFire3D` (`trails`, `air_jet`, `fuel_jet`, `lit`) |
 | Glass, walls, beams that break | the plugin, `FastBreakable3D`; it needs no GPU |
 | Tearing cloth, an open sea | neither; this plugin has none of them |
 

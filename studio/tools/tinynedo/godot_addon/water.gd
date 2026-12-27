@@ -41,6 +41,24 @@ const DROPS := 6                               # in a full cell
 @export_range(0.0, 20.0, 0.01) var murk := 1.2
 @export_range(8, 200, 1) var steps := 64
 
+@export_group("Light under water")
+## The sun that makes the bright lines on the bottom (from the waves of this water). Empty: the first visible
+## DirectionalLight3D of the scene. Without a sun, or at energy 0, there are none, and the water looks as before.
+@export var sun: DirectionalLight3D
+## How strong the bright lines on the bottom are. 0: the bottom as before.
+@export_range(0.0, 2.0, 0.01) var caustics := 1.0
+## How strong the shafts of sunlight in the water are. 0: none.
+@export_range(0.0, 2.0, 0.01) var shafts := 1.0
+
+@export_group("Light on water")
+## The glittering path of a low sun (below about 20 degrees) and the long, broken reflections of up to four lamps
+## (OmniLight3D and SpotLight3D, the nearest), made of many small flashes. 0: one smooth highlight, as before.
+@export_range(0.0, 2.0, 0.01) var glitter := 1.0
+## The size of one small wave that flashes, in metres.
+@export_range(0.005, 0.2, 0.001) var glint_size := 0.02
+## Rays round the brightest flashes. 0: none.
+@export_range(0.0, 2.0, 0.01) var stars := 1.0
+
 var why_not := ""
 var profile := false
 var cost := 0.0                                ## GPU milliseconds of one step, with `profile`
@@ -50,6 +68,10 @@ var _cells := 0                               # as it was when this water was ma
 var _box: MeshInstance3D
 var _seen: Texture3DRD
 var _drip := 0.0
+var _found: DirectionalLight3D               # the sun found in the scene when `sun` is empty
+var _look_for := 0                           # ticks until the scene is searched for a sun again
+var _lamps: Array[Light3D] = []              # the nearest lamps
+var _lamps_in := 0                           # ticks until the scene is searched for lamps again
 
 
 func _again_v(v: Vector3) -> void:
@@ -163,6 +185,65 @@ func _physics_process(dt: float) -> void:
 	var look: ShaderMaterial = _box.material_override
 	for v in [["tint", tint], ["murk", murk], ["steps", Quality.rays(steps, Quality.now(quality))]]:
 		look.set_shader_parameter(v[0], v[1])
+	_light(look)
+
+
+## The sun as the shader needs it: its direction in this node's space, and its colour times its energy.
+func _light(look: ShaderMaterial) -> void:
+	var s := sun
+	if s == null:
+		if not is_instance_valid(_found) or not _found.is_inside_tree():
+			_found = null
+			_look_for -= 1
+			if _look_for <= 0:
+				_look_for = 60
+				for n in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+					if (n as DirectionalLight3D).is_visible_in_tree():
+						_found = n
+						break
+		s = _found
+	var lit := Color.BLACK
+	var to := Vector3.UP
+	if s != null and s.is_visible_in_tree():
+		lit = s.light_color * s.light_energy
+		to = (global_basis.orthonormalized().inverse() * s.global_basis.z).normalized()
+	look.set_shader_parameter("light", Vector3(lit.r, lit.g, lit.b))
+	look.set_shader_parameter("light_to", to)
+	look.set_shader_parameter("caustics", caustics)
+	look.set_shader_parameter("shafts", shafts)
+	look.set_shader_parameter("shaft_steps", maxi(4, Quality.rays(steps, Quality.now(quality)) / 8))
+	look.set_shader_parameter("glitter", glitter)
+	look.set_shader_parameter("glint_size", glint_size)
+	look.set_shader_parameter("stars", stars)
+	_lamps_in -= 1
+	if _lamps_in <= 0 or _lamps.any(func(l: Light3D) -> bool: return not is_instance_valid(l)):
+		_lamps_in = 60
+		_find_lamps()
+	var at := PackedVector4Array()
+	var lit_ := PackedVector3Array()
+	var into := global_transform.orthonormalized().affine_inverse()
+	for l in _lamps:
+		if is_instance_valid(l) and l.is_visible_in_tree():
+			var q := into * l.global_position
+			var c := l.light_color * l.light_energy
+			at.append(Vector4(q.x, q.y, q.z, 1.0))
+			lit_.append(Vector3(c.r, c.g, c.b))
+	look.set_shader_parameter("lamps", at.size())
+	while at.size() < 4:
+		at.append(Vector4.ZERO)
+		lit_.append(Vector3.ZERO)
+	look.set_shader_parameter("lamp_at", at)
+	look.set_shader_parameter("lamp_light", lit_)
+
+
+func _find_lamps() -> void:
+	var all: Array[Light3D] = []
+	for n in get_tree().root.find_children("*", "Light3D", true, false):
+		if (n is OmniLight3D or n is SpotLight3D) and (n as Light3D).is_visible_in_tree():
+			all.append(n)
+	var here := global_position
+	all.sort_custom(func(a: Light3D, b: Light3D) -> bool: return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))
+	_lamps = all.slice(0, 4)
 
 
 func _pushed(r: PackedInt32Array, who: Array[RID], back: Basis) -> void:

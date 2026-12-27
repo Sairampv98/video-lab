@@ -4,6 +4,7 @@ extends RefCounted
 const OPS: Array[String] = ["MOVE", "DIVIDE", "PRESS", "FREE", "SHADE"]
 const SOURCES := 8
 const SOLIDS := 16
+const JETS := 4                                 # jets of air or fuel, 12 floats each (cloud batch 47)
 
 static var _shader := {}
 static var _pipe := {}
@@ -53,7 +54,7 @@ func _init(cells: Vector3i) -> void:
 	_tex.press = _texture(RenderingDevice.DATA_FORMAT_R32_SFLOAT, n)
 	_tex.swell = _texture(RenderingDevice.DATA_FORMAT_R16_SFLOAT, n)
 	_tex.shade = _texture(RenderingDevice.DATA_FORMAT_R16_SFLOAT, (n + Vector3i.ONE) / 2)
-	_params = _rd.storage_buffer_create(128 + SOURCES * 32 + SOLIDS * 112)
+	_params = _rd.storage_buffer_create(128 + SOURCES * 32 + SOLIDS * 112 + JETS * 48)
 	shade = _tex.shade
 	gas = _tex.gas0
 	for turn in 2:                             # MOVE reads gas[turn] and writes the other; speeds go 0 -> 1 -> 0 in every step
@@ -105,14 +106,20 @@ func _bind(op: String, vel: String, gas_: String, vel_to: String, gas_to: String
 	return _rd.uniform_set_create(out, _shader[op], 0)
 
 
-## `params`: the first 32 floats of the buffer in gas.comp (n as whole numbers), then 8 floats for a source, 28 for a solid.
-func step(params: PackedFloat32Array, sources: PackedFloat32Array, solids: PackedFloat32Array) -> void:
+## `params`: the first 32 floats of the buffer in gas.comp (n as whole numbers), then 8 floats for a source, 28 for a solid,
+## 12 for a jet. The number of jets goes into the 30th float.
+func step(params: PackedFloat32Array, sources: PackedFloat32Array, solids: PackedFloat32Array, jets := PackedFloat32Array()) -> void:
+	params = params.duplicate()
+	params[29] = mini(jets.size() / 12, JETS)
 	var bytes := params.to_byte_array()
 	for v in [[0, n.x], [4, n.y], [8, n.z], [12, sources.size() / 8]]:
 		bytes.encode_s32(v[0], v[1])
 	bytes.append_array(sources.to_byte_array())
 	bytes.resize(128 + SOURCES * 32)
 	bytes.append_array(solids.to_byte_array())
+	if not jets.is_empty():
+		bytes.resize(128 + SOURCES * 32 + SOLIDS * 112)
+		bytes.append_array(jets.slice(0, JETS * 12).to_byte_array())
 	_rd.buffer_update(_params, 0, bytes.size(), bytes)
 	_rd.capture_timestamp("gas start")
 	var l := _rd.compute_list_begin()

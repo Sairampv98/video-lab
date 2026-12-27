@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, flesh, shapes, skin, quality, fire, water, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecarry, fireblow, firefuel, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -840,6 +840,307 @@ func _longhair() -> void:
 	got["seconds"] = (Time.get_ticks_msec() - from) / 1000.0
 
 
+## The anime look for hair (cloud batch 43, Hair.cel()): long brown hair, computed and then replayed, drawn in its own look
+## and in the anime look. Counts the tones (shades that hold at least 3 % of the hair) and the ink, and how much of the ink
+## touches the background: an outline round the whole hair, not round every hair.
+func _celhair() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var file := "user://selftest_celhair_%d.res" % OS.get_process_id()
+	var view := SubViewport.new()
+	view.size = Vector2i(256, 256)
+	view.world_3d = root.world_3d
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0.25, 1.0, 0.65), Vector3(0, 0.9, 0))
+	var sky := WorldEnvironment.new()
+	sky.environment = Environment.new()
+	sky.environment.background_mode = Environment.BG_COLOR
+	sky.environment.background_color = Color(0.6, 0.8, 1.0)
+	sky.environment.ambient_light_color = Color(0.3, 0.3, 0.3)
+	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	stage.add_child(sky)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(3, 1, -1), Vector3.ZERO)       # from the side: one side lit, the other in shade
+	for round_ in 2:
+		var all := Node3D.new()
+		var skull := MeshInstance3D.new()
+		skull.name = "Skull"
+		skull.mesh = SphereMesh.new()
+		skull.mesh.radius = 0.1
+		skull.mesh.height = 0.2
+		var grey := StandardMaterial3D.new()              # a flat grey head, told apart from the hair by its colour; it hides the
+		grey.albedo_color = Color(0.9, 0.9, 0.9)          # ink behind it as a head does
+		grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		skull.mesh.material = grey
+		skull.position = Vector3(0, 1, 0)
+		all.add_child(skull)
+		var h := Hair.new()
+		h.name = "Hair"
+		h.strands = 1200
+		h.hairs_each = 12
+		h.root_tint = Color(0.6, 0.33, 0.15)              # brown on the grey head
+		h.tip_tint = Color(0.6, 0.33, 0.15)
+		h.length = 0.3
+		h.points_each = 12
+		h.touch_body = true
+		h.lie = 0.8
+		skull.add_child(h)
+		var r := Replay.new()
+		r.name = "Replay"
+		r.mode = Replay.Mode.RECORD if round_ == 0 else Replay.Mode.PLAY
+		r.file = file
+		r.seconds = 1.0
+		all.add_child(r)
+		stage.add_child(all)
+		var node: MeshInstance3D = h
+		var name_ := "live"
+		if round_ == 0:
+			while r.why_not == "" and (r.recording == null or r.recording.count < 30):
+				await RenderingServer.frame_post_draw
+		else:
+			name_ = "replayed"
+			r.playing = false
+			r.time = 25.5 / 30.0
+			await _ticks(6)
+			for k in r.recording.tracks.size():
+				if r.recording.tracks[k].kind == "hair":
+					node = r._shown[k].node
+		got[name_ + "_why_not"] = r.why_not
+		for look in ["own", "cel"]:
+			if look == "cel":
+				got[name_ + "_took"] = Hair.cel(node, {"tones": 3, "ink_px": 2.0})
+			for t in 4:
+				await process_frame
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			var seen := view.get_texture().get_image()
+			if keep != "":
+				seen.save_png(keep.path_join("%s_%s.png" % [name_, look]))
+			got[name_ + "_" + look] = _tones(seen, sky.environment.background_color)
+		all.queue_free()
+		await process_frame
+	got["skull_cel"] = Hair.cel(MeshInstance3D.new(), {})
+	DirAccess.remove_absolute(file)
+
+
+## Wet cloth in the anime look (cloud batch 44, wet.gd cel()): a cloth of two flat tones, wet on the left and dry on the
+## right with a soft change between, under the dark the plugin lays over wet cloth. Counts the colours that hold at least
+## 0.3 % of the picture: in the look the two tones and their darker steps, four, with a clear edge.
+func _celwet() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	const Wet := preload("wet.gd")
+	var view := SubViewport.new()
+	view.size = Vector2i(256, 256)
+	view.world_3d = root.world_3d
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 1.8
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 0, 3), Vector3.ZERO)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(1, 1, 3), Vector3.ZERO)
+	var at := PackedVector3Array()
+	var colours := PackedColorArray()
+	var wet := PackedFloat32Array()
+	var index := PackedInt32Array()
+	var n := 33
+	for half in 2:                                    # two strips, each its own flat tone
+		var first := at.size()
+		for i in n:
+			for row in 2:
+				var x := -1.2 + 2.4 * i / float(n - 1)
+				at.append(Vector3(x, -1.2 + 1.2 * (half + row), 0))
+				colours.append([Color(0.85, 0.55, 0.3), Color(0.3, 0.45, 0.8)][half])
+				wet.append(clampf(0.5 - x * 0.6, 0.0, 1.0))      # wet on the left, dry on the right, softly between
+		for i in n - 1:
+			var k := first + i * 2
+			index.append_array([k, k + 2, k + 1, k + 1, k + 2, k + 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_CUSTOM3] = wet
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+	var flat := StandardMaterial3D.new()               # stands in for a look's flat tone
+	flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flat.vertex_color_use_as_albedo = true
+	flat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cloth := MeshInstance3D.new()
+	cloth.mesh = mesh
+	cloth.material_override = flat
+	cloth.material_overlay = Wet.over(flat, 0.45)
+	stage.add_child(cloth)
+	for look in ["own", "cel"]:
+		if look == "cel":
+			Wet.cel(cloth)
+		for t in 3:
+			await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var seen := view.get_texture().get_image()
+		if keep != "":
+			seen.save_png(keep.path_join("wet_%s.png" % look))
+		var count := {}
+		for y in seen.get_height():
+			for x in seen.get_width():
+				var c := seen.get_pixel(x, y)
+				var key := Vector3i(int(c.r * 64.0), int(c.g * 64.0), int(c.b * 64.0))
+				count[key] = count.get(key, 0) + 1
+		var colours_ := 0
+		for k in count:
+			colours_ += int(count[k] >= 0.003 * seen.get_width() * seen.get_height())
+		got[look + "_colours"] = colours_
+	got["cel_meta"] = cloth.get_meta(Wet.CEL, false)
+
+
+func _tones(seen: Image, bg: Color) -> Dictionary:
+	var w := seen.get_width()
+	var h := seen.get_height()
+	var kind := PackedByteArray()                      # 0 background, 1 ink, 2 hair, 3 head
+	kind.resize(w * h)
+	var bins := {}
+	var hair := 0
+	for y in h:
+		for x in w:
+			var c := seen.get_pixel(x, y)
+			if absf(c.r - bg.r) + absf(c.g - bg.g) + absf(c.b - bg.b) < 0.12:
+				continue
+			if maxf(c.r, maxf(c.g, c.b)) < 0.13:
+				kind[y * w + x] = 1
+				continue
+			if c.s < 0.12 and c.v > 0.6:
+				kind[y * w + x] = 3
+				continue
+			kind[y * w + x] = 2
+			hair += 1
+			var b := int(c.get_luminance() * 32.0)
+			bins[b] = bins.get(b, 0) + 1
+	var tones := 0
+	for b in bins:
+		tones += int(bins[b] >= 0.03 * hair)
+	var ink := 0
+	var edge := 0
+	for y in range(3, h - 3):
+		for x in range(3, w - 3):
+			if kind[y * w + x] != 1:
+				continue
+			ink += 1
+			var near := false
+			for dy in range(-3, 4):
+				for dx in range(-3, 4):
+					near = near or kind[(y + dy) * w + x + dx] == 0
+			edge += int(near)
+	return {"hair_px": hair, "tones": tones, "ink_px": ink, "ink_at_edge": float(edge) / maxf(ink, 1.0)}
+
+
+
+## Where the fuel of a fire is, in the node's space: the middle along x and how much there is (cloud batch 47).
+func _fuel(f: Node3D) -> Vector2:
+	var n: Vector3i = f._gas.n
+	var h: float = f.size.y / n.y
+	var g := _cells(f, "gas%d" % f._gas._turn)
+	var at := 0.0
+	var all := 0.0
+	for i in g.size() / 4:
+		at += g[i * 4 + 2] * (i % n.x + 0.5 - 0.5 * n.x) * h
+		all += g[i * 4 + 2]
+	return Vector2(at / maxf(all, 1.0e-6), all)
+
+
+## Where the hot gas of a fire is, in the node's space: the middle along x and how much there is, below `below` metres
+## (cloud batch 47).
+func _hot(f: Node3D, below := INF) -> Vector2:
+	var n: Vector3i = f._gas.n
+	var h: float = f.size.y / n.y
+	var g := _cells(f, "gas%d" % f._gas._turn)
+	var at := 0.0
+	var all := 0.0
+	for i in g.size() / 4:
+		if (i / n.x % n.y + 0.5) * h > below:
+			continue
+		var x := (i % n.x + 0.5 - 0.5 * n.x) * h
+		at += g[i * 4 + 1] * x
+		all += g[i * 4 + 1]
+	return Vector2(at / maxf(all, 1.0e-6), all)
+
+
+## A fire that is carried trails behind it (R11, cloud batch 47); one that stands still is as before.
+func _firecarry() -> void:
+	var fires := []
+	for k in 2:
+		var f := Fire.new()
+		f.cells = 48
+		f.position = Vector3(6.0 * k, 0, 0)
+		f.light_energy = 0.0
+		stage.add_child(f)
+		fires.append(f)
+	for t in 90:
+		await process_frame
+		fires[1].position.x += 1.5 / 60.0      # 1.5 m/s
+	for k in 2:
+		var hot := _hot(fires[k])
+		got[["still", "carried"][k] + "_hot_x_m"] = snappedf(hot.x, 0.001)
+		got[["still", "carried"][k] + "_hot"] = snappedf(hot.y, 0.1)
+	got["carried_speed"] = snappedf((fires[1].global_basis.inverse() * fires[1]._carried).x, 0.01)
+
+
+## A jet of air at the source (R12, cloud batch 47): a gentle one feeds the flame, a hard one puts it out.
+func _fireblow() -> void:
+	var fires := []
+	for k in 3:
+		var f := Fire.new()
+		f.cells = 48
+		f.position = Vector3(6.0 * k, 0, 0)
+		f.light_energy = 0.0
+		f.air_jet_radius = 0.25                # as wide as the flame
+		stage.add_child(f)
+		fires.append(f)
+	for t in 110:
+		await process_frame
+		if t == 40:                            # it burns first, then the jets start
+			for k in 3:
+				got[["none", "gentle", "hard"][k] + "_hot_before"] = snappedf(_hot(fires[k]).y, 0.1)
+				fires[k].air_jet = [0.0, 3.0, 14.0][k]
+	for k in 3:
+		var name_: String = ["none", "gentle", "hard"][k]
+		var hot := _hot(fires[k])
+		got[name_ + "_hot"] = snappedf(hot.y, 0.1)
+		got[name_ + "_hot_x_m"] = snappedf(hot.x, 0.001)
+		got[name_ + "_flame"] = snappedf(_hot(fires[k], 0.6).y, 0.1)   # at the source, where it burns
+		got[name_ + "_lit"] = fires[k].lit
+		got[name_ + "_at_source_mps"] = snappedf(fires[k].blown_at(Vector3(0, fires[k].radius * 0.5, 0)), 0.01)
+
+
+## A jet of fuel (R13, cloud batch 47): into a flame it burns along the jet, without a flame it only spreads.
+func _firefuel() -> void:
+	var fires := []
+	for k in 4:                                # a flame, a flame with the jet, the jet alone, a slow jet alone
+		var f := Fire.new()
+		f.cells = 48
+		f.position = Vector3(6.0 * k, 0, 0)
+		f.light_energy = 0.0
+		f.emitting = k < 2
+		f.fuel_jet = 0.0 if k == 0 else 6.0
+		f.fuel_jet_speed = 1.0 if k == 3 else 4.0
+		stage.add_child(f)
+		fires.append(f)
+	for t in 90:
+		await process_frame
+	for k in 4:
+		var name_: String = ["flame", "fed", "alone", "slow"][k]
+		var hot := _hot(fires[k])
+		var fuel := _fuel(fires[k])
+		got[name_ + "_hot"] = snappedf(hot.y, 0.1)
+		got[name_ + "_hot_x_m"] = snappedf(hot.x, 0.001)
+		got[name_ + "_fuel"] = snappedf(fuel.y, 0.1)
+		got[name_ + "_fuel_x_m"] = snappedf(fuel.x, 0.001)
+
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:
 	var cloth := _sheet(Vector3(0, 1, 0), 16, 1.0, SoftNode)
@@ -1267,6 +1568,273 @@ func _water() -> void:
 	got["light_ball_m"] = bob
 	got["heavy_ball_m"] = balls[1].position.y
 
+
+## Light under water (cloud batch 45): bright lines on the bottom and shafts in the water, from the waves of the computed
+## water, and the underside of the surface seen from below.
+func _waterlight() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()                 # light enough to see the bottom without the sun
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 1.2
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(0.4, 2.0, 0.6), Vector3.ZERO)
+	var sand := StandardMaterial3D.new()
+	sand.albedo_color = Color(0.78, 0.72, 0.6)
+	var views := {}
+	var waters := {}
+	for k: String in ["calm", "wave"]:
+		var x := -3.0 if k == "calm" else 3.0
+		var w := Water.new()
+		w.size = Vector3(1.6, 0.5, 1.6)
+		w.cells = 32
+		w.position = Vector3(x, 0, 0)
+		w.fill_to = Vector3(1, 0.5, 1) if k == "calm" else Vector3(0.3, 0.95, 1)
+		stage.add_child(w)
+		waters[k] = w
+		var bottom := MeshInstance3D.new()
+		bottom.mesh = PlaneMesh.new()
+		bottom.mesh.size = Vector2(2.4, 2.4)
+		bottom.material_override = sand
+		bottom.position = Vector3(x, -0.002, 0)
+		stage.add_child(bottom)
+		var view := SubViewport.new()
+		view.size = Vector2i(240, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 40.0
+		view.add_child(cam)
+		cam.look_at_from_position(Vector3(x, 2.6, 0.01), Vector3(x, 0, 0))
+		views[k] = view
+	var side := SubViewport.new()                      # the shafts: through the side of the tank, as in an aquarium
+	side.size = Vector2i(240, 240)
+	side.world_3d = root.world_3d
+	side.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(side)
+	var side_cam := Camera3D.new()
+	side_cam.fov = 40.0
+	side.add_child(side_cam)
+	side_cam.look_at_from_position(Vector3(0, 0.32, 2.1), Vector3(0, 0.3, 0))
+	views["side"] = side
+	var deep := Water.new()                            # a deeper tank whose water falls over
+	deep.size = Vector3(1.2, 1.0, 1.2)
+	deep.cells = 32
+	deep.fill_to = Vector3(0.35, 0.95, 1)
+	stage.add_child(deep)
+	waters["side"] = deep
+	var toggle := {"calm": "caustics", "wave": "caustics", "side": "shafts"}
+	var lines := {}                                    # brightness that the caustics add or take, per pixel
+	for t in 73:
+		await physics_frame
+		if t not in [60, 72]:
+			continue
+		for k in views:                                # the same moment of the water in every picture
+			waters[k].process_mode = Node.PROCESS_MODE_DISABLED
+		for k in views:
+			for lit in [true, false]:
+				var two := []
+				for c in [1.0, 0.0]:
+					sun.visible = lit
+					waters[k].set(toggle[k], c)
+					waters[k]._light(waters[k]._box.material_override)
+					await process_frame
+					views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+					await RenderingServer.frame_post_draw
+					two.append(views[k].get_texture().get_image())
+				var name := "%s_%s_%d" % [k, "sun" if lit else "dark", t]
+				if keep != "" and lit:
+					two[0].save_png(keep.path_join("waterlight_%s.png" % name))
+				lines[name] = _difference(two[0], two[1])
+				got[name + "_lines"] = snappedf(_mean(lines[name]), 0.0001)
+		for k in views:
+			waters[k].set(toggle[k], 1.0)
+			waters[k].process_mode = Node.PROCESS_MODE_INHERIT
+		sun.visible = true
+	waters.calm.process_mode = Node.PROCESS_MODE_DISABLED
+	for k: String in ["up", "grazing", "under"]:       # from under the calm water: Snell's window and the mirror beyond it
+		var view := SubViewport.new()
+		view.size = Vector2i(240, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 90.0 if k == "under" else 30.0
+		view.add_child(cam)
+		var at := Vector3(-3.0, 0.07, 0.35)
+		var to: Vector3 = {"up": Vector3(0, 1, 0.001), "grazing": Vector3(0, 0.27, -1), "under": Vector3(0, 1, -1)}[k]
+		cam.look_at_from_position(at, at + to)
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var seen := view.get_texture().get_image()
+		if keep != "":
+			seen.save_png(keep.path_join("waterlight_%s.png" % k))
+		var sum := 0.0
+		for y in range(80, 160):
+			for x in range(80, 160):
+				sum += seen.get_pixel(x, y).get_luminance() / 6400.0
+		got[k + "_brightness"] = snappedf(sum, 0.001)
+	for k in ["calm", "wave", "side"]:                 # how much the lines and shafts changed between the two moments
+		var a: PackedFloat32Array = lines[k + "_sun_60"]
+		var b: PackedFloat32Array = lines[k + "_sun_72"]
+		var change := PackedFloat32Array()
+		for i in a.size():
+			change.append(absf(a[i] - b[i]))
+		got[k + "_moved"] = snappedf(_mean(change), 0.0001)
+
+
+
+## Light on water (cloud batch 46): the glittering path of a low sun from two places, a lamp's long reflection at
+## night, still water that does not flicker, and a high sun that keeps its one highlight.
+func _waterglitter() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.45, 0.5, 0.6)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.5, 0.55, 0.6)
+	env.environment.ambient_light_energy = 0.5
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var w := Water.new()
+	w.size = Vector3(4, 0.3, 4)
+	w.cells = 40
+	w.fill_to = Vector3(1, 0.5, 1)
+	stage.add_child(w)
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 3.0
+	lamp.light_color = Color(1.0, 0.8, 0.5)
+	lamp.omni_range = 6.0
+	lamp.visible = false
+	lamp.position = Vector3(0, 0.9, -1.4)
+	stage.add_child(lamp)
+	var bulb := MeshInstance3D.new()                   # what the camera sees of the lamp
+	bulb.mesh = SphereMesh.new()
+	bulb.mesh.radius = 0.05
+	bulb.mesh.height = 0.1
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.85, 0.6)
+	bulb.material_override = glow
+	bulb.visible = false
+	lamp.add_child(bulb)
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 240)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	view.add_child(cam)
+	var places := [[Vector3(0, 0.9, 2.6), Vector3(0, 0.1, -1.0)], [Vector3(-1.3, 0.7, 2.4), Vector3(0.6, 0.1, -1.0)]]
+	var to_sun := Vector3(0.25, 0.17, -1).normalized()        # about 10 degrees high, behind the water
+	sun.look_at_from_position(to_sun, Vector3.ZERO)
+	await _ticks(40)
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	var shot := func(glitter: float) -> Image:
+		w.glitter = glitter
+		w._light(w._box.material_override)
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	for i in places.size():                            # the path points to the sun
+		cam.look_at_from_position(places[i][0], places[i][1])
+		var with: Image = await shot.call(1.0)
+		var without: Image = await shot.call(0.0)
+		if keep != "":
+			with.save_png(keep.path_join("glitter_sun_%d.png" % i))
+		var flashes := _bright_places(with, without, 0.25)
+		got["sun_%d_flashes" % i] = flashes.size()
+		var sum := 0.0
+		for f in flashes:
+			sum += f.x
+		got["sun_%d_path_x" % i] = snappedf(sum / maxf(flashes.size(), 1.0) / view.size.x, 0.001)
+		got["sun_%d_sun_x" % i] = snappedf(cam.unproject_position(cam.global_position + to_sun * 1000.0).x / view.size.x, 0.001)
+	w.process_mode = Node.PROCESS_MODE_INHERIT       # still water runs on: the flashes stay where they are
+	cam.look_at_from_position(places[0][0], places[0][1])
+	var before: Image = await shot.call(1.0)
+	await _ticks(1)
+	var after: Image = await shot.call(1.0)
+	var a := _bright_places(before, after, -1.0)
+	var on_before := 0
+	var changed := 0
+	for y in before.get_height():
+		for x in before.get_width():
+			var p := before.get_pixel(x, y).get_luminance()
+			var q := after.get_pixel(x, y).get_luminance()
+			on_before += int(p > 0.8)
+			changed += int((p > 0.8) != (q > 0.8))
+	got["still_flash_px"] = on_before
+	got["still_changed_px"] = changed
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	sun.look_at_from_position(Vector3(0.4, 2.0, 0.6), Vector3.ZERO)  # a high sun: its one highlight, nothing new
+	var high_with: Image = await shot.call(1.0)
+	var high_without: Image = await shot.call(0.0)
+	got["high_sun_same"] = high_with.get_data() == high_without.get_data()
+	sun.visible = false                                # night, one lamp
+	env.environment.background_color = Color(0.02, 0.03, 0.06)
+	env.environment.ambient_light_energy = 0.05
+	lamp.visible = true
+	bulb.visible = true
+	w._lamps_in = 0
+	var night_with: Image = await shot.call(1.0)
+	var night_without: Image = await shot.call(0.0)
+	if keep != "":
+		night_with.save_png(keep.path_join("glitter_lamp.png"))
+	var lit := _bright_places(night_without, null, 0.5)           # the bulb itself
+	var low := 1e9
+	var high := -1e9
+	for f in lit:
+		low = minf(low, f.y)
+		high = maxf(high, f.y)
+	got["lamp_px_high"] = high - low + 1.0 if lit.size() > 0 else 0.0
+	var seen := cam.unproject_position(lamp.global_position).x
+	low = 1e9
+	high = -1e9
+	for f in _bright_places(night_with, night_without, 0.15):
+		if absf(f.x - seen) < 0.1 * view.size.x:
+			low = minf(low, f.y)
+			high = maxf(high, f.y)
+	got["reflection_px_long"] = high - low + 1.0 if high > low else 0.0
+
+
+## Pixels that are brighter in a than in b by more than `by` (b null: brighter than `by`), as (x, y).
+func _bright_places(a: Image, b: Variant, by: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if by < 0.0:
+		return out
+	for y in a.get_height():
+		for x in a.get_width():
+			var l := a.get_pixel(x, y).get_luminance()
+			if (b == null and l > by) or (b != null and l - (b as Image).get_pixel(x, y).get_luminance() > by):
+				out.append(Vector2(x, y))
+	return out
+
+## Brightness of a minus brightness of b, for each pixel of the middle half of two pictures.
+func _difference(a: Image, b: Image) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for y in range(a.get_height() / 4, a.get_height() * 3 / 4):
+		for x in range(a.get_width() / 4, a.get_width() * 3 / 4):
+			out.append(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance())
+	return out
+
+
+func _mean(v: PackedFloat32Array) -> float:
+	var sum := 0.0
+	for x in v:
+		sum += absf(x)
+	return sum / maxf(v.size(), 1.0)
 
 func _break() -> void:
 	var box := BoxMesh.new()

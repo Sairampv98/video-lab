@@ -137,6 +137,45 @@ func on_gpu() -> bool:
 	return _hair != null
 
 
+## The anime look for hair (cloud batch 43): give a hair node, computed (FastHair3D) or replayed (FastReplay3D's hair), two
+## or three flat tones and one ink line round the whole hair, with its strands still moving as before. A look that sets
+## each mesh's own materials calls this for hair, because hair draws with `material_override`, which wins over them:
+##   load("res://addons/godot_tinynedo/strands.gd").cel(mesh_instance, {"tones": 3, "shadow": 0.62, "ink_px": 3.0})
+## opts: tones (2 or 3), shadow (the darkest tone as a share of the lit one), ink_px, ink (colour), hair_depth (metres the
+## ink lies behind the hair: 0.25, behind the whole head, so the line goes round the hair as a whole, not round each hair);
+## {"off": true} gives the hair back its own look. Returns false for a mesh that is no hair of this plugin.
+static func cel(node: MeshInstance3D, opts := {}) -> bool:
+	var old := node.material_override as ShaderMaterial
+	if old == null or old.shader == null:
+		return false
+	var path := old.shader.resource_path.get_file()
+	var replayed := path.begins_with("replay_hair")
+	if not (path.begins_with("hair") or replayed) or path.ends_with("_ink.gdshader"):
+		return false
+	var base := "res://addons/godot_tinynedo/fast/" + ("replay_hair" if replayed else "hair")
+	var m := ShaderMaterial.new()
+	m.shader = load(base + (".gdshader" if opts.get("off", false) else "_cel.gdshader"))
+	for u in old.shader.get_shader_uniform_list():        # the movement (a replay's picture and box) and the colours stay
+		var v: Variant = old.get_shader_parameter(u.name)
+		if v != null:
+			m.set_shader_parameter(u.name, v)
+	if not opts.get("off", false):
+		m.set_shader_parameter("tones", clampi(int(opts.get("tones", 3)), 2, 3))
+		m.set_shader_parameter("shadow", float(opts.get("shadow", 0.62)))
+		var ink := ShaderMaterial.new()
+		ink.shader = load(base + "_ink.gdshader")
+		for u in old.shader.get_shader_uniform_list():
+			var v: Variant = old.get_shader_parameter(u.name)
+			if v != null:
+				ink.set_shader_parameter(u.name, v)
+		ink.set_shader_parameter("px", float(opts.get("ink_px", 3.0)))
+		ink.set_shader_parameter("depth", float(opts.get("hair_depth", 0.25)))
+		ink.set_shader_parameter("ink", opts.get("ink", Color(0.08, 0.06, 0.06)))
+		m.next_pass = ink
+	node.material_override = m
+	return true
+
+
 ## Again with the properties as they are now.
 func grow() -> void:
 	_exit_tree()

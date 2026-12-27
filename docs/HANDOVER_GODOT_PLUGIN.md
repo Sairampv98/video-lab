@@ -19,6 +19,30 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 >
 > Ask me before you commit or push. Both repositories are public.
 
+## Cloud batches on cloud-plugin (2026-12-26)
+
+- 43 (b345804): `FastHair3D.cel(node, opts)` gives computed or replayed hair two or three flat tones and one ink line round the
+  whole hair (each hair drawn wider, 0.25 m behind). New shaders `fast/hair_cel`, `hair_ink`, `replay_hair_cel`, `replay_hair_ink`;
+  the body of `replay_hair.gdshader` moved unchanged to `replay_hair.gdshaderinc`. Self-test part `celhair`.
+- 44 (f43890f): `fast/wet.gd` `cel(node)` makes wet cloth one darker step of each flat tone, with a clear edge and no shine;
+  `driver.gd` keeps the choice when the cloth gets wet again. Without it the picture is the same, byte for byte. Self-test part `celwet`.
+- For SAI: `anime_look.gd` (previz2godot, outside this track) does not call the two yet. One line each, for a hair node and
+  for a cloth mesh, is in the comments above `cel()` in `strands.gd` and `fast/wet.gd`. Pictures: `docs/pictures/cel_hair_batch43.png`,
+  `wet_cloth_batch44.png`. Run `tests.test_tinynedo` on a real GPU too: here only lavapipe.
+- 45 (9da435c, 2df3bdf, fff99f6): light under water in `fast/liquid.gdshader` via new `water_light.gdshaderinc`: caustics
+  as an area ratio from each column's computed water, shafts marched through it, Snell's window from below. `FastWater3D`:
+  `sun` (else the first DirectionalLight3D), `caustics`, `shafts`. No sun: the same picture, byte for byte. Ported by hand
+  from minamo (github.com/kanaworksai-hue/minamo, MIT, 東京AI映像合同会社): Fresnel, area-ratio caustics, shift by the
+  refracted sun, shafts with the contrast re-expanded, the view from below. WaterThreeJS (MIT): nothing taken;
+  web-ocean-3d: no licence named, not read. Along the sides of the box the drops thin out, so the lines fade there.
+- 46 (30d0335): `water_glitter.gdshaderinc`: a low sun (below about 20°) and up to four lamps flash from 2 cm patches with
+  slopes of their own; `glitter`, `glint_size`, `stars`. The highlight of a high sun still uses the old fixed `to_sun`.
+- 47 (f285d95, 73c81a2, 660ec47): `FastFire3D` `trails`, air jet (`air_jet`, `blown_at()`, `lit`), fuel jet (`fuel_jet`);
+  gas.comp takes up to four jets. A still fire gives the same numbers in part `fire`.
+- For SAI: pictures `docs/pictures/water_light_batch45_*.png`, `water_glitter_batch46.png` (lavapipe). Replayed water keeps
+  the sun and lamps of the moment it was recorded. Run `tests.test_tinynedo` on a real GPU: shafts and stars cost many
+  texture reads; here only lavapipe. Track B (43 to 47) is done.
+
 ## Where it stands and what comes next (2026-12-25)
 
 - All branches of video-lab on GitHub were level at `ca4683f`, with the plugin's last commit `087b7fc` in it, its files unchanged. The sheet3d session reports the whole suite on

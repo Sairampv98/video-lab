@@ -470,6 +470,10 @@ func _show(picture: int) -> void:
 					_shown[k].picture = ImageTexture.create_from_image(image)
 					node.material_override.set_shader_parameter("place", _shown[k].picture)
 				node.material_override.set_shader_parameter("box", Vector4(t.box[i * 4], t.box[i * 4 + 1], t.box[i * 4 + 2], t.box[i * 4 + 3]))
+				var ink: ShaderMaterial = node.material_override.next_pass as ShaderMaterial   # the anime look's ink (strands.gd cel())
+				if ink != null:
+					ink.set_shader_parameter("place", _shown[k].picture)
+					ink.set_shader_parameter("box", node.material_override.get_shader_parameter("box"))
 			"volume":
 				_volume_shown(t, _shown[k], b, i)
 

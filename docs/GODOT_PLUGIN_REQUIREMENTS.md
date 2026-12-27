@@ -206,6 +206,24 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   the room's strength 0.5. Limit: the room in the probe does not move; a moving fire shows by its highlight lamps only.
   Pictures: `docs/pictures/metal_glass_old_presets_batch58.png` (old way left, presets right),
   `metal_glass_four_frames_batch58.png` (presets, four frames in a row).
+- **Every effect in one scene, cloud batch 59** (same machine, `bench_effects.gd -- all|few 640x360 5`, the scene of
+  `fast/all_effects.gd`: a character with 1,200 strands of 12 hairs and a cloth cape, a campfire of 64 cells, a pond of 48 cells
+  with caustics, shafts, glitter and stars, reflections (the pond mirrors the scene; a metal ball and a pane of glass with the
+  room probe of batch 58), a pane of glass shot in every case. Whole frame, three turns, medians; each effect's share is what
+  the frame loses without it). `all`: 413 ms; without the character 235 (its share 178), without the fire 377 (36), without
+  the water 292 (121), without the reflections 402 (11), without the breaking glass 412 (nothing the drift shows); none of them
+  62 (Godot, the floor, the wall and the plugin's waiting solvers). `few` (character, fire, water): 396 ms; their shares 194,
+  25 and 101; none 62. New way found here: the water's mirror (batch 57) drew the 14,400 hairs a second time, 211 ms (617 or
+  624 against 413), for a head that is a few pixels in the water. `mirror_leave_out` on FastWater3D: layers the mirror leaves
+  out; the scene puts the hair on layer 18 and leaves it out, the old way is `mirror_leave_out = 0`. Same moment,
+  `selftest.gd alleffects` (320x240): each effect running (hair and cape on the GPU, the fire without a reason not to burn,
+  the probe drawn once, the mirror on), the pane in 17 pieces, and each one seen in the picture: the mean brightness changes by
+  0.0079 without the character, 0.1179 without the fire, 0.0659 without the water, 0.0244 without the reflections and 0.0052
+  without the glass, against 0.0000 for the same picture again. **Push-back** on the targets: lavapipe at 640x360 is at 2.4
+  frames a second with everything, 14 times the 33 ms of target 3; the hair is 43 % of it, the water 29 %. What an integrated
+  GPU does at 1080p (targets 1 and 2) can only be measured on the laptop: `bench_effects.gd -- all 1920x1080` and `few`.
+  Pictures: `docs/pictures/all_effects_hair_in_mirror_left_out_batch59.png` (the hair in the mirror left, left out right),
+  `all_effects_four_frames_batch59.png` (all, four frames in a row).
 
 ### When it counts as reached
 

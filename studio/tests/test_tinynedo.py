@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -418,6 +418,19 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['new_glow'], 500, 'but a glow of the colour of the fire')
         self.assertAlmostEqual(g['strength_full'], 1.0, delta=0.05)
         self.assertAlmostEqual(g['strength_half'], 0.5, delta=0.05, msg='the room in the metal dims with the fire')
+
+    def test_every_effect_in_one_scene_each_switchable(self):
+        g = self.part('alleffects')            # cloud batch 59: the scene of bench_effects.gd all and few
+        self.assertTrue(g['all_on'] and g['few_in_all'])
+        self.assertTrue(g['hair_on_gpu'] and g['cape_on_gpu'], 'hair and cloth on the GPU')
+        self.assertEqual(g['fire_why_not'], '')
+        self.assertTrue(g['room_once'] and g['mirror_on'])
+        self.assertTrue(g['mirror_leaves_out_hair'], 'the water does not draw the hair a second time')
+        self.assertGreater(g['pieces'], 3, 'the pane broke')
+        self.assertLess(g['same_again'], 0.001)
+        for k in ('character', 'fire', 'water', 'reflections', 'glass'):
+            self.assertTrue(g['hidden_' + k], k)
+            self.assertGreater(g['without_' + k], 0.003, k + ' shows in the picture')
 
     def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
         g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame

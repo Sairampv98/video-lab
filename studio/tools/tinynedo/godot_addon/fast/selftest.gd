@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -16,6 +16,7 @@ const SkinLight := preload("../skin.gd")
 const Quality := preload("../quality.gd")
 const Outfit := preload("../outfit.gd")
 const Shine := preload("../shine.gd")
+const AllEffects := preload("all_effects.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -1987,6 +1988,76 @@ func _shine() -> void:
 		both.blit_rect(pics.old, Rect2i(0, 0, 320, 240), Vector2i(0, 0))
 		both.blit_rect(pics.new, Rect2i(0, 0, 320, 240), Vector2i(320, 0))
 		both.save_png(keep.path_join("shine_old_new.png"))
+
+## Every effect in one scene (cloud batch 59), as bench_effects.gd `all` builds it: each one running, each one seen in the picture and
+## gone from it when switched off, the pane broken into pieces, the hair left out of the water's mirror.
+func _alleffects() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var fx := AllEffects.build(stage, sun)
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 240)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	view.add_child(cam)
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	fx.pond.star_camera = cam
+	for t in 50:
+		await physics_frame
+	var pane: Node3D = AllEffects.shoot(fx)
+	var holder: Node = pane.get_parent()
+	for t in 20:
+		await physics_frame
+	got.pieces = holder.find_children("*", "RigidBody3D", true, false).size()
+	got.all_on = AllEffects.ALL.all(func(k): return fx.on[k])
+	got.few_in_all = AllEffects.FEW.all(func(k): return k in AllEffects.ALL)
+	got.hair_on_gpu = fx.hair.on_gpu()
+	got.cape_on_gpu = fx.cape.on_gpu()
+	got.fire_why_not = fx.fire.why_not
+	got.room_once = fx.room.update_mode == ReflectionProbe.UPDATE_ONCE
+	got.mirror_on = fx.pond.reflect_scene and fx.pond._mirror_cam != null
+	got.mirror_leaves_out_hair = fx.pond._mirror_cam != null and fx.pond._mirror_cam.cull_mask & AllEffects.HAIR_LAYER == 0 and fx.hair.layers == AllEffects.HAIR_LAYER
+	stage.process_mode = Node.PROCESS_MODE_DISABLED       # the same moment for every picture
+	var shot := func() -> Image:
+		fx.pond._reflect(fx.pond._box.material_override)
+		await process_frame
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	var change := func(a: Image, b: Image) -> float:
+		var sum := 0.0
+		for y in 240:
+			for x in 320:
+				sum += absf(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance())
+		return sum / (320.0 * 240.0)
+	var all_on: Image = await shot.call()
+	got.same_again = snappedf(change.call(all_on, await shot.call()), 0.0001)
+	for k: String in AllEffects.ALL:                     # each one off in turn: how much of the picture it was
+		if k == "glass":
+			holder.visible = false
+		else:
+			AllEffects.switch(fx, k, false)
+		got["without_" + k] = snappedf(change.call(all_on, await shot.call()), 0.0001)
+		got["hidden_" + k] = k == "glass" or fx.nodes[k].all(func(n): return not n.visible)
+		if k == "glass":
+			holder.visible = true
+		else:
+			AllEffects.switch(fx, k, true)
+	if keep != "":
+		all_on.save_png(keep.path_join("all_effects.png"))
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:

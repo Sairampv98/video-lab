@@ -1,11 +1,14 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|empty [WxH] [WARM]
+## all: every effect in one scene (character with hair and cloth, campfire, water with all its light, reflections, breaking glass), then
+## all but one, for each, and none, three turns; few: the same with the character, the campfire and the water.
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 const Hair := preload("res://addons/godot_tinynedo/strands.gd")
 const Wet := preload("res://addons/godot_tinynedo/fast/wet.gd")
+const AllEffects := preload("res://addons/godot_tinynedo/fast/all_effects.gd")
 var stage := Node3D.new()
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
@@ -122,6 +125,46 @@ func _water() -> void:
 	w.process_mode = Node.PROCESS_MODE_INHERIT
 	_mode(w, 1, 1, 1, 1)
 	await _time("moving all on")
+
+
+## Cloud batch 59: what each effect costs in company. All on, all but each one in turn, none; three turns, since the machine drifts.
+func _together(which: Array, name: String) -> void:
+	var fx := AllEffects.build(stage, sun, which)
+	cam.fov = 50.0
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	await _ticks(90)
+	for turn in 3:
+		for k: String in [""] + which:
+			for e: String in which:
+				AllEffects.switch(fx, e, e != k)
+			AllEffects.shoot(fx)
+			await _time(name if k == "" else "%s but %s" % [name, k])
+		if "reflections" in which:                                       # the old way: the water's mirror draws the hair again
+			for e: String in which:
+				AllEffects.switch(fx, e, true)
+			fx.pond.mirror_leave_out = 0
+			AllEffects.shoot(fx)
+			await _time(name + " hair in the mirror")
+			fx.pond.mirror_leave_out = AllEffects.HAIR_LAYER
+		for e: String in which:
+			AllEffects.switch(fx, e, false)
+		await _time(name + " none")
+	for e: String in which:                                               # four frames in a row, all on
+		AllEffects.switch(fx, e, true)
+	AllEffects.shoot(fx)
+	await _ticks(10)
+	for k in 4:
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://pics/%dx%d_%s_frame_%d.png" % [size.x, size.y, name, k])
+		await process_frame
+
+
+func _all() -> void:
+	await _together(AllEffects.ALL, "all")
+
+
+func _few() -> void:
+	await _together(AllEffects.FEW, "few")
 
 
 func _empty() -> void:                          # Godot's own drawing: a floor and the sun, nothing of ours

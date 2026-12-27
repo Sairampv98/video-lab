@@ -79,6 +79,9 @@ const DROPS := 6                               # in a full cell
 @export var mirror := false
 ## The size of the mirror's picture, as a part of the screen's width and of its height: 0.5 is a quarter of the pixels.
 @export_range(0.25, 1.0, 0.05) var mirror_size := 0.5
+## Layers the mirror's picture leaves out, for what is costly to draw again and small in the water (cloud batch 59: a head of
+## hair). 0: everything the camera sees.
+@export_flags_3d_render var mirror_leave_out := 0
 ## Draw the mirror's picture in one frame of every so many: 2 does about half the mirror's work, with the scene in the water one
 ## frame late.
 @export_range(1, 4) var mirror_every := 1
@@ -400,7 +403,7 @@ func _reflect(look: ShaderMaterial) -> void:
 	_mirror_cam.fov = minf(cam.fov * 1.25, 120.0)                # a little wider: the waves and the near corners look beyond the screen's edge
 	_mirror_cam.near = cam.near
 	_mirror_cam.far = cam.far
-	_mirror_cam.cull_mask = cam.cull_mask & ~OWN_LAYER
+	_mirror_cam.cull_mask = cam.cull_mask & ~OWN_LAYER & ~mirror_leave_out
 	var sky_look: Environment = cam.environment if cam.environment != null else get_world_3d().environment
 	if sky_look != _mirror_from:                                # the same sky and light, but not tone-mapped twice
 		_mirror_from = sky_look

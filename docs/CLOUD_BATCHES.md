@@ -97,7 +97,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 53 | Plugin: heat haze, soot with a body, moving detail, F4, F7, F8 (B) | L | done, 30abcce |
 | 54 | Plugin: glowing logs and embers, F6 (B) | M | done, 46e7c6c |
 | 55 | Plugin: light shafts and glitter stars cheaper at the same look (B) | L | done, d08a9f3 |
-| 56 | Plugin: the anime look of hair cheaper and steady (B) | M | open |
+| 56 | Plugin: the anime look of hair cheaper and steady (B) | M | done, bf76703 |
 | 57 | Plugin: reflections in water, by angle and with the switch `mirror`, M3, M4 (B) | L | open |
 | 58 | Plugin: smooth metal and glass, M1, M2 (B) | M | open |
 | 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | open |

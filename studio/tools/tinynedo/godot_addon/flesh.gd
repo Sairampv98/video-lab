@@ -15,9 +15,10 @@ const Parts := preload("fast/parts.gd")
 const Pose := preload("fast/pose.gd")
 const Quality := preload("quality.gd")
 
-## How soft each part of a body is if `parts` does not say so: what a bone's name has in it, first match.
+## How soft each part of a body is if `parts` does not say so: what a bone's name has in it, first match. leg_3 is a person's foot and
+## an animal's leg below wrist or hock, leg_4 its paw.
 const SOFT := [["thumb", 0.0], ["index", 0.0], ["middle", 0.0], ["ring", 0.0], ["pinky", 0.0], ["little", 0.0], ["finger", 0.0], ["toe", 0.0],
-	["hand", 0.0], ["foot", 0.0], ["leg_3", 0.0], ["eye", 0.0], ["jaw", 0.3], ["head", 0.3], ["neck", 0.3],
+	["hand", 0.0], ["foot", 0.0], ["leg_3", 0.0], ["leg_4", 0.0], ["eye", 0.0], ["jaw", 0.3], ["head", 0.3], ["neck", 0.3],
 	["forearm", 0.35], ["lowerarm", 0.35], ["arm_2", 0.35], ["shoulder", 0.4], ["clavicle", 0.4], ["arm", 0.6],
 	["shin", 0.45], ["calf", 0.45], ["lowerleg", 0.45], ["leg_2", 0.45], ["thigh", 0.9], ["leg", 0.9]]
 
@@ -225,6 +226,19 @@ func _own_bodies(skeleton: Skeleton3D) -> Array[RID]:
 	return out
 
 
+## How soft what hangs on a bone is, by the bone's name in small letters.
+static func how_soft(bone: String) -> float:
+	var at := bone.find("leg")
+	if at >= 0:                                # leg1_1_l, leg1_2_l: the legs of an insect, a shell with nothing soft on it
+		var rest := bone.substr(at + 3).split("_")
+		if rest.size() > 1 and rest[0].is_valid_int() and rest[1].is_valid_int():
+			return 0.0
+	for x in SOFT:
+		if bone.contains(x[0]):
+			return x[1]
+	return 1.0
+
+
 ## How soft each point is, 0 to 1, and how deep it can go: not further than a part of the way to the bone it hangs on.
 func _soft(topo: Dictionary, pose: Pose, only: PackedInt32Array, scale_: float) -> Dictionary:
 	var out := {"how": PackedFloat32Array(), "deep": PackedFloat32Array()}
@@ -235,11 +249,7 @@ func _soft(topo: Dictionary, pose: Pose, only: PackedInt32Array, scale_: float) 
 		for k in pose._of.size():
 			var b: int = pose._of[k]
 			var what := pose.skeleton.get_bone_name(b).to_lower() if b >= 0 else ""
-			var s := 1.0
-			for x in SOFT:
-				if what.contains(x[0]):
-					s = x[1]
-					break
+			var s := how_soft(what)
 			for x: String in parts:
 				if what.begins_with(x.to_lower()):
 					s = parts[x]

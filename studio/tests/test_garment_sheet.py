@@ -111,7 +111,26 @@ def shirt(around=220, down=120):
     return np.array(pts), grid(down, around)
 
 
+def coat(around=220, down=200, gap=0.45):
+    """the shirt down to the thighs and open in front: neck, fronts and hem are one edge"""
+    th = np.linspace(gap, 2 * np.pi - gap, around)
+    pts = []
+    for y in np.linspace(1.52, 0.6, down):
+        for a in th:
+            r = shirt_radius(a, min(max(y, 0.95), 1.42)) + 0.06 * max(0.0, (0.95 - y) / 0.35)
+            if y > 1.42:
+                to = 1.013 / np.hypot(np.cos(a) / 0.12, np.sin(a) / 0.17) * body_scale(y) + 0.013
+                r = r + (to - r) * min(1.0, (y - 1.42) / 0.04)
+            pts.append([r * np.cos(a), y, r * np.sin(a)])
+    return np.array(pts), grid(down, around, closed_ring=False)[:, ::-1]
+
+
 def weights_for(p, kind):
+    if kind == 'coat':
+        (J, W), (J2, W2) = weights_for(p, 'shirt'), weights_for(p, 'skirt')
+        low = p[:, 1] < 0.95
+        J[low], W[low] = J2[low], W2[low]
+        return J, W
     n = len(p)
     J = np.zeros((n, 4), int); W = np.zeros((n, 4))
     for i, (x, y, z) in enumerate(p):
@@ -152,7 +171,7 @@ def figure(path, garments=('skirt', 'shirt'), mode='base', small=False, tight=Fa
         bp.append(p); bt.append(t + base); base += len(p)
     pieces = [('body', np.concatenate(bp), np.concatenate(bt), 'body')]
     for g in garments:
-        p, t = skirt(tight=tight) if g == 'skirt' else belt() if g == 'belt' else shirt()
+        p, t = skirt(tight=tight) if g == 'skirt' else belt() if g == 'belt' else coat() if g == 'coat' else shirt()
         if small:
             p = (p - [0, 1.0, 0]) * 0.12 + [0, 1.0, 0]
         pieces.append((f'clothes_{g}', p, t, g))
@@ -268,6 +287,16 @@ class T(unittest.TestCase):
         self.assertLess(red[fused, 0].max(), 0.05)                           # a sleeve that is one piece with the body is held
         ex = next(s for s in self.doc['extras']['sheets'] if s['name'] == 'sheet_shirt')
         self.assertIn('arm_l', ex['hold_bones']); self.assertIn('spine_2', ex['hold_bones'])
+
+    def test_an_open_coat_hangs_from_its_collar_and_not_from_its_hem(self):
+        d = Path(self.td.name)
+        rep = GS.run(figure(d / 'coat.glb', garments=('coat',)), d / 'coat_out.glb')
+        doc, binc = read_glb(d / 'coat_out.glb')
+        a, t, first, tw, _, _ = sheet(doc, binc, 'sheet_coat')
+        P, red = a['POSITION'][first], a['COLOR_0'][first][:, 0]
+        self.assertEqual(len(rep['sheets'][0]['open_edges']), 1)       # one loop all round, or this tests nothing
+        self.assertLess(red[P[:, 1] > 1.5].max(), 0.05)                          # the collar is held
+        self.assertGreater(red[P[:, 1] < 0.62].min(), 0.6)                       # the hem is free
 
     def test_weights_from_the_garment(self):
         a, t, first, tw, _, _ = sheet(self.doc, self.bin, 'sheet_skirt')

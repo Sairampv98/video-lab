@@ -164,8 +164,13 @@ static func mask_pass(scene: Node, ink_px: float) -> void:
 	ink.set_shader_parameter("px", ink_px)
 	ink.set_shader_parameter("ink", Color.WHITE)
 	white.next_pass = ink
+	var clear := StandardMaterial3D.new()          # in place of what lies over a mesh, such as the dark of wet cloth; null would let that come back
+	clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(0, 0, 0, 0)
 	for g in scene.find_children("*", "GeometryInstance3D", true, false):
 		var k: bool = is_character(g)
+		(g as GeometryInstance3D).material_overlay = clear
 		var moved := _moved_by_shader(g as GeometryInstance3D)
 		if moved == null:
 			(g as GeometryInstance3D).material_override = white if k else black
@@ -187,7 +192,7 @@ static func _moved_by_shader(g: GeometryInstance3D) -> ShaderMaterial:
 			mats.append(mm.surface_get_material(s))
 	for m in mats:
 		if m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader != _cel_shader:   # the cel shader moves nothing
-			var code: String = (m as ShaderMaterial).shader.code
+			var code := _whole((m as ShaderMaterial).shader.code, (m as ShaderMaterial).shader.resource_path.get_base_dir())
 			if code.contains("shader_type spatial") and code.contains("void vertex("):
 				return m
 	return null
@@ -201,12 +206,26 @@ static func mask_material(m: ShaderMaterial, colour: Color) -> ShaderMaterial:
 	var key := "%d_%s" % [m.shader.get_instance_id(), colour.to_html()]
 	if not _mask_shaders.has(key):
 		var sh := Shader.new()
-		sh.code = mask_code(m.shader.code, colour)
+		sh.code = mask_code(_whole(m.shader.code, m.shader.resource_path.get_base_dir()), colour)
 		_mask_shaders[key] = sh
 	var out: ShaderMaterial = m.duplicate()
 	out.shader = _mask_shaders[key]
 	out.next_pass = null
 	return out
+
+
+## The text with its #include files in it: a shader made from text has no folder to find them in, and a function to change may be in
+## one of them (the hair of godot_tinynedo has fragment() and light() there).
+static func _whole(code: String, folder: String) -> String:
+	var rx := RegEx.create_from_string("(?m)^[ \\t]*#include[ \\t]+\"([^\"]+)\"")
+	var out := ""
+	var at := 0
+	for hit in rx.search_all(code):
+		var path := hit.get_string(1) if hit.get_string(1).contains("://") else folder.path_join(hit.get_string(1)).simplify_path()
+		var part := load(path) as ShaderInclude
+		out += code.substr(at, hit.get_start() - at) + (_whole(part.code, path.get_base_dir()) if part != null else "")
+		at = hit.get_end()
+	return out + code.substr(at)
 
 
 static func mask_code(code: String, colour: Color) -> String:

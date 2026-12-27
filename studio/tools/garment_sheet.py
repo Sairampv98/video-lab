@@ -781,7 +781,10 @@ def make_sheet(doc, binc, gi, body, joints_of, hips_y, mode, edge=None, bones=No
         raise Closed('its sheet has no open edge to hang from (a closed garment)')
     ys = np.array([P[lp, 1].mean() for lp in sl])
     top = [lp for lp, y in zip(sl, ys) if y >= np.quantile(P[:, 1], 0.75)] or [sl[int(np.argmax(ys))]]
-    hang = sorted(set(v for lp in top for v in lp))
+    # the edge of an open coat is one loop: neck, fronts and hem. Only its top holds; hung from all of it, the hem could not swing
+    tall = float(np.ptp(P[:, 1]))
+    hang = sorted(set(v for lp in top for v in lp
+                      if np.ptp(P[lp, 1]) < 0.5 * tall or P[v, 1] >= P[lp, 1].max() - 0.15 * tall))
     geo = dijkstra(sg, indices=hang, min_only=True)
     reach = max(0.10, 0.35 * float(np.ptp(P[:, 1])))
     red = np.clip(geo / reach, 0, 1)

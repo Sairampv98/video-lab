@@ -4,6 +4,8 @@ An orange ball is a character; in front of it hangs a blue curtain whose own sha
 picture shows the curtain over the ball's left half and the ball's right half bare. The mask (`--pass mask`) must agree: black
 where the curtain hangs in the picture, white where the ball shows. Before, the curtain was drawn at rest in the mask, over the
 right half, the other way round. The rewritten shader keeps its vertex(), drops light() and draws one flat colour.
+Something dark lies over the ball, as over wet cloth: the mask stays white there. The hair of godot_tinynedo has fragment() and
+light() in a file that its shader includes: that shader has to compile as well.
 
 Needs Godot (GODOT in studio.env).
 Run: <venv python> -m unittest tests.test_mask_moved
@@ -46,6 +48,7 @@ func one(args: Dictionary, path: String) -> void:
 	var sk := Skeleton3D.new(); sk.name = "Hero"; shot.add_child(sk)
 	var ball := MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 0.9; m.height = 1.8; ball.mesh = m
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.85, 0.45, 0.25); m.material = mat; sk.add_child(ball)
+	var wet := StandardMaterial3D.new(); wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; wet.albedo_color = Color(0, 0, 0, 0.3); ball.material_overlay = wet
 	var curtain := MeshInstance3D.new(); curtain.name = "Curtain"; var q := QuadMesh.new(); q.size = Vector2(1.0, 3.0)
 	curtain.mesh = q; curtain.position = Vector3(0.6, 0, 1.0); shot.add_child(curtain)
 	var sh := Shader.new(); sh.code = CURTAIN; var cm := ShaderMaterial.new(); cm.shader = sh; curtain.material_override = cm
@@ -60,12 +63,15 @@ func one(args: Dictionary, path: String) -> void:
 func go() -> void:
 	var a = load("res://anime_look.gd")
 	var code := ""
+	var hair := ShaderMaterial.new(); hair.shader = load("res://hair/hair.gdshader")
+	var bun := MeshInstance3D.new(); bun.mesh = BoxMesh.new(); bun.material_override = a.mask_material(hair, Color.WHITE); root.add_child(bun)
+	var eye := Camera3D.new(); eye.position.z = 3.0; root.add_child(eye)
 	if a.get_script_method_list().any(func(x): return x["name"] == "mask_code"):
 		code = a.mask_code(CURTAIN, Color.WHITE)
 	var d := {"no-dof": "1", "glow": "0"}
 	await one(d, "beauty.png")
 	await one(d.merged({"pass": "mask"}), "mask.png")
-	print("MASK ", JSON.stringify({"code": code})); quit()
+	print("MASK ", JSON.stringify({"code": code, "hair": bun.material_override.shader.code})); quit()
 '''
 
 
@@ -80,6 +86,9 @@ class MovedMask(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp())
         for f in ('shot_look.gd', 'anime_look.gd'):
             shutil.copy(ADDON / f, cls.tmp)
+        (cls.tmp / 'hair').mkdir()
+        for f in (STUDIO / 'tools/tinynedo/godot_addon/fast').glob('hair*.gdshader*'):
+            shutil.copy(f, cls.tmp / 'hair')
         (cls.tmp / 'go.gd').write_text(GD, encoding='utf-8')
         (cls.tmp / 'project.godot').write_text('config_version=5\n[application]\nconfig/name="t"\n[rendering]\nrenderer/rendering_method="forward_plus"\n', encoding='utf-8')
         r = sp.run([str(godot()), '--path', str(cls.tmp), '--script', 'res://go.gd'], capture_output=True, timeout=300, cwd=cls.tmp)
@@ -125,6 +134,13 @@ class MovedMask(unittest.TestCase):
         self.assertNotIn('void light(', c)
         self.assertRegex(c, r'render_mode unshaded, cull_disabled;')
         self.assertIn('ALBEDO = vec3(1.0, 1.0, 1.0)', c)
+
+    def test_a_shader_with_an_include_file(self):
+        c = self.got['hair']
+        self.assertNotIn('#include', c)
+        self.assertNotIn('void light(', c)
+        self.assertEqual(c.count('void fragment('), 1)
+        self.assertNotRegex(self.log, 'SHADER ERROR|Shader compilation failed')
 
 
 if __name__ == '__main__':

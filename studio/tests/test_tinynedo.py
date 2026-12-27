@@ -278,6 +278,11 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['stretch_after_bone_jump'], 1.2, 'a clip that has the place of the character in its bones')
         self.assertLess(g['hem_after_bone_jump_m'], 0.9 * g['hem_m'])
 
+    def test_clothes_stand_still_while_a_drawing_is_held(self):
+        new1, held1, new2, held2 = self.part('wear')['on_twos_mm']
+        self.assertGreater(min(new1, new2), 5)
+        self.assertEqual([held1, held2], [0, 0])
+
     def test_a_cape_stays_down(self):
         g = self.part('wear')                                   # 0.5 m long: -0.5 is hanging straight
         self.assertLess(g['cape_at_start_0_m'], -0.4, 'put on in a pose far from the rest pose')
@@ -407,6 +412,14 @@ class DropIn(unittest.TestCase):
         self.assertEqual(g['soft_in_hand'], 0)
         self.assertGreater(g['ring_in_mm'], 3)
         self.assertLess(g['ring_twitch_mm'], 1.0)
+
+    def test_paws_and_the_legs_of_insects_are_hard(self):
+        by = self.part('flesh')['by_name']
+        for bone in ('fleg_4_l', 'hleg_4_r', 'hleg_3_r', 'leg_3_r', 'leg1_1_l', 'leg12_3_r'):
+            self.assertEqual(by[bone], 0.0, bone)
+        for bone in ('hleg_1_l', 'leg_1_l', 'thigh_l'):
+            self.assertAlmostEqual(by[bone], 0.9, msg=bone)
+        self.assertEqual(by['tail_1'], 1.0)
 
     def test_a_recording_shows_the_same_without_computing_it(self):
         g = self.part('replay')

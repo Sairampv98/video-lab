@@ -494,6 +494,20 @@ func _wear() -> void:
 	got["hem_m"] = hem
 	got["hem_after_bone_jump_m"] = _hem(skirt)
 	got["stretch_after_bone_jump"] = _stretch(skirt)
+	got["on_twos_mm"] = []                                      # a new pose, held, a new pose, held
+	var driver = Takeover.driver(skirt)
+	for t in 4:
+		var was: PackedVector3Array = driver.world.points_of(driver.soft)
+		if t % 2 == 0:
+			skeleton.rotation.y += 0.16
+		set_meta("tinynedo_hold", t % 2 == 1)
+		await process_frame
+		var most := 0.0
+		var now: PackedVector3Array = driver.world.points_of(driver.soft)
+		for i in now.size():
+			most = maxf(most, now[i].distance_to(was[i]))
+		got.on_twos_mm.append(1000.0 * most)
+	remove_meta("tinynedo_hold")
 	skirt.queue_free()
 	await process_frame
 	for limit: float in [0.0, 4.0]:                             # a cape: put on far from the rest pose, then a fall of 0.6 m at 3 g
@@ -1017,6 +1031,9 @@ func _flesh() -> void:
 		hand += int(f._flesh.ground.pose.points(f._flesh.ground.skin)[e].y > 0.51)
 	got["soft_points"] = f._flesh.count
 	got["soft_in_hand"] = hand
+	got["by_name"] = {}
+	for bone in ["fleg_4_l", "hleg_4_r", "hleg_3_r", "hleg_1_l", "leg_1_l", "leg_3_r", "leg1_1_l", "leg12_3_r", "thigh_l", "tail_1"]:
+		got.by_name[bone] = Flesh.how_soft(bone)
 	var ring := CylinderMesh.new()
 	ring.top_radius = 0.12
 	ring.bottom_radius = 0.12

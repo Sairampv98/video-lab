@@ -143,7 +143,9 @@ func on_gpu() -> bool:
 ##   load("res://addons/godot_tinynedo/strands.gd").cel(mesh_instance, {"tones": 3, "shadow": 0.62, "ink_px": 3.0})
 ## opts: tones (2 or 3), shadow (the darkest tone as a share of the lit one), ink_px, ink (colour), hair_depth (metres the
 ## ink lies behind the hair: 0.25, behind the whole head, so the line goes round the hair as a whole, not round each hair);
-## {"off": true} gives the hair back its own look. Returns false for a mesh that is no hair of this plugin.
+## {"off": true} gives the hair back its own look. ink_from (cloud batch 56): the ink from one hair of every so many of a lock,
+## widened by how far the lock's hairs spread (at most by ink_px); 1, every hair, as before. 12 costs less but stray tips get no ink.
+## Returns false for a mesh that is no hair of this plugin.
 static func cel(node: MeshInstance3D, opts := {}) -> bool:
 	var old := node.material_override as ShaderMaterial
 	if old == null or old.shader == null:
@@ -171,6 +173,10 @@ static func cel(node: MeshInstance3D, opts := {}) -> bool:
 		ink.set_shader_parameter("px", float(opts.get("ink_px", 3.0)))
 		ink.set_shader_parameter("depth", float(opts.get("hair_depth", 0.25)))
 		ink.set_shader_parameter("ink", opts.get("ink", Color(0.08, 0.06, 0.06)))
+		ink.set_shader_parameter("ink_from", int(opts.get("ink_from", 1)))
+		if not replayed and node.has_method("_smooth"):
+			ink.set_shader_parameter("each", (node.points_each - 1) * node._smooth() + 1)
+			ink.set_shader_parameter("lock", node.lock_width / sqrt(node._q))
 		m.next_pass = ink
 	node.material_override = m
 	return true

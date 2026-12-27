@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -395,6 +395,18 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['stars_points_px'], 0.5 * g['stars_old_px'], 'stars round the same flashes')
         self.assertLess(g['stars_points_px'], 2.0 * g['stars_old_px'])
         self.assertAlmostEqual(g['stars_points_x'], g['stars_old_x'], delta=0.05)
+
+    def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
+        g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame
+        self.assertEqual(g['why_not'], '')
+        self.assertEqual((g['all_ink_from'], g['lock_ink_from']), (1, 12), 'every hair gives ink unless asked otherwise')
+        self.assertGreater(g['all_ink_px'], 500)
+        self.assertGreater(g['lock_ink_px'], 0.6 * g['all_ink_px'], 'one hair of twelve, widened by its lock, still draws the line')
+        self.assertGreater(g['lock_look']['ink_at_edge'], 0.65, 'round the hair as a whole')
+        self.assertIn(g['lock_look']['tones'], (2, 3))
+        for k in ('all', 'lock'):
+            self.assertLess(g[k + '_ink_changed'], 0.3, 'the line moves with the camera, it does not crawl')
+        self.assertLessEqual(g['lock_ink_changed'], 1.1 * g['all_ink_changed'])
 
     def test_fire_drawn_with_the_places_shared_in_2x2_blocks_looks_the_same(self):
         g = self.part('firecheap')             # cloud batch 51: a quarter of the texture reads, nearly the same picture

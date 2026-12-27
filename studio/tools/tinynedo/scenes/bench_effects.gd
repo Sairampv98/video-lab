@@ -314,6 +314,17 @@ func _cel() -> void:
 	await _time("hair own look")
 	print("CEL took ", Hair.cel(h, {"tones": 3, "ink_px": 2.0}))
 	await _time("hair anime look")
+	for k in 6:                                                           # cloud batch 56, by turns: the machine's speed drifts. Ink from every hair or one in 4 or 12
+		Hair.cel(h, {"off": true})
+		await _time("hair own look")
+		Hair.cel(h, {"tones": 3, "ink_px": 2.0})
+		await _time("hair anime look ink from all")
+		h.material_override.next_pass = null
+		await _time("hair anime tones alone")
+		Hair.cel(h, {"tones": 3, "ink_px": 2.0, "ink_from": 4})
+		await _time("hair anime ink from 1 in 4")
+		Hair.cel(h, {"tones": 3, "ink_px": 2.0, "ink_from": 12})
+		await _time("hair anime ink from 1 in 12")
 	stage.remove_child(skull)
 	# wet cloth over the whole picture
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL

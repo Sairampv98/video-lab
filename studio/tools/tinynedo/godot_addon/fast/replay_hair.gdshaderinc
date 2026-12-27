@@ -33,6 +33,11 @@ vec3 way(float w) {
 void vertex() {
 	int each = (points - 1) * smooth_ + 1;
 	int i = VERTEX_ID / 2, k = i % each, hair = i / each, s = hair / copies, c = hair % copies;
+#ifdef HAIR_INK
+	if (c % max(ink_from, 1) != 0) {                                  // cloud batch 56: a hair that gives no ink is not drawn again
+		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+	} else {
+#endif
 	float full = float(k) / float(each - 1);
 	float u = full * (copies > 1 ? 1.0 - uneven * hair_dice(uint(hair), 9u) : 1.0), t = u * float(points - 1);
 	int z = min(int(t), points - 2);
@@ -48,10 +53,14 @@ void vertex() {
 	float least = 0.7 * distance(eye, p) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	VERTEX = p + side * max(least, mix(width.x, width.y, copies > 1 ? full * full : full)) * (VERTEX_ID % 2 == 0 ? -1.0 : 1.0);
 #ifdef HAIR_INK
-	VERTEX = hair_ink_move(VERTEX, side * (VERTEX_ID % 2 == 0 ? -1.0 : 1.0), eye, PROJECTION_MATRIX, VIEWPORT_SIZE);
+	VERTEX = hair_ink_move(VERTEX, side * (VERTEX_ID % 2 == 0 ? -1.0 : 1.0), eye, PROJECTION_MATRIX, VIEWPORT_SIZE, ink_from > 1 ? mix(shape.x, shape.y, u) : 0.0);
 #endif
 	NORMAL = normalize(n - to * dot(n, to) * 0.7);
 	along = (MODELVIEW_MATRIX * vec4(to, 0.0)).xyz;
 	own = UV2.x;
 	soaked = wet > hair_dice(uint(hair), 10u) ? 1.0 : 0.0;
+#ifdef HAIR_INK
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));      // once POSITION is written anywhere, it is written everywhere
+	}
+#endif
 }

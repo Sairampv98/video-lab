@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -922,6 +922,122 @@ func _celhair() -> void:
 		all.queue_free()
 		await process_frame
 	got["skull_cel"] = Hair.cel(MeshInstance3D.new(), {})
+	DirAccess.remove_absolute(file)
+
+
+## The anime look of hair with its ink in one pass against two passes (cloud batch 56): replayed hair held still, the camera going
+## round it by a quarter of a degree a frame. How much ink there is, and how much of it comes and goes from one frame to the next:
+## a line that crawls changes far more pixels than the slow camera moves it.
+func _celmove() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var file := "user://selftest_celmove_%d.res" % OS.get_process_id()
+	var view := SubViewport.new()
+	view.size = Vector2i(256, 256)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	var sky := WorldEnvironment.new()
+	sky.environment = Environment.new()
+	sky.environment.background_mode = Environment.BG_COLOR
+	sky.environment.background_color = Color(0.6, 0.8, 1.0)
+	sky.environment.ambient_light_color = Color(0.3, 0.3, 0.3)
+	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	stage.add_child(sky)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(3, 1, -1), Vector3.ZERO)
+	var node: MeshInstance3D
+	for round_ in 2:
+		var all := Node3D.new()
+		all.name = "Head"
+		var skull := MeshInstance3D.new()
+		skull.name = "Skull"                             # the replay finds what it stands for by these names
+		skull.mesh = SphereMesh.new()
+		skull.mesh.radius = 0.1
+		skull.mesh.height = 0.2
+		var grey := StandardMaterial3D.new()
+		grey.albedo_color = Color(0.9, 0.9, 0.9)
+		grey.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		skull.mesh.material = grey
+		skull.position = Vector3(0, 1, 0)
+		all.add_child(skull)
+		var h := Hair.new()
+		h.name = "Hair"
+		h.strands = 1200
+		h.hairs_each = 12
+		h.root_tint = Color(0.6, 0.33, 0.15)
+		h.tip_tint = Color(0.6, 0.33, 0.15)
+		h.length = 0.3
+		h.points_each = 12
+		h.touch_body = true
+		h.lie = 0.8
+		skull.add_child(h)
+		var r := Replay.new()
+		r.name = "Replay"
+		r.mode = Replay.Mode.RECORD if round_ == 0 else Replay.Mode.PLAY
+		r.file = file
+		r.seconds = 1.0
+		all.add_child(r)
+		stage.add_child(all)
+		if round_ == 0:
+			while r.why_not == "" and (r.recording == null or r.recording.count < 30):
+				await RenderingServer.frame_post_draw
+			for t in 8:
+				await process_frame
+			all.queue_free()
+			for t in 4:
+				await process_frame
+		else:
+			r.playing = false
+			r.time = 25.5 / 30.0
+			await _ticks(6)
+			got.why_not = r.why_not
+			for k in r.recording.tracks.size():
+				if r.recording.tracks[k].kind == "hair":
+					node = r._shown[k].node
+	var shots := {}
+	for way in ["all", "lock"]:                        # ink from every hair, as it is unless asked; from one hair in twelve of each lock
+		var opts := {"tones": 3, "ink_px": 2.0}
+		if way == "lock":
+			opts.ink_from = 12
+		got["%s_took" % way] = Hair.cel(node, opts)
+		got["%s_ink_from" % way] = node.material_override.next_pass.get_shader_parameter("ink_from")
+		for t in 4:
+			await process_frame
+		var list := []
+		for f in 4:
+			var turn := deg_to_rad(0.25 * f)
+			cam.look_at_from_position(Vector3(0, 0.9, 0) + Vector3(0.25, 0.1, 0.65).rotated(Vector3.UP, turn), Vector3(0, 0.9, 0))
+			await process_frame
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			list.append(view.get_texture().get_image())
+		shots[way] = list
+		var ink := 0
+		var toggled := 0
+		for f in 4:
+			for y in 256:
+				for x in 256:
+					var a: Color = list[f].get_pixel(x, y)
+					var dark := maxf(a.r, maxf(a.g, a.b)) < 0.13
+					ink += int(dark)
+					if f > 0:
+						var b: Color = list[f - 1].get_pixel(x, y)
+						toggled += int(dark != (maxf(b.r, maxf(b.g, b.b)) < 0.13))
+		got["%s_ink_px" % way] = ink / 4
+		got["%s_ink_changed" % way] = snappedf(toggled / 3.0 / maxf(ink / 4.0, 1.0), 0.001)   # of the ink, a frame
+		got["%s_look" % way] = _tones(list[0], sky.environment.background_color)
+	if keep != "":
+		var side := Image.create(512, 256, false, shots.lock[0].get_format())
+		side.blit_rect(shots.all[0], Rect2i(0, 0, 256, 256), Vector2i(0, 0))
+		side.blit_rect(shots.lock[0], Rect2i(0, 0, 256, 256), Vector2i(256, 0))
+		side.save_png(keep.path_join("hair_ink_all_lock.png"))
+		var row := Image.create(1024, 256, false, shots.lock[0].get_format())
+		for f in 4:
+			row.blit_rect(shots.lock[f], Rect2i(0, 0, 256, 256), Vector2i(256 * f, 0))
+		row.save_png(keep.path_join("hair_ink_four_frames.png"))
 	DirAccess.remove_absolute(file)
 
 

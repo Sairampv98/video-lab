@@ -149,6 +149,22 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   are worked out for one camera, the viewport's or `star_camera`. Pictures: `docs/pictures/water_shafts_stars_old_new_batch55.png`
   (old way left, new right: shafts through the side, stars round a lamp), `water_shafts_four_frames_batch55.png` (the new shafts,
   four frames in a row).
+- **The anime look of hair, cloud batch 56** (same machine, `bench_effects.gd -- cel 640x360 5`, 1,200 strands of 12 hairs, six turns
+  each, medians, whole frame): own look 227.5 ms, anime look 288.0, its tones alone (no ink) 214.3. So the look adds 60 ms, and its
+  ink, which draws every hair a second time, is about 74 of them; the cost hardly grows with the size of the picture (1920x1080 in
+  earlier turns: about the same added), so it is the second drawing of the hairs, not their pixels. **Push-back:** none of the ways
+  tried reaches "far less work at the same look" on lavapipe, so the look stays as it was and only an option is new.
+  Dropped, with their numbers: tones and ink in one pass (each hair drawn once, wider, its middle in tones and its edge as ink whose
+  depth the shader pushes back): 472 against 253 to 374 ms at 640x360 and 961 against 319 to 389 at 1920x1080, because writing the
+  depth in the shader turns off the early depth test, so every hidden pixel of every widened hair is shaded. Ink in the camera's
+  space instead of turning the model matrix round for every point: 54 against 60 ms added, within the drift. Ink from one hair in
+  four of each lock: 291.7 against 288.0, no gain.
+  New: `cel(node, {"ink_from": 12})` takes the ink from one hair in twelve of each lock, widened by how far the lock's hairs spread
+  but by no more than `ink_px`: 258.2 instead of 288.0 ms (the ink costs 44 ms instead of 74), with 71 % of the ink pixels; stray
+  tips get no line. The default stays every hair. Lines do not crawl: `selftest.gd celmove` turns the camera round still hair by a
+  quarter of a degree a frame (about 0.75 px); 15.6 % of the ink pixels change a frame with ink from every hair, 13.6 % from one in
+  twelve, as much as the slow camera moves a line 2 px wide. Pictures: `docs/pictures/hair_ink_every_hair_one_in_twelve_batch56.png`
+  (ink from every hair, from one in twelve), `hair_ink_four_frames_batch56.png` (one in twelve, the camera going round).
 
 ### When it counts as reached
 

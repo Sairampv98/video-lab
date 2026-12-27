@@ -1,5 +1,5 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|cel|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 51, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|cel|empty [WxH] [WARM]
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
@@ -165,6 +165,69 @@ func _firecheap() -> void:
 		await _time("fire shared 2x2", 6.0)
 	f._box.visible = false
 	await _time("fire not drawn", 6.0)
+
+
+## Cloud batch 52: the plain fire against the campfire, and what the campfire's parts cost: the tongues in the drawing, the four
+## lamps of the tall highlight, the shadow of the main lamp; not drawn: its computing, with the glow worked out and read back.
+func _campfire() -> void:
+	_floor()
+	for x in [-0.7, 0.7]:                                                  # a dull ball and a shiny one, as in the still
+		var b := MeshInstance3D.new()
+		b.mesh = SphereMesh.new()
+		b.mesh.radius = 0.25
+		b.mesh.height = 0.5
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.7, 0.7, 0.7) if x < 0.0 else Color(0.05, 0.05, 0.05)
+		m.metallic = 0.0 if x < 0.0 else 0.9
+		m.roughness = 0.8 if x < 0.0 else 0.08
+		b.material_override = m
+		b.position = Vector3(x, 0.25, 0)
+		stage.add_child(b)
+	sun.light_energy = 0.0
+	cam.look_at_from_position(Vector3(0, 1.2, 3.2), Vector3(0, 0.6, 0))
+	await _time("campfire none")
+	var f := Fire.new()
+	f.radius = 0.25
+	f.light_energy = 3.0
+	stage.add_child(f)
+	await _ticks(120)
+	f.campfire = true
+	await _ticks(60)
+	print("GLOW ", f._gas.glow)
+	print("LAMP energy %.2f at %s colour %s" % [f._lamp.light_energy, f._lamp.position, f._lamp.light_color])
+	var moves := 0
+	var was: Vector3 = f._lamp.position
+	for i in 120:
+		await process_frame
+		moves += int(f._lamp.position != was)
+		was = f._lamp.position
+	print("SHADOW drawn again in %d of 120 frames" % moves)
+	for k in 3:                                                           # by turns: the machine's speed drifts
+		f.campfire = false
+		await _ticks(20)
+		await _time("fire plain", 4.0)
+		f.campfire = true
+		await _ticks(20)
+		await _time("fire campfire", 4.0)
+		f._lamp.shadow_enabled = false
+		await _time("campfire no shadow", 4.0)
+		f._lamp.shadow_enabled = true
+		f._lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID         # tried and dropped: black corners in the shadows
+		await _time("campfire dual paraboloid", 4.0)
+		f._lamp.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+		for l in f._glows:
+			l.visible = false
+		await _time("campfire no tall highlight", 4.0)
+		for l in f._glows:
+			l.visible = true
+		f._highlight_reach = 0.35                                         # tried and dropped: the shadows go black
+		await _time("campfire highlight third reach", 4.0)
+		f._highlight_reach = 1.0
+	f._box.visible = false
+	await _time("campfire not drawn", 4.0)
+	f.campfire = false
+	await _ticks(20)
+	await _time("fire plain not drawn", 4.0)
 
 
 func _cel() -> void:

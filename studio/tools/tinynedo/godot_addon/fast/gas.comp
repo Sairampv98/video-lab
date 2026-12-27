@@ -23,7 +23,7 @@ layout(set = 0, binding = 0, std430) readonly buffer B0 {
 #if defined(OP_MOVE) || defined(OP_DIVIDE) || defined(OP_FREE)
 layout(set = 0, binding = 1) uniform sampler3D vel;                     // w: how much it turns
 #endif
-#if defined(OP_MOVE) || defined(OP_FREE) || defined(OP_SHADE)
+#if defined(OP_MOVE) || defined(OP_FREE) || defined(OP_SHADE) || defined(OP_GLOW)
 layout(set = 0, binding = 2) uniform sampler3D gas;                     // smoke, temperature, fuel, 1 inside a solid
 #endif
 #if defined(OP_MOVE) || defined(OP_FREE)
@@ -40,6 +40,9 @@ layout(set = 0, binding = 6, r16f) uniform image3D swell;               // what 
 #endif
 #if defined(OP_SHADE)
 layout(set = 0, binding = 7, r16f) uniform writeonly image3D shade;     // half as fine: how much of the light arrives
+#endif
+#if defined(OP_GLOW)
+layout(set = 0, binding = 8, std430) buffer B8 { int glow[]; };                   // 8 layers: how much glows, where, how hot, x 256
 #endif
 layout(push_constant) uniform PC { uint odd, a, b, c; } pc;
 
@@ -167,5 +170,22 @@ void main() {
         vec4 s = texture(gas, p / n); sum += (s.x + 40.0 * s.w) * step_; step_ *= 1.25;         // solids throw their shadow into it
     }
     imageStore(shade, c, vec4(exp(-sum * g.sun.w * g.h.x)));
+}
+#endif
+
+#ifdef OP_GLOW
+void main() {                               // how much glows in each of 8 layers of the box, and where its middle is, for the lamp (cloud batch 52)
+    ivec3 c = ivec3(gl_GlobalInvocationID);
+    if (any(greaterThanEqual(c, g.n.xyz))) return;
+    float t = texelFetch(gas, c, 0).y;
+    if (t < 0.16) return;
+    float w = t * t * smoothstep(0.16, 0.5, t);                         // as gas.gdshader lets it glow, roughly
+    int layer = min(7, c.y * 8 / g.n.y);
+    vec3 p = metres(c);
+    atomicAdd(glow[layer * 5], int(w * 256.0));
+    atomicAdd(glow[layer * 5 + 1], int(w * p.x * 256.0));
+    atomicAdd(glow[layer * 5 + 2], int(w * p.y * 256.0));
+    atomicAdd(glow[layer * 5 + 3], int(w * p.z * 256.0));
+    atomicAdd(glow[layer * 5 + 4], int(w * t * 256.0));
 }
 #endif

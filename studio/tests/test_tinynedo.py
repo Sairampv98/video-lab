@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'water', 'waterlight', 'waterglitter', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -425,6 +425,22 @@ class DropIn(unittest.TestCase):
         self.assertEqual(g['alone_hot'], 0.0, 'without a flame nothing burns')
         self.assertGreater(g['alone_fuel'], 100)
         self.assertGreater(g['alone_fuel_x_m'], g['slow_fuel_x_m'] + 0.03, 'a faster jet carries it further')
+
+    def test_a_campfire_lights_from_the_heat_in_its_grid(self):
+        g = self.part('campfire')              # cloud batch 52: the lamp from the glow read back without waiting
+        self.assertGreaterEqual(g['glow_layers'], 3, 'the glow came back from the GPU, in several layers')
+        self.assertTrue(g['lamp_shadow'], 'the campfire throws shadows')
+        self.assertLess(g['shadow_moves_in_60'], 20, 'its lamp stands still most frames, so the shadow is seldom drawn again')
+        self.assertLess(g['lamp_y'], g['plain_lamp_y'], 'it stands in the glow, not at a fixed height')
+        self.assertEqual(g['highlight_lamps'], 4)
+        self.assertGreater(g['highlight_tall_m'], 0.2, 'the highlight is as tall as the flame')
+        self.assertLess(g['cool_green'], g['hot_green'] - 0.02, 'a cooler fire gives a redder lamp')
+        self.assertGreater(g['lamp_energy'], 0.0)
+        self.assertFalse(g['plain_shadow'], 'the plain fire is as it was')
+        self.assertFalse(g['plain_reads_glow'])
+        self.assertEqual(g['plain_lamps'], 0)
+        self.assertFalse(g['off_shadow'], 'switched off, the campfire is the plain fire again')
+        self.assertFalse(g['off_reads_glow'])
 
     def test_a_finger_glows_red_before_a_lamp_and_a_leg_does_not(self):
         g = self.part('skin')

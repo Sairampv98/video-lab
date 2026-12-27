@@ -9,6 +9,7 @@ const Gas := preload("res://addons/godot_tinynedo/fast/gas.gd")
 const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
+const SHADOW_STILL := 0.2                      # campfire: how far, in radii, the glow moves before the shadow is drawn again
 
 ## The box the gas can be in, in metres.
 @export var size := Vector3(1.5, 3.0, 1.5): set = _again_v
@@ -30,6 +31,10 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 @export_range(0.0, 1.5, 0.01) var heat := 0.6
 ## How fast it leaves the source, in m/s.
 @export_range(0.0, 20.0, 0.1) var speed := 0.6
+## A campfire: six tongues that breathe each on its own, a white-yellow core and deep red tips with a frayed edge, a lamp whose
+## strength, place and colour come from the heat in the grid and that throws shadows, and a highlight in shiny things as tall as the
+## flame (cloud batch 52). Off: one round source and one flickering lamp, as before.
+@export var campfire := false
 ## Whether the source burns. A hard jet of air puts it out; set it again to light it.
 @export var lit := true
 
@@ -104,6 +109,10 @@ var _seen: Array[Texture3DRD] = []
 var _left := 0.0
 var _clock := 0.0
 var _flash := 0.0                              # light of the explosions, fades
+var _mean_glow := 0.0                          # campfire: the glow of the last seconds, which the lamp's strength is measured against
+var _glows: Array[OmniLight3D] = []            # campfire: the lamps of the tall highlight
+var _highlight_reach := 1.0                    # campfire: how far the highlight lamps reach, against the main one (0.35 tried: black shadows, 3 % saved)
+var _lamp_at := Vector3.INF                    # campfire: the middle of the glow, evened out
 var _bursts := []                              # [where in the node's space, radius, strength, seconds left]
 var _was := Vector3.INF                        # where the node was at the last step
 var _carried := Vector3.ZERO                   # the node's own speed, in the world, evened out
@@ -221,7 +230,13 @@ func _step(dt: float) -> void:
 		var way := fuel_jet_toward.normalized() * fuel_jet_speed
 		jets.append_array([fuel_jet_at.x, fuel_jet_at.y, fuel_jet_at.z, fuel_jet_radius, way.x, way.y, way.z, fuel_jet_reach, fuel_jet, 0, 0, 0])
 	var sources := PackedFloat32Array()
-	if emitting:
+	if emitting and campfire:
+		for k in 6:                                # separate tongues, each with its own breath (the prototype of 2026-12-27)
+			var turn := k * TAU / 6.0 + 0.5 * sin(_clock * 0.7 + k * 2.1)
+			var out := radius * (0.75 if k % 2 == 0 else 0.4)
+			var breath := maxf(0.0, 0.55 + 0.45 * sin(_clock * (4.0 + 1.3 * k) + k * 1.9) + 0.3 * sin(_clock * (9.0 + k)))
+			sources.append_array([cos(turn) * out, radius * 0.3, sin(turn) * out, radius * 0.42, fuel * 2.2 * breath, smoke, heat * (0.6 + 0.4 * breath) if lit else 0.0, speed * (0.6 + breath)])
+	elif emitting:
 		sources.append_array([0.0, radius * 0.5, 0.0, radius, fuel, smoke, heat if lit else 0.0, speed])
 	for b in _bursts:
 		if sources.size() < Gas.SOURCES * 8:
@@ -231,15 +246,30 @@ func _step(dt: float) -> void:
 	_gas.step(p, sources, solids, jets)
 	_seen[0].texture_rd_rid = _gas.gas
 	var look: ShaderMaterial = _box.material_override
-	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march],
+	for v in [["size", size], ["steps", Quality.rays(steps, Quality.now(quality))], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march], ["campfire", campfire],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
 	var burning := float(emitting and lit and fuel > 0.0 and heat >= 0.08)
 	burning += _flash
 	_flash *= exp(-3.0 * dt)
 	_lamp.visible = light_energy > 0.0
+	var reach := maxf(4.0 * size.x, 12.0 * radius)
+	if _lamp.omni_range != reach:              # only when it changes: a new range draws the shadow again (cloud batch 52)
+		_lamp.omni_range = reach
+	_gas.glows = campfire
+	if campfire:
+		_light_from_heat(dt)
+		return
+	if not _glows.is_empty():                     # the campfire was switched off: the lamp as it was, one, without shadow
+		for l in _glows:
+			l.queue_free()
+		_glows.clear()
+		_lamp.shadow_enabled = false
+		_lamp.light_size = 0.0
+		_lamp.light_specular = 0.5
+		_lamp.light_color = Color(1.0, 0.55, 0.2)
+		_lamp_at = Vector3.INF
 	_lamp.position = Vector3(0, minf(3.0 * radius, 0.5 * size.y), 0)
-	_lamp.omni_range = maxf(4.0 * size.x, 12.0 * radius)
 	var flicker := 1.0 + 0.18 * sin(_clock * 11.0) + 0.12 * sin(_clock * 23.7 + 1.3)
 	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * burning * flicker, 0.3)
 
@@ -254,6 +284,62 @@ func blown_at(at: Vector3) -> float:
 	var wide := air_jet_radius + 0.12 * maxf(along, 0.0)
 	var near := smoothstep(1.0, 0.5, (d - way * along).length() / wide) * smoothstep(-air_jet_radius, 0.0, along) * smoothstep(air_jet_reach, 0.6 * air_jet_reach, along)
 	return near * air_jet * air_jet_radius / wide
+
+
+## Campfire (cloud batch 52): the lamp from the heat in the grid, as gas.gd read it back a step or two ago, without waiting for the GPU.
+## Its strength follows the glow against the glow of the last seconds, it stands in the middle of the glow, and its colour goes from deep
+## red to white-yellow with how hot the glowing gas is. Four more lamps stand in the four layers that glow most: a highlight in shiny
+## things as tall as the flame, while the main lamp gives the shadows and no highlight of its own.
+func _light_from_heat(dt: float) -> void:
+	if _glows.is_empty():
+		_lamp.shadow_enabled = true
+		_lamp.light_size = 0.15
+		_lamp.light_specular = 0.0
+		for k in 4:
+			var l := OmniLight3D.new()
+			l.light_size = 0.12
+			l.light_specular = 1.5
+			l.shadow_enabled = false
+			_lamp.add_child(l)
+			_glows.append(l)
+	var g: PackedFloat32Array = _gas.glow
+	var all := 0.0
+	var at := Vector3.ZERO
+	var hot := 0.0
+	if g.size() == 40:
+		for layer in 8:
+			all += g[layer * 5]
+			at += Vector3(g[layer * 5 + 1], g[layer * 5 + 2], g[layer * 5 + 3]) * g[layer * 5]
+			hot += g[layer * 5 + 4] * g[layer * 5]
+	if all <= 0.0:
+		_mean_glow *= exp(-dt)
+		_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * _flash, 0.3)
+		for l in _glows:
+			l.light_energy = 0.0
+		return
+	at /= all
+	hot /= all
+	_mean_glow = all if _mean_glow <= 0.0 else lerpf(_mean_glow, all, 1.0 - exp(-dt / 2.0))
+	var strength := clampf(all / maxf(_mean_glow, 1e-6), 0.0, 2.0) + _flash
+	var warm := clampf((hot - 0.3) / 0.7, 0.0, 1.0)         # 0.3: deep red, 1.0 and hotter: white-yellow
+	var colour := Color(1.0, 0.32, 0.08).lerp(Color(1.0, 0.78, 0.45), warm)
+	_lamp.light_color = colour
+	# The lamp with the shadow stands still until the middle of the glow has moved away by a fifth of the radius: Godot draws a
+	# shadow again only when its lamp moves, so most frames cost no shadow at all. The four lamps without shadow follow the glow at once.
+	_lamp_at = at if _lamp_at == Vector3.INF else _lamp_at.lerp(at, 1.0 - exp(-dt / 0.3))
+	if _lamp.position.distance_to(_lamp_at) > SHADOW_STILL * radius:
+		_lamp.position = _lamp_at
+	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * strength, 0.5)
+	var order := range(8)
+	order.sort_custom(func(a: int, b: int) -> bool: return g[a * 5] > g[b * 5])
+	for k in 4:
+		var layer: int = order[k]
+		var l := _glows[k]
+		l.light_color = colour
+		if l.omni_range != _lamp.omni_range * _highlight_reach:
+			l.omni_range = _lamp.omni_range * _highlight_reach
+		l.position = Vector3(g[layer * 5 + 1], g[layer * 5 + 2], g[layer * 5 + 3]) - _lamp.position    # the lamps are children of the main one
+		l.light_energy = 0.5 * light_energy * strength * g[layer * 5] / all
 
 
 ## The way to the light, how bright it is, and how bright the shadow is.

@@ -1,4 +1,6 @@
 extends SceneTree
+## The campfire still: --script res://campfire_still.gd -- [plain|campfire] [WxH] [CELLS]. Pictures res://pics/MODE_FRAME.png: frames 140,
+## 180, 220 and four in a row, 252 to 255. Without arguments: campfire, 1920x1080, 128 cells.
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 func _mat(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -14,7 +16,10 @@ func _put(mesh: Mesh, at: Vector3, m: Material, turn := Vector3.ZERO) -> void:
 	n.rotation = turn
 	root.add_child(n)
 func _initialize() -> void:
-	root.size = Vector2i(1920, 1080)
+	var args := OS.get_cmdline_user_args()
+	var mode: String = args[0] if args.size() > 0 else "campfire"
+	var wh: String = args[1] if args.size() > 1 else "1920x1080"
+	root.size = Vector2i(int(wh.get_slice("x", 0)), int(wh.get_slice("x", 1)))
 	await process_frame
 	var cam := Camera3D.new()
 	root.add_child(cam)
@@ -52,7 +57,8 @@ func _initialize() -> void:
 	_put(ball, Vector3(-1.05, 0.28, 0.1), _mat(Color(0.75, 0.58, 0.48), 0.6))
 	_put(ball, Vector3(1.05, 0.28, 0.1), _mat(Color(0.8, 0.8, 0.8), 0.15, 1.0))
 	var f := Fire.new()
-	f.cells = 128
+	f.campfire = mode == "campfire"
+	f.cells = int(args[2]) if args.size() > 2 else 128
 	f.cooling = 3.2
 	f.burn_rate = 4.0
 	f.whirls = 9.0
@@ -62,9 +68,9 @@ func _initialize() -> void:
 	root.add_child(f)
 	for t in 260:
 		await process_frame
-		if t in [140, 180, 220, 255]:
+		if t in [140, 180, 220, 252, 253, 254, 255]:
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("res://pics/still_%d.png" % t)
+			root.get_texture().get_image().save_png("res://pics/%s_%d.png" % [mode, t])
 	print("DRAW ", RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
 	print("CELLS ", f._gas.n if f._gas else "none", " WHY '", f.why_not, "'")
 	quit()

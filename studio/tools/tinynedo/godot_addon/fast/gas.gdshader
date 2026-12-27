@@ -22,6 +22,7 @@ uniform vec3 sun = vec3(1.0);
 uniform vec3 sky = vec3(0.25);
 uniform float detail = 0.5;
 uniform float clock = 0.0;
+uniform bool campfire = false;             // white-yellow core, deep red tips, the cool edge eaten into tongues (cloud batch 52)
 uniform bool shared_ = true;               // each pixel of a 2x2 block marches a quarter of the steps, the block shares them (cloud batch 51)
 
 varying vec3 there;
@@ -41,6 +42,7 @@ float noise(vec3 x) {
 
 // what hot soot looks like: dark red, orange, yellow, nearly white
 vec3 flame(float t) { t = clamp(t, 0.0, 1.4); return vec3(1.0, 0.42 * t + 0.08, 0.16 * t * t * t) * t * t; }
+vec3 flame_campfire(float t) { t = clamp(t, 0.0, 1.3); return vec3(1.0, 0.5 * smoothstep(0.15, 1.1, t), 0.22 * smoothstep(0.6, 1.3, t)) * t * t * 1.3; }
 
 // Light and what lets through along the ray from `at`, every `stride` metres for `n` places, each standing for `len` metres.
 vec4 march(vec3 eye_, vec3 way, float at, float to, float stride, float len, int n) {
@@ -56,9 +58,18 @@ vec4 march(vec3 eye_, vec3 way, float at, float to, float stride, float len, int
 			float finer = 1.0 + detail * (noise(q) + 0.5 * noise(q * 2.1) - 0.75) * 1.6;
 			s.xy *= max(finer, 0.0);
 		}
+		vec3 hot_light;
+		if (campfire) {                                        // long thin tongues: the cool edge is eaten away (the prototype of 2026-12-27)
+			vec3 r = p / size.y * vec3(30.0, 11.0, 30.0) - vec3(0.0, clock * 5.0, 0.0);
+			float eat = abs(noise(r) * 2.0 - 1.0) + 0.5 * abs(noise(r * 2.3) * 2.0 - 1.0);
+			s.y -= 0.34 * eat * smoothstep(1.0, 0.3, s.y) * smoothstep(0.0, 0.25, uv.y);
+			hot_light = flame_campfire(s.y) * smoothstep(0.16, 0.3, s.y);
+		} else {
+			hot_light = flame(s.y) * smoothstep(0.22, 0.5, s.y);
+		}
 		float thick = s.x * dense * len, block = 1.0 - exp(-thick);
 		vec3 lit = smoke_tint * (sun * texture(shade, uv).x + sky);
-		light += through * (lit * block + flame(s.y) * glow * smoothstep(0.22, 0.5, s.y) * len / size.y * 6.0);
+		light += through * (lit * block + hot_light * glow * len / size.y * 6.0);
 		through *= 1.0 - block;
 	}
 	return vec4(light, through);

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet (a folder after either keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, water, waterlight, waterglitter (a folder after either keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -1249,6 +1249,58 @@ func _firefuel() -> void:
 		got[name_ + "_hot_x_m"] = snappedf(hot.x, 0.001)
 		got[name_ + "_fuel"] = snappedf(fuel.y, 0.1)
 		got[name_ + "_fuel_x_m"] = snappedf(fuel.x, 0.001)
+
+## The campfire (cloud batch 52): the lamp comes from the heat in the grid, read back without waiting. It stands in the glow, takes its
+## colour from how hot the glow is, throws shadows and moves only when the glow has moved; four lamps without shadow stand up the flame
+## for a tall highlight. The plain fire next to it keeps its one round source and its flickering lamp without shadow.
+func _campfire() -> void:
+	var fires := []
+	for k in 2:
+		var f := Fire.new()
+		f.cells = 48
+		f.radius = 0.25
+		f.position = Vector3(6.0 * k, 0, 0)
+		f.light_energy = 2.0
+		f.campfire = k == 1
+		stage.add_child(f)
+		fires.append(f)
+	var camp: Node3D = fires[1]
+	var moved := 0
+	var was := Vector3.INF
+	for t in 120:
+		await process_frame
+		if t >= 60:
+			moved += int(camp._lamp.position != was)
+		was = camp._lamp.position
+	var g: PackedFloat32Array = camp._gas.glow
+	var layers := 0
+	for layer in g.size() / 5:
+		layers += int(g[layer * 5] > 0.0)
+	got.glow_layers = layers
+	got.plain_reads_glow = fires[0]._gas.glows
+	got.plain_shadow = fires[0]._lamp.shadow_enabled
+	got.plain_lamps = fires[0]._lamp.get_child_count()
+	got.plain_lamp_y = snappedf(fires[0]._lamp.position.y, 0.001)
+	got.lamp_y = snappedf(camp._lamp.position.y, 0.001)
+	got.lamp_shadow = camp._lamp.shadow_enabled
+	got.shadow_moves_in_60 = moved
+	got.lamp_energy = snappedf(camp._lamp.light_energy, 0.01)
+	var ys := []
+	for l in camp._glows:
+		ys.append(l.global_position.y)
+	got.highlight_lamps = ys.size()
+	got.highlight_tall_m = snappedf(ys.max() - ys.min(), 0.001) if ys.size() > 0 else 0.0
+	got.hot_green = snappedf(camp._lamp.light_color.g, 0.001)
+	camp.heat = 0.3                            # cooler: the glow and the lamp go redder
+	for t in 90:
+		await process_frame
+	got.cool_green = snappedf(camp._lamp.light_color.g, 0.001)
+	camp.campfire = false                      # switched off while it runs: the plain lamp again
+	for t in 5:
+		await process_frame
+	got.off_shadow = camp._lamp.shadow_enabled
+	got.off_reads_glow = camp._gas.glows
+
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:

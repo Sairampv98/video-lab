@@ -90,6 +90,21 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   near the flame: 5 to 12 %, because lavapipe works both sides of a branch when neighbouring pixels differ. The view matrix once a
   vertex instead of once a pixel, no fine detail, 20 steps: under 10 % each, or a worse picture. Not tried yet: spreading over time,
   simulating less often.
+- **The campfire, cloud batch 52** (same machine, `bench_effects.gd -- campfire WxH 5`, three turns each, medians, a dull ball and a
+  shiny one beside the fire): `campfire` on FastFire3D. Whole frame / drawing, ms: 640x360 plain 19.9 / 9.1, campfire 28.8 / 16.6;
+  1920x1080 plain 72.0 / 53.9, campfire 114.4 / 95.3. So the campfire reaches 30 frames a second at 640x360. Of the extra at 1920x1080,
+  the lamp's soft shadow on every pixel it lights is about 31 ms (campfire without shadow 62.1), the four highlight lamps about 7 ms,
+  the flame itself about 5 ms more than the plain one (drawn minus not drawn; 1.3 ms at 640x360), the glow worked out and read back under 1 ms.
+  New ways in it: the lamp takes strength, place and colour from the heat in the grid, summed in 8 layers on the GPU after each step and
+  read back without waiting (a step or two late); the lamp with the shadow holds still until the middle of the glow has moved a fifth of
+  the radius, so Godot draws the shadow again in 2 to 6 of 120 frames instead of every frame; switching the range only when it changes
+  keeps that. Before the lamp held still the campfire drew 26 to 28 ms at 640x360, after it 19 (two separate runs, the machine drifts).
+  **Push-back:** what is left is Godot's own light on the floor and the walls, not our effect: the shadow costs about as much as the whole
+  plain fire at 1920x1080. A cheaper shadow kept the look only at a worse picture (below). No figure is guessed for a real GPU.
+  Dropped, with their numbers: two views for the shadow instead of six (dual paraboloid): 83 against 93 ms at 1920x1080, but black
+  corners in the shadows. Highlight lamps that reach a third as far: 2 to 3 % saved, the shadows go black. Highlight lamps 0.3 m wide
+  so the four run together: one white blob. Pictures: `docs/pictures/campfire_batch52.png` (plain, campfire, 960x540, 64 cells, frame
+  220), `campfire_four_frames_batch52.png` (frames 252 to 255). Self-test: `selftest.gd campfire`.
 
 ### When it counts as reached
 
@@ -144,11 +159,11 @@ Wanted: reflections in smooth glass, smooth metal, and water (at the right angle
 
 | # | Fault | What is wanted | State |
 |---|---|---|---|
-| F1 | One smooth column like a gas jet | separate tongues that break off | prototype |
-| F2 | Tips stay yellow | white-yellow core, deep red tips | prototype |
-| F3 | Lamp without shadow, a dot in shiny things | shadows; a highlight shaped like the flame | shadow in the prototype, highlight still a blob |
+| F1 | One smooth column like a gas jet | separate tongues that break off | `campfire`, batch 52 |
+| F2 | Tips stay yellow | white-yellow core, deep red tips | `campfire`, batch 52 |
+| F3 | Lamp without shadow, a dot in shiny things | shadows; a highlight shaped like the flame | `campfire`, batch 52: shadows; four lamps up the flame, the highlight a tall blob, not yet a sharp tongue |
 | F4 | The air does not bend | heat haze over and around the flame | open |
-| F5 | The lamp flickers on two sine waves in one place | strength, place and colour from the heat in the grid | open |
+| F5 | The lamp flickers on two sine waves in one place | strength, place and colour from the heat in the grid | `campfire`, batch 52 |
 | F6 | Logs are cold | glowing cracks, char, embers that rise | open |
 | F7 | The flame has no body | glowing soot also hides what is behind it: bright thin sheets | open |
 | F8 | Frozen, soft detail | motion blur, finer edges without a finer grid | open |

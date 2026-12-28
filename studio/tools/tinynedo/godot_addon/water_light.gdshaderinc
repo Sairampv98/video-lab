@@ -1,4 +1,5 @@
 // Light under water for FastWater3D (cloud batch 45, R15), included by fast/liquid.gdshader after `much()`.
+// The parts that a compiled variant may leave out (WL_CAUSTICS, WL_SHAFTS, WL_SHAFTS_MAP, WL_SHAFTS_TRACED) are named there.
 // Everything here comes from the computed water itself: the surface is the same level of `full` that liquid.gdshader
 // draws, so the bright lines on the bottom move when a wave passes, and are gone without a sun.
 //
@@ -112,8 +113,14 @@ float wl_shafts(vec3 start, vec3 ray, float from, float to, vec2 pixel) {
 		if (much(q) < edge) { continue; }
 		float w = exp(-2.0 * murk * (t - from));
 		float c;
+#if defined(WL_SHAFTS_MAP) && defined(WL_SHAFTS_TRACED)
 		if (shafts_map) { c = texture(light_map, vec3(q.x / size.x + 0.5, q.y / size.y, q.z / size.z + 0.5)).x; }
 		else { c = wl_caustic(q); }
+#elif defined(WL_SHAFTS_MAP)
+		c = texture(light_map, vec3(q.x / size.x + 0.5, q.y / size.y, q.z / size.z + 0.5)).x;    // a variant: only the map
+#else
+		c = wl_caustic(q);
+#endif
 		sum += w * c;
 		weight += w;
 	}
@@ -139,7 +146,9 @@ vec3 wl_below(vec3 start, vec3 ray, float to, vec3 behind, vec2 screen_uv, vec2 
 	vec3 seen;
 	if (out_at < 0.0) {
 		seen = texture(screen, clamp(screen_uv, vec2(0.001), vec2(0.999))).rgb;
+#ifdef WL_CAUSTICS
 		if (sunlit * caustics > 0.0) { seen *= max(0.0, mix(1.0, wl_caustic(behind), 0.8 * sunlit * caustics)); }
+#endif
 	} else {
 		vec3 p = start + ray * out_at; float e = size.y / cells.y;
 		vec3 n = -vec3(much(p + vec3(e, 0, 0)) - much(p - vec3(e, 0, 0)), much(p + vec3(0, e, 0)) - much(p - vec3(0, e, 0)), much(p + vec3(0, 0, e)) - much(p - vec3(0, 0, e)));
@@ -157,8 +166,10 @@ vec3 wl_below(vec3 start, vec3 ray, float to, vec3 behind, vec2 screen_uv, vec2 
 		}
 	}
 	vec3 through = seen * exp(-(1.0 - tint) * deep * murk * 4.0) + own * (1.0 - exp(-deep * murk));
+#ifdef WL_SHAFTS
 	if (sunlit * shafts > 0.0) {
 		through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(start, ray, 0.0, deep, pixel) - 1.0) * (1.0 - exp(-deep * murk)));
 	}
+#endif
 	return through;
 }

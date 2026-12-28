@@ -2,6 +2,30 @@ shader_type spatial;
 // Looks through the grid of gas.comp. The box is drawn from its inside, so the camera may stand in the smoke.
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_premul_alpha, shadows_disabled, fog_disabled;
 
+// Compiled variants (cloud batch 60): fire.gd compiles this shader once for each set of parts in use, with TN_VARIANT and the
+// names of those parts defined (fast/variants.gd), so the GPU carries only one of the two marches and only the looks that are on.
+// Without TN_VARIANT every part is in and each is switched by its uniform, as before. HAZE is a part of its own, in both.
+#ifndef TN_VARIANT
+#define GAS_SHARED                                  // the 2x2 blocks share the places of a ray (cloud batch 51)
+#define GAS_SINGLE                                  // every pixel marches every place, the old way
+#define GAS_CAMPFIRE                                // the campfire's colours and tongues (cloud batch 52)
+#define GAS_PLAIN                                   // the plain flame
+#define GAS_BODY                                    // glowing soot hides what is behind it (F7)
+#define GAS_BLUR                                    // motion blur along the gas's speed (F8)
+#endif
+#if defined(GAS_CAMPFIRE) && defined(GAS_PLAIN)
+#define IS_CAMPFIRE campfire
+#elif defined(GAS_CAMPFIRE)
+#define IS_CAMPFIRE true
+#else
+#define IS_CAMPFIRE false
+#endif
+#ifdef GAS_BODY
+#define HAS_BODY body_
+#else
+#define HAS_BODY false
+#endif
+
 uniform sampler3D gas : filter_linear, repeat_disable;
 uniform sampler3D shade : filter_linear, repeat_disable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest;
@@ -59,10 +83,12 @@ vec4 march(vec3 eye_, vec3 way, float at, float to, float stride, float len, int
 	heat = vec4(0.0);
 	for (int k = 0; k < n && at < to && through > 0.02; ++k, at += stride) {
 		vec3 p = eye_ + way * at, uv = vec3(p.x / size.x + 0.5, p.y / size.y, p.z / size.z + 0.5);
+#ifdef GAS_BLUR
 		if (blur_) {                                           // where this bit of gas was at this pixel's moment
 			p -= texture(speed, uv).xyz * late;
 			uv = vec3(p.x / size.x + 0.5, p.y / size.y, p.z / size.z + 0.5);
 		}
+#endif
 		vec4 s = texture(gas, uv);
 		if (s.x + s.y < 0.004) { continue; }
 		vec3 wall = min(uv, 1.0 - uv); wall.y = 1.0 - uv.y;      // it fades out before the box ends
@@ -75,7 +101,7 @@ vec4 march(vec3 eye_, vec3 way, float at, float to, float stride, float len, int
 			s.xy *= max(finer, 0.0);
 		}
 		vec3 hot_light;
-		if (campfire) {                                        // long thin tongues: the cool edge is eaten away (the prototype of 2026-12-27)
+		if (IS_CAMPFIRE) {                                     // long thin tongues: the cool edge is eaten away (the prototype of 2026-12-27)
 			vec3 r = p / size.y * vec3(30.0, 11.0, 30.0) - vec3(0.0, now_ * 5.0, 0.0);
 			float eat = abs(noise(r) * 2.0 - 1.0) + 0.5 * abs(noise(r * 2.3) * 2.0 - 1.0);
 			s.y -= 0.34 * eat * smoothstep(1.0, 0.3, s.y) * smoothstep(0.0, 0.25, uv.y);
@@ -84,7 +110,7 @@ vec4 march(vec3 eye_, vec3 way, float at, float to, float stride, float len, int
 			hot_light = flame(s.y) * smoothstep(0.22, 0.5, s.y);
 		}
 		vec3 shine = hot_light * glow / size.y * 6.0;            // light given per metre
-		float thick = (s.x * dense + (body_ ? dot(shine, vec3(0.3, 0.59, 0.11)) * 2.5 : 0.0)) * len, block = 1.0 - exp(-thick);
+		float thick = (s.x * dense + (HAS_BODY ? dot(shine, vec3(0.3, 0.59, 0.11)) * 2.5 : 0.0)) * len, block = 1.0 - exp(-thick);
 		vec3 lit = smoke_tint * (sun * texture(shade, uv).x + sky);
 		light += through * (lit * block + shine * len);
 		through *= 1.0 - block;
@@ -103,7 +129,10 @@ void fragment() {
 	float all = length(size) / float(steps), one = max((to - from) / float(steps), 0.5 * all);
 	vec4 got, heat;
 	float late = 0.0;
+#if defined(GAS_SHARED) && defined(GAS_SINGLE)
 	if (shared_) {
+#endif
+#ifdef GAS_SHARED
 		// Each pixel of a 2x2 block takes every fourth place, shifted by one place each, each standing for four, and the block
 		// shares what the four found: the same 40 places, a quarter of the work. The four have to run even where a ray misses, for the sharing (the
 		// differences between neighbours), so nothing is left out early here. Where the block straddles an edge of what stands
@@ -122,12 +151,19 @@ void fragment() {
 		float rim = max(max(abs(dFdxFine(end)), abs(dFdyFine(end))), max(abs(dFdxFine(from)), abs(dFdyFine(from))));   // also where the box itself begins
 		if (to <= from) { discard; }
 		if (rim > 2.0 * one) { got = march(eye, way, from + one * jitter, to, one, one, steps, late, heat); }
+#endif
+#if defined(GAS_SHARED) && defined(GAS_SINGLE)
 	} else {
+#endif
+#ifdef GAS_SINGLE
 		if (to <= from) { discard; }
 		float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		late = shutter * (fract(jitter * 7.31 + 0.37) - 0.5);
 		got = march(eye, way, from + one * jitter, to, one, one, steps, late, heat);
+#endif
+#if defined(GAS_SHARED) && defined(GAS_SINGLE)
 	}
+#endif
 	ALBEDO = got.rgb;
 	ALPHA = 1.0 - got.a;
 #ifdef HAZE

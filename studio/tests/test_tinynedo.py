@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'variants', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -431,6 +431,27 @@ class DropIn(unittest.TestCase):
         for k in ('character', 'fire', 'water', 'reflections', 'glass'):
             self.assertTrue(g['hidden_' + k], k)
             self.assertGreater(g['without_' + k], 0.003, k + ' shows in the picture')
+
+    def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
+        g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part
+        self.assertEqual(g['water_parts_whole'], [], 'off: the one shader with every part, as before')
+        self.assertEqual(g['fire_parts_whole'], [])
+        water = set(g['water_parts_variant'])
+        self.assertTrue({'WL_CAUSTICS', 'WL_SHAFTS', 'WL_SHAFTS_MAP', 'WL_GLITTER'} <= water, water)
+        self.assertFalse({'WL_SHAFTS_TRACED', 'WL_STAR_SEARCH', 'WL_REFLECT'} & water, 'no code for the old ways and the mirror')
+        old = set(g['water_old_parts_variant'])
+        self.assertTrue({'WL_SHAFTS_TRACED', 'WL_STAR_SEARCH'} <= old and 'WL_SHAFTS_MAP' not in old, old)
+        self.assertFalse({'WL_CAUSTICS', 'WL_SHAFTS'} & set(g['water_dark_parts']), 'without a sun no lines and no shafts')
+        self.assertEqual(sorted(g['fire_parts_variant']), ['GAS_BLUR', 'GAS_BODY', 'GAS_CAMPFIRE', 'GAS_SHARED'])
+        self.assertEqual(sorted(g['fire_old_parts_variant']), ['GAS_BLUR', 'GAS_BODY', 'GAS_CAMPFIRE', 'GAS_SINGLE'])
+        for k in ('water_change', 'fire_change', 'water_old_change', 'fire_old_change'):
+            mean, most = g[k]
+            self.assertLess(mean, 0.001, k)
+            self.assertLess(most, 0.05, k)
+        self.assertGreater(g['water_ways_differ'][0], 0.0005, 'the old shafts and stars give another picture, which the check sees')
+        self.assertGreater(g['fire_ways_differ'][0], 0.0)
+        self.assertTrue(g['same_shader'], 'the same switches give the same compiled shader')
+        self.assertLessEqual(g['made'], 12)
 
     def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
         g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame

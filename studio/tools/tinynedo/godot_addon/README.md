@@ -691,10 +691,11 @@ rises, whirls, swells where fuel burns, and goes around balls, boxes, capsules a
 | `light_energy` | a lamp that flickers with the fire; 0: none |
 | `burst(at, how_large, strength)` | an explosion at a place in the world |
 | `steps` | samples along each line of sight; fewer is faster |
+| `compiled_variants` | on: the flame is drawn by a shader compiled for the parts in use (one of the two marches, campfire or plain, body, blur, haze), so the GPU carries no code that does not run; off: one shader with every part, as before |
 
 **`FastWater3D`**: water that moves, in a box that holds it. Rigid bodies float in it or sink, by their weight. `fill_from` and `fill_to`
 say which part of the box is full at the start, `tap` lets more in, `lively` below 1 makes it thick like oil or honey, `cells` is
-the fineness. Bodies can leave the box through its sides: put walls there. It does not wet cloth or fur; put a `FluidArea3D` in the same
+the fineness. `compiled_variants` (on) draws it with a shader compiled for the parts of its light in use, as for the fire. Bodies can leave the box through its sides: put walls there. It does not wet cloth or fur; put a `FluidArea3D` in the same
 place for that.
 
 **`FastBreakable3D`** is a `RigidBody3D` that breaks where something hits it too hard. Give it a convex `mesh`, a `material`, one for the

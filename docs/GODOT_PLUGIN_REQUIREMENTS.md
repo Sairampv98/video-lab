@@ -224,6 +224,24 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   GPU does at 1080p (targets 1 and 2) can only be measured on the laptop: `bench_effects.gd -- all 1920x1080` and `few`.
   Pictures: `docs/pictures/all_effects_hair_in_mirror_left_out_batch59.png` (the hair in the mirror left, left out right),
   `all_effects_four_frames_batch59.png` (all, four frames in a row).
+- **Shader variants, cloud batch 60.** `fast/variants.gd` compiles a shader once for each set of parts in use (TN_VARIANT and the
+  parts' names defined), keeps it for every node that wants the same, and the shader leaves out what is not named. Water
+  (`fast/liquid.gdshader`, `water_light.gdshaderinc`): WL_CAUSTICS, WL_SHAFTS, WL_SHAFTS_MAP or the old WL_SHAFTS_TRACED,
+  WL_GLITTER, the old WL_STAR_SEARCH, WL_REFLECT; without a sun the lines and the shafts are left out. Fire (`fast/gas.gdshader`):
+  GAS_SHARED or the old GAS_SINGLE (one march instead of both), GAS_CAMPFIRE or GAS_PLAIN, GAS_BODY, GAS_BLUR, HAZE as before.
+  `compiled_variants` on FastWater3D and FastFire3D, on; off is the one shader with every part. A new set of switches costs one
+  compile, once (6 variants in the self-test). Same moment, `selftest.gd variants` (320x240): water with lines, shafts, glitter
+  and a lamp, a campfire with body and blur, variant against the shader with every part, new ways and old ways: brightness
+  differs by 0.0000 (largest 0.000) in all four, against 0.0017 between the new and the old ways. Speed, the commit before
+  (b970a07) against this one, by turns, two turns, medians, lavapipe with 4 CPU cores (Intel Xeon, 2.3 GHz), 640x360,
+  `bench_effects.gd -- water|firelook|all 640x360 5`, whole frame in ms: water from above, drawing only, caustics 28.7 to 26.8,
+  shafts 24.2 to 23.0, glitter 31.6 to 28.9, all on 36.6 to 35.2, all off 23.1 to 22.7; through the side 31.1 to 33.5 with all
+  on, 19.7 to 21.2 with all off (the drift of the machine); campfire looks 23.9 to 24.5, all looks 28.1 to 28.1; `all` 343 to 339,
+  none 51.7 to 50.0. So on lavapipe up to 9 % in the water seen from above and no gain beyond the drift elsewhere. That was
+  expected: lavapipe has no limit of registers per pixel, which is where a GPU pays for code that does not run. The gain on the
+  integrated GPU can only be measured on the laptop, against b970a07: `bench_effects.gd -- water 1920x1080`, `firelook`, `all`.
+  Pictures: `docs/pictures/variants_old_new_batch60.png` (left the shader with every part, right the variant; water, campfire),
+  `variants_four_frames_batch60.png` (variants, four frames in a row).
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

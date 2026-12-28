@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -17,6 +17,7 @@ const Quality := preload("../quality.gd")
 const Outfit := preload("../outfit.gd")
 const Shine := preload("../shine.gd")
 const AllEffects := preload("all_effects.gd")
+const Variants := preload("variants.gd")
 
 var got := {"error": ""}
 var stage := Node3D.new()
@@ -1227,6 +1228,7 @@ func _firecheap() -> void:
 	var two := []
 	for shared in [false, true]:
 		f._box.material_override.set_shader_parameter("shared_", shared)
+		f._pick_look(f._box.material_override, false)  # cloud batch 60: the variant for that march
 		await process_frame
 		two.append(await shot.call())
 	var sum := 0.0
@@ -1462,16 +1464,13 @@ func _firelook() -> void:
 		return view.get_texture().get_image()
 	f.process_mode = Node.PROCESS_MODE_DISABLED
 	var look: ShaderMaterial = f._box.material_override
-	var plain := look.shader
 	var pics := {}
 	for name_ in ["none", "haze", "haze0", "body", "blur", "none_b", "body_b"]:
-		look.shader = Fire.hazy_look() if name_.begins_with("haze") else plain
-		for k in 3:
-			look.set_shader_parameter(["gas", "shade", "speed"][k], f._seen[k])
 		look.set_shader_parameter("haze", 0.0 if name_ == "haze0" else 1.0)
 		look.set_shader_parameter("body_", name_.begins_with("body"))
 		look.set_shader_parameter("blur_", name_ == "blur")
 		look.set_shader_parameter("shutter", 1.0 / 60.0 if name_ == "blur" else 0.0)
+		f._pick_look(look, name_.begins_with("haze"))  # cloud batch 60: the variant for these switches
 		env.environment.background_color = Color(0.7, 0.75, 0.8) if name_.ends_with("_b") else Color(0.1, 0.12, 0.16)
 		await process_frame
 		pics[name_] = await shot.call()
@@ -2747,6 +2746,139 @@ func _difference(a: Image, b: Image) -> PackedFloat32Array:
 		for x in range(a.get_width() / 4, a.get_width() * 3 / 4):
 			out.append(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance())
 	return out
+
+
+## Compiled variants (cloud batch 60): water with all its light and a campfire with its looks draw with shaders compiled for the
+## parts in use, and give the picture of the shader that holds every part, at the same moment; the old ways get variants of
+## their own; the same switches give the same Shader.
+func _variants() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 1.2
+	stage.add_child(sun)
+	sun.look_at_from_position(Vector3(0.4, 2.0, 0.6), Vector3.ZERO)
+	var w := Water.new()                               # a tank whose water falls over: lines, shafts, a highlight
+	w.size = Vector3(1.2, 1.0, 1.2)
+	w.cells = 32
+	w.fill_to = Vector3(0.35, 0.95, 1)
+	stage.add_child(w)
+	var lamp := OmniLight3D.new()                      # a lamp for the flashes
+	lamp.light_energy = 2.0
+	lamp.omni_range = 4.0
+	lamp.position = Vector3(-0.4, 1.3, -0.3)
+	stage.add_child(lamp)
+	var f := Fire.new()                                # a campfire with a body and blur, far from the water
+	f.cells = 48
+	f.radius = 0.25
+	f.campfire = true
+	f.glowing_body = true
+	f.motion_blur = true
+	f.light_energy = 0.0
+	f.position = Vector3(20, 0, 0)
+	stage.add_child(f)
+	var views := []
+	for k in 2:
+		var view := SubViewport.new()
+		view.size = Vector2i(320, 240)
+		view.world_3d = root.world_3d
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		root.add_child(view)
+		var cam := Camera3D.new()
+		cam.fov = 45.0
+		view.add_child(cam)
+		if k == 0:
+			cam.look_at_from_position(Vector3(0, 0.9, 2.1), Vector3(0, 0.3, 0))
+		else:
+			cam.look_at_from_position(Vector3(20, 0.9, 2.8), Vector3(20, 0.75, 0))
+		views.append(view)
+	for t in 90:
+		await physics_frame
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	f.process_mode = Node.PROCESS_MODE_DISABLED
+	var wl: ShaderMaterial = w._box.material_override
+	var fl: ShaderMaterial = f._box.material_override
+	var shot := func(k: int) -> Image:
+		w._light(wl)
+		w._reflect(wl)
+		f._pick_look(fl, false)
+		await process_frame
+		await process_frame
+		views[k].render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return views[k].get_texture().get_image()
+	var change := func(a: Image, b: Image) -> Array:       # mean and largest change of brightness
+		var sum := 0.0
+		var most := 0.0
+		for y in a.get_height():
+			for x in a.get_width():
+				var d := absf(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance())
+				sum += d
+				most = maxf(most, d)
+		return [snappedf(sum / (a.get_width() * a.get_height()), 0.0001), snappedf(most, 0.001)]
+	var pics := {}
+	for way in ["variant", "whole"]:                   # the new way, then the shader with every part, as before
+		w.compiled_variants = way == "variant"
+		f.compiled_variants = way == "variant"
+		pics["water_" + way] = await shot.call(0)
+		got["water_parts_" + way] = Array(Variants.parts_of(wl.shader))
+		pics["fire_" + way] = await shot.call(1)
+		got["fire_parts_" + way] = Array(Variants.parts_of(fl.shader))
+	got.water_change = change.call(pics.water_variant, pics.water_whole)
+	got.fire_change = change.call(pics.fire_variant, pics.fire_whole)
+	w.compiled_variants = true
+	f.compiled_variants = true
+	w.shafts_map = false                               # the old ways have variants of their own
+	w.star_points = false
+	fl.set_shader_parameter("shared_", false)
+	for way in ["variant", "whole"]:
+		w.compiled_variants = way == "variant"
+		f.compiled_variants = way == "variant"
+		pics["water_old_" + way] = await shot.call(0)
+		got["water_old_parts_" + way] = Array(Variants.parts_of(wl.shader))
+		pics["fire_old_" + way] = await shot.call(1)
+		got["fire_old_parts_" + way] = Array(Variants.parts_of(fl.shader))
+	got.water_old_change = change.call(pics.water_old_variant, pics.water_old_whole)
+	got.fire_old_change = change.call(pics.fire_old_variant, pics.fire_old_whole)
+	got.water_ways_differ = change.call(pics.water_variant, pics.water_old_variant)   # the check sees a change where there is one
+	got.fire_ways_differ = change.call(pics.fire_variant, pics.fire_old_variant)
+	w.compiled_variants = true
+	f.compiled_variants = true
+	w.shafts_map = true
+	w.star_points = true
+	fl.set_shader_parameter("shared_", true)
+	sun.visible = false                                # no sun: the lines and the shafts leave the shader
+	w._light(wl)
+	got.water_dark_parts = Array(Variants.parts_of(wl.shader))
+	sun.visible = true
+	w._light(wl)
+	got.same_shader = Variants.of(Fire.LOOK, PackedStringArray(["GAS_PLAIN", "GAS_SHARED"])) == Variants.of(Fire.LOOK, PackedStringArray(["GAS_SHARED", "GAS_PLAIN"]))
+	got.made = Variants.count()
+	var frames := []
+	if keep != "":
+		w.process_mode = Node.PROCESS_MODE_INHERIT     # four frames in a row of the new way, both running
+		f.process_mode = Node.PROCESS_MODE_INHERIT
+		for k in 4:
+			await physics_frame
+			frames.append([await shot.call(0), await shot.call(1)])
+		var side := Image.create(640, 480, false, pics.water_whole.get_format())   # left as before, right the variant; water, fire
+		side.blit_rect(pics.water_whole, Rect2i(0, 0, 320, 240), Vector2i(0, 0))
+		side.blit_rect(pics.water_variant, Rect2i(0, 0, 320, 240), Vector2i(320, 0))
+		side.blit_rect(pics.fire_whole, Rect2i(0, 0, 320, 240), Vector2i(0, 240))
+		side.blit_rect(pics.fire_variant, Rect2i(0, 0, 320, 240), Vector2i(320, 240))
+		side.save_png(keep.path_join("variants_old_new.png"))
+		var row := Image.create(1280, 480, false, pics.water_whole.get_format())
+		for k in 4:
+			row.blit_rect(frames[k][0], Rect2i(0, 0, 320, 240), Vector2i(320 * k, 0))
+			row.blit_rect(frames[k][1], Rect2i(0, 0, 320, 240), Vector2i(320 * k, 240))
+		row.save_png(keep.path_join("variants_four_frames.png"))
 
 
 func _mean(v: PackedFloat32Array) -> float:

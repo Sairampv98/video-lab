@@ -56,6 +56,13 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - Open: the reflection shows what stands in the water below its surface too (Godot's camera has no oblique near plane); the
   room probe does not move; the anime ink still draws the hair a second time (one pass was slower: early depth test lost).
 
+## Cloud batch 60 on cloud-plugin (2026-12-28)
+
+- Shader variants: `fast/variants.gd`; `compiled_variants` on `FastWater3D` and `FastFire3D` (on; off is the old single shader).
+  The self-tests that flip a switch on the material by hand now call `_pick_look` after it (`firecheap`, `firelook`).
+- lavapipe shows little (up to 9 % in the water from above, the rest within drift); the gain is for the laptop to measure,
+  against b970a07: `bench_effects.gd -- water 1920x1080`, `firelook`, `all`. Picture: `variants_old_new_batch60.png`.
+
 ## Where it stands and what comes next (2026-12-25)
 
 - All branches of video-lab on GitHub were level at `ca4683f`, with the plugin's last commit `087b7fc` in it, its files unchanged. The sheet3d session reports the whole suite on

@@ -12,6 +12,7 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/liquid.gdshader")
 const WaterMap := preload("res://addons/godot_tinynedo/fast/water_map.gd")
 const STARS := preload("res://addons/godot_tinynedo/fast/water_stars.gdshader")
 const STAR := preload("res://addons/godot_tinynedo/fast/water_star.gdshader")
+const Variants := preload("res://addons/godot_tinynedo/fast/variants.gd")
 const MOST_PATCHES := 262144                   # star points: patches of the surface looked at, at most
 const OWN_LAYER := 1 << 19                     # with reflections, the water and its stars are on layer 20 only, which their mirror does not see
 const DROPS := 6                               # in a full cell
@@ -45,6 +46,10 @@ const DROPS := 6                               # in a full cell
 @export var tint := Color(0.35, 0.75, 0.8)
 @export_range(0.0, 20.0, 0.01) var murk := 1.2
 @export_range(8, 200, 1) var steps := 64
+## The water is drawn by a shader compiled for the parts in use (cloud batch 60): light map or the old shafts, stars by search,
+## reflections, glitter, each only when on, so the GPU carries no code that does not run. A new set of switches costs one compile.
+## Off: one shader that holds every part and reads each switch in every pixel, as before.
+@export var compiled_variants := true
 
 @export_group("Light under water")
 ## The sun that makes the bright lines on the bottom (from the waves of this water). Empty: the first visible
@@ -305,6 +310,39 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("lamp_at", at)
 	look.set_shader_parameter("lamp_light", lit_)
 	_star_points(points, lit, to, at, lit_)
+	_pick_look(look)
+
+
+## The shader for the switches as they are now set on `look` (cloud batch 60): a compiled variant with only the parts in use, or,
+## without `compiled_variants`, the one that holds them all. Called after the switches are set, in _light and in _reflect.
+func _pick_look(look: ShaderMaterial) -> void:
+	var want: Shader = LOOK
+	if compiled_variants:
+		var p := func(name_: String, if_unset: Variant) -> Variant:
+			var v: Variant = look.get_shader_parameter(name_)
+			return if_unset if v == null else v
+		var lit: Vector3 = p.call("light", Vector3.ZERO)
+		var sunny := lit.x + lit.y + lit.z >= 1e-4                  # as wl_sunlit(): without a sun neither lines nor shafts
+		var on := PackedStringArray()
+		if sunny and float(p.call("caustics", 1.0)) > 0.0:
+			on.append("WL_CAUSTICS")
+		if sunny and float(p.call("shafts", 1.0)) > 0.0:
+			on.append("WL_SHAFTS")
+			on.append("WL_SHAFTS_MAP" if bool(p.call("shafts_map", false)) else "WL_SHAFTS_TRACED")
+		if float(p.call("glitter", 1.0)) > 0.0:
+			on.append("WL_GLITTER")
+			if float(p.call("stars", 1.0)) > 0.0:
+				on.append("WL_STAR_SEARCH")
+		if float(p.call("reflect", 0.0)) > 0.0:
+			on.append("WL_REFLECT")
+		want = Variants.of(LOOK, on)
+	if look.shader != want:
+		look.shader = want
+		look.set_shader_parameter("full", _seen)               # the pictures again, in case another shader did not keep them
+		if _caustic_seen != null:
+			look.set_shader_parameter("light_map", _caustic_seen)
+		if is_instance_valid(_mirror_view):
+			look.set_shader_parameter("mirror_pic", _mirror_view.get_texture())
 
 
 ## Stars as points (cloud batch 55): one particle for each small patch of the surface, shown when it flashes brightly towards the camera.
@@ -362,6 +400,11 @@ func _process(_dt: float) -> void:
 ## Reflections (cloud batch 57): a camera mirrored in the water's mean level draws the scene into a smaller picture; the shader looks
 ## up each point of the surface in it, moved by the slope of the waves, and mixes it in by Fresnel, or nearly wholly as a mirror.
 func _reflect(look: ShaderMaterial) -> void:
+	_mirror_now(look)
+	_pick_look(look)
+
+
+func _mirror_now(look: ShaderMaterial) -> void:
 	var on := (reflect_scene or mirror) and is_visible_in_tree()
 	var cam := _camera() if on else null
 	if on and _box.layers != OWN_LAYER:

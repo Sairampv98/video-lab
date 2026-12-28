@@ -1,6 +1,9 @@
 """The record of one training run. Standard library only.
 python check_record.py new DIR      writes DIR/record.json with every question, to be filled in
 python check_record.py check DIR    says what is missing or wrong; ends with RECORD OK or RECORD INCOMPLETE
+python check_record.py all RUNS     checks every run folder in RUNS
+Every file of weights must name the script that made it (recreate.made_by), and that script must lie in the folder: a notebook cell
+that was never saved counts as missing.
 An answer nobody knows is written as "unknown: why". An empty answer is an error."""
 import hashlib, json, sys
 from pathlib import Path
@@ -11,6 +14,8 @@ ASK = {
  'method': {'architecture': 'layers, widths, activations, weights', 'inputs_outputs': 'names, order, ranges, units', 'start_weights': 'random, or model with link and licence', 'loss': 'formula and weights of its parts', 'optimiser': 'name, learning rate and its plan, batch size, steps', 'why_this_way': 'ideas behind it, papers with links', 'teacher': 'name and licence, or none'},
  'run': {'command': 'exact', 'code_commit': 'video-lab commit and own script version', 'seed': 'number', 'machine': 'card, driver, CUDA, processor', 'packages': 'path of the pip freeze file', 'hours': 'measured', 'memory_gb': 'peak', 'date': 'YYYY-MM-DD', 'repeat': 'result of a second seed, or why not done'},
  'result': {'numbers': 'per measure: video-lab now, finished tool, ours', 'pictures': 'paths', 'fails_on': 'examples with pictures', 'speed': 'T4, processor with 1 and all threads, input size', 'verdict': 'KEEP, DROP or POSSIBLE WITH THIS CHANGE, and why'},
+ 'recreate': {'steps': 'list: exact commands from the main folder of the training repo', 'made_by': 'for each file of weights the script in this folder that made it', 'proved': 'when, where and with what result it was run again from this record, or no: why'},
+ 'future': {'status': 'OPEN (more training is planned) or CLOSED (no training is planned)', 'plan': 'OPEN: what comes next and its pass mark. CLOSED: why, and what would open it again'},
  'later': {'tried_and_dropped': 'other forms, settings, numbers', 'next_ideas': 'what to try with more time', 'train_again': 'steps for a new material, face, garment or motion', 'licence_of_result': 'under which terms we may use the weights, credits we owe'},
 }
 
@@ -35,6 +40,12 @@ def check(d):
         for k, what in q.items():
             v = r.get(a, {}).get(k)
             if v is None or v == [] or v == {} or (isinstance(v, str) and (not v.strip() or v.strip().lower() in ('unknown', 'todo', 'tbd', 'n/a'))): bad.append(f'{a}.{k}: {what}')
+    made = r.get('recreate', {}).get('made_by') or {}
+    for w in r.get('files', {}).get('weights') or []:
+        m = made.get(w) if isinstance(made, dict) else None
+        if not m: bad.append(f'recreate.made_by: no script named for {w}')
+        elif not (d / m).is_file(): bad.append(f'recreate.made_by: {w} was made by {m}, which is not in the folder')
+    if str(r.get('future', {}).get('status', '')).split(' ')[0] not in ('OPEN', 'CLOSED'): bad.append('future.status: must begin with OPEN or CLOSED')
     sums = {}
     for kind in ('scripts', 'weights', 'log', 'configs'):
         names = r.get('files', {}).get(kind) or []
@@ -44,9 +55,15 @@ def check(d):
             if p.is_file(): sums[n] = {'bytes': p.stat().st_size, 'sha256': sha(p)}
             else: bad.append(f'files.{kind}: {n} is not in the folder')
     (d / 'files.sha256.json').write_text(json.dumps(sums, indent=1), encoding='utf-8')
-    print('\n'.join('MISSING ' + b for b in bad)); print('RECORD INCOMPLETE' if bad else 'RECORD OK'); sys.exit(bool(bad))
+    print('\n'.join('MISSING ' + b for b in bad)); print('RECORD INCOMPLETE' if bad else 'RECORD OK'); return bool(bad)
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] not in ('new', 'check'): sys.exit(__doc__)
-    {'new': new, 'check': check}[sys.argv[1]](Path(sys.argv[2]))
+    if len(sys.argv) != 3 or sys.argv[1] not in ('new', 'check', 'all'): sys.exit(__doc__)
+    d = Path(sys.argv[2])
+    if sys.argv[1] == 'new': new(d)
+    elif sys.argv[1] == 'check': sys.exit(check(d))
+    else:
+        n = 0
+        for x in sorted(p for p in d.iterdir() if p.is_dir()): print('==', x.name); n += check(x)
+        print(n, 'incomplete'); sys.exit(bool(n))

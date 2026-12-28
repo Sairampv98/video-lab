@@ -86,6 +86,18 @@ owner's consent; never imitate a real person. Credit CC BY assets and mark AI-ge
 (Blender, Shotcut, Natron, sculta, Friction) run as tools only. Details: `studio/VIDEO-LLM-INSTRUCTIONS.md`
 section 2 and `studio/REPORT.md` section 5.
 
+## On a new computer
+
+    git clone -b linux-validation https://github.com/Sairampv98/video-lab
+
+Then double-click `Start video-lab.cmd` (Windows) or run `bash start-video-lab.sh` (Ubuntu 24.04). The first time it says how much it
+will download, asks, and sets everything up; after that it opens the desk. Windows: about 6 GB from this project's release, checked by
+sha256, into `%USERPROFILE%\video-lab-data`; the paths go to `studio/studio.local.env`, which is not committed. Google Chrome and Git
+have to be installed by hand. Details: `studio/tools/setup_windows.ps1`.
+
+Trainings of neural networks (data, scripts, weights, results, plans) live in the private repo `Sairampv98/video-lab-training`. Only
+networks that passed there come here, with the code that uses them. So far: none.
+
 ## Not in git
 
 Media and model files stay in `D:/video-studio-out/` (renders, caches, models, third-party clones; see `.gitignore`).

@@ -5,7 +5,9 @@ export const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 const DEFAULTS = { STUDIO_OUT: path.join(STUDIO, '..', 'studio-out'), CHROME_PATH: 'google-chrome' };
 const file = {};
 const envFile = process.env.STUDIO_ENV || path.join(STUDIO, 'studio.env');
-if (fs.existsSync(envFile)) for (const raw of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+// studio.local.env (written by tools/setup_windows.ps1, not committed) wins over studio.env, unless STUDIO_ENV names a file
+for (const f of process.env.STUDIO_ENV ? [envFile] : [envFile, path.join(STUDIO, 'studio.local.env')])
+if (fs.existsSync(f)) for (const raw of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
   const line = raw.trim(); if (!line || line.startsWith('#') || !line.includes('=')) continue;
   const i = line.indexOf('='); file[line.slice(0, i).trim()] = line.slice(i + 1).trim();
 }

@@ -15,8 +15,9 @@ _DEFAULTS = {'STUDIO_OUT': str(STUDIO.parent / 'studio-out'), 'CHROME_PATH': 'go
              'VENV_BIN': '', 'BLENDER': 'blender'}
 _file = {}
 _env_file = Path(os.environ.get('STUDIO_ENV', STUDIO / 'studio.env'))
-if _env_file.exists():
-    for line in _env_file.read_text(encoding='utf-8').splitlines():
+# studio.local.env (written by tools/setup_windows.ps1, not committed) wins over studio.env, unless STUDIO_ENV names a file
+for _f in [_env_file] + ([] if 'STUDIO_ENV' in os.environ else [STUDIO / 'studio.local.env']):
+    for line in _f.read_text(encoding='utf-8').splitlines() if _f.exists() else []:
         line = line.strip()
         if line and not line.startswith('#') and '=' in line:
             k, v = line.split('=', 1); _file[k.strip()] = v.strip()

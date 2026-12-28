@@ -101,6 +101,10 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 57 | Plugin: reflections in water, by angle and with the switch `mirror`, M3, M4 (B) | L | done, 62b3f7c |
 | 58 | Plugin: smooth metal and glass, M1, M2 (B) | M | done, d330328 |
 | 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | done, 0c3c9d0 |
+| 60 | Plugin: shader variants, so that a weak GPU does not pay for code that does not run (B) | M | open |
+| 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | open |
+| 62 | Plugin: solvers that wait cost about 5 ms (B) | M | open |
+| 63 | Plugin: faults in the picture of `all` (B) | M | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -234,6 +238,20 @@ down. Then water that mirrors the real scene by angle, and the switch `mirror`. 
 
 **59. Every effect in one scene.** Character with hair and cloth, campfire, water with all its light, reflections, breaking glass. Add it to
 `scenes/bench_effects.gd` as `all`, and `few` with three effects, each effect switchable, so that the laptop can see what each one costs in company.
+
+**Batches 60 to 63** follow the rules of batches 49 to 59. First read "Measured on the laptop, 28 December" in the requirements.
+
+**60. Shader variants.** `fast/liquid.gdshader` and `water_light.gdshaderinc` hold the old and the new way in one shader, and the laptop's GPU pays for code that does
+not run. Compile separate variants (`#define`) for `shafts_map`, `reflect_scene` and the old ways. Tried on the laptop by cutting them out: water with all on 22.2
+to 17.5 ms. Do the same for the fire's two marches and its looks. Compare with the commit before, not with the switch: the "old way" switch reads 69.6 ms where
+the real old code reads 40.
+
+**61. The fire in company.** Without the fire, `all` loses 13.9 ms. Find the parts one by one: the haze's copy of the picture, the lamps on every surface, the
+shadow, the mirror drawing it again. Then make the dearest one cheaper.
+
+**62. Solvers that wait.** `all` with no effect takes 9.1 ms on the laptop, an empty scene 4.3. A solver whose node is hidden or stopped must cost nothing.
+
+**63. Faults to see in `all`.** A jagged blue rim round the pond; stars like even white confetti; the flame in the glass is a round blob; long stripes in the water.
 
 ## Who does the rest
 

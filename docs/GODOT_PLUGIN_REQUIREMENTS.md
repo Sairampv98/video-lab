@@ -225,6 +225,21 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   Pictures: `docs/pictures/all_effects_hair_in_mirror_left_out_batch59.png` (the hair in the mirror left, left out right),
   `all_effects_four_frames_batch59.png` (all, four frames in a row).
 
+### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
+
+AMD Radeon integrated GPU, 1920x1080, whole frame, medians. Self-test: 57 of 57.
+
+| Scene | ms | Target |
+|---|---|---|
+| All effects | 41.5 | 16.7 |
+| A few (character, fire, water) | 37.6 | 8.3 |
+| The same scene with none of them | 9.1 | |
+| Water from above, all on: 27 December / now / with split shaders (tried) | 39.9 / 22.0 / 17.5 | |
+| Water from above, all off: 27 December / now / split | 12.2 / 15.1 / 13.0 | |
+| Fire, plain / campfire | 7.4 / 12.3 | |
+
+Each effect's share of `all`: water 15.4, fire 13.9, reflections 4.3 (limit 2), character 2.3, breaking glass nothing. Neither target is reached.
+
 ### When it counts as reached
 
 1. **Integrated GPU, 1080p, 60 for everything (the user's target, 2026-12-27):** all effects together in one scene (character with hair and cloth, fire,

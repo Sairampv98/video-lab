@@ -115,6 +115,11 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 70 | The shot check (D, after 66) | M | open |
 | 71 | Asset editor, step 1: see the parts (D) | M | open |
 | 72 | Plugin: a small neural network draws a material (B) | M | open |
+| 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | open |
+| 74 | The mouth from Kokoro's phoneme times (E) | M | open |
+| 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |
+| 76 | Face expressions by name (E, after 77) | M | open |
+| 77 | Finish and push the face and hand research (E) | S | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -299,6 +304,30 @@ something; does the picture flicker or jump. A report with small pictures. Test 
 colour conversion, repeating, linear filter) and `net.json`. Write a shader that does the same sums in the pixel, with the weights as constants or a small texture, and
 no NVIDIA feature. Make the test files yourself: `train.py check` on the CPU, or random weights. Test: the shader's picture and `decode.py`'s differ by at most 2 of 255.
 Add `neural` to `scenes/bench_effects.gd`: a wall that fills the picture, with ordinary maps and with the network. Think about how it looks far away (no mipmaps) and write it down.
+
+**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`. Order: 77, 73, 74, 75, 76. Branch `cloud-batches`.
+These batches don't touch `sheet3d/src`: like `gnm_head.py`, each is a step after the build that takes a GLB and gives back a GLB. The step is optional, and without it the models stay the same, byte for byte.
+
+**73. Real hands.** New `studio/tools/hand_mesh.py put --model rigged.glb --out hands.glb`. The hand is astra-hand v6 (MIT, commit 7be9bec), made with `hand_build.py` and `hand_export.py` of the research (branch `research-face-hand`).
+Commit the finished hand, not its generator: `studio/assets/hands/`, at most 1 MB, about 8,000 triangles for a film and 2,000 for a game, each with its licence text. Read `docs/research/2026-12-28-laptop/FINDINGS.md`, "How the hand goes on".
+What still has to be solved, in this order: (1) under a sleeve no hand or forearm shows through, without a sleeve the wrist joins the arm without a step; (2) the skin between thumb and palm folds into a sharp edge when the thumb crosses the palm;
+(3) tendons and veins are a man's: a strength from 0 to 1, lower for women and children, and finger width and length from the hand close-ups when there are any; (4) the hand's colour from the old hand, nails a little lighter; (5) `grip_l` and `grip_r` stay where a prop is held;
+(6) all present clips that move fingers, and `hand_rig.gd`, still look right with the new bone rests. The 8 movements become clips for the fingers. Drawn and cartoon characters, gloves, paws and hands of fewer than five fingers keep the old hand.
+*Done when* woman, walker, doctor and police have both hands on, in pictures of the rest, a fist, a point and a grip, from the palm and the back, beside the old ones.
+
+**74. The mouth from phoneme times.** `voice.py` knows when Kokoro speaks every phoneme. New `studio/tools/mouth.py`: phonemes to the 52 face shapes over time. Lips shut on m, b, p; lower lip to the teeth on f, v; round on o, u, w; jaw open on a; soft passages between them; still in silence.
+It works on heads with ARKit's shapes and falls back to the jaw alone on others. *Done when* on 20 sentences with at least 100 m, b, p the lips are shut on 95 % of them and the jaw is open on 90 % of "a", and a strip of 60 pictures beside the sound looks right.
+Gemini's network `t7_pca16` is about level with Rhubarb on such voices: it stays out unless it beats this.
+
+**75. A rigged body from GNM.** Needs `docs/research/2026-12-28-gnm` (branch `research-gnm`) and the models it fetches; video-lab has to work without them. Fit GNM Body to a sheet3d GLB: joints first, then the surface. The laptop's first try took 11 seconds and is described in the findings.
+Better than that try: cloth lies outside the body, so a point of the model inside the cloth costs little and one outside costs much; soles flat or on the heel's height; shoulders not lifted. Then write a GLB with the 64 joints under our bone names and the twist helpers as extra bones, or a wrist turned far pinches shut.
+*Done when* woman, walker, doctor and police are fitted, with pictures of the bare body inside the clothes and an arm turned 120 degrees. The use: feet, forearms and necks under clothes, and people for the background. It does not replace the sheet3d model.
+
+**76. Expressions by name.** GNM's sampler has 20 named expressions and its mapper turns them into 68 OpenXR shapes; `gnm_fit.py` already has the table to our 52. Make them once on the machine, several of each, and commit only the numbers (a small JSON), so that no new package is needed.
+A script can then say "happy" or "surprised, 0.6". *Done when* the 20 names show on the woman's head in one picture and a test plays two of them with a passage between.
+
+**77. Finish the face and hand research.** `docs/research/2026-12-28-face-hand/REPORT.md` still says the face is in progress, and `setup_research.sh`, which SAI's prompt named, was never pushed. Push both if they are still on the machine; if not, say so in the report and strike the sentence.
+face-3d-skill needs Mac or Linux and videos of a real person: we don't build it in. Write down only what is worth taking over as an idea.
 
 ## Who does the rest
 

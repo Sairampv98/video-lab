@@ -20,5 +20,7 @@ lives. These are notes and links: no third-party code, weights or clips are copi
 | [Conceptual Smooth Rigging](github/conceptual-smooth-rigging.md) | github | none found | read: ideas for anim3d, copy nothing |
 | [Motion Lab](patch/motion-lab.md) | patch | "MIT, LicenseRef-Patch", second part not read | read: candidate for motion from video |
 | [Mixamo character animations](datasets/mixamo-character-animations.md) | datasets | Adobe's Mixamo terms | local reference only, never in this repo |
+| [face-3d-skill](github/face-3d-skill.md) | github | MIT; fetches ICT-FaceKit (MIT) and MediaPipe models (Apache-2.0) | tested: rebuilt our made-up GNM head to 0.4 / 0.9 mm from two films; nothing wired in |
+| [astra-hand](github/astra-hand.md) | github | MIT | tested: hand poses and a skinned GLB on our bone names, by our own export; nothing wired in |
 
-Commits are the ones read on 22 December 2026, and on 28 December for the four rows that name anim3d, the scene builder or motion from video.
+Commits are the ones read on 22 December 2026, and on 28 December for the four rows that name anim3d, the scene builder or motion from video, and for the face and hand rows.

@@ -115,11 +115,11 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 70 | The shot check (D, after 66) | M | open |
 | 71 | Asset editor, step 1: see the parts (D) | M | open |
 | 72 | Plugin: a small neural network draws a material (B) | M | open |
-| 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | open |
+| 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d |
 | 74 | The mouth from Kokoro's phoneme times (E) | M | open |
 | 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |
 | 76 | Face expressions by name (E, after 77) | M | open |
-| 77 | Finish and push the face and hand research (E) | S | open |
+| 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | open |
 | 79 | A hand for every kind of character that has hands (E, after 78) | L | open |
 

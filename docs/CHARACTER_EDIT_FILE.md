@@ -2,7 +2,7 @@
 
 Step 7 of `docs/CLOUD_NEXT.md`. SAI said on 23 Dec to make a small one. **Built in round 49** (`tools/char_edit.py`): the sections
 `bones`, `moves`, `face`, `grips` and `log`, applied by the models step after every build, and `script3d.py check` reports their
-mistakes. **Built on cloud-studio (24 Dec):** `char_edit.py` is the one writer (`add`, `drop`, `list` on the command line,
+mistakes. **Built on cloud-batches (28 Dec, batch 78):** the section `hands`. **Built on cloud-studio (24 Dec):** `char_edit.py` is the one writer (`add`, `drop`, `list` on the command line,
 `add()` and `drop()` for other tools); the desk's Models page lists each character's edits with Remove and has an Add line, both
 through it; and the `clips` section. **Not built yet:** `shape` (Sculpta strokes; needs sheet3d, which belongs to the other
 session) and the rig editor writing to it (there is no rig editor in video-lab yet: Mesh2Motion's web editor is planned as the
@@ -76,6 +76,17 @@ The edit file joins the first and gives the rest the same lasting form, in a fil
   changed and a WARN for an edit of a clip the character does not play. It works for clips that come from motion scripts
   (`animation.from: "script"`, people only); for ready-made Mesh2Motion clips it has nothing to change and says so.
 - `grips`: how a prop is held, over what `tools/hold.py` works out from its size.
+- `hands` (built, batch 78): real hands for realistic people, astra-hand's mesh (`tools/hand_mesh.py`, kit in `assets/hands`).
+  `{"preset": "woman", "size": 1.1, "tendons": 0.3, "r": {"index_length": 1.05}, "mesh": "film"}`: the sliders of
+  `python tools/hand_mesh.py info` (size, palm width and thickness, length and thickness of all fingers and of each one, tips
+  pointed to blunt, tendons, veins, knuckles, creases, plumpness, nail length and shape up to a claw, colour, nail colour, wrist
+  width, the thumb at rest). Both hands follow one set; `"l"` or `"r"` changes one side only. The models step makes the hands
+  again after every build from the untouched kit and these numbers, so they survive a rebuild from new pictures; taking an entry
+  out goes back to the state before, byte for byte, and taking the whole section out gives sheet3d's own hands back. `add` merges
+  `{key: value}` (and `"l"`, `"r"` one level deeper); a value `null` takes the key out. A hand sculpted in Blender and saved with
+  the same points is kept as a difference on top of the sliders: `python tools/hand_mesh.py sculpt SCRIPT.json CHARACTER
+  saved.glb --out OUT` copies it to `models_edit/<character>_hands.glb` and adds `"sculpt": {"file", "over"}` (the numbers it was
+  sculpted on); a model with other points is refused in one sentence. The desk's Models page has the sliders and a picture of the hand.
 - `log`: who changed what, newest last; read by people, never applied.
 
 ## How it is applied, and who writes it

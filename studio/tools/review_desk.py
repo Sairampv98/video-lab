@@ -1150,7 +1150,8 @@ class Desk:
                 up = self.here / 'models_edit' / f'{c["id"]}.glb'
                 extra = {}
                 if kind == 'character':
-                    extra = {**self.layer_info(c), 'head': c.get('head') or 'carved', 'edits': self.edits(c['id']), 'shelf': c.get('shelf')}
+                    extra = {**self.layer_info(c), 'head': c.get('head') or 'carved', 'edits': self.edits(c['id']), 'shelf': c.get('shelf'),
+                             **self.hands_info(c['id'])}
                 assets.append({**extra, 'id': c['id'], 'kind': kind, 'group': group, 'model_from': c.get('model_from', 'pictures'),
                                'materials': c.get('materials') or {},
                                'model_prompt': c.get('model_prompt', ''), 'model_edit': c.get('model_edit') or {},
@@ -1164,7 +1165,10 @@ class Desk:
         import shelf as SH
         ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'by': v['by'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
                   'here': (SH.folder() / f'{k}.glb').is_file()} for k, v in SH.entries().items()]
+        import hand_mesh as HM
+        sliders = [{'name': k, 'lo': v[0], 'hi': v[1], 'default': v[2], 'what': v[3]} for k, v in HM.SLIDERS.items()]
         return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets, 'gnm_head': GH.ready(),
+                'hand_sliders': sliders, 'hand_presets': sorted(HM.PRESETS),
                 'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix(), 'shelf': ready}
 
     def edits(self, cid):
@@ -1187,6 +1191,40 @@ class Desk:
         import char_edit as CE
         words = CE.drop(self.here, self.script() or {}, cid, int(n), by='desk')
         return {'ok': True, 'removed': words, 'edits': self.edits(cid)}
+
+    def hands_info(self, cid):
+        """the "hands" section of a character's edit file for the Models page: the section, and the numbers both hands get from
+        it (tools/hand_mesh.py); none when the character keeps its built hands"""
+        import char_edit as CE, hand_mesh as HM
+        try:
+            h = (CE.read(self.here, cid) or {}).get('hands')
+        except (SystemExit, Exception):
+            h = None
+        if not h or HM.problems(h):
+            return {'hands': h or None}
+        base = {k: v for k, v in h.items() if k not in ('l', 'r', 'sculpt', 'mesh', 'preset')}
+        return {'hands': h, 'hands_now': HM.numbers(h.get('preset'), **base)}
+
+    def hands_set(self, cid, values):
+        """change the hands through char_edit.py: {slider: value}, a value null takes it out; {"off": true} takes them all out,
+        so the character gets its built hands back. Returns the new section and a fresh picture"""
+        import char_edit as CE
+        h = (CE.read(self.here, cid) or {}).get('hands') or {}
+        if values.get('off'):
+            if h:
+                CE.add(self.here, self.script() or {}, cid, 'hands', {k: None for k in h}, by='desk', what='hands: back to the built ones')
+            return {'ok': True, **self.hands_info(cid)}
+        words = 'hands: ' + ', '.join(f'{k} {v}' for k, v in values.items())
+        CE.add(self.here, self.script() or {}, cid, 'hands', values, by='desk', what=words)
+        return {'ok': True, **self.hands_info(cid), 'picture': self.hands_picture(cid)['path']}
+
+    def hands_picture(self, cid):
+        """the right hand of the character's "hands" section, from the back and the palm, open, as a fist and pointing
+        (tools/hand_mesh.py picture: drawn without Godot, from the kit alone, so it needs no build)"""
+        import char_edit as CE, hand_mesh as HM
+        h = (CE.read(self.here, cid) or {}).get('hands') or {'preset': 'man'}
+        out = self.out / 'work' / 'hands' / f'{cid}_desk.png'
+        return {'ok': True, 'path': Path(HM.picture(h, out)).as_posix()}
 
     def layer_info(self, c):
         """the clothes-and-hair choice of a character: its setting, the base body pictures found, and the colour parts
@@ -1771,6 +1809,10 @@ def make_handler(desk, key):
                     return self.send(200, desk.edit_add(d['id'], d['section'], d['value'], d.get('what')))
                 if u.path == '/api/edit_drop':
                     return self.send(200, desk.edit_drop(d['id'], d['n']))
+                if u.path == '/api/hands_set':
+                    return self.send(200, desk.hands_set(d['id'], d.get('values') or {}))
+                if u.path == '/api/hands_picture':
+                    return self.send(200, desk.hands_picture(d['id']))
                 if u.path == '/api/approve':
                     return self.send(200, self.pipe('approve', d['stage']))
                 if u.path == '/api/note':

@@ -8,6 +8,15 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 28 December 2026, track E (78)
+
+- 78 done (COMMIT78): the hands stay editable on a finished character. The edit file's `hands` section (char_edit.py) holds 27
+  sliders, colours, one side only (`l`, `r`) and a Blender sculpt; `script3d.py models` makes the hands again from the kit after
+  every build (`real_hands`). The desk's Models page has the sliders and a picture of the hand. Notes: `docs/research/2026-12-28-laptop/HANDS_78.md`.
+- Without a `hands` section every model is the same as before, byte for byte (checked on the woman).
+- Windows: run `tests/test_hand_kit.py` (about 70 s; its Chrome part needs node and the npm packages). Pictures: video-lab-pictures `track-e/batch78/`.
+- Not started: 79, 74, 75, 76. SAI approves each batch before the next one.
+
 ## Cloud batches, 28 December 2026, track E (77, 73)
 
 - 77: done by the research session (2965794 on research-face-hand: the finished face report and setup_research.sh); nothing pushed here.

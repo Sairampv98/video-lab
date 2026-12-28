@@ -120,7 +120,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |
 | 76 | Face expressions by name (E, after 77) | M | open |
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
-| 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | open |
+| 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, COMMIT78 |
 | 79 | A hand for every kind of character that has hands (E, after 78) | L | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to

@@ -504,7 +504,7 @@ async function drawModels(m) {
       <td>Change with words <select id="me${i}"><option value="">no change</option>${[...new Set([...editors, a.model_edit.with].filter(Boolean))].map(x => `<option ${x === a.model_edit.with ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <input type="text" id="mw${i}" size="28" placeholder="e.g. smooth clean fur, no holes" value="${esc(a.model_edit.prompt || '')}"></td>
       <td><button data-msave="${i}">Save</button> <label class="dim"><input type="file" accept=".glb" data-up="${i}" style="width:160px"> upload .glb</label>
-        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? shelfRow(a, i, d) + headRow(a, i, d) + layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
+        ${a.uploaded ? `<br><button data-unup="${i}">Use the build again</button>` : ''}</td></tr>${a.kind === 'character' ? shelfRow(a, i, d) + headRow(a, i, d) + handsRow(a, i, d) + layerRow(a, i) + editRow(a, i) : ''}${matRow(a, i, d)}`).join('')}</table></div>`;
   m.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => { const i = +b.dataset.msave, a = d.assets[i];
     const fields = {model_from: $('#mf' + i).value, model_prompt: $('#mp' + i).value, model_edit: {with: $('#me' + i).value, prompt: $('#mw' + i).value}};
     fields.materials = {};
@@ -523,6 +523,19 @@ async function drawModels(m) {
     await api(`/api/model_upload?id=${encodeURIComponent(a.id)}`, null, await f.arrayBuffer()); drawModels(m); });
   m.querySelectorAll('[id^=sh]').forEach(sel => sel.onchange = () => { const r = d.shelf.find(x => x.id === sel.value), img = $('#shp' + sel.id.slice(2));
     img.src = r && r.picture ? furl(r.picture) : ''; img.style.display = r && r.picture ? '' : 'none'; });
+  const handsSet = async (i, values) => { const j = await api('/api/hands_set', {id: d.assets[i].id, values});
+    if (j.picture) HP[d.assets[i].id] = furl(j.picture) + '&n=' + Date.now();
+    return drawModels(m); };      // drawn again, so the numbered edits below stay right
+  m.querySelectorAll('[data-hon]').forEach(b => b.onclick = () => handsSet(+b.dataset.hon, {preset: $('#hpre' + b.dataset.hon).value}));
+  m.querySelectorAll('[data-hoff]').forEach(b => b.onclick = () => handsSet(+b.dataset.hoff, {off: true}));
+  m.querySelectorAll('[data-hs]').forEach(r => { r.oninput = () => { r.nextElementSibling.textContent = (+r.value).toFixed(2); };
+    r.onchange = () => handsSet(+r.dataset.hs, {[r.dataset.k]: +(+r.value).toFixed(3)}); });
+  m.querySelectorAll('[data-hsel]').forEach(r => r.onchange = () => handsSet(+r.dataset.hsel, {[r.dataset.k]: r.value || null}));
+  m.querySelectorAll('[data-hcol]').forEach(r => r.onchange = () => handsSet(+r.dataset.hcol, {[r.dataset.k]: r.value}));
+  m.querySelectorAll('[data-hreset]').forEach(b => b.onclick = () => { const [i, k] = b.dataset.hreset.split(':'); handsSet(+i, {[k]: null}).then(() => drawModels(m)); });
+  m.querySelectorAll('[data-hpic]').forEach(b => b.onclick = async () => { const i = +b.dataset.hpic;
+    const j = await api('/api/hands_picture', {id: d.assets[i].id}); if (j.path) { HP[d.assets[i].id] = furl(j.path) + '&n=' + Date.now();
+      const img = $('#hp' + i); img.src = HP[d.assets[i].id]; img.style.display = ''; } });
   m.querySelectorAll('[data-edrop]').forEach(b => b.onclick = async () => { const [i, n] = b.dataset.edrop.split(':');
     await api('/api/edit_drop', {id: d.assets[+i].id, n: +n}); drawModels(m); });
   m.querySelectorAll('[data-eadd]').forEach(b => b.onclick = async () => { const i = +b.dataset.eadd; let value;
@@ -542,13 +555,33 @@ function shelfRow(a, i, d) {
     <small class="dim">used instead of a build; an upload still wins. Credit: Mesh2Motion library, CC0.${missing ? ` ${missing} not fetched yet: python tools/shelf.py get` : ''}</small>
     <br><img id="shp${i}" src="${cur && cur.picture ? furl(cur.picture) : ''}" style="height:120px;margin-top:4px;${cur && cur.picture ? '' : 'display:none'}"></td></tr>`;
 }
+// real hands (tools/hand_mesh.py): astra-hand's mesh, made again after every build from the kit and the sliders, which are kept in
+// the edit file's "hands" section (char_edit.py writes it). A slider changes both hands; one side only goes through the Add line below
+const HP = {};                   // the last picture of each character's hands, kept while the page is drawn again
+function handsRow(a, i, d) {
+  const h = a.hands;
+  if (!h) return `<tr><td></td><td colspan="3">Hands <select id="hpre${i}">${d.hand_presets.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+    <button data-hon="${i}">Use real hands</button> <small class="dim">astra-hand's mesh (MIT) for realistic people: nails, knuckles,
+    palm lines. Its size, tendons and the rest stay editable after the build. Drawn and cartoon characters keep their built hands.</small></td></tr>`;
+  const now = a.hands_now || {}, sel = (k, opts) => `${k} <select data-hsel="${i}" data-k="${k}">${opts.map(x => `<option ${String(h[k] ?? opts[0]) === String(x) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  const sliders = d.hand_sliders.map(s => { const v = now[s.name] ?? s.default, set = s.name in h;
+    return `<label style="display:inline-block;width:285px;white-space:nowrap" title="${esc(s.what)}"><span style="display:inline-block;width:110px">${set ? '<b>' + esc(s.name) + '</b>' : esc(s.name)}</span>
+      <input type="range" min="${s.lo}" max="${s.hi}" step="${s.hi - s.lo > 5 ? 0.5 : 0.01}" value="${v}" data-hs="${i}" data-k="${esc(s.name)}" style="width:90px"><span>${(+v).toFixed(2)}</span>
+      ${set ? `<button data-hreset="${i}:${esc(s.name)}" title="back to the preset's value">×</button>` : ''}</label>`; }).join('');
+  const col = k => `${k} <input type="color" data-hcol="${i}" data-k="${k}" value="${esc(h[k] || '#c99a82')}">${h[k] ? ` <button data-hreset="${i}:${k}">×</button>` : ' <small class="dim">(from the built hand)</small>'}`;
+  return `<tr><td></td><td colspan="3">Hands <small class="dim">real hands, made again from the kit after every build; Run on / re-render to see them on the model.
+    Changes go into edits/${esc(a.id)}.json and are listed below; bold sliders are set.</small>
+    <div style="display:flex;gap:10px;align-items:flex-start;margin-top:4px"><div><img id="hp${i}" src="${HP[a.id] || ''}" style="width:520px;${HP[a.id] ? '' : 'display:none;'}background:#1e1e1e">
+      <br><button data-hpic="${i}">Show the hand</button> <button data-hoff="${i}">Use the built hands again</button></div>
+      <div>${sel('preset', d.hand_presets)} ${sel('mesh', ['film', 'game'])} ${col('colour')} ${col('nail_colour')}${h.sculpt ? ' <small>sculpted: ' + esc(h.sculpt.file) + '</small>' : ''}<br>${sliders}</div></div></td></tr>`;
+}
 // the character's edit file (tools/char_edit.py writes it, the desk only asks): every edit with Remove, and one to add
 function editRow(a, i) {
   const box = 'display:inline-block;margin:2px 6px 2px 0;padding:2px 2px 2px 8px;border:1px solid var(--line,#666);border-radius:6px';
   const list = a.edits.length ? a.edits.map(e => `<span style="${box}">${e.n ? '' : '⚠ '}${esc(e.words)} ${e.n ? `<button data-edrop="${i}:${e.n}">Remove</button>` : ''}</span>`).join('')
     : '<span class="dim">no edits yet</span>';
   return `<tr><td></td><td colspan="3">Edits <small class="dim">kept over every rebuild (edits/${esc(a.id)}.json)</small><div>${list}</div>
-    <div style="margin-top:4px">Add <select id="es${i}">${['clips', 'face', 'grips', 'bones', 'moves'].map(x => `<option>${x}</option>`).join('')}</select>
+    <div style="margin-top:4px">Add <select id="es${i}">${['clips', 'face', 'grips', 'hands', 'bones', 'moves'].map(x => `<option>${x}</option>`).join('')}</select>
       <input id="ev${i}" size="40" placeholder='e.g. {"walk": [{"stride": 0.9}]}'> <input id="ew${i}" size="18" placeholder="in words (optional)">
       <button data-eadd="${i}">Add</button></div></td></tr>`;
 }

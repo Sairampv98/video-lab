@@ -199,6 +199,13 @@ FCC="${FILMCRAFT_CLI:-$ROOT/tools/filmcraft/target/release/filmcraft-cli}"
 if [[ -x "$FCC" ]]; then echo "FILMCRAFT_CLI=$FCC" >> "$STUDIO/studio.linux.env"; fi
 if command -v audacity >/dev/null 2>&1; then echo "AUDACITY=$(command -v audacity)" >> "$STUDIO/studio.linux.env"; fi
 
+# start-video-lab.sh finds the setup through this file (cloud.sh writes a longer one over it)
+cat > "$ROOT/env.sh" <<EOF
+export STUDIO_ENV="$STUDIO/studio.linux.env" GODOT_BIN="$ROOT/bin/godot-bin" VL_ROOT="$ROOT" PYTHONUTF8=1
+export PATH="$ROOT/venvs/main/bin:$ROOT/bin:\$PATH" PY="$ROOT/venvs/main/bin/python"
+EOF
+git -C "$STUDIO" update-index --skip-worktree studio.linux.env 2>/dev/null || true      # this machine's paths, never to be committed
+
 for w in "${WARNED[@]}"; do echo "WARN $w"; done
 log "done. Next:"
 cat <<EOF

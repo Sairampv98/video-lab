@@ -10,7 +10,7 @@ To pick up: `git fetch origin && git checkout linux-validation && git pull`, the
 
 ## Cloud batches, 28 December 2026, track E (78)
 
-- 78 done (COMMIT78): the hands stay editable on a finished character. The edit file's `hands` section (char_edit.py) holds 27
+- 78 done (46ffad2): the hands stay editable on a finished character. The edit file's `hands` section (char_edit.py) holds 27
   sliders, colours, one side only (`l`, `r`) and a Blender sculpt; `script3d.py models` makes the hands again from the kit after
   every build (`real_hands`). The desk's Models page has the sliders and a picture of the hand. Notes: `docs/research/2026-12-28-laptop/HANDS_78.md`.
 - Without a `hands` section every model is the same as before, byte for byte (checked on the woman).

@@ -51,8 +51,8 @@ Without GNM's 24 twist helper bones a wrist turned 149 degrees pinches shut.
 - GNM: set up in 10.5 minutes, all 12 tests ran with the same errors as on the cloud machine. `run_glr.py` and `run_gmr.py` import `resource`, which Windows does not have; a small stand-in was needed. The fitter's overlay pictures failed (no `LLVM-C.dll`).
 - Hand: both versions built with g++ on Windows, same deviations. `setup_research.sh` was never pushed, and the release has Linux packages only.
 
-## Open, for SAI
+## Answered by SAI, 28 December
 
-1. Merge `research-gnm` and `research-face-hand` into `linux-validation`? Documents and tests only, except new entries in `newpc_known.json`. Advice: yes, after batch 77 has finished the face report.
-2. The hands of women and children: weaker tendons from the same mesh (advice), or a second mesh?
-3. How detailed the hand is: 8,000 triangles for films, 2,000 for games (advice)?
+1. `research-gnm` and `research-face-hand` are merged into `linux-validation` once batch 77 has finished the face report.
+2. One astra hand for all: a kit with presets for the kinds of the taxonomy, any number of hands, and sliders that still work after the hand is on the character (size, tendons, mesh). Batches 78 and 79.
+3. The number of triangles is open. Batch 73 settles it by comparing pictures.

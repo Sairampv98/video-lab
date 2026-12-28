@@ -1,6 +1,6 @@
 """Puts the astra hand mesh in place of a sheet3d character's built hands (own test, local).
 python astra_on_character.py CHARACTER.glb hand-v6.glb OUT.glb     the hand is scaled, posed to the old finger joints, skinned to the character's own bones"""
-import io,json,struct,sys,numpy as np; sys.path.insert(0,'scripts'); import hand_export as hx
+import io,json,struct,sys,numpy as np; from pathlib import Path; sys.path.insert(0,str(Path(__file__).parent)); import hand_export as hx  # beside this file
 from scipy.spatial import cKDTree
 CT={5126:np.float32,5123:np.uint16,5125:np.uint32,5121:np.uint8}; NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 class Glb:

@@ -120,6 +120,8 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |
 | 76 | Face expressions by name (E, after 77) | M | open |
 | 77 | Finish and push the face and hand research (E) | S | open |
+| 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | open |
+| 79 | A hand for every kind of character that has hands (E, after 78) | L | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -305,13 +307,13 @@ colour conversion, repeating, linear filter) and `net.json`. Write a shader that
 no NVIDIA feature. Make the test files yourself: `train.py check` on the CPU, or random weights. Test: the shader's picture and `decode.py`'s differ by at most 2 of 255.
 Add `neural` to `scenes/bench_effects.gd`: a wall that fills the picture, with ordinary maps and with the network. Think about how it looks far away (no mipmaps) and write it down.
 
-**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`. Order: 77, 73, 74, 75, 76. Branch `cloud-batches`.
+**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`. Order: 77, 73, 78, 79, 74, 75, 76. Branch `cloud-batches`.
 These batches don't touch `sheet3d/src`: like `gnm_head.py`, each is a step after the build that takes a GLB and gives back a GLB. The step is optional, and without it the models stay the same, byte for byte.
 
 **73. Real hands.** New `studio/tools/hand_mesh.py put --model rigged.glb --out hands.glb`. The hand is astra-hand v6 (MIT, commit 7be9bec), made with `hand_build.py` and `hand_export.py` of the research (branch `research-face-hand`).
-Commit the finished hand, not its generator: `studio/assets/hands/`, at most 1 MB, about 8,000 triangles for a film and 2,000 for a game, each with its licence text. Read `docs/research/2026-12-28-laptop/FINDINGS.md`, "How the hand goes on".
+Commit the finished hand, not its generator: `studio/assets/hands/`, with its licence text. How many triangles is settled by pictures, not by a guess: make 2,000, 4,000, 8,000, 16,000 and the full 66,600, the lost relief in a normal map, and draw each filling the picture and at arm's length. The film version is the smallest that SAI cannot tell from the full one, the game version the smallest that is right at arm's length. Show the row of pictures. Read `docs/research/2026-12-28-laptop/FINDINGS.md`, "How the hand goes on".
 What still has to be solved, in this order: (1) under a sleeve no hand or forearm shows through, without a sleeve the wrist joins the arm without a step; (2) the skin between thumb and palm folds into a sharp edge when the thumb crosses the palm;
-(3) tendons and veins are a man's: a strength from 0 to 1, lower for women and children, and finger width and length from the hand close-ups when there are any; (4) the hand's colour from the old hand, nails a little lighter; (5) `grip_l` and `grip_r` stay where a prop is held;
+(3) tendons and veins are a man's: weaker ones for the woman here, all other sliders are batch 78; (4) the hand's colour from the old hand, nails a little lighter; (5) `grip_l` and `grip_r` stay where a prop is held;
 (6) all present clips that move fingers, and `hand_rig.gd`, still look right with the new bone rests. The 8 movements become clips for the fingers. Drawn and cartoon characters, gloves, paws and hands of fewer than five fingers keep the old hand.
 *Done when* woman, walker, doctor and police have both hands on, in pictures of the rest, a fist, a point and a grip, from the palm and the back, beside the old ones.
 
@@ -328,6 +330,21 @@ A script can then say "happy" or "surprised, 0.6". *Done when* the 20 names show
 
 **77. Finish the face and hand research.** `docs/research/2026-12-28-face-hand/REPORT.md` still says the face is in progress, and `setup_research.sh`, which SAI's prompt named, was never pushed. Push both if they are still on the machine; if not, say so in the report and strike the sentence.
 face-3d-skill needs Mac or Linux and videos of a real person: we don't build it in. Write down only what is worth taking over as an idea.
+
+**78. The hand kit.** SAI, 28 December: after a hand is fitted to a character, its size, its tendons and its mesh must still be editable. So nothing is baked in for good: the character's edit file (`docs/CHARACTER_EDIT_FILE.md`) gets a section `hands`,
+and `hand_mesh.py` builds the hands again from the untouched kit hand and that section, after every build. Undo is taking the entry out. Both hands follow one set of numbers; `"l"` or `"r"` changes one side only.
+Sliders: size, palm width and thickness, length and thickness of all fingers and of each one, tips pointed to blunt, tendons, veins, knuckles, creases, plumpness, nail length and shape (up to a claw), colour, nail colour, wrist width.
+Sliders that change proportions move the finger bones too, so that joints stay inside the knuckles and the 8 movements still fit. The relief (tendons, veins, knuckles, creases) is one smooth hand plus differences stored for each point.
+Free changes of the mesh: a sculpted hand saved from Blender with the same points is kept as a difference on top of the sliders (`models_edit/<character>_hands.glb`); with other points it is refused with one clear sentence. A preset is a named set of these numbers.
+The desk's Models page shows the sliders, with the hand in the picture. *Done when* the woman's hand is made bigger, slimmer and smoother on the desk after it was fitted, survives a rebuild of the model from her pictures, and goes back to the old state byte for byte; and a fist and a point stay whole at both ends of every slider.
+
+**79. A hand for every kind of character that has hands.** Go through the 24 kinds of `docs/CONCEPT_ART_TAXONOMY.md` and write a table: which kind has hands, which preset, how many arms and fingers. One kit with presets, not 24 meshes. A second mesh only where the number of fingers or the build differs.
+- Presets of the same mesh: man, woman, child, old person, heavy person; elf, dwarf, orc, giant; zombie; android (smooth, with joint lines as a map).
+- Other numbers of fingers: 3, 4 and 6, made by leaving out or doubling whole fingers with a clean palm, saved once each. The bone names stay; a sixth finger is `extra_1..3`. The movements skip what is not there.
+- Any number of hands: one hand for each arm that ends in a hand bone, whatever its name's ending, so four arms get four hands.
+- Fur, scales and claws of animals that walk like people, lizard people, demons: the preset gives the form and the claws, the surface comes from the material. Skeleton, golem and robot hands are other meshes: write down what is missing, don't build them here.
+- Paws, hooves, wings, fins and tentacles are not hands and stay as sheet3d makes them. Drawn and cartoon characters keep the old hand unless their edit file asks for the kit.
+*Done when* one picture shows every preset open and as a fist, one test character with four arms and one with four fingers have them on, and the table says for every one of the 24 kinds: kit, sheet3d's own, or missing.
 
 ## Who does the rest
 

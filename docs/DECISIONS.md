@@ -127,6 +127,7 @@ Row 15b-12, the test round for other characters, props and places, comes after 1
 
 | Date | Choice | Answer |
 |---|---|---|
+| 2026-12-28 | One hand for all kinds of characters | SAI: the astra hand becomes a kit, a preset for each kind of the taxonomy, any number of hands; size, tendons and mesh can still be changed after it is fitted (batches 78 and 79) |
 | 2026-12-28 | Hands of realistic people | SAI: astra-hand's mesh, it looks much better than sheet3d's hands. Batch 73; the reasons and everything else taken or left from the hand, face, GNM and batch 2b tests in `research/2026-12-28-laptop/FINDINGS.md` |
 | 2026-12-25 | Fire, water and light; when to merge | SAI: record what is missing (R11 to R17 in `REQUIREMENTS.md`) and wait until the cloud machine has finished its batches; `cloud-batches` is merged then |
 | 2026-12-25 | Step 2 of that order, UniRig | Tried on the T4: worse than ours on people, better on the legs of animals; numbers in `CONCEPT_ART_TAXONOMY.md`. SAI: mend our own animal legs before step 3. Done the same day: four bones a leg, now nearer than UniRig on dog, fox and horse |

@@ -25,6 +25,8 @@ if (-not $Manifest) { $Manifest = Join-Path $repo 'studio\toolchain\toolchain_ma
 $m = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json
 # not needed to run: the C++ compiler and the original archives of the programs
 $parts = @($m.assets | Where-Object { @('vl-mingw64.zip', 'vl-release-archives.zip') -notcontains $_.file })
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })      # powershell -File passes a,b as one text
+foreach ($o in $Only) { if (@($parts | ForEach-Object { $_.file }) -notcontains $o) { throw "-Only: there is no part named $o" } }
 if ($Only.Count) { $parts = @($parts | Where-Object { $Only -contains $_.file }) }
 $marks = Join-Path $Data 'setup'
 $todo = @($parts | Where-Object { -not (Test-Path -LiteralPath (Join-Path $marks "$($_.file).done")) })

@@ -8,6 +8,7 @@ The first lines of each session, to paste (change the number):
 
 ## Rules
 
+- **A batch is done only when a new computer gets it too:** follow `AGENTS.md`; `python studio/tools/newpc_check.py` says NEW COMPUTER OK and the GitHub job "New computer" is green. Say both in the report.
 - **Do one batch, then stop.** Don't begin the next one, and don't mend other things you notice: write them in the report, one line each.
 - **Read little.** Only the files the batch names, and of those only the parts you need (`grep -n`, then a range of lines). Don't read the hand-over files; they are long.
 - **Print little.** Send long output to a file and show its last lines. Look at no more than two pictures in a batch, small ones.

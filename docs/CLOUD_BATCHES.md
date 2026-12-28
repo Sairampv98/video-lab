@@ -105,6 +105,15 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | open |
 | 62 | Plugin: solvers that wait cost about 5 ms (B) | M | open |
 | 63 | Plugin: faults in the picture of `all` (B) | M | open |
+| 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | open |
+| 65 | Scene builder, step 1: a sentence to a checked layout and a grey scene (D) | L | open |
+| 66 | Scene builder, step 2: props, light and camera (D, after 65) | L | open |
+| 67 | detail3d, step 1: close-up views, and the check that refuses a moved outline (D) | L | open |
+| 68 | detail3d, step 2: accepted close-ups to normal and height maps (D, after 64 and 67) | L | open |
+| 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | open |
+| 70 | The shot check (D, after 66) | M | open |
+| 71 | Asset editor, step 1: see the parts (D) | M | open |
+| 72 | Plugin: a small neural network draws a material (B) | M | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -252,6 +261,43 @@ shadow, the mirror drawing it again. Then make the dearest one cheaper.
 **62. Solvers that wait.** `all` with no effect takes 9.1 ms on the laptop, an empty scene 4.3. A solver whose node is hidden or stopped must cost nothing.
 
 **63. Faults to see in `all`.** A jagged blue rim round the pond; stars like even white confetti; the flame in the glass is a round blob; long stripes in the water.
+
+**Batches 64 to 72: rules for all of them.** First read `docs/TOOL_CHAIN.md`. Track D (64 to 71) goes to branch `cloud-batches`: `git merge --ff-only
+origin/linux-validation` first. Batch 72 goes to `cloud-plugin`. New tools are new files in `studio/tools` with a test each; do not change `sheet3d/src`,
+`garment_sheet.py` or `rig_clips.py`, call them. A GLB that goes in keeps its bones, weights, clips, names and scale, and a test proves it. Use only our CC0
+characters. No image model runs on the cloud machine: where a picture from one is needed, write the request file and test with a drawn stand-in, and say so.
+
+**64. material3d, step 1** (`material3d.py`). Give every part of a GLB a texture layout (UVs) where it has none, also the built hands and the inside of the mouth,
+and carry the painted colours over into a picture. Then lay a flat swatch and its maps on a named part, at a scale in centimetres. Start from what `materials.py`
+can do. Report stretch and overlap of the layout in numbers. Pictures: before, after, and a checker pattern on the walker.
+
+**65. Scene builder, step 1** (`scene_builder.py`). A place in words becomes a layout file: each thing with its name, size in metres, place, direction and what it
+stands on. The words are turned into the file by whoever drives (an LLM or a person's form); the tool holds the format, the checks and plain messages: nothing
+overlaps, nothing floats, doors can be reached, the camera sees the subject. Then a grey scene in Godot. Three examples: an alley, a kitchen, a forest camp.
+
+**66. Scene builder, step 2.** Each grey block becomes a thing from our shelf, a set piece or a place, and stays grey with a note where we have none. Light and camera
+from the script's own shot words. The person can move a thing in Godot, and the layout file learns it (`godot2spec.py` shows how).
+
+**67. detail3d, step 1** (`detail3d.py views` and `check`). For each part (face, hands, shirt, trousers, shoes) a close-up of the model: colour, outline, depth, normal, and
+the camera in a file. A request text for the image model that asks for finer detail over exactly this picture. Then the check: a returned picture is refused, with the
+reason, when its outline or its large shapes moved. Test it with pictures that were shifted, turned and scaled on purpose.
+
+**68. detail3d, step 2** (`detail3d.py apply`). From accepted close-ups: take the light out, get fine normals and heights, put them into the part's texture layout from its
+cameras, and blend where two overlap without a seam. Try a method without a neural network first. Pictures: the walker with and without, under two lights.
+
+**69. anim3d, step 1** (`anim3d.py check` and `clips`). Any GLB in; out comes a list in plain words: bones without names we know, points without weights, more than four weights,
+weights far from their bone, joints outside the body, wrong scale or direction. Mend what is safe with `--fix`. Then add our clips through `rig_clips.py`. A model
+without bones is reported, not guessed: that needs a tool on the T4, which is being looked at.
+
+**70. The shot check** (`shot_check.py`). For each shot of a finished film: is the named subject in the picture, large enough and not cut off; does anything float or go through
+something; does the picture flicker or jump. A report with small pictures. Test it with faults made on purpose, and give the number of false alarms on a good film.
+
+**71. Asset editor, step 1.** As "See the parts" in `ASSET_EDITOR_PLAN.md`: a list of parts to show and hide, sliders for the face, a choice of clip, for any GLB of a project.
+
+**72. A small neural network draws a material.** `studio/tools/neural_material/decode.py` is the reference: two 8 bit grids (four RGBA pictures, not compressed on import, no
+colour conversion, repeating, linear filter) and `net.json`. Write a shader that does the same sums in the pixel, with the weights as constants or a small texture, and
+no NVIDIA feature. Make the test files yourself: `train.py check` on the CPU, or random weights. Test: the shader's picture and `decode.py`'s differ by at most 2 of 255.
+Add `neural` to `scenes/bench_effects.gd`: a wall that fills the picture, with ordinary maps and with the network. Think about how it looks far away (no mipmaps) and write it down.
 
 ## Who does the rest
 

@@ -15,6 +15,7 @@ lives. These are notes and links: no third-party code, weights or clips are copi
 | [AnyWater](github/anywater.md) | github | MIT | its splash method is used in `contacts.py`; the ocean fits, not wired in yet |
 | [tinyNeDO](github/tinynedo.md) | github | Apache-2.0 | read: candidate for cloth and soft things |
 | [Gait Motion and Gait Motion Lab](github/gait-motion.md) | github | MIT | read: walking and running from formulas, candidate for anim3d and as training data |
+| [GNM (Google)](github/gnm.md) | github | Apache-2.0, code and models | used: the head in `studio/tools/gnm_head.py`; body, GMR, mapper tested 28 Dec |
 | [Scenario for Blender](github/scenario-blender-plugin.md) | github | GPL-3.0-or-later, paid online service | read: ideas for the scene builder only |
 | [Conceptual Smooth Rigging](github/conceptual-smooth-rigging.md) | github | none found | read: ideas for anim3d, copy nothing |
 | [Motion Lab](patch/motion-lab.md) | patch | "MIT, LicenseRef-Patch", second part not read | read: candidate for motion from video |

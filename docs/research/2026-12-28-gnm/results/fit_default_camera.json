@@ -1,0 +1,15 @@
+{
+ "load_s": 3.054847240447998,
+ "peak_rss_MB": 7456.75,
+ "per_picture": [
+  {
+   "name": "h1_happy_y0",
+   "s": 106.2,
+   "fit_full_mm": 2.9810204729215455,
+   "gmr_full_mm": 1.6471774639359147,
+   "fit_identity_mm": 3.1963379385552075,
+   "fit_expression_mm": 1.210429310798645,
+   "overlay_s": 0.9
+  }
+ ]
+}

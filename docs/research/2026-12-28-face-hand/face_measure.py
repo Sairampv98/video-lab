@@ -126,7 +126,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('truth')
     ap.add_argument('project')
-    ap.add_argument('--ict', default=os.path.expanduser('~/.cache/face-3d/ict.npz'))
+    ap.add_argument('--ict', default=os.path.join(os.environ.get('FACE3D_CACHE') or os.path.expanduser('~/.cache/face-3d'), 'ict.npz'))
     ap.add_argument('--json')
     o = ap.parse_args()
     T = np.load(o.truth)

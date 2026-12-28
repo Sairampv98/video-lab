@@ -11,8 +11,12 @@ jobs:
   files:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs: {linux: "${{ steps.c.outputs.linux }}"}
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - id: c      # the whole Ubuntu setup runs when the last commit touches it
+        run: git diff --name-only HEAD~1 | grep -qE '^studio/(tools/linux/|pins/|package-lock|studio.linux.env)|^start-video-lab|^.github/' && echo linux=yes >> "$GITHUB_OUTPUT" || true
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: python studio/tools/newpc_check.py
@@ -41,10 +45,16 @@ jobs:
           if ((Invoke-WebRequest -UseBasicParsing $m[0].Matches[0].Value).StatusCode -ne 200) { throw 'the desk does not answer' }
           'DESK OK'
   linux_full:
-    if: github.event_name == 'workflow_dispatch' && inputs.full_linux
+    needs: files
+    if: needs.files.outputs.linux == 'yes' || inputs.full_linux
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: bash studio/tools/linux/setup_linux.sh
       - run: . ~/video-lab-linux/env.sh && "$PY" -I studio/tools/setup_check.py
+      - name: The start file opens the desk
+        run: |
+          (bash start-video-lab.sh --no-window < /dev/null > o.txt 2>&1 &)
+          for i in $(seq 60); do sleep 1; u=$(grep -oE 'http://[^ ]+' o.txt | head -1) && [ -n "$u" ] && break; done
+          cat o.txt; curl -fsS -o /dev/null "$u" && echo DESK OK

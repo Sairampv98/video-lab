@@ -16,6 +16,23 @@ STUDIO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ROOT="${VL_ROOT:-$HOME/video-lab-linux}"
 BUNDLE="${VL_BUNDLE:-}"
 mkdir -p "$ROOT"/{bin,dl,tools,venvs,out/models/kokoro}
+# Without VL_BUNDLE our own release is fetched (1.2 GB): the programs' own pages can change a file, as ffmpeg's "latest" build did.
+# VL_BUNDLE=none takes every file from those pages instead.
+if [[ -z "$BUNDLE" ]]; then
+  BUNDLE="$ROOT/release"; mkdir -p "$BUNDLE"
+  while read -r sha name; do
+    f="$BUNDLE/$name"
+    if ! echo "$sha  $f" | sha256sum -c --status - 2>/dev/null; then
+      curl -fL --retry 5 -sS -o "$f" "https://github.com/Sairampv98/video-lab/releases/download/toolchain-linux-2026-12-19/$name" \
+        && echo "$sha  $f" | sha256sum -c --status - || { echo "could not fetch $name from our release; start again, or use VL_BUNDLE" >&2; exit 1; }
+    fi
+    echo "ok $name"
+  done <<'PARTS'
+70fb420afa42849b506e22fb5e24ae8bcd51dcc225caaede28a995d8daad0fda video-lab-linux-release-part1.zip
+5db8fc375635576384e14ae01724bd7e9339481f1624fc0336aaf316bca18074 video-lab-linux-release-part2.zip
+4f24edd7b7d5dcbb4bb960ab0946002d208aa4ae0c29e787d91800240c4ec134 video-lab-linux-release-part3.zip
+PARTS
+elif [[ "$BUNDLE" == none ]]; then BUNDLE=""; fi
 # The published release (toolchain-linux-2026-12-19) ships its files inside three zips: unpack them first.
 if [[ -n "$BUNDLE" ]] && compgen -G "$BUNDLE/video-lab-linux-release-part*.zip" >/dev/null; then
   mkdir -p "$ROOT/bundle"

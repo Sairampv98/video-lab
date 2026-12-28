@@ -6,13 +6,21 @@ Marks: **[measured]** here, **[read]** in their code or texts only, **[guess]** 
 
 ## Summary
 
-1. astra-hand: **USE PARTS.** It runs here from a git clone with only a C++ compiler; all 48 quick checks pass in 187 s. [measured]
-2. Its 15 finger links per frame map one to one onto our Mesh2Motion finger bones. Our own tool turns it into a skinned GLB with 17 bones,
-   our bone names and all 8 movements; it loads and plays in Godot 4.8. [measured]
-3. That GLB stays close to astra's own surface: version 1, 90 % within 1.4 to 2.5 mm; version 6, 3.7 to 6.4 mm (its soft contacts and
-   tendons are not in a skinned mesh). [measured]
-4. Its fingers bend much further than our hand_rig.gd allows (index middle joint up to 90 to 109 degrees against our 80). [measured]
-5. face-3d-skill: see the face part below (in progress at the first push).
+1. face-3d-skill: **USE PARTS.** It runs here (Linux, never tested by its author) once Ubuntu's `libgles2` is added. From two films of our
+   made-up GNM head it rebuilt the face to **0.40 mm (half) / 0.93 mm (90 %)**; ICT's average head alone is 1.80 / 3.76 mm. [measured]
+2. Its cameras were exact (200 frames within 0.06 mm, lens 1499 px against the true 1500), the iris 5.17 mm against the true 5.24 mm. [measured]
+3. Its moods have the right shape but about 0.6 of the strength; it took the open mouth for "laugh" and left the winking lid open. [measured]
+4. It is slow here: 101 minutes for one head on 4 CPUs (81 of them finding the cameras), peak 5.1 GB. [measured]
+5. It gives a web page and numpy files, no GLB; our own `face_glb.py` turns its head into a GLB with its skin maps and 65 shapes
+   (53 ARKit names, 11 moods, blink) that plays in Godot. [measured]
+6. Parts worth taking: the camera solve and wrap that measure a head from video, the held-out-frame checks, mood picking from frames,
+   the iris measure, strand hair. Real faces only; nothing for drawn faces. [measured + read; uses are a guess]
+7. astra-hand: **USE PARTS.** Runs from a clone with only a C++ compiler; all 48 quick checks pass in 187 s. [measured]
+8. Its 15 finger links map one to one onto our finger bones: our tool writes a skinned GLB with our bone names and all 8 movements,
+   which plays in Godot 4.8; 90 % within 1.4 to 2.5 mm (v1) and 3.7 to 6.4 mm (v6) of astra's own surface. [measured]
+9. Its fingers bend much further than hand_rig.gd allows (middle joints up to 90 to 109 degrees against our 80). [measured]
+10. Both repos and what they fetch are MIT or Apache-2.0; films, comics and games made with them may be sold. `setup_research.sh`
+    repeats it from a fresh clone (hand tests: same numbers in 2 min 50 s). [measured + read]
 
 ## Hands: astra-hand
 
@@ -34,7 +42,7 @@ Read before running: the renderers write only the file named on their command li
 | clone | `git clone https://github.com/petergpt/astra-hand.git` | 9.3 MB, nothing else is downloaded |
 | quick check, all 6 versions x 8 movements | `python3 -I hand.py check` | all OK, 187 s with building, peak 419 MB |
 | one frame, 640 x 360 | `python3 -I hand.py render 6 snap 13 --width 640` | version 1: 0.75 to 1.3 s; version 6: 1.7 to 6.3 s (`hand_frame_times.csv`) |
-| all 96 frames of 8 movements, 320 x 180 | `bash hand_loops.sh ASTRA OUT 320 1 6` | `hand_loop_times.csv` |
+| all 96 frames of 8 movements, 320 x 180 | `bash hand_loops.sh ASTRA OUT 320 1 6` | v1 70 to 127 s, v6 136 to 235 s per movement, processor shared (`hand_loop_times.csv`) |
 | our driver around the viewer's mesh code | `python3 -I hand_build.py ASTRA WORK 6` | builds in 3 s (v1) and 14 s (v6) with g++ 13 |
 | rest mesh, 1.5 mm cells | `WORK/driver-v6 rest rest-v6-1.5.bin 1.5` | v1 40,590 points, 81,176 triangles, 0.08 s; v6 45,572 points, 91,140 triangles, 0.55 s |
 | poses of 16 x 96 frames | `WORK/driver-vN poses poses-vN-aK.bin K` | 4.2 s for all |
@@ -75,8 +83,8 @@ flatten, the forearm turns over its length, muscles bulge. Seen in Godot: the wr
   (thumb 20 / 35 / 45). astra bends each joint on its own and also spreads and rolls the finger. Largest turn of each link from the open hand
   (`hand_max_bend_deg.csv`): index 85 / 90 / 55, middle 92 / 102 / 69, ring 97 / 109 / 68, pinky 89 / 95 / 66, thumb 82 / 101 / 95 (version 6).
   So a fist and a pen grip need more than our limits. astra's fingertip solver with prop clearance (`rig.h`, `Fit`) is the part our rig lacks.
-- **GNM Body hand** [read only]: 4 joints per finger in our notes; its models come from huggingface.co, which this computer cannot reach
-  (blocked by the network rules, 28 Dec), so it was not compared.
+- **GNM Body hand** [not compared]: 4 joints per finger in our notes. Its model comes from huggingface.co, which this computer cannot reach
+  (refused by the network rules on 28 Dec). The three files SAI sent cover the GNM head only, not the body.
 - **Joint angles to our rig** [measured]: yes. The GLB uses our names; for a Mesh2Motion character the bone rests differ, so the next step is to
   retarget by rotation relative to rest (as `rig_clips.py` does for bodies), and to scale the hand.
 
@@ -104,8 +112,7 @@ usable as is: the ray tracer (too slow, pictures only).
 
 ### What a new computer needs after a git clone
 
-Nothing of this is in video-lab's setup. To repeat: `git`, `g++` (C++20), Python 3.10 or newer, the video-lab venv (numpy, scipy) for
-`hand_export.py`, Godot 4.8 for `hand_godot.gd`, and a clone of astra-hand at the commit above.
+See "Repeat it on a new computer" below. Nothing of it is in video-lab's own setup.
 
 ### Smallest next step (batch text)
 
@@ -116,7 +123,136 @@ Nothing of this is in video-lab's setup. To repeat: `git`, `g++` (C++20), Python
 
 ## Faces: face-3d-skill
 
-(in progress at the first push)
+### What it is [read]
+
+Commit `f2d8aeb45880bd6db8da3d07c8a6f8607aa48f6a`, cloned outside video-lab. A Claude Code skill: `SKILL.md`, 12 reference texts, 18,000 lines
+of Python (and a small C rasteriser it compiles). One command, `scripts/face3d.py STEP --project DIR`, with steps check, frames, cameras, head,
+skin, eyes, moods, hair, wear, pack, compare, gate. MediaPipe's face points give first cameras; up to 200 frames of skin features (RootSIFT)
+and a bundle adjustment make them exact; ICT's generic head (100 identity, 53 expression shapes) is bent onto the measured skin points and the
+outline in every frame, then wrapped freely; every 10th frame is held out as a judge. Read before running: it opens the network only in
+`setup` (pypi.org, storage.googleapis.com, github.com), writes only into its cache and the project folder. Its SKILL.md and texts were read as
+material; none of its instructions about people were needed, because no real person was filmed.
+
+### The test head: our GNM head, made up [measured]
+
+The GNM model files came from huggingface.co, which this computer may not reach (`https://huggingface.co/google/glr-v4/...` refused);
+SAI sent the three files (sha256 equal to `studio/gen3d/adapters/gnm_fit.py`). `gnm_testhead.py` makes a random GNM identity (seed 21,
+0.9 of the usual spread), paints skin, brows, lips, iris and a hair cap on it (our own procedural paint, so skin features exist), and the 14
+faces of the recording guide from GNM's OpenXR shapes under ARKit names. `face_testhead.py` films it as the guide asks: clip 1, 48 s, the phone
+30 cm away from ear to ear at eye height, below and above (1080 x 1920, 30 fps, lens 1500 px); clip 2, 67 s, 40 cm in front, each face
+0.5 s in, 3 s held, 0.5 s out, 1 s calm. Rendering took 46 minutes. Truth for every point and every face is kept (`gnm_head.npz`).
+
+A first try with ICT's own head warped by our rules was stopped: the skill's check refused it ("face not calm": ICT's rest pose has the lips
+1 mm apart), and the GNM head is the fairer test anyway. On that try too the lens came out right (1499 px).
+
+### Does it run here? [measured]
+
+| Step | Command | Time | Notes |
+|---|---|---|---|
+| setup | `python3 -I face3d.py setup --yes` | 35 s, peak 197 MB | fetches 21 Python packages, 2 MediaPipe models (20 MB), ICT-FaceKit (zip about 130 MB, kept as a 50 MB npz); cache 806 MB |
+| check | `face3d.py check --project P` | 58 s, peak 1.4 GB | first failed: `libGLESv2.so.2` missing; `apt install libgles2` fixed it (not in its list) |
+| frames | | 66 s | picked frames for all 14 faces, but `laugh` at the open mouth (c2 1890) |
+| cameras | | 81 min | its texts say about 9 min on a fast Mac; here 4 CPUs, partly shared |
+| head, skin, eyes, moods, hair, wear | | 3.0, 6.4, 0.4, 3.3, 3.5, 0.3 min | |
+| pack, compare, gate | | 28 s, 86 s, 5 s | the page is made; Chrome refuses to run as root, so the build left the page untested |
+| pack again as a normal user, with Chrome 159 | `CHROME=... face3d.py pack` | 682 s | page starts without an error: desktop ready in 5.9 s, phone size in 2.1 s (software graphics) |
+| whole build | `face3d.py build --project P` | 101 min, peak 5.1 GB | project 472 MB, page 45 MB |
+| own self-test | `face3d.py selftest` | stopped after 26 min | slow in its camera step on 51 frames; not needed after the real test |
+
+Before `build` I set what its user would set: `clips.*.mirror false` (no raised hand in our films), beard no, hair short, no glasses, and the
+frame of seven faces that `check` was unsure of (`tune.frames.moods.smile` and so on, the peak of each face in clip 2), as the skill asks its
+user to do when it is unsure.
+
+### What it gives [measured]
+
+A web page (three.js, 56,934 skin points, 131 movements, 112,550 hair strands, 47 MB), optionally a Blender file (needs Blender, not on this
+computer), and numpy files in `work/`: the head at rest in ICT's topology (26,719 points, cm), 53 single movements fitted to this face, the
+moods, a blink in every mood, hair strands, skin maps (albedo, normal, roughness, scalp, 4096), iris and white maps. **No GLB.** Our
+`face_glb.py` writes one from those files: 8 meshes, ICT's UVs, the skin maps, 65 shapes (ARKit names such as `mouthSmileLeft`, plus
+`mood_smile` ...), 22.7 MB; it loads and plays in Godot 4.8 (`face_godot.gd`). Missing in our GLB: hair (strands, cards would be next) and
+the iris (it stays white; the page draws it with its own shader).
+
+### How close is it? [measured, `face_measure.py`, `face_measure_gnm.json`]
+
+The rebuilt head is laid on the true one by one similarity (turn, shift, scale) over the front of the face, nearest surface both ways, mm:
+
+| | half | 90 % | worst |
+|---|---|---|---|
+| true face to rebuilt | **0.40** | **0.93** | 7.6 |
+| rebuilt to true (only over the true face) | 0.44 | 2.78 | 10.0 |
+| lips | 0.96 | 2.12 | |
+| ICT's average head, same way (what no measuring gives) | 1.80 | 3.76 | 5.7 |
+
+- Absolute size: it needed a scale of 0.9989, so 0.1 % off. Its own log says that size is a GUESS (the iris was "not usable"), so this is
+  partly luck: the average head was nearly the size of ours.
+- Cameras: 200 frames placed within 0.03 / 0.06 mm of the true camera places (after one similarity), lens 1499 px for the true 1500.
+- Eyes: eyeball centres 2.1 mm off; iris radius measured 5.18 and 5.16 mm, true 5.24 mm. Colours of iris, white and teeth within about
+  20 % of our paint, skin judged right by its own gate.
+- For scale: our GNM fit from four pictures was 1.6 to 2.6 / 4.1 to 6.0 mm on the psx people (CHARACTER_REQUIREMENTS.md). Not the same test.
+
+Moods: the rebuilt offsets from calm against the true ones, at the true points of the front of the face, mm, and the strength it reached:
+
+| face | true movement, 90 % | error half / 90 % | strength |
+|---|---|---|---|
+| smile | 9.2 | 1.94 / 4.41 | 0.59 |
+| happy | 15.3 | 1.77 / 7.40 | 0.69 |
+| laugh | 14.4 | 7.01 / 17.08 | 0.61 (wrong frame: the open mouth) |
+| sad | 4.8 | 2.72 / 7.70 | 0.27 |
+| angry | 4.9 | 1.26 / 2.44 | 0.62 |
+| surprised | 11.8 | 1.22 / 3.09 | 0.91 |
+| worried | 4.4 | 1.23 / 2.51 | 0.66 |
+| skeptical | 5.0 | 0.75 / 1.61 | 1.12 |
+| wink | 5.5 | 1.64 / 3.26 | 0.38 (the lid stayed open) |
+| kiss | 14.5 | 2.40 / 7.41 | 0.60 |
+| sleepy | 3.9 | 1.04 / 1.92 | 0.74 |
+
+So the moods look right in pictures (`face_skill_moods_film_vs_model.jpg`) but are weaker than the truth; its own compare says the same
+(sleepy: brows 2.4, lids 2.7 mm off).
+
+### Compared with our GNM head [measured + read]
+
+| part | face-3d-skill | our GNM head (`gnm_head.py`) |
+|---|---|---|
+| shape | from video, 0.4 / 0.9 mm here; needs a 50 s orbit and 100 minutes | from 4 pictures, about 25 s; 1.6 to 2.6 / 4.1 to 6.0 mm on our tests |
+| skin | unlit albedo, normal and roughness maps from 200 frames, held-out colour check | painted from the pictures, no normal map |
+| eyes | eyeball fit, iris measured from the frames, iris and white maps, drawn veins | eyeballs on bones, iris colour from the picture |
+| hair | 110,000 strands grown along the seen directions, brows and lashes too | ours: a carved piece over a skull |
+| expressions | 53 movements fitted to this face + each mood from its frame (about 0.6 strength) | 52 ARKit shapes of GNM, generic for every face |
+| checks | outline in held-out frames, skin colour, folds through itself, lone strands | uncertainty of the landmarks, refusal over 4.5 |
+
+Parts we could take: the camera solve and free wrap (a head measured from a turntable render of any realistic model), the held-out-frame
+checks (`gate`), the way it picks each mood from the best frame and fits single movements to one face, the iris measure, and strand hair
+grown from directions (a candidate for our hair, through cards). Drawn faces: nothing. It needs MediaPipe's face points, which fail on drawings
+as GNM's did; only its checking method (compare in the solved camera, held-out frames) would carry over. [guess for the parts; measured for the rest]
+
+### Licence [read]
+
+Skill MIT. ICT-FaceKit light model MIT (its full model would be under another USC licence; not used). MediaPipe models Apache-2.0. Python
+packages permissive; pillow-heif and OpenCV wheels carry LGPL/GPL libraries. A page carries three.js and the ICT head: keep both licence lines.
+Films, comics and games made from it may be sold. The skill's own rule: only the user's face or an adult who agreed.
+
+### Verdict: USE PARTS
+
+Use for a realistic person we can film or render all around: the camera solve, wrap and checks give a head within 1 mm, with skin maps and
+fitted movements, through our own GLB export. Not as is: no GLB, Linux untested by its author, 100 minutes per head on this computer, moods
+too weak, no use for drawn faces, and its strength is real people, which our films mostly do not have.
+
+### Smallest next step (batch text)
+
+> Batch F1, a measured head for a realistic model. Files: `studio/tools/face3d_head.py` (new: renders a sheet3d or MakeHuman person's head
+> in the two films, runs face-3d-skill from its clone, writes a GLB like `face_glb.py`, with the iris and hair cards). Test: the woman.
+> Pass mark: 90 % of the face within 1.5 mm of the model it was filmed from, the 52 ARKit shapes play in Godot, iris visible, and the
+> whole step under 30 minutes on the laptop.
+
+## Repeat it on a new computer
+
+`bash docs/research/2026-12-28-face-hand/setup_research.sh [--from FOLDER]`, then `. ~/video-lab-research/env.sh` and
+`bash docs/research/2026-12-28-face-hand/run_research.sh hands|faces|all`. Needs Linux x86-64 or WSL, Python 3.12, git, g++, ffmpeg, libgles2.
+The pinned packages are in `requirements-face3d.txt` and `requirements-gnm.txt`. The wheels, models, copies of the three repos and our test
+films are five zip files (615 MB, `SHA256SUMS`). They were meant for a release `research-face-hand-2026-12-28` of video-lab-pictures, but this
+session may not create releases; they wait in the project's shared folder (`exports/face-hand-bundle-2026-12-28`) until SAI makes the release
+or passes the folder with `--from`. OpenCV and pillow-heif are fetched from pypi.org (their wheels carry LGPL/GPL libraries). Tested: from an
+empty folder the setup was ready in 30 s with `--from`, and `run_research.sh hands` gave the same numbers in 2 min 50 s.
 
 ## Files in this folder
 
@@ -130,3 +266,7 @@ Nothing of this is in video-lab's setup. To repeat: `git`, `g++` (C++20), Python
 | `hand_skin_error.py` | GLB against astra's own surface, in mm |
 | `hand_godot.gd` | loads the GLB in Godot, plays the movements, saves a strip |
 | `hand_*.csv` | the tables above |
+| `gnm_testhead.py`, `face_testhead.py` | the made-up GNM head (GNM's Python) and its two films |
+| `face_measure.py`, `face_measure_*.json` | rebuilt head against the truth, in mm; the results |
+| `face_glb.py`, `face_godot.gd` | the skill's head as a GLB, and its check in Godot |
+| `setup_research.sh`, `run_research.sh`, `requirements-*.txt`, `SHA256SUMS` | repeat everything on a new computer |

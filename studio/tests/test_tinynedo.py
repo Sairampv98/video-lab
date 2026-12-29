@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'variants', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'variants', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -439,6 +439,17 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['calls_new'], g['calls_old'] - 10, 'the shadow is no longer drawn a second time for the mirror')
         self.assertLess(g['picture_change'][0], 0.002, 'the picture stays the same')
         self.assertLess(g['mirror_change'][0], 0.002, 'and so does the picture in the water')
+
+    def test_cloth_and_hair_that_are_hidden_or_stopped_cost_nothing(self):
+        g = self.part('waiting')               # cloud batch 62: all with every effect off took 9.1 ms on the laptop, an empty scene 4.3
+        self.assertTrue(g['world'])
+        self.assertEqual(g['running'], 10, 'the solver ticks every frame while they are shown')
+        self.assertEqual(g['all_off'], 0, 'hidden and stopped: the solver computes nothing')
+        self.assertEqual(g['hidden_running'], 0, 'hidden but running: nothing either')
+        self.assertEqual(g['stopped_shown'], 0, 'stopped but shown: nothing either')
+        self.assertEqual(g['again'], 10, 'shown again, it goes on')
+        self.assertTrue(g['cape_on_gpu'])
+        self.assertEqual(g['old_way_off'], 10, 'with tinynedo/hidden_solvers_wait off, computed always, as before')
 
     def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
         g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part

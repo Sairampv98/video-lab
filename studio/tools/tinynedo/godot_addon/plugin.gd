@@ -5,7 +5,7 @@ extends EditorPlugin
 ## class names. Puts shaders and weights into exported games: a game that uses any of it needs the plugin switched on.
 
 const AUTOLOAD := "SoftBodiesOnGpu"
-const SETTINGS := {"tinynedo/soft_bodies_on_gpu": true, "tinynedo/found_by_rays": true, "tinynedo/air_density": 1.2, "tinynedo/quality": 1.0, "tinynedo/quality_automatic": false}
+const SETTINGS := {"tinynedo/soft_bodies_on_gpu": true, "tinynedo/found_by_rays": true, "tinynedo/air_density": 1.2, "tinynedo/quality": 1.0, "tinynedo/quality_automatic": false, "tinynedo/hidden_solvers_wait": true}
 
 class Files extends EditorExportPlugin:
 	var folder := ""

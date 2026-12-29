@@ -259,6 +259,16 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   the fire's shadow out (`shadow_caster_mask`), another 90 calls, but the shards' shadows would go. Pictures:
   `docs/pictures/mirror_shadows_old_new_batch61.png` (left the old way, right the new), `mirror_shadows_old_new_mirror_batch61.png`
   (the mirror's own picture, old and new).
+- **Solvers that wait, cloud batch 62.** On lavapipe `all none` took 64 ms a frame but drew in 7: the solver of cloth and hair
+  (`fast/world.gd`) went on computing and drawing the hidden, stopped character, about 50 ms on the CPU. Now an entry of the solver
+  waits while its node is hidden or stopped (a soft body: as `still` says, or hidden): hair is neither stepped nor drawn, and when
+  every entry waits the whole tick is left out. Shown again, it goes on where it was. Hidden water waits too, as hidden fire did
+  already. Project setting `tinynedo/hidden_solvers_wait`, on; off is the old way. Not done: cloth that runs beside waiting cloth
+  still pays for it, because all cloth is stepped together in one buffer. The commit before (a6dc3a8) against this one, lavapipe,
+  4 CPU cores (Intel Xeon, 2.3 GHz), 640x360, `bench_effects.gd -- all 640x360 5`, three measurements each, medians: `all none`
+  64.3 to 10.3 ms (draw 7.4 to 6.5), `all` 416 to 433 (the drift of the machine). With the effects' nodes freed one by one the
+  frame stays at 10 ms: what is left is the floor, the wall and the sun of the scene (`empty`, a smaller scene, 5.5). On the
+  laptop, against a6dc3a8: `bench_effects.gd -- all 1920x1080` (the line "all none", 9.1 ms on 28 December) and `empty 1920x1080`.
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

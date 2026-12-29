@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -2127,6 +2127,45 @@ func _firecompany() -> void:
 			both.blit_rect(a, Rect2i(Vector2i.ZERO, a.get_size()), Vector2i.ZERO)
 			both.blit_rect(new[k], Rect2i(Vector2i.ZERO, a.get_size()), Vector2i(a.get_width() + 4, 0))
 			both.save_png(keep.path_join(["mirror_shadows_old_new_picture.png", "mirror_shadows_old_new_mirror.png"][k]))
+
+
+## Cloud batch 62: solvers that wait. With every effect of `all` hidden and stopped, the solver of cloth and hair computes nothing; shown
+## again they go on. With the project setting tinynedo/hidden_solvers_wait off, as before: computed always.
+func _waiting() -> void:
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var fx := AllEffects.build(stage, sun)
+	for t in 30:
+		await physics_frame
+	var world: Node = root.get_node_or_null("SoftWorld")
+	got.world = world != null
+	if world == null:
+		return
+	var ticks := func(n: int) -> int:                    # how often the solver ticked in n frames
+		var was: int = world._clock
+		for t in n:
+			await physics_frame
+			await process_frame
+		return world._clock - was
+	got.running = await ticks.call(10)
+	for e in AllEffects.ALL:
+		AllEffects.switch(fx, e, false)
+	await physics_frame
+	got.all_off = await ticks.call(10)
+	var who: Node3D = fx.nodes.character[0]
+	who.process_mode = Node.PROCESS_MODE_INHERIT        # running, but hidden: still waits
+	got.hidden_running = await ticks.call(10)
+	who.visible = true                                 # shown, but stopped: waits too
+	who.process_mode = Node.PROCESS_MODE_DISABLED
+	got.stopped_shown = await ticks.call(10)
+	AllEffects.switch(fx, "character", true)
+	got.again = await ticks.call(10)
+	got.cape_on_gpu = fx.cape.on_gpu()
+	for e in AllEffects.ALL:
+		AllEffects.switch(fx, e, false)
+	ProjectSettings.set_setting("tinynedo/hidden_solvers_wait", false)
+	got.old_way_off = await ticks.call(10)
+	ProjectSettings.set_setting("tinynedo/hidden_solvers_wait", true)
 
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.

@@ -45,6 +45,7 @@ class Soft:
 	var friction := 0.5
 	var itself := false
 	var still := false
+	var node: Node3D                           # the node it is drawn by: hidden or stopped, it waits (cloud batch 62)
 	var give := Vector3(0.0, 0.0, 0.01)
 	var shrink := 1.0
 	var kick := Vector3.ZERO
@@ -166,6 +167,7 @@ class Hair:
 	var _draw := RID()
 	var _new := true
 	var _first_look := true
+	var node: Node3D                           # the node it is drawn by: hidden or stopped, it waits (cloud batch 62)
 
 	func drawn() -> int:
 		return strands * copies * ((points - 1) * smooth + 1)
@@ -1070,6 +1072,8 @@ func _physics_process(dt: float) -> void:
 func _now(dt: float) -> void:
 	if _all.is_empty() and _hairs.is_empty() and _fleshes.is_empty() or dt <= 0.0:
 		return
+	if _all_wait():                                # nothing computed and nothing drawn: the GPU keeps where everything was
+		return
 	tick(dt, PhysicsServer3D.space_get_direct_state(_space if _space.is_valid() else get_viewport().find_world_3d().space))
 
 
@@ -1119,6 +1123,29 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		cost["cpu tick"] = (Time.get_ticks_usec() - t1) / 1000.0
 		cost["points"] = _n
 		cost["entries"] = _entries
+
+
+## Cloud batch 62: an entry waits while the node that draws it is hidden or stopped (a soft body: as `still` says, or hidden), and
+## costs nothing then: hair is neither stepped nor drawn, and when every entry waits the whole tick is left out. Cloth that runs
+## beside waiting cloth still pays for it, because they are stepped together. Project setting `tinynedo/hidden_solvers_wait`,
+## on; off: everything is computed always, as before.
+func _waits(one: RefCounted) -> bool:
+	if not ProjectSettings.get_setting("tinynedo/hidden_solvers_wait", true):
+		return false
+	var n: Node3D = one.node
+	if n == null or not is_instance_valid(n) or not n.is_inside_tree():
+		return false
+	if not n.is_visible_in_tree():
+		return true
+	if one is Soft:                                # stopped, unless it is to keep going (as the driver says with `still`)
+		return one.still or not n.can_process() and n.get("disable_mode") != SoftBody3D.DISABLE_MODE_KEEP_ACTIVE
+	return not n.can_process()
+
+
+func _all_wait() -> bool:
+	if not _fleshes.is_empty() or not ProjectSettings.get_setting("tinynedo/hidden_solvers_wait", true):
+		return false
+	return _all.all(_waits) and _hairs.all(_waits)
 
 
 ## A character that is put elsewhere takes its clothes and its hair along.
@@ -1380,7 +1407,7 @@ func _tick(dt: float, hits: Dictionary, into := 1.0, worn := [], part := 1.0) ->
 	else:
 		_whole = 2
 	for hair in _hairs:
-		if not hair in worn:
+		if not hair in worn and not _waits(hair):
 			_hair_run(l, hair, dt)
 	l = _mark(l, "hair")
 	_flesh_run(l, "HOME")
@@ -1570,7 +1597,8 @@ func _draw() -> void:
 			if _rd.uniform_set_is_valid(d[0]):
 				_run(l, "DRAW", d[2], d[1], d[5] if one.damp > 0.0 else 0, d[2], 0.0, 1.0, 0.0, 1.0, d[0])
 	for h in _hairs:
-		_strand(l, _strand_ops[h.points][1], h, "DRAW", h.drawn(), 0, 0, 0.0)
+		if not _waits(h):
+			_strand(l, _strand_ops[h.points][1], h, "DRAW", h.drawn(), 0, 0, 0.0)
 	for one in _fleshes:
 		for k in one.surfaces.size():
 			_run(l, "SHOW", one.surfaces[k][3], one.surfaces[k][2], 0, one.surfaces[k][1], 0.0, 1.0, 0.0, 1.0, one._shows[k])

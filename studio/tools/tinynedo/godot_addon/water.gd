@@ -239,6 +239,8 @@ func _physics_process(dt: float) -> void:
 		_start()
 	if why_not != "":
 		return
+	if not is_visible_in_tree() and ProjectSettings.get_setting("tinynedo/hidden_solvers_wait", true):
+		return                                     # hidden water waits, as hidden fire does (cloud batch 62)
 	if profile or Quality.is_automatic():
 		cost = _liquid.cost()
 		if Quality.is_automatic():

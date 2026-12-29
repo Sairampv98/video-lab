@@ -704,7 +704,7 @@ the ground and loses pieces. `hit(at, push)` is a blow from your code, the signa
 when the scene starts; the pieces are bodies of the physics engine you use, and `clean_up` removes them after some seconds.
 
 **Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³), `quality` and `quality_automatic`,
-see [Quality](#quality).
+see [Quality](#quality), and `hidden_solvers_wait`: cloth and hair whose node is hidden or stopped are not computed (on).
 
 ## In code
 

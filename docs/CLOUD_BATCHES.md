@@ -269,6 +269,7 @@ shadow, the mirror drawing it again. Then make the dearest one cheaper.
 **62. Solvers that wait.** `all` with no effect takes 9.1 ms on the laptop, an empty scene 4.3. A solver whose node is hidden or stopped must cost nothing.
 
 **63. Faults to see in `all`.** A jagged blue rim round the pond; stars like even white confetti; the flame in the glass is a round blob; long stripes in the water.
+Also stripes in the campfire, seen by Gemini's batch 4 and confirmed on the laptop on 29 December. They come from `shared_march`. On the laptop at 1920x1080: 14.7 ms with it, 16.6 without; with Godot's FSR 1 from 960x540 5.8 with it (stripes twice as large) and 6.3 without (only a fine grain). Give the plugin's scenes a switch "FSR from half size" for games and previews, turn `shared_march` off when it is on, and take the stripes out at full size too, by a better sharing or a smoothing that knows edges. Films stay at full size. *Done when* 4x crops of both sizes show no stripes, and a test holds that. The look of the flame has a model: threejs-fire-pro (MIT, commit c284f0b1), finer tongues and glowing wood.
 
 **Batches 64 to 72: rules for all of them.** First read `docs/TOOL_CHAIN.md`. Track D (64 to 71) goes to branch `cloud-batches`: `git merge --ff-only
 origin/linux-validation` first. Batch 72 goes to `cloud-plugin`. New tools are new files in `studio/tools` with a test each; do not change `sheet3d/src`,

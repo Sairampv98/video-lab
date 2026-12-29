@@ -139,7 +139,7 @@ void fragment() {
 		// in the gas, the pixel marches all places itself.
 		ivec2 px = ivec2(FRAGCOORD.xy);
 		int quarter = (px.x & 1) + 2 * (px.y & 1);
-		float jitter = fract(52.9829189 * fract(dot(vec2(px / 2) * 2.0 + 0.5, vec2(0.06711056, 0.00583715))));
+		float jitter = fract(52.9829189 * fract(dot(vec2(px / 2) + 0.5, vec2(0.06711056, 0.00583715))));   // the block's own place in the pattern: on every other pixel the pattern ran in long stripes (cloud batch 63)
 		float end = max(to, from);
 		late = shutter * ((float(quarter) + 0.5) / 4.0 - 0.5);  // the four see four moments: the block shares a blur of four
 		vec4 own = march(eye, way, from + one * (jitter + float(quarter)), end, 4.0 * one, 4.0 * one, (steps + 3) / 4, late, heat);

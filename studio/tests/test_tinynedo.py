@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'variants', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'stripes', 'variants', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -450,6 +450,12 @@ class DropIn(unittest.TestCase):
         self.assertEqual(g['again'], 10, 'shown again, it goes on')
         self.assertTrue(g['cape_on_gpu'])
         self.assertEqual(g['old_way_off'], 10, 'with tinynedo/hidden_solvers_wait off, computed always, as before')
+
+    def test_the_campfire_drawn_in_2x2_blocks_has_no_stripes(self):
+        g = self.part('stripes')               # cloud batch 63: the blocks took their place in the pattern from every other pixel
+        self.assertTrue(g['flame_seen'])
+        self.assertGreater(g['single_lines'], 0.0)
+        self.assertLess(g['shared_lines'], 3.5 * g['single_lines'], 'long stripes, beyond the grain of the blocks (0.57 before, 0.12 every pixel on its own)')
 
     def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
         g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, stripes (a folder after it keeps its pictures), variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -2166,6 +2166,89 @@ func _waiting() -> void:
 	ProjectSettings.set_setting("tinynedo/hidden_solvers_wait", false)
 	got.old_way_off = await ticks.call(10)
 	ProjectSettings.set_setting("tinynedo/hidden_solvers_wait", true)
+
+
+## Cloud batch 63: stripes in the campfire. Close up, the flame with the places shared in 2x2 blocks, every pixel on its own, and a
+## reference of 256 places; what is left of the difference to the reference after a 9x9 blur, blurred again 4x4, runs in lines (grain
+## of a pixel or a block is gone by then): `lines`, in 255ths. A folder after it keeps 4x crops.
+func _stripes() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	stage.add_child(env)
+	var view := SubViewport.new()
+	view.size = Vector2i(640, 360)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	view.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 0.45, 1.0), Vector3(0, 0.38, 0))
+	var f := Fire.new()
+	f.radius = 0.25
+	f.campfire = true
+	f.light_energy = 0.0
+	stage.add_child(f)
+	await _ticks(300)
+	f.process_mode = Node.PROCESS_MODE_DISABLED                # the same moment for every picture
+	var look: ShaderMaterial = f._box.material_override
+	var middle := Vector2i(cam.unproject_position(Vector3(0, 0.35, 0)))
+	var shot := func(shared: bool, steps: int) -> Image:
+		look.set_shader_parameter("shared_", shared)
+		look.set_shader_parameter("steps", steps)
+		f._pick_look(look, false)
+		for t in 3:
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+		return view.get_texture().get_image().get_region(Rect2i(middle - Vector2i(100, 75), Vector2i(200, 150)))
+	var ref: Image = await shot.call(false, 256)
+	var crops := {}
+	for k in ["shared", "single"]:
+		crops[k] = await shot.call(k == "shared", 40)
+		var l := _lines(crops[k], ref)
+		got[k + "_lines"] = snappedf(l.x, 0.01)
+		got[k + "_grain"] = snappedf(l.y, 0.01)
+	got.flame_seen = crops.single.get_pixelv(Vector2i(100, 75)).get_luminance() > 0.3
+	if keep != "":
+		for k in crops:
+			var c: Image = crops[k]
+			c.convert(Image.FORMAT_RGBA8)
+			c.resize(800, 600, Image.INTERPOLATE_NEAREST)
+			c.save_png(keep.path_join("stripes_full_%s_4x.png" % k))
+
+
+## What runs in lines in the difference of `a` to `ref` (see _stripes), and all of it, in 255ths of brightness.
+func _lines(a: Image, ref: Image) -> Vector2:
+	var w := a.get_width()
+	var h := a.get_height()
+	var d := PackedFloat32Array()
+	d.resize(w * h)
+	for y in h:
+		for x in w:
+			d[y * w + x] = 255.0 * (a.get_pixel(x, y).get_luminance() - ref.get_pixel(x, y).get_luminance())
+	var box := func(v: PackedFloat32Array, k: int) -> PackedFloat32Array:   # a k x k mean, the edges repeated
+		var o := PackedFloat32Array()
+		o.resize(w * h)
+		for y in h:
+			for x in w:
+				var sum := 0.0
+				for j in k:
+					for i in k:
+						sum += v[clampi(y + j - k / 2, 0, h - 1) * w + clampi(x + i - k / 2, 0, w - 1)]
+				o[y * w + x] = sum / (k * k)
+		return o
+	var smooth: PackedFloat32Array = box.call(d, 9)
+	for i in d.size():
+		d[i] -= smooth[i]
+	var lines: PackedFloat32Array = box.call(d, 4)
+	var sl := 0.0
+	var sd := 0.0
+	for i in d.size():
+		sl += lines[i] * lines[i]
+		sd += d[i] * d[i]
+	return Vector2(sqrt(sl / d.size()), sqrt(sd / d.size()))
 
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.

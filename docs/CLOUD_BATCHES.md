@@ -121,7 +121,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 76 | Face expressions by name (E, after 77) | M | open |
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
-| 79 | A hand for every kind of character that has hands (E, after 78) | L | open |
+| 79 | A hand for every kind of character that has hands (E, after 78) | L | open, SAI 29 December: start now |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -312,7 +312,7 @@ colour conversion, repeating, linear filter) and `net.json`. Write a shader that
 no NVIDIA feature. Make the test files yourself: `train.py check` on the CPU, or random weights. Test: the shader's picture and `decode.py`'s differ by at most 2 of 255.
 Add `neural` to `scenes/bench_effects.gd`: a wall that fills the picture, with ordinary maps and with the network. Think about how it looks far away (no mipmaps) and write it down.
 
-**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`. SAI's answers after reading the report on both researches: **yes to 73, 78, 74 and 76**. 73 and 78 are done on `cloud-batches`; next are 74, then 76. 75 and 79 wait for SAI's word, and so do two things without a batch: a trial with SAI's own webcam film acting a character's face, and the face scanner (face-3d-skill) for a real person who agrees. Both run on the laptop only; no such film goes into a repo or to the cloud machine. Branch `cloud-batches`.
+**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`. SAI's answers after reading the report on both researches: **yes to 73, 78, 74 and 76**. 73 and 78 are done on `cloud-batches`; next are 74, then 76. 79 follows after 76 (SAI, 29 December). 75 waits for SAI's word, and so do two things without a batch: a trial with SAI's own webcam film acting a character's face, and the face scanner (face-3d-skill) for a real person who agrees. Both run on the laptop only; no such film goes into a repo or to the cloud machine. Branch `cloud-batches`.
 These batches don't touch `sheet3d/src`: like `gnm_head.py`, each is a step after the build that takes a GLB and gives back a GLB. The step is optional, and without it the models stay the same, byte for byte.
 
 **73. Real hands.** New `studio/tools/hand_mesh.py put --model rigged.glb --out hands.glb`. The hand is astra-hand v6 (MIT, commit 7be9bec), made with `hand_build.py` and `hand_export.py` of the research (branch `research-face-hand`).
@@ -322,7 +322,7 @@ What still has to be solved, in this order: (1) under a sleeve no hand or forear
 (6) all present clips that move fingers, and `hand_rig.gd`, still look right with the new bone rests. The 8 movements become clips for the fingers. Drawn and cartoon characters, gloves, paws and hands of fewer than five fingers keep the old hand.
 *Done when* woman, walker, doctor and police have both hands on, in pictures of the rest, a fist, a point and a grip, from the palm and the back, beside the old ones.
 
-**74. The mouth from phoneme times.** `voice.py` knows when Kokoro speaks every phoneme. New `studio/tools/mouth.py`: phonemes to the 52 face shapes over time. Lips shut on m, b, p; lower lip to the teeth on f, v; round on o, u, w; jaw open on a; soft passages between them; still in silence.
+**74. The mouth from phoneme times.** (29 December: SAI may change the narrator from Kokoro to KittenTTS after a test on the laptop. So the lips read one plain list, sound, start, end, in a file of its own; Kokoro is only the first to write it, and another voice can take its place without a change to the lips.) `voice.py` knows when Kokoro speaks every phoneme. New `studio/tools/mouth.py`: phonemes to the 52 face shapes over time. Lips shut on m, b, p; lower lip to the teeth on f, v; round on o, u, w; jaw open on a; soft passages between them; still in silence.
 It works on heads with ARKit's shapes and falls back to the jaw alone on others. *Done when* on 20 sentences with at least 100 m, b, p the lips are shut on 95 % of them and the jaw is open on 90 % of "a", and a strip of 60 pictures beside the sound looks right.
 Gemini's network `t7_pca16` is about level with Rhubarb on such voices: it stays out unless it beats this.
 

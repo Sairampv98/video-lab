@@ -65,7 +65,7 @@ Without GNM's 24 twist helper bones a wrist turned 149 degrees pinches shut.
 | lips from the voice's timing (74) | yes |
 | sliders after fitting (78) | yes |
 | expressions by name (76) | yes |
-| hand presets for every kind of character (79) | later |
+| hand presets for every kind of character (79) | later; on 29 December: yes, after 76 |
 | GNM Body under clothes (75) | later |
 | webcam trial with SAI's own face | later, laptop only |
 | face scanner (face-3d-skill) | later, laptop only; not a part of sheet3d now |

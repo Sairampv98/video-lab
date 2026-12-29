@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -2057,6 +2057,77 @@ func _alleffects() -> void:
 			AllEffects.switch(fx, k, true)
 	if keep != "":
 		all_on.save_png(keep.path_join("all_effects.png"))
+
+## Cloud batch 61: the campfire in company. The pond's mirror draws the lamps without their shadows, so the fire's shadow, drawn again
+## whenever something near it moves, is drawn once and not twice; the picture stays nearly the same. A folder after it keeps the pictures.
+func _firecompany() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var fx := AllEffects.build(stage, sun)
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 240)
+	view.world_3d = root.world_3d
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	view.add_child(cam)
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	fx.pond.star_camera = cam
+	for t in 50:
+		await physics_frame
+	got.off_at_start = not fx.pond.mirror_shadows
+	var calls := func() -> float:                        # draw calls of a frame, every viewport and shadow, while the cape moves
+		var sum := 0.0
+		for t in 10:
+			await RenderingServer.frame_post_draw
+			sum += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		return sum / 10.0
+	fx.pond.mirror_shadows = true
+	await process_frame
+	got.calls_old = await calls.call()
+	fx.pond.mirror_shadows = false
+	await process_frame
+	got.calls_new = await calls.call()
+	got.mirror_atlas_new = fx.pond._mirror_view.positional_shadow_atlas_size
+	stage.process_mode = Node.PROCESS_MODE_DISABLED       # the same moment for both pictures
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var shot := func(old: bool) -> Array:
+		fx.pond.mirror_shadows = old
+		fx.pond._reflect(fx.pond._box.material_override)
+		await process_frame
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		return [view.get_texture().get_image(), fx.pond._mirror_view.get_texture().get_image()]
+	var old: Array = await shot.call(true)
+	var new: Array = await shot.call(false)
+	for k in 2:                                          # mean and largest change of brightness, in the middle half
+		var d := _difference(old[k], new[k])
+		var most := 0.0
+		for x in d:
+			most = maxf(most, absf(x))
+		got[["picture_change", "mirror_change"][k]] = [snappedf(_mean(d), 0.0001), snappedf(most, 0.001)]
+	if keep != "":
+		for k in 2:
+			var a: Image = old[k]
+			var both := Image.create(a.get_width() * 2 + 4, a.get_height(), false, Image.FORMAT_RGBA8)
+			both.fill(Color.WHITE)
+			a.convert(Image.FORMAT_RGBA8)
+			new[k].convert(Image.FORMAT_RGBA8)
+			both.blit_rect(a, Rect2i(Vector2i.ZERO, a.get_size()), Vector2i.ZERO)
+			both.blit_rect(new[k], Rect2i(Vector2i.ZERO, a.get_size()), Vector2i(a.get_width() + 4, 0))
+			both.save_png(keep.path_join(["mirror_shadows_old_new_picture.png", "mirror_shadows_old_new_mirror.png"][k]))
+
 
 ## One slider for all: what each node makes of it, a change while it runs, a node with its own, and the automatic one.
 func _quality() -> void:

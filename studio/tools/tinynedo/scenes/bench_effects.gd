@@ -1,5 +1,5 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|firein|empty [WxH] [WARM]
 ## all: every effect in one scene (character with hair and cloth, campfire, water with all its light, reflections, breaking glass), then
 ## all but one, for each, and none, three turns; few: the same with the character, the campfire and the water.
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
@@ -53,11 +53,16 @@ func _time(label: String, secs := 4.0) -> void:
 	var t0 := Time.get_ticks_usec()
 	var n := 0
 	var gpu := 0.0
+	var calls := 0.0                            # draw calls and triangles of the frame, every viewport and shadow (cloud batch 61):
+	var tris := 0.0                             # the same on every computer, so the cloud machine can count what the laptop pays for
 	while Time.get_ticks_usec() - t0 < secs * 1e6 or n < 5:
 		await process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+		calls += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		n += 1
-	print("TIME %-28s frame %7.2f ms  draw %7.2f ms  frames %d" % [label, (Time.get_ticks_usec() - t0) / 1000.0 / n, gpu / n, n])
+	print("TIME %-28s frame %7.2f ms  draw %7.2f ms  frames %d  calls %d  ktris %d" % [label, (Time.get_ticks_usec() - t0) / 1000.0 / n, gpu / n, n,
+		roundi(calls / n), roundi(tris / n / 1000.0)])
 	root.get_texture().get_image().save_png("res://pics/%dx%d_%s.png" % [size.x, size.y, label.replace(" ", "_")])
 
 
@@ -165,6 +170,41 @@ func _all() -> void:
 
 func _few() -> void:
 	await _together(AllEffects.FEW, "few")
+
+
+## Cloud batch 61: what the campfire costs in `all`, part by part. Each case is `all` with one part of the fire taken away; "haze"
+## adds the heat haze, which `all` leaves off; "fire" takes the whole fire away; "old mirror" draws the lamps' shadows in the pond's
+## mirror again, as before batch 61. By turns, three times: the machine's speed drifts. The line ends with the draw calls and
+## triangles of the frame, the same on every computer.
+func _firein() -> void:
+	var fx := AllEffects.build(stage, sun, AllEffects.ALL)
+	cam.fov = 50.0
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	await _ticks(90)
+	for turn in 3:
+		for k: String in ["", "volume", "lamps", "highlights", "shadow", "mirror", "simulation", "fire", "haze", "old mirror"]:
+			_fire_part(fx, k)
+			AllEffects.shoot(fx)
+			await _time("all" if k == "" else ("all with " + k if k in ["haze", "old mirror"] else "all but fire " + k))
+	_fire_part(fx, "")
+
+
+## The fire of `all` whole, then without `part` (see _firein).
+func _fire_part(fx: Dictionary, part: String) -> void:
+	var f: Fire = fx.fire
+	AllEffects.switch(fx, "fire", part != "fire")
+	f.process_mode = Node.PROCESS_MODE_DISABLED if part == "simulation" else Node.PROCESS_MODE_INHERIT
+	f.heat_haze = part == "haze"
+	f.light_energy = 0.0 if part == "lamps" else 2.0
+	if f._box != null:
+		f._box.visible = part != "volume"
+		f._box.layers = 1 << 18 if part == "mirror" else 1
+	fx.pond.mirror_leave_out = AllEffects.HAIR_LAYER | (1 << 18 if part == "mirror" else 0)
+	if f._lamp != null:
+		f._lamp.shadow_enabled = part != "shadow"
+	for l in f._glows:
+		l.visible = part != "highlights"
+	fx.pond.mirror_shadows = part == "old mirror"
 
 
 func _empty() -> void:                          # Godot's own drawing: a floor and the sun, nothing of ours

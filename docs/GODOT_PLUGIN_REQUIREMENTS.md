@@ -242,6 +242,23 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   integrated GPU can only be measured on the laptop, against b970a07: `bench_effects.gd -- water 1920x1080`, `firelook`, `all`.
   Pictures: `docs/pictures/variants_old_new_batch60.png` (left the shader with every part, right the variant; water, campfire),
   `variants_four_frames_batch60.png` (variants, four frames in a row).
+- **The fire in company, cloud batch 61.** `bench_effects.gd -- firein` takes the parts of the campfire out of `all` one by one, and
+  every TIME line now ends with the draw calls and triangles of the frame, which are the same on every computer. Lavapipe, 4 CPU
+  cores (Intel Xeon, 2.3 GHz), 640x360, medians of two turns, frame ms / draw calls: all 415 / 241; without the volume 421 / 241;
+  without the lamps 408 / 116; without the four highlight lamps 420 / 238; without the shadow 386 / 117; the flame left out of the
+  mirror 424 / 235; the mirror without lamp shadows 413 / 177; simulation stopped 436 / 239; without the whole fire 383 / 113; with
+  haze 428 / 243. So the fire's cost in company is its shadow: 124 of the fire's 128 draw calls. Godot draws an omni lamp's shadow
+  again in every frame in which anything near it moves (the cape, the falling pieces of glass: 12 pieces are about 90 calls), and the
+  pond's mirror, a viewport of its own, draws it a second time (64 calls). The simulation and the volume barely show on lavapipe at
+  this size; haze adds no copy of the picture in `all`, because the water copies it already. Done: FastWater3D `mirror_shadows`, off:
+  the mirror lights with the lamps but draws none of their shadows (a film always has them). On is the old way. The commit before
+  (e46ac67) against this one, by turns, `bench_effects.gd -- all 640x360 5`, six measurements each: `all` 243 to 179 draw calls,
+  frame 434 to 448 ms (the drift of the machine: no gain on lavapipe, which is limited by filling pixels, not by calls); none 66 to
+  67. The picture: brightness unchanged (mean 0.0000), the picture in the water unchanged too (largest 0.01). On the laptop, against
+  e46ac67: `bench_effects.gd -- all 1920x1080` and `firein 1920x1080`. Not done, for SAI: the pieces of breaking glass could leave
+  the fire's shadow out (`shadow_caster_mask`), another 90 calls, but the shards' shadows would go. Pictures:
+  `docs/pictures/mirror_shadows_old_new_batch61.png` (left the old way, right the new), `mirror_shadows_old_new_mirror_batch61.png`
+  (the mirror's own picture, old and new).
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

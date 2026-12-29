@@ -90,6 +90,11 @@ const DROPS := 6                               # in a full cell
 ## Draw the mirror's picture in one frame of every so many: 2 does about half the mirror's work, with the scene in the water one
 ## frame late.
 @export_range(1, 4) var mirror_every := 1
+## Lamps throw shadows in the mirror's picture too. Off (cloud batch 61): the mirror's picture lights with lamps but leaves out their
+## shadows, so that Godot does not draw a lamp's shadow a second time for it. A shadow is drawn again in every frame in which anything
+## near the lamp moves; with a campfire beside the pond that was 68 of 247 draw calls of the frame. A film always has them.
+## On: as before.
+@export var mirror_shadows := false
 
 ## The camera the star points and the reflections are worked out for. Empty: the one of this node's viewport, or the first current camera that sees
 ## this world.
@@ -438,6 +443,9 @@ func _mirror_now(look: ShaderMaterial) -> void:
 		_mirror_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _mirror_view.size != want:
 		_mirror_view.size = want
+	var atlas := 2048 if mirror_shadows or OS.has_feature("movie") else 0      # 2048: Godot's own for a SubViewport
+	if _mirror_view.positional_shadow_atlas_size != atlas:
+		_mirror_view.positional_shadow_atlas_size = atlas
 	var level := global_position.y + global_basis.y.y * size.y * (fill_to - fill_from).abs().x * (fill_to - fill_from).abs().y * (fill_to - fill_from).abs().z
 	var t := cam.global_transform
 	var flip := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'variants', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'variants', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -431,6 +431,14 @@ class DropIn(unittest.TestCase):
         for k in ('character', 'fire', 'water', 'reflections', 'glass'):
             self.assertTrue(g['hidden_' + k], k)
             self.assertGreater(g['without_' + k], 0.003, k + ' shows in the picture')
+
+    def test_the_ponds_mirror_does_not_draw_the_fires_shadow_again(self):
+        g = self.part('firecompany')           # cloud batch 61: the campfire in company; its shadow is drawn whenever something near it moves
+        self.assertTrue(g['off_at_start'], 'the mirror leaves the lamps\' shadows out unless asked')
+        self.assertEqual(g['mirror_atlas_new'], 0)
+        self.assertLess(g['calls_new'], g['calls_old'] - 10, 'the shadow is no longer drawn a second time for the mirror')
+        self.assertLess(g['picture_change'][0], 0.002, 'the picture stays the same')
+        self.assertLess(g['mirror_change'][0], 0.002, 'and so does the picture in the water')
 
     def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
         g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part

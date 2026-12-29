@@ -228,6 +228,7 @@ func _start() -> void:
 		_level_seen = Texture2DRD.new()
 		_level_seen.texture_rd_rid = _map.level
 		look.set_shader_parameter("light_map", _caustic_seen)
+		look.set_shader_parameter("level_map", _level_seen)
 	else:
 		_map = null
 	_box.material_override = look
@@ -295,7 +296,9 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("stars", 0.0 if points else stars)
 	var by_map := shafts_map and _map != null and shafts > 0.0 and lit != Color.BLACK
 	look.set_shader_parameter("shafts_map", by_map)
-	if by_map or points:
+	var levels := _map != null and caustics > 0.0 and lit != Color.BLACK       # the bottom's bright lines read the map of levels (cloud batch 63)
+	look.set_shader_parameter("level_map_on", levels)
+	if by_map or points or levels:
 		_map.update(size, look.get_shader_parameter("edge") if look.get_shader_parameter("edge") != null else 0.45, to, by_map)
 	_lamps_in -= 1
 	if _lamps_in <= 0 or _lamps.any(func(l: Light3D) -> bool: return not is_instance_valid(l)):
@@ -307,7 +310,7 @@ func _light(look: ShaderMaterial) -> void:
 	for l in _lamps:
 		if is_instance_valid(l) and l.is_visible_in_tree():
 			var q := into * l.global_position
-			var c := l.light_color * l.light_energy
+			var c := l.light_color * l.light_energy * 2.0 * l.light_specular  # as Godot: 1 at the default 0.5; a lamp without a highlight gives no flashes (cloud batch 63)
 			at.append(Vector4(q.x, q.y, q.z, 1.0))
 			lit_.append(Vector3(c.r, c.g, c.b))
 	look.set_shader_parameter("lamps", at.size())
@@ -348,6 +351,7 @@ func _pick_look(look: ShaderMaterial) -> void:
 		look.set_shader_parameter("full", _seen)               # the pictures again, in case another shader did not keep them
 		if _caustic_seen != null:
 			look.set_shader_parameter("light_map", _caustic_seen)
+		look.set_shader_parameter("level_map", _level_seen)
 		if is_instance_valid(_mirror_view):
 			look.set_shader_parameter("mirror_pic", _mirror_view.get_texture())
 
@@ -490,7 +494,7 @@ func _camera() -> Camera3D:
 func _find_lamps() -> void:
 	var all: Array[Light3D] = []
 	for n in get_tree().root.find_children("*", "Light3D", true, false):
-		if (n is OmniLight3D or n is SpotLight3D) and (n as Light3D).is_visible_in_tree():
+		if (n is OmniLight3D or n is SpotLight3D) and (n as Light3D).is_visible_in_tree() and (n as Light3D).light_specular > 0.0:
 			all.append(n)
 	var here := global_position
 	all.sort_custom(func(a: Light3D, b: Light3D) -> bool: return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))

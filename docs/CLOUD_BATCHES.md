@@ -105,7 +105,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 60 | Plugin: shader variants, so that a weak GPU does not pay for code that does not run (B) | M | done, bc715c8 |
 | 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | done, d5e99cc |
 | 62 | Plugin: solvers that wait cost about 5 ms (B) | M | done, 41fb58e |
-| 63 | Plugin: faults in the picture of `all` (B) | M | campfire stripes and FSR done, a1578b1 d56f8f4; the four faults in `all` open |
+| 63 | Plugin: faults in the picture of `all` (B) | M | done, a1578b1 d56f8f4 and the four faults in `all` (next commit) |
 | 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | open |
 | 65 | Scene builder, step 1: a sentence to a checked layout and a grey scene (D) | L | open |
 | 66 | Scene builder, step 2: props, light and camera (D, after 65) | L | open |

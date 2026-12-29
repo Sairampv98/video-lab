@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, stripes (a folder after it keeps its pictures), variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, stripes (a folder after it keeps its pictures), allfaults (a folder after it keeps its picture), variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -2237,6 +2237,157 @@ func _stripes() -> void:
 			c.convert(Image.FORMAT_RGBA8)
 			c.resize(800, 600, Image.INTERPOLATE_NEAREST)
 			c.save_png(keep.path_join("stripes_%s_4x.png" % (k if k.begins_with("fsr") else "full_" + k)))
+
+
+## Cloud batch 63: the faults in the picture of `all`, at 960x540, every effect on, one still moment. Flashes: pixels of the pond
+## gone white on every channel (the campfire's lamps clipped to an even white confetti). A folder after it keeps the picture.
+func _allfaults() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(1.0, 0.0, 1.0)     # a sky of magenta: where the pond's mirror sees nothing
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var fx := AllEffects.build(stage, sun)
+	var view := SubViewport.new()
+	view.size = Vector2i(960, 540)
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	view.add_child(cam)
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	fx.pond.star_camera = cam
+	await _ticks(90)
+	AllEffects.shoot(fx)
+	await _ticks(20)
+	stage.process_mode = Node.PROCESS_MODE_DISABLED       # one still moment
+	fx.pond._reflect(fx.pond._box.material_override)
+	for t in 3:
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+	var pic := view.get_texture().get_image()
+	pic.convert(Image.FORMAT_RGB8)
+	var white := 0
+	var sky := 0
+	for y in range(346, 524):                              # the pond's open water, below the shore
+		for x in range(29, 864):
+			var c := pic.get_pixel(x, y)
+			if minf(c.r, minf(c.g, c.b)) > 0.93:
+				white += 1
+			if c.r > 0.55 and c.b > 0.55 and c.g < 0.45 * minf(c.r, c.b) + 0.05 and not (x > 620 and x < 760 and y < 390):   # not the ball
+				sky += 1
+	got.white_flashes = white
+	got.sky_on_pond = sky
+	got.flame_in_glass_tall = _tallest_patch(pic, Rect2i(110, 180, 190, 140))
+	var pond: Water = fx.pond                                # the bottom's bright lines alone, then none
+	var look: ShaderMaterial = pond._box.material_override
+	pond.shafts = 0.0
+	pond.glitter = 0.0
+	pond.reflect_scene = false
+	var lines := {}
+	for k in ["caustic_lines", "plain_lines"]:
+		pond.caustics = 1.0 if k == "caustic_lines" else 0.0
+		pond._light(look)
+		pond._reflect(look)
+		for t in 3:
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+		got[k] = _column_lines(view.get_texture().get_image(), Rect2i(60, 380, 780, 140))
+	if keep != "":
+		pic.save_png(keep.path_join("all_faults.png"))
+
+
+## The largest bright patch in `area` of `pic`: its height over its width, as standard deviations (a round disc 1, a tongue of flame more).
+func _tallest_patch(pic: Image, area: Rect2i) -> float:
+	var w := area.size.x
+	var h := area.size.y
+	var bright := PackedByteArray()
+	bright.resize(w * h)
+	for y in h:
+		for x in w:
+			var c := pic.get_pixel(area.position.x + x, area.position.y + y)
+			bright[y * w + x] = 1 if 0.3 * c.r + 0.6 * c.g + 0.1 * c.b > 0.7 else 0
+	var best := PackedInt32Array()
+	for start in w * h:
+		if bright[start] != 1:
+			continue
+		bright[start] = 2
+		var todo := PackedInt32Array([start])
+		var patch := PackedInt32Array()
+		while not todo.is_empty():
+			var i := todo[todo.size() - 1]
+			todo.remove_at(todo.size() - 1)
+			patch.append(i)
+			for j in [i - 1 if i % w > 0 else -1, i + 1 if i % w < w - 1 else -1, i - w, i + w]:
+				if j >= 0 and j < w * h and bright[j] == 1:
+					bright[j] = 2
+					todo.append(j)
+		if patch.size() > best.size():
+			best = patch
+	if best.size() < 3:
+		return 0.0
+	var mx := 0.0
+	var my := 0.0
+	for i in best:
+		mx += i % w
+		my += i / w
+	mx /= best.size()
+	my /= best.size()
+	var vx := 0.0
+	var vy := 0.0
+	for i in best:
+		vx += pow(i % w - mx, 2.0)
+		vy += pow(i / w - my, 2.0)
+	return snappedf(sqrt(vy / maxf(vx, 1e-6)), 0.01)
+
+
+## What runs in long lines down the screen in `area` of `pic`, in 255ths of brightness: the brightness opened over 3x3 (single dots
+## out), minus its 9x9 mean, then averaged down each column; the root of the mean square of those column means.
+func _column_lines(pic: Image, area: Rect2i) -> float:
+	var w := area.size.x
+	var h := area.size.y
+	var lum := PackedFloat32Array()
+	lum.resize(w * h)
+	for y in h:
+		for x in w:
+			var c := pic.get_pixel(area.position.x + x, area.position.y + y)
+			lum[y * w + x] = 255.0 * (0.3 * c.r + 0.6 * c.g + 0.1 * c.b)
+	for pass_ in 2:                                          # the least over 3x3, then the most: an opening
+		var o := PackedFloat32Array()
+		o.resize(w * h)
+		for y in h:
+			for x in w:
+				var v := lum[y * w + x]
+				for j in range(-1, 2):
+					for i in range(-1, 2):
+						var u := lum[clampi(y + j, 0, h - 1) * w + clampi(x + i, 0, w - 1)]
+						v = minf(v, u) if pass_ == 0 else maxf(v, u)
+				o[y * w + x] = v
+		lum = o
+	var sat := PackedFloat64Array()                           # summed area, one row and column of zeros in front
+	sat.resize((w + 1) * (h + 1))
+	for y in h:
+		for x in w:
+			sat[(y + 1) * (w + 1) + x + 1] = lum[y * w + x] + sat[y * (w + 1) + x + 1] + sat[(y + 1) * (w + 1) + x] - sat[y * (w + 1) + x]
+	var sum := 0.0
+	for x in w:
+		var col := 0.0
+		for y in h:
+			var x0 := clampi(x - 4, 0, w - 1)
+			var x1 := clampi(x + 4, 0, w - 1) + 1
+			var y0 := clampi(y - 4, 0, h - 1)
+			var y1 := clampi(y + 4, 0, h - 1) + 1
+			var mean := (sat[y1 * (w + 1) + x1] - sat[y0 * (w + 1) + x1] - sat[y1 * (w + 1) + x0] + sat[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0))
+			col += lum[y * w + x] - mean
+		sum += pow(col / h, 2.0)
+	return snappedf(sqrt(sum / w), 0.001)
 
 
 ## What runs in lines in the difference of `a` to `ref` (see _stripes), and all of it, in 255ths of brightness.

@@ -283,12 +283,25 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   the laptop measured 14.7 at full size and 6.3 with FSR on 29 December. On the laptop: `bench_effects.gd -- firelook 1920x1080`
   and `firelook 1920x1080 30 fsr`, against 4c76ee4, and 4x crops of both. The look of threejs-fire-pro (finer tongues, glowing
   wood) is not begun.
-  Left of batch 63, the four faults in `all` (picture at 1920x1080 on lavapipe): the white confetti on the pond are the glitter
-  flashes of the campfire's five lamps (`water_glitter.gdshaderinc`, `wl_glints`), not the star points: with `glitter` 0 they are
-  gone, with `stars` 0 a few fewer. Every lamp lights a flash in about one patch of 16, the patches stand on a grid, and the
-  orange light is so strong that each flash clips to white. Ways to try: flashes keep the lamp's colour, size by brightness,
-  fewer of the four highlight lamps for glitter. Not looked into yet: the jagged blue rim round the pond, the round blob of the
-  flame in the pane of glass, the long stripes in the water.
+  The four faults in `all`, cloud batch 63, rest (self-test `allfaults`: the scene of `all` at 960x540, one still moment, against
+  dad51b8). **Confetti:** the campfire's lamps were so strong that each flash went past white on every channel, and each was as
+  bright as the brightest. A lamp's flashes now keep its colour, squeezed softly by the brightest channel to at most 1
+  (`wl_keep_hue`), and every flash, of the sun too, is weighted by how often the small waves have the slope it needs, so that flashes
+  far from the middle of the path are dim as well as rare; lamps with `light_specular` 0 (the fire's shadow lamp) give none. White
+  pixels on the pond 230 to 64. **Blue rim:** along the box's sides the surface's slope is mostly the box's edge; reflected with it,
+  the light came at a grazing angle, nearly wholly mirrored, and the mirror was looked up below the ground, where it sees only the
+  sky. Within three cells of the sides the reflection takes the level. Pixels of the pond in the sky's colour (magenta in the test)
+  3,083 to 21. **Blob in the glass:** the glass drew every lamp, the shadow lamp too, as a round disc. Now only lamps with a highlight,
+  each as a tongue, round at its foot and narrowing upwards (`lamp_width` 0.05, `lamp_height` 0.3 radians); the largest bright patch
+  1.1 to 8.2 times taller than wide; the shine test still holds (no blinding white, glow 3,435 pixels). **Stripes in the water:** the
+  bottom's bright lines are worked out from the grid's surface, which bends only at the edges of its cells, so they ran along the
+  rows and columns of the grid, longest under the low sun. The level is now the mean of four places half a cell apart
+  (`wl_level_soft`, and the same in the light map's `lv`), read from the map of levels, one look instead of one for each layer.
+  Long lines down the screen, the bottom's lines alone: 0.22 to 0.069 (plain water 0.04); the lines are calmer, not gone. Time on
+  lavapipe, `bench_effects.gd -- all 640x360 5`, six turns each by turns (4 CPU cores): 408 ms before, 407 after, the same draw
+  calls. On the laptop: `bench_effects.gd -- all 1920x1080` and `water 1920x1080`, against dad51b8. Pictures (1920x1080, lavapipe):
+  `docs/pictures/batch63_four_faults_old_new.png` (2x crops of each fault, before and after), `batch63_all_old_new.png`. The sun's own
+  flashes stay white: the sun is white. Lamps count their `light_specular` as Godot does (1 at the default 0.5).
 - **Shadows of the pieces of glass, a switch (SAI, 29 December).** `FastBreakable3D.piece_shadows`, on: the pieces cast shadows as
   before; off: none, from any light, so the campfire does not draw its shadow again for every falling piece. `all_effects.gd`:
   `fx.glass_shadows`; `bench_effects.gd -- firein` has the case "glass shadows". The commit before (fe1cde7) against this one,

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'stripes', 'variants', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'stripes', 'allfaults', 'variants', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -464,6 +464,13 @@ class DropIn(unittest.TestCase):
         self.assertTrue(g['shares_again'], 'and takes it again at full size')
         self.assertLess(g['fsr_own_lines'], 0.4 * g['fsr_shared_lines'], 'the shared way scaled up runs in stripes twice as large')
         self.assertLess(g['fsr_own_lines'], 3.5 * g['single_lines'])
+
+    def test_the_picture_of_all_has_no_confetti_no_rim_of_sky_and_a_flame_in_the_glass(self):
+        g = self.part('allfaults')             # cloud batch 63, the four faults in `all`, at 960x540
+        self.assertLess(g['white_flashes'], 120, 'the lamps\' flashes keep their colour (230 white pixels before, 64 after)')
+        self.assertLess(g['sky_on_pond'], 300, 'no rim of sky round the pond (3,083 pixels before, 21 after)')
+        self.assertGreater(g['flame_in_glass_tall'], 2.0, 'the flame in the glass is taller than wide, not a round blob (1.1 before, 8.2 after)')
+        self.assertLess(g['caustic_lines'], 2.6 * g['plain_lines'], 'the bright lines on the bottom do not run along the grid\'s cells (5.5 times the plain water before, 1.9 after)')
 
     def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
         g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part

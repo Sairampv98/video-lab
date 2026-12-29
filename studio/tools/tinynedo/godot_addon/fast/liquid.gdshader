@@ -104,8 +104,19 @@ void fragment() {
 			through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(eye, way, first, to, FRAGCOORD.xy) - 1.0) * (1.0 - exp(-deep * murk)));
 		}
 #endif
-		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
-		vec3 r = reflect(way, n);
+		// Cloud batch 63: along the sides of the box the top's slope is mostly the box's edge, which tilts the surface outwards.
+		// Reflected with it, the light came at a grazing angle, nearly wholly mirrored, and the mirror was looked up below the ground,
+		// where it sees nothing: a jagged rim of sky round the pond. Within a few cells of the sides the top reflects as the level;
+		// the side of the water itself, seen through the box's wall below the top, keeps its own slope.
+		vec2 wall = 0.5 * size.xz - abs(p.xz);
+		float inner = smoothstep(size.x / cells.x, 3.0 * size.x / cells.x, min(wall.x, wall.y));
+		vec3 nr = n;
+		if (inner < 1.0) {
+			float top = 1.0 - smoothstep(size.y / cells.y, 2.0 * size.y / cells.y, wl_level(clamp(p.xz, -0.5 * size.xz, 0.5 * size.xz)) - p.y);
+			nr = normalize(mix(n, mix(vec3(0.0, 1.0, 0.0), n, inner), top));
+		}
+		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(nr, -way)), 5.0);
+		vec3 r = reflect(way, nr);
 		float low = wl_low_sun();                                                                   // a low sun: flashes instead of one highlight
 		vec3 above = mix(through, sky, smoothstep(-0.2, 0.4, r.y));
 #ifdef WL_REFLECT
@@ -114,7 +125,7 @@ void fragment() {
 			vec4 c = mirror_vp * vec4(at, 1.0);
 			vec2 muv = c.xy / c.w * 0.5 + 0.5;
 			muv.y = 1.0 - muv.y;
-			float top = c.w > 0.0 ? smoothstep(0.3, 0.7, n.y) : 0.0;                                  // a steep side of the water stays as before
+			float top = c.w > 0.0 ? smoothstep(0.3, 0.7, nr.y) : 0.0;                                  // a steep side of the water stays as before
 			above = mix(above, texture(mirror_pic, clamp(muv, vec2(0.0), vec2(1.0))).rgb, top);
 			f = mix(f, 0.9, mirror_ * top);
 		}

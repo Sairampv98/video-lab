@@ -269,6 +269,26 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   64.3 to 10.3 ms (draw 7.4 to 6.5), `all` 416 to 433 (the drift of the machine). With the effects' nodes freed one by one the
   frame stays at 10 ms: what is left is the floor, the wall and the sun of the scene (`empty`, a smaller scene, 5.5). On the
   laptop, against a6dc3a8: `bench_effects.gd -- all 1920x1080` (the line "all none", 9.1 ms on 28 December) and `empty 1920x1080`.
+- **Stripes in the campfire, cloud batch 63 (part).** The cause: with `shared_march` each 2x2 block took its place in the jitter
+  pattern (interleaved gradient noise) from every other pixel, `px / 2 * 2`, and on every other pixel that pattern runs in long
+  lines. Now each block takes the block's own place. Measured with the self-test `stripes` (a close-up at 640x360; the difference
+  to a reference of 256 places, blurred 9x9 and taken away, then blurred 4x4, so that the grain of a pixel or of a block is gone and
+  what is left runs in lines; in 255ths of brightness): shared 0.57 before, 0.34 now, every pixel on its own 0.12. What is left of
+  the shared way is a grain of 2x2 blocks, no lines (4x crops: `docs/pictures/campfire_stripes_old_new_single_batch63.png`, the old
+  shared way, the new one, every pixel on its own). Tried and dropped: a jitter of each pixel's own (lines 1.67) and white noise per
+  block (0.70). FSR from half size: `FastQuality.half_size(viewport)` for games and previews (a film stays at full size), and
+  `bench_effects.gd -- PART WxH WARM fsr`. While a viewport draws smaller and scales up, `FastFire3D.shares()` leaves the shared way
+  out: scaled up, shared 1.27, every pixel on its own 0.29 (`campfire_fsr_shared_own_batch63.png`, left shared, right on its own).
+  On lavapipe FSR does not pay: `firelook 1280x720`, the campfire 72 ms at full size, 87 with FSR from half size (4 CPU cores);
+  the laptop measured 14.7 at full size and 6.3 with FSR on 29 December. On the laptop: `bench_effects.gd -- firelook 1920x1080`
+  and `firelook 1920x1080 30 fsr`, against 4c76ee4, and 4x crops of both. The look of threejs-fire-pro (finer tongues, glowing
+  wood) is not begun.
+  Left of batch 63, the four faults in `all` (picture at 1920x1080 on lavapipe): the white confetti on the pond are the glitter
+  flashes of the campfire's five lamps (`water_glitter.gdshaderinc`, `wl_glints`), not the star points: with `glitter` 0 they are
+  gone, with `stars` 0 a few fewer. Every lamp lights a flash in about one patch of 16, the patches stand on a grid, and the
+  orange light is so strong that each flash clips to white. Ways to try: flashes keep the lamp's colour, size by brightness,
+  fewer of the four highlight lamps for glitter. Not looked into yet: the jagged blue rim round the pond, the round blob of the
+  flame in the pane of glass, the long stripes in the water.
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

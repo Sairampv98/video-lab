@@ -33,6 +33,13 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
   would be a little closer but needs TensorFlow Lite.
 - **Not in the shots yet:** a script's face cue is the next step.
 
+## Body under the clothes (batch 75)
+
+- **Slim bodies look female:** GNM's first body number holds build and sex together, and clothes push every fit slim
+  (`track-e/batch75/four_people.png`: the walker has a woman's chest). Close: a man/woman hint needs a direction in GNM's body numbers.
+- **The face** stands up to 5 mm out of sheet3d's carved face; **shins and calves** a little out at the back of tight trousers.
+- **Not in the shots yet:** the body is a GLB of its own; nothing loads it beside the person, and a clip needs `gnm_body.py twist`.
+
 ## Not started, waiting for SAI
 
-- Batch 75 (GNM Body under clothes), the webcam trial with SAI's own face, the face scanner.
+- The webcam trial with SAI's own face, the face scanner.

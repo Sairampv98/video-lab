@@ -8,6 +8,15 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 29 December 2026, track E (75)
+
+- 75 done: `studio/tools/gnm_body.py fit` fits GNM Body under a built person and writes it as a GLB of its own (64 joints under our
+  names, 24 twist helpers; `twist` keys them for a clip). `setup` gets the 79 MB model from our release with `tools/deflate64.py`,
+  no packages. Notes and figures: `docs/research/2026-12-28-laptop/BODY_75.md`. Nothing calls it, so every model is as before.
+- Windows: run `tests/test_gnm_body.py`; with `GNM_BODY` set to the research folder's `gnm_body.npz` it also fits the real body.
+- Open: slim fits look female (GNM mixes build and sex), the face stands out of the carved one, not in the shots yet.
+- Pictures: video-lab-pictures `track-e/batch75/`.
+
 ## Cloud batches, 28 December 2026, track E (78)
 
 - 78 done (46ffad2): the hands stay editable on a finished character. The edit file's `hands` section (char_edit.py) holds 27

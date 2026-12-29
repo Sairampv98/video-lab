@@ -117,7 +117,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 72 | Plugin: a small neural network draws a material (B) | M | open |
 | 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d; wrist edge, thumb fold and a clip of the hand moving fixed 29 December |
 | 74 | The mouth from Kokoro's phoneme times (E) | M | done 29 December: lips shut on 151 of 151 m, b, p, jaw open on 72 of 72 a |
-| 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |
+| 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | done 29 December: four people fitted in 10 s each, 64 joints and 24 twist helpers; BODY_75.md |
 | 76 | Face expressions by name (E, after 77) | M | done 29 December: 20 names, 5 of each, in a 51 KB JSON; shown on GNM's average head |
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
@@ -312,7 +312,7 @@ colour conversion, repeating, linear filter) and `net.json`. Write a shader that
 no NVIDIA feature. Make the test files yourself: `train.py check` on the CPU, or random weights. Test: the shader's picture and `decode.py`'s differ by at most 2 of 255.
 Add `neural` to `scenes/bench_effects.gd`: a wall that fills the picture, with ordinary maps and with the network. Think about how it looks far away (no mipmaps) and write it down.
 
-**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`; what is still open: `docs/research/2026-12-28-laptop/OPEN.md`. SAI's answers after reading the report on both researches: **yes to 73, 78, 74 and 76**. 73 and 78 are done on `cloud-batches`; next are 74, then 76. 79 follows after 76 (SAI, 29 December). 75 waits for SAI's word, and so do two things without a batch: a trial with SAI's own webcam film acting a character's face, and the face scanner (face-3d-skill) for a real person who agrees. Both run on the laptop only; no such film goes into a repo or to the cloud machine. Branch `cloud-batches`.
+**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`; what is still open: `docs/research/2026-12-28-laptop/OPEN.md`. SAI's answers after reading the report on both researches: **yes to 73, 78, 74 and 76**. 73 and 78 are done on `cloud-batches`; next are 74, then 76. 79 follows after 76 (SAI, 29 December). 75 is done too (SAI, 29 December: "start 75"). Two things without a batch wait for SAI's word: a trial with SAI's own webcam film acting a character's face, and the face scanner (face-3d-skill) for a real person who agrees. Both run on the laptop only; no such film goes into a repo or to the cloud machine. Branch `cloud-batches`.
 These batches don't touch `sheet3d/src`: like `gnm_head.py`, each is a step after the build that takes a GLB and gives back a GLB. The step is optional, and without it the models stay the same, byte for byte.
 
 **73. Real hands.** New `studio/tools/hand_mesh.py put --model rigged.glb --out hands.glb`. The hand is astra-hand v6 (MIT, commit 7be9bec), made with `hand_build.py` and `hand_export.py` of the research (branch `research-face-hand`).

@@ -456,6 +456,10 @@ class DropIn(unittest.TestCase):
         self.assertTrue(g['flame_seen'])
         self.assertGreater(g['single_lines'], 0.0)
         self.assertLess(g['shared_lines'], 3.5 * g['single_lines'], 'long stripes, beyond the grain of the blocks (0.57 before, 0.12 every pixel on its own)')
+        self.assertFalse(g['shares_at_half'], 'FSR from half size: the fire leaves the shared way out')
+        self.assertTrue(g['shares_again'], 'and takes it again at full size')
+        self.assertLess(g['fsr_own_lines'], 0.4 * g['fsr_shared_lines'], 'the shared way scaled up runs in stripes twice as large')
+        self.assertLess(g['fsr_own_lines'], 3.5 * g['single_lines'])
 
     def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
         g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part

@@ -95,7 +95,8 @@ const SHADOW_STILL := 0.2                      # campfire: how far, in radii, th
 ## Places looked at along each line of sight.
 @export_range(8, 128, 1) var steps := 40
 ## Each pixel of a 2x2 block looks at every fourth place and the block shares what it found: a quarter of the work for nearly the same
-## picture (cloud batch 51). Off: every pixel looks at every place, as before 2026-12-27.
+## picture (cloud batch 51). Off: every pixel looks at every place, as before 2026-12-27. Left out while the viewport draws smaller
+## and scales up (see shares()).
 @export var shared_march := true
 ## The flame is drawn by a shader compiled for the parts in use (cloud batch 60): one of the two marches, the campfire's or the
 ## plain colours, body, blur and haze only when on, so the GPU carries no code that does not run. A new set costs one compile.
@@ -274,7 +275,7 @@ func _step(dt: float) -> void:
 	var look: ShaderMaterial = _box.material_override
 	var q := Quality.now(quality)
 	var blur := motion_blur and q >= 1.0
-	for v in [["size", size], ["steps", Quality.rays(steps, q)], ["body_", glowing_body], ["blur_", blur], ["shutter", 0.5 * minf(get_process_delta_time(), 2.0 / rate) if blur else 0.0], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march], ["campfire", campfire],
+	for v in [["size", size], ["steps", Quality.rays(steps, q)], ["body_", glowing_body], ["blur_", blur], ["shutter", 0.5 * minf(get_process_delta_time(), 2.0 / rate) if blur else 0.0], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shares()], ["campfire", campfire],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
 	_pick_look(look, heat_haze and q >= 0.5)
@@ -303,6 +304,13 @@ func _step(dt: float) -> void:
 	_lamp.position = Vector3(0, minf(3.0 * radius, 0.5 * size.y), 0)
 	var flicker := 1.0 + 0.18 * sin(_clock * 11.0) + 0.12 * sin(_clock * 23.7 + 1.3)
 	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * burning * flicker, 0.3)
+
+
+## Whether the flame is drawn with `shared_march` now: not while the viewport draws smaller and scales up (FastQuality.half_size, or
+## Godot's own 3D scaling), because the 2x2 blocks are then 4x4 pixels of the screen and the scale-up draws them out into stripes
+## (cloud batch 63). Every pixel then marches on its own: at half size that costs less than the shared way at full size.
+func shares() -> bool:
+	return shared_march and (not is_inside_tree() or get_viewport().scaling_3d_scale >= 0.99)
 
 
 ## How fast the air jet blows at `at`, in the node's space, in m/s: as gas.comp has it, slower as the jet widens.

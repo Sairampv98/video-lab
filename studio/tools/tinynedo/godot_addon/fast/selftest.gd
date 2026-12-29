@@ -2211,12 +2211,23 @@ func _stripes() -> void:
 		got[k + "_lines"] = snappedf(l.x, 0.01)
 		got[k + "_grain"] = snappedf(l.y, 0.01)
 	got.flame_seen = crops.single.get_pixelv(Vector2i(100, 75)).get_luminance() > 0.3
+	Quality.half_size(root)                                  # FSR from half size: the fire leaves the shared way out
+	Quality.half_size(view)
+	got.shares_at_half = f.shares()
+	ref = await shot.call(false, 256)
+	for k in ["fsr_shared", "fsr_own"]:
+		crops[k] = await shot.call(k == "fsr_shared" or f.shares(), 40)
+		var l := _lines(crops[k], ref)
+		got[k + "_lines"] = snappedf(l.x, 0.01)
+	Quality.half_size(root, false)
+	Quality.half_size(view, false)
+	got.shares_again = f.shares()
 	if keep != "":
 		for k in crops:
 			var c: Image = crops[k]
 			c.convert(Image.FORMAT_RGBA8)
 			c.resize(800, 600, Image.INTERPOLATE_NEAREST)
-			c.save_png(keep.path_join("stripes_full_%s_4x.png" % k))
+			c.save_png(keep.path_join("stripes_%s_4x.png" % (k if k.begins_with("fsr") else "full_" + k)))
 
 
 ## What runs in lines in the difference of `a` to `ref` (see _stripes), and all of it, in 255ths of brightness.

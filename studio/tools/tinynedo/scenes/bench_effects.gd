@@ -3,12 +3,14 @@ extends SceneTree
 ## all: every effect in one scene (character with hair and cloth, campfire, water with all its light, reflections, breaking glass), then
 ## all but one, for each, and none, three turns; few: the same with the character, the campfire and the water.
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
+## fsr after them: FSR from half size (FastQuality.half_size, cloud batch 63), for games and previews.
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 const Hair := preload("res://addons/godot_tinynedo/strands.gd")
 const Wet := preload("res://addons/godot_tinynedo/fast/wet.gd")
 const AllEffects := preload("res://addons/godot_tinynedo/fast/all_effects.gd")
+const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 var stage := Node3D.new()
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
@@ -24,6 +26,9 @@ func _initialize() -> void:
 	if args.size() > 2:
 		warm = int(args[2])
 	root.size = size
+	Quality.half_size(root, "fsr" in args)
+	if "fsr" in args:
+		print("FSR from half size")
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	root.add_child(stage)
 	stage.add_child(cam)

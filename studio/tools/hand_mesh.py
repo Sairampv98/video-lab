@@ -260,7 +260,12 @@ def proportions(P, F, AB, names, num):
         L = num['finger_length'] * num[f'{f}_length']
         T = num['finger_thickness'] * num[f'{f}_thickness']
         newo[ids[0]] = palm(o[ids[0]][None], full=f != 'thumb')[0]
+        if f == 'thumb':                                               # the ball of the thumb is palm: it widens with it (batch 73
+            out += F[:, ids[0]:ids[0] + 1] * palm(P)                   # fix), and the thumb's two visible bones start where it ends
+            newo[ids[1]] = palm(o[ids[1]][None])[0]
         for k, b in enumerate(ids):
+            if f == 'thumb' and k == 0:
+                continue
             loc = (P - o[b]) @ R[b]                                    # in the bone's frame: y along it
             if k == 2:                                                 # the last bone: the tip and a grown nail
                 mine = F[:, b] > .5
@@ -332,24 +337,56 @@ def thumb_rest(P, F, AB, names, num):
     return P, AB
 
 
-def smooth_web(J, W, T, n, it=10):
-    """smoother weights where the thumb's first bone meets the hand (kit bone indices: 0 hand, 13 thumb_01)"""
+def _seg(P, a, b):
+    """distance of points P to the segment a-b, and where along it they lie (0 at a, 1 at b, unclipped)"""
+    d = b - a
+    s = (P - a) @ d / (d @ d)
+    return np.linalg.norm(P - (a + np.clip(s, 0, 1)[:, None] * d), axis=1), s
+
+
+_web = None
+
+
+def smooth_web(J, W, T, n, it=100):
+    """the kit's bone weights (kit bone indices: 0 hand, 13 thumb_01, 14 thumb_02), with the thumb's ball carried by its first bone.
+    astra gives thumb_01 no skin at all: the ball of the thumb stays with the hand while the thumb turns at its base, so a fist folds
+    the skin there into a flat sharp flap, and the thumb turned in at rest (thumb_rest) leaves a corner on the back (batch 73 fix,
+    29 Dec). The points around the thumb's metacarpal (nearer to it than to the other four) move from the hand to thumb_01, fading
+    towards the wrist and the index finger's metacarpal; then the weights between hand, thumb_01 and thumb_02 are smoothed over about
+    15 mm, so the skin there stretches over a band instead of folding at one edge"""
+    global _web
+    if _web is not None and _web[0] == (len(J), n):
+        return _web[1].copy()
+    K = kit()
     F = np.zeros((n, 17))
     np.put_along_axis(F, J.astype(int), W.astype(float), 1)
-    web = ((F[:, 13] > .03) & (F[:, 13] < .97)) | ((F[:, 0] > .03) & (F[:, 13] > .03))
+    F /= F.sum(1, keepdims=True)                           # the kit's weights are half floats: make them add up to 1
+    S = K['full_smooth'].astype(float)
+    o = K['bone_rest'][:, :3, 3].astype(float)
+    dt, st = _seg(S, o[13], o[14])
+    dother = np.min([_seg(S, o[0], o[i])[0] for i in (1, 4, 7, 10)], 0)
+    share = dother / (dt + dother + 1e-9)
+    w = smoothstep(.42, .72, share) * smoothstep(-.45, .15, st)
+    move = F[:, 0] * w
+    F[:, 0] -= move
+    F[:, 13] += move
     e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     e = np.concatenate([e, e[:, ::-1]])
     deg = np.bincount(e[:, 0], minlength=n).astype(float)
+    thumbish = F[:, [13, 14]].sum(1)
+    web = (thumbish > .02) & (thumbish < .98) & (F[:, 0] > .02)
     grow = web.copy()
-    for _ in range(4):                                      # a few rings around the seam
+    for _ in range(28):                                     # about 15 mm around the seams
         g = grow.copy()
         np.logical_or.at(g, e[:, 0], grow[e[:, 1]])
         grow = g
+    from scipy.sparse import coo_matrix
+    M = coo_matrix((1 / np.maximum(deg, 1)[e[:, 0]], (e[:, 0], e[:, 1])), shape=(n, n)).tocsr()
     for _ in range(it):
-        acc = np.zeros_like(F)
-        np.add.at(acc, e[:, 0], F[e[:, 1]])
-        F[grow] = .5 * F[grow] + .5 * (acc / np.maximum(deg, 1)[:, None])[grow]
-    return F / F.sum(1, keepdims=True)                     # the kit's weights are half floats: make them add up to 1
+        F[grow] = .5 * F[grow] + .5 * (M @ F)[grow]
+    F /= F.sum(1, keepdims=True)
+    _web = ((len(J), n), F)
+    return F.copy()
 
 
 def tangents(P, N, UV, T):
@@ -487,7 +524,8 @@ def hand(num, size):
     rest = K['full_smooth'].astype(float) + normals(K['full_smooth'].astype(float), Tf) * K['full_relief'].astype(float)[:, None]
     nmap = bake(P, ct, uv, Nl, TL, rest[vid], Pf, Nf, num, K['full_dorsal'], MAP[lod])
     del used
-    return dict(P=P, N=Nl, TAN=TL, UV=uv, T=ct, F=F, nail=nail[vid], ao=K['full_ao'][vid].astype(float), map=nmap, lod=lod, AB=AB)
+    return dict(P=P, N=Nl, TAN=TL, UV=uv, T=ct, F=F, nail=nail[vid], ao=K['full_ao'][vid].astype(float), map=nmap, lod=lod, AB=AB, Pf=Pf,
+                tipf=Ff[:, names.index('middle_03_r')] > .5)
 
 
 def frame(y, x):
@@ -646,7 +684,6 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
             made[tag] = hand(num, size)
         H = made[tag]
         AB = H['AB']
-        tipmask = H['F'][:, names.index('middle_03_r')] > .5
         c = lambda n: CB[jname.index(n)][:3, 3]
         mir = np.eye(3) if s == 'r' else np.diag([-1., 1, 1])
         a = lambda n: mir @ AB[names.index(n)][:3, 3]
@@ -654,9 +691,10 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         Ha = frame(a('middle_01_r') - aw, a('pinky_01_r') - a('index_01_r'))
         Hc = frame(c(f'middle_1_{s}') - cw, c(f'pinky_1_{s}') - c(f'index_1_{s}'))
         Q = Hc @ Ha.T
-        L = np.linalg.norm(H['P'][tipmask] @ mir.T - aw, axis=1).max()
+        L = np.linalg.norm(H['Pf'][H['tipf']] @ mir.T - aw, axis=1).max()      # the full hand's length: the same at every size
         k = num['length'] * num['size'] * rig.height / L
         V = (H['P'] @ mir.T - aw) @ Q.T * k + cw
+        Vf = (H['Pf'] @ mir.T - aw) @ Q.T * k + cw              # the full hand: its wrist ring is the same at every size
         N = H['N'] @ mir.T @ Q.T
         TG = np.c_[H['TAN'][:, :3] @ mir.T @ Q.T, H['TAN'][:, 3] * np.linalg.det(mir)]
         # finger bones: the kit's rests, our names
@@ -701,12 +739,16 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         b0 = cap_start(bu, np.linalg.norm(brel, axis=1), b0)  # the arm's end is often rounded inwards: join where it is still full
         end = np.abs(bu - (b0 - .002)) < .002
         R0, C0 = ring(brel[end], np.zeros(3), axis, ref) if end.sum() > 12 else ring(brel[np.argsort(np.abs(bu - b0))[:40]], np.zeros(3), axis, ref)
-        kend = np.abs(u - (b0 - .002)) < .002
-        K0, KC = ring(rel[kend], np.zeros(3), axis, ref) if kend.sum() > 12 else (R0, C0)
+        uf = (Vf - cw) @ axis
+        relf = Vf - cw - uf[:, None] * axis
+        kend = np.abs(uf - (b0 - .002)) < .002
+        K0, KC = ring(relf[kend], np.zeros(3), axis, ref) if kend.sum() > 12 else (R0, C0)
         skin_c = np.median(OC / (65535 if OC.max() > 255 else 255 if OC.max() > 1 else 1), 0) if OC is not None else np.array([.78, .58, .48])
         # a sleeve or a cuff (wider than the wrist and not of the skin's colour): the hand stays its own size inside it
         arm_c = np.median(BC[end], 0) if BC is not None and end.sum() else skin_c
-        sleeve = float(np.median(R0 / K0)) > 1.15 and float(np.abs(arm_c ** (1 / 2.2) - skin_c ** (1 / 2.2)).max()) > .12
+        # (batch 73 fix, 29 Dec: the ring comes from the full hand and the width needs only 3 %, so the answer no longer changes
+        # with the mesh size; the woman's sleeve was taken for skin at 4,000 and 8,000 and the hand was stretched over its rim)
+        sleeve = float(np.median(R0 / K0)) > 1.03 and float(np.abs(arm_c ** (1 / 2.2) - skin_c ** (1 / 2.2)).max()) > .12
         q0 = np.ones(24) if sleeve else R0 / K0 * 1.01         # a hair wider, so the arm's rim is covered
         kb = angle_bin(rel - KC, axis, ref)
         x = np.r_[q0, q0[:1]]
@@ -718,6 +760,9 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         f_ = np.where(u < b0, q * (1 - under), (1 - g) * q + g)
         cen = (C0 - KC) * np.where(u < b0, 1, 1 - g)[:, None]
         V = cw + u[:, None] * axis + (rel - KC) * f_[:, None] + KC + cen
+        cut = b0 - WRIST_IN                                   # a clean edge: points of triangles that reach below the cut lie on it
+        low = u < cut
+        V[low] += (cut - u[low])[:, None] * axis
         V = inside(V, cw, axis, ref, BP, b0)
         if delta and s in delta:                              # a sculpted hand: its offsets, nothing of them where the arm ends
             idx, d = delta[s]

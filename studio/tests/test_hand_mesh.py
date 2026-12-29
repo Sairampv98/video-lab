@@ -131,7 +131,19 @@ class HandMesh(unittest.TestCase):
             r = np.hypot(P[under, 0], P[under, 2] - .3 * z)
             self.assertLess(r.max(), .0301)
             self.assertGreater(P[:, 1].max(), 1.005)
-            self.assertLess(P[:, 1].max(), 1.005 + hm.WRIST_IN + .015)      # a large triangle of the small mesh may reach further
+            # a clean edge (batch 73 fix): the points of the triangles that reach below the cut lie on it, a ring of them
+            self.assertLess(P[:, 1].max(), 1.005 + hm.WRIST_IN + .002)
+            self.assertGreaterEqual((P[:, 1] > P[:, 1].max() - 1e-4).sum(), 12)
+
+    def test_the_same_wrist_at_every_size(self):
+        """the kit's wrist ring comes from the full hand: whether the arm's end is a sleeve, and how wide the hand is there, do not
+        change with the mesh size (batch 73 fix: the woman's sleeve was taken for skin at 4,000 and 8,000 only)"""
+        seen = set()
+        for size in ('game', 4000, 'film'):
+            d, b = copy.deepcopy(self.doc0), bytearray(self.bin0)
+            done = hm.put(d, b, hm.numbers('woman'), size, log=lambda *a: None)
+            seen.add(tuple((s, done[s]['sleeve'], done[s]['kit_wrist_mm']) for s in 'lr'))
+        self.assertEqual(len(seen), 1, seen)
 
     def test_finger_clips(self):
         names = [a['name'] for a in self.doc['animations']]

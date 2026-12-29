@@ -4,6 +4,9 @@
         rows: old left, new left, old right, new right; columns: rest, fist, point, grip, each from the palm and from the back
     python -I tools/hand_views.py row --models a.glb b.glb .. --labels 2000 4000 .. --out row.png [--pose fist] [--size 384]
         one hand (the right) of several models side by side: the back filling the picture, the palm filling it, and at arm's length
+    python -I tools/hand_views.py clip --model hands.glb --out hand.mp4 [--astra wave] [--side r] [--size 480]
+        the hand moving, from the back and the palm side by side: rest, fist, rest, point, rest, grip, rest, then one of astra's
+        movements (fingers_<name> of hand_mesh.py); 24 pictures a second, ffmpeg joins them
 
 The poses are those of rig_clips.py (RELAXED is not used: rest is the bind pose), turned about each joint's own curl axis, so they
 show what the clips do with the bones as they are. Godot 4 draws the pictures (hand_views.gd), with xvfb-run when there is no display.
@@ -100,7 +103,7 @@ def shot(look, view, out, dist=None, fov=28.0):
     return dict(eye=eye.tolist(), target=c.tolist(), up=fdir.tolist(), out=str(out), fov=fov)
 
 
-def godot(jobs, tmp):
+def godot(jobs, tmp, frames=None):
     js = Path(tmp) / 'jobs.json'
     js.write_text(json.dumps(jobs))
     proj = Path(tmp) / 'proj'
@@ -111,7 +114,7 @@ def godot(jobs, tmp):
     if os.name != 'nt' and not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
         cmd = ['xvfb-run', '-a', '-s', '-screen 0 1280x1024x24'] + cmd
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
-    missing = [s['out'] for j in jobs for s in j['shots'] if not Path(s['out']).exists()]
+    missing = [s['out'] for j in jobs for s in j['shots'] if not Path(s['out'] if not frames else s['out'] % (frames - 1)).exists()]
     if missing:
         sys.exit(f'Godot made no picture ({len(missing)} missing):\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}')
 
@@ -168,6 +171,84 @@ def row(models, labels, out, size, pose):
         im.save(out)
 
 
+SHOW = [('rest', .4), ('fist', .6), ('fist', .5), ('rest', .6), ('point', .6), ('point', .5), ('rest', .6), ('grip', .6), ('grip', .5),
+        ('rest', .6)]                                   # (pose, seconds to reach it); the astra movement follows
+
+
+def show_clip(doc, binc, side, astra):
+    """an animation "hand_show" on the model: the poses of SHOW, then astra's movement, on the finger bones of one hand;
+    returns its length in seconds"""
+    rig = rc.Rig(doc)
+    hd = rc.find_hands(rig)[side]
+    keys = {}                                            # node: [(time, quaternion)]
+    t = 0.
+    for pose, dur in SHOW:
+        t += dur
+        table = POSES[pose]
+        for f, chain in hd['chains'].items():
+            for k, (j, ax) in enumerate(chain):
+                q = rig.rest_rot(j) if not table else rc.q_mul(rig.rest_rot(j), rc.q_axis(ax, table[f][min(k, 2)]))
+                keys.setdefault(j, [(0., rig.rest_rot(j))]).append((t, np.asarray(q, float)))
+    an = next((a for a in doc.get('animations', []) if a.get('name') == f'fingers_{astra}'), None)
+    if an is not None:
+        for ch in an['channels']:
+            j = ch['target']['node']
+            if j not in keys or ch['target']['path'] != 'rotation':
+                continue
+            sm = an['samplers'][ch['sampler']]
+            ts = rc.accessor(doc, binc, sm['input']).ravel().astype(float)
+            qs = rc.accessor(doc, binc, sm['output']).astype(float)
+            keys[j] += [(t + .5 + x, q) for x, q in zip(ts, qs)]
+        t += .5 + float(rc.accessor(doc, binc, an['samplers'][0]['input']).max())
+    samplers, channels = [], []
+    for j, kq in keys.items():
+        tt = np.array([k[0] for k in kq], np.float32)
+        qq = np.array([k[1] for k in kq], np.float32)
+        for i in range(1, len(qq)):
+            if qq[i] @ qq[i - 1] < 0:
+                qq[i] = -qq[i]
+        n = doc['nodes'][j]
+        if 'matrix' in n:
+            m = rc.local_matrix(n)
+            n.pop('matrix')
+            n['translation'] = m[:3, 3].tolist()
+            n['rotation'] = [float(x) for x in rig.rest_rot(j)]
+        ti = rc.add_accessor(doc, binc, tt[:, None], 'SCALAR')
+        doc['accessors'][ti]['min'], doc['accessors'][ti]['max'] = [float(tt.min())], [float(tt.max())]
+        samplers.append(dict(input=ti, output=rc.add_accessor(doc, binc, qq, 'VEC4'), interpolation='LINEAR'))
+        channels.append(dict(sampler=len(samplers) - 1, target=dict(node=int(j), path='rotation')))
+    doc['animations'] = [dict(name='hand_show', samplers=samplers, channels=channels)]
+    return t
+
+
+def clip(model, out, side, astra, size, fps=24):
+    import shutil as sh
+    with tempfile.TemporaryDirectory() as tmp:
+        g = Path(tmp) / 'show.glb'
+        look = posed(model, g, 'rest')[side]
+        doc, binc = rc.read_glb(g)
+        length = show_clip(doc, binc, side, astra)
+        rc.write_glb(g, doc, binc)
+        c, palm, fdir, span = look
+        d = span * 1.6 / np.tan(np.radians(14))
+        frames = int(length * fps) + 1
+        shots = []
+        for v in ('back', 'palm'):
+            s = shot(look, v, Path(tmp) / f'{v}_%04d.png', dist=d)
+            shots.append(s)
+        godot([dict(glb=str(g), size=size, anim='hand_show', fps=fps, frames=frames, shots=shots)], tmp, frames=frames)
+        for i in range(frames):
+            im = Image.new('RGB', (size * 2, size))
+            for k, v in enumerate(('back', 'palm')):
+                im.paste(label(Image.open(Path(tmp) / f'{v}_{i:04d}.png').convert('RGB'), v), (k * size, 0))
+            im.save(Path(tmp) / f'sbs_{i:04d}.png')
+        ff = os.environ.get('FFMPEG') or sh.which('ffmpeg') or 'ffmpeg'
+        subprocess.run([ff, '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', str(Path(tmp) / 'sbs_%04d.png'), '-c:v', 'libx264',
+                        '-pix_fmt', 'yuv420p', '-crf', '20', str(out)], check=True)
+        sh.copy(Path(tmp) / f'sbs_{frames // 2:04d}.png', Path(out).with_suffix('.mid.png'))
+    return frames
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -182,8 +263,16 @@ def main():
     b.add_argument('--out', required=True)
     b.add_argument('--pose', default='rest', choices=sorted(POSES))
     b.add_argument('--size', type=int, default=384)
+    c = sub.add_parser('clip')
+    c.add_argument('--model', required=True)
+    c.add_argument('--out', required=True)
+    c.add_argument('--side', default='r', choices=('l', 'r'))
+    c.add_argument('--astra', default='wave', help='one of the fingers_ clips that hand_mesh.py adds: wave, rps, count ...')
+    c.add_argument('--size', type=int, default=480)
     o = ap.parse_args()
-    if o.cmd == 'sheet':
+    if o.cmd == 'clip':
+        print(o.out, clip(o.model, o.out, o.side, o.astra, o.size), 'pictures')
+    elif o.cmd == 'sheet':
         sheet(o.old, o.new, o.out, o.size)
     else:
         row(o.models, o.labels, o.out, o.size, o.pose)

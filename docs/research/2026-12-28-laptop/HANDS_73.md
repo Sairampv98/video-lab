@@ -41,3 +41,23 @@ Chosen: **film 8,000, game 2,000** (`SIZES` in hand_mesh.py), a 1024 normal map 
 
 Not done: the hands were not looked at in motion in Godot, only in still poses; the rig_clips fist is still a loose fist (its
 curl table, not the hand), astra's own `fingers_rps` is the better fist.
+
+## Fixes, 29 December 2026 (the laptop session's three faults)
+
+- **Ragged wrist at 4,000 and 8,000:** the woman's sleeve was taken for skin at those sizes only, because the kit's wrist ring was
+  measured on the small mesh (28.6 mm at 8,000, 27.2 at 16,000) and the sleeve test wanted 15 % more width. So the hand was stretched
+  over the sleeve's rim. Now the ring and the hand's length come from the full hand, the same at every size, and a sleeve needs 3 %
+  more width plus a colour that is not the skin's. The points of the triangles that reach below the cut are moved onto it, so the
+  edge is a clean ring at every size. A test checks both (`test_hand_mesh.py`).
+- **The flat fold in the fist and the corner at rest:** astra gives thumb_01 (the thumb's metacarpal) no skin at all, so the ball of
+  the thumb stayed with the hand while the thumb turned at its base; and `smooth_web`, meant to soften that seam, looked at that
+  empty bone and did nothing. Now the points nearer to the thumb's metacarpal than to the other four follow thumb_01 (fading
+  towards the wrist and the index finger), the ball widens with the palm, and the weights between hand, thumb_01 and thumb_02
+  are smoothed over about 15 mm. Folds sharper than 45 degrees around the thumb's ball in astra's fist: 246 before, 12 after
+  (palm_width 0.8: 221 and 19; 1.25: 305 and 13); the sharpest angle at rest 112 degrees before, 42 after (`test_hand_kit.py`, Thumb).
+- **The hand moving:** `hand_views.py clip` renders rest, fist, point and grip (rig_clips) and one of astra's movements, from the back
+  and the palm side by side. Seen: the hand stays whole and the thumb's ball moves with the thumb; rig_clips' own fist is still
+  loose (the fingers stop short of the palm and the thumb stays out), astra's `fingers_rps` closes it properly.
+- **4,000 against 8,000 again**, with the clean edge: filling the picture I cannot tell them apart in rest or in the fist; at 2,000
+  the knuckles' outline in the fist is a little spiky. SAI decides; film stays 8,000 until then.
+- Pictures and the clips: video-lab-pictures `track-e/batch73-fix/`.

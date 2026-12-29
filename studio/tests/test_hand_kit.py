@@ -60,6 +60,53 @@ def hand_points(doc, binc, s):
     return rc.accessor(doc, binc, m['primitives'][0]['attributes']['POSITION']).astype(float)
 
 
+def thumb_folds(num, pose):
+    """the folds of the skin around the thumb's ball (within 40 mm of the middle of its metacarpal), on the full hand: (the sharpest
+    angle between two neighbouring triangles, how many are sharper than 45 degrees)"""
+    K = hm.kit()
+    T, names = K['full_tris'], list(K['bone_names'])
+    F = hm.smooth_web(K['full_joints'], K['full_weights'], T, len(K['full_smooth']))
+    P, AB, _ = hm.proportions(hm.shape(num), F, K['bone_rest'].astype(float), names, num)
+    P, AB = hm.thumb_rest(P, F, AB, names, num)
+    if pose != 'rest':
+        P, _ = hm.pose(P, F, AB, pose)
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    f = np.tile(np.arange(len(T)), 3)
+    es = np.sort(e, 1)
+    o = np.lexsort((es[:, 1], es[:, 0]))
+    es, f = es[o], f[o]
+    same = np.all(es[1:] == es[:-1], 1)
+    a, b = f[:-1][same], f[1:][same]
+    o3 = K['bone_rest'][:, :3, 3]
+    near = np.linalg.norm(K['full_smooth'] - (o3[13] + o3[14]) / 2, axis=1) < .04
+    sel = near[T[a]].all(1)
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-15
+    ang = np.degrees(np.arccos(np.clip((n[a[sel]] * n[b[sel]]).sum(1), -1, 1)))
+    return float(ang.max()), int((ang > 45).sum())
+
+
+class Thumb(unittest.TestCase):
+    """batch 73 fix (29 Dec): astra gives thumb_01 no skin, so the ball of the thumb stayed with the hand: the fist folded the skin
+    between thumb and palm into a flat sharp flap, and the thumb turned in at rest left a corner on the back. Measured before the
+    fix: rest 112 degrees (156 at palm_width 1.25), the fist 246 folds sharper than 45 degrees (305); after: rest 65 at
+    palm_width 0.8, 42 at 1, 32 at 1.25, and 19, 12, 13 folds in the fist"""
+
+    def test_the_ball_of_the_thumb_has_a_bone(self):
+        K = hm.kit()
+        F = hm.smooth_web(K['full_joints'], K['full_weights'], K['full_tris'], len(K['full_smooth']))
+        self.assertGreater((F[:, 13] > .5).sum(), 1000)
+        np.testing.assert_allclose(F.sum(1), 1, atol=1e-9)
+
+    def test_no_corner_at_rest_and_a_softer_fist(self):
+        for pw in (1., .8, 1.25):
+            num = hm.numbers(palm_width=pw)
+            sharpest, _ = thumb_folds(num, 'rest')
+            self.assertLess(sharpest, 80, f'palm_width {pw}')
+            _, folds = thumb_folds(num, 'fist')
+            self.assertLess(folds, 60, f'palm_width {pw}')
+
+
 class Sliders(unittest.TestCase):
     def test_the_section_is_checked(self):
         self.assertEqual(hm.problems({'preset': 'woman', 'size': 1.1, 'l': {'index_length': 1.2}, 'colour': '#c99a82'}), [])

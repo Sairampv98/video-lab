@@ -86,11 +86,13 @@
   "studio/tools/pipeline.py": 1
  },
  "packages": {
+  "numpy": "docs/research/2026-12-28-gnm/scripts/gen_set.py",
+  "PIL": "docs/research/2026-12-28-gnm/scripts/gnmlite.py",
+  "gnm": "docs/research/2026-12-28-gnm/scripts/run_body_pose.py",
+  "inflate64": "docs/research/2026-12-28-gnm/scripts/unzip64.py",
   "NatronEngine": "duet/tutorials-kit/practice/natron/natron_graph.py",
-  "PIL": "duet/tutorials-kit/tools/guide/annotate.py",
   "markdown": "duet/tutorials-kit/tools/guide/build_guide.py",
   "soundfile": "episode-05-linked-lists/audio/build_stage2_audio.py",
-  "numpy": "episode-05-linked-lists/audio/build_stage2_audio.py",
   "scipy": "episode-05-linked-lists/audio/build_stage2_audio.py",
   "bpy": "episode-05-linked-lists/blender/thumb_ep05.py",
   "bmesh": "episode-05-linked-lists/blender/thumb_ep05.py",
@@ -105,7 +107,6 @@
   "trellis2": "sheet3d/devtools/past/generators/trellis2_runner/run2.py",
   "flex_gemm": "sheet3d/devtools/past/generators/trellis2_runner/run2.py",
   "tsr": "sheet3d/devtools/past/generators/tsr_run.py",
-  "gnm": "studio/gen3d/adapters/gnm_fit.py",
   "trellis": "studio/gen3d/adapters/trellis_cpu.py",
   "torchvision": "studio/gen3d/adapters/trellis_cpu.py",
   "rembg": "studio/gen3d/adapters/trellis_cpu.py",
@@ -158,6 +159,7 @@
  "weights": [],
  "node": "9392dafd50466646c66b619aa989425b6edbb8cff7b865eb421ec29f46e19d45",
  "reasons": [
-  "28 December 2026: the state when this check was made"
+  "28 December 2026: the state when this check was made",
+  "28 December 2026: inflate64 (LGPL-2.1+) only for docs/research/2026-12-28-gnm/scripts/unzip64.py, which unpacks the Deflate64 GNM model zips; that research's own setup_gnm.py brings it (requirements-gnm.txt), video-lab itself does not use it"
  ]
 }

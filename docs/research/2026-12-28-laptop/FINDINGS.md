@@ -56,3 +56,18 @@ Without GNM's 24 twist helper bones a wrist turned 149 degrees pinches shut.
 1. `research-gnm` and `research-face-hand` are merged into `linux-validation` once batch 77 has finished the face report.
 2. One astra hand for all: a kit with presets for the kinds of the taxonomy, any number of hands, and sliders that still work after the hand is on the character (size, tendons, mesh). Batches 78 and 79.
 3. The number of triangles is open. Batch 73 settles it by comparing pictures.
+
+## SAI's decisions after the report, 28 December 2026
+
+| part | answer |
+|---|---|
+| astra hand on realistic people (73) | yes |
+| lips from the voice's timing (74) | yes |
+| sliders after fitting (78) | yes |
+| expressions by name (76) | yes |
+| hand presets for every kind of character (79) | later; on 29 December: yes, after 76 |
+| GNM Body under clothes (75) | later |
+| webcam trial with SAI's own face | later, laptop only |
+| face scanner (face-3d-skill) | later, laptop only; not a part of sheet3d now |
+
+The face test repeated on the laptop (WSL, Ubuntu 24.04): half of the surface within 0.39 mm, 90 % within 0.91 mm, moods about 0.6 of their strength, the same as on the cloud machine. It was stopped once for lack of memory and continued from the skin step; the hair step and the viewing page were not run. All 16 hand figures are equal. `face_measure.py` and `face_glb.py` now follow `FACE3D_CACHE`.

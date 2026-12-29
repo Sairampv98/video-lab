@@ -75,7 +75,9 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - SAI's switch: `FastBreakable3D.piece_shadows` (on as before; off: `all` 179 to 131 draw calls).
 - 63, rest (8685488): the four faults in `all`. Flashes keep the lamp's colour and are dim far from the path; the reflection takes
   the level along the box's sides; the glass mirrors lamps as tongues; the bottom's lines come from a level evened out over a cell.
-  Self-test `allfaults`. Open: batch 72.
+  Self-test `allfaults`.
+- 72: `make_shader.py --raw`, `random_net.py`, `tests.test_neural_material` (shader against decode.py within 2 of 255),
+  `bench_effects.gd -- neural` with `scenes/neural_wall`. Far away the network shimmers: written down, not mended.
 - The laptop: `all`, `firein`, `empty` and `firelook` at 1920x1080, `firelook ... 30 fsr`, against the commits named there.
 
 ## Where it stands and what comes next (2026-12-25)

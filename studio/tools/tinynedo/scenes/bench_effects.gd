@@ -1,5 +1,6 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|firein|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|firein|empty|neural [WxH] [WARM]
+## neural (cloud batch 72) needs the folder neural_wall beside this script.
 ## all: every effect in one scene (character with hair and cloth, campfire, water with all its light, reflections, breaking glass), then
 ## all but one, for each, and none, three turns; few: the same with the character, the campfire and the water.
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
@@ -441,3 +442,90 @@ func _cel() -> void:
 	await _time("wet own look")
 	Wet.cel(cloth)
 	await _time("wet anime look")
+
+
+## Cloud batch 72: a wall that fills the picture, with ordinary maps and drawn by a small neural network (studio/tools/neural_material,
+## make_shader.py: the weights as constants). The material is a made-up one (random_net.py 256 64 1) in neural_wall beside this script;
+## the ordinary maps are the network's own colour, normal and roughness baked once at 1024x1024, with mipmaps, so that both draw the
+## same material. Near: the wall straight on, the material four times across. Far: the wall tilted away, 24 times across, where the
+## network's grids, which have no mipmaps, are read more sparsely than their cells. By turns, three times.
+func _neural() -> void:
+	var dir: String = (get_script() as Script).resource_path.get_base_dir().path_join("neural_wall")
+	if not FileAccess.file_exists(dir.path_join("neural.gdshader")):
+		print("WRONG no neural_wall beside bench_effects.gd: copy studio/tools/tinynedo/scenes/neural_wall there")
+		return
+	var shader := func(file: String) -> Shader:
+		var sh := Shader.new()
+		sh.code = FileAccess.get_file_as_string(dir.path_join(file))
+		return sh
+	var net := ShaderMaterial.new()
+	net.shader = shader.call("neural.gdshader")
+	var raw := ShaderMaterial.new()
+	raw.shader = shader.call("neural_raw.gdshader")
+	for g in ["a0", "a1", "b0", "b1"]:
+		var im := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join(g + ".png")))
+		im.convert(Image.FORMAT_RGBA8)                                  # as stored: no mipmaps, no compression, no colour conversion
+		for m in [net, raw]:
+			m.set_shader_parameter("grid_" + g, ImageTexture.create_from_image(im))
+			m.set_shader_parameter("grid_size", float(im.get_width()))
+	var bake := SubViewport.new()                                       # the ordinary maps: the network's output, baked once
+	bake.size = Vector2i(1024, 1024)
+	bake.own_world_3d = true
+	bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(bake)
+	var flat := Camera3D.new()
+	flat.projection = Camera3D.PROJECTION_ORTHOGONAL
+	flat.size = 2.0
+	bake.add_child(flat)
+	var square := MeshInstance3D.new()
+	square.mesh = QuadMesh.new()
+	square.mesh.size = Vector2(2, 2)
+	square.position = Vector3(0, 0, -1)
+	square.material_override = raw
+	bake.add_child(square)
+	var maps: Array[ImageTexture] = []
+	for k in 3:
+		raw.set_shader_parameter("show", k)
+		for t in 2:
+			bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+		var im := bake.get_texture().get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		im.generate_mipmaps()
+		maps.append(ImageTexture.create_from_image(im))
+	bake.queue_free()
+	var plain := StandardMaterial3D.new()
+	plain.albedo_texture = maps[0]
+	plain.normal_enabled = true
+	plain.normal_texture = maps[1]
+	plain.roughness_texture = maps[2]
+	plain.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	plain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var wall := MeshInstance3D.new()
+	wall.mesh = QuadMesh.new()
+	stage.add_child(wall)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0.6, 0.5, 1.0)
+	lamp.omni_range = 5.0
+	stage.add_child(lamp)
+	sun.look_at_from_position(Vector3(1, 1, 2), Vector3.ZERO)
+	cam.fov = 50.0
+	for turn in 3:
+		for far in [false, true]:
+			var tiles := 24.0 if far else 4.0
+			plain.uv1_scale = Vector3(tiles, tiles, 1.0)
+			net.set_shader_parameter("tiles", Vector2(tiles, tiles))
+			if far:
+				wall.mesh.size = Vector2(12, 12)
+				wall.position = Vector3(0, 0, -6)
+				wall.rotation = Vector3(-1.35, 0, 0)                      # nearly flat, as a floor seen far away
+				cam.look_at_from_position(Vector3(0, 0.4, 0.5), Vector3(0, -0.4, -6))
+			else:
+				wall.mesh.size = Vector2(3.6, 2.0)                      # fills the picture at 2 m with 50 degrees
+				wall.position = Vector3.ZERO
+				wall.rotation = Vector3.ZERO
+				cam.look_at_from_position(Vector3(0, 0, 2), Vector3.ZERO)
+			for m in [plain, net]:
+				wall.material_override = m
+				await _time("neural %s %s" % ["far" if far else "near", "maps" if m == plain else "network"])
+

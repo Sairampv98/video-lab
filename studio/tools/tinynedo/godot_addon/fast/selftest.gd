@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the plain solver promises, one part at a time:
 ##   godot --path PROJECT --script res://addons/godot_tinynedo/fast/selftest.gd -- PART
-## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, stripes (a folder after it keeps its pictures), allfaults (a folder after it keeps its picture), variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
+## prints SELFTEST {...}. Parts: dropin, contact, seen, net, weight, wet, wear, fur, longhair, celhair, celwet, celmove (a folder after any keeps its pictures), flesh, shapes, skin, quality, fire, firecheap, late (a folder after either keeps its pictures), firecarry, fireblow, firefuel, campfire, firelook (a folder after it keeps its pictures), fireglow (a folder after it keeps its pictures), water, waterlight, waterglitter (a folder after either keeps its pictures), waterlightmap, watermirror, shine, alleffects, firecompany (a folder after it keeps its pictures), waiting, stripes (a folder after it keeps its pictures), allfaults (a folder after it keeps its picture), neural DIR [SIZE], variants (a folder after any keeps its pictures), break, replay, fallback (with --rendering-method gl_compatibility).
 
 const Takeover := preload("takeover.gd")
 const Parts := preload("parts.gd")
@@ -2302,6 +2302,51 @@ func _allfaults() -> void:
 		got[k] = _column_lines(view.get_texture().get_image(), Rect2i(60, 380, 780, 140))
 	if keep != "":
 		pic.save_png(keep.path_join("all_faults.png"))
+
+
+## Cloud batch 72: a material drawn by a small neural network (studio/tools/neural_material). `neural DIR [SIZE]`: DIR holds the
+## grids a0 a1 b0 b1, and neural_raw.gdshader from make_shader.py --raw; the network's colour, normal and roughness, drawn on a
+## square that fills a picture of SIZE (256), go to DIR/godot_color.png, _normal.png, _rough.png, to be held against decode.py's.
+func _neural() -> void:
+	var args := OS.get_cmdline_user_args()
+	var dir: String = args[1] if args.size() > 1 else ""
+	var size: int = int(args[2]) if args.size() > 2 else 256
+	if dir == "" or not FileAccess.file_exists(dir.path_join("neural_raw.gdshader")):
+		got.error = "no neural_raw.gdshader in " + dir
+		return
+	var look := ShaderMaterial.new()
+	look.shader = Shader.new()
+	look.shader.code = FileAccess.get_file_as_string(dir.path_join("neural_raw.gdshader"))
+	for g in ["a0", "a1", "b0", "b1"]:
+		var im := Image.load_from_file(dir.path_join(g + ".png"))
+		im.convert(Image.FORMAT_RGBA8)                         # as stored: no mipmaps, no compression, no colour conversion
+		look.set_shader_parameter("grid_" + g, ImageTexture.create_from_image(im))
+		if g == "a0":
+			look.set_shader_parameter("grid_size", float(im.get_width()))
+	var view := SubViewport.new()
+	view.size = Vector2i(size, size)
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	view.own_world_3d = true
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2.0
+	view.add_child(cam)
+	var square := MeshInstance3D.new()
+	square.mesh = QuadMesh.new()
+	square.mesh.size = Vector2(2, 2)
+	square.position = Vector3(0, 0, -1)
+	square.material_override = look
+	view.add_child(square)
+	for k in 3:
+		look.set_shader_parameter("show", k)
+		for t in 2:
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+		var pic := view.get_texture().get_image()
+		pic.convert(Image.FORMAT_RGB8)
+		pic.save_png(dir.path_join("godot_%s.png" % ["color", "normal", "rough"][k]))
+	got.size = size
 
 
 ## The largest bright patch in `area` of `pic`: its height over its width, as standard deviations (a round disc 1, a tongue of flame more).

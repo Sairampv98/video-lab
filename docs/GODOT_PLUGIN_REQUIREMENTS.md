@@ -308,6 +308,22 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   lavapipe, 4 CPU cores, 640x360, medians of two turns, draw calls / frame ms: `all` 179 / 360 before, 178 / 341 now with the
   shadows on; with them off 131 / 323. On the laptop, against fe1cde7: `bench_effects.gd -- firein 1920x1080`, the lines "all"
   and "all but fire glass shadows".
+- **A material drawn by a small neural network, cloud batch 72.** `studio/tools/neural_material`: `make_shader.py` writes the Godot
+  shader with the weights as constants (no NVIDIA feature), now with `tiles` and `--raw`, which draws the network's own numbers
+  unshaded (`show` 0 colour, 1 normal, 2 roughness). `random_net.py` makes a material of the same shape as `train.py`'s with random
+  weights and smooth noise in the grids, since the cloud machine has no torch. `tests.test_neural_material`: the shader and
+  `decode.py` differ by at most 2 of 255 (self-test part `neural DIR`; on lavapipe the largest difference was 2, the mean 0.15).
+  `bench_effects.gd -- neural`: a wall with that made-up material (`scenes/neural_wall`, 312 KB), once with ordinary maps baked from
+  the network at 1024x1024 with mipmaps, once drawn by the network; near (straight on, 4 times across) and far (tilted away like a
+  floor, 24 times across). Lavapipe, 4 CPU cores, 640x360, medians of three turns, whole frame: near 17.4 ms with maps, 24.2 with
+  the network; far 15.9 and 19.7. The laptop measured 28 December at 1920x1080: 9.5 ms against 4.0. **Far away:** the network's
+  grids have no mipmaps, and its sin and cos inputs run at the fine grid's own frequency, so once a cell of the fine grid is smaller
+  than a pixel the inputs are read too sparsely: moire and shimmer where the maps are smooth (`docs/pictures/neural_wall_maps_network_batch72.png`,
+  top near, bottom far, left maps, right network). Not tried yet, cheapest first: fade the sin and cos inputs out with `fwidth(uv)`
+  (they only carry the finest detail); mipmaps on the grids (the network is not linear, but neighbouring cells hold similar numbers);
+  beyond a set distance a small ordinary map baked from the network (64x64, 48 KB). Whether the network stays is open: it needs a
+  real material trained on the T4 (`train.py`), then the laptop's timing against ordinary maps of the same look, and against ordinary
+  maps shrunk to the same number of bytes. On the laptop: `bench_effects.gd -- neural 1920x1080`, with `neural_wall` beside it.
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

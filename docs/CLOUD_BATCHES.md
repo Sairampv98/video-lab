@@ -8,6 +8,7 @@ The first lines of each session, to paste (change the number):
 
 ## Rules
 
+- **A batch is done only when a new computer gets it too:** follow `AGENTS.md`; `python studio/tools/newpc_check.py` says NEW COMPUTER OK and the GitHub job "New computer" is green. Say both in the report.
 - **Do one batch, then stop.** Don't begin the next one, and don't mend other things you notice: write them in the report, one line each.
 - **Read little.** Only the files the batch names, and of those only the parts you need (`grep -n`, then a range of lines). Don't read the hand-over files; they are long.
 - **Print little.** Send long output to a file and show its last lines. Look at no more than two pictures in a batch, small ones.
@@ -114,6 +115,13 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 70 | The shot check (D, after 66) | M | open |
 | 71 | Asset editor, step 1: see the parts (D) | M | open |
 | 72 | Plugin: a small neural network draws a material (B) | M | open |
+| 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d |
+| 74 | The mouth from Kokoro's phoneme times (E) | M | open |
+| 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |
+| 76 | Face expressions by name (E, after 77) | M | open |
+| 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
+| 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
+| 79 | A hand for every kind of character that has hands (E, after 78) | L | open, SAI 29 December: start now |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -261,6 +269,7 @@ shadow, the mirror drawing it again. Then make the dearest one cheaper.
 **62. Solvers that wait.** `all` with no effect takes 9.1 ms on the laptop, an empty scene 4.3. A solver whose node is hidden or stopped must cost nothing.
 
 **63. Faults to see in `all`.** A jagged blue rim round the pond; stars like even white confetti; the flame in the glass is a round blob; long stripes in the water.
+Also stripes in the campfire, seen by Gemini's batch 4 and confirmed on the laptop on 29 December. They come from `shared_march`. On the laptop at 1920x1080: 14.7 ms with it, 16.6 without; with Godot's FSR 1 from 960x540 5.8 with it (stripes twice as large) and 6.3 without (only a fine grain). Give the plugin's scenes a switch "FSR from half size" for games and previews, turn `shared_march` off when it is on, and take the stripes out at full size too, by a better sharing or a smoothing that knows edges. Films stay at full size. *Done when* 4x crops of both sizes show no stripes, and a test holds that. The look of the flame has a model: threejs-fire-pro (MIT, commit c284f0b1), finer tongues and glowing wood.
 
 **Batches 64 to 72: rules for all of them.** First read `docs/TOOL_CHAIN.md`. Track D (64 to 71) goes to branch `cloud-batches`: `git merge --ff-only
 origin/linux-validation` first. Batch 72 goes to `cloud-plugin`. New tools are new files in `studio/tools` with a test each; do not change `sheet3d/src`,
@@ -288,6 +297,10 @@ cameras, and blend where two overlap without a seam. Try a method without a neur
 **69. anim3d, step 1** (`anim3d.py check` and `clips`). Any GLB in; out comes a list in plain words: bones without names we know, points without weights, more than four weights,
 weights far from their bone, joints outside the body, wrong scale or direction. Mend what is safe with `--fix`. Then add our clips through `rig_clips.py`. A model
 without bones is reported, not guessed: that needs a tool on the T4, which is being looked at.
+Recorded motion put on a character needs a foot rule, no network (measured on the laptop on 29 December, 36 clips of 6 people): a foot stands when its lowest joint, ankle or toe, is
+under 7 cm and the foot slower than 0.25 m/s; hold THAT joint still, not the ankle, move the ankle with it, solve hip and knee, reach at most 0.995 of the leg. Slide 0.70 mm a frame
+against 2.00 in the recording, less in 36 of 36 clips; knees hardly worse. Let go slowly: over 4 frames the foot still jumps up to 23 mm. On stairs and slopes measure the height from the ground
+under the foot. *Done when* it is seen on a skinned character. Our own clips from `rig_clips.py` plant the sole already and stay as they are.
 
 **70. The shot check** (`shot_check.py`). For each shot of a finished film: is the named subject in the picture, large enough and not cut off; does anything float or go through
 something; does the picture flicker or jump. A report with small pictures. Test it with faults made on purpose, and give the number of false alarms on a good film.
@@ -298,6 +311,45 @@ something; does the picture flicker or jump. A report with small pictures. Test 
 colour conversion, repeating, linear filter) and `net.json`. Write a shader that does the same sums in the pixel, with the weights as constants or a small texture, and
 no NVIDIA feature. Make the test files yourself: `train.py check` on the CPU, or random weights. Test: the shader's picture and `decode.py`'s differ by at most 2 of 255.
 Add `neural` to `scenes/bench_effects.gd`: a wall that fills the picture, with ordinary maps and with the network. Think about how it looks far away (no mipmaps) and write it down.
+
+**Track E, 28 December 2026: what the two researches and Gemini's batch 2b gave us.** Facts and decisions: `docs/research/2026-12-28-laptop/FINDINGS.md`. SAI's answers after reading the report on both researches: **yes to 73, 78, 74 and 76**. 73 and 78 are done on `cloud-batches`; next are 74, then 76. 79 follows after 76 (SAI, 29 December). 75 waits for SAI's word, and so do two things without a batch: a trial with SAI's own webcam film acting a character's face, and the face scanner (face-3d-skill) for a real person who agrees. Both run on the laptop only; no such film goes into a repo or to the cloud machine. Branch `cloud-batches`.
+These batches don't touch `sheet3d/src`: like `gnm_head.py`, each is a step after the build that takes a GLB and gives back a GLB. The step is optional, and without it the models stay the same, byte for byte.
+
+**73. Real hands.** New `studio/tools/hand_mesh.py put --model rigged.glb --out hands.glb`. The hand is astra-hand v6 (MIT, commit 7be9bec), made with `hand_build.py` and `hand_export.py` of the research (branch `research-face-hand`).
+Commit the finished hand, not its generator: `studio/assets/hands/`, with its licence text. How many triangles is settled by pictures, not by a guess: make 2,000, 4,000, 8,000, 16,000 and the full 66,600, the lost relief in a normal map, and draw each filling the picture and at arm's length. The film version is the smallest that SAI cannot tell from the full one, the game version the smallest that is right at arm's length. Show the row of pictures. Read `docs/research/2026-12-28-laptop/FINDINGS.md`, "How the hand goes on".
+What still has to be solved, in this order: (1) under a sleeve no hand or forearm shows through, without a sleeve the wrist joins the arm without a step; (2) the skin between thumb and palm folds into a sharp edge when the thumb crosses the palm;
+(3) tendons and veins are a man's: weaker ones for the woman here, all other sliders are batch 78; (4) the hand's colour from the old hand, nails a little lighter; (5) `grip_l` and `grip_r` stay where a prop is held;
+(6) all present clips that move fingers, and `hand_rig.gd`, still look right with the new bone rests. The 8 movements become clips for the fingers. Drawn and cartoon characters, gloves, paws and hands of fewer than five fingers keep the old hand.
+*Done when* woman, walker, doctor and police have both hands on, in pictures of the rest, a fist, a point and a grip, from the palm and the back, beside the old ones.
+
+**74. The mouth from phoneme times.** (29 December: SAI may change the narrator from Kokoro to KittenTTS after a test on the laptop. So the lips read one plain list, sound, start, end, in a file of its own; Kokoro is only the first to write it, and another voice can take its place without a change to the lips.) `voice.py` knows when Kokoro speaks every phoneme. New `studio/tools/mouth.py`: phonemes to the 52 face shapes over time. Lips shut on m, b, p; lower lip to the teeth on f, v; round on o, u, w; jaw open on a; soft passages between them; still in silence.
+It works on heads with ARKit's shapes and falls back to the jaw alone on others. *Done when* on 20 sentences with at least 100 m, b, p the lips are shut on 95 % of them and the jaw is open on 90 % of "a", and a strip of 60 pictures beside the sound looks right.
+Gemini's network `t7_pca16` is about level with Rhubarb on such voices: it stays out unless it beats this.
+
+**75. A rigged body from GNM.** Needs `docs/research/2026-12-28-gnm` (branch `research-gnm`) and the models it fetches; video-lab has to work without them. Fit GNM Body to a sheet3d GLB: joints first, then the surface. The laptop's first try took 11 seconds and is described in the findings.
+Better than that try: cloth lies outside the body, so a point of the model inside the cloth costs little and one outside costs much; soles flat or on the heel's height; shoulders not lifted. Then write a GLB with the 64 joints under our bone names and the twist helpers as extra bones, or a wrist turned far pinches shut.
+*Done when* woman, walker, doctor and police are fitted, with pictures of the bare body inside the clothes and an arm turned 120 degrees. The use: feet, forearms and necks under clothes, and people for the background. It does not replace the sheet3d model.
+
+**76. Expressions by name.** GNM's sampler has 20 named expressions and its mapper turns them into 68 OpenXR shapes; `gnm_fit.py` already has the table to our 52. Make them once on the machine, several of each, and commit only the numbers (a small JSON), so that no new package is needed.
+A script can then say "happy" or "surprised, 0.6". *Done when* the 20 names show on the woman's head in one picture and a test plays two of them with a passage between.
+
+**77. Finish the face and hand research.** `docs/research/2026-12-28-face-hand/REPORT.md` still says the face is in progress, and `setup_research.sh`, which SAI's prompt named, was never pushed. Push both if they are still on the machine; if not, say so in the report and strike the sentence.
+face-3d-skill needs Mac or Linux and videos of a real person: we don't build it in. Write down only what is worth taking over as an idea.
+
+**78. The hand kit.** SAI, 28 December: after a hand is fitted to a character, its size, its tendons and its mesh must still be editable. So nothing is baked in for good: the character's edit file (`docs/CHARACTER_EDIT_FILE.md`) gets a section `hands`,
+and `hand_mesh.py` builds the hands again from the untouched kit hand and that section, after every build. Undo is taking the entry out. Both hands follow one set of numbers; `"l"` or `"r"` changes one side only.
+Sliders: size, palm width and thickness, length and thickness of all fingers and of each one, tips pointed to blunt, tendons, veins, knuckles, creases, plumpness, nail length and shape (up to a claw), colour, nail colour, wrist width.
+Sliders that change proportions move the finger bones too, so that joints stay inside the knuckles and the 8 movements still fit. The relief (tendons, veins, knuckles, creases) is one smooth hand plus differences stored for each point.
+Free changes of the mesh: a sculpted hand saved from Blender with the same points is kept as a difference on top of the sliders (`models_edit/<character>_hands.glb`); with other points it is refused with one clear sentence. A preset is a named set of these numbers.
+The desk's Models page shows the sliders, with the hand in the picture. *Done when* the woman's hand is made bigger, slimmer and smoother on the desk after it was fitted, survives a rebuild of the model from her pictures, and goes back to the old state byte for byte; and a fist and a point stay whole at both ends of every slider.
+
+**79. A hand for every kind of character that has hands.** Go through the 24 kinds of `docs/CONCEPT_ART_TAXONOMY.md` and write a table: which kind has hands, which preset, how many arms and fingers. One kit with presets, not 24 meshes. A second mesh only where the number of fingers or the build differs.
+- Presets of the same mesh: man, woman, child, old person, heavy person; elf, dwarf, orc, giant; zombie; android (smooth, with joint lines as a map).
+- Other numbers of fingers: 3, 4 and 6, made by leaving out or doubling whole fingers with a clean palm, saved once each. The bone names stay; a sixth finger is `extra_1..3`. The movements skip what is not there.
+- Any number of hands: one hand for each arm that ends in a hand bone, whatever its name's ending, so four arms get four hands.
+- Fur, scales and claws of animals that walk like people, lizard people, demons: the preset gives the form and the claws, the surface comes from the material. Skeleton, golem and robot hands are other meshes: write down what is missing, don't build them here.
+- Paws, hooves, wings, fins and tentacles are not hands and stay as sheet3d makes them. Drawn and cartoon characters keep the old hand unless their edit file asks for the kit.
+*Done when* one picture shows every preset open and as a fist, one test character with four arms and one with four fingers have them on, and the table says for every one of the 24 kinds: kit, sheet3d's own, or missing.
 
 ## Who does the rest
 

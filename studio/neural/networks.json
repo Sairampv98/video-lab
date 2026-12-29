@@ -1,0 +1,4 @@
+{
+ "about": "Every trained network video-lab uses. Each entry: name; files {path in git: sha256}; run (folder in the private repo video-lab-training); used_by (the code); without_it (what happens when it is missing); laptop (measured speed); licence. Checked by studio/tools/newpc_check.py.",
+ "networks": []
+}

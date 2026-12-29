@@ -1,0 +1,60 @@
+name: New computer
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full_linux: {description: "Also run the whole Ubuntu setup", type: boolean, default: false}
+permissions: {contents: read}
+concurrency: {group: "new-computer-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {linux: "${{ steps.c.outputs.linux }}"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - id: c      # the whole Ubuntu setup runs when the last commit touches it
+        run: git diff --name-only HEAD~1 | grep -qE '^studio/(tools/linux/|pins/|package-lock|studio.linux.env)|^start-video-lab|^.github/' && echo linux=yes >> "$GITHUB_OUTPUT" || true
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python studio/tools/newpc_check.py
+      - run: bash -n start-video-lab.sh && bash -n studio/tools/linux/setup_linux.sh
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up from the release, only the parts that open the desk
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File studio\tools\setup_windows.ps1 -Yes -Data "$env:RUNNER_TEMP\video lab data" -Only vl-python312-base.zip,vl-venv-main.zip,vl-node-24.22.1.zip,vl-node-modules.zip,vl-ffmpeg-9.0.2.zip
+          if ($LASTEXITCODE) { exit 1 }
+          .venv\Scripts\python.exe -I -c "import sys, numpy, PIL, onnxruntime, kokoro_onnx; print(sys.base_prefix)"
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item studio\setup.unfinished
+      - name: The start file opens the desk
+        shell: powershell
+        run: |
+          $o = "$env:RUNNER_TEMP\o.txt"
+          $p = Start-Process -FilePath "$PWD\Start video-lab.cmd" -ArgumentList '--no-window' -RedirectStandardOutput $o -RedirectStandardError "$env:RUNNER_TEMP\e.txt" -PassThru
+          foreach ($i in 1..60) { Start-Sleep 1; $m = Select-String -Path $o -Pattern 'http://\S+' -ErrorAction SilentlyContinue; if ($m) { break } }
+          Get-Content "$env:RUNNER_TEMP\e.txt"
+          if (-not $m) { Get-Content $o; throw 'the desk did not start' }
+          if ((Invoke-WebRequest -UseBasicParsing $m[0].Matches[0].Value).StatusCode -ne 200) { throw 'the desk does not answer' }
+          'DESK OK'
+  linux_full:
+    needs: files
+    if: needs.files.outputs.linux == 'yes' || inputs.full_linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash studio/tools/linux/setup_linux.sh
+      - run: . ~/video-lab-linux/env.sh && "$PY" -I studio/tools/setup_check.py
+      - name: The start file opens the desk
+        run: |
+          (bash start-video-lab.sh --no-window < /dev/null > o.txt 2>&1 &)
+          for i in $(seq 60); do sleep 1; u=$(grep -oE 'http://[^ ]+' o.txt | head -1) && [ -n "$u" ] && break; done
+          cat o.txt; curl -fsS -o /dev/null "$u" && echo DESK OK

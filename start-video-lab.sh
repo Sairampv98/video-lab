@@ -4,6 +4,11 @@
 # something the steps need, the desk opens on its Set up page. Uses the cloud machine's Python when it is set up
 # (~/video-lab-linux/env.sh), else the main folder's .venv, else python3.
 cd "$(dirname "$0")"
+# a computer with only this clone: offer the setup (Ubuntu 24.04; it asks for the sudo password for system packages)
+if [ ! -f "$HOME/video-lab-linux/env.sh" ] && [ ! -x .venv/bin/python ] && [ -t 0 ] && command -v apt-get >/dev/null; then
+  read -r -p "video-lab is not set up here. Download and set it up into ~/video-lab-linux now? [y/N] " a
+  case "$a" in y|Y|yes) bash studio/tools/linux/setup_linux.sh || exit 1;; esac
+fi
 if [ -f "$HOME/video-lab-linux/env.sh" ]; then . "$HOME/video-lab-linux/env.sh"; fi
 if [ -n "${PY:-}" ] && [ -x "$PY" ]; then :
 elif [ -x .venv/bin/python ]; then PY=.venv/bin/python

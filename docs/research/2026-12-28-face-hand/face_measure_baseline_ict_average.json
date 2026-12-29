@@ -1,0 +1,33 @@
+{
+ "mode": "GNM truth, surfaces",
+ "scale_needed": 0.9759,
+ "surface_mm_half_90_max": {
+  "true_to_rebuilt": [
+   1.8,
+   3.76,
+   5.72
+  ],
+  "rebuilt_to_true": [
+   2.03,
+   4.61,
+   10.0
+  ]
+ },
+ "true_front_points_mm_half_90": [
+  1.15,
+  3.16
+ ],
+ "lips_mm_half_90": [
+  1.58,
+  3.69
+ ],
+ "eyes": {
+  "left": {
+   "centre_off_mm": 1.35
+  },
+  "right": {
+   "centre_off_mm": 1.39
+  }
+ },
+ "moods": {}
+}

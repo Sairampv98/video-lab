@@ -1,0 +1,33 @@
+{
+ "load_s": 3.0102880001068115,
+ "peak_rss_MB": 7654.3984375,
+ "per_picture": [
+  {
+   "name": "h1_happy_y0",
+   "s": 105.4,
+   "fit_full_mm": 1.9907389315954207,
+   "gmr_full_mm": 1.6471774639359147,
+   "fit_identity_mm": 2.300008524974148,
+   "fit_expression_mm": 1.2526438236236572,
+   "overlay_s": 0.6
+  },
+  {
+   "name": "h4_snarl_y30",
+   "s": 102.9,
+   "fit_full_mm": 1.8995759794433775,
+   "gmr_full_mm": 1.4570240937134546,
+   "fit_identity_mm": 1.9990979251943122,
+   "fit_expression_mm": 1.1705321073532104,
+   "overlay_s": 0.4
+  },
+  {
+   "name": "h6_corners_down_y60",
+   "s": 102.6,
+   "fit_full_mm": 2.331639287900087,
+   "gmr_full_mm": 1.6430978273276962,
+   "fit_identity_mm": 2.2876940397374512,
+   "fit_expression_mm": 1.2093559503555298,
+   "overlay_s": 0.4
+  }
+ ]
+}

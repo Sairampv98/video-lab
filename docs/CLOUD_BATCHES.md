@@ -117,7 +117,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 72 | Plugin: a small neural network draws a material (B) | M | open |
 | 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d; wrist edge, thumb fold and a clip of the hand moving fixed 29 December |
 | 74 | The mouth from Kokoro's phoneme times (E) | M | done 29 December: lips shut on 151 of 151 m, b, p, jaw open on 72 of 72 a |
-| 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | done 29 December: four people fitted in 10 s each, 64 joints and 24 twist helpers; BODY_75.md |
+| 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | done 29 December, 1a01964: four people fitted in 10 s each, 64 joints and 24 twist helpers; BODY_75.md |
 | 76 | Face expressions by name (E, after 77) | M | done 29 December: 20 names, 5 of each, in a 51 KB JSON; shown on GNM's average head |
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |

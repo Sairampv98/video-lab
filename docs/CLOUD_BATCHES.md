@@ -297,6 +297,10 @@ cameras, and blend where two overlap without a seam. Try a method without a neur
 **69. anim3d, step 1** (`anim3d.py check` and `clips`). Any GLB in; out comes a list in plain words: bones without names we know, points without weights, more than four weights,
 weights far from their bone, joints outside the body, wrong scale or direction. Mend what is safe with `--fix`. Then add our clips through `rig_clips.py`. A model
 without bones is reported, not guessed: that needs a tool on the T4, which is being looked at.
+Recorded motion put on a character needs a foot rule, no network (measured on the laptop on 29 December, 36 clips of 6 people): a foot stands when its lowest joint, ankle or toe, is
+under 7 cm and the foot slower than 0.25 m/s; hold THAT joint still, not the ankle, move the ankle with it, solve hip and knee, reach at most 0.995 of the leg. Slide 0.70 mm a frame
+against 2.00 in the recording, less in 36 of 36 clips; knees hardly worse. Let go slowly: over 4 frames the foot still jumps up to 23 mm. On stairs and slopes measure the height from the ground
+under the foot. *Done when* it is seen on a skinned character. Our own clips from `rig_clips.py` plant the sole already and stay as they are.
 
 **70. The shot check** (`shot_check.py`). For each shot of a finished film: is the named subject in the picture, large enough and not cut off; does anything float or go through
 something; does the picture flicker or jump. A report with small pictures. Test it with faults made on purpose, and give the number of false alarms on a good film.

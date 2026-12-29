@@ -103,7 +103,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 58 | Plugin: smooth metal and glass, M1, M2 (B) | M | done, d330328 |
 | 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | done, 0c3c9d0 |
 | 60 | Plugin: shader variants, so that a weak GPU does not pay for code that does not run (B) | M | done, bc715c8 |
-| 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | open |
+| 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | done, d5e99cc |
 | 62 | Plugin: solvers that wait cost about 5 ms (B) | M | open |
 | 63 | Plugin: faults in the picture of `all` (B) | M | open |
 | 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | open |

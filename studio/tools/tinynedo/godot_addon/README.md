@@ -702,6 +702,7 @@ place for that.
 `inside`, a `kind` (stone, glass, wood), a number of `pieces` and a `strength`. Set its `mass`. With `freeze` on it is a wall that stands on
 the ground and loses pieces. `hit(at, push)` is a blow from your code, the signal `broke` tells when it happens. It is cut
 when the scene starts; the pieces are bodies of the physics engine you use, and `clean_up` removes them after some seconds.
+`piece_shadows` off: the pieces cast no shadows, which saves a lamp near them from drawing its shadow again every frame.
 
 **Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³), `quality` and `quality_automatic`,
 see [Quality](#quality), and `hidden_solvers_wait`: cloth and hair whose node is hidden or stopped are not computed (on).

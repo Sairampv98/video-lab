@@ -72,6 +72,7 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - 62 (41fb58e): cloth, hair and water that are hidden or stopped compute nothing (`tinynedo/hidden_solvers_wait`): `all none` on
   lavapipe 64 to 10 ms.
 - 63, part (a1578b1, d56f8f4): no stripes in the campfire at full size; `FastQuality.half_size()` and `bench_effects.gd ... fsr`.
+- SAI's switch: `FastBreakable3D.piece_shadows` (on as before; off: `all` 179 to 131 draw calls).
 - Open: the four faults in `all` (glitter confetti, blue rim, blob in the glass, stripes in the water), batch 72.
 - The laptop: `all`, `firein`, `empty` and `firelook` at 1920x1080, `firelook ... 30 fsr`, against the commits named there.
 

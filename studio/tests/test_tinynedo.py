@@ -439,6 +439,10 @@ class DropIn(unittest.TestCase):
         self.assertLess(g['calls_new'], g['calls_old'] - 10, 'the shadow is no longer drawn a second time for the mirror')
         self.assertLess(g['picture_change'][0], 0.002, 'the picture stays the same')
         self.assertLess(g['mirror_change'][0], 0.002, 'and so does the picture in the water')
+        self.assertGreater(g['glass_with_looks'], 3, 'the pane broke')
+        self.assertEqual(g['glass_with_casting'], g['glass_with_looks'], 'pieces of glass cast shadows unless asked')
+        self.assertEqual(g['glass_without_casting'], 0, 'FastBreakable3D.piece_shadows off: none of them')
+        self.assertLess(g['calls_glass_without'], g['calls_glass_with'] - 20, 'the fire no longer draws its shadow again for them')
 
     def test_cloth_and_hair_that_are_hidden_or_stopped_cost_nothing(self):
         g = self.part('waiting')               # cloud batch 62: all with every effect off took 9.1 ms on the laptop, an empty scene 4.3

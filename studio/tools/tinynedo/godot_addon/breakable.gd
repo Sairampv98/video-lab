@@ -26,6 +26,10 @@ enum Kind { STONE, GLASS, WOOD }
 @export_range(0.0, 120.0, 0.1) var clean_up := 0.0
 ## Frozen only: pieces that touch the lowest part of it hold on to the ground, the rest falls when nothing holds it.
 @export var stands_on_ground := true
+## The pieces cast shadows. Off (SAI, 29 December): they cast none, from any light. A lamp's shadow is drawn again in every frame
+## in which something near it moves, so falling pieces beside a campfire cost a shadow drawing each frame: about 90 of the 247
+## draw calls of `all` (cloud batch 63). On: as before.
+@export var piece_shadows := true: set = _shadows
 
 var parts := []                                # of each piece: {points, faces, middle, volume, bonds: {other: area}, shape, look}
 var _whole := 0.0                              # volume of all
@@ -37,6 +41,13 @@ var _hits := []
 func _again(m: Mesh) -> void:
 	mesh = m
 	update_gizmos()
+
+
+func _shadows(on: bool) -> void:
+	piece_shadows = on
+	for p in parts:
+		if p.get("look") is MeshInstance3D and is_instance_valid(p.look):
+			p.look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _ready() -> void:
@@ -218,6 +229,7 @@ func _show() -> void:
 			p.hull.points = p.points
 		p.look = MeshInstance3D.new()
 		p.look.mesh = p.mesh
+		p.look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if piece_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p.look, false, Node.INTERNAL_MODE_BACK)
 		p.shape = CollisionShape3D.new()
 		p.shape.shape = p.hull
@@ -385,7 +397,7 @@ func _part(hits: Array) -> void:
 				p.look.reparent(b, false)
 				p.shape.reparent(b, false)
 		if more:
-			for what in ["mesh", "material", "inside", "strength", "reach", "clean_up"]:
+			for what in ["mesh", "material", "inside", "strength", "reach", "clean_up", "piece_shadows"]:
 				b.set(what, get(what))
 			b.set("_whole", volume)
 		get_parent().add_child(b)

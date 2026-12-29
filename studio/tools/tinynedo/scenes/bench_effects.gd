@@ -179,7 +179,8 @@ func _few() -> void:
 
 ## Cloud batch 61: what the campfire costs in `all`, part by part. Each case is `all` with one part of the fire taken away; "haze"
 ## adds the heat haze, which `all` leaves off; "fire" takes the whole fire away; "old mirror" draws the lamps' shadows in the pond's
-## mirror again, as before batch 61. By turns, three times: the machine's speed drifts. The line ends with the draw calls and
+## mirror again, as before batch 61; "glass shadows" leaves the shadows of the falling pieces of glass out (FastBreakable3D.piece_shadows).
+## By turns, three times: the machine's speed drifts. The line ends with the draw calls and
 ## triangles of the frame, the same on every computer.
 func _firein() -> void:
 	var fx := AllEffects.build(stage, sun, AllEffects.ALL)
@@ -187,7 +188,7 @@ func _firein() -> void:
 	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
 	await _ticks(90)
 	for turn in 3:
-		for k: String in ["", "volume", "lamps", "highlights", "shadow", "mirror", "simulation", "fire", "haze", "old mirror"]:
+		for k: String in ["", "volume", "lamps", "highlights", "shadow", "mirror", "simulation", "fire", "haze", "old mirror", "glass shadows"]:
 			_fire_part(fx, k)
 			AllEffects.shoot(fx)
 			await _time("all" if k == "" else ("all with " + k if k in ["haze", "old mirror"] else "all but fire " + k))
@@ -210,6 +211,7 @@ func _fire_part(fx: Dictionary, part: String) -> void:
 	for l in f._glows:
 		l.visible = part != "highlights"
 	fx.pond.mirror_shadows = part == "old mirror"
+	fx.glass_shadows = part != "glass shadows"
 
 
 func _empty() -> void:                          # Godot's own drawing: a floor and the sun, nothing of ours

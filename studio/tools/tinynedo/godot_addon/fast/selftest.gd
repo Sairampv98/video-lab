@@ -2098,6 +2098,15 @@ func _firecompany() -> void:
 	await process_frame
 	got.calls_new = await calls.call()
 	got.mirror_atlas_new = fx.pond._mirror_view.positional_shadow_atlas_size
+	for k in ["with", "without"]:                        # falling pieces of glass beside the fire, with and without their shadows
+		fx.glass_shadows = k == "with"
+		var pane: Node3D = AllEffects.shoot(fx)
+		for t in 6:
+			await physics_frame
+		var looks := pane.get_parent().find_children("*", "MeshInstance3D", true, false)
+		got["glass_" + k + "_casting"] = looks.filter(func(m: MeshInstance3D) -> bool: return m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF).size()
+		got["glass_" + k + "_looks"] = looks.size()
+		got["calls_glass_" + k] = await calls.call()
 	stage.process_mode = Node.PROCESS_MODE_DISABLED       # the same moment for both pictures
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var shot := func(old: bool) -> Array:

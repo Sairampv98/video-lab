@@ -289,6 +289,12 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   orange light is so strong that each flash clips to white. Ways to try: flashes keep the lamp's colour, size by brightness,
   fewer of the four highlight lamps for glitter. Not looked into yet: the jagged blue rim round the pond, the round blob of the
   flame in the pane of glass, the long stripes in the water.
+- **Shadows of the pieces of glass, a switch (SAI, 29 December).** `FastBreakable3D.piece_shadows`, on: the pieces cast shadows as
+  before; off: none, from any light, so the campfire does not draw its shadow again for every falling piece. `all_effects.gd`:
+  `fx.glass_shadows`; `bench_effects.gd -- firein` has the case "glass shadows". The commit before (fe1cde7) against this one,
+  lavapipe, 4 CPU cores, 640x360, medians of two turns, draw calls / frame ms: `all` 179 / 360 before, 178 / 341 now with the
+  shadows on; with them off 131 / 323. On the laptop, against fe1cde7: `bench_effects.gd -- firein 1920x1080`, the lines "all"
+  and "all but fire glass shadows".
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

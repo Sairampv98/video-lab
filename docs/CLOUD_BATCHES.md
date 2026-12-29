@@ -114,7 +114,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | open |
 | 70 | The shot check (D, after 66) | M | open |
 | 71 | Asset editor, step 1: see the parts (D) | M | open |
-| 72 | Plugin: a small neural network draws a material (B) | M | done, (next commit) |
+| 72 | Plugin: a small neural network draws a material (B) | M | done, 5852f1b |
 | 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d |
 | 74 | The mouth from Kokoro's phoneme times (E) | M | open |
 | 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | open |

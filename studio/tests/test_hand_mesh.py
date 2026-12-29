@@ -29,7 +29,11 @@ def acc(doc, binc, arr, typ, comp):
     return len(doc['accessors']) - 1
 
 
-def person():
+ARMS = (('r', 1, 0.), ('l', -1, 0.))
+FOUR_ARMS = ARMS + (('r2', 1, -.3), ('l2', -1, -.3))     # a second pair 30 cm lower, hands hand_r2 and hand_l2 (batch 79)
+
+
+def person(arms=ARMS):
     """a made-up rigged person, 1.70 m: arms hanging, the hands' bones laid out like the kit's (right) and mirrored (left)"""
     K = hm.kit()
     AB, names = K['bone_rest'].astype(float), list(K['bone_names'])
@@ -47,16 +51,16 @@ def person():
         nodes[parent].setdefault('children', []).append(i)
         joints.append(i)
         return i
-    for s, z in (('r', 1), ('l', -1)):
+    for s, z, dy in arms:
         mir = np.diag([1, 1, z])
-        arm = add(f'arm_2_{s}', 0, np.array([0, 1.25, .3 * z]))
-        hand = add(f'hand_{s}', arm, np.array([0, 1.0, .3 * z]))
-        add(f'grip_{s}', hand, np.array([.01, .93, .3 * z]))
+        arm = add(f'arm_2_{s}', 0, np.array([0, 1.25 + dy, .3 * z]))
+        hand = add(f'hand_{s}', arm, np.array([0, 1.0 + dy, .3 * z]))
+        add(f'grip_{s}', hand, np.array([.01, .93 + dy, .3 * z]))
         h0 = AB[names.index('hand_r')][:3, 3]
         for f in FINGERS:
             par = hand
             for k in (1, 2, 3):
-                p = mir @ (R @ (AB[names.index(f'{f}_0{k}_r')][:3, 3] - h0)) + [0, 1.0, .3 * z]
+                p = mir @ (R @ (AB[names.index(f'{f}_0{k}_r')][:3, 3] - h0)) + [0, 1.0 + dy, .3 * z]
                 par = add(f'{f}_{k}_{s}', par, p)
     doc = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])], nodes=nodes, meshes=[], accessors=[], bufferViews=[],
                materials=[dict(name='body'), dict(name='skin_l'), dict(name='skin_r')])
@@ -75,14 +79,15 @@ def person():
         nodes.append(dict(name=name, mesh=len(doc['meshes']) - 1, skin=0))
         doc['scenes'][0]['nodes'].append(len(nodes) - 1)
     a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
-    for s, z in (('r', 1), ('l', -1)):
-        rows = [np.c_[.03 * np.cos(a), np.full(24, y), .3 * z + .03 * np.sin(a)] for y in np.linspace(1.25, 1.005, 50)]
+    for s, z, dy in arms:
+        rows = [np.c_[.03 * np.cos(a), np.full(24, y + dy), .3 * z + .03 * np.sin(a)] for y in np.linspace(1.25, 1.005, 50)]
         P = np.concatenate(rows)
         T = [(i * 24 + k, (i + 1) * 24 + k, (i + 1) * 24 + (k + 1) % 24) for i in range(49) for k in range(24)]
         T += [(i * 24 + k, (i + 1) * 24 + (k + 1) % 24, i * 24 + (k + 1) % 24) for i in range(49) for k in range(24)]
         mesh(f'forearm_{s}', P, np.array(T), f'arm_2_{s}', 0)
-        B = np.array([[x, y, .3 * z + w] for x in (-.02, .02) for y in (.85, 1.02) for w in (-.04, .04)])
-        mesh(f'hand_{s}', B, np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6]]), f'hand_{s}', 1 if s == 'l' else 2)
+        B = np.array([[x, y + dy, .3 * z + w] for x in (-.02, .02) for y in (.85, 1.02) for w in (-.04, .04)])
+        mesh(f'hand_{s}', B, np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6]]), f'hand_{s}',
+             1 if s.startswith('l') else 2)
     mesh('stand', np.array([[0, 0, 0], [0, 1.7, 0], [.01, 0, 0]]), np.array([[0, 1, 2]]), 'arm_2_r', 0)   # the person's height
     return doc, binc
 

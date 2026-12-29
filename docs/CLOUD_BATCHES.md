@@ -121,7 +121,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 76 | Face expressions by name (E, after 77) | M | done 29 December: 20 names, 5 of each, in a 51 KB JSON; shown on GNM's average head |
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
-| 79 | A hand for every kind of character that has hands (E, after 78) | L | open, SAI 29 December: start now |
+| 79 | A hand for every kind of character that has hands (E, after 78) | L | done 29 December: 15 presets, 3, 4 and 6 fingers, four arms; table in HANDS_79.md |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

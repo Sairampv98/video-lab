@@ -1166,9 +1166,9 @@ class Desk:
         ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'by': v['by'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
                   'here': (SH.folder() / f'{k}.glb').is_file()} for k, v in SH.entries().items()]
         import hand_mesh as HM
-        sliders = [{'name': k, 'lo': v[0], 'hi': v[1], 'default': v[2], 'what': v[3]} for k, v in HM.SLIDERS.items()]
+        sliders = [{'name': k, 'lo': v[0], 'hi': v[1], 'default': v[2], 'what': v[3]} for k, v in HM.SLIDERS.items() if k != 'fingers']   # fingers: by preset
         return {'ok': True, 'generators': g['generators'], 'system': g['system'], 'folder': g['folder'], 'assets': assets, 'gnm_head': GH.ready(),
-                'hand_sliders': sliders, 'hand_presets': sorted(HM.PRESETS),
+                'hand_sliders': sliders, 'hand_presets': list(HM.PRESETS),
                 'materials': MT.status(), 'library': lib, 'materials_folder': mdir.as_posix(), 'shelf': ready}
 
     def edits(self, cid):

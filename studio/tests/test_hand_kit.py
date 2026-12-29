@@ -45,7 +45,8 @@ def whole(num):
         if not np.isfinite(P).all():
             out[p] = (np.inf, ['not finite'])
             continue
-        out[p] = (float(np.percentile(L / L0, 99)), sorted(names[i] for i in range(1, 16) if winding(P, T, W[i][:3, 3]) < .5))
+        out[p] = (float(np.percentile(L / L0, 99)), sorted(names[i] for i in hm.finger_bones(names)
+                                                         if names[i] not in hm.kit()['missing'] and winding(P, T, W[i][:3, 3]) < .5))
     return out
 
 
@@ -110,9 +111,9 @@ class Thumb(unittest.TestCase):
 class Sliders(unittest.TestCase):
     def test_the_section_is_checked(self):
         self.assertEqual(hm.problems({'preset': 'woman', 'size': 1.1, 'l': {'index_length': 1.2}, 'colour': '#c99a82'}), [])
-        bad = hm.problems({'size': 3, 'tendon': 1, 'preset': 'giant', 'l': {'size': 'big'}, 'nail_colour': 'pink'})
+        bad = hm.problems({'size': 3, 'tendon': 1, 'preset': 'robot_crab', 'l': {'size': 'big'}, 'nail_colour': 'pink'})
         text = ' | '.join(bad)
-        for want in ('size is a number from 0.8 to 1.25', 'no slider "tendon"', 'preset is one of man, woman', 'hands: l: size',
+        for want in ('size is a number from 0.8 to 1.25', 'no slider "tendon"', 'preset is one of android, beast', 'hands: l: size',
                      'nail_colour is a colour'):
             self.assertIn(want, text)
 
@@ -144,6 +145,8 @@ class Sliders(unittest.TestCase):
     def test_a_fist_and_a_point_stay_whole_at_both_ends_of_every_slider(self):
         base = whole(hm.numbers())
         for k, (lo, hi, _, _) in hm.SLIDERS.items():
+            if k == 'fingers':                                              # other meshes: test_hand_kinds.py
+                continue
             for v in (lo, hi):
                 got = whole(hm.numbers(**{k: v}))
                 for p in ('rest', 'fist', 'point'):
@@ -315,7 +318,7 @@ class Desk(unittest.TestCase):
             got = next((json.loads(x[5:]) for x in r.stdout.splitlines() if x.startswith('DESK ')), None)
             self.assertIsNotNone(got, r.stdout[-800:] + r.stderr[-800:])
             self.assertEqual(got['errors'], [])
-            self.assertEqual(got['sliders'], len(hm.SLIDERS))
+            self.assertEqual(got['sliders'], len(hm.SLIDERS) - 1)          # fingers come with a preset
             self.assertEqual(got['picture'][0], 4 * got['picture'][1])
             self.assertEqual(CE.read(here, 'sam')['hands'], {'preset': 'man', 'size': 1.2, 'palm_width': .85})
             self.assertIn('hands: size 1.2', got['edits'])

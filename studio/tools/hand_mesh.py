@@ -4,6 +4,13 @@
     python -I tools/hand_mesh.py info                 the kit: sizes, presets, the sliders with their ranges
     python -I tools/hand_mesh.py picture [SCRIPT.json CHARACTER] [--set size=1.1 ..] --out hand.png   the right hand, no Godot
     python -I tools/hand_mesh.py sculpt SCRIPT.json CHARACTER saved.glb --out OUT   keep a hand sculpted in Blender
+    python -I tools/hand_mesh.py presets --out presets.png   every preset open and as a fist
+
+Batch 79: one kit for every kind of character that has hands (docs/research/2026-12-28-laptop/HANDS_79.md has the table of the 24 kinds).
+Presets of the same mesh (man, woman, child, old, heavy, elf, dwarf, orc, giant, zombie, android with grooves at the joints, beast,
+lizard, demon, cartoon_four); "fingers": 3, 4 or 6 take another kit mesh (assets/hands/make_fingers.py): whole fingers left out, or a
+sixth beside the little one (bones extra_1..3); the bone names stay, the movements skip what is not there. Every arm that ends in
+a hand bone (hand_l, hand_r, hand_l2 ...) gets a hand; a name that starts with l is a left one.
 
 The hand is made again every time from the untouched kit (studio/assets/hands) and a few numbers, so nothing is changed for good.
 The numbers come from the "hands" section of the character's edit file (tools/char_edit.py): the models step (script3d.py) calls
@@ -44,7 +51,8 @@ KIT = HERE.parent / 'assets' / 'hands'
 SIZES = {'film': 8000, 'game': 2000}              # triangles a hand: the row of pictures in batch 73 (docs/research/2026-12-28-laptop/HANDS_73.md)
 MAP = {2000: 512, 4000: 1024, 8000: 1024, 16000: 2048, 'full': 2048}
 FINGERS = ('thumb', 'index', 'middle', 'ring', 'pinky')
-KIT_BONE = {f'{f}_{i}': f'{f}_0{i}_r' for f in FINGERS for i in (1, 2, 3)}
+KIT_BONE = {f'{f}_{i}': f'{f}_0{i}_r' for f in FINGERS + ('extra',) for i in (1, 2, 3)}
+KITS = {5: 'hand_kit.npz', 3: 'hand_kit_f3.npz', 4: 'hand_kit_f4.npz', 6: 'hand_kit_f6.npz'}   # fingers, thumb counted (batch 79)
 # the sliders (batch 78): name: (lowest, highest, default, what it changes). Proportions move the finger bones too, so the joints
 # stay inside the knuckles; the relief is the smooth hand plus differences stored for each point (tendons, knuckles, creases)
 SLIDERS = {
@@ -67,11 +75,41 @@ SLIDERS = {
     'thumb_in': (-10., 30., 12., 'the thumb at rest, degrees towards the fingers'),
     'thumb_down': (-10., 18., 9., 'the thumb at rest, degrees towards the palm'),
     'nail_light': (0., .6, .18, 'how much lighter the nails are than the skin, when no nail colour is given'),
+    'joint_lines': (0., 1., 0., 'grooves round every finger joint, in the normal map (an android\'s hand)'),
+    'fingers': (3, 6, 5, 'fingers, the thumb counted: 3 and 4 leave whole fingers out, 6 has a sixth beside the little one'),
 }
 COLOURS = ('colour', 'nail_colour')               # "#rrggbb"; left out: the old hand's skin colour, the nails a little lighter
 OTHER = ('preset', 'mesh', 'sculpt', 'l', 'r')    # the other keys of an edit file's "hands" section
 DEFAULTS = {**{k: v[2] for k, v in SLIDERS.items()}, 'length': 0.108}
-PRESETS = {'man': {}, 'woman': {'tendons': 0.45, 'veins': 0.5, 'knuckles': 0.6}}
+# presets (batch 79): a named set of the numbers above, on the one kit hand; the colour comes from the character's own skin, and
+# fur, scales and the like from its material. The four-fingered and other hands are presets with "fingers"
+PRESETS = {
+    'man': {},
+    'woman': {'tendons': .45, 'veins': .5, 'knuckles': .6},
+    'child': {'plump': .7, 'tendons': 0., 'veins': 0., 'knuckles': .25, 'creases': .5, 'finger_length': .9, 'palm_thickness': 1.1,
+              'finger_thickness': 1.05, 'tips': .5},
+    'old': {'plump': -.8, 'tendons': 1.7, 'veins': 1.9, 'knuckles': 1.7, 'creases': 1.9, 'finger_thickness': .9},
+    'heavy': {'plump': 1., 'finger_thickness': 1.3, 'palm_width': 1.15, 'palm_thickness': 1.3, 'tendons': .15, 'veins': .3, 'knuckles': .4,
+              'tips': .4},
+    'elf': {'finger_length': 1.2, 'finger_thickness': .82, 'palm_width': .88, 'palm_thickness': .9, 'tips': -.6, 'tendons': .4,
+            'veins': .35, 'knuckles': .5, 'nail_length': .15},
+    'dwarf': {'size': 1.2, 'finger_length': .85, 'finger_thickness': 1.3, 'palm_width': 1.2, 'palm_thickness': 1.25, 'tips': .8,
+              'knuckles': 1.5, 'tendons': 1.3, 'veins': 1.2, 'plump': .3},
+    'orc': {'size': 1.15, 'finger_thickness': 1.25, 'palm_width': 1.15, 'palm_thickness': 1.15, 'knuckles': 1.8, 'tendons': 1.6,
+            'veins': 1.5, 'nail_length': .35, 'nail_shape': .5, 'tips': -.2},
+    'giant': {'size': 1.1, 'palm_thickness': 1.3, 'finger_thickness': 1.3, 'palm_width': 1.1, 'knuckles': 1.6, 'creases': 1.6,
+              'tendons': 1.2},
+    'zombie': {'plump': -1., 'tendons': 2., 'veins': 1.6, 'knuckles': 2., 'creases': 1.8, 'finger_thickness': .8, 'nail_length': .3,
+               'nail_shape': .3, 'nail_colour': '#6b5b45'},
+    'android': {'tendons': 0., 'veins': 0., 'knuckles': .15, 'creases': 0., 'plump': .2, 'tips': .3, 'joint_lines': 1.},
+    'beast': {'knuckles': 1.4, 'finger_thickness': 1.15, 'palm_thickness': 1.15, 'tips': -.5, 'nail_length': 1., 'nail_shape': 1.},
+    'lizard': {'fingers': 4, 'finger_length': 1.1, 'finger_thickness': .9, 'knuckles': 1.3, 'creases': 1.4, 'nail_length': .8,
+               'nail_shape': 1., 'tips': -.6},
+    'demon': {'finger_length': 1.18, 'finger_thickness': .9, 'knuckles': 1.5, 'tendons': 1.5, 'tips': -.8, 'nail_length': 1.,
+              'nail_shape': .9},
+    'cartoon_four': {'fingers': 4, 'plump': .8, 'tendons': 0., 'veins': 0., 'knuckles': 0., 'creases': .2, 'finger_thickness': 1.3,
+                     'tips': 1.},
+}
 WRIST_IN, WRIST_BLEND = 0.008, 0.016
 NAIL_GROW = 0.012                                 # metres a nail grows at nail_length 1, on the kit's hand (190 mm)
 
@@ -98,7 +136,9 @@ def problems(h):
 
     def one(x, where):
         for k, v in x.items():
-            if k in SLIDERS:
+            if k == 'fingers' and v not in KITS:
+                out.append(f'hands{where}: fingers is {", ".join(map(str, sorted(KITS)))} (the thumb counted), not {json.dumps(v)}')
+            elif k in SLIDERS:
                 lo, hi = SLIDERS[k][:2]
                 if not (isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi):
                     out.append(f'hands{where}: {k} is a number from {lo:g} to {hi:g}, not {json.dumps(v)}')
@@ -167,17 +207,31 @@ def numbers(preset=None, **set_):
     return n
 
 
-_kit = None
+_kits, _now = {}, 5
+
+
+def use(fingers):
+    """which kit hand the next calls make: 5 fingers (astra's), or 3, 4, 6 (batch 79: whole fingers left out or doubled)"""
+    global _now
+    if int(fingers) not in KITS:
+        raise ValueError(f'a hand of the kit has {", ".join(map(str, sorted(KITS)))} fingers, not {fingers}')
+    _now = int(fingers)
 
 
 def kit():
-    global _kit
-    if _kit is None:
-        z = np.load(KIT / 'hand_kit.npz')
-        _kit = {k: z[k] for k in z.files}
+    if _now not in _kits:
+        z = np.load(KIT / KITS[_now])
+        K = {k: z[k] for k in z.files}
         for name in ('relief', 'pigment'):
-            _kit[name] = np.asarray(Image.open(KIT / f'astra_{name}.jpg').convert('RGB'), np.float32) / 255
-    return _kit
+            K[name] = np.asarray(Image.open(KIT / f'astra_{name}.jpg').convert('RGB'), np.float32) / 255
+        K.setdefault('missing', np.array([], '<U11'))          # finger bones whose finger the mesh left out
+        _kits[_now] = K
+    return _kits[_now]
+
+
+def finger_bones(names):
+    """the kit's finger bones, in the order of its clips (all but the hand and the forearm)"""
+    return [i for i, n in enumerate(names) if n not in ('hand_r', 'lowerarm_r')]
 
 
 def normals(P, T):
@@ -193,28 +247,29 @@ def smoothstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-_parts = None
+_parts = {}
 
 
 def relief_parts():
     """the kit's relief split into what the sliders change, for each point: (back, knuckles, front) weights that add up to 1.
     The knuckles are the back of the hand within 9 mm of a finger's first joint and 7 mm of the others; the rest of the back holds
     the tendons; the front (palm and the inside of the fingers) holds the creases"""
-    global _parts
-    if _parts is None:
+    if _now not in _parts:
         K = kit()
         S = K['full_smooth'].astype(float)
         d = K['full_dorsal'].astype(float)
         names = list(K['bone_names'])
         AB = K['bone_rest'].astype(float)
         kn = np.zeros(len(S))
-        for f in FINGERS:
+        for f in FINGERS + ('extra',):
+            if f'{f}_01_r' not in names or f'{f}_01_r' in K['missing']:
+                continue
             for i in ((2, 3) if f == 'thumb' else (1, 2, 3)):
                 r = .009 if i == 1 else .007
                 dist = np.linalg.norm(S - AB[names.index(f'{f}_0{i}_r')][:3, 3], axis=1)
                 kn = np.maximum(kn, np.clip(1 - (dist / r) ** 2, 0, 1) ** 2)
-        _parts = (d * (1 - kn), d * kn, 1 - d)
-    return _parts
+        _parts[_now] = (d * (1 - kn), d * kn, 1 - d)
+    return _parts[_now]
 
 
 def shape(num):
@@ -228,7 +283,7 @@ def shape(num):
     return S + normals(S, K['full_tris']) * (rel + plump)[:, None]
 
 
-CHAINS = {f: [f'{f}_0{i}_r' for i in (1, 2, 3)] for f in FINGERS}
+CHAINS = {f: [f'{f}_0{i}_r' for i in (1, 2, 3)] for f in FINGERS + ('extra',)}
 
 
 def proportions(P, F, AB, names, num):
@@ -256,9 +311,11 @@ def proportions(P, F, AB, names, num):
     out = F[:, 0:1] * palm(P) + F[:, 16:17] * P
     nail = K['full_nail'].astype(float)
     for f, chain in CHAINS.items():
+        if chain[0] not in names:
+            continue
         ids = [names.index(b) for b in chain]
-        L = num['finger_length'] * num[f'{f}_length']
-        T = num['finger_thickness'] * num[f'{f}_thickness']
+        L = num['finger_length'] * num[f'{f if f != "extra" else "pinky"}_length']
+        T = num['finger_thickness'] * num[f'{f if f != "extra" else "pinky"}_thickness']
         newo[ids[0]] = palm(o[ids[0]][None], full=f != 'thumb')[0]
         if f == 'thumb':                                               # the ball of the thumb is palm: it widens with it (batch 73
             out += F[:, ids[0]:ids[0] + 1] * palm(P)                   # fix), and the thumb's two visible bones start where it ends
@@ -267,7 +324,7 @@ def proportions(P, F, AB, names, num):
             if f == 'thumb' and k == 0:
                 continue
             loc = (P - o[b]) @ R[b]                                    # in the bone's frame: y along it
-            if k == 2:                                                 # the last bone: the tip and a grown nail
+            if k == 2 and (F[:, b] > .5).any():                       # the last bone: the tip and a grown nail
                 mine = F[:, b] > .5
                 tipl = loc[mine, 1].max()
                 t = np.clip(loc[:, 1] / tipl, 0, 1)
@@ -344,7 +401,7 @@ def _seg(P, a, b):
     return np.linalg.norm(P - (a + np.clip(s, 0, 1)[:, None] * d), axis=1), s
 
 
-_web = None
+_web = {}
 
 
 def smooth_web(J, W, T, n, it=100):
@@ -354,11 +411,10 @@ def smooth_web(J, W, T, n, it=100):
     29 Dec). The points around the thumb's metacarpal (nearer to it than to the other four) move from the hand to thumb_01, fading
     towards the wrist and the index finger's metacarpal; then the weights between hand, thumb_01 and thumb_02 are smoothed over about
     15 mm, so the skin there stretches over a band instead of folding at one edge"""
-    global _web
-    if _web is not None and _web[0] == (len(J), n):
-        return _web[1].copy()
+    if (_now, len(J), n) in _web:
+        return _web[(_now, len(J), n)].copy()
     K = kit()
-    F = np.zeros((n, 17))
+    F = np.zeros((n, len(K['bone_names'])))
     np.put_along_axis(F, J.astype(int), W.astype(float), 1)
     F /= F.sum(1, keepdims=True)                           # the kit's weights are half floats: make them add up to 1
     S = K['full_smooth'].astype(float)
@@ -385,7 +441,7 @@ def smooth_web(J, W, T, n, it=100):
     for _ in range(it):
         F[grow] = .5 * F[grow] + .5 * (M @ F)[grow]
     F /= F.sum(1, keepdims=True)
-    _web = ((len(J), n), F)
+    _web[(_now, len(J), n)] = F
     return F.copy()
 
 
@@ -435,7 +491,24 @@ def detail(rest_mm, n, num, dorsal):
     return m / np.linalg.norm(m, axis=1, keepdims=True)
 
 
-def bake(P, T, UV, NL, TL, rest, Pfull, Nfull, num, dorsal_full, size):
+def joint_lines(p, n, AB, names, depth):
+    """grooves round the finger joints (an android's hand), as bent normals at points p: across each finger bone's start"""
+    K = kit()
+    for f, chain in CHAINS.items():
+        for b in chain:
+            if b not in names or b in K['missing']:
+                continue
+            o, y = AB[names.index(b)][:3, 3], AB[names.index(b)][:3, 1]
+            d = (p - o) @ y
+            r = np.linalg.norm((p - o) - d[:, None] * y, axis=1)
+            w = .0005
+            g = depth * 2 * d / (w * w) * np.exp(-(d / w) ** 2) * (r < .014)
+            n = n - y * g[:, None]
+            n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return n
+
+
+def bake(P, T, UV, NL, TL, rest, Pfull, Nfull, num, dorsal_full, size, AB=None):
     """the normal map of a smaller mesh: for every texel the full mesh's normal near that point, bent by astra's skin relief,
     in the smaller mesh's tangent frame"""
     px, tri, bary = [], [], []
@@ -480,6 +553,8 @@ def bake(P, T, UV, NL, TL, rest, Pfull, Nfull, num, dorsal_full, size):
     dor = (dorsal_full[np.take_along_axis(i, best[:, :1], 1)[:, 0]]).astype(float)
     rest_mm = np.einsum('ij,ijk->ik', bary, rest[corner]) * 1000
     nf = detail(rest_mm, nf, num, dor)
+    if num.get('joint_lines', 0) > 0 and AB is not None:
+        nf = joint_lines(p, nf, AB, list(kit()['bone_names']), .0003 * num['joint_lines'])
     enc = np.c_[(nf * t).sum(1), (nf * bt).sum(1), (nf * n).sum(1)]
     img = np.zeros((size, size, 3), np.float32)
     have = np.zeros((size, size), bool)
@@ -506,6 +581,7 @@ def lod_name(size):
 
 def hand(num, size):
     """the right hand at one size: points, normals, tangents, UVs, triangles, kit bone weights, nail and ao, the normal map"""
+    use(num.get('fingers', 5))
     K = kit()
     lod = lod_name(size)
     Tf = K['full_tris']
@@ -522,7 +598,7 @@ def hand(num, size):
     TL = tangents(P, Nl, uv, ct)
     F = Ff[vid]
     rest = K['full_smooth'].astype(float) + normals(K['full_smooth'].astype(float), Tf) * K['full_relief'].astype(float)[:, None]
-    nmap = bake(P, ct, uv, Nl, TL, rest[vid], Pf, Nf, num, K['full_dorsal'], MAP[lod])
+    nmap = bake(P, ct, uv, Nl, TL, rest[vid], Pf, Nf, num, K['full_dorsal'], MAP[lod], AB)
     del used
     return dict(P=P, N=Nl, TAN=TL, UV=uv, T=ct, F=F, nail=nail[vid], ao=K['full_ao'][vid].astype(float), map=nmap, lod=lod, AB=AB, Pf=Pf,
                 tipf=Ff[:, names.index('middle_03_r')] > .5)
@@ -660,11 +736,11 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
     """the kit hands on a rigged sheet3d model (doc and binc from rig_clips.read_glb), in place; returns what it did per side.
     num: the numbers of both hands, or {'l': numbers, 'r': numbers}. delta: {side: (points, offsets)} of a sculpted hand (sculpt()),
     in the kit's frame; record: a dict that gets, per side, what sculpt() needs to compare a sculpted hand with this one"""
+    use(5)
     K = kit()
     rig = rc.Rig(doc)
-    per = num if 'l' in num else {'l': num, 'r': num}
+    per = num if isinstance(num.get('l'), dict) else {'l': num, 'r': num}
     made = {}
-    names = list(K['bone_names'])
     skin = doc['skins'][0]
     joints = skin['joints']
     jname = [doc['nodes'][j].get('name', '') for j in joints]
@@ -673,19 +749,34 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
     done = {}
     mats = {}
     anims = {name: [] for name in K['clip_names']}
-    for s in 'lr':
-        need = [f'hand_{s}', f'arm_2_{s}'] + [f'{f}_{i}_{s}' for f in FINGERS for i in (1, 2, 3)]
+    # one hand for each arm that ends in a hand bone, whatever its name ends with (batch 79: four arms get four hands); a name that
+    # starts with l is a left hand
+    for s in sorted({n[5:] for n in jname if n.startswith('hand_')}, key=lambda x: (x.lstrip('lr'), x)):
+        num = per.get(s) or per.get(s[:1]) or per['r']
+        use(num.get('fingers', 5))
+        K = kit()
+        names = list(K['bone_names'])
+        chains = [f for f in FINGERS + ('extra',) if f'{f}_01_r' in names and f'{f}_01_r' not in K['missing']]
+        need = [f'hand_{s}', f'arm_2_{s}'] + [f'{f}_{i}_{s}' for f in chains if f != 'extra' for i in (1, 2, 3)]
         if any(n not in jname for n in need) or not any(m.get('name') == f'hand_{s}' for m in doc['meshes']):
-            log(f'{s}: no five-fingered hand with its own mesh; kept')
+            log(f'{s}: no hand with five finger bones and its own mesh; kept')
             continue
-        num = per[s]
+        if 'extra' in chains and f'extra_1_{s}' not in jname:        # a sixth finger: its three bones, under the hand
+            up = joints[jname.index(f'hand_{s}')]
+            for i in (1, 2, 3):
+                doc['nodes'].append(dict(name=f'extra_{i}_{s}'))
+                doc['nodes'][up].setdefault('children', []).append(len(doc['nodes']) - 1)
+                up = len(doc['nodes']) - 1
+                joints.append(up)
+                jname.append(f'extra_{i}_{s}')
+                CB = np.r_[CB, np.eye(4)[None]]
         tag = json.dumps(num, sort_keys=True)
         if tag not in made:
             made[tag] = hand(num, size)
         H = made[tag]
         AB = H['AB']
         c = lambda n: CB[jname.index(n)][:3, 3]
-        mir = np.eye(3) if s == 'r' else np.diag([-1., 1, 1])
+        mir = np.diag([-1., 1, 1]) if s.startswith('l') else np.eye(3)
         a = lambda n: mir @ AB[names.index(n)][:3, 3]
         aw, cw = a('hand_r'), c(f'hand_{s}')
         Ha = frame(a('middle_01_r') - aw, a('pinky_01_r') - a('index_01_r'))
@@ -700,7 +791,7 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         # finger bones: the kit's rests, our names
         hand_j = jname.index(f'hand_{s}')
         hand_node = joints[hand_j]
-        for f in FINGERS:
+        for f in chains:
             up_world = rig.world[hand_node]
             for i in (1, 2, 3):
                 m = AB[names.index(f'{f}_0{i}_r')]
@@ -776,15 +867,15 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         r_old, r_new = R0, K0
         keep = (u[H['T']] > b0 - WRIST_IN).any(1)
         T = H['T'][keep]
-        if s == 'l':
+        if s.startswith('l'):
             T = T[:, ::-1]
         # bone weights: the kit's mapped to ours, over into the old hand's top ring near the wrist
-        to = np.zeros(17, int)
+        to = np.zeros(len(names), int)
         for kn in names:
-            to[names.index(kn)] = jname.index(f'hand_{s}') if kn == 'hand_r' else jname.index(f'arm_2_{s}') if kn == 'lowerarm_r' else \
-                jname.index(next(o for o, v in KIT_BONE.items() if v == kn) + f'_{s}')
+            ours = 'hand' if kn == 'hand_r' else 'arm_2' if kn == 'lowerarm_r' else next(o for o, v in KIT_BONE.items() if v == kn)
+            to[names.index(kn)] = jname.index(f'{ours}_{s}') if f'{ours}_{s}' in jname else jname.index(f'hand_{s}')
         WC = np.zeros((len(V), len(joints)))
-        for kb_ in range(17):
+        for kb_ in range(len(names)):
             WC[:, to[kb_]] += H['F'][:, kb_]
         if BW is None:
             BW = np.zeros((len(OP), len(joints)))
@@ -835,11 +926,13 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         CH = rig.world[hand_node][:3, :3]
         CH = CH / np.linalg.norm(CH, axis=0)
         for ai, name in enumerate(K['clip_names']):
-            R = K['clip_local'][ai].astype(float)                  # 96 x 15 x 3 x 3, relative to the parent in the kit
-            for kidx in range(1, 16):
+            R = K['clip_local'][ai].astype(float)                  # 96 x fingers' bones x 3 x 3, relative to the parent in the kit
+            for ci, kidx in enumerate(finger_bones(names)):
                 kn = names[kidx]
                 ours = next(o for o, v in KIT_BONE.items() if v == kn) + f'_{s}'
-                loc = mir @ R[:, kidx - 1] @ mir
+                if kn in K['missing'] or ours not in jname:          # the movements skip what is not there
+                    continue
+                loc = mir @ R[:, ci] @ mir
                 if kn.endswith('_01_r'):
                     loc = (CH.T @ Hrest) @ loc
                 q = np.array([rc.mat_quat(m) for m in loc])
@@ -852,6 +945,7 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
         log(f'{s}: {len(T)} triangles, scale {k:.3f}, arm ends {b0 * 1000:.0f} mm from the wrist joint, '
             f'radius there arm {np.median(r_old) * 1000:.1f} mm, kit {np.median(r_new) * 1000:.1f} mm'
             f'{", sleeve" if sleeve else ""}')
+    use(5)
     if not done:
         return done
     ibm_new = np.stack([np.linalg.inv(m).T for m in CB]).astype(np.float32)
@@ -876,6 +970,7 @@ def put(doc, binc, num, size='film', log=print, delta=None, record=None):
 
 def kit_hand(num, size=2000):
     """the right hand after the numbers, without its normal map: points, triangles, weights, bones, nail (kit frame, one size)"""
+    use(num.get('fingers', 5))
     K = kit()
     lod = lod_name(size)
     names = list(K['bone_names'])
@@ -899,9 +994,9 @@ def pose(P, F, AB, pose_name):
     if pose_name != 'rest':
         clip, fr = POSE_FRAMES[pose_name]
         Rc = K['clip_local'][list(K['clip_names']).index(clip)][fr].astype(float)
-        for b in range(1, 16):                                 # parents come first in the kit's order
+        for ci, b in enumerate(finger_bones(names)):             # parents come first in the kit's order
             p = par[b]
-            loc = Rc[b - 1]
+            loc = Rc[ci]
             if pose_name == 'point' and names[b].startswith('index'):
                 loc = AB[p][:3, :3].T @ AB[b][:3, :3]
             W[b] = np.eye(4)
@@ -966,6 +1061,29 @@ def picture(h, out, size=260):
     for i, (p, v) in enumerate([('rest', 'back'), ('rest', 'palm'), ('fist', 'palm'), ('point', 'back')]):
         P, _ = pose(H['P'], H['F'], H['AB'], p)
         sheet.paste(render(P, H['T'], col, v, size), (i * size, 0))
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out)
+    return out
+
+
+def presets_sheet(out, size=200, per_row=8):
+    """every preset as the kit makes it, open (from the back) and as a fist (from the palm), in one picture (batch 79)"""
+    from PIL import ImageDraw
+    cols = list(PRESETS)
+    rows = (len(cols) + per_row - 1) // per_row
+    sheet = Image.new('RGB', (size * per_row, (size * 2 + 18) * rows), (30, 30, 30))
+    for k, name in enumerate(cols):
+        i, y0 = k % per_row, (k // per_row) * (size * 2 + 18)
+        num = numbers(name)
+        H = kit_hand(num, 8000)
+        skin = colour(num.get('colour')) if num.get('colour') else np.array([.78, .58, .48]) ** 2.2
+        nail = colour(num['nail_colour']) if num.get('nail_colour') else skin + (1 - skin) * num['nail_light']
+        col = (H['nail'][:, None] * nail + (1 - H['nail'][:, None]) * skin) ** (1 / 2.2) * (.7 + .3 * H['ao'])[:, None]
+        for r, (p, v) in enumerate((('rest', 'back'), ('fist', 'palm'))):
+            P, _ = pose(H['P'], H['F'], H['AB'], p)
+            sheet.paste(render(P, H['T'], col, v, size), (i * size, y0 + 18 + r * size))
+        ImageDraw.Draw(sheet).text((i * size + 4, y0 + 3), name, fill=(230, 230, 230))
+    use(5)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
     return out
@@ -1061,6 +1179,8 @@ def main():
     p.add_argument('--preset', choices=sorted(PRESETS))
     p.add_argument('--set', nargs='*', default=[], help='number=value, e.g. tendons=0.5 colour=#c99a82')
     sub.add_parser('info')
+    p = sub.add_parser('presets', help='every preset open and as a fist, in one picture')
+    p.add_argument('--out', required=True)
     p = sub.add_parser('picture', help='the right hand of a character\'s edit file (or of --set), back and palm, open, fist, point')
     p.add_argument('script', nargs='?')
     p.add_argument('character', nargs='?')
@@ -1077,6 +1197,9 @@ def main():
         print(json.dumps(dict(sizes=SIZES, kit=[k[3:-4] for k in K if k.endswith('_vid')], presets=PRESETS,
                               sliders={k: dict(lowest=v[0], highest=v[1], default=v[2], what=v[3]) for k, v in SLIDERS.items()},
                               colours='colour, nail_colour: "#rrggbb"', clips=[f'fingers_{n}' for n in K['clip_names']]), indent=1))
+        return
+    if o.cmd == 'presets':
+        print(presets_sheet(o.out))
         return
     if o.cmd == 'picture':
         h = _section(o.script, o.character) if o.script else {}

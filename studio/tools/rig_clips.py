@@ -631,12 +631,16 @@ FINGERS = ('index', 'middle', 'ring', 'pinky', 'thumb')
 RELAXED = {'index': (12, 16, 8), 'middle': (15, 20, 10), 'ring': (18, 24, 12), 'pinky': (22, 26, 14), 'thumb': (4, 8, 8)}
 FIST = {'index': (70, 95, 55), 'middle': (75, 95, 55), 'ring': (78, 95, 55), 'pinky': (80, 95, 55), 'thumb': (20, 35, 30)}
 GRIP = {'index': (55, 70, 40), 'middle': (58, 72, 40), 'ring': (60, 72, 40), 'pinky': (62, 72, 40), 'thumb': (15, 25, 20)}
+for _t in (RELAXED, FIST, GRIP):
+    _t['extra'] = _t['pinky']                  # a sixth finger beside the little one (hand_mesh.py, batch 79) curls as it does
 
 
 def find_hands(rig):
     """{side: {finger: [(node, local curl axis), ...]}} for a sheet3d hand with finger chains; empty when it has none"""
     hands = {}
-    for s in 'lr':
+    names = {n.get('name', '') for n in rig.doc['nodes']}
+    others = sorted(n[5:] for n in names if n.startswith('hand_') and n[5:] not in ('l', 'r') and f'index_1_{n[5:]}' in names)
+    for s in ['l', 'r'] + others:                 # two hands, and more on characters with more arms (batch 79)
         h = rig.idx('hand_' + s)
         if h is None or rig.idx(f'index_1_{s}') is None or rig.idx(f'pinky_1_{s}') is None:
             continue
@@ -649,7 +653,7 @@ def find_hands(rig):
         if rig.idx(f'thumb_3_{s}') is not None and float((P('thumb_3') - np.mean(knuckles, 0)) @ n) < 0:
             n = -n                                     # the palm is on the thumb's side
         chains = {}
-        for f in FINGERS:
+        for f in FINGERS + (('extra',) if rig.idx(f'extra_1_{s}') is not None else ()):
             js = [rig.idx(f'{f}_{k}_{s}') for k in (1, 2, 3)]
             js = [j for j in js if j is not None]
             out = []

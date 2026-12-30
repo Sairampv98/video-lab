@@ -26,6 +26,11 @@ File: projects/<id>/edits/<character>.json, format "character_edit.v1". This fir
                                                              script whenever it is played for this character (an action
                                                              with "from": "script", or its own idle, talk and walks when its
                                                              animation comes from scripts); the preset clips can't take them
+    "hands":  {"preset": "woman", "size": 1.1, "l": {"index_length": 1.05}}   real hands (tools/hand_mesh.py, astra-hand's
+                                                             mesh), made again after every build from the untouched kit and
+                                                             these numbers; "l" or "r" changes one side only. Taking the whole
+                                                             section out gives sheet3d's own hands back. The sliders:
+                                                             python tools/hand_mesh.py info
     "log":    [{"when": "2026-12-23T19:40", "by": "rig editor", "what": "moved the jaw down 1 cm"}]   read, never applied
 
 Not in it yet (see the doc): strokes that change the shape (they need Sculpta, which belongs to the sheet3d session).
@@ -40,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 FORMAT = 'character_edit.v1'
-SECTIONS = ('bones', 'moves', 'face', 'grips', 'clips', 'log')
+SECTIONS = ('bones', 'moves', 'face', 'grips', 'clips', 'hands', 'log')
 OPS = ('add', 'move', 'reweight', 'remove', 'rename', 'mouth')
 
 
@@ -112,6 +117,12 @@ def problems(d, project):
                 if why:
                     e.append(f'{w}: grips: {pid}: {why}')
         e += [f'{w}: {t}' for t in clip_problems(x.get('clips', {}))]
+        if 'hands' in x:
+            import hand_mesh as HM
+            e += [f'{w}: {t}' for t in HM.problems(x['hands'])]
+            sc = x['hands'].get('sculpt') if isinstance(x['hands'], dict) else None
+            if isinstance(sc, dict) and isinstance(sc.get('file'), str) and not (Path(project) / sc['file']).is_file():
+                e.append(f'{w}: hands: sculpt: {sc["file"]} is not there')
         log = x.get('log', [])
         if not isinstance(log, list) or not all(isinstance(r, dict) and set(r) <= {'when', 'by', 'what'} for r in log):
             e.append(f'{w}: log is a list of {{"when", "by", "what"}}')
@@ -152,7 +163,7 @@ def clips(project, cid):
 
 # ---------------------------------------------------------------- the one writer
 
-ORDER = ('format', 'character', 'bones', 'moves', 'face', 'grips', 'clips', 'log')
+ORDER = ('format', 'character', 'bones', 'moves', 'face', 'grips', 'clips', 'hands', 'log')
 
 
 def dump(x):
@@ -192,6 +203,9 @@ def items(x):
         out.append(('grips', k, f'grips: {k} {json.dumps(x["grips"][k])}'))
     for k in sorted(x.get('clips') or {}):
         out.append(('clips', k, f'clips: {k} ' + ', '.join(json.dumps(c) for c in x['clips'][k])))
+    for k in sorted(x.get('hands') or {}):
+        v = x['hands'][k]
+        out.append(('hands', k, f'hands: {k} ' + (v['file'] if k == 'sculpt' and isinstance(v, dict) else json.dumps(v))))
     return out
 
 
@@ -231,6 +245,27 @@ def add(project, d, cid, section, value, by='hand', what=None, when=None):
     elif section == 'moves' and isinstance(value, list):
         x['moves'] = list(x.get('moves') or []) + value
         words = what or 'moves'
+    elif section == 'hands':                     # merged one level deeper for "l" and "r"; a value null takes the key out
+        if not isinstance(value, dict) or not value:
+            raise ValueError('hands takes {slider: value}, e.g. {"size": 1.1}')
+        h = dict(x.get('hands') or {})
+        for k, v in value.items():
+            if v is None:
+                h.pop(k, None)
+            elif k in ('l', 'r') and isinstance(v, dict):
+                side = {**(h.get(k) or {}), **v}
+                side = {n: m for n, m in side.items() if m is not None}
+                if side:
+                    h[k] = side
+                else:
+                    h.pop(k, None)
+            else:
+                h[k] = v
+        if h:
+            x['hands'] = h
+        else:
+            x.pop('hands', None)
+        words = what or 'hands: ' + ', '.join(f'{k} {json.dumps(v)}' for k, v in value.items())
     else:
         if not isinstance(value, dict) or not value:
             raise ValueError(f'{section} takes {{key: value}}')
@@ -287,7 +322,12 @@ def key(project, cid):
     if not p.exists():
         return ''
     x = json.loads(p.read_text(encoding='utf-8'))
-    return json.dumps({k: x[k] for k in SECTIONS if k in x and k != 'log'}, sort_keys=True)
+    out = json.dumps({k: x[k] for k in SECTIONS if k in x and k != 'log'}, sort_keys=True)
+    sc = (x.get('hands') or {}).get('sculpt') if isinstance(x.get('hands'), dict) else None
+    if isinstance(sc, dict) and (Path(project) / str(sc.get('file'))).is_file():       # a new save of the sculpted hands builds again
+        import hashlib
+        out += hashlib.sha256((Path(project) / sc['file']).read_bytes()).hexdigest()
+    return out
 
 
 def face(found, project, cid):
@@ -326,6 +366,9 @@ def summary(x):
         parts.append('grips: ' + ', '.join(f'{k} {v}' for k, v in x['grips'].items()))
     if x.get('clips'):
         parts.append('clips: ' + ', '.join(sorted(x['clips'])))
+    if x.get('hands'):
+        parts.append('real hands: ' + ', '.join(f'{k} {v}' for k, v in x['hands'].items() if k != 'sculpt')
+                     + (', sculpted' if 'sculpt' in x['hands'] else ''))
     return '; '.join(parts) or 'nothing yet'
 
 

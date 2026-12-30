@@ -567,6 +567,30 @@ def head_and_layers(c, glb, bdir, bspec, work, pdir, project, sheet3d, detail=No
     return face
 
 
+def real_hands(c, glb, bdir, project):
+    """the "hands" section of the character's edit file (tools/char_edit.py): astra-hand's mesh in place of the built hands, made
+    again from the untouched kit and those numbers after every build (tools/hand_mesh.py). Without the section nothing changes.
+    The model before the hands is kept as before_hands.glb, for `hand_mesh.py sculpt`"""
+    h = (CE.read(project, c['id']) or {}).get('hands')
+    if not h:
+        return False
+    import hand_mesh as HM
+    shutil.copyfile(glb, bdir / 'before_hands.glb')
+    new = bdir / 'with_hands.glb'
+    t0 = time.time()
+    try:
+        done = HM.apply(bdir / 'before_hands.glb', new, h, project, log=lambda m: print(f'MODEL {c["id"]} hands {m}'))
+    except ValueError as e:
+        print(f'MODEL {c["id"]} WARN: hands: {e}; kept the built hands')
+        return False
+    if not done:
+        print(f'MODEL {c["id"]} WARN: hands: no five-fingered hand with a mesh of its own; kept the built hands')
+        return False
+    shutil.copyfile(new, glb)
+    print(f'MODEL {c["id"]}: real hands (astra-hand kit, {HM.mesh_size(h)}) in {time.time() - t0:.1f} s')
+    return True
+
+
 def script_errors(log, most=3):
     """Godot goes on after an error in a script and still gives pictures, only wrong ones: the first of them, each once"""
     return list(dict.fromkeys(x.strip() for x in log.splitlines() if x.strip().startswith('SCRIPT ERROR')))[:most]
@@ -917,6 +941,7 @@ def cmd_models(s, a):
                 shutil.copyfile(bdir / 'model.glb', glb)
                 if kind == 'character':
                     face = head_and_layers(c, glb, bdir, bspec, work, pdir, s.path.parent, sheet3d, det)
+                    real_hands(c, glb, bdir, s.path.parent)       # the edit file's "hands": astra's hand (tools/hand_mesh.py)
                     shutil.copyfile(glb, bdir / 'rigged.glb')      # what model_edit.py opens in Blender
                     key = sha(sorted(views.values()) + base_views(pdir, kind, cid) + painted, spec_key(c) + mats_key(c, s) + 'B' + f'T{limit}'
                               + (bspec.read_text(encoding='utf-8') if bspec.exists() else '') + CE.key(s.path.parent, cid))

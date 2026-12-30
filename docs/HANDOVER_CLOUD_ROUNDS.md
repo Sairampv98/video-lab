@@ -8,6 +8,36 @@ section says what changed, what the desktop has to do or check, and whether a zi
 To pick up: `git fetch origin && git checkout linux-validation && git pull`, then read the newest section here, then
 `docs/DECISIONS.md` ("What has to be done next").
 
+## Cloud batches, 29 December 2026, track E (75)
+
+- 75 done: `studio/tools/gnm_body.py fit` fits GNM Body under a built person and writes it as a GLB of its own (64 joints under our
+  names, 24 twist helpers; `twist` keys them for a clip). `setup` gets the 79 MB model from our release with `tools/deflate64.py`,
+  no packages. Notes and figures: `docs/research/2026-12-28-laptop/BODY_75.md`. Nothing calls it, so every model is as before.
+- Windows: run `tests/test_gnm_body.py`; with `GNM_BODY` set to the research folder's `gnm_body.npz` it also fits the real body.
+- Open: slim fits look female (GNM mixes build and sex), the face stands out of the carved one, not in the shots yet.
+- Pictures: video-lab-pictures `track-e/batch75/`.
+
+## Cloud batches, 28 December 2026, track E (78)
+
+- 78 done (46ffad2): the hands stay editable on a finished character. The edit file's `hands` section (char_edit.py) holds 27
+  sliders, colours, one side only (`l`, `r`) and a Blender sculpt; `script3d.py models` makes the hands again from the kit after
+  every build (`real_hands`). The desk's Models page has the sliders and a picture of the hand. Notes: `docs/research/2026-12-28-laptop/HANDS_78.md`.
+- Without a `hands` section every model is the same as before, byte for byte (checked on the woman).
+- Windows: run `tests/test_hand_kit.py` (about 70 s; its Chrome part needs node and the npm packages). Pictures: video-lab-pictures `track-e/batch78/`.
+- Not started: 79, 74, 75, 76. SAI approves each batch before the next one.
+
+## Cloud batches, 28 December 2026, track E (77, 73)
+
+- 77: done by the research session (2965794 on research-face-hand: the finished face report and setup_research.sh); nothing pushed here.
+- 73 done (e10af3d, 0f352d9): `studio/tools/hand_mesh.py put` puts astra-hand's mesh (kit in `studio/assets/hands`, MIT) on a rigged
+  sheet3d model; `hand_views.py sheet|row` draws old and new hands in Godot. Notes and the triangle row: `docs/research/2026-12-28-laptop/HANDS_73.md`.
+- Nothing calls the step yet, so every model stays as it was. Batch 78 adds the `hands` section of the edit file and calls it after the build.
+- Sizes: film 8,000 triangles, game 2,000 (SAI to confirm from `track-e/batch73/row_rest.png` in video-lab-pictures).
+- Open: a small bump at the thumb's base on the back after the thumb is turned in (`thumb_in`, `thumb_down`); rig_clips' fist stays loose
+  (astra's `fingers_rps` frame 0 is the real fist); not looked at in motion. The kit is made by `studio/assets/hands/make_kit.py`
+  from the research's driver output; it needs gltfpack from sheet3d's setup, only to make the kit again.
+- Windows: run `tests/test_hand_mesh.py` with the others; hand_views.py needs Godot (xvfb-run on Linux without a display).
+
 ## Cloud batches, 26 December 2026, third session
 
 - Done on cloud-batches: 37 (01bc578), 38 (9e48752), 48 (634a6b4).

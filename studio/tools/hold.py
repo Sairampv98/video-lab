@@ -50,6 +50,7 @@ THROW = 'overhandthrow'                                     # the throw of one h
 MOVES = ('pick_up', 'put_down', 'give', 'take', 'throw')
 FLAT = {'index': (8, 10, 6), 'middle': (8, 10, 6), 'ring': (8, 12, 6), 'pinky': (10, 12, 6), 'thumb': (2, 4, 4)}
 FIST = {'index': (62, 82, 48), 'middle': (66, 84, 48), 'ring': (68, 84, 48), 'pinky': (70, 84, 48), 'thumb': (18, 30, 25)}
+FLAT['extra'], FIST['extra'] = FLAT['pinky'], FIST['pinky']   # a sixth finger (hand_mesh.py, batch 79)
 
 
 # ---------------------------------------------------------------- small maths, one row per frame

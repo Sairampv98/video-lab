@@ -1,0 +1,147 @@
+{
+ "format": "layout/1",
+ "place": "kitchen",
+ "words": "a small kitchen: a cook stands at the counter with a kettle on it, a fridge on the left, a table in front, the back door behind her",
+ "ground": {
+  "size_m": [
+   5,
+   4
+  ]
+ },
+ "things": [
+  {
+   "name": "back_wall",
+   "kind": "wall",
+   "size_m": [
+    5,
+    0.15,
+    2.6
+   ],
+   "at": [
+    0,
+    1.925
+   ]
+  },
+  {
+   "name": "left_wall",
+   "kind": "wall",
+   "size_m": [
+    3.85,
+    0.15,
+    2.6
+   ],
+   "at": [
+    -2.425,
+    -0.075
+   ],
+   "turn_deg": 90
+  },
+  {
+   "name": "back_door",
+   "kind": "door",
+   "size_m": [
+    0.9,
+    0.15,
+    2.0
+   ],
+   "at": [
+    1.6,
+    1.925
+   ],
+   "in": "back_wall"
+  },
+  {
+   "name": "counter",
+   "kind": "furniture",
+   "size_m": [
+    2.4,
+    0.6,
+    0.9
+   ],
+   "at": [
+    -0.6,
+    1.55
+   ]
+  },
+  {
+   "name": "kettle",
+   "kind": "prop",
+   "size_m": [
+    0.2,
+    0.2,
+    0.25
+   ],
+   "at": [
+    -0.2,
+    1.55
+   ],
+   "on": "counter"
+  },
+  {
+   "name": "fridge",
+   "kind": "furniture",
+   "size_m": [
+    0.7,
+    0.7,
+    1.8
+   ],
+   "at": [
+    -1.95,
+    0.5
+   ],
+   "turn_deg": 90
+  },
+  {
+   "name": "table",
+   "kind": "furniture",
+   "size_m": [
+    1.2,
+    0.8,
+    0.75
+   ],
+   "at": [
+    0.6,
+    -0.4
+   ]
+  },
+  {
+   "name": "cook",
+   "kind": "person",
+   "size_m": [
+    0.45,
+    0.3,
+    1.65
+   ],
+   "at": [
+    -0.4,
+    0.95
+   ],
+   "shelf": "female_8"
+  },
+  {
+   "name": "stool",
+   "kind": "furniture",
+   "size_m": [
+    0.4,
+    0.4,
+    0.6
+   ],
+   "at": [
+    1.4,
+    -0.4
+   ]
+  }
+ ],
+ "subject": "cook",
+ "camera": {
+  "at": [
+   0.8,
+   -1.9,
+   1.5
+  ],
+  "look_at": "cook",
+  "lens": 28
+ },
+ "time_of_day": "morning",
+ "sun_from": "front_left"
+}

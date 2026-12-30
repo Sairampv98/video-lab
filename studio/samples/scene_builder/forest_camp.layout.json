@@ -1,0 +1,195 @@
+{
+ "format": "layout/1",
+ "place": "forest_camp",
+ "words": "a camp in a forest clearing: a tent with its flap open, a campfire ringed by two logs, a backpack on a log, a camper standing by the fire, tall trees round the edge",
+ "ground": {
+  "size_m": [
+   10,
+   10
+  ]
+ },
+ "things": [
+  {
+   "name": "tent",
+   "kind": "furniture",
+   "size_m": [
+    2.2,
+    2.0,
+    1.4
+   ],
+   "at": [
+    -1.8,
+    2.0
+   ]
+  },
+  {
+   "name": "tent_flap",
+   "kind": "door",
+   "size_m": [
+    0.8,
+    0.1,
+    1.1
+   ],
+   "at": [
+    -1.8,
+    0.95
+   ]
+  },
+  {
+   "name": "campfire",
+   "kind": "rock",
+   "size_m": [
+    0.9,
+    0.9,
+    0.3
+   ],
+   "at": [
+    0.5,
+    0.2
+   ]
+  },
+  {
+   "name": "log_1",
+   "kind": "furniture",
+   "size_m": [
+    1.6,
+    0.35,
+    0.35
+   ],
+   "at": [
+    0.5,
+    -1.0
+   ]
+  },
+  {
+   "name": "log_2",
+   "kind": "furniture",
+   "size_m": [
+    1.6,
+    0.35,
+    0.35
+   ],
+   "at": [
+    1.8,
+    0.3
+   ],
+   "turn_deg": 90
+  },
+  {
+   "name": "backpack",
+   "kind": "prop",
+   "size_m": [
+    0.35,
+    0.25,
+    0.5
+   ],
+   "at": [
+    0.9,
+    -1.0
+   ],
+   "on": "log_1"
+  },
+  {
+   "name": "tree_1",
+   "kind": "plant",
+   "size_m": [
+    0.6,
+    0.6,
+    6.0
+   ],
+   "at": [
+    -4.0,
+    4.0
+   ]
+  },
+  {
+   "name": "tree_2",
+   "kind": "plant",
+   "size_m": [
+    0.7,
+    0.7,
+    7.0
+   ],
+   "at": [
+    3.5,
+    3.8
+   ]
+  },
+  {
+   "name": "tree_3",
+   "kind": "plant",
+   "size_m": [
+    0.5,
+    0.5,
+    5.5
+   ],
+   "at": [
+    4.2,
+    -2.0
+   ]
+  },
+  {
+   "name": "tree_4",
+   "kind": "plant",
+   "size_m": [
+    0.6,
+    0.6,
+    6.5
+   ],
+   "at": [
+    -4.2,
+    -3.0
+   ]
+  },
+  {
+   "name": "camper",
+   "kind": "person",
+   "size_m": [
+    0.45,
+    0.3,
+    1.7
+   ],
+   "at": [
+    -0.6,
+    -0.6
+   ],
+   "turn_deg": 30,
+   "shelf": "male"
+  },
+  {
+   "name": "lantern",
+   "kind": "prop",
+   "size_m": [
+    0.2,
+    0.2,
+    0.35
+   ],
+   "at": [
+    1.8,
+    0.6
+   ],
+   "on": "log_2"
+  },
+  {
+   "name": "dog",
+   "kind": "animal",
+   "size_m": [
+    0.3,
+    0.8,
+    0.6
+   ],
+   "at": [
+    -1.6,
+    -1.2
+   ],
+   "turn_deg": 60
+  }
+ ],
+ "subject": "camper",
+ "time_of_day": "golden_hour",
+ "sun_from": "left",
+ "shot": {
+  "shot": "wide",
+  "side_deg": 25
+ }
+}

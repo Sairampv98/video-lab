@@ -16,6 +16,7 @@ Usage:
   python -I voice.py scenes scripts/ep01.scenes.json OUT_DIR [--ids e01-01,e01-02] [--voice am_michael]
       (a scene's own "voice" wins over --voice; tools/script3d.py vo writes the script's narrator there)
       -> OUT_DIR/<scene_id>.wav and OUT_DIR/<scene_id>.timing.json (sentences, each with its words)
+      and OUT_DIR/<scene_id>.phonemes.json: every sound with its start and end, one plain list for the lips (tools/mouth.py)
   A scene's vo may be a list of lines [{who, text, voice, speed}] for several voices; each line is levelled to the same
   loudness, measured as in ITU-R BS.1770 (K-weighted, gated), so a breathy voice is not judged by its peaks.
 Model files (not in git): $KOKORO_DIR/{kokoro-v1.0.onnx, voices-v1.0.bin}; KOKORO_DIR comes from studio.env
@@ -206,6 +207,38 @@ def lufs(a, sr=SR):
     return float(-0.691 + 10 * np.log10((z2 if len(z2) else z).mean()))
 
 
+STRESS, LONG = 'ˈˌ', 'ː'
+
+
+def sounds_of(spoken, t0):
+    """Kokoro's timed phonemes as the plain list the lips read: [{sound, start, end}] in IPA, with the stress marks' time
+    given to the sound after them and the length mark's to the sound before it; spaces and punctuation are left out (the
+    lips close in what no sound covers). Another voice only has to write the same list (batch 74)."""
+    out, lead = [], None
+    for x in spoken:
+        if x is None or x.start is None:
+            continue
+        p = x.phoneme
+        if p in STRESS:
+            lead = x.start if lead is None else lead
+        elif p == LONG:
+            if out:
+                out[-1]['end'] = round(t0 + x.end, 3)
+        elif p == ' ' or p in MARKS:
+            lead = None
+        else:
+            out.append({'sound': p, 'start': round(t0 + (lead if lead is not None else x.start), 3), 'end': round(t0 + x.end, 3)})
+            lead = None
+    return out
+
+
+def write_sounds(path, timing, voice):
+    """<scene>.phonemes.json: the sounds of every sentence of a timing, in one list"""
+    sounds = [s for sen in timing for s in sen.pop('_sounds', [])]
+    json.dump({'alphabet': 'ipa', 'voice': f'kokoro {voice}', 'sounds': sounds}, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    return len(sounds)
+
+
 def speak(k, text, voice, speed):
     """Return (audio, timing) for one block of narration, sentence by sentence."""
     parts, timing, t = [np.zeros(int(GAP_LEAD * SR), np.float32)], [], GAP_LEAD
@@ -213,12 +246,13 @@ def speak(k, text, voice, speed):
         if getattr(k, 'has_timings', False):            # exact phoneme times; no pauses added, so the audio is unchanged
             a, sr, spoken = k.create_timed(s, voice, speed, 'en-us', sentence_pause=0.0, clause_pause=0.0)
             words = words_from_phonemes(k, s, spoken, t)
+            snd = sounds_of(spoken, t)
         else:
-            a, sr = k.create(s, voice=voice, speed=speed, lang='en-us'); words = []
+            a, sr = k.create(s, voice=voice, speed=speed, lang='en-us'); words = []; snd = []
         assert sr == SR
         a = a.astype(np.float32)
         words = words or word_times(s, a, t)
-        timing.append({'text': s, 'start': round(t, 3), 'end': round(t + len(a) / SR, 3), 'words': words})
+        timing.append({'text': s, 'start': round(t, 3), 'end': round(t + len(a) / SR, 3), 'words': words, '_sounds': snd})
         parts += [a, np.zeros(int(GAP_SENTENCE * SR), np.float32)]
         t += len(a) / SR + GAP_SENTENCE
     parts.append(np.zeros(int(GAP_TAIL * SR), np.float32))
@@ -236,7 +270,7 @@ def speak_lines(k, lines, voice, speed):
         for sen in tm:
             sen['start'] = round(sen['start'] - GAP_LEAD + t, 3); sen['end'] = round(sen['end'] - GAP_LEAD + t, 3)
             sen['who'] = ln.get('who', ''); sen['voice'] = ln.get('voice') or voice
-            for w in sen['words']:
+            for w in sen['words'] + sen.get('_sounds', []):
                 w['start'] = round(w['start'] - GAP_LEAD + t, 3); w['end'] = round(w['end'] - GAP_LEAD + t, 3)
         timing += tm
         parts.append(a.astype(np.float32)); t += len(a) / SR
@@ -276,6 +310,7 @@ def main():
         wav, timing = speak_lines(k, text, voice, a.speed) if isinstance(text, list) else speak(k, text, voice, a.speed)
         peak = float(np.abs(wav).max()) or 1.0
         sf.write(path, wav * (0.89 / peak), SR)          # leave headroom; loudness is set in the mix
+        write_sounds(path[:-4] + '.phonemes.json', timing, voice)
         json.dump({'voice': voice, 'speed': a.speed, 'duration': round(len(wav) / SR, 3),
                    'word_times': 'model' if k.has_timings else 'estimated', 'sentences': timing},
                   open(path[:-4] + '.timing.json', 'w'), indent=1)

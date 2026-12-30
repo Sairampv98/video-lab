@@ -109,7 +109,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | done 30 December, fe57c58: walker body, clothes, hair, hands and mouth laid out, stretch p95 1.08 to 1.10 (mouth 1.43), overlap under 0.15% |
 | 65 | Scene builder, step 1: a sentence to a checked layout and a grey scene (D) | L | done 30 December, 05f1878: layout/1 with six checks in plain sentences; alley, kitchen and forest camp as grey Godot scenes |
 | 66 | Scene builder, step 2: props, light and camera (D, after 65) | L | done 30 December, 54b0db2: sample props and shelf characters in their boxes, the rest grey with a note; light and camera from the script's words; moves in Godot come back into the layout |
-| 67 | detail3d, step 1: close-up views, and the check that refuses a moved outline (D) | L | open |
+| 67 | detail3d, step 1: close-up views, and the check that refuses a moved outline (D) | L | done 30 December, 285dc2e: six close-ups of the walker with colour, outline, depth, normals, camera and request; the check refuses moved, turned, scaled outlines and moved shapes inside; tested with drawn stand-ins, no image model |
 | 68 | detail3d, step 2: accepted close-ups to normal and height maps (D, after 64 and 67) | L | open |
 | 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | open |
 | 70 | The shot check (D, after 66) | M | open |

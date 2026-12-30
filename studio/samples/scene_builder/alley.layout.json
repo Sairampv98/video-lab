@@ -147,17 +147,15 @@
    "at": [
     0.1,
     -0.5
-   ]
+   ],
+   "shelf": "male"
   }
  ],
  "subject": "runner",
- "camera": {
-  "at": [
-   0.4,
-   -5.0,
-   1.6
-  ],
-  "look_at": "runner",
-  "lens": 35
+ "time_of_day": "night",
+ "sun_from": "back",
+ "shot": {
+  "shot": "medium",
+  "side_deg": 10
  }
 }

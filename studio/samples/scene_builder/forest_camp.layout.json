@@ -153,17 +153,43 @@
     -0.6,
     -0.6
    ],
-   "turn_deg": 30
+   "turn_deg": 30,
+   "shelf": "male"
+  },
+  {
+   "name": "lantern",
+   "kind": "prop",
+   "size_m": [
+    0.2,
+    0.2,
+    0.35
+   ],
+   "at": [
+    1.8,
+    0.6
+   ],
+   "on": "log_2"
+  },
+  {
+   "name": "dog",
+   "kind": "animal",
+   "size_m": [
+    0.3,
+    0.8,
+    0.6
+   ],
+   "at": [
+    -1.6,
+    -1.2
+   ],
+   "turn_deg": 60
   }
  ],
  "subject": "camper",
- "camera": {
-  "at": [
-   2.5,
-   -4.5,
-   1.4
-  ],
-  "look_at": "camper",
-  "lens": 32
+ "time_of_day": "golden_hour",
+ "sun_from": "left",
+ "shot": {
+  "shot": "wide",
+  "side_deg": 25
  }
 }

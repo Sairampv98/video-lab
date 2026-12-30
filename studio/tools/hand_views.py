@@ -9,7 +9,8 @@
         movements (fingers_<name> of hand_mesh.py); 24 pictures a second, ffmpeg joins them
 
 The poses are those of rig_clips.py (RELAXED is not used: rest is the bind pose), turned about each joint's own curl axis, so they
-show what the clips do with the bones as they are. Godot 4 draws the pictures (hand_views.gd), with xvfb-run when there is no display.
+show what the clips do with the bones as they are. On kit hands (hand_mesh.py) the fist and the point are astra's fist, as in the
+clips (kit_fist.py, batch 80). Godot 4 draws the pictures (hand_views.gd), with xvfb-run when there is no display.
 """
 import argparse, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -20,6 +21,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rig_clips as rc  # noqa: E402
+import kit_fist  # noqa: E402
 
 POSES = {'rest': None, 'fist': rc.FIST, 'point': {**rc.FIST, 'index': (0, 0, 0)}, 'grip': rc.GRIP, 'rock': ('fingers_rps', 0)}
 # rock: frame 0 of astra's rock-paper-scissors clip, a fist with the thumb across (models made by hand_mesh.py only)
@@ -31,6 +33,7 @@ def posed(src, dst, pose):
     rig = rc.Rig(doc)
     hands = rc.find_hands(rig)
     table = POSES[pose]
+    fist = kit_fist.read(rig, doc, binc) if pose in ('fist', 'point') else {}     # kit hands close as astra's fist (batch 80)
     look = {}
     for s, hd in hands.items():
         h = rig.pos(rig.idx(f'hand_{s}'))
@@ -49,8 +52,9 @@ def posed(src, dst, pose):
                             n['rotation'] = [float(x) for x in rc.accessor(doc, binc, an['samplers'][ch['sampler']]['output'])[table[1]]]
             continue
         for f, chain in hd['chains'].items():
+            kit = dict(kit_fist.turns(rig, f, chain)) if fist and not (pose == 'point' and f == 'index') else {}
             for k, (j, ax) in enumerate(chain):
-                q = rc.q_mul(rig.rest_rot(j), rc.q_axis(ax, table[f][min(k, 2)]))
+                q = rc.q_mul(rig.rest_rot(j), kit[j] if kit else rc.q_axis(ax, table[f][min(k, 2)]))
                 n = doc['nodes'][j]
                 if 'matrix' in n:
                     m = rc.local_matrix(n)
@@ -180,14 +184,16 @@ def show_clip(doc, binc, side, astra):
     returns its length in seconds"""
     rig = rc.Rig(doc)
     hd = rc.find_hands(rig)[side]
+    fist = kit_fist.read(rig, doc, binc)                 # kit hands: astra's fist, as in the clips (batch 80)
     keys = {}                                            # node: [(time, quaternion)]
     t = 0.
     for pose, dur in SHOW:
         t += dur
         table = POSES[pose]
         for f, chain in hd['chains'].items():
+            kit = dict(kit_fist.turns(rig, f, chain)) if fist and pose in ('fist', 'point') and not (pose == 'point' and f == 'index') else {}
             for k, (j, ax) in enumerate(chain):
-                q = rig.rest_rot(j) if not table else rc.q_mul(rig.rest_rot(j), rc.q_axis(ax, table[f][min(k, 2)]))
+                q = rig.rest_rot(j) if not table else rc.q_mul(rig.rest_rot(j), kit[j] if kit else rc.q_axis(ax, table[f][min(k, 2)]))
                 keys.setdefault(j, [(0., rig.rest_rot(j))]).append((t, np.asarray(q, float)))
     an = next((a for a in doc.get('animations', []) if a.get('name') == f'fingers_{astra}'), None)
     if an is not None:

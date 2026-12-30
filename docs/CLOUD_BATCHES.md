@@ -122,6 +122,9 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
 | 79 | A hand for every kind of character that has hands (E, after 78) | L | done 29 December: 15 presets, 3, 4 and 6 fingers, four arms; table in HANDS_79.md |
+| 80 | The film fist closes on the kit hands (F) | S | open |
+| 81 | One character through the whole chain, as one shot of about 10 seconds (F, after 80) | L | open |
+| 82 | Lips and faces in the shots (F, after 81) | M | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no
@@ -350,6 +353,25 @@ The desk's Models page shows the sliders, with the hand in the picture. *Done wh
 - Fur, scales and claws of animals that walk like people, lizard people, demons: the preset gives the form and the claws, the surface comes from the material. Skeleton, golem and robot hands are other meshes: write down what is missing, don't build them here.
 - Paws, hooves, wings, fins and tentacles are not hands and stay as sheet3d makes them. Drawn and cartoon characters keep the old hand unless their edit file asks for the kit.
 *Done when* one picture shows every preset open and as a fist, one test character with four arms and one with four fingers have them on, and the table says for every one of the 24 kinds: kit, sheet3d's own, or missing.
+
+**80. The film fist closes.** SAI, 30 December: on the kit hands the fist of `rig_clips.py` is loose; the fingers stop short of the palm and the thumb sticks out
+sideways (`track-e/batch73-fix/woman_hand_moving_8000.mp4`). Models with the kit hand get a fist that closes, thumb over the fingers (OPEN.md names two ways:
+astra's own fist, or a table tuned on the kit's rests). Models without the kit hand stay byte for byte the same. The test measures the gap from the fingertips to
+the palm and that the thumb lies across the fingers. Woman, walker, doctor and police are shown moving, not only in poses. Film hands stay at 8,000 triangles (SAI's decision).
+
+**81. One character through the whole chain.** One command takes a built sheet3d person through asset_parts, material3d, detail3d and anim3d and puts the person
+into a place made by scene_builder, as one shot of about 10 seconds. Look first at what is already joined, join only the rest. The walker and one of the three
+places of batch 65. Each step can be switched off, keeps its result, and is not run again when its input has not changed. Without the new command every present
+film stays the same. The close-ups for detail3d may be drawn stand-ins (say so). shot_check runs on the shot and its findings are given as they are; the report
+says which steps still needed a hand.
+
+**82. Lips and faces in the shots.** The models step and the shots call `mouth.py` for a spoken line and `expressions.py` for a face cue in the script
+(for example `"face": "surprised, 0.6"`). A head without face shapes gets one plain message and stays as it was. Tested on GNM's average head with a Kokoro
+line; Kokoro stays the narrator. GNM's packages (`gnm_head.py setup`) are not installed: that waits for SAI's word.
+
+Rules for 80 to 82 (SAI, 30 December): leave alone `sheet3d/src` (the laptop does S1 to S4 there), `studio/tools/tinynedo` and the voices. No pictures, films or
+voices of real people, no paid service, no new package without its entry in the setup. Each batch adds a test that fails without the change; a test may not read a
+number that the program itself wrote. One batch at a time: commit, push `cloud-batches`, report, and wait for SAI's yes. Pictures go to video-lab-pictures, `track-f/batchNN/`.
 
 ## Who does the rest
 

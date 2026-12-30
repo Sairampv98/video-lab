@@ -4,9 +4,10 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
 
 ## Hands (batches 73, 78)
 
-- **The film fist is loose.** rig_clips.py's fist on the new hands: the fingers stop short of the palm and the thumb stays out
-  (`track-e/batch73-fix/woman_hand_moving_8000.mp4`). astra's own `fingers_rps` frame 0 closes properly. Close: give rig_clips' fist
-  the curl of astra's fist for models with the kit hand, or tune its table on the kit's rests.
+- ~~**The film fist is loose.**~~ Closed by cloud batch 80 (`tools/kit_fist.py`): on kit hands the fist of rig_clips' clips and of
+  hand_views.py is astra's fist (`fingers_rps` frame 0) with 10, 30 and 20 degrees more curl on the fingers' three joints. Fingertips
+  3 to 5 mm from the palm on woman, walker, doctor and police (before 16 to 37), the thumb's last bone on the index and middle fingers
+  (before 17 mm off). Pictures and films in `track-f/batch80`. hold.py's own fist round a prop's handle is not changed.
 - **astra's own fist:** the thumb's middle joint lies just outside the skin, already at the default (HANDS_78.md).
 - **4,000 or 8,000 for films:** they look the same now (`row_rest_after.png`, `row_rock_after.png`); SAI decides. Film stays 8,000.
 - **The wrist from the back:** a small uneven line where the sleeve's own rim crosses the hand (all sizes); it is the sleeve's edge, not

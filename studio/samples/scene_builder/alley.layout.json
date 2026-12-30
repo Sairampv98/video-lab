@@ -1,0 +1,163 @@
+{
+ "format": "layout/1",
+ "place": "alley",
+ "words": "a narrow alley between two brick walls at night: a runner stops by stacked crates, a dumpster on the left, a side door and a back door, a lamp on the right wall",
+ "ground": {
+  "size_m": [
+   4,
+   12
+  ]
+ },
+ "things": [
+  {
+   "name": "left_wall",
+   "kind": "wall",
+   "size_m": [
+    12,
+    0.2,
+    3.5
+   ],
+   "at": [
+    -1.9,
+    0
+   ],
+   "turn_deg": 90
+  },
+  {
+   "name": "right_wall",
+   "kind": "wall",
+   "size_m": [
+    12,
+    0.2,
+    3.5
+   ],
+   "at": [
+    1.9,
+    0
+   ],
+   "turn_deg": 90
+  },
+  {
+   "name": "end_wall",
+   "kind": "wall",
+   "size_m": [
+    3.6,
+    0.2,
+    3.5
+   ],
+   "at": [
+    0,
+    5.9
+   ]
+  },
+  {
+   "name": "side_door",
+   "kind": "door",
+   "size_m": [
+    1.0,
+    0.2,
+    2.1
+   ],
+   "at": [
+    1.9,
+    2.5
+   ],
+   "turn_deg": -90,
+   "in": "right_wall"
+  },
+  {
+   "name": "back_door",
+   "kind": "door",
+   "size_m": [
+    1.0,
+    0.2,
+    2.1
+   ],
+   "at": [
+    0.8,
+    5.9
+   ],
+   "in": "end_wall"
+  },
+  {
+   "name": "dumpster",
+   "kind": "furniture",
+   "size_m": [
+    1.6,
+    0.8,
+    1.2
+   ],
+   "at": [
+    -1.3,
+    3.0
+   ],
+   "turn_deg": 90
+  },
+  {
+   "name": "crate_1",
+   "kind": "prop",
+   "size_m": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "at": [
+    1.4,
+    -1.0
+   ]
+  },
+  {
+   "name": "crate_2",
+   "kind": "prop",
+   "size_m": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "at": [
+    1.42,
+    -1.0
+   ],
+   "turn_deg": 15,
+   "on": "crate_1"
+  },
+  {
+   "name": "lamp",
+   "kind": "prop",
+   "size_m": [
+    0.3,
+    0.3,
+    0.4
+   ],
+   "at": [
+    1.65,
+    0.5
+   ],
+   "on": "right_wall",
+   "lift_m": -1.0
+  },
+  {
+   "name": "runner",
+   "kind": "person",
+   "size_m": [
+    0.45,
+    0.3,
+    1.75
+   ],
+   "at": [
+    0.1,
+    -0.5
+   ]
+  }
+ ],
+ "subject": "runner",
+ "camera": {
+  "at": [
+   0.4,
+   -5.0,
+   1.6
+  ],
+  "look_at": "runner",
+  "lens": 35
+ }
+}

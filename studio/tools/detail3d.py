@@ -3,6 +3,8 @@ check that refuses a returned picture whose outline or large shapes moved.
 
     python -I tools/detail3d.py views MODEL.glb --out DIR [--parts face,hands,shirt,trousers,shoes] [--size 768]
     python -I tools/detail3d.py check DIR/PART RETURNED.png       ACCEPTED or REFUSED with the reasons; exit code 1 if refused
+    python -I tools/detail3d.py apply LAID.glb --views DIR --returned RDIR --out OUT.glb [--heights HDIR] [--no-colour]
+                                     step 2 (batch 68): accepted close-ups into each part's normal, height and colour maps
 
 views: for each part a folder DIR/<part> (hands give hands_left and hands_right) with
   colour.png   the part lit softly from the camera's upper left, on a magenta background (#FF00FF): the picture to draw over
@@ -17,6 +19,17 @@ views: for each part a folder DIR/<part> (hands give hands_left and hands_right)
 Parts are found by the model's bones when it has ours (sheet3d's names: head, neck, spine_1, hand_l, leg_3_l, ...),
 else by height (face: the top 13%, shirt: 52 to 82%, trousers: 6 to 54%, shoes: the bottom 7%). Each part is seen from the
 front of the model (+X, as sheet3d builds face), the hands from outside. The drawing is our own: no image model runs here.
+
+views --turns 0,30 adds a view of every part turned 30 degrees round, so close-ups overlap.
+
+apply (step 2): LAID.glb is a model laid out by material3d.py (every part has a texture layout), the views were made from
+it, and RDIR holds the returned pictures as <view>.png. Each one is checked first; a refused one is left out. Without a
+neural network: the light we drew is taken out (colour.png over albedo.png is our light), and the light that is finer
+than a hundredth of the close-up is taken as relief, darker deeper (DEPTH_MM per step of e). Every texel of a part is
+looked up in each close-up that sees it (by depth), weighted by how squarely the camera sees it and faded out toward the
+close-up's outline and edge, so overlapping close-ups blend without a seam. The heights become a normal map in each
+chart's own directions (added to a swatch's normals where there is one), a 16-bit height picture in the material's
+extras (detail3d.heightTexture), and the colour without light goes into the colour picture where a close-up saw it.
 
 check: the returned picture (resized when it has the same shape but another size) is compared with the close-up. Its
 outline is where it is not the background colour. It is REFUSED when the outline moved, turned, grew or shrank, or lies
@@ -308,39 +321,49 @@ Return one picture of the same size.
 """
 
 
-def views(model, out, parts=PARTS, size=768, log=print):
+def turned(look, deg):
+    a = math.radians(deg)
+    return np.array([look[0] * math.cos(a) + look[2] * math.sin(a), look[1], -look[0] * math.sin(a) + look[2] * math.cos(a)])
+
+
+def views(model, out, parts=PARTS, size=768, turns=(0,), log=print):
+    """the close-ups of a model's parts; each turn (degrees about the up axis) gives one more view of every part, named
+    <part>_turn<deg>, so two close-ups overlap and step 2 can blend them"""
     from PIL import Image
     meshes, joints = load_model(model)
     out = Path(out)
     made = []
     for part in parts:
-        for name, pts, look in part_points(meshes, joints, part):
-            if pts is None or len(pts) < 3:
-                log(f'VIEW {name}: no points found for it; skipped')
-                continue
-            cam = camera_for(pts, look, (size, size))
-            pics = draw(cam, meshes, pts)
-            d = out / name
-            d.mkdir(parents=True, exist_ok=True)
-            Image.fromarray(pics['colour']).save(d / 'colour.png')
-            Image.fromarray(pics['albedo']).save(d / 'albedo.png')
-            Image.fromarray((pics['outline'] * 255).astype(np.uint8)).save(d / 'outline.png')
-            Image.fromarray((pics['part'] * 255).astype(np.uint8)).save(d / 'part.png')
-            Image.fromarray(pics['normal']).save(d / 'normal.png')
-            np.save(d / 'depth.npy', pics['depth'])
-            dep = pics['depth']
-            vis = np.zeros(dep.shape, np.uint16)
-            ok = np.isfinite(dep)
-            if ok.any():
-                lo_, hi_ = np.nanmin(dep), np.nanmax(dep)
-                vis[ok] = np.round(65535 * (1 - (dep[ok] - lo_) / max(hi_ - lo_, 1e-9)) * 0.9 + 6553).astype(np.uint16)
-            Image.fromarray(vis).save(d / 'depth.png')
-            cam.update(part=name, model=str(model))
-            (d / 'camera.json').write_text(json.dumps(cam, indent=1), encoding='utf-8')
-            what = {'hands_left': 'left hand', 'hands_right': 'right hand'}.get(name, name)
-            (d / 'request.txt').write_text(REQUEST.format(w=size, h=size, what=what, detail=DETAIL[part]), encoding='utf-8')
-            made.append(name)
-            log(f'VIEW {name}: {d} ({int(pics["outline"].sum())} pixels of model, {int(pics["part"].sum())} of the part)')
+        for name0, pts, look0 in part_points(meshes, joints, part):
+            for turn in turns:
+                name = name0 if not turn else f'{name0}_turn{int(turn)}'
+                look = turned(look0, turn)
+                if pts is None or len(pts) < 3:
+                    log(f'VIEW {name}: no points found for it; skipped')
+                    continue
+                cam = camera_for(pts, look, (size, size))
+                pics = draw(cam, meshes, pts)
+                d = out / name
+                d.mkdir(parents=True, exist_ok=True)
+                Image.fromarray(pics['colour']).save(d / 'colour.png')
+                Image.fromarray(pics['albedo']).save(d / 'albedo.png')
+                Image.fromarray((pics['outline'] * 255).astype(np.uint8)).save(d / 'outline.png')
+                Image.fromarray((pics['part'] * 255).astype(np.uint8)).save(d / 'part.png')
+                Image.fromarray(pics['normal']).save(d / 'normal.png')
+                np.save(d / 'depth.npy', pics['depth'])
+                dep = pics['depth']
+                vis = np.zeros(dep.shape, np.uint16)
+                ok = np.isfinite(dep)
+                if ok.any():
+                    lo_, hi_ = np.nanmin(dep), np.nanmax(dep)
+                    vis[ok] = np.round(65535 * (1 - (dep[ok] - lo_) / max(hi_ - lo_, 1e-9)) * 0.9 + 6553).astype(np.uint16)
+                Image.fromarray(vis).save(d / 'depth.png')
+                cam.update(part=name, model=str(model))
+                (d / 'camera.json').write_text(json.dumps(cam, indent=1), encoding='utf-8')
+                what = {'hands_left': 'left hand', 'hands_right': 'right hand'}.get(name, name)
+                (d / 'request.txt').write_text(REQUEST.format(w=size, h=size, what=what, detail=DETAIL[part]), encoding='utf-8')
+                made.append(name)
+                log(f'VIEW {name}: {d} ({int(pics["outline"].sum())} pixels of model, {int(pics["part"].sum())} of the part)')
     return made
 
 
@@ -468,15 +491,197 @@ def check(view_dir, returned, log=print):
     return ok, reasons, num
 
 
+# ---------------------------------------------------------------- step 2: accepted close-ups into the texture layout
+
+DEPTH_MM = 0.4            # how deep a step of e (2.7 times) in the fine light goes into the surface, in millimetres
+FINE = 1 / 100.0          # finer than this share of the close-up counts as fine detail
+
+
+def fine_relief(view_dir, returned):
+    """from a returned close-up: the colour with our light taken out (linear RGB), and the fine relief as a height in metres
+    for every pixel (0 outside the outline). No neural network: the light we drew is known from colour.png over albedo.png;
+    whatever light is finer than a hundredth of the picture is taken as relief (darker = deeper), as a normal-from-picture
+    tool does."""
+    from PIL import Image
+    from scipy.ndimage import gaussian_filter
+    import material3d as M3
+    d = Path(view_dir)
+    cam = json.loads((d / 'camera.json').read_text(encoding='utf-8'))
+    w, h = cam['width'], cam['height']
+    im = Image.open(returned).convert('RGB')
+    if im.size != (w, h):
+        im = im.resize((w, h), Image.LANCZOS)
+    got = M3.to_lin(np.asarray(im, np.float32) / 255)
+    ours = M3.to_lin(np.asarray(Image.open(d / 'colour.png').convert('RGB'), np.float32) / 255)
+    alb = M3.to_lin(np.asarray(Image.open(d / 'albedo.png').convert('RGB'), np.float32) / 255)
+    mask = np.asarray(Image.open(d / 'outline.png')) > 127
+    lum = lambda c: c @ np.array([0.2126, 0.7152, 0.0722], np.float32)   # noqa: E731
+    light = np.clip(lum(ours) / np.maximum(lum(alb), 1e-4), 0.05, 4.0)
+    delit = got / light[..., None]
+    L = np.log(np.maximum(lum(got), 1e-4))
+    sg = w * FINE
+    m = mask.astype(np.float32)
+    smooth = gaussian_filter(L * m, sg) / np.maximum(gaussian_filter(m, sg), 1e-6)   # only the inside counts
+    height = np.where(mask, (L - smooth) * DEPTH_MM / 1000.0, 0.0)
+    return delit, height.astype(np.float32), mask, cam
+
+
+def apply(model, view_dirs, returned, out, colour=True, log=print):
+    """put the fine relief (and the colour without light) of accepted close-ups into each part's texture layout.
+    model: a GLB laid out by material3d.py; view_dirs: close-up folders made from it; returned: {view name: picture}.
+    A picture the check refuses is left out. Where close-ups overlap, each texel takes their weighted mean: more weight
+    where the camera sees the surface head on, and none near a close-up's outline or edge, so no seam shows."""
+    from PIL import Image
+    from scipy.ndimage import distance_transform_edt
+    import material3d as M3
+    from layers import read_glb as rg, write_glb, compact
+    doc, binc = rg(model)
+    used = []
+    views_ = []
+    for vd in view_dirs:
+        vd = Path(vd)
+        if vd.name not in returned:
+            continue
+        ok, why, _ = check(vd, returned[vd.name], log=lambda *_: None)
+        if not ok:
+            log(f'APPLY {vd.name}: left out, the check refused it: {"; ".join(why)}')
+            continue
+        delit, height, mask, cam = fine_relief(vd, returned[vd.name])
+        dep = np.load(vd / 'depth.npy')
+        edge = np.minimum(distance_transform_edt(mask), np.minimum.reduce(np.meshgrid(
+            np.minimum(np.arange(cam['width']), cam['width'] - 1 - np.arange(cam['width'])),
+            np.minimum(np.arange(cam['height']), cam['height'] - 1 - np.arange(cam['height'])))))
+        feather = np.clip(edge / (cam['width'] / 40.0), 0, 1) ** 2
+        views_.append((vd.name, cam, delit, height, dep, feather))
+        used.append(vd.name)
+    report = {}
+    for node, mi, i, pr in M3.parts(doc):
+        lay = (doc['meshes'][mi].get('extras') or {}).get('material3d_layout', {}).get(str(i))
+        name = M3.part_name(doc, node, mi, i)
+        if not lay or not views_:
+            continue
+        side, ppm = lay['side'], lay['px_per_m']
+        a = pr['attributes']
+        pos = acc_read(doc, binc, a['POSITION']).astype(np.float64)
+        tris = acc_read(doc, binc, pr['indices'], as_float=False).reshape(-1, 3).astype(np.int64)
+        uv = acc_read(doc, binc, a['TEXCOORD_0']).astype(np.float64) * side
+        nrm = acc_read(doc, binc, a['NORMAL']).astype(np.float64) if 'NORMAL' in a else None
+        tex, ti, bc = M3.raster(uv, tris, side)
+        if not len(tex):
+            continue
+        wp = np.einsum('nk,nkc->nc', bc, pos[tris[ti]])
+        if nrm is not None:
+            wn = np.einsum('nk,nkc->nc', bc, nrm[tris[ti]])
+        else:
+            p = pos[tris[ti]]
+            wn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+        wn /= np.maximum(np.linalg.norm(wn, axis=1), 1e-9)[:, None]
+        hsum = np.zeros(len(tex))
+        csum = np.zeros((len(tex), 3))
+        wsum = np.zeros(len(tex))
+        for vname, cam, delit, height, dep, feather in views_:
+            pc = to_camera(cam, wp)
+            px = to_pixels(cam, pc)
+            x, y = np.floor(px[:, 0]).astype(int), np.floor(px[:, 1]).astype(int)
+            ins = (x >= 0) & (y >= 0) & (x < cam['width']) & (y < cam['height']) & (pc[:, 2] > 0)
+            xs, ys = np.clip(x, 0, cam['width'] - 1), np.clip(y, 0, cam['height'] - 1)
+            seen = ins & np.isfinite(dep[ys, xs]) & (np.abs(np.nan_to_num(dep[ys, xs], nan=1e9) - pc[:, 2]) < np.maximum(0.004, 0.01 * pc[:, 2]))
+            to_cam = np.asarray(cam['position'])[None, :] - wp
+            to_cam /= np.maximum(np.linalg.norm(to_cam, axis=1), 1e-9)[:, None]
+            facing = np.clip(np.einsum('ij,ij->i', wn, to_cam), 0, 1) ** 2
+            wgt = np.where(seen, facing * feather[ys, xs], 0.0)
+            hsum += wgt * M3.bilinear(height[..., None], (px + 0) / [cam['width'], cam['height']])[:, 0]
+            csum += wgt[:, None] * M3.bilinear(delit, px / [cam['width'], cam['height']])
+            wsum += wgt
+        hit = wsum > 1e-6
+        if not hit.any():
+            continue
+        H = np.zeros(side * side, np.float32)
+        H[tex[hit]] = hsum[hit] / wsum[hit]
+        # where two triangles share a texel the last one written wins; the texels nobody saw keep height 0
+        Himg = H.reshape(side, side)
+        # normals from the height, inside each chart only (a chart's neighbour in the picture is not its neighbour on the body)
+        chart = -np.ones((side, side), np.int64)
+        for c, (x0, y0, x1, y1, _, _) in enumerate(lay['rects']):
+            chart[int(y0):int(math.ceil(y1)), int(x0):int(math.ceil(x1))] = c
+        gx = np.zeros_like(Himg)
+        gy = np.zeros_like(Himg)
+        same_x = chart[:, 2:] == chart[:, :-2]
+        same_y = chart[2:, :] == chart[:-2, :]
+        gx[:, 1:-1] = np.where(same_x, (Himg[:, 2:] - Himg[:, :-2]) * ppm / 2, 0)
+        gy[1:-1, :] = np.where(same_y, (Himg[2:, :] - Himg[:-2, :]) * ppm / 2, 0)
+        # glTF normal maps: +X right, +Y up in the picture; a chart's picture has the world's up as up
+        n = np.stack([-gx, gy, np.ones_like(Himg)], -1)
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        mat = json.loads(json.dumps(doc['materials'][pr['material']]))
+        old_n = mat.get('normalTexture')
+        if old_n:
+            data = _img_bytes(doc, binc, old_n['index'])
+            on = np.asarray(Image.open(__import__('io').BytesIO(data)).convert('RGB'), np.float32) / 127.5 - 1
+            if on.shape[:2] == n.shape[:2]:      # the swatch's normals and the relief together (their slopes add up)
+                n = np.concatenate([n[..., :2] + on[..., :2], (n[..., 2] * on[..., 2])[..., None]], -1)
+                n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        nimg = np.round((n * 0.5 + 0.5) * 255).astype(np.uint8)
+        mat['normalTexture'] = {'index': M3._add_image(doc, binc, nimg, f'{name}_detail_normal')}
+        hv = np.clip(0.5 + Himg / (2 * max(DEPTH_MM / 1000.0, 1e-9)), 0, 1)
+        himg = np.round(hv * 65535).astype(np.uint16)
+        if colour and 'baseColorTexture' in mat.get('pbrMetallicRoughness', {}):
+            data = _img_bytes(doc, binc, mat['pbrMetallicRoughness']['baseColorTexture']['index'])
+            base = M3.to_lin(np.asarray(Image.open(__import__('io').BytesIO(data)).convert('RGB'), np.float32) / 255).reshape(-1, 3)
+            if len(base) == side * side:
+                alpha = np.zeros(side * side)
+                alpha[tex[hit]] = np.clip(wsum[hit] * 4, 0, 1)
+                new = np.zeros((side * side, 3))
+                new[tex[hit]] = csum[hit] / wsum[hit][:, None]
+                base = base * (1 - alpha[:, None]) + new * alpha[:, None]
+                rgb = np.round(M3.to_srgb(base.reshape(side, side, 3)) * 255).astype(np.uint8)
+                mat['pbrMetallicRoughness']['baseColorTexture'] = {'index': M3._add_image(doc, binc, rgb, f'{name}_detail_colour')}
+        mat['name'] = mat.get('name', name) + ('' if mat.get('name', '').endswith('_detail') else '_detail')
+        # glTF has no height map: it rides in the material's extras, 16-bit, 0.5 = the surface, 0 and 1 = DEPTH_MM in and out
+        mat.setdefault('extras', {})['detail3d'] = {'views': used, 'heightTexture': {'index': M3._add_image(doc, binc, himg, f'{name}_detail_height')},
+                                                   'height_mm_from_0_to_1': [-DEPTH_MM, DEPTH_MM]}
+        doc['materials'].append(mat)
+        pr['material'] = len(doc['materials']) - 1
+        report[name] = {'texels': int(hit.sum()), 'height_mm_p1_p99': [round(float(np.percentile(Himg.reshape(-1)[tex[hit]], q)) * 1000, 3)
+                                                                       for q in (1, 99)], 'heights': himg}
+        log(f'APPLY {name}: fine relief on {int(hit.sum())} texels from {", ".join(used)}; heights '
+            f'{report[name]["height_mm_p1_p99"][0]:.2f} to {report[name]["height_mm_p1_p99"][1]:.2f} mm')
+    M3.drop_unused_images(doc)
+    binc = compact(doc, binc)
+    write_glb(out, doc, binc)
+    return report
+
+
+def _img_bytes(doc, binc, tex):
+    import material3d as M3
+    return M3._image_bytes(doc, binc, tex)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     v = sub.add_parser('views'); v.add_argument('model'); v.add_argument('--out', required=True)
     v.add_argument('--parts', default=','.join(PARTS)); v.add_argument('--size', type=int, default=768)
+    v.add_argument('--turns', default='0', help='degrees about the up axis, one view each, e.g. 0,30')
     c = sub.add_parser('check'); c.add_argument('view'); c.add_argument('returned')
+    a = sub.add_parser('apply'); a.add_argument('model', help='a GLB laid out by material3d.py')
+    a.add_argument('--views', required=True, help='the folder of close-ups made by views')
+    a.add_argument('--returned', required=True, help='a folder with one picture per close-up, named <view>.png')
+    a.add_argument('--out', required=True); a.add_argument('--heights', help='also save each part\'s height picture (16-bit) here')
+    a.add_argument('--no-colour', action='store_true', help='only the relief; keep the part\'s colour')
     x = ap.parse_args(argv)
     if x.cmd == 'views':
-        views(x.model, x.out, [p for p in x.parts.split(',') if p], x.size)
+        views(x.model, x.out, [p for p in x.parts.split(',') if p], x.size, [float(t) for t in x.turns.split(',') if t])
+        return 0
+    if x.cmd == 'apply':
+        vds = sorted(p for p in Path(x.views).iterdir() if (p / 'camera.json').exists())
+        ret = {p.stem: p for p in Path(x.returned).glob('*.png')}
+        rep = apply(x.model, vds, ret, x.out, colour=not x.no_colour)
+        if x.heights:
+            from PIL import Image
+            Path(x.heights).mkdir(parents=True, exist_ok=True)
+            for k, r in rep.items():
+                Image.fromarray(r['heights']).save(Path(x.heights) / f'{k}_height.png')
         return 0
     ok, _, num = check(x.view, x.returned)
     print(json.dumps(num))

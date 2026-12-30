@@ -4,8 +4,12 @@ A small figure is made here (Y up, facing +X as sheet3d builds): a body, a head 
 two hands. Its close-ups have every file (colour, outline, depth, normals, camera, request), and the camera file puts a
 point of the model on the pixel where the picture shows it. Then the check: the close-up itself and a copy with fine
 detail drawn over it are accepted; copies shifted, turned, scaled, or with the large shapes inside moved while the
-outline stays, are refused with the reason. The image model itself does not run here."""
-import json, math, shutil, sys, tempfile, unittest
+outline stays, are refused with the reason. The image model itself does not run here.
+Batch 68 (apply): the figure laid out by material3d is seen from the front and 35 degrees round; the returned pictures carry
+fine stripes fixed on the body, 6 mm apart up the face. Applied, the head's height map holds those stripes where the
+close-ups saw it (the front and the turned view agree, so no seam), its normal map leans with them, the back of the head
+stays flat, and a refused picture is left out."""
+import io, json, math, shutil, sys, tempfile, unittest
 from pathlib import Path
 
 import numpy as np
@@ -187,6 +191,114 @@ class T(unittest.TestCase):
         ok, why, _ = self.returned(np.zeros_like(self.img) + np.array(D.BG, np.uint8), 'empty')
         self.assertFalse(ok)
         self.assertIn('the model is gone', why[0])
+
+
+def unproject(cam, dep):
+    """the world point under every pixel of a close-up (from its camera file and depth)"""
+    h, w = dep.shape
+    t = 18.0 / cam['lens_mm']
+    ys, xs = np.mgrid[0:h, 0:w] + 0.5
+    d = np.nan_to_num(dep, nan=1.0)
+    pc = np.stack([(2 * xs / w - 1) * t * d, (1 - 2 * ys / h) * t * w / h * d, -d], -1)
+    v = np.asarray(cam['view'])
+    return (pc - v[:3, 3]) @ v[:3, :3]
+
+
+PERIOD = 0.006
+
+
+def stripes(view):
+    """a returned picture: the close-up with fine light and dark stripes fixed on the body, PERIOD apart in height"""
+    from PIL import Image
+    cam = json.loads((view / 'camera.json').read_text(encoding='utf-8'))
+    dep = np.load(view / 'depth.npy')
+    img = np.asarray(Image.open(view / 'colour.png').convert('RGB')).astype(np.float32)
+    wp = unproject(cam, dep)
+    mod = 1 + 0.15 * np.sin(2 * np.pi * wp[..., 1] / PERIOD)
+    out = np.where(np.isfinite(dep)[..., None], np.clip(img * mod[..., None], 0, 255), img)
+    return out.astype(np.uint8)
+
+
+class Apply(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import material3d as M3
+        from PIL import Image
+        cls.td = Path(tempfile.mkdtemp())
+        make_figure(cls.td / 'figure.glb')
+        M3.layout(cls.td / 'figure.glb', cls.td / 'laid.glb', density=1024, log=lambda *_: None)
+        D.views(cls.td / 'laid.glb', cls.td / 'views', parts=['face'], size=384, turns=(0, 35), log=lambda *_: None)
+        cls.ret = {}
+        for v in ('face', 'face_turn35'):
+            p = cls.td / f'{v}.png'
+            Image.fromarray(stripes(cls.td / 'views' / v)).save(p)
+            cls.ret[v] = p
+        cls.vds = [cls.td / 'views' / 'face', cls.td / 'views' / 'face_turn35']
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.td, ignore_errors=True)
+
+    def head(self, out):
+        """the head's height (metres) and normal pictures, and for each covered texel its world height and place"""
+        import material3d as M3
+        from layers import read_glb, acc_read
+        from PIL import Image
+        doc, binc = read_glb(out)
+        mi = next(i for i, m in enumerate(doc['meshes']) if m['name'] == 'head')
+        pr = doc['meshes'][mi]['primitives'][0]
+        mat = doc['materials'][pr['material']]
+        ex = mat['extras']['detail3d']
+        H = np.asarray(Image.open(io.BytesIO(M3._image_bytes(doc, binc, ex['heightTexture']['index']))), np.float64) / 65535
+        H = (H - 0.5) * 2 * D.DEPTH_MM / 1000
+        N = np.asarray(Image.open(io.BytesIO(M3._image_bytes(doc, binc, mat['normalTexture']['index']))).convert('RGB'), np.float64) / 127.5 - 1
+        side = H.shape[0]
+        pos = acc_read(doc, binc, pr['attributes']['POSITION']).astype(np.float64)
+        tris = acc_read(doc, binc, pr['indices'], as_float=False).reshape(-1, 3).astype(np.int64)
+        uv = acc_read(doc, binc, pr['attributes']['TEXCOORD_0']).astype(np.float64) * side
+        tex, ti, bc = M3.raster(uv, tris, side)
+        wp = np.einsum('nk,nkc->nc', bc, pos[tris[ti]])
+        return H.reshape(-1)[tex], N.reshape(-1, 3)[tex], wp, ex
+
+    def test_the_stripes_go_into_the_height_and_normal_maps(self):
+        out = self.td / 'detail.glb'
+        rep = D.apply(self.td / 'laid.glb', self.vds, self.ret, out, log=lambda *_: None)
+        self.assertIn('head', rep)
+        h, n, wp, ex = self.head(out)
+        self.assertEqual(ex['views'], ['face', 'face_turn35'])
+        front = (wp[:, 0] > 0.04) & (np.abs(wp[:, 1] - 1.45) < 0.06) & (np.abs(wp[:, 2]) < 0.05)
+        want = np.sin(2 * np.pi * wp[front, 1] / PERIOD)
+        corr = np.corrcoef(h[front], want)[0, 1]
+        self.assertGreater(corr, 0.6, corr)                     # light stripes stand out, dark ones go in
+        # the slope up the face (the normal's green) follows the stripes' slope
+        slope = np.cos(2 * np.pi * wp[front, 1] / PERIOD)
+        self.assertLess(np.corrcoef(n[front, 1], slope)[0, 1], -0.4)
+        back = wp[:, 0] < -0.06                                  # no close-up saw the back of the head
+        self.assertLess(np.abs(h[back]).max(), 1e-4)
+        self.assertGreater(n[back, 2].min(), 0.99)
+
+    def test_two_close_ups_agree_where_they_overlap(self):
+        a, b = self.td / 'a.glb', self.td / 'b.glb'
+        D.apply(self.td / 'laid.glb', self.vds[:1], self.ret, a, log=lambda *_: None)
+        D.apply(self.td / 'laid.glb', self.vds[1:], self.ret, b, log=lambda *_: None)
+        ha, _, wp, _ = self.head(a)
+        hb, _, _, _ = self.head(b)
+        both = (np.abs(ha) > 1e-5) & (np.abs(hb) > 1e-5) & (np.abs(wp[:, 1] - 1.45) < 0.05)
+        self.assertGreater(both.sum(), 500)
+        self.assertGreater(np.corrcoef(ha[both], hb[both])[0, 1], 0.7)
+
+    def test_a_refused_picture_is_left_out(self):
+        from PIL import Image
+        moved = np.asarray(Image.open(self.ret['face_turn35'])).copy()
+        moved = np.roll(moved, 9, axis=1)
+        moved[:, :9] = D.BG
+        p = self.td / 'moved.png'
+        Image.fromarray(moved).save(p)
+        said = []
+        out = self.td / 'one.glb'
+        D.apply(self.td / 'laid.glb', self.vds, {'face': self.ret['face'], 'face_turn35': p}, out, log=said.append)
+        self.assertTrue(any(s.startswith('APPLY face_turn35: left out, the check refused it') for s in said), said)
+        self.assertEqual(self.head(out)[3]['views'], ['face'])
 
 
 if __name__ == '__main__':

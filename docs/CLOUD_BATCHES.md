@@ -111,7 +111,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 66 | Scene builder, step 2: props, light and camera (D, after 65) | L | done 30 December, 54b0db2: sample props and shelf characters in their boxes, the rest grey with a note; light and camera from the script's words; moves in Godot come back into the layout |
 | 67 | detail3d, step 1: close-up views, and the check that refuses a moved outline (D) | L | done 30 December, 285dc2e: six close-ups of the walker with colour, outline, depth, normals, camera and request; the check refuses moved, turned, scaled outlines and moved shapes inside; tested with drawn stand-ins, no image model |
 | 68 | detail3d, step 2: accepted close-ups to normal and height maps (D, after 64 and 67) | L | done 30 December, ec555b8: no neural network; relief from the fine light, blended over overlapping close-ups by depth, facing and a faded edge; tested with drawn stand-in detail |
-| 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | open |
+| 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | done 30 December, 2be3103: check in plain sentences and --fix (weights, size, facing); the foot rule held the standing foot on 12 Mesh2Motion clips (slide 1.5 to 5.5 mm a frame down to 0), let go over 8 frames; stand-in for the laptop's 36 recordings |
 | 70 | The shot check (D, after 66) | M | open |
 | 71 | Asset editor, step 1: see the parts (D) | M | open |
 | 72 | Plugin: a small neural network draws a material (B) | M | open |

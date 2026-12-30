@@ -56,6 +56,30 @@ with their licences are in `GODOT_PLUGIN_REQUIREMENTS.md`.**
 - Open: the reflection shows what stands in the water below its surface too (Godot's camera has no oblique near plane); the
   room probe does not move; the anime ink still draws the hair a second time (one pass was slower: early depth test lost).
 
+## Cloud batch 60 on cloud-plugin (2026-12-28)
+
+- Shader variants: `fast/variants.gd`; `compiled_variants` on `FastWater3D` and `FastFire3D` (on; off is the old single shader).
+  The self-tests that flip a switch on the material by hand now call `_pick_look` after it (`firecheap`, `firelook`).
+- lavapipe shows little (up to 9 % in the water from above, the rest within drift); the gain is for the laptop to measure,
+  against b970a07: `bench_effects.gd -- water 1920x1080`, `firelook`, `all`. Picture: `variants_old_new_batch60.png`.
+
+## Cloud batches 61 to 63 on cloud-plugin (2026-12-29)
+
+- linux-validation merged into cloud-plugin (e46ac67). Figures and pictures: "The long-term goal" in `GODOT_PLUGIN_REQUIREMENTS.md`.
+- 61 (d5e99cc): the fire's cost in company is its shadow, drawn again whenever something near it moves, and a second time for the
+  pond's mirror. FastWater3D `mirror_shadows` off leaves the lamps' shadows out of the mirror: `all` 243 to 179 draw calls.
+  `bench_effects.gd` lines now end with draw calls and triangles; `firein` takes the fire's parts out one by one.
+- 62 (41fb58e): cloth, hair and water that are hidden or stopped compute nothing (`tinynedo/hidden_solvers_wait`): `all none` on
+  lavapipe 64 to 10 ms.
+- 63, part (a1578b1, d56f8f4): no stripes in the campfire at full size; `FastQuality.half_size()` and `bench_effects.gd ... fsr`.
+- SAI's switch: `FastBreakable3D.piece_shadows` (on as before; off: `all` 179 to 131 draw calls).
+- 63, rest (8685488): the four faults in `all`. Flashes keep the lamp's colour and are dim far from the path; the reflection takes
+  the level along the box's sides; the glass mirrors lamps as tongues; the bottom's lines come from a level evened out over a cell.
+  Self-test `allfaults`.
+- 72 (5852f1b): `make_shader.py --raw`, `random_net.py`, `tests.test_neural_material` (shader against decode.py within 2 of 255),
+  `bench_effects.gd -- neural` with `scenes/neural_wall`. Far away the network shimmers: written down, not mended.
+- The laptop: `all`, `firein`, `empty` and `firelook` at 1920x1080, `firelook ... 30 fsr`, against the commits named there.
+
 ## Where it stands and what comes next (2026-12-25)
 
 - All branches of video-lab on GitHub were level at `ca4683f`, with the plugin's last commit `087b7fc` in it, its files unchanged. The sheet3d session reports the whole suite on

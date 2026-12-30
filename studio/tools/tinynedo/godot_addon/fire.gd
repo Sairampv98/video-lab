@@ -11,6 +11,7 @@ const Solids := preload("res://addons/godot_tinynedo/fast/solids.gd")
 const LOOK := preload("res://addons/godot_tinynedo/fast/gas.gdshader")
 const LOGS := preload("res://addons/godot_tinynedo/fast/logs.gdshader")
 const EMBERS := preload("res://addons/godot_tinynedo/fast/embers.gdshader")
+const Variants := preload("res://addons/godot_tinynedo/fast/variants.gd")
 static var _hazy: Shader                       # LOOK with HAZE defined: only a fire with haze makes Godot copy the picture
 const SHADOW_STILL := 0.2                      # campfire: how far, in radii, the glow moves before the shadow is drawn again
 
@@ -94,8 +95,13 @@ const SHADOW_STILL := 0.2                      # campfire: how far, in radii, th
 ## Places looked at along each line of sight.
 @export_range(8, 128, 1) var steps := 40
 ## Each pixel of a 2x2 block looks at every fourth place and the block shares what it found: a quarter of the work for nearly the same
-## picture (cloud batch 51). Off: every pixel looks at every place, as before 2026-12-27.
+## picture (cloud batch 51). Off: every pixel looks at every place, as before 2026-12-27. Left out while the viewport draws smaller
+## and scales up (see shares()).
 @export var shared_march := true
+## The flame is drawn by a shader compiled for the parts in use (cloud batch 60): one of the two marches, the campfire's or the
+## plain colours, body, blur and haze only when on, so the GPU carries no code that does not run. A new set costs one compile.
+## Off: one shader that holds every part and reads each switch in every pixel, as before.
+@export var compiled_variants := true
 ## Heat haze: what is behind the flame and the hot air over it is bent by the heat along the line of sight, a wobble that rises
 ## with the gas (cloud batch 53, F4). Godot copies the picture for it once a frame. Off below quality 0.5.
 @export var heat_haze := false
@@ -268,15 +274,11 @@ func _step(dt: float) -> void:
 	_seen[0].texture_rd_rid = _gas.gas
 	var look: ShaderMaterial = _box.material_override
 	var q := Quality.now(quality)
-	var shader: Shader = hazy_look() if heat_haze and q >= 0.5 else LOOK
-	if look.shader != shader:
-		look.shader = shader
-		for k in 3:
-			look.set_shader_parameter(["gas", "shade", "speed"][k], _seen[k])
 	var blur := motion_blur and q >= 1.0
-	for v in [["size", size], ["steps", Quality.rays(steps, q)], ["body_", glowing_body], ["blur_", blur], ["shutter", 0.5 * minf(get_process_delta_time(), 2.0 / rate) if blur else 0.0], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shared_march], ["campfire", campfire],
+	for v in [["size", size], ["steps", Quality.rays(steps, q)], ["body_", glowing_body], ["blur_", blur], ["shutter", 0.5 * minf(get_process_delta_time(), 2.0 / rate) if blur else 0.0], ["dense", density], ["glow", glow], ["smoke_tint", smoke_color], ["detail", detail], ["clock", _clock], ["shared_", shares()], ["campfire", campfire],
 			["sun", sun[1]], ["sky", sun[2]]]:
 		look.set_shader_parameter(v[0], v[1])
+	_pick_look(look, heat_haze and q >= 0.5)
 	var burning := float(emitting and lit and fuel > 0.0 and heat >= 0.08)
 	_burn_logs(dt, burning)
 	_embers(q, burning > 0.0)
@@ -302,6 +304,13 @@ func _step(dt: float) -> void:
 	_lamp.position = Vector3(0, minf(3.0 * radius, 0.5 * size.y), 0)
 	var flicker := 1.0 + 0.18 * sin(_clock * 11.0) + 0.12 * sin(_clock * 23.7 + 1.3)
 	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * burning * flicker, 0.3)
+
+
+## Whether the flame is drawn with `shared_march` now: not while the viewport draws smaller and scales up (FastQuality.half_size, or
+## Godot's own 3D scaling), because the 2x2 blocks are then 4x4 pixels of the screen and the scale-up draws them out into stripes
+## (cloud batch 63). Every pixel then marches on its own: at half size that costs less than the shared way at full size.
+func shares() -> bool:
+	return shared_march and (not is_inside_tree() or get_viewport().scaling_3d_scale >= 0.99)
 
 
 ## How fast the air jet blows at `at`, in the node's space, in m/s: as gas.comp has it, slower as the jet widens.
@@ -427,7 +436,29 @@ func _embers(q: float, alive: bool) -> void:
 	how.set_shader_parameter("alive", alive)
 
 
-## The look of the gas with heat haze: gas.gdshader with HAZE defined. Made once, when a fire first wants it.
+## The shader for the switches as they are now set on `look` (cloud batch 60), with or without heat haze: a compiled variant with
+## only the parts in use, or, without `compiled_variants`, the one that holds them all.
+func _pick_look(look: ShaderMaterial, haze: bool) -> void:
+	var want: Shader = hazy_look() if haze else LOOK
+	if compiled_variants:
+		var on := PackedStringArray()
+		on.append("GAS_SHARED" if look.get_shader_parameter("shared_") != false else "GAS_SINGLE")
+		on.append("GAS_CAMPFIRE" if look.get_shader_parameter("campfire") == true else "GAS_PLAIN")
+		if look.get_shader_parameter("body_") == true:
+			on.append("GAS_BODY")
+		if look.get_shader_parameter("blur_") == true:
+			on.append("GAS_BLUR")
+		if haze:
+			on.append("HAZE")
+		want = Variants.of(LOOK, on)
+	if look.shader != want:
+		look.shader = want
+		for k in 3:
+			look.set_shader_parameter(["gas", "shade", "speed"][k], _seen[k])
+
+
+## The look of the gas with heat haze, every other part switched by its uniform: gas.gdshader with HAZE defined. Made once, when a
+## fire first wants it.
 static func hazy_look() -> Shader:
 	if _hazy == null:
 		_hazy = Shader.new()

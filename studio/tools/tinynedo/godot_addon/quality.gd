@@ -29,6 +29,15 @@ static var _frame := -1
 static var _sum := 0.0                         # ms of all solvers in this frame
 
 
+## FSR from half size (cloud batch 63), for games and previews: Godot draws the 3D picture at half the width and the height and
+## scales it up with FSR 1, about a third of the work. Fire then marches every pixel on its own (FastFire3D.shares). A film is
+## always written at full size, so with --write-movie this does nothing. Off: full size, as before.
+static func half_size(where: Viewport, on := true) -> void:
+	on = on and not OS.has_feature("movie")
+	where.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if on else Viewport.SCALING_3D_MODE_BILINEAR
+	where.scaling_3d_scale = 0.5 if on else 1.0
+
+
 ## What a node goes by. `own` is its own `quality`.
 static func now(own := 0.0) -> float:
 	if own > 0.0:

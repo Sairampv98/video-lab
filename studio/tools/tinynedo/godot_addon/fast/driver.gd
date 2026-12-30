@@ -127,6 +127,7 @@ func _take() -> String:
 	world = World.of(body)
 	if world.error != "":
 		return world.error
+	soft.node = body
 	world.add(soft)
 	for f in _lies_on:
 		world.lie_on(f[0], f[1], soft)

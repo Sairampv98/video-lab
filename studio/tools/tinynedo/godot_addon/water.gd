@@ -12,6 +12,7 @@ const LOOK := preload("res://addons/godot_tinynedo/fast/liquid.gdshader")
 const WaterMap := preload("res://addons/godot_tinynedo/fast/water_map.gd")
 const STARS := preload("res://addons/godot_tinynedo/fast/water_stars.gdshader")
 const STAR := preload("res://addons/godot_tinynedo/fast/water_star.gdshader")
+const Variants := preload("res://addons/godot_tinynedo/fast/variants.gd")
 const MOST_PATCHES := 262144                   # star points: patches of the surface looked at, at most
 const OWN_LAYER := 1 << 19                     # with reflections, the water and its stars are on layer 20 only, which their mirror does not see
 const DROPS := 6                               # in a full cell
@@ -45,6 +46,10 @@ const DROPS := 6                               # in a full cell
 @export var tint := Color(0.35, 0.75, 0.8)
 @export_range(0.0, 20.0, 0.01) var murk := 1.2
 @export_range(8, 200, 1) var steps := 64
+## The water is drawn by a shader compiled for the parts in use (cloud batch 60): light map or the old shafts, stars by search,
+## reflections, glitter, each only when on, so the GPU carries no code that does not run. A new set of switches costs one compile.
+## Off: one shader that holds every part and reads each switch in every pixel, as before.
+@export var compiled_variants := true
 
 @export_group("Light under water")
 ## The sun that makes the bright lines on the bottom (from the waves of this water). Empty: the first visible
@@ -85,6 +90,11 @@ const DROPS := 6                               # in a full cell
 ## Draw the mirror's picture in one frame of every so many: 2 does about half the mirror's work, with the scene in the water one
 ## frame late.
 @export_range(1, 4) var mirror_every := 1
+## Lamps throw shadows in the mirror's picture too. Off (cloud batch 61): the mirror's picture lights with lamps but leaves out their
+## shadows, so that Godot does not draw a lamp's shadow a second time for it. A shadow is drawn again in every frame in which anything
+## near the lamp moves; with a campfire beside the pond that was 68 of 247 draw calls of the frame. A film always has them.
+## On: as before.
+@export var mirror_shadows := false
 
 ## The camera the star points and the reflections are worked out for. Empty: the one of this node's viewport, or the first current camera that sees
 ## this world.
@@ -218,6 +228,7 @@ func _start() -> void:
 		_level_seen = Texture2DRD.new()
 		_level_seen.texture_rd_rid = _map.level
 		look.set_shader_parameter("light_map", _caustic_seen)
+		look.set_shader_parameter("level_map", _level_seen)
 	else:
 		_map = null
 	_box.material_override = look
@@ -229,6 +240,8 @@ func _physics_process(dt: float) -> void:
 		_start()
 	if why_not != "":
 		return
+	if not is_visible_in_tree() and ProjectSettings.get_setting("tinynedo/hidden_solvers_wait", true):
+		return                                     # hidden water waits, as hidden fire does (cloud batch 62)
 	if profile or Quality.is_automatic():
 		cost = _liquid.cost()
 		if Quality.is_automatic():
@@ -283,7 +296,9 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("stars", 0.0 if points else stars)
 	var by_map := shafts_map and _map != null and shafts > 0.0 and lit != Color.BLACK
 	look.set_shader_parameter("shafts_map", by_map)
-	if by_map or points:
+	var levels := _map != null and caustics > 0.0 and lit != Color.BLACK       # the bottom's bright lines read the map of levels (cloud batch 63)
+	look.set_shader_parameter("level_map_on", levels)
+	if by_map or points or levels:
 		_map.update(size, look.get_shader_parameter("edge") if look.get_shader_parameter("edge") != null else 0.45, to, by_map)
 	_lamps_in -= 1
 	if _lamps_in <= 0 or _lamps.any(func(l: Light3D) -> bool: return not is_instance_valid(l)):
@@ -295,7 +310,7 @@ func _light(look: ShaderMaterial) -> void:
 	for l in _lamps:
 		if is_instance_valid(l) and l.is_visible_in_tree():
 			var q := into * l.global_position
-			var c := l.light_color * l.light_energy
+			var c := l.light_color * l.light_energy * 2.0 * l.light_specular  # as Godot: 1 at the default 0.5; a lamp without a highlight gives no flashes (cloud batch 63)
 			at.append(Vector4(q.x, q.y, q.z, 1.0))
 			lit_.append(Vector3(c.r, c.g, c.b))
 	look.set_shader_parameter("lamps", at.size())
@@ -305,6 +320,40 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("lamp_at", at)
 	look.set_shader_parameter("lamp_light", lit_)
 	_star_points(points, lit, to, at, lit_)
+	_pick_look(look)
+
+
+## The shader for the switches as they are now set on `look` (cloud batch 60): a compiled variant with only the parts in use, or,
+## without `compiled_variants`, the one that holds them all. Called after the switches are set, in _light and in _reflect.
+func _pick_look(look: ShaderMaterial) -> void:
+	var want: Shader = LOOK
+	if compiled_variants:
+		var p := func(name_: String, if_unset: Variant) -> Variant:
+			var v: Variant = look.get_shader_parameter(name_)
+			return if_unset if v == null else v
+		var lit: Vector3 = p.call("light", Vector3.ZERO)
+		var sunny := lit.x + lit.y + lit.z >= 1e-4                  # as wl_sunlit(): without a sun neither lines nor shafts
+		var on := PackedStringArray()
+		if sunny and float(p.call("caustics", 1.0)) > 0.0:
+			on.append("WL_CAUSTICS")
+		if sunny and float(p.call("shafts", 1.0)) > 0.0:
+			on.append("WL_SHAFTS")
+			on.append("WL_SHAFTS_MAP" if bool(p.call("shafts_map", false)) else "WL_SHAFTS_TRACED")
+		if float(p.call("glitter", 1.0)) > 0.0:
+			on.append("WL_GLITTER")
+			if float(p.call("stars", 1.0)) > 0.0:
+				on.append("WL_STAR_SEARCH")
+		if float(p.call("reflect", 0.0)) > 0.0:
+			on.append("WL_REFLECT")
+		want = Variants.of(LOOK, on)
+	if look.shader != want:
+		look.shader = want
+		look.set_shader_parameter("full", _seen)               # the pictures again, in case another shader did not keep them
+		if _caustic_seen != null:
+			look.set_shader_parameter("light_map", _caustic_seen)
+		look.set_shader_parameter("level_map", _level_seen)
+		if is_instance_valid(_mirror_view):
+			look.set_shader_parameter("mirror_pic", _mirror_view.get_texture())
 
 
 ## Stars as points (cloud batch 55): one particle for each small patch of the surface, shown when it flashes brightly towards the camera.
@@ -362,6 +411,11 @@ func _process(_dt: float) -> void:
 ## Reflections (cloud batch 57): a camera mirrored in the water's mean level draws the scene into a smaller picture; the shader looks
 ## up each point of the surface in it, moved by the slope of the waves, and mixes it in by Fresnel, or nearly wholly as a mirror.
 func _reflect(look: ShaderMaterial) -> void:
+	_mirror_now(look)
+	_pick_look(look)
+
+
+func _mirror_now(look: ShaderMaterial) -> void:
 	var on := (reflect_scene or mirror) and is_visible_in_tree()
 	var cam := _camera() if on else null
 	if on and _box.layers != OWN_LAYER:
@@ -395,6 +449,9 @@ func _reflect(look: ShaderMaterial) -> void:
 		_mirror_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _mirror_view.size != want:
 		_mirror_view.size = want
+	var atlas := 2048 if mirror_shadows or OS.has_feature("movie") else 0      # 2048: Godot's own for a SubViewport
+	if _mirror_view.positional_shadow_atlas_size != atlas:
+		_mirror_view.positional_shadow_atlas_size = atlas
 	var level := global_position.y + global_basis.y.y * size.y * (fill_to - fill_from).abs().x * (fill_to - fill_from).abs().y * (fill_to - fill_from).abs().z
 	var t := cam.global_transform
 	var flip := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)
@@ -437,7 +494,7 @@ func _camera() -> Camera3D:
 func _find_lamps() -> void:
 	var all: Array[Light3D] = []
 	for n in get_tree().root.find_children("*", "Light3D", true, false):
-		if (n is OmniLight3D or n is SpotLight3D) and (n as Light3D).is_visible_in_tree():
+		if (n is OmniLight3D or n is SpotLight3D) and (n as Light3D).is_visible_in_tree() and (n as Light3D).light_specular > 0.0:
 			all.append(n)
 	var here := global_position
 	all.sort_custom(func(a: Light3D, b: Light3D) -> bool: return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))

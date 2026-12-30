@@ -27,7 +27,8 @@ The wardrobe and the asset editor (`ASSET_EDITOR_PLAN.md`) use what these tools 
 ## Small neural networks
 
 SAI wants NVIDIA's idea tried, trained by ourselves, not set aside because the demos need NVIDIA cards. First test: one material in two small grids and a network
-of 1,959 weights (`studio/tools/neural_material`). It is trained on a free T4 and drawn by an ordinary shader in Godot (batch 72).
+of 1,959 weights (`studio/tools/neural_material`). It is trained on a free T4 and drawn by an ordinary shader in Godot (batch 72: the shader, its test and `bench_effects.gd -- neural`
+are done, with a made-up material; a trained one is still to come).
 It stays if, at the same look, it is faster or at least four times smaller than the ordinary maps, timed on the laptop's GPU, and better than ordinary maps
 shrunk to the same number of bytes. If not, the numbers are kept and it is dropped. Next candidates: scaling up fire and light shafts drawn small; recorded fire.
 

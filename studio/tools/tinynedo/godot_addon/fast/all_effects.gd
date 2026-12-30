@@ -6,6 +6,7 @@ extends RefCounted
 ##   var fx := AllEffects.build(stage, sun, ["character", "fire", "water", "reflections", "glass"])
 ##   AllEffects.switch(fx, "fire", false)
 ##   AllEffects.shoot(fx)        # a new pane of glass, hit by a ball's blow; its pieces fall
+##   fx.glass_shadows = false     # the next pane's pieces cast no shadows (FastBreakable3D.piece_shadows)
 ## Put the camera at AllEffects.EYE, looking at AllEffects.AT, with a field of view of 50 degrees.
 const Water := preload("../water.gd")
 const Fire := preload("../fire.gd")
@@ -136,6 +137,7 @@ static func build(stage: Node3D, sun: DirectionalLight3D, on := ALL) -> Dictiona
 	fx.nodes.reflections = [ball, pane, room]
 	fx.room = room
 	fx.panes = []
+	fx.glass_shadows = true
 	for k in ALL:
 		switch(fx, k, k in on)
 	return fx
@@ -172,6 +174,7 @@ static func shoot(fx: Dictionary) -> Breakable:
 	b.mesh = BoxMesh.new()
 	b.mesh.size = Vector3(0.9, 1.1, 0.02)
 	b.kind = Breakable.Kind.GLASS
+	b.piece_shadows = fx.get("glass_shadows", true)
 	b.strength = 150.0
 	b.mass = 25.0
 	b.freeze = true

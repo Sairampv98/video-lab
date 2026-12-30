@@ -1,14 +1,17 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|empty [WxH] [WARM]
+## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|firein|empty|neural [WxH] [WARM]
+## neural (cloud batch 72) needs the folder neural_wall beside this script.
 ## all: every effect in one scene (character with hair and cloth, campfire, water with all its light, reflections, breaking glass), then
 ## all but one, for each, and none, three turns; few: the same with the character, the campfire and the water.
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
+## fsr after them: FSR from half size (FastQuality.half_size, cloud batch 63), for games and previews.
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
 const Hair := preload("res://addons/godot_tinynedo/strands.gd")
 const Wet := preload("res://addons/godot_tinynedo/fast/wet.gd")
 const AllEffects := preload("res://addons/godot_tinynedo/fast/all_effects.gd")
+const Quality := preload("res://addons/godot_tinynedo/quality.gd")
 var stage := Node3D.new()
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
@@ -24,6 +27,9 @@ func _initialize() -> void:
 	if args.size() > 2:
 		warm = int(args[2])
 	root.size = size
+	Quality.half_size(root, "fsr" in args)
+	if "fsr" in args:
+		print("FSR from half size")
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	root.add_child(stage)
 	stage.add_child(cam)
@@ -53,11 +59,16 @@ func _time(label: String, secs := 4.0) -> void:
 	var t0 := Time.get_ticks_usec()
 	var n := 0
 	var gpu := 0.0
+	var calls := 0.0                            # draw calls and triangles of the frame, every viewport and shadow (cloud batch 61):
+	var tris := 0.0                             # the same on every computer, so the cloud machine can count what the laptop pays for
 	while Time.get_ticks_usec() - t0 < secs * 1e6 or n < 5:
 		await process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+		calls += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		n += 1
-	print("TIME %-28s frame %7.2f ms  draw %7.2f ms  frames %d" % [label, (Time.get_ticks_usec() - t0) / 1000.0 / n, gpu / n, n])
+	print("TIME %-28s frame %7.2f ms  draw %7.2f ms  frames %d  calls %d  ktris %d" % [label, (Time.get_ticks_usec() - t0) / 1000.0 / n, gpu / n, n,
+		roundi(calls / n), roundi(tris / n / 1000.0)])
 	root.get_texture().get_image().save_png("res://pics/%dx%d_%s.png" % [size.x, size.y, label.replace(" ", "_")])
 
 
@@ -165,6 +176,43 @@ func _all() -> void:
 
 func _few() -> void:
 	await _together(AllEffects.FEW, "few")
+
+
+## Cloud batch 61: what the campfire costs in `all`, part by part. Each case is `all` with one part of the fire taken away; "haze"
+## adds the heat haze, which `all` leaves off; "fire" takes the whole fire away; "old mirror" draws the lamps' shadows in the pond's
+## mirror again, as before batch 61; "glass shadows" leaves the shadows of the falling pieces of glass out (FastBreakable3D.piece_shadows).
+## By turns, three times: the machine's speed drifts. The line ends with the draw calls and
+## triangles of the frame, the same on every computer.
+func _firein() -> void:
+	var fx := AllEffects.build(stage, sun, AllEffects.ALL)
+	cam.fov = 50.0
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	await _ticks(90)
+	for turn in 3:
+		for k: String in ["", "volume", "lamps", "highlights", "shadow", "mirror", "simulation", "fire", "haze", "old mirror", "glass shadows"]:
+			_fire_part(fx, k)
+			AllEffects.shoot(fx)
+			await _time("all" if k == "" else ("all with " + k if k in ["haze", "old mirror"] else "all but fire " + k))
+	_fire_part(fx, "")
+
+
+## The fire of `all` whole, then without `part` (see _firein).
+func _fire_part(fx: Dictionary, part: String) -> void:
+	var f: Fire = fx.fire
+	AllEffects.switch(fx, "fire", part != "fire")
+	f.process_mode = Node.PROCESS_MODE_DISABLED if part == "simulation" else Node.PROCESS_MODE_INHERIT
+	f.heat_haze = part == "haze"
+	f.light_energy = 0.0 if part == "lamps" else 2.0
+	if f._box != null:
+		f._box.visible = part != "volume"
+		f._box.layers = 1 << 18 if part == "mirror" else 1
+	fx.pond.mirror_leave_out = AllEffects.HAIR_LAYER | (1 << 18 if part == "mirror" else 0)
+	if f._lamp != null:
+		f._lamp.shadow_enabled = part != "shadow"
+	for l in f._glows:
+		l.visible = part != "highlights"
+	fx.pond.mirror_shadows = part == "old mirror"
+	fx.glass_shadows = part != "glass shadows"
 
 
 func _empty() -> void:                          # Godot's own drawing: a floor and the sun, nothing of ours
@@ -394,3 +442,90 @@ func _cel() -> void:
 	await _time("wet own look")
 	Wet.cel(cloth)
 	await _time("wet anime look")
+
+
+## Cloud batch 72: a wall that fills the picture, with ordinary maps and drawn by a small neural network (studio/tools/neural_material,
+## make_shader.py: the weights as constants). The material is a made-up one (random_net.py 256 64 1) in neural_wall beside this script;
+## the ordinary maps are the network's own colour, normal and roughness baked once at 1024x1024, with mipmaps, so that both draw the
+## same material. Near: the wall straight on, the material four times across. Far: the wall tilted away, 24 times across, where the
+## network's grids, which have no mipmaps, are read more sparsely than their cells. By turns, three times.
+func _neural() -> void:
+	var dir: String = (get_script() as Script).resource_path.get_base_dir().path_join("neural_wall")
+	if not FileAccess.file_exists(dir.path_join("neural.gdshader")):
+		print("WRONG no neural_wall beside bench_effects.gd: copy studio/tools/tinynedo/scenes/neural_wall there")
+		return
+	var shader := func(file: String) -> Shader:
+		var sh := Shader.new()
+		sh.code = FileAccess.get_file_as_string(dir.path_join(file))
+		return sh
+	var net := ShaderMaterial.new()
+	net.shader = shader.call("neural.gdshader")
+	var raw := ShaderMaterial.new()
+	raw.shader = shader.call("neural_raw.gdshader")
+	for g in ["a0", "a1", "b0", "b1"]:
+		var im := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join(g + ".png")))
+		im.convert(Image.FORMAT_RGBA8)                                  # as stored: no mipmaps, no compression, no colour conversion
+		for m in [net, raw]:
+			m.set_shader_parameter("grid_" + g, ImageTexture.create_from_image(im))
+			m.set_shader_parameter("grid_size", float(im.get_width()))
+	var bake := SubViewport.new()                                       # the ordinary maps: the network's output, baked once
+	bake.size = Vector2i(1024, 1024)
+	bake.own_world_3d = true
+	bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(bake)
+	var flat := Camera3D.new()
+	flat.projection = Camera3D.PROJECTION_ORTHOGONAL
+	flat.size = 2.0
+	bake.add_child(flat)
+	var square := MeshInstance3D.new()
+	square.mesh = QuadMesh.new()
+	square.mesh.size = Vector2(2, 2)
+	square.position = Vector3(0, 0, -1)
+	square.material_override = raw
+	bake.add_child(square)
+	var maps: Array[ImageTexture] = []
+	for k in 3:
+		raw.set_shader_parameter("show", k)
+		for t in 2:
+			bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+		var im := bake.get_texture().get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		im.generate_mipmaps()
+		maps.append(ImageTexture.create_from_image(im))
+	bake.queue_free()
+	var plain := StandardMaterial3D.new()
+	plain.albedo_texture = maps[0]
+	plain.normal_enabled = true
+	plain.normal_texture = maps[1]
+	plain.roughness_texture = maps[2]
+	plain.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	plain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var wall := MeshInstance3D.new()
+	wall.mesh = QuadMesh.new()
+	stage.add_child(wall)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0.6, 0.5, 1.0)
+	lamp.omni_range = 5.0
+	stage.add_child(lamp)
+	sun.look_at_from_position(Vector3(1, 1, 2), Vector3.ZERO)
+	cam.fov = 50.0
+	for turn in 3:
+		for far in [false, true]:
+			var tiles := 24.0 if far else 4.0
+			plain.uv1_scale = Vector3(tiles, tiles, 1.0)
+			net.set_shader_parameter("tiles", Vector2(tiles, tiles))
+			if far:
+				wall.mesh.size = Vector2(12, 12)
+				wall.position = Vector3(0, 0, -6)
+				wall.rotation = Vector3(-1.35, 0, 0)                      # nearly flat, as a floor seen far away
+				cam.look_at_from_position(Vector3(0, 0.4, 0.5), Vector3(0, -0.4, -6))
+			else:
+				wall.mesh.size = Vector2(3.6, 2.0)                      # fills the picture at 2 m with 50 degrees
+				wall.position = Vector3.ZERO
+				wall.rotation = Vector3.ZERO
+				cam.look_at_from_position(Vector3(0, 0, 2), Vector3.ZERO)
+			for m in [plain, net]:
+				wall.material_override = m
+				await _time("neural %s %s" % ["far" if far else "near", "maps" if m == plain else "network"])
+

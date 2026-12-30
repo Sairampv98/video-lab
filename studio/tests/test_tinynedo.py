@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'stripes', 'allfaults', 'variants', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -431,6 +431,67 @@ class DropIn(unittest.TestCase):
         for k in ('character', 'fire', 'water', 'reflections', 'glass'):
             self.assertTrue(g['hidden_' + k], k)
             self.assertGreater(g['without_' + k], 0.003, k + ' shows in the picture')
+
+    def test_the_ponds_mirror_does_not_draw_the_fires_shadow_again(self):
+        g = self.part('firecompany')           # cloud batch 61: the campfire in company; its shadow is drawn whenever something near it moves
+        self.assertTrue(g['off_at_start'], 'the mirror leaves the lamps\' shadows out unless asked')
+        self.assertEqual(g['mirror_atlas_new'], 0)
+        self.assertLess(g['calls_new'], g['calls_old'] - 10, 'the shadow is no longer drawn a second time for the mirror')
+        self.assertLess(g['picture_change'][0], 0.002, 'the picture stays the same')
+        self.assertLess(g['mirror_change'][0], 0.002, 'and so does the picture in the water')
+        self.assertGreater(g['glass_with_looks'], 3, 'the pane broke')
+        self.assertEqual(g['glass_with_casting'], g['glass_with_looks'], 'pieces of glass cast shadows unless asked')
+        self.assertEqual(g['glass_without_casting'], 0, 'FastBreakable3D.piece_shadows off: none of them')
+        self.assertLess(g['calls_glass_without'], g['calls_glass_with'] - 20, 'the fire no longer draws its shadow again for them')
+
+    def test_cloth_and_hair_that_are_hidden_or_stopped_cost_nothing(self):
+        g = self.part('waiting')               # cloud batch 62: all with every effect off took 9.1 ms on the laptop, an empty scene 4.3
+        self.assertTrue(g['world'])
+        self.assertEqual(g['running'], 10, 'the solver ticks every frame while they are shown')
+        self.assertEqual(g['all_off'], 0, 'hidden and stopped: the solver computes nothing')
+        self.assertEqual(g['hidden_running'], 0, 'hidden but running: nothing either')
+        self.assertEqual(g['stopped_shown'], 0, 'stopped but shown: nothing either')
+        self.assertEqual(g['again'], 10, 'shown again, it goes on')
+        self.assertTrue(g['cape_on_gpu'])
+        self.assertEqual(g['old_way_off'], 10, 'with tinynedo/hidden_solvers_wait off, computed always, as before')
+
+    def test_the_campfire_drawn_in_2x2_blocks_has_no_stripes(self):
+        g = self.part('stripes')               # cloud batch 63: the blocks took their place in the pattern from every other pixel
+        self.assertTrue(g['flame_seen'])
+        self.assertGreater(g['single_lines'], 0.0)
+        self.assertLess(g['shared_lines'], 3.5 * g['single_lines'], 'long stripes, beyond the grain of the blocks (0.57 before, 0.12 every pixel on its own)')
+        self.assertFalse(g['shares_at_half'], 'FSR from half size: the fire leaves the shared way out')
+        self.assertTrue(g['shares_again'], 'and takes it again at full size')
+        self.assertLess(g['fsr_own_lines'], 0.4 * g['fsr_shared_lines'], 'the shared way scaled up runs in stripes twice as large')
+        self.assertLess(g['fsr_own_lines'], 3.5 * g['single_lines'])
+
+    def test_the_picture_of_all_has_no_confetti_no_rim_of_sky_and_a_flame_in_the_glass(self):
+        g = self.part('allfaults')             # cloud batch 63, the four faults in `all`, at 960x540
+        self.assertLess(g['white_flashes'], 120, 'the lamps\' flashes keep their colour (230 white pixels before, 64 after)')
+        self.assertLess(g['sky_on_pond'], 300, 'no rim of sky round the pond (3,083 pixels before, 21 after)')
+        self.assertGreater(g['flame_in_glass_tall'], 2.0, 'the flame in the glass is taller than wide, not a round blob (1.1 before, 8.2 after)')
+        self.assertLess(g['caustic_lines'], 2.6 * g['plain_lines'], 'the bright lines on the bottom do not run along the grid\'s cells (5.5 times the plain water before, 1.9 after)')
+
+    def test_water_and_fire_draw_with_variants_that_hold_only_the_parts_in_use(self):
+        g = self.part('variants')              # cloud batch 60: compiled variants, and the same picture as the shader with every part
+        self.assertEqual(g['water_parts_whole'], [], 'off: the one shader with every part, as before')
+        self.assertEqual(g['fire_parts_whole'], [])
+        water = set(g['water_parts_variant'])
+        self.assertTrue({'WL_CAUSTICS', 'WL_SHAFTS', 'WL_SHAFTS_MAP', 'WL_GLITTER'} <= water, water)
+        self.assertFalse({'WL_SHAFTS_TRACED', 'WL_STAR_SEARCH', 'WL_REFLECT'} & water, 'no code for the old ways and the mirror')
+        old = set(g['water_old_parts_variant'])
+        self.assertTrue({'WL_SHAFTS_TRACED', 'WL_STAR_SEARCH'} <= old and 'WL_SHAFTS_MAP' not in old, old)
+        self.assertFalse({'WL_CAUSTICS', 'WL_SHAFTS'} & set(g['water_dark_parts']), 'without a sun no lines and no shafts')
+        self.assertEqual(sorted(g['fire_parts_variant']), ['GAS_BLUR', 'GAS_BODY', 'GAS_CAMPFIRE', 'GAS_SHARED'])
+        self.assertEqual(sorted(g['fire_old_parts_variant']), ['GAS_BLUR', 'GAS_BODY', 'GAS_CAMPFIRE', 'GAS_SINGLE'])
+        for k in ('water_change', 'fire_change', 'water_old_change', 'fire_old_change'):
+            mean, most = g[k]
+            self.assertLess(mean, 0.001, k)
+            self.assertLess(most, 0.05, k)
+        self.assertGreater(g['water_ways_differ'][0], 0.0005, 'the old shafts and stars give another picture, which the check sees')
+        self.assertGreater(g['fire_ways_differ'][0], 0.0)
+        self.assertTrue(g['same_shader'], 'the same switches give the same compiled shader')
+        self.assertLessEqual(g['made'], 12)
 
     def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
         g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame

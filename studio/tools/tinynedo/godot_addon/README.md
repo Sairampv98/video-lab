@@ -691,19 +691,21 @@ rises, whirls, swells where fuel burns, and goes around balls, boxes, capsules a
 | `light_energy` | a lamp that flickers with the fire; 0: none |
 | `burst(at, how_large, strength)` | an explosion at a place in the world |
 | `steps` | samples along each line of sight; fewer is faster |
+| `compiled_variants` | on: the flame is drawn by a shader compiled for the parts in use (one of the two marches, campfire or plain, body, blur, haze), so the GPU carries no code that does not run; off: one shader with every part, as before |
 
 **`FastWater3D`**: water that moves, in a box that holds it. Rigid bodies float in it or sink, by their weight. `fill_from` and `fill_to`
 say which part of the box is full at the start, `tap` lets more in, `lively` below 1 makes it thick like oil or honey, `cells` is
-the fineness. Bodies can leave the box through its sides: put walls there. It does not wet cloth or fur; put a `FluidArea3D` in the same
+the fineness. `compiled_variants` (on) draws it with a shader compiled for the parts of its light in use, as for the fire. Bodies can leave the box through its sides: put walls there. It does not wet cloth or fur; put a `FluidArea3D` in the same
 place for that.
 
 **`FastBreakable3D`** is a `RigidBody3D` that breaks where something hits it too hard. Give it a convex `mesh`, a `material`, one for the
 `inside`, a `kind` (stone, glass, wood), a number of `pieces` and a `strength`. Set its `mass`. With `freeze` on it is a wall that stands on
 the ground and loses pieces. `hit(at, push)` is a blow from your code, the signal `broke` tells when it happens. It is cut
 when the scene starts; the pieces are bodies of the physics engine you use, and `clean_up` removes them after some seconds.
+`piece_shadows` off: the pieces cast no shadows, which saves a lamp near them from drawing its shadow again every frame.
 
 **Project Settings**, under `tinynedo/`: `soft_bodies_on_gpu`, `found_by_rays`, `air_density` (1.2 kg/m³), `quality` and `quality_automatic`,
-see [Quality](#quality).
+see [Quality](#quality), and `hidden_solvers_wait`: cloth and hair whose node is hidden or stopped are not computed (on).
 
 ## In code
 

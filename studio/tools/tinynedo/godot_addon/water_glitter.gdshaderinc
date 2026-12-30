@@ -57,8 +57,29 @@ float wl_flash(ivec2 c, vec3 n, vec3 ray, vec3 to_light) {
 	return exp(-dot(off, off) / (2.0 * GLINT_SHARP * GLINT_SHARP));
 }
 
-// The flashes at the surface point p, for the low sun and the lamps.
-vec3 wl_glints(vec3 p, vec3 n, vec3 ray) {
+// How often the small waves have the slope that sends light from `to_light` into the eye at all (cloud batch 63): the drawn flashes
+// are dimmed by it, so that a flash far from the middle of the path is dim as well as rare. Before, every flash was as bright as the
+// brightest, and the path an even confetti. The stars still look at the flashes' own brightness.
+float wl_path(vec3 n, vec3 ray, vec3 to_light) {
+	vec3 h = normalize(to_light - ray);
+	float hn = max(dot(h, n), 0.05);
+	float need = length(h - n * dot(h, n)) / hn;            // the needed slope's size; its direction does not matter here
+	return exp(-need * need / (2.0 * GLINT_SPREAD * GLINT_SPREAD));
+}
+
+// A lamp's flashes keep the lamp's colour (cloud batch 63): a warm lamp is so strong that most of its flashes went past white on
+// every channel, an even white confetti over the whole pond. Squeezed softly by the brightest channel, a strong flash ends below
+// GLINT_PEAK in that lamp's colour, and a weak one stays weak.
+const float GLINT_PEAK = 1.0;
+vec3 wl_keep_hue(vec3 c) {
+	float m = max(c.r, max(c.g, c.b));
+	return c / (1.0 + m / GLINT_PEAK);
+}
+
+// The flashes at the surface point p, for the low sun and the lamps, as they reach the eye: the sun's, and the lamps' still unsqueezed.
+// `drawn`: dimmed away from the middle of the path (wl_path), as they are drawn; otherwise as bright as they are, for the stars.
+vec3 wl_glints_raw(vec3 p, vec3 n, vec3 ray, bool drawn, out vec3 lamp) {
+	lamp = vec3(0.0);
 	vec2 g = p.xz / glint_size;
 	ivec2 c = ivec2(floor(g));
 	vec2 centre = vec2(wl_unit(c, 3u), wl_unit(c, 4u)) * 0.6 + 0.2;
@@ -68,12 +89,25 @@ vec3 wl_glints(vec3 p, vec3 n, vec3 ray) {
 	float shine = wl_reflected(max(cos_in, 0.05), WATER_N);
 	vec3 out_ = vec3(0.0);
 	float low = wl_low_sun();
-	if (low > 0.0) { out_ += light * low * 12.0 * wl_flash(c, n, ray, normalize(light_to)); }
+	if (low > 0.0) {
+		vec3 to = normalize(light_to);
+		out_ += light * low * 12.0 * wl_flash(c, n, ray, to) * (drawn ? wl_path(n, ray, to) : 1.0);
+	}
 	for (int k = 0; k < 4; ++k) {
 		if (lamp_at[k].w < 0.5 || lamp_at[k].y <= p.y) { continue; }
-		out_ += lamp_light[k] * glitter * 12.0 * wl_flash(c, n, ray, normalize(lamp_at[k].xyz - p));
+		vec3 to = normalize(lamp_at[k].xyz - p);
+		lamp += lamp_light[k] * glitter * 12.0 * wl_flash(c, n, ray, to) * (drawn ? wl_path(n, ray, to) : 1.0);
 	}
-	return out_ * shine * spot / max(wl_reflected(0.05, WATER_N), 1e-3);
+	float to_eye = shine * spot / max(wl_reflected(0.05, WATER_N), 1e-3);
+	lamp *= to_eye;
+	return out_ * to_eye;
+}
+
+// The flashes as drawn: the lamps' in their own colour.
+vec3 wl_glints(vec3 p, vec3 n, vec3 ray) {
+	vec3 lamp;
+	vec3 sun_ = wl_glints_raw(p, n, ray, true, lamp);
+	return sun_ + wl_keep_hue(lamp);
 }
 
 // Rays of a star round the brightest flashes near this pixel: the flashes of the patches seen a few pixels to the
@@ -94,7 +128,9 @@ vec3 wl_stars(vec3 start, vec3 p, vec3 n, vec2 screen_uv, vec2 pixel_size, mat4 
 			vec3 q = start + ray * t;
 			vec2 g = q.xz / glint_size;
 			ivec2 c = ivec2(floor(g));
-			vec3 bright = wl_glints(vec3((vec2(c) + vec2(wl_unit(c, 3u), wl_unit(c, 4u)) * 0.6 + 0.2) * glint_size, p.y).xzy, n, ray);
+			vec3 lamp;                    // how bright the flash really is, before the lamps' are squeezed into their colour
+			vec3 bright = wl_glints_raw(vec3((vec2(c) + vec2(wl_unit(c, 3u), wl_unit(c, 4u)) * 0.6 + 0.2) * glint_size, p.y).xzy, n, ray, false, lamp);
+			bright += lamp;
 			float lum = dot(bright, vec3(0.3, 0.6, 0.1));
 			float fade = 1.0 - REACH[k] / 18.0;
 			out_ += bright * smoothstep(3.0, 8.0, lum) * 0.06 * fade * fade;

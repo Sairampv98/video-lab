@@ -2,6 +2,19 @@ shader_type spatial;
 // Finds the surface in the grid of liquid.comp and shows what is behind it, bent and dimmed by the depth of the water.
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled;
 
+// Compiled variants (cloud batch 60): water.gd compiles this shader once for each set of parts in use, with TN_VARIANT and the
+// names of those parts defined (fast/variants.gd), so the GPU carries no code for what is off. Without TN_VARIANT every part is in
+// and each is switched by its uniform, as before.
+#ifndef TN_VARIANT
+#define WL_CAUSTICS                                 // the bright lines on the bottom
+#define WL_SHAFTS                                   // shafts of sunlight in the water
+#define WL_SHAFTS_MAP                               // the shafts from the light map (cloud batch 55)
+#define WL_SHAFTS_TRACED                            // the shafts worked out at each place of the ray, the old way
+#define WL_GLITTER                                  // flashes of a low sun and of lamps
+#define WL_STAR_SEARCH                              // rays round the flashes, each pixel looking round itself, the old way
+#define WL_REFLECT                                  // the real scene in the water (cloud batch 57)
+#endif
+
 uniform sampler3D full : filter_linear, repeat_disable;
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest;
@@ -78,33 +91,55 @@ void fragment() {
 		if (length(behind.xyz / behind.w) < first) { uv = SCREEN_UV; behind = seen; }              // what stands in front of the water is not bent into it
 		vec3 bottom = texture(screen, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
 		float sunlit = wl_sunlit();
+#ifdef WL_CAUSTICS
 		if (sunlit * caustics > 0.0) {                                                              // the bright lines where it lies under water
 			vec3 under = (back * vec4(behind.xyz / behind.w, 1.0)).xyz;
 			bottom *= max(0.0, mix(1.0, wl_caustic(under), 0.8 * sunlit * caustics));
 		}
+#endif
 		vec3 through = bottom * exp(-(1.0 - tint) * deep * murk * 4.0);
 		through += tint * (sky * 0.10 + sun * 0.05) * (1.0 - exp(-deep * murk));
+#ifdef WL_SHAFTS
 		if (sunlit * shafts > 0.0) {                                                                // shafts of sunlight that move with the waves
 			through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(eye, way, first, to, FRAGCOORD.xy) - 1.0) * (1.0 - exp(-deep * murk)));
 		}
-		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(n, -way)), 5.0);
-		vec3 r = reflect(way, n);
+#endif
+		// Cloud batch 63: along the sides of the box the top's slope is mostly the box's edge, which tilts the surface outwards.
+		// Reflected with it, the light came at a grazing angle, nearly wholly mirrored, and the mirror was looked up below the ground,
+		// where it sees nothing: a jagged rim of sky round the pond. Within a few cells of the sides the top reflects as the level;
+		// the side of the water itself, seen through the box's wall below the top, keeps its own slope.
+		vec2 wall = 0.5 * size.xz - abs(p.xz);
+		float inner = smoothstep(size.x / cells.x, 3.0 * size.x / cells.x, min(wall.x, wall.y));
+		vec3 nr = n;
+		if (inner < 1.0) {
+			float top = 1.0 - smoothstep(size.y / cells.y, 2.0 * size.y / cells.y, wl_level(clamp(p.xz, -0.5 * size.xz, 0.5 * size.xz)) - p.y);
+			nr = normalize(mix(n, mix(vec3(0.0, 1.0, 0.0), n, inner), top));
+		}
+		float f = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(nr, -way)), 5.0);
+		vec3 r = reflect(way, nr);
 		float low = wl_low_sun();                                                                   // a low sun: flashes instead of one highlight
 		vec3 above = mix(through, sky, smoothstep(-0.2, 0.4, r.y));
+#ifdef WL_REFLECT
 		if (reflect > 0.0) {                                                                         // the real scene, moved by the slope of the waves
 			vec3 at = (MODEL_MATRIX * vec4(p + (r - reflect(way, vec3(0.0, 1.0, 0.0))) * mirror_reach, 1.0)).xyz;   // a tilted wave looks elsewhere
 			vec4 c = mirror_vp * vec4(at, 1.0);
 			vec2 muv = c.xy / c.w * 0.5 + 0.5;
 			muv.y = 1.0 - muv.y;
-			float top = c.w > 0.0 ? smoothstep(0.3, 0.7, n.y) : 0.0;                                  // a steep side of the water stays as before
+			float top = c.w > 0.0 ? smoothstep(0.3, 0.7, nr.y) : 0.0;                                  // a steep side of the water stays as before
 			above = mix(above, texture(mirror_pic, clamp(muv, vec2(0.0), vec2(1.0))).rgb, top);
 			f = mix(f, 0.9, mirror_ * top);
 		}
+#endif
 		vec3 mirrored = above + sun * pow(max(0.0, dot(r, to_sun)), 250.0) * 6.0 * (1.0 - low);
 		ALBEDO = mix(through, mirrored, f);
+#ifdef WL_GLITTER
 		if (glitter > 0.0 && (low > 0.0 || lamps > 0)) {                                           // the glittering path, the lamps
 			vec3 calm = wl_calm_normal(p, n);
-			ALBEDO += wl_glints(p, calm, way) + wl_stars(eye, p, calm, SCREEN_UV, 1.0 / VIEWPORT_SIZE, back * INV_PROJECTION_MATRIX);
+			ALBEDO += wl_glints(p, calm, way);
+#ifdef WL_STAR_SEARCH
+			ALBEDO += wl_stars(eye, p, calm, SCREEN_UV, 1.0 / VIEWPORT_SIZE, back * INV_PROJECTION_MATRIX);
+#endif
 		}
+#endif
 	}
 }

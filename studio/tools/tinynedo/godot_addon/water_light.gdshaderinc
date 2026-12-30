@@ -1,4 +1,5 @@
 // Light under water for FastWater3D (cloud batch 45, R15), included by fast/liquid.gdshader after `much()`.
+// The parts that a compiled variant may leave out (WL_CAUSTICS, WL_SHAFTS, WL_SHAFTS_MAP, WL_SHAFTS_TRACED) are named there.
 // Everything here comes from the computed water itself: the surface is the same level of `full` that liquid.gdshader
 // draws, so the bright lines on the bottom move when a wave passes, and are gone without a sun.
 //
@@ -21,6 +22,8 @@ uniform float shafts = 1.0;                     // 0: no shafts
 uniform int shaft_steps = 8;
 uniform bool shafts_map = false;                // cloud batch 55: look the caustic light up in a map made once a frame
 uniform sampler3D light_map : filter_linear, repeat_disable;   // water_map.comp CAUSTIC, with shafts_map
+uniform sampler2D level_map : filter_linear, repeat_disable;   // water_map.comp LEVEL: each column pressed together, with level_map_on
+uniform bool level_map_on = false;
 
 const float WATER_N = 1.333;
 
@@ -67,6 +70,27 @@ float wl_level(vec2 xz) {
 	return sum * hy;
 }
 
+// The level of wl_level, evened out over a cell: the mean of four places half a cell apart (cloud batch 63). Read straight, the
+// grid's surface is bent only at the edges of its cells, and the bright lines it makes ran along the rows and columns of the
+// grid: long stripes in the water, longest under a low sun. From the map of levels when there is one, which is one look
+// instead of one for each layer of cells.
+float wl_level_soft(vec2 xz) {
+	vec2 q = 0.5 * size.xz / cells.xz;
+	vec4 h;
+	if (level_map_on) {
+		vec2 uv = xz / size.xz + 0.5, d = q / size.xz;
+		if (any(lessThan(uv - d, vec2(0.0))) || any(greaterThan(uv + d, vec2(1.0)))) { return -1.0; }
+		h = vec4(texture(level_map, uv + d).x, texture(level_map, uv + vec2(-d.x, d.y)).x, texture(level_map, uv + vec2(d.x, -d.y)).x, texture(level_map, uv - d).x);
+	} else {
+		h = vec4(wl_level(xz + q), wl_level(xz + vec2(-q.x, q.y)), wl_level(xz + vec2(q.x, -q.y)), wl_level(xz - q));
+	}
+	return min(min(h.x, h.y), min(h.z, h.w)) < 0.0 ? -1.0 : 0.25 * (h.x + h.y + h.z + h.w);
+}
+
+float wl_lv(vec2 xz, bool soft) {
+	return soft ? wl_level_soft(xz) : wl_level(xz);
+}
+
 vec2 wl_land(vec2 at, float h, vec3 n, vec3 sun_way, float floor_y) {    // where a ray of sun entering at (at, h) meets the level floor_y
 	vec3 t = refract(-sun_way, n, 1.0 / WATER_N);
 	return at + t.xz / max(-t.y, 0.05) * (h - floor_y);
@@ -74,7 +98,7 @@ vec2 wl_land(vec2 at, float h, vec3 n, vec3 sun_way, float floor_y) {    // wher
 
 // Sunlight that reaches p under the surface, compared with flat water: more than 1 where the waves gather it into
 // bright lines, less between them, 1 under calm water, above the water and outside it.
-float wl_caustic(vec3 p) {
+float wl_caustic_from(vec3 p, bool soft) {
 	float d = wl_top(p.xz) - p.y;
 	if (d <= 0.0) { return 1.0; }
 	vec3 sun_way = normalize(light_to);
@@ -85,8 +109,8 @@ float wl_caustic(vec3 p) {
 	vec2 wall = 0.5 * size.xz - abs(s);                      // the drops thin out along the sides of the box: no lines from that
 	float near_wall = smoothstep(2.0 * e, 3.5 * e, min(wall.x, wall.y));
 	s -= 0.5 * (ex + ez);                                    // the three places below lie around s, not to one side of it
-	float h00 = wl_level(s), h10 = wl_level(s + ex), h01 = wl_level(s + ez);
-	float h20 = wl_level(s + 2.0 * ex), h11 = wl_level(s + ex + ez), h02 = wl_level(s + 2.0 * ez);
+	float h00 = wl_lv(s, soft), h10 = wl_lv(s + ex, soft), h01 = wl_lv(s + ez, soft);
+	float h20 = wl_lv(s + 2.0 * ex, soft), h11 = wl_lv(s + ex + ez, soft), h02 = wl_lv(s + 2.0 * ez, soft);
 	if (min(min(min(h00, h10), min(h01, h20)), min(h11, h02)) <= 0.0) { return 1.0; }
 	vec3 n00 = normalize(vec3(h00 - h10, e, h00 - h01));
 	vec3 n10 = normalize(vec3(h10 - h20, e, h10 - h11));
@@ -97,6 +121,11 @@ float wl_caustic(vec3 p) {
 	float area = abs(a.x * b.y - a.y * b.x);                 // the patch's size on the bottom over its size at the surface
 	float through = (1.0 - wl_reflected(max(dot(sun_way, n00), 0.0), WATER_N)) / (1.0 - wl_reflected(sun_way.y, WATER_N));
 	return mix(1.0, clamp(through / max(area, 0.06), 0.0, 8.0), near_wall);
+}
+
+// The bottom's bright lines from the level evened out over a cell (cloud batch 63); the shafts keep the plain level, as the light map has it.
+float wl_caustic(vec3 p) {
+	return wl_caustic_from(p, true);
 }
 
 // Shafts of light in the water between `from` and `to` along the view ray `ray` from `start`: the caustic light at
@@ -112,8 +141,14 @@ float wl_shafts(vec3 start, vec3 ray, float from, float to, vec2 pixel) {
 		if (much(q) < edge) { continue; }
 		float w = exp(-2.0 * murk * (t - from));
 		float c;
+#if defined(WL_SHAFTS_MAP) && defined(WL_SHAFTS_TRACED)
 		if (shafts_map) { c = texture(light_map, vec3(q.x / size.x + 0.5, q.y / size.y, q.z / size.z + 0.5)).x; }
-		else { c = wl_caustic(q); }
+		else { c = wl_caustic_from(q, false); }
+#elif defined(WL_SHAFTS_MAP)
+		c = texture(light_map, vec3(q.x / size.x + 0.5, q.y / size.y, q.z / size.z + 0.5)).x;    // a variant: only the map
+#else
+		c = wl_caustic_from(q, false);
+#endif
 		sum += w * c;
 		weight += w;
 	}
@@ -139,7 +174,9 @@ vec3 wl_below(vec3 start, vec3 ray, float to, vec3 behind, vec2 screen_uv, vec2 
 	vec3 seen;
 	if (out_at < 0.0) {
 		seen = texture(screen, clamp(screen_uv, vec2(0.001), vec2(0.999))).rgb;
+#ifdef WL_CAUSTICS
 		if (sunlit * caustics > 0.0) { seen *= max(0.0, mix(1.0, wl_caustic(behind), 0.8 * sunlit * caustics)); }
+#endif
 	} else {
 		vec3 p = start + ray * out_at; float e = size.y / cells.y;
 		vec3 n = -vec3(much(p + vec3(e, 0, 0)) - much(p - vec3(e, 0, 0)), much(p + vec3(0, e, 0)) - much(p - vec3(0, e, 0)), much(p + vec3(0, 0, e)) - much(p - vec3(0, 0, e)));
@@ -157,8 +194,10 @@ vec3 wl_below(vec3 start, vec3 ray, float to, vec3 behind, vec2 screen_uv, vec2 
 		}
 	}
 	vec3 through = seen * exp(-(1.0 - tint) * deep * murk * 4.0) + own * (1.0 - exp(-deep * murk));
+#ifdef WL_SHAFTS
 	if (sunlit * shafts > 0.0) {
 		through = max(vec3(0.0), through + tint * light * 0.25 * sunlit * shafts * (wl_shafts(start, ray, 0.0, deep, pixel) - 1.0) * (1.0 - exp(-deep * murk)));
 	}
+#endif
 	return through;
 }

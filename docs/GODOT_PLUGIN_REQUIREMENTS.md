@@ -224,6 +224,106 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   GPU does at 1080p (targets 1 and 2) can only be measured on the laptop: `bench_effects.gd -- all 1920x1080` and `few`.
   Pictures: `docs/pictures/all_effects_hair_in_mirror_left_out_batch59.png` (the hair in the mirror left, left out right),
   `all_effects_four_frames_batch59.png` (all, four frames in a row).
+- **Shader variants, cloud batch 60.** `fast/variants.gd` compiles a shader once for each set of parts in use (TN_VARIANT and the
+  parts' names defined), keeps it for every node that wants the same, and the shader leaves out what is not named. Water
+  (`fast/liquid.gdshader`, `water_light.gdshaderinc`): WL_CAUSTICS, WL_SHAFTS, WL_SHAFTS_MAP or the old WL_SHAFTS_TRACED,
+  WL_GLITTER, the old WL_STAR_SEARCH, WL_REFLECT; without a sun the lines and the shafts are left out. Fire (`fast/gas.gdshader`):
+  GAS_SHARED or the old GAS_SINGLE (one march instead of both), GAS_CAMPFIRE or GAS_PLAIN, GAS_BODY, GAS_BLUR, HAZE as before.
+  `compiled_variants` on FastWater3D and FastFire3D, on; off is the one shader with every part. A new set of switches costs one
+  compile, once (6 variants in the self-test). Same moment, `selftest.gd variants` (320x240): water with lines, shafts, glitter
+  and a lamp, a campfire with body and blur, variant against the shader with every part, new ways and old ways: brightness
+  differs by 0.0000 (largest 0.000) in all four, against 0.0017 between the new and the old ways. Speed, the commit before
+  (b970a07) against this one, by turns, two turns, medians, lavapipe with 4 CPU cores (Intel Xeon, 2.3 GHz), 640x360,
+  `bench_effects.gd -- water|firelook|all 640x360 5`, whole frame in ms: water from above, drawing only, caustics 28.7 to 26.8,
+  shafts 24.2 to 23.0, glitter 31.6 to 28.9, all on 36.6 to 35.2, all off 23.1 to 22.7; through the side 31.1 to 33.5 with all
+  on, 19.7 to 21.2 with all off (the drift of the machine); campfire looks 23.9 to 24.5, all looks 28.1 to 28.1; `all` 343 to 339,
+  none 51.7 to 50.0. So on lavapipe up to 9 % in the water seen from above and no gain beyond the drift elsewhere. That was
+  expected: lavapipe has no limit of registers per pixel, which is where a GPU pays for code that does not run. The gain on the
+  integrated GPU can only be measured on the laptop, against b970a07: `bench_effects.gd -- water 1920x1080`, `firelook`, `all`.
+  Pictures: `docs/pictures/variants_old_new_batch60.png` (left the shader with every part, right the variant; water, campfire),
+  `variants_four_frames_batch60.png` (variants, four frames in a row).
+- **The fire in company, cloud batch 61.** `bench_effects.gd -- firein` takes the parts of the campfire out of `all` one by one, and
+  every TIME line now ends with the draw calls and triangles of the frame, which are the same on every computer. Lavapipe, 4 CPU
+  cores (Intel Xeon, 2.3 GHz), 640x360, medians of two turns, frame ms / draw calls: all 415 / 241; without the volume 421 / 241;
+  without the lamps 408 / 116; without the four highlight lamps 420 / 238; without the shadow 386 / 117; the flame left out of the
+  mirror 424 / 235; the mirror without lamp shadows 413 / 177; simulation stopped 436 / 239; without the whole fire 383 / 113; with
+  haze 428 / 243. So the fire's cost in company is its shadow: 124 of the fire's 128 draw calls. Godot draws an omni lamp's shadow
+  again in every frame in which anything near it moves (the cape, the falling pieces of glass: 12 pieces are about 90 calls), and the
+  pond's mirror, a viewport of its own, draws it a second time (64 calls). The simulation and the volume barely show on lavapipe at
+  this size; haze adds no copy of the picture in `all`, because the water copies it already. Done: FastWater3D `mirror_shadows`, off:
+  the mirror lights with the lamps but draws none of their shadows (a film always has them). On is the old way. The commit before
+  (e46ac67) against this one, by turns, `bench_effects.gd -- all 640x360 5`, six measurements each: `all` 243 to 179 draw calls,
+  frame 434 to 448 ms (the drift of the machine: no gain on lavapipe, which is limited by filling pixels, not by calls); none 66 to
+  67. The picture: brightness unchanged (mean 0.0000), the picture in the water unchanged too (largest 0.01). On the laptop, against
+  e46ac67: `bench_effects.gd -- all 1920x1080` and `firein 1920x1080`. Not done, for SAI: the pieces of breaking glass could leave
+  the fire's shadow out (`shadow_caster_mask`), another 90 calls, but the shards' shadows would go. Pictures:
+  `docs/pictures/mirror_shadows_old_new_batch61.png` (left the old way, right the new), `mirror_shadows_old_new_mirror_batch61.png`
+  (the mirror's own picture, old and new).
+- **Solvers that wait, cloud batch 62.** On lavapipe `all none` took 64 ms a frame but drew in 7: the solver of cloth and hair
+  (`fast/world.gd`) went on computing and drawing the hidden, stopped character, about 50 ms on the CPU. Now an entry of the solver
+  waits while its node is hidden or stopped (a soft body: as `still` says, or hidden): hair is neither stepped nor drawn, and when
+  every entry waits the whole tick is left out. Shown again, it goes on where it was. Hidden water waits too, as hidden fire did
+  already. Project setting `tinynedo/hidden_solvers_wait`, on; off is the old way. Not done: cloth that runs beside waiting cloth
+  still pays for it, because all cloth is stepped together in one buffer. The commit before (a6dc3a8) against this one, lavapipe,
+  4 CPU cores (Intel Xeon, 2.3 GHz), 640x360, `bench_effects.gd -- all 640x360 5`, three measurements each, medians: `all none`
+  64.3 to 10.3 ms (draw 7.4 to 6.5), `all` 416 to 433 (the drift of the machine). With the effects' nodes freed one by one the
+  frame stays at 10 ms: what is left is the floor, the wall and the sun of the scene (`empty`, a smaller scene, 5.5). On the
+  laptop, against a6dc3a8: `bench_effects.gd -- all 1920x1080` (the line "all none", 9.1 ms on 28 December) and `empty 1920x1080`.
+- **Stripes in the campfire, cloud batch 63 (part).** The cause: with `shared_march` each 2x2 block took its place in the jitter
+  pattern (interleaved gradient noise) from every other pixel, `px / 2 * 2`, and on every other pixel that pattern runs in long
+  lines. Now each block takes the block's own place. Measured with the self-test `stripes` (a close-up at 640x360; the difference
+  to a reference of 256 places, blurred 9x9 and taken away, then blurred 4x4, so that the grain of a pixel or of a block is gone and
+  what is left runs in lines; in 255ths of brightness): shared 0.57 before, 0.34 now, every pixel on its own 0.12. What is left of
+  the shared way is a grain of 2x2 blocks, no lines (4x crops: `docs/pictures/campfire_stripes_old_new_single_batch63.png`, the old
+  shared way, the new one, every pixel on its own). Tried and dropped: a jitter of each pixel's own (lines 1.67) and white noise per
+  block (0.70). FSR from half size: `FastQuality.half_size(viewport)` for games and previews (a film stays at full size), and
+  `bench_effects.gd -- PART WxH WARM fsr`. While a viewport draws smaller and scales up, `FastFire3D.shares()` leaves the shared way
+  out: scaled up, shared 1.27, every pixel on its own 0.29 (`campfire_fsr_shared_own_batch63.png`, left shared, right on its own).
+  On lavapipe FSR does not pay: `firelook 1280x720`, the campfire 72 ms at full size, 87 with FSR from half size (4 CPU cores);
+  the laptop measured 14.7 at full size and 6.3 with FSR on 29 December. On the laptop: `bench_effects.gd -- firelook 1920x1080`
+  and `firelook 1920x1080 30 fsr`, against 4c76ee4, and 4x crops of both. The look of threejs-fire-pro (finer tongues, glowing
+  wood) is not begun.
+  The four faults in `all`, cloud batch 63, rest (self-test `allfaults`: the scene of `all` at 960x540, one still moment, against
+  dad51b8). **Confetti:** the campfire's lamps were so strong that each flash went past white on every channel, and each was as
+  bright as the brightest. A lamp's flashes now keep its colour, squeezed softly by the brightest channel to at most 1
+  (`wl_keep_hue`), and every flash, of the sun too, is weighted by how often the small waves have the slope it needs, so that flashes
+  far from the middle of the path are dim as well as rare; lamps with `light_specular` 0 (the fire's shadow lamp) give none. White
+  pixels on the pond 230 to 64. **Blue rim:** along the box's sides the surface's slope is mostly the box's edge; reflected with it,
+  the light came at a grazing angle, nearly wholly mirrored, and the mirror was looked up below the ground, where it sees only the
+  sky. Within three cells of the sides the reflection takes the level. Pixels of the pond in the sky's colour (magenta in the test)
+  3,083 to 21. **Blob in the glass:** the glass drew every lamp, the shadow lamp too, as a round disc. Now only lamps with a highlight,
+  each as a tongue, round at its foot and narrowing upwards (`lamp_width` 0.05, `lamp_height` 0.3 radians); the largest bright patch
+  1.1 to 8.2 times taller than wide; the shine test still holds (no blinding white, glow 3,435 pixels). **Stripes in the water:** the
+  bottom's bright lines are worked out from the grid's surface, which bends only at the edges of its cells, so they ran along the
+  rows and columns of the grid, longest under the low sun. The level is now the mean of four places half a cell apart
+  (`wl_level_soft`, and the same in the light map's `lv`), read from the map of levels, one look instead of one for each layer.
+  Long lines down the screen, the bottom's lines alone: 0.22 to 0.069 (plain water 0.04); the lines are calmer, not gone. Time on
+  lavapipe, `bench_effects.gd -- all 640x360 5`, six turns each by turns (4 CPU cores): 408 ms before, 407 after, the same draw
+  calls. On the laptop: `bench_effects.gd -- all 1920x1080` and `water 1920x1080`, against dad51b8. Pictures (1920x1080, lavapipe):
+  `docs/pictures/batch63_four_faults_old_new.png` (2x crops of each fault, before and after), `batch63_all_old_new.png`. The sun's own
+  flashes stay white: the sun is white. Lamps count their `light_specular` as Godot does (1 at the default 0.5).
+- **Shadows of the pieces of glass, a switch (SAI, 29 December).** `FastBreakable3D.piece_shadows`, on: the pieces cast shadows as
+  before; off: none, from any light, so the campfire does not draw its shadow again for every falling piece. `all_effects.gd`:
+  `fx.glass_shadows`; `bench_effects.gd -- firein` has the case "glass shadows". The commit before (fe1cde7) against this one,
+  lavapipe, 4 CPU cores, 640x360, medians of two turns, draw calls / frame ms: `all` 179 / 360 before, 178 / 341 now with the
+  shadows on; with them off 131 / 323. On the laptop, against fe1cde7: `bench_effects.gd -- firein 1920x1080`, the lines "all"
+  and "all but fire glass shadows".
+- **A material drawn by a small neural network, cloud batch 72.** `studio/tools/neural_material`: `make_shader.py` writes the Godot
+  shader with the weights as constants (no NVIDIA feature), now with `tiles` and `--raw`, which draws the network's own numbers
+  unshaded (`show` 0 colour, 1 normal, 2 roughness). `random_net.py` makes a material of the same shape as `train.py`'s with random
+  weights and smooth noise in the grids, since the cloud machine has no torch. `tests.test_neural_material`: the shader and
+  `decode.py` differ by at most 2 of 255 (self-test part `neural DIR`; on lavapipe the largest difference was 2, the mean 0.15).
+  `bench_effects.gd -- neural`: a wall with that made-up material (`scenes/neural_wall`, 312 KB), once with ordinary maps baked from
+  the network at 1024x1024 with mipmaps, once drawn by the network; near (straight on, 4 times across) and far (tilted away like a
+  floor, 24 times across). Lavapipe, 4 CPU cores, 640x360, medians of three turns, whole frame: near 17.4 ms with maps, 24.2 with
+  the network; far 15.9 and 19.7. The laptop measured 28 December at 1920x1080: 9.5 ms against 4.0. **Far away:** the network's
+  grids have no mipmaps, and its sin and cos inputs run at the fine grid's own frequency, so once a cell of the fine grid is smaller
+  than a pixel the inputs are read too sparsely: moire and shimmer where the maps are smooth (`docs/pictures/neural_wall_maps_network_batch72.png`,
+  top near, bottom far, left maps, right network). Not tried yet, cheapest first: fade the sin and cos inputs out with `fwidth(uv)`
+  (they only carry the finest detail); mipmaps on the grids (the network is not linear, but neighbouring cells hold similar numbers);
+  beyond a set distance a small ordinary map baked from the network (64x64, 48 KB). Whether the network stays is open: it needs a
+  real material trained on the T4 (`train.py`), then the laptop's timing against ordinary maps of the same look, and against ordinary
+  maps shrunk to the same number of bytes. On the laptop: `bench_effects.gd -- neural 1920x1080`, with `neural_wall` beside it.
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

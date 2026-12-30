@@ -102,10 +102,10 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 57 | Plugin: reflections in water, by angle and with the switch `mirror`, M3, M4 (B) | L | done, 62b3f7c |
 | 58 | Plugin: smooth metal and glass, M1, M2 (B) | M | done, d330328 |
 | 59 | Plugin: one scene with every effect, for the target of 60 (B) | M | done, 0c3c9d0 |
-| 60 | Plugin: shader variants, so that a weak GPU does not pay for code that does not run (B) | M | open |
-| 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | open |
-| 62 | Plugin: solvers that wait cost about 5 ms (B) | M | open |
-| 63 | Plugin: faults in the picture of `all` (B) | M | open |
+| 60 | Plugin: shader variants, so that a weak GPU does not pay for code that does not run (B) | M | done, bc715c8 |
+| 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | done, d5e99cc |
+| 62 | Plugin: solvers that wait cost about 5 ms (B) | M | done, 41fb58e |
+| 63 | Plugin: faults in the picture of `all` (B) | M | done, a1578b1 d56f8f4 and the four faults in `all` 8685488 |
 | 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | done 30 December, fe57c58: walker body, clothes, hair, hands and mouth laid out, stretch p95 1.08 to 1.10 (mouth 1.43), overlap under 0.15% |
 | 65 | Scene builder, step 1: a sentence to a checked layout and a grey scene (D) | L | done 30 December, 05f1878: layout/1 with six checks in plain sentences; alley, kitchen and forest camp as grey Godot scenes |
 | 66 | Scene builder, step 2: props, light and camera (D, after 65) | L | done 30 December, 54b0db2: sample props and shelf characters in their boxes, the rest grey with a note; light and camera from the script's words; moves in Godot come back into the layout |
@@ -114,7 +114,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | done 30 December, 2be3103: check in plain sentences and --fix (weights, size, facing); the foot rule held the standing foot on 12 Mesh2Motion clips (slide 1.5 to 5.5 mm a frame down to 0), let go over 8 frames; stand-in for the laptop's 36 recordings |
 | 70 | The shot check (D, after 66) | M | done 30 December, 7d9d728: subject in the picture, cut off, too small, hidden; floats, sinks, goes through; blank, stutter, jump, flicker, camera jumps; every fault made on purpose found; on the lion and rabbit film 1 fault, a real one (the rabbit hidden behind the lion in s06), no false alarm |
 | 71 | Asset editor, step 1: see the parts (D) | M | done 30 December, a6ecf9e: the desk's Parts page lists every model of a video (asset_parts.py) and opens it with parts to tick, face shapes on sliders and clips; tested on a stand-in MakeHuman man (no Blender here): hat off, blink, walk |
-| 72 | Plugin: a small neural network draws a material (B) | M | open |
+| 72 | Plugin: a small neural network draws a material (B) | M | done, 5852f1b |
 | 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d; wrist edge, thumb fold and a clip of the hand moving fixed 29 December |
 | 74 | The mouth from Kokoro's phoneme times (E) | M | done 29 December: lips shut on 151 of 151 m, b, p, jaw open on 72 of 72 a |
 | 75 | GNM Body fitted to a sheet3d character, as a rigged GLB (E, after 77) | L | done 29 December, 1a01964: four people fitted in 10 s each, 64 joints and 24 twist helpers; BODY_75.md |

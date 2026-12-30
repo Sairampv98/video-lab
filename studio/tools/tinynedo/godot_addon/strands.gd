@@ -233,6 +233,7 @@ func _grow() -> void:
 				roots[int(made.root[s * 8 + k])] = true
 		h.ground.bends = pose.bends(topo, PackedInt32Array(range(topo.points.size())), PackedInt32Array(roots.keys()))
 	h.ground.wearers = [h]
+	h.node = self
 	_hair = h
 	_read()
 	_world = World.of(self)

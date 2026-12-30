@@ -1140,6 +1140,11 @@ class Desk:
         return {'ok': True, 'problems': problems, 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
                 + '; press Run on / re-render to make the video'}
 
+    def parts_data(self):
+        """the Parts page (batch 71): every model of this job, its folder and what it made, with its parts, face shapes and clips"""
+        import asset_parts as AP
+        return {'models': AP.models([self.here, self.out])}
+
     def models_data(self):
         import gen3d
         d = self.script() or {}
@@ -1839,6 +1844,8 @@ def make_handler(desk, key):
                     return self.send(200, desk.script_save(d.get('script')))
                 if u.path == '/api/models':
                     return self.send(200, desk.models_data())
+                if u.path == '/api/parts':
+                    return self.send(200, desk.parts_data())
                 if u.path == '/api/models_save':
                     return self.send(200, desk.models_save(d['group'], d['id'], d['fields']))
                 if u.path == '/api/moves':

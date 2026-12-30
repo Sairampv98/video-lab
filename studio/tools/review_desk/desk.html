@@ -91,6 +91,7 @@ function pageSig() {
   if (cur === '__moves') return 'moves';
   if (cur === '__driver') return 'driver';
   if (cur === '__setup') return 'setup';
+  if (cur === '__parts') return 'parts';
   if (cur === '__new') return 'new';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
@@ -125,6 +126,7 @@ async function load() {
   if (cur === '__moves' && $('#moves')) return;            // and the Movements page
   if (cur === '__driver' && $('#driver')) return;          // and the Driver page
   if (cur === '__setup' && $('#setup')) return;            // and the Set up page
+  if (cur === '__parts' && $('#parts')) return;            // and the Parts page
   if (cur === '__new' && $('#newvideo')) return;           // and the New video page
   keepUI(draw); SIG = pageSig();
 }
@@ -140,6 +142,7 @@ function drawNav() {
   mk('__choices', 'Choices: thumbnail, voices, pacing', '', '★');
   mk('__models', 'Models: pictures, generators, words', '', '★');
   mk('__moves', 'Movements: clips for each character', '', '★');
+  mk('__parts', 'Parts: every model, part by part', '', '★');
   mk('__driver', 'Driver: an LLM at the review stops', '', '★');
   mk('__setup', 'Set up: what this computer needs', '', '⚙');
 }
@@ -153,6 +156,7 @@ function draw() {
   if (cur === '__moves') return drawMoves(m);
   if (cur === '__driver') return drawDriver(m);
   if (cur === '__setup') return drawSetup(m);
+  if (cur === '__parts') return drawParts(m);
   if (cur === '__new') return drawNew(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
@@ -479,6 +483,38 @@ async function drawSetup(m) {
     <h3>This computer</h3><ul>${d.computer.map(c => `<li class="${c.ok ? '' : 'setup-note'}">${esc(c.text)}</li>`).join('')}</ul>
     <p class="dim">Settings file: ${esc(d.settings)}. Versions are checked by tools/check_pins.py.</p></div>`;
   $('#setupagain').onclick = () => drawSetup(m);
+}
+// ---- Parts (batch 71, "See the parts" in docs/ASSET_EDITOR_PLAN.md): every model of this job, from tools/asset_parts.py,
+// opened one at a time in the same 3D view as a stage's model: a tick for each part, a slider for each face shape, a clip
+async function drawParts(m, pick) {
+  m.innerHTML = '<div id="parts"><h2>Parts</h2><div class="dim">Looking for models…</div></div>';
+  const d = await (await fetch('/api/parts', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  if (cur !== '__parts') return;
+  const word = {character: 'Characters', prop: 'Props', place: 'Places', unreadable: "Can't be read"};
+  const list = d.models || [];
+  m.innerHTML = `<div id="parts"><h2>Parts <small class="dim">every model of this video: show and hide its parts, move its face, play a clip</small></h2>
+    ${list.length ? '' : '<p class="dim">No models (.glb) in this video\'s folders yet.</p>'}
+    <div style="display:flex;gap:12px;align-items:flex-start">
+      <div style="width:260px;max-height:70vh;overflow:auto">
+        <input type="text" id="partsfind" placeholder="find a model" style="width:95%">
+        <div id="partslist"></div></div>
+      <div class="viewer" id="partsview" style="flex:1"><p class="dim">Pick a model on the left.</p></div></div></div>`;
+  const show = () => { const q = $('#partsfind').value.trim().toLowerCase(), box = $('#partslist'); box.innerHTML = '';
+    let kind = null;
+    for (const [i, x] of list.entries()) {
+      if (q && !(x.name + ' ' + x.where).toLowerCase().includes(q)) continue;
+      if (x.kind !== kind) { kind = x.kind; box.insertAdjacentHTML('beforeend', `<p style="margin:8px 0 2px"><b>${esc(word[kind] || kind)}</b></p>`); }
+      const b = document.createElement('button'); b.className = 'parts-model'; b.dataset.model = x.where; b.style.cssText = 'display:block;width:100%;text-align:left;margin:2px 0';
+      b.innerHTML = `${esc(x.name)} <small class="dim">${x.kind === 'unreadable' ? esc(x.error) : `${x.parts.length} parts${x.shapes.length ? `, ${x.shapes.length} face shapes` : ''}${x.clips.length ? `, ${x.clips.length} clips` : ''}`}<br>${esc(x.where)}</small>`;
+      b.onclick = () => open(i); box.append(b); } };
+  const open = i => { const x = list[i], v = $('#partsview'); v.innerHTML = '';
+    document.querySelectorAll('.parts-model').forEach(e => e.classList.toggle('on', e.dataset.model === x.where));
+    if (x.kind === 'unreadable') { v.innerHTML = `<p>${esc(x.where)} can't be read: ${esc(x.error)}</p>`; return; }
+    const p = document.createElement('div'); p.className = 'pane'; p.innerHTML = `<span class="tag">${esc(x.where)}</span>`; v.append(p);
+    modelView(p, furl(x.path)); };
+  $('#partsfind').oninput = show; show();
+  const first = list.findIndex(x => x.where === pick);
+  if (first >= 0) open(first);
 }
 async function drawModels(m) {
   m.innerHTML = '<div id="models"><h2>Models</h2><div class="dim">Looking for generators and accelerators…</div></div>';

@@ -113,7 +113,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 68 | detail3d, step 2: accepted close-ups to normal and height maps (D, after 64 and 67) | L | done 30 December, ec555b8: no neural network; relief from the fine light, blended over overlapping close-ups by depth, facing and a faded edge; tested with drawn stand-in detail |
 | 69 | anim3d, step 1: any GLB in, faults listed, clips added (D) | L | done 30 December, 2be3103: check in plain sentences and --fix (weights, size, facing); the foot rule held the standing foot on 12 Mesh2Motion clips (slide 1.5 to 5.5 mm a frame down to 0), let go over 8 frames; stand-in for the laptop's 36 recordings |
 | 70 | The shot check (D, after 66) | M | done 30 December, 7d9d728: subject in the picture, cut off, too small, hidden; floats, sinks, goes through; blank, stutter, jump, flicker, camera jumps; every fault made on purpose found; on the lion and rabbit film 1 fault, a real one (the rabbit hidden behind the lion in s06), no false alarm |
-| 71 | Asset editor, step 1: see the parts (D) | M | open |
+| 71 | Asset editor, step 1: see the parts (D) | M | done 30 December, a6ecf9e: the desk's Parts page lists every model of a video (asset_parts.py) and opens it with parts to tick, face shapes on sliders and clips; tested on a stand-in MakeHuman man (no Blender here): hat off, blink, walk |
 | 72 | Plugin: a small neural network draws a material (B) | M | open |
 | 73 | Real hands: the astra-hand mesh on our characters (E, after 77) | L | done, e10af3d; wrist edge, thumb fold and a clip of the hand moving fixed 29 December |
 | 74 | The mouth from Kokoro's phoneme times (E) | M | done 29 December: lips shut on 151 of 151 m, b, p, jaw open on 72 of 72 a |

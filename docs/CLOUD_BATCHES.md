@@ -106,7 +106,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 61 | Plugin: why the fire costs 14 ms in company and 8 alone (B) | M | open |
 | 62 | Plugin: solvers that wait cost about 5 ms (B) | M | open |
 | 63 | Plugin: faults in the picture of `all` (B) | M | open |
-| 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | open |
+| 64 | material3d, step 1: texture layout for every part, a swatch laid on a part (D) | L | done 30 December, fe57c58: walker body, clothes, hair, hands and mouth laid out, stretch p95 1.08 to 1.10 (mouth 1.43), overlap under 0.15% |
 | 65 | Scene builder, step 1: a sentence to a checked layout and a grey scene (D) | L | open |
 | 66 | Scene builder, step 2: props, light and camera (D, after 65) | L | open |
 | 67 | detail3d, step 1: close-up views, and the check that refuses a moved outline (D) | L | open |

@@ -206,7 +206,7 @@ class DropIn(unittest.TestCase):
                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900 if SOFT else 110)
             return part, r.stdout + r.stderr
         with ThreadPoolExecutor(3) as pool:
-            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'stripes', 'allfaults', 'variants', 'break', 'replay', 'fallback', 'placed')))
+            cls.logs = dict(pool.map(run, ('dropin', 'contact', 'seen', 'net', 'weight', 'wet', 'wear', 'outfit', 'fur', 'longhair', 'celhair', 'celwet', 'celmove', 'flesh', 'shapes', 'skin', 'quality', 'fire', 'firecheap', 'late', 'firecarry', 'fireblow', 'firefuel', 'campfire', 'firelook', 'fireglow', 'water', 'waterlight', 'waterglitter', 'waterlightmap', 'watermirror', 'shine', 'alleffects', 'firecompany', 'waiting', 'stripes', 'allfaults', 'variants', 'savings', 'break', 'replay', 'fallback', 'placed')))
 
     @classmethod
     def tearDownClass(cls):
@@ -492,6 +492,22 @@ class DropIn(unittest.TestCase):
         self.assertGreater(g['fire_ways_differ'][0], 0.0)
         self.assertTrue(g['same_shader'], 'the same switches give the same compiled shader')
         self.assertLessEqual(g['made'], 12)
+
+    def test_the_savings_for_all_in_16_7_ms_have_their_switches(self):
+        g = self.part('savings')               # cloud batch 83, in the scene of all at one still moment
+        self.assertEqual((g['soft_off'], g['soft_on']), (False, True), 'the water reads the evened-out level from its map when asked')
+        mean, most = g['water_soft_change']
+        self.assertLess(mean, 0.01, 'one look of the map gives the picture of four looks (in 255ths)')
+        self.assertLess(most, 2.0)
+        self.assertAlmostEqual(g['soft_shadow_size'], 0.15, places=3)
+        self.assertEqual(g['shadow_size_hard_shadow'], 0.0, 'hard_shadow: the shadow lamp has no size')
+        self.assertGreater(g['hard_shadow_change'][0], 0.0, 'and the shadows change, which the check sees')
+        self.assertEqual(g['hard_shadow_back'], [0.0, 0.0], 'switched back, the picture is as before')
+        four, two, none = g['lamps_4'], g['lamps_two_highlights'], g['lamps_no_highlights']
+        self.assertEqual((four[0], two[0], none[0]), (4, 2, 0), 'highlight_lamps: as many highlight lamps lit as asked')
+        self.assertAlmostEqual(two[1], four[1], delta=0.01 * four[1], msg='two lamps give the light of four')
+        self.assertAlmostEqual(none[2], four[1] + four[2], delta=0.01 * (four[1] + four[2]), msg='none: the main lamp takes their light')
+        self.assertGreater(g['two_highlights_change'][0], g['two_highlights_back'][0], 'fewer highlights change the picture')
 
     def test_hair_ink_does_not_crawl_and_can_come_from_a_few_hairs_of_each_lock(self):
         g = self.part('celmove')               # cloud batch 56: the camera goes round still hair by a quarter of a degree a frame

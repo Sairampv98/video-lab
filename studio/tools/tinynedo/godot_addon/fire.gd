@@ -115,6 +115,13 @@ const SHADOW_STILL := 0.2                      # campfire: how far, in radii, th
 @export_range(0, 4000, 10) var embers := 0
 ## Lights what is around it. 0: no light.
 @export_range(0.0, 20.0, 0.1) var light_energy := 2.0
+## Cloud batch 83, a saving that can be seen, so off: the campfire's shadow lamp has a hard-edged filtered shadow (light_size 0)
+## instead of the soft one that grows with the distance from what casts it, which costs on every pixel the lamp lights.
+@export var hard_shadow := false
+## Cloud batch 83, a saving that can be seen, so 4: how many of the campfire's four highlight lamps (the layers that glow most)
+## are lit. Each lamp lights every pixel in its reach, 6 m round a campfire, which is the whole scene of `all`. Fewer lamps share the
+## light of the others, so the scene is as bright; the highlight in shiny things gets shorter. 0: the main lamp takes it all.
+@export_range(0, 4) var highlight_lamps := 4
 
 ## Why nothing burns, or nothing.
 var why_not := ""
@@ -131,6 +138,7 @@ var _clock := 0.0
 var _flash := 0.0                              # light of the explosions, fades
 var _mean_glow := 0.0                          # campfire: the glow of the last seconds, which the lamp's strength is measured against
 var _glows: Array[OmniLight3D] = []            # campfire: the lamps of the tall highlight
+var _shown_glows := 4                          # how many of them highlight_lamps last showed
 var _highlight_reach := 1.0                    # campfire: how far the highlight lamps reach, against the main one (0.35 tried: black shadows, 3 % saved)
 var _logs: ShaderMaterial                      # logs_look(), when asked for
 var _log_heat := 0.0                           # how hot the logs are: follows the fire's heat slowly
@@ -330,9 +338,10 @@ func blown_at(at: Vector3) -> float:
 ## red to white-yellow with how hot the glowing gas is. Four more lamps stand in the four layers that glow most: a highlight in shiny
 ## things as tall as the flame, while the main lamp gives the shadows and no highlight of its own.
 func _light_from_heat(dt: float) -> void:
+	if _lamp.light_size != (0.0 if hard_shadow else 0.15):
+		_lamp.light_size = 0.0 if hard_shadow else 0.15
 	if _glows.is_empty():
 		_lamp.shadow_enabled = true
-		_lamp.light_size = 0.15
 		_lamp.light_specular = 0.0
 		for k in 4:
 			var l := OmniLight3D.new()
@@ -368,17 +377,26 @@ func _light_from_heat(dt: float) -> void:
 	_lamp_at = at if _lamp_at == Vector3.INF else _lamp_at.lerp(at, 1.0 - exp(-dt / 0.3))
 	if _lamp.position.distance_to(_lamp_at) > SHADOW_STILL * radius:
 		_lamp.position = _lamp_at
-	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * strength, 0.5)
 	var order := range(8)
 	order.sort_custom(func(a: int, b: int) -> bool: return g[a * 5] > g[b * 5])
+	var four := 0.0                                         # highlight_lamps (cloud batch 83): the light of the four, shared by those that are lit
+	var lit := 0.0
 	for k in 4:
+		four += g[order[k] * 5]
+		lit += g[order[k] * 5] if k < highlight_lamps else 0.0
+	if highlight_lamps != _shown_glows:
+		_shown_glows = highlight_lamps
+		for k in 4:
+			_glows[k].visible = k < highlight_lamps
+	_lamp.light_energy = lerpf(_lamp.light_energy, light_energy * strength * (1.0 + (0.5 * four / all if highlight_lamps == 0 else 0.0)), 0.5)
+	for k in highlight_lamps:
 		var layer: int = order[k]
 		var l := _glows[k]
 		l.light_color = colour
 		if l.omni_range != _lamp.omni_range * _highlight_reach:
 			l.omni_range = _lamp.omni_range * _highlight_reach
 		l.position = Vector3(g[layer * 5 + 1], g[layer * 5 + 2], g[layer * 5 + 3]) - _lamp.position    # the lamps are children of the main one
-		l.light_energy = 0.5 * light_energy * strength * g[layer * 5] / all
+		l.light_energy = 0.5 * light_energy * strength * g[layer * 5] / all * four / maxf(lit, 1e-6)
 
 
 ## A material for the logs of this fire (cloud batch 54): bark that chars towards the flame and cracks that glow with its heat, which

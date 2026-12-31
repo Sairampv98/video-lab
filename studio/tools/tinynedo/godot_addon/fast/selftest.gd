@@ -3500,3 +3500,103 @@ func _fallback() -> void:
 	got["impulse_m"] = any.get_point_transform(0).z - 0.5
 	got["on_gpu"] = Takeover.driver(plain) != null or ours.on_gpu()
 	await _fur()
+
+
+
+## Cloud batch 83: the savings for `all` in 16.7 ms, each with its own switch, in the scene of bench_effects.gd all at one still moment.
+## soft_level_map (water, on): the picture against four looks, the same. hard_shadow and highlight_lamps (fire, off, they can be seen):
+## what they change, and that fewer highlight lamps give the same light in all. With a folder as the second argument, the pictures
+## before and after go there, at 960x540.
+func _savings() -> void:
+	var keep: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	var wide := Vector2i(960, 540) if keep != "" else Vector2i(480, 270)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.3, 0.4, 0.55)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.7)
+	env.environment.ambient_light_energy = 0.6
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	stage.add_child(sun)
+	var fx := AllEffects.build(stage, sun)
+	var view := SubViewport.new()
+	view.size = wide
+	view.world_3d = root.world_3d
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	view.add_child(cam)
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	fx.pond.star_camera = cam
+	for t in 150:
+		await physics_frame
+	var f: Fire = fx.fire
+	var w: Water = fx.pond
+	for n: Node in [f, w, fx.cape, fx.hair]:              # one still moment
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+	var wl: ShaderMaterial = w._box.material_override
+	var shot := func() -> Image:
+		w._light(wl)
+		for k in 30:                                    # the lamps' strengths settle on the switches as they are
+			f._light_from_heat(0.0)
+		await process_frame
+		await process_frame
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		return view.get_texture().get_image()
+	var change := func(a: Image, b: Image) -> Array:       # mean and largest change of brightness, in 255ths
+		var sum := 0.0
+		var most := 0.0
+		for y in a.get_height():
+			for x in a.get_width():
+				var d := absf(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance()) * 255.0
+				sum += d
+				most = maxf(most, d)
+		return [snappedf(sum / (a.get_width() * a.get_height()), 0.001), snappedf(most, 0.1)]
+	var lamps := func() -> Array:                         # highlight lamps lit, their light in all, the main lamp's
+		var lit := 0
+		var sum := 0.0
+		for l: OmniLight3D in f._glows:
+			if l.visible:
+				lit += 1
+				sum += l.light_energy
+		return [lit, snappedf(sum, 0.001), snappedf(f._lamp.light_energy, 0.001)]
+	var pics := {}
+	var warm1: Image = await shot.call()
+	var warm2: Image = await shot.call()
+	got.still_change = change.call(warm1, warm2)
+	w.soft_level_map = false
+	pics.water_four_looks = await shot.call()
+	got.soft_off = wl.get_shader_parameter("soft_map_on")
+	w.soft_level_map = true
+	pics.water_one_look = await shot.call()
+	got.soft_on = wl.get_shader_parameter("soft_map_on")
+	got.water_soft_change = change.call(pics.water_four_looks, pics.water_one_look)
+	got.lamps_4 = await lamps.call()
+	got.soft_shadow_size = f._lamp.light_size
+	for way in ["hard_shadow", "two_highlights", "no_highlights"]:   # each against the picture without it just before and just after
+		var before: Image = await shot.call()
+		f.hard_shadow = way == "hard_shadow"
+		f.highlight_lamps = {"two_highlights": 2, "no_highlights": 0}.get(way, 4)
+		pics["fire_" + way] = await shot.call()
+		got["lamps_" + way] = await lamps.call()
+		got["shadow_size_" + way] = f._lamp.light_size
+		f.hard_shadow = false
+		f.highlight_lamps = 4
+		var after: Image = await shot.call()
+		got[way + "_change"] = change.call(before, pics["fire_" + way])
+		got[way + "_back"] = change.call(before, after)
+		pics["fire_before_" + way] = before
+	if keep != "":
+		for k in pics:
+			pics[k].save_png(keep.path_join("savings_%s.png" % k))
+		for n: Node in [f, w, fx.cape, fx.hair]:          # four frames in a row, everything moving, the savings as they come
+			n.process_mode = Node.PROCESS_MODE_INHERIT
+		for k in 4:
+			await physics_frame
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			view.get_texture().get_image().save_png(keep.path_join("savings_frame_%d.png" % k))

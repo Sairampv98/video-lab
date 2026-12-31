@@ -266,6 +266,8 @@ func _attach_model(node: Node3D, m: Dictionary, n: Dictionary) -> bool:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if n.get("clips") != null:
 			_character(node, inst, n)
+		elif n.has("face") and (n["face"] as Dictionary).has("curves"):
+			_face_player(node, inst, n)       # a head alone, without clips: its face shapes from the curves (batch 82)
 	stats.models += 1
 	return true
 
@@ -316,16 +318,23 @@ func _character(node: Node3D, model: Node, n: Dictionary) -> void:
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	tree.active = true
 	if n.has("face"):
-		var sks := model.find_children("*", "Skeleton3D", true, false)
-		if not sks.is_empty():
-			var fp := Node.new()
-			fp.name = "Face"
-			fp.set_script(load("res://addons/previz2godot/face_player.gd"))
-			fp.set_meta("face", n["face"])
-			node.add_child(fp)
-			own(fp)
-			fp.set("skeleton_path", fp.get_path_to(sks[0]))
-			fp.add_to_group("shot_time", true)
+		_face_player(node, model, n)
+
+
+## face_player.gd beside the model: the jaw, blinks and the face curves of the shot (with no skeleton only the curves and the lids)
+func _face_player(node: Node3D, model: Node, n: Dictionary) -> void:
+	var sks := model.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty() and not (n["face"] as Dictionary).has("curves"):
+		return
+	var fp := Node.new()
+	fp.name = "Face"
+	fp.set_script(load("res://addons/previz2godot/face_player.gd"))
+	fp.set_meta("face", n["face"])
+	node.add_child(fp)
+	own(fp)
+	if not sks.is_empty():
+		fp.set("skeleton_path", fp.get_path_to(sks[0]))
+	fp.add_to_group("shot_time", true)
 
 
 func _rel(from: Node, to: Node) -> NodePath:

@@ -36,6 +36,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import many_legs_clips  # noqa: E402  (the order of six and eight legs)
+import kit_fist  # noqa: E402  (the fist of astra's kit hands, batch 80)
 
 FPS = 24
 WALKS = {'walk_slow': 1.4, 'walk': 1.0, 'walk_fast': 0.75}     # the same stride at three cadences; the shot picks the nearest speed
@@ -926,6 +927,8 @@ def build_clips(rig, limbs, which, grip=(), moves=(), skin=None):
                 curls = table[f]
                 if clip == 'point' and side == 'r':
                     curls = (0, 0, 0) if f == 'index' else FIST[f]
+                    if f != 'index' and kit_fist.close(rig, f, chain, add):
+                        continue
                 for k, (j, ax) in enumerate(chain):
                     a = curls[min(k, 2)] * (1.0 - 0.7 * open_)
                     if a:
@@ -991,6 +994,7 @@ def main():
     if 'spine_1' not in {n.get('name') for n in doc['nodes']} and 'rig_root' not in {n.get('name') for n in doc['nodes']}:
         add_rigid_root(doc)
     rig = Rig(doc)
+    kit_fist.read(rig, doc, binc)
     limbs = find_limbs(rig)
     if not limbs['legs']:
         sys.path.insert(0, str(Path(__file__).resolve().parent))

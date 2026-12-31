@@ -4,9 +4,10 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
 
 ## Hands (batches 73, 78)
 
-- **The film fist is loose.** rig_clips.py's fist on the new hands: the fingers stop short of the palm and the thumb stays out
-  (`track-e/batch73-fix/woman_hand_moving_8000.mp4`). astra's own `fingers_rps` frame 0 closes properly. Close: give rig_clips' fist
-  the curl of astra's fist for models with the kit hand, or tune its table on the kit's rests.
+- ~~**The film fist is loose.**~~ Closed by cloud batch 80 (`tools/kit_fist.py`): on kit hands the fist of rig_clips' clips and of
+  hand_views.py is astra's fist (`fingers_rps` frame 0) with 10, 30 and 20 degrees more curl on the fingers' three joints. Fingertips
+  3 to 5 mm from the palm on woman, walker, doctor and police (before 16 to 37), the thumb's last bone on the index and middle fingers
+  (before 17 mm off). Pictures and films in `track-f/batch80`. hold.py's own fist round a prop's handle is not changed.
 - **astra's own fist:** the thumb's middle joint lies just outside the skin, already at the default (HANDS_78.md).
 - **4,000 or 8,000 for films:** they look the same now (`row_rest_after.png`, `row_rock_after.png`); SAI decides. Film stays 8,000.
 - **The wrist from the back:** a small uneven line where the sleeve's own rim crosses the hand (all sizes); it is the sleeve's edge, not
@@ -18,8 +19,9 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
 
 ## Lips (batch 74)
 
-- **Not in the shots yet:** the models step and the shots do not call mouth.py; a scene has `<scene>.phonemes.json`, and a head
-  gets the animation `lips` only by hand (`mouth.py put`).
+- ~~**Not in the shots yet.**~~ Closed by cloud batch 82 (`tools/face_cues.py`): the shots put the lips of a character's own lines
+  into its face (face_player.gd), with the face cue under them; on GNM's average head all 9 m, b, p of a Kokoro line shut
+  (at most 0.93 mm), `docs/research/2026-12-31-faces`.
 - **Not compared** with Rhubarb or Gemini's `t7_pca16` here; the network stays out unless it beats this.
 - **Measured on the numbers and on GNM's average head only**, not on a built character with a GNM head, and not by a person
   watching a whole film.
@@ -31,7 +33,8 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
 - **Surprise raises the brows only a little:** the sampler's surprise moves the mouth more than the brows.
 - **The fit is 0.66 mm off** in the mean for expressions of 1.49 mm (bounded least squares on the 52 shapes); GNM's own mapper
   would be a little closer but needs TensorFlow Lite.
-- **Not in the shots yet:** a script's face cue is the next step.
+- ~~**Not in the shots yet.**~~ Closed by cloud batch 82: a cast entry's `"face"` ("surprised, 0.6", or several with times) plays in
+  the shot; while the character speaks, the cue's jaw and lip shapes give way to the lips.
 
 ## Body under the clothes (batch 75)
 

@@ -15,6 +15,11 @@ Every tool takes a GLB and gives back a GLB with the same bones, names and scale
 | **Scene builder** | a sentence becomes a checked layout, then a grey scene, then props, light and camera | new, batches 65 and 66 |
 | **Shot check** | does each shot show what the script says; does anything float, clip or flicker | new, batch 70 |
 
+**One command for the whole chain** (batch 81): `python -I tools/chain3d.py shot PERSON.glb --layout LAYOUT.json --out DIR [--standin]`
+takes a built person through asset_parts, material3d, detail3d and anim3d, stands it in a scene_builder place as one shot of
+10 seconds (it walks towards the camera and stops), lets Godot draw it and runs the shot check. Each step keeps its result and
+runs again only when what goes in changed; `--off` leaves steps out. The films of script3d.py do not call it yet.
+
 The wardrobe and the asset editor (`ASSET_EDITOR_PLAN.md`) use what these tools make. Order of building: material3d, detail3d, anim3d.
 
 ## Rules that keep it honest

@@ -137,6 +137,7 @@
       "properties": {
         "id": {"$ref": "#/$defs/id", "description": "a character or prop id"},
         "at": {"$ref": "#/$defs/xy"}, "face_deg": {"type": "number", "default": 0, "description": "0 faces the camera (-Y), 90 faces +X"},
+        "face": {"type": "string", "description": "a face cue on a head with ARKit's face shapes (tools/face_cues.py, expressions.py): \"surprised, 0.6\", or several with the second each starts in the scene: \"happy; surprised, 0.6 @1.5; neutral @4\""},
         "move_to": {"$ref": "#/$defs/xy", "description": "walks here during the scene"},
         "move": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "[start, end] of the walk as fractions of the scene, default [0.2, 0.8]"},
         "turn_to_deg": {"type": "number"},

@@ -19,8 +19,9 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
 
 ## Lips (batch 74)
 
-- **Not in the shots yet:** the models step and the shots do not call mouth.py; a scene has `<scene>.phonemes.json`, and a head
-  gets the animation `lips` only by hand (`mouth.py put`).
+- ~~**Not in the shots yet.**~~ Closed by cloud batch 82 (`tools/face_cues.py`): the shots put the lips of a character's own lines
+  into its face (face_player.gd), with the face cue under them; on GNM's average head all 9 m, b, p of a Kokoro line shut
+  (at most 0.93 mm), `docs/research/2026-12-31-faces`.
 - **Not compared** with Rhubarb or Gemini's `t7_pca16` here; the network stays out unless it beats this.
 - **Measured on the numbers and on GNM's average head only**, not on a built character with a GNM head, and not by a person
   watching a whole film.
@@ -32,7 +33,8 @@ Written down at SAI's word before batch 79. Each line: what is wrong or missing,
 - **Surprise raises the brows only a little:** the sampler's surprise moves the mouth more than the brows.
 - **The fit is 0.66 mm off** in the mean for expressions of 1.49 mm (bounded least squares on the 52 shapes); GNM's own mapper
   would be a little closer but needs TensorFlow Lite.
-- **Not in the shots yet:** a script's face cue is the next step.
+- ~~**Not in the shots yet.**~~ Closed by cloud batch 82: a cast entry's `"face"` ("surprised, 0.6", or several with times) plays in
+  the shot; while the character speaks, the cue's jaw and lip shapes give way to the lips.
 
 ## Body under the clothes (batch 75)
 

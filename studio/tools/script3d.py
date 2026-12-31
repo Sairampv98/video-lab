@@ -41,6 +41,7 @@ import mesh_quality as MQ  # noqa: E402
 import script_check as SC  # noqa: E402
 import clip_source as CS  # noqa: E402
 import handling as HD  # noqa: E402
+import face_cues as FC  # noqa: E402  (lips and face cues in the shots, batch 82)
 import bends as BE         # noqa: E402
 import meadow as MD        # noqa: E402
 import mist as MI          # noqa: E402
@@ -1029,6 +1030,9 @@ def cmd_models(s, a):
                    edits=CE.clips(s.path.parent, c['id']))                        # and the edit file's clip changes
             FL.add(c, s.d, res[c['id']], glb)                                      # flinching, for who a ball can hit
             HD.add(c, CE.script_for(s.d, s.path.parent, c['id']), res[c['id']], glb, lambda pid: mdir / f'{pid}.glb')     # and the ones with a prop in its hands
+            if FC.wants(s.d.get('scenes', []), c['id'], lambda w, ch=c: speaks(s, ch, w)):
+                res[c['id']]['face_shapes'] = len(FC.face_shapes(glb))      # lips and face cues need them (tools/face_cues.py)
+                FC.note(c['id'], glb, True)
         else:
             res[c['id']].pop('clips', None)
             print(f'CLIPS {c["id"]}: none ({(log.strip().splitlines() or ["?"])[-1]})')
@@ -2019,6 +2023,9 @@ def cmd_shots(s, a):
                                  lambda m: print(f'MOVE {sc["id"]}: {m}'))
             if ft:
                 obj['face'] = dict(info['face'], mouth=ft['mouth'], blinks=ft['blinks'])
+            cv = FC.for_shot(sc, c, out, head, lead, total, info.get('face_shapes'), lambda w, ch=s.characters[c['id']]: speaks(s, ch, w))
+            if cv:                               # the lips of its lines and its face cue, on its face shapes (face_player.gd)
+                obj['face'] = dict(obj.get('face') or info.get('face') or {}, curves=cv)
             objs.append(obj)
             for lz in info.get('loose', []):          # a stand-in wears its prop as a child near the top of the head
                 p = models[lz['prop']]

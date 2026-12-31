@@ -324,6 +324,36 @@ AMD Radeon integrated GPU (Ryzen 5 5600H), 1920x1080, `scenes/bench_effects.gd`,
   beyond a set distance a small ordinary map baked from the network (64x64, 48 KB). Whether the network stays is open: it needs a
   real material trained on the T4 (`train.py`), then the laptop's timing against ordinary maps of the same look, and against ordinary
   maps shrunk to the same number of bytes. On the laptop: `bench_effects.gd -- neural 1920x1080`, with `neural_wall` beside it.
+- **Everything on in 16.7 ms, cloud batch 83 (SAI, 31 December).** The laptop measured on 30 December (d7a9979 against 98a2939):
+  `all` 35.3 to 38.3 ms, `all none` 5.0 to 6.5, water from above with all on 14.9 to 16.9; in company fire 14, water 12, the character 7,
+  reflections 4. Done, each with its own switch: **water**, `FastWater3D.soft_level_map`, on: the bottom's bright lines read the level
+  evened out over a cell (batch 63) from a map that `fast/water_map.comp` (op SOFT) makes once a frame on the grid of the cells' edges and
+  middles, (2n + 1) places a side, one look in place of four; the mean of four bilinear looks half a cell apart is bilinear between
+  those places, so the numbers are the same (18 fewer looks for each pixel with lines). Same
+  moment, self-test `savings` (the scene of `all`, 480x270): brightness 0.000 of 255 on average, 0.7 at most. **Fire**, both off
+  because they can be seen: `FastFire3D.hard_shadow`, the shadow lamp with `light_size` 0, a filtered hard edge in place of the soft
+  shadow that searches round every pixel it lights (0.06 of 255 on average, 19 at most); `FastFire3D.highlight_lamps` (4; 2 or 0), how
+  many of the four highlight lamps are lit, each of which lights every pixel within 6 m, the whole scene; the lit ones share the light
+  of the others and with 0 the main lamp takes it, so the scene keeps its light; the tall highlight in the glass and the ball gets
+  shorter with 2 and goes with 0 (0.73 and 3.1 of 255 on average). Neither changes draw calls or triangles: Godot's Forward+ sorts
+  lamps into clusters, so their cost is in the pixels. **FSR from half size in `all`:** `bench_effects.gd -- all` and `few` now
+  measure "all fsr" in each turn, and the new `allsave` measures it with and without the seen savings. Lavapipe cannot say what it
+  gives: there it is limited by the hair's 660,000 triangles and the solvers. A guess from the laptop's own campfire (14.3 to 8.5 ms):
+  the parts that go with the pixels shrink to a quarter (the lamps, the flame, the water's picture, the mirror), the hair's triangles,
+  the solvers and the shadow maps do not, so `all` would come to about 20 ms, not 16.7. Only the laptop can say. Tried and dropped:
+  a box fitted round the gas (the fire's grid read back after each step): the campfire's soot spreads over the whole box (29,036 of
+  65,536 cells over 0.004, the drawing's own limit, from wall to wall), so the box covered 0.186 of the picture before and after;
+  half the pressure's passes in the water (`rounds` 20 for 40): no gain on lavapipe, 346 against 343 ms. Lavapipe, 4 CPU cores
+  (Intel Xeon, 2.3 GHz), 640x360, `bench_effects.gd -- allsave 640x360 5`, medians of three turns, frame / draw ms, draw calls,
+  thousands of triangles: all 343 / 206, 177, 709; water four looks 348 / 205; hard shadow 336 / 200; two highlights 360 / 211; no
+  highlights 356 / 209; both 370 / 222; fsr 339 / 197; but water simulation 289 / 217; but water light 331 / 197; all within the
+  machine's drift of about 8 %, as expected where the savings are in a GPU's pixels. What lavapipe does show: the water's computing
+  is about 55 ms of its 343, the same size as its drawing. On the laptop, at 1920x1080 on cloud-plugin:
+  `bench_effects.gd -- allsave 1920x1080` (every line of this batch, the new commit only), and `all 1920x1080` on this commit and on
+  d7a9979, in the order new, old, old, new. The lines "all but water simulation" and "but water light" split the water's 12 ms into its
+  computing and its light, for the next batch. Pictures (960x540, lavapipe), in video-lab-pictures `cloud-plugin/batch83/`:
+  `batch83_water_one_look_old_new.png`, `batch83_hard_shadow_old_new.png` and `batch83_hard_shadow_2x_crop.png`,
+  `batch83_highlight_lamps_4_2_0.png` (with 2x crops of the glass and the ball), `batch83_all_four_frames.png`.
 
 ### Measured on the laptop, 28 December (cloud batches 49 to 59, 98a2939)
 

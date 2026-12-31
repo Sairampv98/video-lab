@@ -2,7 +2,7 @@
 // "#define OP_..." in front. LEVEL: each column's water pressed together (as wl_level) and the height of its surface (as wl_top).
 // CAUSTIC: the sunlight that reaches each cell under the surface, compared with flat water (as wl_caustic), from LEVEL.
 // The shafts look into CAUSTIC once a place instead of working out wl_caustic there; the stars read the surface from LEVEL.
-#ifdef OP_LEVEL
+#if defined(OP_LEVEL) || defined(OP_SOFT)
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 #else
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
@@ -20,6 +20,10 @@ layout(set = 0, binding = 2, rg32f) uniform writeonly image2D level;
 #ifdef OP_CAUSTIC
 layout(set = 0, binding = 2) uniform sampler2D level;
 layout(set = 0, binding = 3, r16f) uniform writeonly image3D caustic;
+#endif
+#ifdef OP_SOFT
+layout(set = 0, binding = 2) uniform sampler2D level;
+layout(set = 0, binding = 3, r32f) uniform writeonly image2D soft;
 #endif
 
 const float WATER_N = 1.333;
@@ -50,6 +54,21 @@ void main() {
         }
     }
     imageStore(level, c, vec4(sum * hy, top, 0.0, 0.0));
+}
+#endif
+
+#ifdef OP_SOFT
+// Cloud batch 83: wl_level_soft once a frame. The mean of four looks into LEVEL half a cell away from a place is bilinear between
+// the places on a grid twice as fine as LEVEL, edges and middles of its cells: (2n + 1) places along each side, the first at the
+// edge. Here each of them takes its mean of four, so the water's shader reads one look of this map where it took four of LEVEL,
+// and gets the same number.
+void main() {
+    ivec2 c = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 n = ivec2(g.cells.xz);
+    if (c.x > 2 * n.x || c.y > 2 * n.y) return;
+    vec2 uv = vec2(c) / vec2(2 * n), d = 0.5 / vec2(n);
+    float h = texture(level, uv + d).x + texture(level, uv + vec2(-d.x, d.y)).x + texture(level, uv + vec2(d.x, -d.y)).x + texture(level, uv - d).x;
+    imageStore(soft, c, vec4(0.25 * h));
 }
 #endif
 

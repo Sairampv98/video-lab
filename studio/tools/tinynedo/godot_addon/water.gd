@@ -62,6 +62,10 @@ const DROPS := 6                               # in a full cell
 ## The shafts look the light up in a map made once a frame for the whole water, instead of working it out at each place of each
 ## pixel's ray (cloud batch 55). Off: as before.
 @export var shafts_map := true
+## The bottom's bright lines read the level evened out over a cell from a map made once a frame, one look where they took four
+## (cloud batch 83): the same numbers, since the mean of four looks half a cell apart is bilinear between the edges and middles of the
+## cells. Off: four looks, as before.
+@export var soft_level_map := true
 
 @export_group("Light on water")
 ## The glittering path of a low sun (below about 20 degrees) and the long, broken reflections of up to four lamps
@@ -116,6 +120,7 @@ var _lamps_in := 0                           # ticks until the scene is searched
 var _map: RefCounted                           # the light maps (cloud batch 55)
 var _caustic_seen: Texture3DRD
 var _level_seen: Texture2DRD
+var _soft_seen: Texture2DRD                    # soft_level_map (cloud batch 83)
 var _stars: GPUParticles3D
 var _stars_off := 0                           # ticks with the star points off
 var _mirror_view: SubViewport                  # reflections: the scene from below the surface
@@ -229,6 +234,9 @@ func _start() -> void:
 		_level_seen.texture_rd_rid = _map.level
 		look.set_shader_parameter("light_map", _caustic_seen)
 		look.set_shader_parameter("level_map", _level_seen)
+		_soft_seen = Texture2DRD.new()
+		_soft_seen.texture_rd_rid = _map.soft
+		look.set_shader_parameter("soft_map", _soft_seen)
 	else:
 		_map = null
 	_box.material_override = look
@@ -298,8 +306,9 @@ func _light(look: ShaderMaterial) -> void:
 	look.set_shader_parameter("shafts_map", by_map)
 	var levels := _map != null and caustics > 0.0 and lit != Color.BLACK       # the bottom's bright lines read the map of levels (cloud batch 63)
 	look.set_shader_parameter("level_map_on", levels)
+	look.set_shader_parameter("soft_map_on", levels and soft_level_map)
 	if by_map or points or levels:
-		_map.update(size, look.get_shader_parameter("edge") if look.get_shader_parameter("edge") != null else 0.45, to, by_map)
+		_map.update(size, look.get_shader_parameter("edge") if look.get_shader_parameter("edge") != null else 0.45, to, by_map, levels and soft_level_map)
 	_lamps_in -= 1
 	if _lamps_in <= 0 or _lamps.any(func(l: Light3D) -> bool: return not is_instance_valid(l)):
 		_lamps_in = 60
@@ -352,6 +361,7 @@ func _pick_look(look: ShaderMaterial) -> void:
 		if _caustic_seen != null:
 			look.set_shader_parameter("light_map", _caustic_seen)
 		look.set_shader_parameter("level_map", _level_seen)
+		look.set_shader_parameter("soft_map", _soft_seen)
 		if is_instance_valid(_mirror_view):
 			look.set_shader_parameter("mirror_pic", _mirror_view.get_texture())
 

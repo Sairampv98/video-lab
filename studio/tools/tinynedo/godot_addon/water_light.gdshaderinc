@@ -24,6 +24,8 @@ uniform bool shafts_map = false;                // cloud batch 55: look the caus
 uniform sampler3D light_map : filter_linear, repeat_disable;   // water_map.comp CAUSTIC, with shafts_map
 uniform sampler2D level_map : filter_linear, repeat_disable;   // water_map.comp LEVEL: each column pressed together, with level_map_on
 uniform bool level_map_on = false;
+uniform sampler2D soft_map : filter_linear, repeat_disable;    // water_map.comp SOFT: wl_level_soft, once a frame (cloud batch 83)
+uniform bool soft_map_on = false;
 
 const float WATER_N = 1.333;
 
@@ -80,6 +82,9 @@ float wl_level_soft(vec2 xz) {
 	if (level_map_on) {
 		vec2 uv = xz / size.xz + 0.5, d = q / size.xz;
 		if (any(lessThan(uv - d, vec2(0.0))) || any(greaterThan(uv + d, vec2(1.0)))) { return -1.0; }
+		if (soft_map_on) {                       // the same mean, made once a frame on the grid of edges and middles (2n + 1 places a side)
+			return texture(soft_map, (uv * 2.0 * cells.xz + 0.5) / (2.0 * cells.xz + 1.0)).x;
+		}
 		h = vec4(texture(level_map, uv + d).x, texture(level_map, uv + vec2(-d.x, d.y)).x, texture(level_map, uv + vec2(d.x, -d.y)).x, texture(level_map, uv - d).x);
 	} else {
 		h = vec4(wl_level(xz + q), wl_level(xz + vec2(-q.x, q.y)), wl_level(xz + vec2(q.x, -q.y)), wl_level(xz - q));

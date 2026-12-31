@@ -2,7 +2,7 @@ extends RefCounted
 ## The light maps of FastWater3D (cloud batch 55): water_map.comp once a frame. `level`: each column's water pressed together and the
 ## height of its surface. `caustic`: the sunlight that reaches each cell, against flat water. It knows nothing of nodes.
 
-const OPS: Array[String] = ["LEVEL", "CAUSTIC"]
+const OPS: Array[String] = ["LEVEL", "CAUSTIC", "SOFT"]
 
 static var _shader := {}
 static var _pipe := {}
@@ -11,6 +11,7 @@ static var _users := 0
 var error := ""
 var level := RID()
 var caustic := RID()
+var soft := RID()                              ## cloud batch 83: wl_level_soft at (2 n.x + 1) x (2 n.z + 1) places, edges and middles of the cells
 
 var _rd: RenderingDevice
 var _n := Vector3i.ZERO
@@ -48,10 +49,13 @@ func _init(full: RID, n: Vector3i) -> void:
 	_params = _rd.storage_buffer_create(48)
 	level = _texture(RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, Vector3i(n.x, n.z, 1), RenderingDevice.TEXTURE_TYPE_2D)
 	caustic = _texture(RenderingDevice.DATA_FORMAT_R16_SFLOAT, n, RenderingDevice.TEXTURE_TYPE_3D)
+	soft = _texture(RenderingDevice.DATA_FORMAT_R32_SFLOAT, Vector3i(2 * n.x + 1, 2 * n.z + 1, 1), RenderingDevice.TEXTURE_TYPE_2D)
 	_sets.LEVEL = _bind("LEVEL", [[0, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, [_params]], [1, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, [_sampler, full]],
 		[2, RenderingDevice.UNIFORM_TYPE_IMAGE, [level]]])
 	_sets.CAUSTIC = _bind("CAUSTIC", [[0, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, [_params]], [1, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, [_sampler, full]],
 		[2, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, [_sampler, level]], [3, RenderingDevice.UNIFORM_TYPE_IMAGE, [caustic]]])
+	_sets.SOFT = _bind("SOFT", [[0, RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, [_params]], [1, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, [_sampler, full]], [2, RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, [_sampler, level]],
+		[3, RenderingDevice.UNIFORM_TYPE_IMAGE, [soft]]])
 
 
 func _texture(format: int, size: Vector3i, kind: int) -> RID:
@@ -79,14 +83,20 @@ func _bind(op: String, parts: Array) -> RID:
 	return _rd.uniform_set_create(out, _shader[op], 0)
 
 
-## Works out the maps for the water as it is now. `caustics`: the caustic map too, not only the level.
-func update(size: Vector3, edge: float, light_to: Vector3, caustics: bool) -> void:
+## Works out the maps for the water as it is now. `caustics`: the caustic map too, not only the level. `softs`: the evened-out
+## level too (cloud batch 83).
+func update(size: Vector3, edge: float, light_to: Vector3, caustics: bool, softs := false) -> void:
 	var p := PackedFloat32Array([size.x, size.y, size.z, edge, _n.x, _n.y, _n.z, 0.0, light_to.x, light_to.y, light_to.z, 0.0]).to_byte_array()
 	_rd.buffer_update(_params, 0, p.size(), p)
 	var l := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(l, _pipe.LEVEL)
 	_rd.compute_list_bind_uniform_set(l, _sets.LEVEL, 0)
 	_rd.compute_list_dispatch(l, (_n.x + 7) / 8, (_n.z + 7) / 8, 1)
+	if softs:
+		_rd.compute_list_add_barrier(l)
+		_rd.compute_list_bind_compute_pipeline(l, _pipe.SOFT)
+		_rd.compute_list_bind_uniform_set(l, _sets.SOFT, 0)
+		_rd.compute_list_dispatch(l, (2 * _n.x + 8) / 8, (2 * _n.z + 8) / 8, 1)
 	if caustics:
 		_rd.compute_list_add_barrier(l)
 		_rd.compute_list_bind_compute_pipeline(l, _pipe.CAUSTIC)
@@ -103,7 +113,7 @@ func free_all() -> void:
 		if s.is_valid() and _rd.uniform_set_is_valid(s):
 			_rd.free_rid(s)
 	_sets.clear()
-	for r in [level, caustic, _params, _sampler]:
+	for r in [level, caustic, soft, _params, _sampler]:
 		if r.is_valid():
 			_rd.free_rid(r)
 	_users -= 1

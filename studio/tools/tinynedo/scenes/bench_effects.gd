@@ -1,10 +1,11 @@
 extends SceneTree
-## Frame time of cloud batches 43 to 59, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|firein|empty|neural [WxH] [WARM]
+## Frame time of cloud batches 43 to 83, feature off against on. Run: --script res://bench.gd -- water|fire|firecheap|campfire|firelook|fireglow|cel|all|few|firein|allsave|empty|neural [WxH] [WARM]
 ## neural (cloud batch 72) needs the folder neural_wall beside this script.
 ## all: every effect in one scene (character with hair and cloth, campfire, water with all its light, reflections, breaking glass), then
 ## all but one, for each, and none, three turns; few: the same with the character, the campfire and the water.
 ## WxH: the window, 1920x1080 if left out. WARM: frames before each measurement, 30 if left out (lavapipe: 5 is enough).
-## fsr after them: FSR from half size (FastQuality.half_size, cloud batch 63), for games and previews.
+## fsr after them: FSR from half size (FastQuality.half_size, cloud batch 63), for games and previews. all and few also measure
+## "all fsr" in each turn (cloud batch 83). allsave: the savings of cloud batch 83 in the scene of all, one by one (see _allsave).
 ## Each measurement takes at least 4 seconds and at least 5 frames. Pictures go to res://pics/WxH_LABEL.png.
 const Water := preload("res://addons/godot_tinynedo/water.gd")
 const Fire := preload("res://addons/godot_tinynedo/fire.gd")
@@ -157,6 +158,13 @@ func _together(which: Array, name: String) -> void:
 			AllEffects.shoot(fx)
 			await _time(name + " hair in the mirror")
 			fx.pond.mirror_leave_out = AllEffects.HAIR_LAYER
+		if not "fsr" in OS.get_cmdline_user_args():                       # cloud batch 83: what FSR from half size gives the whole scene
+			for e: String in which:
+				AllEffects.switch(fx, e, true)
+			Quality.half_size(root, true)
+			AllEffects.shoot(fx)
+			await _time(name + " fsr")
+			Quality.half_size(root, false)
 		for e: String in which:
 			AllEffects.switch(fx, e, false)
 		await _time(name + " none")
@@ -194,6 +202,34 @@ func _firein() -> void:
 			AllEffects.shoot(fx)
 			await _time("all" if k == "" else ("all with " + k if k in ["haze", "old mirror"] else "all but fire " + k))
 	_fire_part(fx, "")
+
+
+## Cloud batch 83: the savings for `all` in 16.7 ms, each with its own switch, by turns, three times. "all" is the scene as it comes
+## (FastWater3D.soft_level_map on, which gives the same picture); "water four looks" switches that saving off. The fire's savings can
+## be seen, so they are off unless asked: "hard shadow" (FastFire3D.hard_shadow), "two highlights" and "no highlights"
+## (FastFire3D.highlight_lamps 2 and 0), and both together. "fsr": FSR from half size (FastQuality.half_size); "fsr saved" with
+## the two seen savings too. To find where the water's 12 ms go: "but water simulation" stops its computing and keeps its picture,
+## "but water light" switches off its caustics, shafts, glitter and stars. Pictures of every line go to res://pics as usual.
+func _allsave() -> void:
+	var fx := AllEffects.build(stage, sun, AllEffects.ALL)
+	cam.fov = 50.0
+	cam.look_at_from_position(AllEffects.EYE, AllEffects.AT)
+	await _ticks(90)
+	var f: Fire = fx.fire
+	var w: Water = fx.pond
+	for turn in 3:
+		for k: String in ["", "water four looks", "hard shadow", "two highlights", "no highlights", "hard shadow no highlights", "fsr",
+				"fsr saved", "but water simulation", "but water light"]:
+			w.soft_level_map = k != "water four looks"
+			f.hard_shadow = k in ["hard shadow", "hard shadow no highlights", "fsr saved"]
+			f.highlight_lamps = 2 if k == "two highlights" else (0 if k in ["no highlights", "hard shadow no highlights", "fsr saved"] else 4)
+			Quality.half_size(root, k.begins_with("fsr"))
+			w.process_mode = Node.PROCESS_MODE_DISABLED if k == "but water simulation" else Node.PROCESS_MODE_INHERIT
+			var light := 0.0 if k == "but water light" else 1.0
+			_mode(w, light, light, light, light)
+			AllEffects.shoot(fx)
+			await _time("all" if k == "" else ("all " + k))
+	Quality.half_size(root, false)
 
 
 ## The fire of `all` whole, then without `part` (see _firein).

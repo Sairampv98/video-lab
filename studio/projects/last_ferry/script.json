@@ -1,0 +1,441 @@
+{
+ "format": "video_script.v1",
+ "id": "last_ferry",
+ "title": "The Last Ferry",
+ "style": "photorealistic studio scan of a real-looking invented person or object, natural skin and cloth, even soft light, plain white background",
+ "fps": 24,
+ "voice": "am_michael",
+ "voices": {
+  "Narrator": "am_michael",
+  "Idris": "bm_george",
+  "Mara": "af_heart"
+ },
+ "characters": [
+  {
+   "id": "idris",
+   "who": "Idris",
+   "name": "Idris the ferryman",
+   "kind": "biped",
+   "height_m": 1.76,
+   "look": "An invented man of about sixty, lean and upright, weathered light-brown skin, short grey hair, short trimmed grey beard, calm brown eyes.",
+   "clothes": "a thick navy-blue wool sweater, dark brown canvas trousers, worn black leather boots",
+   "hair_or_fur": "short grey hair and a short grey beard, both close to the head",
+   "tail": "none",
+   "wears": [],
+   "holds": [],
+   "notes": "Standing straight in an A pose, feet a little apart, arms 45 degrees down and clear of the body, empty open hands.",
+   "head": "gnm",
+   "hair": "painted"
+  },
+  {
+   "id": "mara",
+   "who": "Mara",
+   "name": "Mara the doctor",
+   "kind": "biped",
+   "height_m": 1.68,
+   "look": "An invented woman of about thirty, medium-brown skin, black hair tied in a low tight bun, attentive dark eyes.",
+   "clothes": "a closed mustard-yellow rain jacket that ends at the hips, dark grey trousers, brown ankle boots",
+   "hair_or_fur": "black hair in a low tight bun, close to the head",
+   "tail": "none",
+   "wears": [],
+   "holds": [],
+   "notes": "Standing straight in an A pose, feet a little apart, arms 45 degrees down and clear of the body, empty open hands.",
+   "head": "gnm"
+  }
+ ],
+ "props": [
+  {
+   "id": "lantern",
+   "name": "Ferry lantern",
+   "height_m": 0.32,
+   "look": "A simple solid storm lantern: a plain round dark brass base, a smooth cylinder of glowing amber frosted glass, a solid dark brass dome ending in one thick short knob. No cage and no hanging handle.",
+   "grip": {
+    "at": "top",
+    "carry": "raised",
+    "side": "r"
+   },
+   "light": {
+    "color": "#FFB45A",
+    "energy": 1.2,
+    "range_m": 7.0
+   }
+  },
+  {
+   "id": "medical_bag",
+   "name": "Doctor's bag",
+   "height_m": 0.3,
+   "look": "A solid dark-red leather doctor's bag with a flat bottom, a brass clasp and a short thick handle on top.",
+   "grip": {
+    "at": "top",
+    "carry": "low",
+    "side": "l"
+   }
+  }
+ ],
+ "environments": [
+  {
+   "id": "lake_shore",
+   "name": "The lake shore",
+   "biome": "temperate",
+   "terrain": "gentle",
+   "water": true,
+   "tree_density": 0.6,
+   "clearing_m": 11,
+   "time_of_day": "dusk",
+   "sky": "fair",
+   "look": "A quiet lake shore at dusk, short grass and sand running down to still dark water, birch trees behind, an old wooden jetty.",
+   "mist": {
+    "density": 0.02,
+    "height_m": 2.0
+   },
+   "seed": 7,
+   "set_pieces": [
+    {
+     "id": "jetty",
+     "name": "wooden jetty",
+     "at": [
+      0.0,
+      13.0
+     ],
+     "face_deg": 0,
+     "size_m": 8.0,
+     "sculta": "units(\"m\")\ndeck = box(1.8, 8.0, 0.08, z0=0.55) | mat(\"wood\", color=(0.34,0.25,0.17), roughness=0.85)\npost_l0 = box(0.16, 0.16, 1.15, z0=0, at=(-0.85,-3.8,0)) | mat(\"wood\", color=(0.26,0.18,0.12))\npost_l1 = box(0.16, 0.16, 1.15, z0=0, at=(-0.85,0.0,0)) | mat(\"wood\", color=(0.26,0.18,0.12))\npost_l2 = box(0.16, 0.16, 1.15, z0=0, at=(-0.85,3.8,0)) | mat(\"wood\", color=(0.26,0.18,0.12))\npost_r0 = box(0.16, 0.16, 1.15, z0=0, at=(0.85,-3.8,0)) | mat(\"wood\", color=(0.26,0.18,0.12))\npost_r1 = box(0.16, 0.16, 1.15, z0=0, at=(0.85,0.0,0)) | mat(\"wood\", color=(0.26,0.18,0.12))\npost_r2 = box(0.16, 0.16, 1.15, z0=0, at=(0.85,3.8,0)) | mat(\"wood\", color=(0.26,0.18,0.12))\n"
+    }
+   ]
+  },
+  {
+   "id": "far_bank",
+   "name": "The far bank",
+   "biome": "alpine_timberline",
+   "terrain": "hilly",
+   "water": false,
+   "tree_density": 0.8,
+   "clearing_m": 10,
+   "time_of_day": "morning",
+   "sky": "fair",
+   "look": "A hill meadow on the far side of the lake in clear morning light, grass and small flowers, dark firs, hills behind.",
+   "meadow": {},
+   "seed": 21
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "beat": "The lake",
+   "environment": "lake_shore",
+   "vo": [
+    {
+     "who": "Narrator",
+     "text": "Every evening, Idris rowed the last ferry across the lake."
+    }
+   ],
+   "cast": [
+    {
+     "id": "idris",
+     "at": [
+      0,
+      0
+     ],
+     "face_deg": 0,
+     "holds": [
+      "lantern"
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "establishing",
+    "push": 0.2
+   },
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "s02",
+   "beat": "The doctor",
+   "environment": "lake_shore",
+   "vo": [
+    {
+     "who": "Narrator",
+     "text": "That night, a young doctor came running down to the shore."
+    }
+   ],
+   "cast": [
+    {
+     "id": "mara",
+     "at": [
+      -4,
+      0.5
+     ],
+     "face_deg": 90,
+     "move_to": [
+      1.0,
+      0
+     ],
+     "move": [
+      0.05,
+      0.85
+     ],
+     "holds": [
+      "medical_bag"
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "medium",
+    "on": [
+     "mara"
+    ],
+    "side_deg": 15
+   },
+   "transition": {
+    "type": "cut",
+    "length_s": 0
+   }
+  },
+  {
+   "id": "s03",
+   "beat": "The question",
+   "environment": "lake_shore",
+   "rain": {
+    "rate": 60
+   },
+   "vo": [
+    {
+     "who": "Mara",
+     "text": "A child is sick on the other side. Can you take me now?"
+    },
+    {
+     "who": "Idris",
+     "text": "In this rain? Then we go by lantern light."
+    }
+   ],
+   "cast": [
+    {
+     "id": "mara",
+     "at": [
+      -0.8,
+      0
+     ],
+     "face_deg": 75,
+     "holds": [
+      "medical_bag"
+     ]
+    },
+    {
+     "id": "idris",
+     "at": [
+      0.8,
+      0
+     ],
+     "face_deg": -75,
+     "holds": [
+      "lantern"
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "two_shot",
+    "push": 0.08
+   },
+   "transition": {
+    "type": "cut",
+    "length_s": 0
+   }
+  },
+  {
+   "id": "s04",
+   "beat": "Idris decides",
+   "environment": "lake_shore",
+   "rain": {
+    "rate": 60
+   },
+   "time_of_day": "night",
+   "vo": [
+    {
+     "who": "Idris",
+     "text": "Stay close, and watch the light."
+    }
+   ],
+   "cast": [
+    {
+     "id": "idris",
+     "at": [
+      0,
+      0
+     ],
+     "face_deg": 20,
+     "holds": [
+      "lantern"
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "close",
+    "on": [
+     "idris"
+    ],
+    "push": 0.06
+   },
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 0.6
+   }
+  },
+  {
+   "id": "s05",
+   "beat": "The crossing",
+   "environment": "lake_shore",
+   "time_of_day": "night",
+   "vo": [
+    {
+     "who": "Narrator",
+     "text": "The wind rose, and the shore was gone. Only the lantern showed the way."
+    }
+   ],
+   "cast": [
+    {
+     "id": "lantern",
+     "at": [
+      0,
+      0
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "orbit",
+    "on": [
+     "lantern"
+    ]
+   },
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 0.8
+   }
+  },
+  {
+   "id": "s06",
+   "beat": "Morning",
+   "environment": "far_bank",
+   "vo": [
+    {
+     "who": "Narrator",
+     "text": "By morning, the child was sleeping, and the fever had broken."
+    }
+   ],
+   "cast": [
+    {
+     "id": "mara",
+     "at": [
+      0,
+      0
+     ],
+     "face_deg": -20
+    }
+   ],
+   "camera": {
+    "shot": "wide",
+    "push": 0.12
+   },
+   "transition": {
+    "type": "dissolve",
+    "length_s": 0.5
+   }
+  },
+  {
+   "id": "s07",
+   "beat": "Thanks",
+   "environment": "far_bank",
+   "vo": [
+    {
+     "who": "Mara",
+     "text": "What do I owe you?"
+    },
+    {
+     "who": "Idris",
+     "text": "Nothing. Just leave a light on for the next one."
+    }
+   ],
+   "cast": [
+    {
+     "id": "mara",
+     "at": [
+      -0.8,
+      0
+     ],
+     "face_deg": 75
+    },
+    {
+     "id": "idris",
+     "at": [
+      0.8,
+      0
+     ],
+     "face_deg": -75
+    }
+   ],
+   "camera": {
+    "shot": "over_shoulder",
+    "from": "mara",
+    "on": [
+     "idris"
+    ]
+   },
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 0.8
+   }
+  },
+  {
+   "id": "s08",
+   "beat": "The light stays on",
+   "environment": "lake_shore",
+   "vo": [
+    {
+     "who": "Narrator",
+     "text": "And since that night, a lantern has always burned on the jetty."
+    }
+   ],
+   "cast": [
+    {
+     "id": "lantern",
+     "at": [
+      0,
+      0
+     ]
+    },
+    {
+     "id": "idris",
+     "at": [
+      -1.2,
+      1.5
+     ],
+     "face_deg": 30,
+     "move_to": [
+      -4,
+      3
+     ],
+     "move": [
+      0.3,
+      1.0
+     ]
+    }
+   ],
+   "camera": {
+    "shot": "wide",
+    "push": -0.15
+   },
+   "on_screen_text": "The Last Ferry",
+   "hold_s": 1.5,
+   "transition": {
+    "type": "fadeblack",
+    "length_s": 1.0
+   }
+  }
+ ],
+ "thumbnail": {
+  "text": "The Last Ferry",
+  "scene": "s04"
+ }
+}

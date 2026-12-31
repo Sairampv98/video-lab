@@ -95,6 +95,8 @@ the next run makes again only the `auto_` layers you did not touch, and tells yo
   * Contact goes one way: a cloth gives way to a body or a castle, and does not push it. A ball is the exception: whoever it
     hits flinches (`tools/flinch.py`), both under a soft ball with `drop_at` and when somebody throws a prop at them. It
     comes by itself. Nobody flinches while walking, in the middle of an action or in a contact; the `shots` step says so.
+* A prop may shine: `"light": {"color": "#FFB45A", "energy": 1.2, "range_m": 7.0}` puts a lamp in it, standing or carried, and its own
+  surface glows. A person with cropped or shaved hair: `"hair": "painted"` puts the hair on the scalp as colour; the usual `"piece"` is for hair with volume.
 * **Contacts**: a scene's `contacts` say what touches what and when, and the movement, the splash and the dent are timed to
   it. They are made on the CPU in a few seconds, with no physics engine: only the surface that gives way is worked out
   (`tools/contacts.py`). Besides a contact, its character does only its `actions` before and after it: none during

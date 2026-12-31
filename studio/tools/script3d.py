@@ -782,7 +782,7 @@ def spec_key(c):
     if c.get('head') == 'gnm':          # built again once GNM is there, or when the tool makes another head
         import gnm_head as GH
         head = f'H{GH.VERSION}' if GH.ready() else 'H0'
-    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation', 'grip')}, sort_keys=True) + head
+    return json.dumps({k: v for k, v in c.items() if k not in ('quality', 'animation', 'grip', 'light')}, sort_keys=True) + head
 
 
 def cmd_models(s, a):
@@ -913,6 +913,8 @@ def cmd_models(s, a):
                 print(f'MODEL {cid}: the pictures are grey (a clay render), so only near-white counts as background')
             if kind == 'character' and c.get('finger_spread') is not None:
                 cmd += ['--finger-spread', f'{float(c["finger_spread"]):g}']     # how far the built fingers fan, 1 = usual
+            if kind == 'character' and c.get('hair') == 'painted':
+                cmd += ['--one-piece-hair']             # cropped hair: a thin shell of its own tears and stands off the skull
             cmd += ['--out', bdir]
             rc, log, dt = run(cmd, timeout=3600)
             if rc == 0 and (bdir / 'model.glb').exists():
@@ -1141,8 +1143,27 @@ def land_grid(pts):
     return xs, zs, h
 
 
-def flattest(xs, zs, h, half_cells, margin_cells):
+def under_water(xs, zs, h, water):
+    """the ground points that lie under the lake or river: {(x, z)}. water: the points of the water's surface (x, y up, z)"""
+    from bisect import bisect_left
+    step, near = 2 * (xs[1] - xs[0]), {}
+    for x, y, z in water:
+        near.setdefault((math.floor(x / step), math.floor(z / step)), []).append((x, y, z))
+    wet = set()
+    for x in xs:
+        for z in zs:
+            i, k = math.floor(x / step), math.floor(z / step)
+            c = [w for a in (-1, 0, 1) for b in (-1, 0, 1) for w in near.get((i + a, k + b), [])]
+            if c and min(c, key=lambda w: (w[0] - x) ** 2 + (w[2] - z) ** 2)[1] > h[(x, z)] - 0.15:
+                wet.add((x, z))
+    return wet
+
+
+def flattest(xs, zs, h, half_cells, margin_cells, wet=()):
+    """the flattest place for the stage, near the middle of the land. With water it is on dry ground (the flattest ground of all is
+    the bottom of the lake: the full run of 31 December 2026 filmed there), if possible with the water behind the stage"""
     best = None
+    cell = xs[1] - xs[0]
     nx, nz = len(xs), len(zs)
     mid = ((nx - 1) / 2, (nz - 1) / 2)
     for i in range(margin_cells, nx - margin_cells):
@@ -1151,8 +1172,16 @@ def flattest(xs, zs, h, half_cells, margin_cells):
             m = sum(vals) / len(vals)
             var = sum((v - m) ** 2 for v in vals) / len(vals)
             score = var + 0.002 * ((i - mid[0]) ** 2 + (k - mid[1]) ** 2)
+            if wet:
+                if any((xs[a], zs[b]) in wet for a in range(i - half_cells, i + half_cells + 1) for b in range(k - half_cells, k + half_cells + 1)):
+                    continue
+                # behind the stage is -Z; how far the first water is there, up to 60 m
+                far = next((n for n in range(half_cells, int(60 / cell) + 1) if k - n >= 0 and (xs[i], zs[k - n]) in wet), None)
+                score = var + (0.02 * (far - half_cells) * cell if far is not None else 5.0)
             if best is None or score < best[0]:
                 best = (score, i, k, var)
+    if best is None:
+        raise SystemExit('ENV: no dry, flat ground is left for the stage; take another seed, or "water": false')
     _, i, k, var = best
     return xs[i], h[(xs[i], zs[k])], zs[k], var
 
@@ -1273,7 +1302,8 @@ def cmd_env(s, a):
         sky = jload(edir / 'rc' / 'sky_sky.json')
         xs, zs, h = land_grid(glb_positions(edir / 'rc' / 'land.glb'))
         cell = xs[1] - xs[0]
-        cx, cy, cz, var = flattest(xs, zs, h, half_cells=max(2, round(14 / cell)), margin_cells=max(4, round(70 / cell)))
+        wet = under_water(xs, zs, h, glb_positions(edir / 'rc' / 'water.glb')) if e.get('water') and (edir / 'rc' / 'water.glb').exists() else ()
+        cx, cy, cz, var = flattest(xs, zs, h, half_cells=max(2, round((8 if wet else 14) / cell)), margin_cells=max(4, round(70 / cell)), wet=wet)
 
         def to_stage(px, py, pz):
             return [round(px - cx, 3), round(-(pz - cz), 3), round(py - cy, 3)]
@@ -1659,7 +1689,9 @@ def speaks(s, ch, who):
 def voice_windows(s, sc, c, out, head, lead, gap=0.45):
     """[(start, end)] in shot time while this character's lines are spoken, from the voice's word times; lines less
     than `gap` apart run together. Every character with a talk clip uses them, with or without face joints."""
-    ch = s.characters[c['id']]
+    ch = s.characters.get(c['id'])
+    if ch is None:                                   # a prop standing in the cast says nothing
+        return []
     tj = out / 'voice' / f'{sc["id"]}.timing.json'
     if not (tj.exists() and isinstance(sc.get('vo'), list)):
         return []
@@ -2023,7 +2055,8 @@ def cmd_shots(s, a):
                                  lambda m: print(f'MOVE {sc["id"]}: {m}'))
             if ft:
                 obj['face'] = dict(info['face'], mouth=ft['mouth'], blinks=ft['blinks'])
-            cv = FC.for_shot(sc, c, out, head, lead, total, info.get('face_shapes'), lambda w, ch=s.characters[c['id']]: speaks(s, ch, w))
+            cv = FC.for_shot(sc, c, out, head, lead, total, info.get('face_shapes'), lambda w, ch=s.characters[c['id']]: speaks(s, ch, w)) \
+                if c['id'] in s.characters else None
             if cv:                               # the lips of its lines and its face cue, on its face shapes (face_player.gd)
                 obj['face'] = dict(obj.get('face') or info.get('face') or {}, curves=cv)
             objs.append(obj)
@@ -2045,6 +2078,12 @@ def cmd_shots(s, a):
         if not subjects:
             subjects = [{'id': '_centre', 'height': 1.8, 'keys': [[0.0, [0, 0, g.at(0, 0)]]]}]
         cam_keys = camera_keys(sc, subjects, g, total, head, dur)
+        # a prop with a "light" shines, standing or carried (build_scene.gd puts the lamp in its node)
+        for o in objs:
+            lamp = s.props.get(o['name'], {}).get('light')
+            if lamp:
+                o['meta'] = {**o.get('meta', {}), 'lamp': {'color': lamp.get('color', '#FFB45A'), 'energy': lamp.get('energy', 2.0),
+                                                           'range_m': lamp.get('range_m', 6.0), 'up_m': 0.5 * s.props[o['name']]['height_m']}}
         # trees that would stand between the camera and what it looks at are left out of this shot
         dropped = 0
         for o in env['objects']:

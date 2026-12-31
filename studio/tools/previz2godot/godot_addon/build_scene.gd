@@ -80,6 +80,16 @@ func _build(d: Dictionary, out: String) -> void:
 		node.visible = n["visible"]
 		if not (n["meta"] as Dictionary).is_empty():
 			node.set_meta("shotspec", n["meta"])
+			var lamp = (n["meta"] as Dictionary).get("lamp")
+			if typeof(lamp) == TYPE_DICTIONARY:          # a prop that shines (script3d.py: "light")
+				var omni := OmniLight3D.new()
+				omni.name = "Lamp"
+				omni.light_color = Color.html(String(lamp["color"]))
+				omni.light_energy = float(lamp["energy"])
+				omni.omni_range = float(lamp["range_m"])
+				omni.position = Vector3(0, float(lamp["up_m"]), 0)
+				node.add_child(omni)
+				own(omni)
 		if n.get("follow") != null:
 			node.set_script(load("res://addons/previz2godot/follow_anchors.gd"))
 		for k in (n.get("props", {}) as Dictionary):

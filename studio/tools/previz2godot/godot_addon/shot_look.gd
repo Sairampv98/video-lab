@@ -246,7 +246,28 @@ func _look_outdoor(scene: Node) -> void:
 	var mist = o.get("mist")
 	if typeof(mist) == TYPE_DICTIONARY:
 		_mist(scene, env, sun, mist, _col(mist.get("color"), sky_mat.sky_horizon_color))
+	_glow(scene)
 	_cam.far = 2000.0
+
+
+## A prop that shines (script3d.py: "light") glows itself too: its own colours give light, so pale glass is bright and dark metal stays dark.
+func _glow(scene: Node) -> void:
+	for n in scene.find_children("*", "Node3D", true, false):
+		var spec = n.get_meta("shotspec", {})
+		if typeof(spec) != TYPE_DICTIONARY or not (spec as Dictionary).has("lamp"):
+			continue
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			for i in (mi as MeshInstance3D).get_surface_override_material_count():
+				var m := (mi as MeshInstance3D).get_active_material(i) as BaseMaterial3D
+				if m == null:
+					continue
+				m = m.duplicate()
+				m.emission_enabled = true
+				m.emission_texture = m.albedo_texture
+				m.emission = Color.WHITE if m.albedo_texture == null else Color.BLACK
+				m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+				m.emission_energy_multiplier = 1.2
+				(mi as MeshInstance3D).set_surface_override_material(i, m)
 
 
 ## Mist with shafts of sun (tools/mist.py): Godot's volumetric fog, lit by the sun through its shadows, thick at the ground and

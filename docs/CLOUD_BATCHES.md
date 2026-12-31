@@ -123,7 +123,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
 | 79 | A hand for every kind of character that has hands (E, after 78) | L | done 29 December: 15 presets, 3, 4 and 6 fingers, four arms; table in HANDS_79.md |
 | 80 | The film fist closes on the kit hands (F) | S | done 30 December, a9170ca: astra's fist plus 10, 30, 20 degrees on the kit hands; fingertips 3 to 5 mm from the palm (before 16 to 37), thumb on the index and middle fingers; without the kit hand byte for byte the same |
-| 81 | One character through the whole chain, as one shot of about 10 seconds (F, after 80) | L | open |
+| 81 | One character through the whole chain, as one shot of about 10 seconds (F, after 80) | L | done 31 December, 6d41547: `chain3d.py shot`: walker through asset_parts, material3d, detail3d (drawn stand-ins), anim3d, the alley, Godot and shot_check in about 95 s; steps kept when nothing changed; shot_check: 1 fault, the wall lamp taken as floating |
 | 82 | Lips and faces in the shots (F, after 81) | M | open |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to

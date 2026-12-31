@@ -122,7 +122,7 @@ S is about half an hour of work, M about an hour, L two hours or more (commit in
 | 77 | Finish and push the face and hand research (E) | S | done by the research session, 2965794 on research-face-hand |
 | 78 | The hand kit: sliders that still work on a finished character (E, after 73) | L | done, 46ffad2 |
 | 79 | A hand for every kind of character that has hands (E, after 78) | L | done 29 December: 15 presets, 3, 4 and 6 fingers, four arms; table in HANDS_79.md |
-| 83 | Plugin: everything on in 16.7 ms on the laptop (B) | L | open |
+| 83 | Plugin: everything on in 16.7 ms on the laptop (B) | L | done, 2cadd27: water soft_level_map on (same picture); fire hard_shadow and highlight_lamps off, for SAI; all fsr and allsave in the bench |
 
 **1. The desk shows a model's parts, face and clips.** File: `studio/tools/review_desk/desk.html`, only the function `modelView`. Beside the 3D view: a list of the model's mesh nodes, each with a tick to
 show or hide it; a choice of its clips with play and stop; a slider for each face shape, matched **by name** over all meshes (`morphTargetDictionary`). Models without clips or shapes show no

@@ -232,6 +232,10 @@ def pack(ext_m, density, max_side=4096, min_side=256):
                 break
         else:
             hi = s
+    if best is None:             # the margins of many tiny charts alone are too much for this size
+        if side >= 4 * max_side:
+            raise SystemExit(f'{len(ext_m)} charts do not fit in a picture of {side} pixels')
+        return pack(ext_m, density, max(max_side, side * 2), side * 2)
     s, pos = best
     return side, s, pos
 
@@ -632,7 +636,7 @@ def swatch(model, part, maps, size_cm, out, keep_colour=False, log=print):
             if data:
                 base = to_lin(np.asarray(Image.open(io.BytesIO(data)).convert('RGB'), np.float32) / 255.0).reshape(-1, 3)[idx]
                 c = base * c / np.maximum(to_lin(sw['basecolor']).reshape(-1, 3).mean(0), 1e-4)
-        img = picture(to_srgb(c), 3, 1.0)
+        img = picture(to_srgb(c), 3, to_srgb(np.asarray(c, np.float64).mean(0)))      # not white: it showed as light lines at the borders
         pbr['baseColorTexture'] = {'index': _add_image(doc, binc, np.round(img * 255).astype(np.uint8), f'{part}_swatch_colour')}
         pbr['baseColorFactor'] = [1, 1, 1, 1]
         made.append('basecolor')

@@ -8,7 +8,7 @@ Every tool takes a GLB and gives back a GLB with the same bones, names and scale
 
 | Tool | What it does | State |
 |---|---|---|
-| **sheet3d** | shape, bones and a first colour from drawings | works. Frozen after: check of scan p68, one coat on four characters, a list of what it can't do. After that only faults are mended |
+| **sheet3d** | shape, bones and a first colour from drawings | works. Frozen on 31 December: only faults are mended. What it can't do: `docs/SHEET3D_LIMITS.md` |
 | **detail3d** | folds, seams, stitching, soles, pores: the image model draws close-ups over the model's own views, and the tool turns them into normal and height maps | new, batches 67 and 68 |
 | **material3d** | part by part: colour without shadows in it, roughness, metal, a small repeating weave | new, batch 64; the picture test on the T4 is prepared, not run |
 | **anim3d** | for any GLB: checks bones and weights, mends them, adds bones where there are none, adds clips, tests bending | half exists (`rig_clips.py`, the joint work), batch 69 |

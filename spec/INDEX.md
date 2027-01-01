@@ -10,7 +10,7 @@
 | [desk-projects](desk-projects/SPEC.md) | P | approved | open, copy, rename and put away projects |
 | [direction](direction/SPEC.md) | D | D1 to D3 approved, the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | approved | how a new session learns what exists |
-| [library](library/SPEC.md) | A | draft, waiting for SAI | every asset kept once, named, and found again |
+| [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |
 | desk-place | L | not written | set pieces and people on a map |
 | scene-editors | E | waits for test results | Doop and the Manim editors: a person edits web and Manim scenes |
 | people | F | waits for test results | skin maps, head page, hair, clothes, Humanoit, our own versions of Epic's files |

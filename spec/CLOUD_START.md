@@ -21,8 +21,8 @@ For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics c
 | 91 | direction | D1 to D3 | open | |
 | 92 | desk-projects | P1 to P3 | open | |
 | 93 | desk-projects | P4 to P8 | open | |
-| 94 | library | A1, A2, A4, A5, A8, A11, A12 | not approved yet | |
-| 95 | library | A3, A6, A7, A9, A10, A13 | not approved yet | |
+| 94 | library | A1, A2, A4, A5, A8, A11, A12 | open | |
+| 95 | library | A3, A6, A7, A9, A10, A13 | open | |
 
 K12 and the Windows side of R1 and P1 to P8 are done on SAI's computer, because they need Windows.
 

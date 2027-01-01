@@ -1,6 +1,6 @@
 # Library: every asset is kept once and can be found again
 
-State: **draft**, waiting for SAI. Index: [../INDEX.md](../INDEX.md). Needs: P1, M1.
+State: **approved** by SAI on 1 January 2027. Index: [../INDEX.md](../INDEX.md). Needs: P1, M1.
 
 ## Why
 
@@ -55,5 +55,7 @@ A1 to A13 pass, and SAI finds five assets from older films by words alone, each 
 
 ## Questions for SAI
 
-1. Where should the library lie? Proposed: `D:\video-studio-library`, because films and clean-ups happen in `D:\video-studio-out`.
-2. Should assets that may be public also go to video-lab-pictures by themselves, or only when you press "Share"? Proposed: only when you press it.
+Answered on 1 January 2027:
+
+1. On SAI's computer the library lies in `D:\video-studio-library`. That is a setting of this computer, never a path in the code; a new computer gets a folder beside its projects.
+2. An asset goes to video-lab-pictures only when SAI presses "Share", and never if it is private (A9).

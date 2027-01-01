@@ -13,7 +13,7 @@ For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics c
 |---|---|---|---|---|
 | 84 | desk-safe | K1, K2, K3, K7, K8 | done | 1 January, 699dc2d: saves keep unshown fields, dialogue box locked, camera frames offers props and set pieces, errors in words, no late page over another (`tests/test_desk_safe.py`) |
 | 85 | desk-safe | K4, K5, K6, K9, K10, K11 | done | 1 January, 4f59acc: weight and stiffness boxes, a bar before leaving a changed page, Undo remove, Choices refits job.json, a mark for a ready character not here, ten kept versions with Restore |
-| 86 | memory | M1 to M5 | open | |
+| 86 | memory | M1 to M5 | done | 1 January, COMMIT: docs/CAPABILITIES.md, docs/NOW.md, AGENTS.md rule 6, check 6 in newpc_check.py, the ten questions for a fresh session |
 | 87 | desk-script | S1 to S5 | open | |
 | 88 | desk-script | S6 to S12 | open | |
 | 89 | desk-run | R1 to R5 | open | |
@@ -35,7 +35,7 @@ A batch may start only if its part is **approved** in `spec/INDEX.md`. If the ne
 - **Add to what is there.** Each spec names the functions. No new framework, no second desk, no new package. If one seems needed, stop and write why.
 - **The desk works without an LLM, and everything works by command too.**
 - **Words on the page** are plain and short. Say what happened, and what to do next.
-- **Done** means: the new tests pass, the tests that name `review_desk`, `pipeline`, `script_check` or the changed file pass, `newpc_check.py` says NEW COMPUTER OK, the GitHub job "New computer" is green, and you looked at one picture of each changed page.
+- **Done** means: `docs/NOW.md` is replaced and, when something new can be done, `docs/CAPABILITIES.md` is changed, in the same commit (spec/memory M5); the new tests pass, the tests that name `review_desk`, `pipeline`, `script_check` or the changed file pass, `newpc_check.py` says NEW COMPUTER OK, the GitHub job "New computer" is green, and you looked at one picture of each changed page.
 - After a batch: fill in its row (commit, one line of result), add what it left open to [OPEN.md](OPEN.md), change the spec where the truth changed, commit files by name, push `desk-spec` only. Never merge, never force-push, never push to `linux-validation` or `main`. SAI's computer tests on Windows and merges.
 - **Blocked or twice as big as it looked?** Commit what works, write the reason in the row, take the next one.
 - **Not yours:** `sheet3d/`, the Godot plugin in `studio/tools/tinynedo`, generators, look and colour. Tests for those are running elsewhere. Other faults you notice go into your report, one line each, and into [OPEN.md](OPEN.md).

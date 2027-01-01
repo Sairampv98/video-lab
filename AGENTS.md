@@ -5,3 +5,4 @@
 3. No paths of one computer in code: `studio/tools/paths.py`, `paths.mjs`.
 4. Trainings live in the private repo `video-lab-training`. A network comes here only when it passed its mark, was timed on the laptop, and video-lab works without it. Weights go to `studio/neural/`, with an entry in `networks.json`.
 5. Never skip, weaken or remove these checks without SAI's word.
+6. **Look before you build.** Read `docs/NOW.md`, `spec/INDEX.md` and the spec of the part first (`docs/CAPABILITIES.md` says what exists). Then say in the chat, in a few lines, what exists already, why the change is needed, and what it will not do. Only then build.

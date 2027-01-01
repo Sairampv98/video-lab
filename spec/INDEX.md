@@ -1,6 +1,6 @@
 # The specs: start here
 
-1 January 2027. Read this page, then only the part that you work on. Why we do this: [VISION.md](VISION.md). What exists today: [the audit](../docs/research/2027-01-01-audit/README.md).
+1 January 2027. Read [../docs/NOW.md](../docs/NOW.md) and this page, then only the part that you work on. What exists: [../docs/CAPABILITIES.md](../docs/CAPABILITIES.md). Why we do this: [VISION.md](VISION.md). What exists today: [the audit](../docs/research/2027-01-01-audit/README.md).
 
 | Part | Letter | State | What it is for |
 |---|---|---|---|
@@ -9,7 +9,7 @@
 | [desk-run](desk-run/SPEC.md) | R | approved | stop a run, run one step, repeat a note, see why it stopped |
 | [desk-projects](desk-projects/SPEC.md) | P | approved | open, copy, rename and put away projects |
 | [direction](direction/SPEC.md) | D | D1 to D3 approved, the rest draft | camera, light and focus chosen before the costly steps |
-| [memory](memory/SPEC.md) | M | approved | how a new session learns what exists |
+| [memory](memory/SPEC.md) | M | done; the fresh-session check waits | how a new session learns what exists |
 | [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |
 | desk-place | L | not written | set pieces and people on a map |
 | scene-editors | E | waits for test results | Doop and the Manim editors: a person edits web and Manim scenes |

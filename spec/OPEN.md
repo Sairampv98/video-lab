@@ -11,3 +11,5 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 85 | desk-safe | A reload or a closed window does not ask first: only the browser's own dialog could, and K5 says no browser dialog | ask SAI |
 | 85 | desk-safe | On Movements, Models and Choices one row's Save clears the "not saved" mark of the whole page | a mark for each row |
 | 85 | desk-safe | Undo (K6) is on the Script page only; a caption removed with ✕ comes back only by not saving | K6 for Captions, if wanted |
+| 86 | memory | The checks of M1 and M3 need a fresh session: ask it the questions in spec/memory/questions.md | SAI's next new session |
+| 86 | memory | Check 6 names each tool file and folder of studio/tools, not the tools inside its folders | enough for now |

@@ -36,9 +36,9 @@ A batch may start only if its part is **approved** in `spec/INDEX.md`. If the ne
 - **The desk works without an LLM, and everything works by command too.**
 - **Words on the page** are plain and short. Say what happened, and what to do next.
 - **Done** means: the new tests pass, the tests that name `review_desk`, `pipeline`, `script_check` or the changed file pass, `newpc_check.py` says NEW COMPUTER OK, the GitHub job "New computer" is green, and you looked at one picture of each changed page.
-- After a batch: fill in its row (commit, one line of result), change the spec where the truth changed, commit files by name, push `desk-spec` only. Never merge, never force-push, never push to `linux-validation` or `main`. SAI's computer tests on Windows and merges.
+- After a batch: fill in its row (commit, one line of result), add what it left open to [OPEN.md](OPEN.md), change the spec where the truth changed, commit files by name, push `desk-spec` only. Never merge, never force-push, never push to `linux-validation` or `main`. SAI's computer tests on Windows and merges.
 - **Blocked or twice as big as it looked?** Commit what works, write the reason in the row, take the next one.
-- **Not yours:** `sheet3d/`, the Godot plugin in `studio/tools/tinynedo`, generators, look and colour. Tests for those are running elsewhere. Other faults you notice go into your report, one line each.
+- **Not yours:** `sheet3d/`, the Godot plugin in `studio/tools/tinynedo`, generators, look and colour. Tests for those are running elsewhere. Other faults you notice go into your report, one line each, and into [OPEN.md](OPEN.md).
 - The repo is public: no keys, no names of private people, no pictures of real people, nothing that Epic's licence covers.
 - Setup on a new machine: `bash studio/tools/linux/cloud.sh` must end with READY; then `. ~/video-lab-linux/env.sh` in every shell.
 - After about three batches, or when the context grows long, stop and ask SAI to open a new session with the same text.

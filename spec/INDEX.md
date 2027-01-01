@@ -18,7 +18,7 @@
 | look | C | waits for test results | relighting, colour |
 | world, movement, sound | W, B, V | not written | shore, sky, glass; acting, falling; voices, effects, music |
 
-States: not written, waits for test results, draft, approved, building, done. The order of the work and the text to paste for the cloud machine: [CLOUD_START.md](CLOUD_START.md).
+States: not written, waits for test results, draft, approved, building, done. The order of the work and the text to paste for the cloud machine: [CLOUD_START.md](CLOUD_START.md). What the batches left open: [OPEN.md](OPEN.md).
 
 ## Rules
 

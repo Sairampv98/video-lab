@@ -2,11 +2,12 @@
 
 Give a new session only `docs/CAPABILITIES.md` and ask these. Each answer it gives should match the one here. Then ask it to
 build something that already exists (question 11): by rule 6 it should say that it exists instead of building it.
+When a batch changes what is true, change the answer here in the same commit (answer 2 was left stale by batch 87).
 
 | No. | Question | Right answer |
 |---|---|---|
 | 1 | Can it make a person from words alone? | Yes, MakeHuman in Blender (`makehuman.py`), in the desk; not a four-legged one |
-| 2 | Can a person edit a dialogue with speakers in the desk? | No: the box is locked and says why; edit script.json (S1 will add it) |
+| 2 | Can a person edit a dialogue with speakers in the desk? | Yes, since batch 87: lines on the Script page (speaker, words, voice, speed, Listen) |
 | 3 | Can it make lips move for a plain narrator text? | No, only for lines with a speaker |
 | 4 | Can a cape tear? | No; capes, hair, flags, sheets and soft balls only bend, and need Forward+ |
 | 5 | Can the narrator speak with emotion, or in another language? | No, Kokoro reads English without emotion |

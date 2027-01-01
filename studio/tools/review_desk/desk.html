@@ -66,9 +66,14 @@ let S = null, cur = null, A = null, B = null, layout = 'single', flip = 'A';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const furl = p => `/f?k=${KEY}&p=${encodeURIComponent(p)}&t=${Date.now() >> 12}`;
+// K7: what a request answers, always an object; a desk that does not answer, or answers without words, is said in words
+async function ask(path, init) {
+  let r;
+  try { r = await fetch(path, init); } catch (e) { return {ok: false, error: 'The desk did not answer, so nothing was saved. Is its window still open? Try again.'}; }
+  return r.json().catch(() => ({ok: false, error: `The desk answered ${r.status} without words, so nothing was saved. Try again.`}));
+}
 async function api(path, body, raw) {
-  const r = await fetch(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})});
-  const j = await r.json().catch(() => ({ok: false, error: r.status}));
+  const j = await ask(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})});
   if (j.error || j.ok === false) toast(j.error || j.out || 'failed'); else if (j.out) toast(j.out.split('\n').filter(Boolean).slice(-2).join('\n'));
   await load(); return j;
 }
@@ -115,7 +120,9 @@ function keepUI(fn) {
 }
 let SIG = null;
 async function load() {
-  S = await (await fetch(`/api/state?k=${KEY}`)).json();
+  const got = await ask(`/api/state?k=${KEY}`);
+  if (!got.stages) { if (S) toast(got.error || 'The desk did not answer.'); return; }
+  S = got;
   if (!cur && START_PAGE) cur = '__' + START_PAGE;          // ?page=setup: tools/start_desk.py opens here when something is missing
   if (!cur) cur = (S.stages.find(s => ['waiting', 'notes', 'stale'].includes(s.review?.state)) || S.stages[0]).id;
   soft();
@@ -323,8 +330,8 @@ let CAP = null, WZ = 1;          // WZ: how far the sound wave is zoomed in (1 =
 const fmt = t => { const m = Math.floor(t / 60), x = (t - 60 * m).toFixed(2).padStart(5, '0'); return `${m}:${x}`; };
 const unfmt = v => { const p = String(v).split(':'); return p.length > 1 ? 60 * +p[0] + +p[1] : +v; };
 async function drawCaptions(m, keep) {
-  const r = await fetch('/api/captions', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'});
-  const d = await r.json();
+  const d = await post('/api/captions', {});
+  if (cur !== '__captions') return;
   if (!d.ok) { m.innerHTML = `<h2>Captions</h2><div class="help">${esc(d.error)}</div>`; return; }
   CAP = keep || d.cues.map((c, i) => ({...c, was: c.was ?? (d.generated[i] || {}).text}));
   m.innerHTML = `<h2>Captions <small class="dim">${esc(d.state)}</small></h2>
@@ -338,21 +345,27 @@ async function drawCaptions(m, keep) {
       <p class="dim">The sound wave with each caption as a box; click to jump. <label>zoom <input type="range" id="wz" min="1" max="12" step="1" value="${WZ}"></label></p></div>
     <div style="max-height:70vh;overflow:auto"><table class="cues" id="cues"></table></div></div>`;
   const poll = () => setTimeout(async () => { if (cur !== '__captions') return;
-    const n = await (await fetch('/api/captions', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+    const n = await post('/api/captions', {});
     if (n.making) return poll(); drawCaptions(m, CAP); }, 2000);
   $('#mkprev').onclick = async () => { await api('/api/captions_preview', {}); m.querySelector('.row .dim').textContent = 'making it now…'; poll(); };
   if (d.making) poll();
   $('#savecap').onclick = async () => {        // saved without redrawing the page: the video keeps playing where it was
-    const r = await (await fetch('/api/captions_save', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify({cues: CAP})})).json();
+    const send = CAP.map(({typed, ...c}) => ({...c, ...(typed || {})}));
+    const r = await post('/api/captions_save', {cues: send});
     toast(r.error || r.out || 'saved');
-    S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft(); };
+    const st = await ask(`/api/state?k=${KEY}`); if (st.stages) { S = st; soft(); } };
   const v = $('#cv');
   const tb = $('#cues');
   const row = (c, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td><input class="n s" value="${fmt(c.start)}"><br><input class="n e" value="${fmt(c.end)}"></td>
       <td><textarea class="t" rows="${Math.min(4, Math.max(1, Math.ceil(c.text.length / 42)))}">${esc(c.text)}</textarea><br><small class="dim">${c.was && c.was !== c.text ? 'was: ' + esc(c.was) : ''}</small></td><td><button class="del" title="remove this caption">✕</button></td>`;
     tr.onclick = ev => { if (v && ev.target.tagName !== 'INPUT' && ev.target.tagName !== 'BUTTON') { v.currentTime = c.start + 0.01; v.play(); } };
-    tr.querySelector('.s').onchange = ev => { c.start = unfmt(ev.target.value); track(); wave(); };
-    tr.querySelector('.e').onchange = ev => { c.end = unfmt(ev.target.value); track(); wave(); };
+    const time = (k, ev) => { const v = unfmt(ev.target.value); c.typed = {...(c.typed || {})}; delete c.typed[k];
+      if (ev.target.value.trim() === '' || Number.isNaN(v)) { c.typed[k] = ev.target.value; ev.target.style.outline = '2px solid var(--bad,#c55)';
+        toast(`Caption ${i + 1}: "${ev.target.value}" is not a time. Write it like 0:01.50.`); }
+      else { c[k] = v; ev.target.style.outline = ''; }
+      if (!Object.keys(c.typed).length) delete c.typed; track(); wave(); };
+    tr.querySelector('.s').onchange = ev => time('start', ev);
+    tr.querySelector('.e').onchange = ev => time('end', ev);
     tr.querySelector('.t').oninput = ev => { c.text = ev.target.value; track(); };
     tr.querySelector('.del').onclick = () => { CAP.splice(i, 1); redraw(); };
     return tr; };
@@ -384,11 +397,14 @@ async function drawCaptions(m, keep) {
   redraw();
 }
 // ---- Choices: decisions that are taste, changed and tried any time (the thumbnail at once; voices and pacing with a run)
-const post = async (path, body) => (await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
+const post = (path, body) => ask(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)});
 const VOICE_GROUPS = [['af_', 'American English, female'], ['am_', 'American English, male'], ['bf_', 'British English, female'], ['bm_', 'British English, male'],
   ['hf_', 'Hindi, female'], ['hm_', 'Hindi, male'], ['', 'Other languages']];
 async function drawChoices(m) {
+  if (cur !== '__choices') return;
   const d = await post('/api/choices', {});
+  if (cur !== '__choices') return;
+  if (!d.ok) { m.innerHTML = `<div id="choices"><h2>Choices</h2><p>${esc(d.error)}</p></div>`; return; }
   const T = d.thumbnail, V = d.voices, P = d.pacing;
   const opts = (sel) => VOICE_GROUPS.map(([pre, label], gi) => {
     const vs = V.all.filter(v => pre ? v.startsWith(pre) : !VOICE_GROUPS.slice(0, -1).some(([p]) => v.startsWith(p)));
@@ -445,7 +461,7 @@ function drawNew(m) {
    <div class="row"><input id="newtitle" placeholder="Title of the video" size="40" maxlength="120"> <button id="newgo" class="primary">Make it</button></div></div>`;
   // batch 32: the ready story outlines (templates/story_seeds.json): hook, turn and end, with scenes, places and characters
   fetch('/api/seeds', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'}).then(r => r.json()).then(d => {
-    const sel = $('#newseed'); if (!sel) return;
+    const sel = $('#newseed'); if (!sel || cur !== '__new') return;
     for (const x of d.seeds || []) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; o.dataset.hook = x.hook; sel.append(o); }
     sel.onchange = () => { const o = sel.selectedOptions[0]; $('#newhook').textContent = o.dataset.hook || '';
       if (o.value && !$('#newtitle').value.trim()) $('#newtitle').value = o.textContent; };
@@ -460,14 +476,14 @@ function drawNew(m) {
 let FAKE = null;
 async function fakeList() {
   const el = $('#fakelist'); if (!el) return;
-  if (FAKE === null) FAKE = (await (await fetch('/api/looks_fake', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json()).text || '';
+  if (FAKE === null) FAKE = (await post('/api/looks_fake', {})).text || '';
   const lines = FAKE.split('\n').filter(l => l.trim() && !l.startsWith('# '));
   el.querySelector('div').outerHTML = '<div class="fake-body">' + lines.map(l => l.startsWith('## ') ? `<h4>${esc(l.slice(3))}</h4>` :
     l.startsWith('- ') ? `<p>• ${esc(l.slice(2).replace(/\*\*/g, ''))}</p>` : `<p class="dim">${esc(l)}</p>`).join('') + '</div>';
 }
 async function drawSetup(m) {
   m.innerHTML = '<div id="setup"><h2>Set up</h2><div class="dim">Checking this computer…</div></div>';
-  const d = await (await fetch('/api/setup', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/setup', {});
   if (cur !== '__setup') return;
   if (!d.ok_run) { m.innerHTML = `<div id="setup"><h2>Set up</h2><p>${esc(d.error)}</p><button id="setupagain">Check again</button></div>`;
     $('#setupagain').onclick = () => drawSetup(m); return; }
@@ -488,7 +504,7 @@ async function drawSetup(m) {
 // opened one at a time in the same 3D view as a stage's model: a tick for each part, a slider for each face shape, a clip
 async function drawParts(m, pick) {
   m.innerHTML = '<div id="parts"><h2>Parts</h2><div class="dim">Looking for models…</div></div>';
-  const d = await (await fetch('/api/parts', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/parts', {});
   if (cur !== '__parts') return;
   const word = {character: 'Characters', prop: 'Props', place: 'Places', unreadable: "Can't be read"};
   const list = d.models || [];
@@ -517,8 +533,10 @@ async function drawParts(m, pick) {
   if (first >= 0) open(first);
 }
 async function drawModels(m) {
+  if (cur !== '__models') return;
   m.innerHTML = '<div id="models"><h2>Models</h2><div class="dim">Looking for generators and accelerators…</div></div>';
-  const d = await (await fetch('/api/models', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/models', {});
+  if (cur !== '__models') return;
   if (!d.ok) { m.innerHTML = `<div id="models"><h2>Models</h2><p>${esc(d.error)}</p></div>`; return; }
   const ready = d.generators.filter(g => g.ready);
   const makers = ['pictures', ...ready.filter(g => g.tasks.some(t => t !== 'edit_3d')).map(g => g.id)];
@@ -660,7 +678,7 @@ function sfField(group, path, obj, where) {
   const ids = (list) => (SF.script[list] || []).map(x => x.id);
   if (path === 'environment') input = `<select ${at}>${['', ...ids('environments')].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (group === 'cast' && path === 'id') input = `<select ${at}>${['', ...ids('characters'), ...ids('props')].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
-  else if (path === 'camera.on') input = ids('characters').map(x => `<label><input type="checkbox" ${at} data-multi="${esc(x)}" ${(v || []).includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join(' ') || '<span class="dim">no characters</span>';
+  else if (path === 'camera.on') input = sfFramed(obj, v).map(([x, what]) => `<label><input type="checkbox" ${at} data-multi="${esc(x)}" ${(v || []).includes(x) ? 'checked' : ''}> ${esc(x)}${what ? ` <span class="dim">(${what})</span>` : ''}</label>`).join(' ') || '<span class="dim">no characters</span>';
   else if (path === 'shelf') { const r = SF.shelf.find(x => x.id === v);
     input = `<select ${at}><option value="">none: build it from its pictures</option>${SF.shelf.map(x => `<option value="${esc(x.id)}" ${x.id === v ? 'selected' : ''}>${esc(x.name)} (${esc(x.body)})</option>`).join('')}</select>`
       + (r && r.picture ? ` <img src="${furl(r.picture)}" style="height:90px;vertical-align:middle">` : ''); }
@@ -671,9 +689,19 @@ function sfField(group, path, obj, where) {
        <input type="number" step="${r[2]}" value="${val ?? ''}" placeholder="${sch.default ?? ''}" ${at} data-k="${k}" style="width:70px">`;
     input = sch.type === 'array' ? `x ${one(0, (v || [])[0])} y ${one(1, (v || [])[1])}` : one(-1, v);
   }
+  else if (path === 'vo' && Array.isArray(v)) input = `<textarea data-path="vo" disabled rows="${Math.min(6, v.length + 1)}" style="width:100%">${esc(v.map(x => `${x.who || 'Narrator'}: ${x.text ?? ''}`).join('\n'))}</textarea>
+      <div class="dim">This scene has a dialogue of ${v.length} line${v.length === 1 ? '' : 's'}, with speakers and voices. The desk cannot change a dialogue yet,
+      so this box is locked and the lines are kept as they are. To change them, edit <code>vo</code> in script.json.</div>`;
   else if (LONG.has(name)) input = `<textarea ${at} rows="${name === 'vo' ? 3 : 2}" style="width:100%">${esc(v ?? '')}</textarea>`;
   else input = `<input type="text" ${at} value="${esc(v ?? '')}"${path === 'id' ? ` data-was="${esc(v ?? '')}"` : ''} style="width:100%">`;
   return `<tr><td style="width:170px"${tip}>${esc(label)}${req ? ' <span class="dim">*</span>' : ''}</td><td>${input}</td></tr>`;
+}
+function sfFramed(sc, on) {     // [id, what it is]: characters, props, the set pieces of the scene's place, then any other name it frames now
+  const d = SF.script, env = (d.environments || []).find(e => e.id === sc.environment), seen = new Set(), out = [];
+  const add = (x, what) => { if (x && !seen.has(x)) { seen.add(x); out.push([x, what]); } };
+  (d.characters || []).forEach(x => add(x.id, '')); (d.props || []).forEach(x => add(x.id, 'prop'));
+  ((env || {}).set_pieces || []).forEach(x => add(x.id, 'set piece')); (on || []).forEach(x => add(x, 'not in this place'));
+  return out;
 }
 function sfItem(group, list, i, item, label) {
   const rows = FORM[group].map(p => sfField(group, p, item, `${list}.${i}`)).join('');
@@ -684,7 +712,9 @@ function sfItem(group, list, i, item, label) {
     <button data-sfdel="${list}.${i}">Remove this ${esc(label.toLowerCase())}</button></div>`;
 }
 async function drawScript(m) {
-  SF = await post('/api/script_form', {});
+  const f = await post('/api/script_form', {});
+  if (cur !== '__script') return;
+  SF = f;
   if (!SF.ok) { m.innerHTML = `<div id="scriptform"><h2>Script</h2><p>${esc(SF.error)}</p></div>`; return; }
   sfDraw(m);
 }
@@ -705,7 +735,8 @@ function sfDraw(m) {
   m.querySelectorAll('[data-sf]').forEach(el => el.oninput = el.onchange = (ev) => {
     const o = at(el.dataset.sf), path = el.dataset.path, sch = sfProp(o === d ? 'top' : sfGroup(el.dataset.sf), path);
     let v;
-    if (el.dataset.multi != null) v = [...m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"]`)].filter(x => x.checked).map(x => x.dataset.multi);
+    if (el.dataset.multi != null) { const now = [...m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"]`)].filter(x => x.checked).map(x => x.dataset.multi),
+      was = sfGet(o, path) || []; v = [...was.filter(x => now.includes(x)), ...now.filter(x => !was.includes(x))]; }    // the old order stays
     else if (el.dataset.k != null) {
       const num = el.value === '' ? undefined : (sch.type === 'integer' ? parseInt(el.value) : parseFloat(el.value));
       m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"][data-k="${el.dataset.k}"]`).forEach(x => { if (x !== el) x.value = el.value; });
@@ -751,7 +782,9 @@ function sfProblems(list) {
 // ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
 const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['script', 'motion scripts (people only)'], ['unimate', 'UniMate (from words, not for commercial use)']];
 async function drawMoves(m) {
+  if (cur !== '__moves') return;
   const d = await post('/api/moves', {});
+  if (cur !== '__moves') return;
   if (!d.ok) { m.innerHTML = `<div id="moves"><h2>Movements</h2><p>${esc(d.error)}</p></div>`; return; }
   const who = Object.fromEntries(d.people.map(p => [p.id, p])), key = (s, c) => `${s}|${c}`;
   // things in people's hands (tools/handling.py): what is done to a prop, or a prop held while a clip plays
@@ -784,8 +817,9 @@ async function drawMoves(m) {
   // things that bend (tools/bends.py): a cape and hair on a character, flags, sheets and soft balls in a place, and the wind
   const B = d.bends, BENDY = [['flag', 'a flag'], ['sheet', 'a sheet'], ['soft_ball', 'a soft ball']];
   const field = (attr, v, w, title, kind = 'number', step = 0.05) => `<input type="${kind}" ${attr} ${kind === 'number' ? `step="${step}" min="0"` : ''} style="width:${w}px" title="${esc(title)}" placeholder="usual" value="${esc(v ?? '')}">`;
-  const colour = (attr, v) => `<input type="color" ${attr} data-was="${esc(v || '')}" value="${esc(v || '#888888')}" title="colour; left grey: the usual one">`;
-  const picked = x => x && (x.dataset.was || x.value !== '#888888') ? x.value : '';
+  const colour = (attr, v) => `<input type="color" ${attr} data-was="${esc(v || '')}" value="${esc(v || '#888888')}" oninput="this.dataset.touched=1" title="colour; left grey: the usual one">`;
+  const picked = x => !x ? '' : x.dataset.touched ? x.value : x.dataset.was;         // untouched: as the script has it, even a colour the box cannot show
+  const unshown = (was, shown) => Object.fromEntries(Object.entries(was || {}).filter(([k]) => !shown.includes(k)));   // K1: kept as they are
   const bendRow = (c, kind, x) => `<label><input type="checkbox" data-bk="${kind}" ${x ? 'checked' : ''}> ${kind === 'cape' ? 'a cape' : 'hair'}</label>
     ${colour(`data-bf="${kind}.color"`, x?.color)} ${field(`data-bf="${kind}.length_m"`, x?.length_m, 58, 'length in metres')} m long
     ${kind === 'cape' ? field(`data-bf="cape.width_m"`, x?.width_m, 58, 'width in metres') + ' m wide' : field(`data-bf="hair.strands"`, x?.strands, 64, 'strands, 10 to 3000', 'number', 10) + ' strands'}`;
@@ -813,11 +847,14 @@ async function drawMoves(m) {
     if (kind === 'soft_ball') { if (g('size') !== '') st.size_m = +g('size'); } else if (g('w') !== '' && g('h') !== '') st.size_m = [+g('w'), +g('h')];
     if (kind === 'flag') { if (g('pole_m') !== '') st.pole_m = +g('pole_m'); }
     else { if (g('up_m') !== '') st.up_m = +g('up_m'); if (g('drop') !== '') st.drop_at = +g('drop') / 100; if (g('on').trim()) st.on = g('on').split(',').map(t => t.trim()).filter(Boolean); }
-    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: st}; });
+    const was = (B.places.find(x => x.id === e) || {pieces: []}).pieces[+r.dataset.i];
+    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: {...(was && was.kind === kind ? unshown(was.settings, ['color', 'size_m', 'pole_m', 'up_m', 'drop_at', 'on']) : {}), ...st}}; });
   const bendsWire = () => {
     m.querySelectorAll('[data-bcsave]').forEach(b => b.onclick = async () => { const r = b.closest('tr'), out = {};
       for (const kind of ['cape', 'hair']) { if (!r.querySelector(`[data-bk="${kind}"]`).checked) continue;
-        out[kind] = Object.fromEntries([...r.querySelectorAll(`[data-bf^="${kind}."]`)].map(x => [x.dataset.bf.split('.')[1], x.type === 'color' ? picked(x) : x.value]).filter(([, v]) => v !== '')); }
+        const shown = [...r.querySelectorAll(`[data-bf^="${kind}."]`)];
+        out[kind] = {...unshown((B.characters.find(x => x.id === b.dataset.bcsave) || {bends: {}}).bends[kind], shown.map(x => x.dataset.bf.split('.')[1])),
+          ...Object.fromEntries(shown.map(x => [x.dataset.bf.split('.')[1], x.type === 'color' ? picked(x) : x.value]).filter(([, v]) => v !== ''))}; }
       await api('/api/bends_save', {character: b.dataset.bcsave, bends: out}); });
     m.querySelectorAll('[data-btable]').forEach(t => { const e = t.dataset.btable, place = B.places.find(x => x.id === e);
       const redrawB = () => { t.innerHTML = place.pieces.map((p, i) => pieceRow(e, p, i)).join('') || '<tr><td class="dim">nothing that bends</td></tr>'; };
@@ -903,19 +940,20 @@ async function drawMoves(m) {
   const read = k => { acts[k] = [...m.querySelectorAll(`[data-row="${CSS.escape(k)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`)?.value || '', was = acts[k][+r.dataset.i] || {};
     if (f('from') === 'prop') { const same = f('do') === was.do, start = Math.min(+f('a') / 100, 0.95), does = DOES.some(x => x[0] === f('do')) ? f('do') : 'pick_up';
       return {...(same ? was : {}), from: 'prop', do: does, prop: f('prop'), during: [start, Math.min(1, Math.max(start + 0.05, was.during?.[1] ?? 1))], ...(f('to') ? {to: f('to')} : same && Array.isArray(was.to) ? {to: was.to} : {to: undefined})}; }
-    return {...(f('prop') ? {prop: f('prop')} : {}), do: f('do') + (f('style') && f('do') ? '+' + f('style') : ''), ...(f('from') ? {from: f('from')} : {}), during: [+f('a') / 100, +f('b') / 100], ...(f('loops') ? {loops: f('loops') === '1'} : {})}; }); return acts[k]; };
+    const rest = Object.fromEntries(Object.entries(was).filter(([n]) => !['prop', 'do', 'from', 'during', 'loops', 'source'].includes(n)));
+    return {...rest, ...(f('prop') ? {prop: f('prop')} : {}), do: f('do') + (f('style') && f('do') ? '+' + f('style') : ''), ...(f('from') ? {from: f('from')} : {}), during: [+f('a') / 100, +f('b') / 100], ...(f('loops') ? {loops: f('loops') === '1'} : {})}; }); return acts[k]; };
   const all = () => Object.keys(acts).forEach(k => { read(k); redraw(k); });
   const style = c => m.querySelector(`[data-style="${CSS.escape(c)}"]`);
   m.querySelectorAll('[data-from],[data-body]').forEach(x => x.onchange = () => { all(); d.people.forEach(p => { style(p.id).style.display = usual(p.id) === 'script' ? '' : 'none'; }); });
   m.querySelectorAll('[data-csave]').forEach(b => b.onclick = async () => { const c = b.dataset.csave;
     await api('/api/moves_save', {character: c, from: usual(c), body: m.querySelector(`[data-body="${CSS.escape(c)}"]`).value,
-    style: usual(c) === 'script' ? style(c).value : ''}); });
+    ...(usual(c) === 'script' ? {style: style(c).value} : {})}); });
   m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add; read(k); const last = Math.max(0, ...acts[k].map(a => a.during[1]));
     acts[k].push({do: '', during: last < 0.95 ? [last || 0.2, last ? 1 : 0.8] : [0.2, 0.8]}); redraw(k); });
   m.querySelectorAll('[data-asave]').forEach(b => b.onclick = async () => { const k = b.dataset.asave, [s, c] = k.split('|');
     const has = m.querySelector(`[data-holds="${CSS.escape(k)}"]`), too = m.querySelector(`[data-holds2="${CSS.escape(k)}"]`);
     // the source of a clip a prop is thrown with stays as the script has it; 'prop' is only this page's word
-    await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(a => a.from === 'prop' ? {...a, from: undefined, ...(a.source ? {from: a.source} : {})} : a), ...(has ? {holds: [has.value, too?.value || '']} : {})}); });
+    await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(({source, ...a}) => a.from === 'prop' ? {...a, from: undefined, ...(source ? {from: source} : {})} : a), ...(has ? {holds: [has.value, too?.value || '']} : {})}); });
   m.querySelectorAll('[data-cadd]').forEach(b => b.onclick = () => { const s = b.dataset.cadd, sc = d.scenes.find(y => y.id === s); conRead(s);
     const soft = sc.pieces.find(p => p.kind === 'soft'), wet = sc.pieces.find(p => p.kind === 'water');
     cons[s].push({do: soft || !wet ? 'bounce' : 'leap', who: sc.cast[0].id, on: (soft || wet || {}).id || '', during: [0.2, 0.6]}); conRedraw(s); });
@@ -931,7 +969,8 @@ async function drawMoves(m) {
 }
 // the LLM driver (studio/DRIVING.md): the same actions a coding CLI takes in a git clone, logged the same way
 async function drawDriver(m) {
-  const d = await (await fetch('/api/driver', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/driver', {});
+  if (cur !== '__driver') return;
   if (!d.ok) { m.innerHTML = `<div id="driver"><h2>Driver</h2><p>${esc(d.error)}</p></div>`; return; }
   const st = d.status;
   m.innerHTML = `<div id="driver"><h2>Driver <small class="dim">an LLM at the review stops</small></h2>
@@ -958,8 +997,9 @@ function matStatus(d) {
   return `${mc} ${cu}<div class="help">MaterialCraft files and folders of maps go in <span class="where">${esc(d.materials_folder)}</span>. A ComfyUI workflow is offered once ComfyUI runs with its nodes and models and you have exported it (studio/MATERIALS.md).</div>${wf}`;
 }
 function matChoices(d, from, cur) {
-  const list = from === 'materialcraft' ? d.library.materialcraft : from === 'maps' ? d.library.maps
+  const found = from === 'materialcraft' ? d.library.materialcraft : from === 'maps' ? d.library.maps
     : from === 'comfyui' ? d.materials.comfyui.workflows.filter(w => w.ready || w.id === cur).map(w => w.id) : [];
+  const list = cur && !found.includes(cur) ? [cur, ...found] : found;      // K1: a file named on another computer stays chosen
   return list.length ? list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') : '<option value="">none yet</option>';
 }
 function matRow(a, i, d) {
@@ -986,7 +1026,8 @@ function layerRow(a, i) {
 }
 const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
 async function runOn(body) {     // say what will run and how long it took last time, before it starts
-  const p = await (await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
+  const p = await post('/api/plan', body);
+  if (p.ok === false || p.error) return toast(p.error || 'The desk could not plan the run.');
   if (p.steps && p.steps.length) {
     const lines = p.steps.map(x => `  ${x.id}${x.last_s ? '  (' + mins(x.last_s) + ' last time)' : ''}`).join('\n');
     const why = p.edits && p.edits.length ? `Your saved edits: ${p.edits.join(', ')}\n\n` : '';
@@ -999,7 +1040,9 @@ load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
 // every 2.5 s: the header, log and step list follow the run; the page itself is drawn again only when what it shows
 // changed, and not while you are typing in it
 async function load_light() {
-  S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
+  const got = await ask(`/api/state?k=${KEY}`);
+  if (!got.stages) { $('#headline').textContent = got.error || 'The desk did not answer.'; return; }    // said once, on the top line
+  S = got; soft();
   if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver' || cur === '__setup') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;

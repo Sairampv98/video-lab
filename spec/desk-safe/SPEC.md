@@ -14,6 +14,8 @@ The audit found places where the desk deletes parts of a film without a word, or
 | One backup, `script.json.bak` | `script_save` |
 | Capes, flags, sheets, hair | `desk.html`: `drawMoves`; `bends.py`: `KEYS` |
 | Tests that open the desk in a browser | `studio/tests/desk_*_page.mjs`, `test_script_form.py` |
+| A script with every schema field, the K1 check on every page that saves | `studio/tests/full_script.py`, `test_desk_safe.py`, `desk_safe_page.mjs` |
+| Errors in words, a late page never drawn | `desk.html`: `ask`, `post`; `review_desk.py`: `do_POST` |
 
 ## Requirements
 
@@ -31,6 +33,8 @@ The audit found places where the desk deletes parts of a film without a word, or
 | K10 | A ready character that is not on this computer is marked in the Script form, with what will happen: a plain blue figure. | No file there: the mark is seen before the run (5) |
 | K11 | `script_save` keeps the last ten versions, not one. | Save three times: three versions can be restored from the Script page |
 | K12 | The setup of a new Windows computer never starts a large download without a yes, also without a keyboard. | `setup_windows.ps1` with no input: it stops and says how to go on |
+
+K1 to K3, K7 and K8 are done (batch 84). The Movements page already keeps the weight of cloth that it does not show; K4 still needs its field.
 
 ## What it cannot do
 

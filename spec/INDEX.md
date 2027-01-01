@@ -4,7 +4,7 @@
 
 | Part | Letter | State | What it is for |
 |---|---|---|---|
-| [desk-safe](desk-safe/SPEC.md) | K | approved | the desk never destroys work and never hides a problem |
+| [desk-safe](desk-safe/SPEC.md) | K | building: K1 to K3, K7, K8 done | the desk never destroys work and never hides a problem |
 | [desk-script](desk-script/SPEC.md) | S | approved | dialogue, transitions and camera in the form |
 | [desk-run](desk-run/SPEC.md) | R | approved | stop a run, run one step, repeat a note, see why it stopped |
 | [desk-projects](desk-projects/SPEC.md) | P | approved | open, copy, rename and put away projects |

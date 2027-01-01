@@ -921,11 +921,23 @@ class Desk:
         gen, mine, _ = self.captions_files()
         g = json.loads(gen.read_text(encoding='utf-8'))
         clean = []
+
+        def time(c, i, k):
+            v = c.get(k)
+            try:
+                t = float(v)
+            except (TypeError, ValueError):
+                t = float('nan')
+            if t != t or t < 0:                                # K7: said in words, naming the caption
+                raise ValueError(f'caption {i + 1}: the {k} "{"" if v is None else v}" is not a time; write it like 0:01.50. '
+                                 'Nothing was saved')
+            return t
         for i, c in enumerate(cues):
-            st, en, tx = float(c['start']), float(c['end']), str(c.get('text', ''))[:400]
+            st, en, tx = time(c, i, 'start'), time(c, i, 'end'), str(c.get('text', ''))[:400]
             if en <= st:
-                raise ValueError(f'caption {i + 1} ends before it starts')
-            clean.append({'was': str(c.get('was', g['cues'][i]['text'] if i < len(g['cues']) else '')), 'start': round(st, 3),
+                raise ValueError(f'caption {i + 1} ends before it starts. Nothing was saved')
+            kept = {k: v for k, v in c.items() if k not in ('was', 'start', 'end', 'text')}    # K1: what the page does not show
+            clean.append({**kept, 'was': str(c.get('was', g['cues'][i]['text'] if i < len(g['cues']) else '')), 'start': round(st, 3),
                           'end': round(en, 3), 'text': tx.strip()})
         if mine.exists():
             shutil.copyfile(mine, mine.with_suffix('.json.bak'))
@@ -1266,15 +1278,16 @@ class Desk:
         reg = gen3d.registry()
         ch = {}
         mf = str(fields.get('model_from') or 'pictures')
-        if mf != 'pictures' and mf not in reg:
+        if mf != 'pictures' and mf not in reg and mf != item.get('model_from'):     # one from another computer stays as it is
             raise ValueError(f'no generator {mf}')
         ch['model_from'] = None if mf == 'pictures' else mf
         ch['model_prompt'] = str(fields['model_prompt'])[:600] if fields.get('model_prompt') else None
         ed = fields.get('model_edit') or {}
         if ed.get('with') and ed.get('prompt'):
-            if ed['with'] not in reg or 'edit_3d' not in reg[ed['with']]['tasks']:
+            same = ed == {k: (item.get('model_edit') or {}).get(k) for k in ('with', 'prompt')}
+            if not same and (ed['with'] not in reg or 'edit_3d' not in reg[ed['with']]['tasks']):
                 raise ValueError(f'{ed["with"]} does not change models with words')
-            ch['model_edit'] = {'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
+            ch['model_edit'] = {**(item.get('model_edit') or {}), 'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
         else:
             ch['model_edit'] = None
         if 'layers' in fields and group == 'characters':
@@ -1286,11 +1299,11 @@ class Desk:
                     raise ValueError('pick at least one colour part as clothes or hair')
                 ch['layers'] = ly
             else:
-                ch['layers'] = ly if ly in ('base', 'none') else None
+                ch['layers'] = ly if ly in ('base', 'none') else 'auto' if item.get('layers') == 'auto' else None   # the default, kept if written
         if 'head' in fields and group == 'characters':
             if fields['head'] not in ('carved', 'gnm'):
                 raise ValueError(f'a head is carved or gnm, not {fields["head"]}')
-            ch['head'] = 'gnm' if fields['head'] == 'gnm' else None
+            ch['head'] = 'gnm' if fields['head'] == 'gnm' else 'carved' if item.get('head') == 'carved' else None
         if 'shelf' in fields and group == 'characters':
             import shelf as SH
             pick = str(fields['shelf'] or '').strip()
@@ -1307,6 +1320,11 @@ class Desk:
                 if src['from'] not in ('materialcraft', 'comfyui', 'maps'):
                     raise ValueError(f'a material comes from materialcraft, comfyui or maps')
                 keep = {k: src[k] for k in ('from', 'file', 'folder', 'workflow', 'prompt', 'image', 'tile') if src.get(k) not in (None, '')}
+                old = ((item.get('materials') or {}).get(piece) or {})
+                if old.get('from') == keep['from']:                   # K1: what the page does not show stays
+                    keep = {**{k: v for k, v in old.items() if k not in ('file', 'folder', 'workflow', 'prompt', 'image', 'tile')}, **keep}
+                    if 'tile' not in old and str(keep.get('tile')) in ('0.3', '0.30'):
+                        keep.pop('tile')                              # the box shows the usual 0.3; it is not written unasked
                 if 'tile' in keep:
                     keep['tile'] = round(float(keep['tile']), 3)
                     if not 0.01 <= keep['tile'] <= 20:
@@ -1315,7 +1333,7 @@ class Desk:
                 if need not in keep:
                     raise ValueError(f'{piece}: choose the {need}')
                 mats[piece] = keep
-            ch['materials'] = mats or None
+            ch['materials'] = mats or ({} if item.get('materials') == {} else None)
         ch = {k: v for k, v in ch.items() if v != item.get(k)}
         if not ch:
             return {'ok': True, 'out': f'{aid}: nothing changed'}
@@ -1512,11 +1530,17 @@ class Desk:
             item = next((c for c in sc.get('cast', []) if c.get('id') == cid), None)
         else:
             at = ['characters', f'id={cid}']
-            an = {k: str(d[k]) for k in ('from', 'body', 'style') if d.get(k)}
-            if an.get('from') == 'preset':
-                an.pop('from')
-            ch, what = {'animation': an or None}, cid
             item = next((c for c in new.get('characters', []) if c.get('id') == cid), None)
+            an = dict((item or {}).get('animation') or {})                   # K1: what the page does not send stays
+            for k in ('from', 'body', 'style'):
+                if k in d:
+                    if d[k]:
+                        an[k] = str(d[k])
+                    else:
+                        an.pop(k, None)
+            if an.get('from') == 'preset' and ((item or {}).get('animation') or {}).get('from') != 'preset':
+                an.pop('from')                                                # the usual one is not written
+            ch, what = {'animation': an or None}, cid
         if item is None:
             raise KeyError(f'{what} is not in the script')
         if all(item.get(k) == v for k, v in ch.items()):
@@ -1880,6 +1904,11 @@ def make_handler(desk, key):
                     return self.send(200, {'ok': True})
             except (KeyError, ValueError) as e:
                 return self.send(400, {'ok': False, 'error': str(e)})
+            except Exception as e:                                # K7: any other fault is said in words, and the desk goes on
+                import traceback
+                desk.append_log(f'{u.path} failed: ' + traceback.format_exc(limit=4))
+                return self.send(500, {'ok': False, 'error': f'That did not work ({type(e).__name__}: {e}), so nothing was saved. '
+                                                             'The desk log at the bottom has the details.'})
             return self.send(404, {'error': 'not found'})
 
         def pipe(self, *args):

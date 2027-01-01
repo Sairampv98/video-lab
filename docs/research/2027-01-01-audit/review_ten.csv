@@ -1,0 +1,11 @@
+no,problem,status,evidence
+1,"Pages and effects steps made each other run again for ever",fixed,"studio/templates/job.json: the pages step no longer reads clips.json"
+2,"Longer narration left a black end in a scene",fixed,"studio/tools/vfx.py:494-502 stretches the layer; studio/tools/script3d.py:2436 looks for black in the finished video. Left: black under 1.2 s is not noticed and the validate step does not look for black"
+3,"mix.json crashed or did nothing",fixed,"studio/tools/script3d.py:2384-2396 reads one number or one per file; templates/job.json: the mix step watches mix.json and sound_edits. Left: text file only, no sliders"
+4,"The desk could not show what the steps made",mostly fixed,"studio/tools/review_desk.py:538-563 makes a small playable copy. Left: in templates/job.json the vfx step names only s06_fx and s08_fx, so effects of other scenes may be missing from its review sheet"
+5,"Huge file, 15 minutes for every small change",fixed,"studio/tools/deliver.py:82 (quality 20, at most 12 Mbit/s), templates/look.json grain 0.015, draft mode in studio/tools/grade.py:402. Left: a full-quality colour step still takes minutes"
+6,"Dead silence, almost no sound effects",mostly fixed,"sounds on pins, cards and cuts, a quiet bed, clean end in studio/tools/mix.py:153. Left: a silence of 2.5 s is only a warning (script3d.py:2446), no footsteps or door sounds from 3D movement"
+7,"Loudness not as reported; verify passed everything",mostly fixed,"studio/tools/mix.py:152 limiter; studio/tools/script3d.py:2436-2452 measures the finished video. Left: too loud, too quiet or silent is only a warning, verify still says OK"
+8,"Labels and split screens cut at the picture edge",fixed,"studio/tools/story/page.html:237-242 keeps labels 48 px inside; studio/tools/vfx.py:357-383 frames the cast. Left: focus and zoom of a panel have no control in the desk"
+9,"Voices and word times",mostly fixed,"studio/tools/voice.py:178-194 equal loudness, word times from the voice model. Left: the voices have no emotion; whether they sound good needs a human ear"
+10,"Traps when editing in other programs",mostly fixed,"studio/tools/review_desk.py:57 and 736-741 compares content, 1646-1668 lists steps and time first, 534 shows your own copy, 449-451 blocks stand-ins. Left: the Audacity folder trap is only explained in words (153)"

@@ -1,0 +1,636 @@
+﻿kind,item,allowed,gui,how_today,how_badly_missed,where_it_belongs
+script field,format,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, The video, ""more settings"""
+script field,id,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, The video, ""more settings"""
+script field,title,,in the GUI,Script form,,
+script field,style,,in the GUI,Script form,,
+script field,fps,,in the GUI,Script form,,
+script field,on_twos,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, The video, ""more settings"""
+script field,renderer,compatibility|forward_plus|mobile,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, The video, ""more settings"""
+script field,model_quality,high|medium|low,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, The video, ""more settings"""
+script field,voice,,in the GUI,Script form,,
+script field,wpm,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, The video, ""more settings"""
+script field,hold_s,,in the GUI,Choices page,,
+script field,voices,,in the GUI,Choices page,,
+script field,thumbnail.text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,Choices page
+script field,thumbnail.scene,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,Choices page
+script field,thumbnail.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,Choices page
+script field,thumbnail.highlight,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,Choices page
+script field,thumbnail.side,left|right|top|bottom,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,Choices page
+script field,thumbnail.zoom,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,Choices page
+script field,music,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,a new Sound page beside Choices
+script field,music.prompt,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,a new Sound page beside Choices
+script field,music.seed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,a new Sound page beside Choices
+script field,music.db,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,a new Sound page beside Choices
+script field,sounds,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,a new Sound page beside Choices
+script field,places,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, map places"
+script field,characters[].id,,in the GUI,Script form,,
+script field,characters[].name,,in the GUI,Script form,,
+script field,characters[].kind,biped|quadruped|legless|many-legs,in the GUI,Script form,,
+script field,characters[].height_m,,in the GUI,Script form,,
+script field,characters[].quality,high|medium|low,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,characters[].max_triangles,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, under ""more settings"""
+script field,characters[].animation.from,preset|mesh2motion|script|unimate,in the GUI,Movements page,,
+script field,characters[].animation.body,human|fox|horse|bird|dragon|kaiju,in the GUI,Movements page,,
+script field,characters[].animation.style,,in the GUI,Movements page,,
+script field,characters[].hair,piece|painted,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,characters[].finger_spread,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,characters[].head,carved|gnm,in the GUI,Models page,,
+script field,characters[].model_from,,in the GUI,Models page,,
+script field,characters[].shelf,,in the GUI,Script form,,
+script field,characters[].model_prompt,,in the GUI,Models page,,
+script field,characters[].model_edit.with,,in the GUI,Models page,,
+script field,characters[].model_edit.prompt,,in the GUI,Models page,,
+script field,characters[].materials.<name>.from,materialcraft|comfyui|maps,in the GUI,Models page,,
+script field,characters[].materials.<name>.file,,in the GUI,Models page,,
+script field,characters[].materials.<name>.folder,,in the GUI,Models page,,
+script field,characters[].materials.<name>.workflow,,in the GUI,Models page,,
+script field,characters[].materials.<name>.prompt,,in the GUI,Models page,,
+script field,characters[].materials.<name>.negative,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].materials.<name>.image,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].materials.<name>.seed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].materials.<name>.set,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].materials.<name>.size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].materials.<name>.tile,,in the GUI,Models page,,
+script field,characters[].materials.<name>.tint,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].materials.<name>.name,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,characters[].layers,,in the GUI,Models page,,
+script field,characters[].layers.clothes,,in the GUI,Models page,,
+script field,characters[].layers.hair,,in the GUI,Models page,,
+script field,characters[].look,,in the GUI,Script form,,
+script field,characters[].clothes,,in the GUI,Script form,,
+script field,characters[].hair_or_fur,,in the GUI,Script form,,
+script field,characters[].tail,,in the GUI,Script form,,
+script field,characters[].wears,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,characters[].bends.cape.color,,in the GUI,Movements page,,
+script field,characters[].bends.cape.length_m,,in the GUI,Movements page,,
+script field,characters[].bends.cape.width_m,,in the GUI,Movements page,,
+script field,characters[].bends.cape.weight,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, things that bend"
+script field,characters[].bends.hair.color,,in the GUI,Movements page,,
+script field,characters[].bends.hair.length_m,,in the GUI,Movements page,,
+script field,characters[].bends.hair.strands,,in the GUI,Movements page,,
+script field,characters[].holds,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,characters[].notes,,in the GUI,Script form,,
+script field,characters[].who,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,characters[].eyes,0|1|2,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].id,,in the GUI,Script form,,
+script field,props[].name,,in the GUI,Script form,,
+script field,props[].height_m,,in the GUI,Script form,,
+script field,props[].look,,in the GUI,Script form,,
+script field,props[].holes,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].quality,high|medium|low,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].max_triangles,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, under ""more settings"""
+script field,props[].model_from,,in the GUI,Models page,,
+script field,props[].model_prompt,,in the GUI,Models page,,
+script field,props[].model_edit.with,,in the GUI,Models page,,
+script field,props[].model_edit.prompt,,in the GUI,Models page,,
+script field,props[].materials.<name>.from,materialcraft|comfyui|maps,in the GUI,Models page,,
+script field,props[].materials.<name>.file,,in the GUI,Models page,,
+script field,props[].materials.<name>.folder,,in the GUI,Models page,,
+script field,props[].materials.<name>.workflow,,in the GUI,Models page,,
+script field,props[].materials.<name>.prompt,,in the GUI,Models page,,
+script field,props[].materials.<name>.negative,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].materials.<name>.image,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].materials.<name>.seed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].materials.<name>.set,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].materials.<name>.size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].materials.<name>.tile,,in the GUI,Models page,,
+script field,props[].materials.<name>.tint,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].materials.<name>.name,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Models page, materials row"
+script field,props[].light.color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].light.energy,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].light.range_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].goes_on,,in the GUI,Script form,,
+script field,props[].grip.hands,1|2,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].grip.side,r|l,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].grip.at,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,props[].grip.carry,low|raised|upright|front,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, under ""more settings"""
+script field,environments[].id,,in the GUI,Script form,,
+script field,environments[].name,,in the GUI,Script form,,
+script field,environments[].biome,temperate|tropical|alpine_timberline|arid_oasis|under_water|volcano|city_street,in the GUI,Script form,,
+script field,environments[].terrain,gentle|hilly|mountain,in the GUI,Script form,,
+script field,environments[].water,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,environments[].tree_density,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,environments[].rain,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,environments[].mist,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,environments[].meadow,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,environments[].signs[].at,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].up_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].face_deg,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].width_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].letters,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].flicker,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].signs[].seed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].wind.mps,,in the GUI,Movements page,,
+script field,environments[].wind.toward_deg,,in the GUI,Movements page,,
+script field,environments[].wind.gusts,,in the GUI,Movements page,,
+script field,environments[].clearing_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,environments[].time_of_day,morning|noon|golden_hour|dusk|night,in the GUI,Script form,,
+script field,environments[].sun_from,front|front_left|front_right|left|right|back|original,in the GUI,Script form,,
+script field,environments[].sky,clear|fair|cloudy|overcast,in the GUI,Script form,,
+script field,environments[].look,,in the GUI,Script form,,
+script field,environments[].set_pieces[].id,,partly,"Movements page: only for a flag, a sheet or a soft ball",slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].name,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].at,,partly,"Movements page: only for a flag, a sheet or a soft ball",slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].face_deg,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].sculta,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].prop,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].rock,granite|sandstone|limestone|basalt|slate,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].loverocks.form,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].loverocks.seed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].loverocks.weather,snow,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].room,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].floor_plan.picture,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].floor_plan.width_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].floor_plan.wall_height_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].floor_plan.wall_thickness_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].floor_plan.floor,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].water.size_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].water.level_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].soft,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].flag.color,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].flag.size_m,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].flag.pole_m,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].flag.weight,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].sheet.color,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].sheet.size_m,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].sheet.up_m,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].sheet.on,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].sheet.drop_at,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].sheet.weight,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].soft_ball.color,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].soft_ball.size_m,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].soft_ball.up_m,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].soft_ball.on,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].soft_ball.drop_at,,in the GUI,Movements page,,
+script field,environments[].set_pieces[].soft_ball.stiffness,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].set_pieces[].size_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, place: ""Add a set piece"", placed on a map"
+script field,environments[].seed,,in the GUI,Script form,,
+script field,scenes[].id,,in the GUI,Script form,,
+script field,scenes[].beat,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, The video, ""more settings"""
+script field,scenes[].environment,,in the GUI,Script form,,
+script field,scenes[].kind,3d|page|layout,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, The video, ""more settings"""
+script field,scenes[].vo,,partly,"Script form: plain narration only; a scene with speakers shows ""[object Object]"" and typing there deletes the speakers",blocks a human,"Script form, The video, ""more settings"""
+script field,scenes[].vo[].who,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a list of lines, each with speaker, words, voice, speed"
+script field,scenes[].vo[].text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a list of lines, each with speaker, words, voice, speed"
+script field,scenes[].vo[].voice,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a list of lines, each with speaker, words, voice, speed"
+script field,scenes[].vo[].speed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a list of lines, each with speaker, words, voice, speed"
+script field,scenes[].page.type,map|words|strip|end_card|html,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.background,parchment|cream|night|palm,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.title.sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.map_id,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.places,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].center,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].span_deg,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].fit,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.view[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].place,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].label,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].side,below|left|right|above,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].icon,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.pins[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].from,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].to,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].draw_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].chain,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.routes[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].at,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].dx,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].dy,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].anchor,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.labels[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].name,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].points,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.rivers[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.glow_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.glow_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.glow_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.ending.sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.note.sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].style,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].doodle,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].tilt,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.lines[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].doodle,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].caption,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].style,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].stamp.sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.panels[].sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.slots[].text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.slots[].doodle,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.guides,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].page.src,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.type,split|columns|triptych,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.panels[].scene,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.panels[].focus,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.panels[].zoom,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.panels[].with_fx,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.reveal_on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.divider,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.background,parchment|cream|night|palm,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.until_t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].layout.title.sound,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].style,cream|note_yellow|note_blue|note_pink|amber|green|palm|night,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].doodle,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].on_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].on_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].on_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].at_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].until_word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].until_word.word,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].until_word.nth,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].for_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].at,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].width,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].tilt,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].size,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].w,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].cards[].h,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].on_screen_text,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a ""kind of scene"" menu with its own small form and live preview"
+script field,scenes[].vfx[].type,splash|ripples|dust|sparkle|glow|flash|rain|snow,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].vfx[].at,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].vfx[].up_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].vfx[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].vfx[].size_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].vfx[].color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].vfx[].amount,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: effects list"
+script field,scenes[].hold_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, The video, ""more settings"""
+script field,scenes[].on_twos,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, The video, ""more settings"""
+script field,scenes[].anime_fx.smear,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: effects list"
+script field,scenes[].anime_fx.smear_px,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: effects list"
+script field,scenes[].anime_fx.impact,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: effects list"
+script field,scenes[].anime_fx.impact_colour,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, scene: effects list"
+script field,scenes[].cast[].id,,in the GUI,Script form,,
+script field,scenes[].cast[].at,,in the GUI,Script form,,
+script field,scenes[].cast[].face_deg,,in the GUI,Script form,,
+script field,scenes[].cast[].face,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].move_to,,in the GUI,Script form,,
+script field,scenes[].cast[].move,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].turn_to_deg,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].holds,,in the GUI,Movements page,,
+script field,scenes[].cast[].up_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].talks,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].actions[].do,,in the GUI,Movements page,,
+script field,scenes[].cast[].actions[].from,preset|mesh2motion|script|unimate,in the GUI,Movements page,,
+script field,scenes[].cast[].actions[].during,,in the GUI,Movements page,,
+script field,scenes[].cast[].actions[].loops,,in the GUI,Movements page,,
+script field,scenes[].cast[].actions[].prop,,in the GUI,Movements page,,
+script field,scenes[].cast[].actions[].to,,in the GUI,Movements page,,
+script field,scenes[].cast[].actions[].at,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].actions[].up_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].cast[].actions[].with,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Movements page, per person and scene"
+script field,scenes[].contacts[].do,leap|bounce,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].who,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].on,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].during,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].to,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].at,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].up_m,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].dent_m,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].times,,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].contacts[].then,stand|sit,partly,"Movements page: the editor exists, but shows only when the place already has a soft set piece or water, and the GUI cannot make one",slows a human,Movements page
+script field,scenes[].camera.shot,establishing|wide|two_shot|medium|close|over_shoulder|orbit|keys,partly,"Script form: the menu is there, but ""over_shoulder"" and ""keys"" need more fields that the form does not have",slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.on,,in the GUI,Script form,,
+script field,scenes[].camera.from,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.side_deg,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.push,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.lens,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].t,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].position,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].target,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].lens,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].easing,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].focus_on,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].focus_up_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].focus_m,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.keys[].f_stop,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.focus_on,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.f_stop,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].camera.motion_blur,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, scene: a camera box with lens, side, push, focus and a picture of the frame"
+script field,scenes[].transition.type,cut|match|fade|dissolve|slide-left|slide-right|slide-up|slide-down|wipe-left|wipe-right|wipe-up|wipe-down|fadeblack|fadewhite|hblur|whip|zoomblur|glitch|luma|fl,partly,"Script form: the menu is there, but the needed length is not; the run then stops at step 10",blocks a human,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.length_s,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),blocks a human,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.anchor,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.direction,left|right|up|down,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.color,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.amount,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.push,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, beside ""into the next scene"""
+script field,scenes[].transition.seed,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),fine as it is,"Script form, beside ""into the next scene"""
+script field,scenes[].time_of_day,morning|noon|golden_hour|dusk|night,in the GUI,Script form,,
+script field,scenes[].mist,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,scenes[].rain,,missing,open script.json in a text editor and write it by hand (templates/VIDEO_SCRIPT.md),slows a human,"Script form, place: weather and plants"
+script field,scenes[].sun_from,front|front_left|front_right|left|right|back|original,in the GUI,Script form,,
+pipeline step,check,,partly,"runs by itself; its faults show in the log at the bottom, not on its page",slows a human,the step page: show the fault in words
+pipeline step,pictures,,partly,"upload on ""Pictures and prompts""; the pictures themselves are made outside",slows a human,"picture page: choose the view from a list, delete a picture"
+pipeline step,models,,in the GUI,Models and Parts pages; Blender for hand edits,,
+pipeline step,env,,partly,page shows env.json as text; no picture of the place,slows a human,step page: a picture and a 3D view of the whole place
+pipeline step,vo,,partly,shown as data; change the words in the Script form,slows a human,step page
+pipeline step,voice,,in the GUI,"listen, Audacity, Choices page",,
+pipeline step,shots,,partly,shown as data (JSON) only,slows a human,step page: map of the shot from above
+pipeline step,godot,,partly,step page shows a sheet; Edit in Godot,slows a human,step page
+pipeline step,render,,in the GUI,"watch, compare, note, Edit in Godot",,
+pipeline step,pages (only some films),,partly,watch the clip; the page is written by hand in script.json,blocks a human,Script form
+pipeline step,vfx (only some films),,partly,Edit in EffectCraft; the cues are written by hand,slows a human,Script form
+pipeline step,validate,,partly,a stop is not explained on the page,blocks a human,step page: show the fault in words
+pipeline step,plan,,partly,shown as data,fine as it is,step page: a timeline
+pipeline step,join,,in the GUI,watch; Edit in Shotcut,,
+pipeline step,sfx,,partly,listen; no place to choose or add a sound,slows a human,new Sound page
+pipeline step,mix,,partly,listen; levels are changed in mix.json by text editor,slows a human,"new Sound page: sliders for voice, music, effects"
+pipeline step,grade,,partly,watch; the look is changed in look.json by text editor,slows a human,new Look page with sliders and a live picture
+pipeline step,captions,,in the GUI,"Captions page (no ""add a caption"")",,
+pipeline step,deliver,,partly,watch; size and quality fixed by the job,slows a human,"step page: size, upright or wide, folder button"
+pipeline step,thumbnail,,partly,pick a design; changing the words needs VectorCraft and a command,slows a human,Choices page: text boxes for the words
+pipeline step,verify,,partly,shown as data,slows a human,step page: a list with ticks
+job option,--draft,,in the GUI,"tick ""draft""",,
+job option,--review end / stop,,in the GUI,"menu ""after re-render""",,
+job option,--from STAGE,,partly,chosen by the desk from what you edited; you cannot choose it,slows a human,header of the desk
+job option,"--only a,b",,missing,command,slows a human,header of the desk
+job option,--force,,missing,command,slows a human,header of the desk
+job option,--keep-going,,missing,command,fine as it is,header of the desk
+job option,stop a run,,missing,close the console or end the process in Task Manager,blocks a human,header of the desk
+job option,status,,in the GUI,dots in the list,,
+job option,approve,,in the GUI,"""Looks right""",,
+job option,take back an approval,,missing,none found,slows a human,header of the desk
+job option,note,,partly,add only; not edit or delete,slows a human,header of the desk
+job option,fix (run the notes),,partly,"Run on / re-render; the notes are for a person or an LLM, no tool carries them out",slows a human,header of the desk
+job option,render at another size or frame rate,,missing,edit job.json,slows a human,header of the desk
+job option,"--look anime, --paint (render step)",,missing,edit job.json,slows a human,header of the desk
+job option,open another project,,missing,python -I tools/review_desk.py FOLDER/job.json,blocks a human,header of the desk
+job option,"rename, copy or delete a project",,missing,file manager,slows a human,header of the desk
+job option,"--clips, --depth of captions burn-in, style file",,missing,edit job.json,fine as it is,header of the desk
+look.json,grade_multiply,,missing,look.json in a text editor,slows a human,new Look page with sliders
+look.json,grade_gamma,,missing,look.json in a text editor,slows a human,new Look page with sliders
+look.json,bloom_size,,missing,look.json in a text editor,slows a human,new Look page with sliders
+look.json,bloom_mix,,missing,look.json in a text editor,slows a human,new Look page with sliders
+look.json,vignette,,missing,look.json in a text editor,slows a human,new Look page with sliders
+look.json,grain,,missing,look.json in a text editor,slows a human,new Look page with sliders
+mix.json,music_db,,missing,mix.json in a text editor; files put in sound_edits/ by hand,slows a human,new Sound page
+mix.json,sfx_db,,missing,mix.json in a text editor; files put in sound_edits/ by hand,slows a human,new Sound page
+mix.json,stem_db,,missing,mix.json in a text editor; files put in sound_edits/ by hand,slows a human,new Sound page
+mix.json,sound_edits/extra_*.wav,,missing,mix.json in a text editor; files put in sound_edits/ by hand,slows a human,new Sound page
+tool,accel.py,,in the GUI,Models page,,
+tool,anim3d.py,,missing,command,slows a human,Models page
+tool,anim_preview.py,,missing,"command, or used by developers",fine as it is,
+tool,asset_parts.py,,in the GUI,Parts page,,
+tool,bench_grade.py,,missing,"command, or used by developers",fine as it is,
+tool,bench_page.mjs,,missing,"command, or used by developers",fine as it is,
+tool,bends.py,,in the GUI,Movements page,,
+tool,bones.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,Models page
+tool,browser.mjs,,missing,"command, or used by developers",fine as it is,
+tool,build_toolchain_bundle.py,,missing,"command, or used by developers",fine as it is,
+tool,captions.py,,in the GUI,Captions page,,
+tool,capture.mjs,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,cc0_zoo_pictures.py,,missing,"command, or used by developers",fine as it is,
+tool,chain3d.py,,missing,command,slows a human,Models page
+tool,char_edit.py,,partly,Models page (JSON typed by hand),slows a human,
+tool,check_pins.py,,missing,"command, or used by developers",fine as it is,
+tool,clip_check.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,Movements page
+tool,clip_source.py,,in the GUI,Movements page,,
+tool,comfy.py,,in the GUI,Models page,,
+tool,contacts.py,,partly,Movements page (see contacts),slows a human,
+tool,deflate64.py,,missing,"command, or used by developers",fine as it is,
+tool,deliver.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,detail3d.py,,missing,command,slows a human,Models page
+tool,driver.py,,in the GUI,Driver page,,
+tool,editor_bridge.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,editor_export.py,,in the GUI,Edit in Shotcut,,
+tool,editor_import.py,,in the GUI,Run on after Shotcut,,
+tool,expressions.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,face_cues.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,fbx_clip.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,film.py,,missing,command,slows a human,"step page ""render"": checks"
+tool,flinch.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,floorplan.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,place form: load a plan picture
+tool,garment_sheet.py,,missing,"command, or used by developers",fine as it is,
+tool,gen3d.py,,in the GUI,Models page,,
+tool,get_clips.py,,missing,"command, or used by developers",fine as it is,
+tool,glb_preview.py,,missing,"command, or used by developers",fine as it is,
+tool,glbinfo.py,,missing,"command, or used by developers",fine as it is,
+tool,gnm_body.py,,missing,"command, or used by developers",fine as it is,
+tool,gnm_head.py,,in the GUI,Models page,,
+tool,grade.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,hand_mesh.py,,in the GUI,Models page,,
+tool,hand_views.py,,missing,"command, or used by developers",fine as it is,
+tool,handles.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,handling.py,,in the GUI,Movements page,,
+tool,hold.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,html2txt.py,,missing,"command, or used by developers",fine as it is,
+tool,humanoit.py,,partly,own web page (needs a download),slows a human,
+tool,image_source.py,,missing,command,slows a human,Pictures page: where a picture came from and its licence
+tool,join.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,joints.py,,missing,command,slows a human,Models page: a hinge
+tool,json_patch.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,kit_fist.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,layers.py,,in the GUI,Models page,,
+tool,lens.py,,missing,command,fine as it is,
+tool,loverocks_export.mjs,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,make_browser_asset.py,,missing,"command, or used by developers",fine as it is,
+tool,makehuman.py,,in the GUI,Models page,,
+tool,many_legs_clips.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,match_views.py,,missing,command,fine as it is,
+tool,material3d.py,,missing,command,slows a human,Models page
+tool,materials.py,,in the GUI,Models page,,
+tool,meadow.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,measure.py,,missing,"command, or used by developers",fine as it is,
+tool,mesh_quality.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,migrate_scenes.py,,missing,"command, or used by developers",fine as it is,
+tool,mist.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,mix.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,model_edit.py,,in the GUI,Edit in Blender,,
+tool,model_views.mjs,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,motion_script.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,Movements page: play a motion script before using it
+tool,mouth.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,new_project.py,,in the GUI,New video page,,
+tool,newpc_check.py,,missing,"command, or used by developers",fine as it is,
+tool,pages.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,paint.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,Look page
+tool,paths.mjs,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,paths.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,pipeline.py,,in the GUI,Run on / re-render,,
+tool,plan_timeline.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,pose_person.py,,missing,"command, or used by developers",fine as it is,
+tool,rain.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,rebuild_check.py,,missing,command,fine as it is,
+tool,render_composition.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,retarget_clips.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,review.py,,in the GUI,step pages,,
+tool,review_desk.py,,in the GUI,is the desk,,
+tool,rig_clips.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,room.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,place form: room
+tool,sa_audio.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,new Sound page
+tool,sa_batch.py,,missing,"command, or used by developers",fine as it is,
+tool,sa_library.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",slows a human,new Sound page
+tool,scene_builder.py,,missing,command,slows a human,new Place page
+tool,script3d.py,,in the GUI,Run on / re-render,,
+tool,script_build.py,,missing,"command, or used by developers",fine as it is,
+tool,script_check.py,,in the GUI,Script form,,
+tool,serve_static.mjs,,missing,"command, or used by developers",fine as it is,
+tool,setup_check.py,,in the GUI,Set up page,,
+tool,sfx_cuts.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,sheet_pictures.py,,missing,command,slows a human,Pictures page
+tool,sheet_views.mjs,,missing,"command, or used by developers",fine as it is,
+tool,shelf.py,,partly,Models page (pick; fetching is a command),slows a human,
+tool,shot_check.py,,missing,command,slows a human,"step page ""render"": a Check button"
+tool,spine_clips.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,start_desk.py,,in the GUI,Start video-lab.cmd,,
+tool,swatch_sheet.py,,missing,"command, or used by developers",fine as it is,
+tool,swing.py,,missing,command,fine as it is,
+tool,synth.py,,missing,command,slows a human,new Sound page
+tool,texture_paint.py,,in the GUI,Edit in TextureCraft,,
+tool,thumb_designs.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,thumbnail.py,,partly,Choices page (pick only),slows a human,
+tool,thumbs.mjs,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,transitions.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,unimate_cpu.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,Movements page
+tool,validate_scenes.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,vector_bridge.py,,runs by itself,"can run inside a step when the script asks for it, no control of its own; otherwise a command",fine as it is,
+tool,vfx.py,,runs by itself,runs by itself inside a step; no control of its own,,
+tool,voice.py,,in the GUI,Choices page,,
+tool,waitfree.py,,missing,"command, or used by developers",fine as it is,
+tool,wear.py,,missing,"command, or used by developers",fine as it is,
+tool,woff2sfnt.py,,missing,"command, or used by developers",fine as it is,
+tool,zoom.py,,missing,command,slows a human,
+part setting,"fix a note again (pipeline.py fix, fix --again)",,missing,command; the log of the desk names it,blocks a human,next to the note
+part setting,resolve or delete one note,,missing,command pipeline.py resolve,slows a human,next to the note
+part setting,stop a run that is going,,missing,close the program,blocks a human,top line of the desk
+part setting,"run one step only (--only), run by force",,missing,command,slows a human,top line of the desk
+part setting,live output of the running step,,missing,none: shown only when the step has ended (pipeline.py:447),slows a human,log of the desk
+part setting,"fire, smoke, water in motion, things that break, wetness, replay (Godot plugin)",,missing,Inspector in Godot by hand; a film script cannot ask for them,blocks a human,effects list of a scene
+part setting,"quality and settings of cloth, hair and effects (about 140 numbers)",,missing,Inspector in Godot,slows a human,"Movements page, ""Things that bend"""
+part setting,"numbers of the anime look (lines, shadow steps, colours)",,missing,code only (anime_look.gd),slows a human,Look page
+part setting,"sun, exposure, mist, saturation of a shot look",,missing,code only (shot_look.gd),slows a human,Look page
+part setting,"layers of a thumbnail (text, font, colours, pose, angle)",,missing,thumbnails.json by hand or VectorCraft,slows a human,thumbnail step
+part setting,"style of the captions (font, size, colour, place, letters in a line)",,missing,file given to captions.py --style,slows a human,captions step
+part setting,"doodles, paper and map view of drawn pages",,missing,script.json by hand,blocks a human,form for drawn pages
+part setting,zoom from a forest to an atom (zoom.py),,missing,command,slows a human,kind of scene in the Script page
+part setting,free pictures with Qwen on Colab or Kaggle,,missing,commands and a notebook in the browser,slows a human,"Pictures page, next to the paid button"
+part setting,"sheet3d: colour parts, recolour, attach, panels, no-shadow, keep holes",,missing,command,slows a human,"sheet3d window, opened from the desk"
+part setting,sheet3d window: hand close-ups,,missing,the window offers them but does not use them (gui.rs:356),slows a human,sheet3d window
+part setting,character sheet from an existing model (sheet_views.mjs),,missing,command,slows a human,Models page
+part setting,speed and pauses of the voice for the whole film,,missing,speed for each line in script.json; pauses are fixed in voice.py,slows a human,Choices page
+part setting,"sounds and effects from 3D movement (steps, doors, hits)",,missing,not built,slows a human,Sound page
+part setting,paths of programs (studio.env),,missing,text file,slows a human,Set up page

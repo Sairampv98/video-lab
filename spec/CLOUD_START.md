@@ -1,0 +1,48 @@
+# Building from the specs on the cloud machine
+
+For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics card). One batch = one piece of work = one commit. Batches 1 to 83 are in `docs/CLOUD_BATCHES.md`; the numbers go on here.
+
+## The text to paste
+
+> Work on video-lab, repo https://github.com/Sairampv98/video-lab.git, branch `desk-spec` (if it does not exist, create it from `linux-validation`).
+> Read `AGENTS.md`, `spec/INDEX.md`, `spec/CLOUD_START.md`, and the spec of the first open batch. Before you write code, tell me in at most ten lines: what exists already, what you will change, what it will not do. Then do the batch, commit, push `desk-spec`, and take the next open one.
+
+## The batches
+
+| No. | Part | Requirements | State | Result |
+|---|---|---|---|---|
+| 84 | desk-safe | K1, K2, K3, K7, K8 | open | |
+| 85 | desk-safe | K4, K5, K6, K9, K10, K11 | open | |
+| 86 | memory | M1 to M5 | open | |
+| 87 | desk-script | S1 to S5 | open | |
+| 88 | desk-script | S6 to S12 | open | |
+| 89 | desk-run | R1 to R5 | open | |
+| 90 | desk-run | R6 to R11 | open | |
+| 91 | direction | D1 to D3 | open | |
+| 92 | desk-projects | P1 to P3 | open | |
+| 93 | desk-projects | P4 to P8 | open | |
+| 94 | library | A1, A2, A4, A5, A8, A11, A12 | not approved yet | |
+| 95 | library | A3, A6, A7, A9, A10, A13 | not approved yet | |
+
+K12 and the Windows side of R1 and P1 to P8 are done on SAI's computer, because they need Windows.
+
+A batch may start only if its part is **approved** in `spec/INDEX.md`. If the next one is not approved, take the next approved one whose needs are done. If there is none, stop and say so.
+
+## Rules
+
+- **One session at a time on `desk-spec`.** All batches change `review_desk.py` and `desk.html`; two at once would undo each other.
+- **First the test that fails, then the change.** Each requirement gets a test that shows its check. For pages, use the way of `studio/tests/desk_seed_page.mjs`: open the desk in Chrome without a window, press the real button, read the saved file.
+- **Add to what is there.** Each spec names the functions. No new framework, no second desk, no new package. If one seems needed, stop and write why.
+- **The desk works without an LLM, and everything works by command too.**
+- **Words on the page** are plain and short. Say what happened, and what to do next.
+- **Done** means: the new tests pass, the tests that name `review_desk`, `pipeline`, `script_check` or the changed file pass, `newpc_check.py` says NEW COMPUTER OK, the GitHub job "New computer" is green, and you looked at one picture of each changed page.
+- After a batch: fill in its row (commit, one line of result), change the spec where the truth changed, commit files by name, push `desk-spec` only. Never merge, never force-push, never push to `linux-validation` or `main`. SAI's computer tests on Windows and merges.
+- **Blocked or twice as big as it looked?** Commit what works, write the reason in the row, take the next one.
+- **Not yours:** `sheet3d/`, the Godot plugin in `studio/tools/tinynedo`, generators, look and colour. Tests for those are running elsewhere. Other faults you notice go into your report, one line each.
+- The repo is public: no keys, no names of private people, no pictures of real people, nothing that Epic's licence covers.
+- Setup on a new machine: `bash studio/tools/linux/cloud.sh` must end with READY; then `. ~/video-lab-linux/env.sh` in every shell.
+- After about three batches, or when the context grows long, stop and ask SAI to open a new session with the same text.
+
+## Report after each batch
+
+At most ten lines: what a person can do now that was not possible before, the tests, what is open, what SAI should look at.

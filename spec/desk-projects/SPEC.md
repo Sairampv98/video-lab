@@ -1,0 +1,36 @@
+# Desk-projects: more than one film
+
+State: **approved** by SAI on 1 January 2027. Index: [../INDEX.md](../INDEX.md). Needs: K5, R1.
+
+## Why
+
+The desk shows one project: the one it was started with. Another film needs a command.
+
+## What already exists
+
+`start_desk.py` opens the last project. `new_project.py` makes one. `Desk.__init__` in `review_desk.py` takes one job file and reads everything from it. Films and their outputs lie in different places: the project folder holds the script, the out folder holds the steps.
+
+## Requirements
+
+| No. | Requirement | Check |
+|---|---|---|
+| P1 | The first page lists all projects: title, a picture, date, length, state. | Every folder with a job file under `studio/projects` and in the user's project folder is listed, a broken one with its reason |
+| P2 | "Open" changes the project without starting the desk again. | Open A, then B: every page shows B, nothing of A is saved into B |
+| P3 | A run that is going keeps going, or is stopped, as you choose. It is never lost from sight. | Start a run in A, open B: the list shows A as running, with "Stop" |
+| P4 | "Copy" makes a new project with its own name and its own out folder. | The copy runs to the end, also step "deliver" (the audit's copy failed there) |
+| P5 | "Rename" changes the title and the folder, and the film still runs without new renders. | Renamed, run: steps that did not change are skipped |
+| P6 | "Put away" moves a project to an archive folder that the page can bring back. The desk has no button that deletes for good. | Put away and brought back: the same files |
+| P7 | The list shows how much disk space each project uses, and "Free space" removes only files that a run can make again. | Before and after: script, pictures, own sounds and edits are untouched; a run brings the film back |
+| P8 | The examples that came with video-lab open as a copy. The copy has every model, picture and sound that the film uses. | Opening `last_ferry` and saving leaves `git status` clean, and the copy renders |
+
+## What it cannot do
+
+One person at a time. No sharing between computers; git does that.
+
+## Done when
+
+P1 to P8 pass on Linux and on Windows.
+
+## Questions for SAI
+
+Answered on 1 January 2027: examples open as copies, and the copy brings all its assets. Keeping assets for later films is the part [library](../library/SPEC.md).

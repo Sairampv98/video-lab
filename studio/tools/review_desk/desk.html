@@ -73,7 +73,7 @@ async function ask(path, init) {
   return r.json().catch(() => ({ok: false, error: `The desk answered ${r.status} without words, so nothing was saved. Try again.`}));
 }
 async function api(path, body, raw) {
-  const j = await ask(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})});
+  const j = saved(path, await ask(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})}));
   if (j.error || j.ok === false) toast(j.error || j.out || 'failed'); else if (j.out) toast(j.out.split('\n').filter(Boolean).slice(-2).join('\n'));
   await load(); return j;
 }
@@ -140,7 +140,7 @@ async function load() {
 function drawNav() {
   const n = $('#nav'); n.innerHTML = '';
   const mk = (id, label, cls, num) => { const b = document.createElement('button'); b.className = cur === id ? 'on' : '';
-    b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => { cur = id; A = B = null; drawNav(); draw(); SIG = pageSig(); }; n.append(b); };
+    b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => go(id); n.append(b); };
   mk('__new', 'New video', '', '+');                       // R3: first on every page
   S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : (s.review?.state || ''), i + 1));
   mk('__script', 'Script: story, characters, places', '', '✎');
@@ -152,6 +152,29 @@ function drawNav() {
   mk('__parts', 'Parts: every model, part by part', '', '★');
   mk('__driver', 'Driver: an LLM at the review stops', '', '★');
   mk('__setup', 'Set up: what this computer needs', '', '⚙');
+}
+// K5: a page with changes that are not saved says so before another page opens. DIRTY = {page, save}: save is the page's
+// own Save, or null on pages with a Save on each row
+let DIRTY = null;
+function changed(save) { if (!DIRTY || DIRTY.page !== cur) DIRTY = {page: cur, save: save || null}; }
+function go(id) {
+  if (DIRTY && DIRTY.page === cur && id !== cur) return leaveBar(id);
+  $('#leavebar')?.remove(); DIRTY = null; cur = id; A = B = null; drawNav(); draw(); SIG = pageSig();
+}
+// pages with a Save on each row: a change there marks the page until a save of it works
+$('#main').addEventListener('input', ev => { if (['__moves', '__models', '__choices'].includes(cur) && !ev.target.closest('#leavebar')) changed(null); });
+const saved = (path, j) => { if (j && j.ok !== false && !j.error && /_save|\/api\/choice$|\/api\/fields$/.test(path) && DIRTY && !DIRTY.save) DIRTY = null; return j; };
+function leaveBar(id) {
+  $('#leavebar')?.remove();
+  const bar = document.createElement('div'); bar.id = 'leavebar'; bar.className = 'help';
+  bar.style.cssText = 'position:sticky;top:0;z-index:5;border-color:var(--warn,#d9a13b)';
+  bar.innerHTML = `<b>This page has changes that are not saved.</b> ${DIRTY.save ? '' : 'Press the Save next to what you changed, or leave without it.'}
+    ${DIRTY.save ? '<button id="leavesave" class="primary">Save</button>' : ''} <button id="leavedrop">Throw away</button> <button id="leavestay">Stay</button>`;
+  $('#main').prepend(bar);
+  $('#leavestay').onclick = () => bar.remove();
+  $('#leavedrop').onclick = () => { DIRTY = null; go(id); };
+  if ($('#leavesave')) $('#leavesave').onclick = async () => { const page = DIRTY.page; await DIRTY.save();
+    if (DIRTY && DIRTY.page === page) return toast('It was not saved, so you are still here.'); go(id); };
 }
 function draw() {
   const m = $('#main');
@@ -184,7 +207,7 @@ function draw() {
    <div class="assets" id="assets"></div>
    ${s.sheet ? `<details class="sheet" ${assets.length ? '' : 'open'}><summary>Contact sheet${s.prev ? ' (and the one before)' : ''}</summary><img src="${furl(s.sheet)}">${s.prev ? `<p class="dim">before:</p><img src="${furl(s.prev)}">` : ''}</details>` : '<p class="dim">No contact sheet yet: run the pipeline with --review.</p>'}`;
   $('#approve').onclick = () => api('/api/approve', {stage: s.id});
-  if ($('#gopics')) $('#gopics').onclick = () => { cur = '__pictures'; drawNav(); draw(); };
+  if ($('#gopics')) $('#gopics').onclick = () => go('__pictures');
   $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) { $('#note').value = ''; api('/api/note', {stage: s.id, text: t}); } };
   fakeList();
   m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { layout = b.dataset.l; draw(); });
@@ -211,7 +234,7 @@ function draw() {
         ${e.blocked ? `<small class="how"><b>Not offered:</b> ${esc(e.blocked)}</small>` : ''}
         ${!e.ready && !e.blocked ? `<small>${esc(e.program)} is not installed on this computer.${e.get ? ` <a href="#" class="get">Get ${esc(e.program)}</a>,` : ''} then
           ${e.setting ? `set <b>${esc(e.setting)}=</b> to its .exe in studio.env (a default install is found by itself)` : 'try again'}.</small>` : ''}`;
-      row.querySelector('button').onclick = () => e.editor === 'captions_page' ? (cur = '__captions', drawNav(), draw()) : api('/api/open', {asset: a.id, file: e.file});
+      row.querySelector('button').onclick = () => e.editor === 'captions_page' ? go('__captions') : api('/api/open', {asset: a.id, file: e.file});
       if (row.querySelector('.keep')) row.querySelector('.keep').onclick = () => api('/api/decide', {file: e.file, status: 'kept'});
       if (row.querySelector('.copy')) row.querySelector('.copy').onclick = () => navigator.clipboard.writeText(e.where || e.file).then(() => toast('path copied'));
       if (row.querySelector('.folder')) row.querySelector('.folder').onclick = () => api('/api/folder', {asset: a.id, file: e.file});
@@ -349,11 +372,13 @@ async function drawCaptions(m, keep) {
     if (n.making) return poll(); drawCaptions(m, CAP); }, 2000);
   $('#mkprev').onclick = async () => { await api('/api/captions_preview', {}); m.querySelector('.row .dim').textContent = 'making it now…'; poll(); };
   if (d.making) poll();
-  $('#savecap').onclick = async () => {        // saved without redrawing the page: the video keeps playing where it was
+  const saveCap = async () => {        // saved without redrawing the page: the video keeps playing where it was
     const send = CAP.map(({typed, ...c}) => ({...c, ...(typed || {})}));
     const r = await post('/api/captions_save', {cues: send});
-    toast(r.error || r.out || 'saved');
+    toast(r.error || r.out || 'saved'); if (r.ok && DIRTY?.page === '__captions') DIRTY = null;
     const st = await ask(`/api/state?k=${KEY}`); if (st.stages) { S = st; soft(); } };
+  $('#savecap').onclick = saveCap;
+  $('#cues').addEventListener('input', () => changed(saveCap)); $('#cues').addEventListener('change', () => changed(saveCap));
   const v = $('#cv');
   const tb = $('#cues');
   const row = (c, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td><input class="n s" value="${fmt(c.start)}"><br><input class="n e" value="${fmt(c.end)}"></td>
@@ -367,7 +392,7 @@ async function drawCaptions(m, keep) {
     tr.querySelector('.s').onchange = ev => time('start', ev);
     tr.querySelector('.e').onchange = ev => time('end', ev);
     tr.querySelector('.t').oninput = ev => { c.text = ev.target.value; track(); };
-    tr.querySelector('.del').onclick = () => { CAP.splice(i, 1); redraw(); };
+    tr.querySelector('.del').onclick = () => { CAP.splice(i, 1); changed(saveCap); redraw(); };
     return tr; };
   const redraw = () => { tb.innerHTML = ''; CAP.forEach((c, i) => tb.append(row(c, i))); track(); wave(); };
   function track() { if (!v) return; [...v.querySelectorAll('track')].forEach(t => t.remove());
@@ -397,7 +422,7 @@ async function drawCaptions(m, keep) {
   redraw();
 }
 // ---- Choices: decisions that are taste, changed and tried any time (the thumbnail at once; voices and pacing with a run)
-const post = (path, body) => ask(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)});
+const post = async (path, body) => saved(path, await ask(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)}));
 const VOICE_GROUPS = [['af_', 'American English, female'], ['am_', 'American English, male'], ['bf_', 'British English, female'], ['bm_', 'British English, male'],
   ['hf_', 'Hindi, female'], ['hm_', 'Hindi, male'], ['', 'Other languages']];
 async function drawChoices(m) {
@@ -655,7 +680,7 @@ const RANGE = {height_m: [0.1, 12, 0.05], at: [-8, 8, 0.25], move_to: [-8, 8, 0.
 const LONG = new Set(['look', 'style', 'vo', 'notes', 'clothes', 'hair_or_fur', 'tail']);
 const WORDS = {environment: 'place', id: 'id (small letters, digits, _)', vo: 'what the narrator says', height_m: 'height (m)', at: 'stands at (x, y m)', move_to: 'walks to (x, y m)',
   face_deg: 'faces (degrees; 0 = the camera)', 'camera.shot': 'camera shot', 'camera.on': 'camera frames', 'transition.type': 'into the next scene', shelf: 'ready character'};
-let SF = null, SFT = null;
+let SF = null, SFT = null, SFUNDO = [];
 const sfRes = (n) => { while (n && n.$ref) n = n.$ref.split('/').slice(1).reduce((o, k) => o[k], SF.schema); return n || {}; };
 function sfProp(group, path) {
   let n = group === 'top' ? {properties: SF.schema.properties} : sfRes(SF.schema.$defs[DEF[group]]);
@@ -681,7 +706,9 @@ function sfField(group, path, obj, where) {
   else if (path === 'camera.on') input = sfFramed(obj, v).map(([x, what]) => `<label><input type="checkbox" ${at} data-multi="${esc(x)}" ${(v || []).includes(x) ? 'checked' : ''}> ${esc(x)}${what ? ` <span class="dim">(${what})</span>` : ''}</label>`).join(' ') || '<span class="dim">no characters</span>';
   else if (path === 'shelf') { const r = SF.shelf.find(x => x.id === v);
     input = `<select ${at}><option value="">none: build it from its pictures</option>${SF.shelf.map(x => `<option value="${esc(x.id)}" ${x.id === v ? 'selected' : ''}>${esc(x.name)} (${esc(x.body)})</option>`).join('')}</select>`
-      + (r && r.picture ? ` <img src="${furl(r.picture)}" style="height:90px;vertical-align:middle">` : ''); }
+      + (r && r.picture ? ` <img src="${furl(r.picture)}" style="height:90px;vertical-align:middle">` : '')
+      + (r && !r.here ? `<div class="shelf-missing" style="color:var(--warn,#d9a13b)">${esc(r.name)} is not on this computer. The run builds this character
+        from its pictures instead, or as a plain blue figure when it has none. To get it: <code>python tools/shelf.py get ${esc(r.id)}</code></div>` : ''); }
   else if (sch.enum) input = `<select ${at}>${(req ? [] : [undefined]).concat(sch.enum).map(x => `<option value="${x ?? ''}" ${x === v ? 'selected' : ''}>${x ?? '(default' + (sch.default != null ? ': ' + esc(sch.default) : '') + ')'}</option>`).join('')}</select>`;
   else if (sch.type === 'number' || sch.type === 'integer' || (sch.type === 'array' && sch.items?.type === 'number')) {
     const r = RANGE[name] || [sch.minimum ?? 0, sch.maximum ?? 10, sch.type === 'integer' ? 1 : 0.1], one = (k, val) =>
@@ -714,7 +741,7 @@ function sfItem(group, list, i, item, label) {
 async function drawScript(m) {
   const f = await post('/api/script_form', {});
   if (cur !== '__script') return;
-  SF = f;
+  SF = f; SFUNDO = [];
   if (!SF.ok) { m.innerHTML = `<div id="scriptform"><h2>Script</h2><p>${esc(SF.error)}</p></div>`; return; }
   sfDraw(m);
 }
@@ -723,10 +750,11 @@ function sfDraw(m) {
       <button data-sfadd="${list}">Add a ${label.toLowerCase()}</button>`;
   m.innerHTML = `<div id="scriptform"><h2>Script <small class="dim">the whole video, without the JSON</small></h2>
     <div class="help">Change anything below; it is checked as you type and the problems show here. <b>Save</b> writes script.json (the old one is
-      kept as script.json.bak), then <b>Run on / re-render</b> makes the video. Fields not shown here stay as they are in script.json
+      kept, with the nine before it, under Earlier versions), then <b>Run on / re-render</b> makes the video. Fields not shown here stay as they are in script.json
       (templates/VIDEO_SCRIPT.md explains every field).</div>
     <div id="sfproblems"></div>
-    <p><button id="sfsave" class="primary">Save</button> <span id="sfsaid" class="dim"></span></p>
+    <p><button id="sfsave" class="primary">Save</button> <button id="sfundo" ${SFUNDO.length ? '' : 'disabled'}>Undo remove${SFUNDO.length ? ` (${SFUNDO.length})` : ''}</button> <span id="sfsaid" class="dim"></span></p>
+    <div id="sfversions"></div>
     <h2>The video</h2><div class="sfbox"><table class="cues">${FORM.top.map(p => sfField('top', p, d, 'top')).join('')}</table></div>
     ${sec('characters', 'characters', 'Character')}${sec('props', 'props', 'Prop')}${sec('environments', 'environments', 'Place')}${sec('scenes', 'scenes', 'Scene')}
     <style>#scriptform .sfbox{border:1px solid var(--line,#444);border-radius:8px;padding:8px 10px;margin:8px 0} #scriptform h4{margin:8px 0 4px}</style></div>`;
@@ -742,7 +770,7 @@ function sfDraw(m) {
       m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"][data-k="${el.dataset.k}"]`).forEach(x => { if (x !== el) x.value = el.value; });
       if (el.dataset.k === '-1') v = num; else { v = [...(sfGet(o, path) || [0, 0])]; v[+el.dataset.k] = num ?? 0; }
     } else v = el.value === '' ? undefined : el.value;
-    sfSet(o, path, v);
+    sfSet(o, path, v); changed(sfSave);
     if (path === 'id' && el.tagName !== 'SELECT') {        // a new name for it: the scenes follow once the typing is done
       if (ev.type !== 'change') return sfLater();
       if (el.dataset.was && v && el.dataset.was !== v) sfRename(sfGroup(el.dataset.sf), el.dataset.was, v);
@@ -758,10 +786,30 @@ function sfDraw(m) {
       props: {id: `prop_${n}`, name: `Prop ${n}`, height_m: 0.3, look: ''}, environments: {id: `place_${n}`, name: `Place ${n}`, biome: 'temperate', look: ''},
       scenes: {id: `s${String(n).padStart(2, '0')}`, vo: '', environment: (d.environments || [{}])[0].id, cast: [], camera: {shot: 'medium'}},
       cast: {id: (d.characters || [{}])[0].id, at: [0, 0]}}[key];
-    list.push(fresh); sfDraw(m); sfLater(); });
-  m.querySelectorAll('[data-sfdel]').forEach(b => b.onclick = () => { const ks = b.dataset.sfdel.split('.'), i = +ks.pop(), o = at(ks.join('.')); o.splice(i, 1); sfDraw(m); sfLater(); });
-  $('#sfsave').onclick = async () => { const r = await post('/api/script_save', {script: d}); $('#sfsaid').textContent = r.out || r.error || '';
-    if (r.problems) sfProblems(r.problems); await load(); };
+    list.push(fresh); changed(sfSave); sfDraw(m); sfLater(); });
+  // K6: each Remove can be undone until the next save
+  m.querySelectorAll('[data-sfdel]').forEach(b => b.onclick = () => { SFUNDO.push(structuredClone(SF.script));
+    const ks = b.dataset.sfdel.split('.'), i = +ks.pop(), o = at(ks.join('.')); o.splice(i, 1); changed(sfSave); sfDraw(m); sfLater(); });
+  $('#sfundo').onclick = () => { if (!SFUNDO.length) return; SF.script = SFUNDO.pop(); changed(sfSave); sfDraw(m); sfLater(); };
+  $('#sfsave').onclick = sfSave;
+  sfVersions(m);
+}
+async function sfSave() {
+  const r = await post('/api/script_save', {script: SF.script}); if ($('#sfsaid')) $('#sfsaid').textContent = r.out || r.error || '';
+  if (r.problems) sfProblems(r.problems);
+  if (r.ok) { if (DIRTY?.page === '__script') DIRTY = null; SFUNDO = []; if ($('#sfundo')) { $('#sfundo').disabled = true; $('#sfundo').textContent = 'Undo remove'; } sfVersions($('#main')); }
+  else toast(r.error || 'not saved');
+  await load();
+}
+// K11: the last ten versions of script.json, each can be put back
+async function sfVersions(m) {
+  const box = $('#sfversions'); if (!box) return;
+  const v = await post('/api/script_versions', {}); if (cur !== '__script' || !v.ok) return;
+  box.innerHTML = v.versions.length ? `<details><summary>Earlier versions (${v.versions.length}, newest first): each save keeps the script it replaced</summary>
+    <ul>${v.versions.map(x => `<li>${esc(x.when)}: "${esc(x.title)}", ${x.scenes} scene${x.scenes === 1 ? '' : 's'}, ${x.characters} character${x.characters === 1 ? '' : 's'}
+      <button data-restore="${esc(x.name)}">Restore</button></li>`).join('')}</ul></details>` : '<span class="dim">No earlier versions yet: each save keeps the script it replaces.</span>';
+  box.querySelectorAll('[data-restore]').forEach(b => b.onclick = async () => { const r = await post('/api/script_restore', {name: b.dataset.restore});
+    toast(r.out || r.error); if (r.ok) { DIRTY = null; await drawScript(m); } });
 }
 const sfGroup = (where) => { const ks = where.split('.'); return ks.includes('cast') ? 'cast' : ks[0]; };
 function sfRename(group, old, now) {           // a new id is used wherever the script named the old one
@@ -822,7 +870,8 @@ async function drawMoves(m) {
   const unshown = (was, shown) => Object.fromEntries(Object.entries(was || {}).filter(([k]) => !shown.includes(k)));   // K1: kept as they are
   const bendRow = (c, kind, x) => `<label><input type="checkbox" data-bk="${kind}" ${x ? 'checked' : ''}> ${kind === 'cape' ? 'a cape' : 'hair'}</label>
     ${colour(`data-bf="${kind}.color"`, x?.color)} ${field(`data-bf="${kind}.length_m"`, x?.length_m, 58, 'length in metres')} m long
-    ${kind === 'cape' ? field(`data-bf="cape.width_m"`, x?.width_m, 58, 'width in metres') + ' m wide' : field(`data-bf="hair.strands"`, x?.strands, 64, 'strands, 10 to 3000', 'number', 10) + ' strands'}`;
+    ${kind === 'cape' ? field(`data-bf="cape.width_m"`, x?.width_m, 58, 'width in metres') + ' m wide, weighs ' + field(`data-bf="cape.weight"`, x?.weight, 58, 'its weight in kg; empty: 0.4') + ' kg'
+      : field(`data-bf="hair.strands"`, x?.strands, 64, 'strands, 10 to 3000', 'number', 10) + ' strands'}`;
   const pieceRow = (e, p, i) => { const s_ = p.settings || {}, flat = p.kind !== 'soft_ball';
     return `<tr data-brow="${esc(e)}" data-i="${i}"><td>${menu('data-g="kind"', BENDY, p.kind)} called ${field('data-g="id"', p.id, 90, 'its name in the script', 'text')}</td>
       <td>at ${field('data-g="x"', p.at?.[0], 58, 'x in metres', 'number', 0.1)} ${field('data-g="y"', p.at?.[1], 58, 'y in metres', 'number', 0.1)}</td>
@@ -830,7 +879,8 @@ async function drawMoves(m) {
         : `${field('data-g="size"', s_.size_m, 52, 'how big across, in metres')} m across`}
         ${p.kind === 'flag' ? `on a pole ${field('data-g="pole_m"', s_.pole_m, 52, 'how tall its pole is, in metres')} m` : `from ${field('data-g="up_m"', s_.up_m, 52, 'how high it starts, in metres')} m up,
         let go at ${field('data-g="drop"', s_.drop_at === undefined ? '' : Math.round(s_.drop_at * 100), 52, 'when, in % of the scene; empty: it already lies there', 'number', 5)}%,
-        falls on ${field('data-g="on"', (s_.on || []).join(', '), 110, 'set pieces and characters it falls on, by name, with commas', 'text')}`}</td>
+        falls on ${field('data-g="on"', (s_.on || []).join(', '), 110, 'set pieces and characters it falls on, by name, with commas', 'text')}`}${p.kind === 'soft_ball' ? `, stiffness ${field('data-g="stiffness"', s_.stiffness, 70, 'how hard it is to squash; empty: 20000', 'number', 1000)}`
+          : `, weighs ${field('data-g="weight"', s_.weight, 52, `its weight in kg; empty: ${p.kind === 'flag' ? 0.08 : 0.2}`, 'number', 0.01)} kg`}</td>
       <td><button data-bdel>Remove</button></td></tr>`; };
   const bendsHtml = () => `<h3>Things that bend <small class="dim">capes, hair, flags, sheets, soft balls and the wind; made with the shots</small></h3>
     <div class="help">These move in Godot as it renders (our plugin for tinyNeDO), so they need the Forward+ renderer. An empty box takes the usual value.
@@ -845,10 +895,11 @@ async function drawMoves(m) {
   const bendsRead = e => [...m.querySelectorAll(`[data-brow="${CSS.escape(e)}"]`)].map(r => { const g = n => r.querySelector(`[data-g="${n}"]`)?.value ?? '', kind = g('kind');
     const st = {}; if (picked(r.querySelector('[data-g="color"]'))) st.color = picked(r.querySelector('[data-g="color"]'));
     if (kind === 'soft_ball') { if (g('size') !== '') st.size_m = +g('size'); } else if (g('w') !== '' && g('h') !== '') st.size_m = [+g('w'), +g('h')];
+    if (kind === 'soft_ball') { if (g('stiffness') !== '') st.stiffness = +g('stiffness'); } else if (g('weight') !== '') st.weight = +g('weight');
     if (kind === 'flag') { if (g('pole_m') !== '') st.pole_m = +g('pole_m'); }
     else { if (g('up_m') !== '') st.up_m = +g('up_m'); if (g('drop') !== '') st.drop_at = +g('drop') / 100; if (g('on').trim()) st.on = g('on').split(',').map(t => t.trim()).filter(Boolean); }
     const was = (B.places.find(x => x.id === e) || {pieces: []}).pieces[+r.dataset.i];
-    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: {...(was && was.kind === kind ? unshown(was.settings, ['color', 'size_m', 'pole_m', 'up_m', 'drop_at', 'on']) : {}), ...st}}; });
+    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: {...(was && was.kind === kind ? unshown(was.settings, ['color', 'size_m', 'pole_m', 'up_m', 'drop_at', 'on', 'weight', 'stiffness']) : {}), ...st}}; });
   const bendsWire = () => {
     m.querySelectorAll('[data-bcsave]').forEach(b => b.onclick = async () => { const r = b.closest('tr'), out = {};
       for (const kind of ['cape', 'hair']) { if (!r.querySelector(`[data-bk="${kind}"]`).checked) continue;

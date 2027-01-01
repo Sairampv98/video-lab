@@ -614,6 +614,25 @@ def kokoro_voices():
     return kokoro_voices.v
 
 
+VERSIONS = 10
+
+
+def keep_version(sp):
+    """keep script.json as it is now, before it is written again: as script.json.bak and in versions/ (the last ten, K11)"""
+    sp = Path(sp)
+    if not sp.exists():
+        return None
+    shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+    vd = sp.parent / 'versions'
+    vd.mkdir(exist_ok=True)
+    nums = [int(m[1]) for f in vd.glob('script.*.json') if (m := re.match(r'script\.(\d+)\.', f.name))]
+    name = f'script.{max(nums, default=0) + 1:06d}.{time.strftime("%Y%m%d-%H%M%S")}.json'     # the number keeps the order
+    shutil.copyfile(sp, vd / name)
+    for old in sorted(vd.glob('script.[0-9]*.json'))[:-VERSIONS]:
+        old.unlink()
+    return vd / name
+
+
 def save_fields(here, group, iid, fields):
     sp = Path(here) / 'script.json'
     raw = sp.read_text(encoding='utf-8')
@@ -627,7 +646,7 @@ def save_fields(here, group, iid, fields):
     else:
         raise KeyError(f'{group}/{iid} not in the script')
     indent = 1 if raw.startswith('{\n "') else 2
-    shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+    keep_version(sp)
     sp.write_text(json.dumps(d, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
 
 
@@ -1036,6 +1055,7 @@ class Desk:
         else:
             raise ValueError(f'unknown choice {kind}')
         self.write_script(sp, raw, [], {k: doc.get(k) for k in ('voices', 'voice', 'hold_s')})
+        said = self.refit_job(json.loads(sp.read_text(encoding='utf-8')), sp)
         if rerun not in stage_index(self.job):
             rerun = 'shots' if 'shots' in stage_index(self.job) else None
         st = self.load()
@@ -1043,7 +1063,7 @@ class Desk:
         st['edits'][key] = dict(status='saved', stage=rerun, editor='choices_page', rerun=rerun,
                                 opened_at=now(), saved_at=now(), opened_mtime=0)
         self.save(st)
-        return {'ok': True, 'out': f'{what}, saved in script.json; press Run on / re-render to hear and see it'
+        return {'ok': True, 'out': f'{what}, saved in script.json' + ''.join(f'; {x}' for x in said) + '; press Run on / re-render to hear and see it'
                                   + (' (tick "draft" for a quick check)' if rerun else '')}
 
     # ---- the LLM driver (tools/driver.py, studio/DRIVING.md): the LLM set in studio.env takes the review stops
@@ -1101,8 +1121,13 @@ class Desk:
         if d is None:
             return {'ok': False, 'error': 'No script.json next to the job: python -I tools/script3d.py new FOLDER makes one.'}
         schema = json.loads((STUDIO / 'schemas' / 'video_script.v1.json').read_text(encoding='utf-8'))
-        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None}
-                 for k, v in SH.entries().items()]
+        def here(k):
+            try:
+                return bool(SH.path(k))
+            except ValueError:
+                return False
+        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
+                  'here': here(k)} for k, v in SH.entries().items()]
         return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'problems': self.script_check(d)['problems']}
 
     def script_check(self, d):
@@ -1125,31 +1150,64 @@ class Desk:
         return {'ok': True, 'problems': found}
 
     def script_save(self, d):
-        """write the form's script as script.json (the old one kept as script.json.bak); when job.json no longer fits it, write
+        """write the form's script as script.json (the old one kept as script.json.bak and in versions/); when job.json no longer fits it, write
         that again from the script too (the old one kept, as script3d.py new --job does). Saved with mistakes too, so nothing
-        typed is lost; the first step of the run names them"""
-        import script_check as SC
-        import new_project as NP
+        typed is lost; the first step of the run names them. The script it replaces is kept (keep_version)"""
         if not isinstance(d, dict) or not isinstance(d.get('scenes'), list):
             raise ValueError('the script must be an object with scenes')
         sp = self.here / 'script.json'
-        if sp.exists():
-            shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        keep_version(sp)
         sp.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
         problems = self.script_check(d)['problems']
-        said = []
-        if not problems and SC.job_problems(d, sp) and self.job_path.name == 'job.json':
-            old, n = self.here / 'job.old.json', 2
-            while old.exists():
-                old, n = self.here / f'job.old{n}.json', n + 1
-            self.job_path.replace(old)
-            fresh = NP.make_job(d, self.here)
-            fresh['out'] = self.job.get('out', fresh['out'])                # the old job's out folder is kept
-            NP.write_job(self.job_path, fresh)
-            self.job, _, self.out, self.ctx = PL.load_job(self.job_path)
-            said.append(f'job.json written again to fit the script (the old one is {old.name})')
+        said = self.refit_job(d, sp, problems)
         self.mark_saved(f'{sp.as_posix()}#script', self.job['stages'][0]['id'])
         return {'ok': True, 'problems': problems, 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
+                + '; press Run on / re-render to make the video'}
+
+    def refit_job(self, d, sp, problems=None):
+        """write job.json again from the script when it no longer fits it (the old one kept, as script3d.py new --job does);
+        left alone while the script has mistakes. Returns what it did, in words"""
+        import script_check as SC
+        import new_project as NP
+        if problems is None:
+            problems = self.script_check(d)['problems']
+        if problems or not SC.job_problems(d, sp) or self.job_path.name != 'job.json':
+            return []
+        old, n = self.here / 'job.old.json', 2
+        while old.exists():
+            old, n = self.here / f'job.old{n}.json', n + 1
+        self.job_path.replace(old)
+        fresh = NP.make_job(d, self.here)
+        fresh['out'] = self.job.get('out', fresh['out'])                # the old job's out folder is kept
+        NP.write_job(self.job_path, fresh)
+        self.job, _, self.out, self.ctx = PL.load_job(self.job_path)
+        return [f'job.json written again to fit the script (the old one is {old.name})']
+
+    def script_versions(self):
+        """K11: the kept versions of script.json, newest first, with what tells them apart"""
+        vd, out = self.here / 'versions', []
+        for f in sorted(vd.glob('script.[0-9]*.json'), reverse=True) if vd.is_dir() else []:
+            try:
+                d = json.loads(f.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                d = {}
+            out.append({'name': f.name, 'when': time.strftime('%d %b %H:%M:%S', time.localtime(f.stat().st_mtime)),
+                        'title': d.get('title', ''), 'scenes': len(d.get('scenes') or []), 'characters': len(d.get('characters') or [])})
+        return {'ok': True, 'versions': out}
+
+    def script_restore(self, name):
+        """K11: put a kept version back as script.json; what it replaces is kept as a version too, so a restore can be undone"""
+        names = {v['name'] for v in self.script_versions()['versions']}
+        if name not in names:
+            raise ValueError(f'there is no kept version {name!r}')
+        src, sp = self.here / 'versions' / name, self.here / 'script.json'
+        d = json.loads(src.read_text(encoding='utf-8'))
+        data = src.read_bytes()
+        keep_version(sp)
+        sp.write_bytes(data)
+        said = self.refit_job(d, sp)
+        self.mark_saved(f'{sp.as_posix()}#script', self.job['stages'][0]['id'])
+        return {'ok': True, 'out': '; '.join([f'the script "{d.get("title", "")}" is back; the one it replaced is kept too'] + said)
                 + '; press Run on / re-render to make the video'}
 
     def parts_data(self):
@@ -1264,7 +1322,7 @@ class Desk:
     def write_script(self, sp, raw, path, changes):
         """save script.json with only these keys changed, its own layout kept (tools/json_patch.py)"""
         import json_patch
-        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        keep_version(sp)
         sp.write_text(json_patch.update(raw, path, changes), encoding='utf-8')
 
     def models_save(self, group, aid, fields):
@@ -1864,6 +1922,10 @@ def make_handler(desk, key):
                     return self.send(200, desk.script_form())
                 if u.path == '/api/script_check':
                     return self.send(200, desk.script_check(d.get('script')))
+                if u.path == '/api/script_versions':
+                    return self.send(200, desk.script_versions())
+                if u.path == '/api/script_restore':
+                    return self.send(200, desk.script_restore(str(d.get('name'))))
                 if u.path == '/api/script_save':
                     return self.send(200, desk.script_save(d.get('script')))
                 if u.path == '/api/models':

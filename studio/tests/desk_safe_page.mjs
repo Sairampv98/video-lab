@@ -17,6 +17,7 @@ const spec = JSON.parse(fs.readFileSync(casesFile, 'utf-8'));
 const browser = await puppeteer.launch({ executablePath: P('CHROME_PATH'), headless: true,
   args: ['--no-sandbox', '--disable-background-networking', '--disable-component-update', '--no-first-run'] });
 const out = { errors: [], cases: {} };
+process.on('unhandledRejection', (e) => out.errors.push('unhandled: ' + String(e)));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function nav(page, words) {               // press the menu entry whose words contain these
@@ -105,6 +106,62 @@ const CASES = {
     await set(page, '#cues tr:first-child input.s', '0:00.10');
     c.second = await save(page, '#savecap', '/api/captions_save');
     await sleep(300); c.toasts_second = await toasts(page);
+  },
+  // K4: the weight of a cape has its own box, and a flag's weight is kept
+  async bends_weight(page, c) {
+    await nav(page, 'Movements'); await page.waitForSelector('[data-bcsave="hero"]', { timeout: 60000 });
+    c.boxes = await page.$$eval('[data-bf="cape.weight"], [data-g="weight"], [data-g="stiffness"]', (es) => es.map((e) => e.dataset.bf || e.dataset.g));
+    await set(page, '[data-bf="cape.weight"]', '2.5');
+    c.answer = await save(page, '[data-bcsave="hero"]', '/api/bends_save');
+  },
+  // K5: leaving a changed page asks inside the page: Stay keeps the change, Throw away leaves without saving
+  async leave_asks(page, c) {
+    c.dialogs = []; page.on('dialog', (d) => { c.dialogs.push(d.message()); d.dismiss(); });
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await set(page, '[data-sf="top"][data-path="title"]', 'Typed, not saved');
+    await nav(page, 'Choices'); await sleep(500);
+    c.bar = await page.$$eval('#leavebar button', (bs) => bs.map((b) => b.textContent.trim()));
+    await page.click('#leavestay'); await sleep(300);
+    c.after_stay = { script: !!(await page.$('#scriptform')), title: await page.$eval('[data-sf="top"][data-path="title"]', (e) => e.value) };
+    await nav(page, 'Choices'); await page.waitForSelector('#leavedrop'); await page.click('#leavedrop');
+    await page.waitForSelector('#choices', { timeout: 60000 }); c.after_drop = 'choices';
+    await nav(page, 'Captions'); await sleep(800); c.no_bar_when_clean = !(await page.$('#leavebar'));
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await set(page, '[data-sf="top"][data-path="title"]', 'Saved from the bar');
+    await nav(page, 'Choices'); await page.waitForSelector('#leavesave');
+    const answer = page.waitForResponse((r) => r.url().includes('/api/script_save'), { timeout: 60000 });
+    await page.click('#leavesave'); c.answer = { status: (await answer).status() };
+    await page.waitForSelector('#choices', { timeout: 60000 }); c.after_save = 'choices';
+  },
+  // K6: remove a scene, press Undo, save: the script is as before
+  async undo_remove(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await page.click('[data-sfdel="scenes.0"]'); await sleep(200);
+    c.scenes_after_remove = await page.$$eval('[data-sfdel^="scenes."]:not([data-sfdel*="cast"])', (bs) => bs.length);
+    c.undo = await page.$eval('#sfundo', (b) => ({ text: b.textContent, disabled: b.disabled }));
+    await page.click('#sfundo'); await sleep(200);
+    c.answer = await save(page, '#sfsave', '/api/script_save');
+    c.undo_after_save = await page.$eval('#sfundo', (b) => b.disabled);
+  },
+  // K10: a ready character whose file is not here is marked in the Script form
+  async shelf_missing(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    c.mark = await page.$eval('.shelf-missing', (e) => e.textContent).catch(() => null);
+  },
+  // K11: three saves, then the first script comes back from the Script page
+  async versions_restore(page, c) {
+    await nav(page, 'Script:');
+    for (const t of ['One', 'Two', 'Three']) {
+      await page.waitForSelector('#sfsave'); await set(page, '[data-sf="top"][data-path="title"]', t);
+      await save(page, '#sfsave', '/api/script_save'); await sleep(500);
+    }
+    await page.waitForSelector('[data-restore]', { timeout: 30000 });
+    c.versions = await page.$$eval('[data-restore]', (bs) => bs.map((b) => b.closest('li, tr').textContent.replace(/\s+/g, ' ').trim()));
+    await page.click('#sfversions summary');                    // open "Earlier versions", as a person does
+    const last = (await page.$$('[data-restore]')).pop();
+    const answer = page.waitForResponse((r) => r.url().includes('/api/script_restore'), { timeout: 60000 });
+    await last.click(); c.answer = { status: (await answer).status() }; await sleep(800);
+    c.title_shown = await page.$eval('[data-sf="top"][data-path="title"]', (e) => e.value).catch(() => null);
   },
   // K8: press one page, then at once another: the second stays, for every page in the menu
   async pages_in_a_hurry(page, c) {

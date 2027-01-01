@@ -10,7 +10,7 @@ Change this file in the same commit when something new can be done (spec/memory 
 - **Review desk**: one window for the whole film; stops at each step for a look, notes, Edit buttons that open the right program. Files: `review_desk.py`, `review_desk/`, `review.py`. Desk: it is the desk.
 - **Start without a command line**: double-click start file, opens the desk, the Set up page when something is missing. `start_desk.py`. Desk: yes.
 - **New project**: a folder that runs at once (script, look, job). `new_project.py`. Desk: yes (New video, with story outlines).
-- **Script form**: 95 of 445 script fields; dialogue is locked (no editor yet); the last ten versions can be restored; Undo remove. `script3d.py` (check and 9 other steps), `script_check.py`. Cannot: notice many wrong values (audit faults 10, 22). Desk: partly.
+- **Script form**: about 100 of 445 script fields; dialogue lines (speaker, words, voice, speed, Listen); the last ten versions can be restored; Undo remove. `script3d.py` (check and 9 other steps), `script_check.py`. Cannot: notice many wrong values (audit faults 10, 22). Desk: partly.
 - **Running the steps**: runs only what changed, review stops, notes, draft. `pipeline.py`. Cannot: time limit, live output; a killed step stays "running". Desk: run, draft, stop mode yes; stop, one step, repeat a note no.
 - **Driver**: a language model takes the review stops with your key. `driver.py`. Cannot: a server error ends it with a raw message. Desk: yes, after a key in studio.env.
 - **New computer**: one start file, pinned programs, checks by checksum; what is missing in plain words. `setup_windows.ps1`, `install_toolchain.ps1`, `linux/` (Ubuntu and the cloud machine), `setup_check.py`, `newpc_check.py`, `check_pins.py`, `build_toolchain_bundle.py`. Cannot: needs Git and Chrome first; much free disk. Desk: Set up page.
@@ -43,8 +43,8 @@ Change this file in the same commit when something new can be done (spec/memory 
 
 ## Faces, voice, sound
 
-- **Faces and lips**: 20 named faces, lips from the voice's sounds when a line has a speaker. `expressions.py`, `face_cues.py`, `mouth.py`. Cannot: lips for a plain narrator text; faces in contact scenes. Desk: mood yes, speakers no.
-- **Voice**: Kokoro, American and British voices, word times. `voice.py`. Cannot: emotion; English only. Desk: narrator voice yes (Choices), speed and speakers no.
+- **Faces and lips**: 20 named faces, lips from the voice's sounds when a line has a speaker. `expressions.py`, `face_cues.py`, `mouth.py`. Cannot: lips for a plain narrator text; faces in contact scenes. Desk: mood yes, speakers yes (Script lines).
+- **Voice**: Kokoro, American and British voices, word times; lines with several speakers. `voice.py`. Cannot: emotion; English only. Desk: yes (voices on Choices, lines with speakers, speed and Listen on Script).
 - **Music and sounds**: Stable Audio music and effects, sounds on cuts, music under the voice at the right loudness; written scores. `sa_audio.py`, `sa_library.py`, `sa_batch.py`, `sfx_cuts.py`, `mix.py`, `synth.py`. Cannot: footsteps, doors, hits from the 3D movement. Desk: listen only.
 
 ## Places and the world

@@ -42,8 +42,8 @@ const CASES = {
   // K1, K2: the Script page, one field changed (the script has dialogue in its scene)
   async script_title(page, c) {
     await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
-    c.vo_box = await page.$eval('[data-path="vo"]', (e) => ({ tag: e.tagName, disabled: !!(e.disabled || e.readOnly), text: e.value ?? e.textContent,
-      why: (e.closest('td') || e).textContent }));
+    c.vo_box = await page.$eval('[data-voscene="scenes.0"]', (e) => ({ mode: e.querySelector('[data-vomode]:checked')?.value,
+      lines: e.querySelectorAll('[data-f="text"]').length, text: e.textContent + [...e.querySelectorAll('input,textarea')].map((x) => x.value).join(' ') }));
     await set(page, '[data-sf="top"][data-path="title"]', 'A new title');
     c.answer = await save(page, '#sfsave', '/api/script_save');
   },
@@ -162,6 +162,41 @@ const CASES = {
     const answer = page.waitForResponse((r) => r.url().includes('/api/script_restore'), { timeout: 60000 });
     await last.click(); c.answer = { status: (await answer).status() }; await sleep(800);
     c.title_shown = await page.$eval('[data-sf="top"][data-path="title"]', (e) => e.value).catch(() => null);
+  },
+  // S1, S2: a scene with two speakers, built in the desk only; the second line moved up
+  async dialogue_build(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await page.click('[data-vomode="scenes.0"][value="lines"]'); await sleep(200);
+    await page.click('[data-voadd="scenes.0"]'); await sleep(200);
+    const L = '[data-vo="scenes.0.vo.1"]';
+    c.speakers = await page.$$eval(`${L}[data-f="who"] option`, (os) => os.map((o) => o.value));
+    await set(page, `${L}[data-f="who"]`, 'hero'); await set(page, `${L}[data-f="text"]`, 'I am here.');
+    await set(page, `${L}[data-f="voice"]`, 'af_heart'); await set(page, `${L}[data-f="speed"]`, '1.1');
+    await page.click('[data-voup="scenes.0.vo.1"]'); await sleep(200);
+    c.answer = await save(page, '#sfsave', '/api/script_save');
+  },
+  // S4: text to lines and back keeps the words
+  async dialogue_switch(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await page.click('[data-vomode="scenes.0"][value="lines"]'); await sleep(200);
+    c.as_lines = await page.$$eval('[data-vo^="scenes.0.vo."][data-f="text"]', (es) => es.map((e) => e.value));
+    await page.click('[data-vomode="scenes.0"][value="text"]'); await sleep(200);
+    c.answer = await save(page, '#sfsave', '/api/script_save');
+  },
+  // S3: Listen asks for that one line, and nothing else runs
+  async dialogue_listen(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave'); await sleep(800);
+    const asked = []; const seen = (r) => { if (r.url().includes('/api/') && !r.url().includes('/api/state')) asked.push([new URL(r.url()).pathname, r.postData()]); };
+    page.on('request', seen);
+    const answer = page.waitForResponse((r) => r.url().includes('/api/line_sample'), { timeout: 60000 });
+    await page.click('[data-volisten="scenes.0.vo.1"]');
+    c.answer = { status: (await answer).status() }; await sleep(1500);
+    page.off('request', seen); c.asked = asked;
+  },
+  // S5: open and save a real film's script: nothing changes
+  async open_and_save(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave'); await sleep(500);
+    c.answer = await save(page, '#sfsave', '/api/script_save');
   },
   // K8: press one page, then at once another: the second stays, for every page in the menu
   async pages_in_a_hurry(page, c) {

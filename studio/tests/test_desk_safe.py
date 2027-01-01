@@ -122,12 +122,11 @@ class Pages(unittest.TestCase):
                 extra = {x for x in diff if not any(x == a or x.startswith(a + '.') for a in allowed)}
                 self.assertEqual(extra, set(), f'{name} changed more than its one field')
 
-    def test_k2_dialogue_is_kept_and_its_box_is_locked(self):
+    def test_k2_dialogue_is_kept_and_never_shown_as_text(self):
         c = self.case('script_title')
         self.assertEqual(c['after']['scenes'][0]['vo'], self.full['scenes'][0]['vo'])
-        self.assertTrue(c['vo_box']['disabled'], c['vo_box'])
+        self.assertEqual((c['vo_box']['mode'], c['vo_box']['lines']), ('lines', 2), c['vo_box'])   # since S1: its own editor
         self.assertNotIn('[object Object]', c['vo_box']['text'])
-        self.assertIn('dialogue', c['vo_box']['why'])
 
     def test_k3_camera_frames_keeps_and_offers_props_and_set_pieces(self):
         c = self.case('script_camera')

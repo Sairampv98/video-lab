@@ -269,7 +269,8 @@ class Script:
             if isinstance(s.get('vo'), (str, list)) and not vo_text(s).strip() and all(new(x, 'text') for x in s['vo'] if isinstance(x, dict)):
                 e.append(f'scene {sid}: vo (the narration) is empty')
             for n, ln in enumerate(s['vo'] if isinstance(s.get('vo'), list) else [], 1):
-                if isinstance(ln, dict) and ln.get('who') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
+                if isinstance(ln, dict) and ln.get('who') not in (None, '', 'Narrator') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
+                    # the narrator speaks with the script's voice, as vo_lines gives it
                     e.append(f'scene {sid}, vo line {n}: there is no voice for "{ln["who"]}"; add it to "voices"')
             if kind == 'page':
                 if 'page' not in s and new(s, 'page'):

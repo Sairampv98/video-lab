@@ -13,3 +13,5 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 85 | desk-safe | Undo (K6) is on the Script page only; a caption removed with ✕ comes back only by not saving | K6 for Captions, if wanted |
 | 86 | memory | The checks of M1 and M3 need a fresh session: ask it the questions in spec/memory/questions.md | SAI's next new session |
 | 86 | memory | Check 6 names each tool file and folder of studio/tools, not the tools inside its folders | enough for now |
+| 87 | desk-script | Listen on Choices plays a speaker's first line; Listen on Script plays any line: two buttons for one thing | ask SAI |
+| 87 | desk-script | A whole film with two speakers was checked up to the vo step here, not rendered (the voice step is heavy on this machine) | SAI's computer |

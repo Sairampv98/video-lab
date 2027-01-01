@@ -1029,6 +1029,30 @@ class Desk:
                 return {'ok': False, 'error': (r.stdout + r.stderr)[-400:]}
         return {'ok': True, 'sample': wav.as_posix(), 'line': line}
 
+    def line_sample(self, text, voice, speed=1.0):
+        """S3: one line of a dialogue spoken with its voice and speed, for Listen on the Script page; nothing else is run"""
+        text = ' '.join(str(text or '').split())[:400]
+        if not text:
+            raise ValueError('this line has no words yet')
+        if voice not in kokoro_voices():
+            raise ValueError(f'no Kokoro voice {voice}')
+        try:
+            speed = round(float(speed or 1.0), 2)
+        except (TypeError, ValueError):
+            raise ValueError(f'the speed {speed!r} is not a number')
+        if not 0.5 <= speed <= 2.0:
+            raise ValueError('the speed is 0.5 to 2')
+        key = hashlib.sha256(f'{text}|{voice}|{speed}'.encode()).hexdigest()[:12]
+        wav = self.out / 'review' / 'voices' / f'line_{key}.wav'
+        if not wav.exists() and not self.dry:
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            r = subprocess.run([sys.executable, '-I', str(HERE / 'voice.py'), 'text', text, str(wav), '--voice', voice, '--speed', str(speed)],
+                               capture_output=True, text=True, timeout=300)
+            if r.returncode != 0 or not wav.exists():
+                return {'ok': False, 'error': 'the voice could not speak it: ' + (r.stdout + r.stderr)[-300:]}
+        return {'ok': True, 'sample': wav.as_posix() if wav.exists() else None,
+                'out': None if wav.exists() else 'dry run: nothing is spoken'}
+
     def choice_save(self, kind, d):
         if kind == 'thumbnail':
             r = subprocess.run([sys.executable, '-I', str(HERE / 'thumbnail.py'), 'pick', str(self.out), str(d['design'])],
@@ -1128,7 +1152,7 @@ class Desk:
                 return False
         ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
                   'here': here(k)} for k, v in SH.entries().items()]
-        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'problems': self.script_check(d)['problems']}
+        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'voices': kokoro_voices(), 'problems': self.script_check(d)['problems']}
 
     def script_check(self, d):
         """every mistake script3d.py check would name in d, without saving it: it is written beside script.json for a moment,
@@ -1922,6 +1946,8 @@ def make_handler(desk, key):
                     return self.send(200, desk.script_form())
                 if u.path == '/api/script_check':
                     return self.send(200, desk.script_check(d.get('script')))
+                if u.path == '/api/line_sample':
+                    return self.send(200, desk.line_sample(d.get('text'), str(d.get('voice')), d.get('speed')))
                 if u.path == '/api/script_versions':
                     return self.send(200, desk.script_versions())
                 if u.path == '/api/script_restore':

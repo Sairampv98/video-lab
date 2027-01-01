@@ -7,12 +7,12 @@ Updated: 2027-01-01. Replaced at the end of every batch, never added to (spec/me
 - **The specs** (spec/INDEX.md): batches 84 to 95 on the cloud machine, one at a time, on the branch `desk-spec` (made from
   `linux-validation`). One session at a time on that branch; each batch waits for SAI's yes before the next.
 - Done on `desk-spec`: batch 84 and 85 (desk-safe K1 to K11), batch 86 (memory M1 to M5: this file, docs/CAPABILITIES.md,
-  rule 6 in AGENTS.md, the check in `studio/tools/newpc_check.py`).
+  rule 6 in AGENTS.md, the check in `studio/tools/newpc_check.py`), batch 87 (desk-script S1 to S5: dialogue in the Script form).
 - Not merged: SAI's Windows computer tests `desk-spec` and merges. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
-- Batch 87: desk-script S1 to S5 (dialogue, transitions and camera in the Script form). Then 88 to 95 in the order of
+- Batch 88: desk-script S6 to S12 (transitions, camera, one check for the form and the step). Then 89 to 95 in the order of
   spec/CLOUD_START.md.
 - What the batches left open: spec/OPEN.md.
 

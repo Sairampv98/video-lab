@@ -678,7 +678,7 @@ const DEF = {characters: 'character', props: 'prop', environments: 'environment'
 // numbers the schema gives no ends for: the ends of their sliders (metres, degrees)
 const RANGE = {height_m: [0.1, 12, 0.05], at: [-8, 8, 0.25], move_to: [-8, 8, 0.25], face_deg: [-180, 180, 5], seed: [0, 999, 1], fps: [12, 60, 1]};
 const LONG = new Set(['look', 'style', 'vo', 'notes', 'clothes', 'hair_or_fur', 'tail']);
-const WORDS = {environment: 'place', id: 'id (small letters, digits, _)', vo: 'what the narrator says', height_m: 'height (m)', at: 'stands at (x, y m)', move_to: 'walks to (x, y m)',
+const WORDS = {environment: 'place', id: 'id (small letters, digits, _)', vo: 'what is said', height_m: 'height (m)', at: 'stands at (x, y m)', move_to: 'walks to (x, y m)',
   face_deg: 'faces (degrees; 0 = the camera)', 'camera.shot': 'camera shot', 'camera.on': 'camera frames', 'transition.type': 'into the next scene', shelf: 'ready character'};
 let SF = null, SFT = null, SFUNDO = [];
 const sfRes = (n) => { while (n && n.$ref) n = n.$ref.split('/').slice(1).reduce((o, k) => o[k], SF.schema); return n || {}; };
@@ -716,12 +716,38 @@ function sfField(group, path, obj, where) {
        <input type="number" step="${r[2]}" value="${val ?? ''}" placeholder="${sch.default ?? ''}" ${at} data-k="${k}" style="width:70px">`;
     input = sch.type === 'array' ? `x ${one(0, (v || [])[0])} y ${one(1, (v || [])[1])}` : one(-1, v);
   }
-  else if (path === 'vo' && Array.isArray(v)) input = `<textarea data-path="vo" disabled rows="${Math.min(6, v.length + 1)}" style="width:100%">${esc(v.map(x => `${x.who || 'Narrator'}: ${x.text ?? ''}`).join('\n'))}</textarea>
-      <div class="dim">This scene has a dialogue of ${v.length} line${v.length === 1 ? '' : 's'}, with speakers and voices. The desk cannot change a dialogue yet,
-      so this box is locked and the lines are kept as they are. To change them, edit <code>vo</code> in script.json.</div>`;
+  else if (path === 'vo' && group === 'scenes') input = sfVo(obj, where, at);       // S1: a narrator text or lines with speakers
   else if (LONG.has(name)) input = `<textarea ${at} rows="${name === 'vo' ? 3 : 2}" style="width:100%">${esc(v ?? '')}</textarea>`;
   else input = `<input type="text" ${at} value="${esc(v ?? '')}"${path === 'id' ? ` data-was="${esc(v ?? '')}"` : ''} style="width:100%">`;
   return `<tr><td style="width:170px"${tip}>${esc(label)}${req ? ' <span class="dim">*</span>' : ''}</td><td>${input}</td></tr>`;
+}
+// S1 to S4: a scene's words: a narrator text, or lines with a speaker, words, voice and speed each
+const VOSTASH = new WeakMap();        // scene -> [its lines, their words joined]: lines to text and back gives the same lines
+function sfVo(sc, where, at) {
+  const v = sc.vo, lines = Array.isArray(v), d = SF.script;
+  const radio = (val, label) => `<label><input type="radio" name="vm-${esc(where)}" data-vomode="${esc(where)}" value="${val}" ${(lines ? 'lines' : 'text') === val ? 'checked' : ''}> ${label}</label>`;
+  let body;
+  if (!lines) body = `<textarea ${at} rows="3" style="width:100%">${esc(v ?? '')}</textarea>`;
+  else {
+    const people = (sc.cast || []).map(c => c.id).filter(id => (d.characters || []).some(x => x.id === id));
+    const who = ['Narrator', ...people], voices = SF.voices || [];
+    body = `<table class="cues">${v.map((ln, i) => { const k = `${where}.vo.${i}`, w = ln.who || 'Narrator';
+      const whoOpts = [...who, ...(who.includes(w) ? [] : [w])].map(x => `<option value="${esc(x)}" ${x === w ? 'selected' : ''}>${esc(x)}${who.includes(x) ? '' : ' (not in this scene)'}</option>`).join('');
+      const usual = (d.voices || {})[w] || d.voice || 'am_michael', vs = [...voices, ...(ln.voice && !voices.includes(ln.voice) ? [ln.voice] : [])];
+      return `<tr><td><select data-vo="${k}" data-f="who" title="who says it">${whoOpts}</select></td>
+        <td style="width:48%"><input type="text" data-vo="${k}" data-f="text" value="${esc(ln.text ?? '')}" placeholder="what is said" style="width:100%"></td>
+        <td><select data-vo="${k}" data-f="voice" title="the voice; usual: the speaker's voice on the Choices page"><option value="">usual (${esc(usual)})</option>${vs.map(x => `<option ${x === ln.voice ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+          speed <input type="number" data-vo="${k}" data-f="speed" min="0.5" max="2" step="0.05" placeholder="1.0" value="${ln.speed ?? ''}" style="width:62px"></td>
+        <td style="white-space:nowrap"><button data-volisten="${k}" title="hear this line">Listen</button> <button data-voup="${k}" title="move up" ${i ? '' : 'disabled'}>↑</button><button data-vodown="${k}" title="move down" ${i < v.length - 1 ? '' : 'disabled'}>↓</button> <button data-vodel="${k}">Remove</button></td></tr>`; }).join('')}</table>
+      <button data-voadd="${esc(where)}">Add a line</button> <audio data-voplay="${esc(where)}" controls style="height:28px;vertical-align:middle;display:none"></audio>`;
+  }
+  return `<div data-voscene="${esc(where)}">${radio('text', 'narrator text')} ${radio('lines', 'lines with speakers')}<div style="margin-top:4px">${body}</div></div>`;
+}
+function sfVoMode(sc, mode) {
+  if (mode === 'lines' && !Array.isArray(sc.vo)) { const t = sc.vo ?? '', kept = VOSTASH.get(sc);
+    sc.vo = kept && kept[1] === t ? structuredClone(kept[0]) : [{who: 'Narrator', text: t}]; }
+  else if (mode === 'text' && Array.isArray(sc.vo)) { const t = sc.vo.map(x => String(x.text ?? '').trim()).filter(Boolean).join(' ');
+    VOSTASH.set(sc, [structuredClone(sc.vo), t]); sc.vo = t; }
 }
 function sfFramed(sc, on) {     // [id, what it is]: characters, props, the set pieces of the scene's place, then any other name it frames now
   const d = SF.script, env = (d.environments || []).find(e => e.id === sc.environment), seen = new Set(), out = [];
@@ -790,6 +816,24 @@ function sfDraw(m) {
   // K6: each Remove can be undone until the next save
   m.querySelectorAll('[data-sfdel]').forEach(b => b.onclick = () => { SFUNDO.push(structuredClone(SF.script));
     const ks = b.dataset.sfdel.split('.'), i = +ks.pop(), o = at(ks.join('.')); o.splice(i, 1); changed(sfSave); sfDraw(m); sfLater(); });
+  // S1 to S4: the dialogue of each scene
+  const line = key => { const ks = key.split('.'), i = +ks.pop(); ks.pop(); const sc = at(ks.join('.')); return [sc, i]; };
+  m.querySelectorAll('[data-vomode]').forEach(r => r.onchange = () => { sfVoMode(at(r.dataset.vomode), r.value); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-vo]').forEach(el => el.oninput = el.onchange = ev => { const [sc, i] = line(el.dataset.vo), ln = sc.vo[i], f = el.dataset.f;
+    if (f === 'text') ln.text = el.value;
+    else if (el.value.trim() === '') delete ln[f];
+    else ln[f] = f === 'speed' ? +el.value : el.value;
+    changed(sfSave); sfLater(); if (f === 'who' && ev.type === 'change') sfDraw(m); });
+  m.querySelectorAll('[data-voadd]').forEach(b => b.onclick = () => { at(b.dataset.voadd).vo.push({who: 'Narrator', text: ''}); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-vodel]').forEach(b => b.onclick = () => { SFUNDO.push(structuredClone(SF.script)); const [sc, i] = line(b.dataset.vodel);
+    sc.vo.splice(i, 1); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-voup],[data-vodown]').forEach(b => b.onclick = () => { const [sc, i] = line(b.dataset.voup || b.dataset.vodown), j = b.dataset.voup ? i - 1 : i + 1;
+    if (j < 0 || j >= sc.vo.length) return; [sc.vo[i], sc.vo[j]] = [sc.vo[j], sc.vo[i]]; changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-volisten]').forEach(b => b.onclick = async () => { const [sc, i] = line(b.dataset.volisten), ln = sc.vo[i], d = SF.script;
+    const voice = ln.voice || (d.voices || {})[ln.who || 'Narrator'] || d.voice || 'am_michael';
+    b.disabled = true; const r = await post('/api/line_sample', {text: ln.text ?? '', voice, speed: ln.speed ?? 1}); b.disabled = false;
+    const au = m.querySelector(`[data-voplay="${CSS.escape(b.dataset.volisten.split('.vo.')[0])}"]`);
+    if (r.sample && au) { au.style.display = ''; au.src = furl(r.sample); au.play().catch(() => {}); } else toast(r.error || r.out || 'nothing to hear'); });
   $('#sfundo').onclick = () => { if (!SFUNDO.length) return; SF.script = SFUNDO.pop(); changed(sfSave); sfDraw(m); sfLater(); };
   $('#sfsave').onclick = sfSave;
   sfVersions(m);

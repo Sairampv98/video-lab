@@ -7,7 +7,7 @@
 | [desk-safe](desk-safe/SPEC.md) | K | done here: K1 to K11; K12 on SAI's Windows computer | the desk never destroys work and never hides a problem |
 | [desk-script](desk-script/SPEC.md) | S | done: S1 to S12 | dialogue, transitions and camera in the form |
 | [desk-run](desk-run/SPEC.md) | R | done: R1 to R11 (R1 on Windows waits for SAI's computer) | stop a run, run one step, repeat a note, see why it stopped |
-| [desk-projects](desk-projects/SPEC.md) | P | building: P1 to P3 done here (batch 92); P4 to P8 next; Windows on SAI's computer | open, copy, rename and put away projects |
+| [desk-projects](desk-projects/SPEC.md) | P | done here: P1 to P8 (batches 92, 93); Windows on SAI's computer | open, copy, rename and put away projects |
 | [direction](direction/SPEC.md) | D | done: D1 to D3 (batch 91); the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | done; the fresh-session check passed on 2 January (9 of 11, one stale answer fixed) | how a new session learns what exists |
 | [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |

@@ -34,8 +34,12 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 91 | direction | The Mobile renderer is taken as able to blur and is not warned; only compatibility is. Not tested here | SAI's computer |
 | 91 | direction | A scene with a focus or an aperture now renders with forward_plus: about twice as slow on this machine (1.28 s a frame against 0.62 s for one close shot at 1080p; SAI's answer to question 2) | enough for now |
 | 91 | desk-script | The Script page now shows warnings too, under the problems: also the schema's "is not a field of the script", which it did not show before | enough for now |
-| 92 | desk-projects | Until P8 (batch 93) an example opens in place: a save on `last_ferry` changes files that git tracks. Open still offers it | batch 93 (P8) |
 | 92 | desk-projects | "Projects and New video" is the first entry of the menu; the desk still opens on the step that waits for a look, not on the list | ask SAI: open on the list? |
 | 92 | desk-projects | The top line's "also running" names runs this desk started or left going by Open; a run started by command in another project shows on the Projects page only | enough for now |
 | 92 | desk-projects | A kept run and a new run in the open project go at the same time; the desk does not hold one back, so both are slower on 4 cores | enough for now |
 | 92 | desk-projects | Only requests that say their project (the desk's own pages) are checked; a request by hand without X-Desk-Project saves into the open project, as before | enough for now |
+| 93 | desk-projects | New projects go to `~/video-lab-projects` (VIDEO_LAB_PROJECTS) now, not studio/projects, so that git status stays clean; projects made before stay where they are and are listed | ask SAI: that folder, or another |
+| 93 | desk-projects | A ready character from the shelf and the CC0 clips are shared downloads of the computer, checked by checksum, not copied into a copy; none of the examples uses the shelf today | library (batches 94, 95) |
+| 93 | desk-projects | Put away moves the project folder only; an out folder outside it (STUDIO_OUT/projects/<id>) stays, and Free space cannot reach it while the project is put away | enough for now |
+| 93 | desk-projects | Free space removes what the steps say they make, their `work` folder and logs; files a step makes without naming them (some programs' caches) stay | enough for now |
+| 93 | desk-projects | Files of the project folder that name the old id (such as `vfx/*.auto.json`) are copied as they are; the steps make them again | enough for now |

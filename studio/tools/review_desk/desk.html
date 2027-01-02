@@ -514,7 +514,7 @@ async function drawChoices(m) {
 // and one used by only some steps is amber, so neither looks like a fault.
 // R3: a new video: a title, then a project folder that runs (script.json with one scene and a stand-in, look.json, job.json)
 function drawNew(m) {
-  m.innerHTML = `<h2>Projects</h2><div id="openask"></div><div id="projects" class="dim">loading…</div><h2>New video</h2><div id="newvideo">
+  m.innerHTML = `<h2>Projects</h2><div id="openask"></div><div id="projects" class="dim">loading…</div><div id="putaway"></div><h2>New video</h2><div id="newvideo">
    <div class="help">A new project folder that runs at once: one scene with a stand-in character, ready to change on the Script page.
    The desk then turns to it; this project stays where it is.</div>
    <div class="row"><label>Start from <select id="newseed"><option value="">one empty scene</option></select></label></div>
@@ -535,6 +535,7 @@ function drawNew(m) {
   drawProjects();
 }
 // desk-projects P1 to P3: every project with a picture, its date, length and state; Open turns the desk to it, Stop ends its run
+const size = n => !n ? '0 KB' : n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 const length = c => c.seconds == null ? 'length not known yet' : c.length_from === 'film' ? mins(c.seconds) : `about ${mins(c.seconds)} (from the words)`;
 let PROJS = 0;
 async function drawProjects() {
@@ -545,12 +546,41 @@ async function drawProjects() {
   box.innerHTML = `<table class="cues projects">${j.projects.map((c, i) => `<tr data-proj="${esc(c.folder)}" class="${c.open ? 'now' : ''}">
     <td style="width:130px">${c.picture ? `<img src="${furl(c.picture)}" alt="" style="width:120px;height:68px;object-fit:cover;border-radius:4px;background:#000">` : '<span class="dim">no picture yet</span>'}</td>
     <td><b class="ptitle">${esc(c.title)}</b> <span class="dim">${esc(c.name)}</span>${c.open ? ' <span class="chip approved">open</span>' : ''}${c.running ? ' <span class="chip waiting prun">running</span>' : ''}
-      <br><span class="dim">${esc(c.date || '')}${c.date ? ' · ' : ''}${esc(length(c))}</span>
+      ${c.example ? ' <span class="chip">example</span>' : ''}
+      <br><span class="dim">${esc(c.date || '')}${c.date ? ' · ' : ''}${esc(length(c))}${c.bytes != null ? ` · <span class="psize">uses ${size(c.bytes)}${c.free_bytes ? `, ${size(c.free_bytes)} can be made again` : ''}</span>` : ''}</span>
       <br>${c.broken ? `<span class="pbroken" style="color:var(--bad)">Cannot be opened: ${esc(c.broken)}</span>` : `<span class="pstate">${esc(c.state)}</span>`}</td>
-    <td style="white-space:nowrap">${c.open || c.broken ? '' : `<button class="popen" data-i="${i}">Open</button>`}
-      ${c.running ? `<button class="pstop" data-i="${i}" title="Ends this project's run and every program it started">Stop</button>` : ''}</td></tr>`).join('')}</table>`;
+    <td style="white-space:nowrap;text-align:right">${c.open || c.broken ? '' : `<button class="popen" data-i="${i}" ${c.example ? 'title="Makes your own copy of the example, with all its pictures, models and sounds, and opens it; the example stays as it came"' : ''}>${c.example ? 'Open a copy' : 'Open'}</button>`}
+      ${c.running ? `<button class="pstop" data-i="${i}" title="Ends this project's run and every program it started">Stop</button>` : ''}
+      ${c.broken ? '' : `<button class="pcopy" data-i="${i}" title="A new project with its own name and its own out folder">Copy</button>`}
+      ${c.example || c.broken ? '' : `<br><button class="prename" data-i="${i}" title="A new name on this list and a folder named after it; nothing is made again">Rename</button>
+        ${c.open ? '' : `<button class="pputaway" data-i="${i}" title="Moves the project to the put_away folder; Bring back returns it. Nothing is deleted">Put away</button>`}
+        ${c.free_bytes && !c.running ? `<button class="pfree" data-i="${i}" title="Removes only files that a run makes again">Free space</button>` : ''}`}</td></tr>`).join('')}</table>`;
   box.querySelectorAll('.popen').forEach(b => b.onclick = () => openProject(j.projects[+b.dataset.i]));
   box.querySelectorAll('.pstop').forEach(b => b.onclick = async () => { b.disabled = true; await api('/api/stop_project', {folder: j.projects[+b.dataset.i].folder}); drawProjects(); });
+  const P = b => j.projects[+b.dataset.i];
+  box.querySelectorAll('.pcopy').forEach(b => b.onclick = async () => { b.disabled = true; await api('/api/copy_project', {folder: P(b).folder}); drawProjects(); });
+  box.querySelectorAll('.pputaway').forEach(b => b.onclick = async () => { b.disabled = true; await api('/api/put_away', {folder: P(b).folder}); drawProjects(); });
+  box.querySelectorAll('.prename').forEach(b => b.onclick = () => askBar(`<b>A new name for "${esc(P(b).title)}":</b> <input id="pnewname" size="36" maxlength="120" value="${esc(P(b).title)}">
+      <button id="paskgo" class="primary">Rename</button> <button id="paskno">Cancel</button>
+      <span class="dim">The folder gets the new name too. Nothing is made again.</span>`, async () => {
+      const t = $('#pnewname').value.trim(); if (!t) return toast('Give it a name.');
+      const r = await api('/api/rename_project', {folder: P(b).folder, title: t}); if (r.reload) return fresh(); drawProjects(); }));
+  box.querySelectorAll('.pfree').forEach(b => b.onclick = () => askBar(`<b>Free ${size(P(b).free_bytes)} in "${esc(P(b).title)}"?</b>
+      It removes only files that a run makes again, like the clips and the finished film. The script, pictures, your own sounds and
+      edits, and your notes stay. Run on makes the film again. <button id="paskgo" class="primary">Free space</button> <button id="paskno">Cancel</button>`,
+      async () => { await api('/api/free_space', {folder: P(b).folder}); drawProjects(); }));
+  const pa = $('#putaway');
+  if (pa) pa.innerHTML = (j.put_away || []).length ? `<h3>Put away</h3><table class="cues">${j.put_away.map((x, i) => `<tr data-away="${esc(x.name)}">
+      <td><b>${esc(x.title)}</b> <span class="dim">${esc(x.name)} · put away ${esc(x.when)} · from ${esc(x.from)}</span></td>
+      <td style="text-align:right"><button class="pback" data-n="${esc(x.name)}">Bring back</button></td></tr>`).join('')}</table>` : '';
+  if (pa) pa.querySelectorAll('.pback').forEach(b => b.onclick = async () => { b.disabled = true; await api('/api/bring_back', {name: b.dataset.n}); drawProjects(); });
+}
+function askBar(html, go) {             // a question inside the page (K5: no browser dialog)
+  const bar = $('#openask'); if (!bar) return;
+  bar.innerHTML = `<div class="help" style="border-color:var(--warn,#d9a13b)">${html}</div>`;
+  $('#paskno').onclick = () => { bar.innerHTML = ''; };
+  $('#paskgo').onclick = async () => { $('#paskgo').disabled = true; await go(); if ($('#openask')) $('#openask').innerHTML = ''; };
+  bar.scrollIntoView({block: 'nearest'});
 }
 async function openProject(c, run) {
   const j = await ask('/api/open_project', {method: 'POST', headers: hdr(), body: JSON.stringify({folder: c.folder, run: run || null})});

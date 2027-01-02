@@ -6,6 +6,16 @@ P2  "Open" changes the project without starting the desk again: open A, then B: 
     into B (a page still drawn for A, in a second window, saves nothing)
 P3  a run that is going keeps going, or is stopped, as you choose, and is never lost from sight: start a run in A, open B:
     the list shows A as running, with "Stop"
+Batch 93:
+P4  "Copy" makes a new project with its own name and its own out folder: the copy runs to the end, step "deliver" too
+    (the audit's copy failed there, its script kept the old id)
+P5  "Rename" changes the title and the folder, and the film still runs without new renders: every step is skipped
+P6  "Put away" moves a project to an archive folder that the page can bring back, with the same files; the desk has no
+    button that deletes for good
+P7  the list shows each project's disk space, and "Free space" removes only files that a run can make again: the script,
+    pictures, own sounds and edits are untouched, and a run brings the film back
+P8  the examples that came with video-lab open as a copy with every picture, model and sound: opening last_ferry and
+    saving leaves git status clean, and the copy passes its check (the full render is looked at by hand)
 
 Tested on Linux here; on Windows on SAI's computer. The page case runs in headless Chrome
 (tests/desk_projects_page.mjs); skipped without Chrome, node and puppeteer-core.
@@ -76,8 +86,9 @@ class Folder:
         (self.mine / 'no_job').mkdir()                      # a folder without a job file is no project
         (self.mine / 'no_job' / 'notes.txt').write_text('x')
         self.home = root / 'home'
-        self.was = {k: os.environ.get(k) for k in ('VIDEO_LAB_PROJECTS', 'VIDEO_LAB_HOME')}
+        self.was = {k: os.environ.get(k) for k in ('VIDEO_LAB_PROJECTS', 'VIDEO_LAB_HOME', 'STUDIO_OUT')}
         os.environ['VIDEO_LAB_PROJECTS'] = str(self.mine); os.environ['VIDEO_LAB_HOME'] = str(self.home)
+        os.environ['STUDIO_OUT'] = str(root / 'studio_out')
 
     def close(self):
         for k, v in self.was.items():
@@ -288,6 +299,8 @@ class Page(unittest.TestCase):
         tmp = film(Path(cls.f.keep.name) / 'script_from', 'Slow film')
         for n in ('script.json', 'look.json'):
             (cls.slow / n).write_text((tmp / n).read_text())
+        cls.fox = small_film(cls.f.mine / 'fox_film', 'fox_film', 'Fox film')
+        assert run_job(cls.fox).returncode == 0
         cls.b_before = (cls.f.b / 'script.json').read_text()
         cls.a_before = (cls.slow / 'script.json').read_text()
         env = dict(os.environ, SLOW_S='300')
@@ -343,6 +356,255 @@ class Page(unittest.TestCase):
         # P3: Stop from the list
         self.assertNotIn('Slow film', g['after_stop']['running'])
         self.assertFalse(self.run_left, 'the run of Slow film ended')
+        # batch 93
+        self.assertIn('Fox film (copy)', g['copied'])
+        self.assertIn('Fox again', g['renamed']); self.assertNotIn('Fox film (copy)', g['renamed'])
+        self.assertTrue((self.f.mine / 'fox_again' / 'job.json').exists())
+        self.assertIn('can be made again', g['size_before'])
+        self.assertIn('Free', g['free_asks']); self.assertIn('script, pictures', g['free_asks'])
+        self.assertNotIn('can be made again', g['size_after'])
+        self.assertIn('Fox again', g['put_away']); self.assertIn('Bring back', g['put_away'])
+        self.assertIn('Fox again', g['back']); self.assertEqual(g['put_away_after'], '')
+        self.assertEqual(g['example_title'], 'Review: The Last Ferry')
+        ferry = [r for r in g['example_rows'] if r[0] == 'The Last Ferry']
+        self.assertEqual(sorted((r[1], r[2]) for r in ferry), [(False, True), (True, False)], 'the example, and the open copy')
+        self.assertIn('Open a copy', [r[3] for r in ferry if r[1]])
+        self.assertTrue((self.f.mine / 'my_last_ferry' / 'job.json').exists())
+
+
+# a small film whose file names come from its id, as a real job's do: "check" writes {out}/<script id>.scenes.v1.json, and
+# "deliver" (with --name <id>) refuses a script whose id is not its name, as the audit's copy failed
+STEPS = r"""
+import json, pathlib, sys, time
+what, args = sys.argv[1], sys.argv[2:]
+if what == 'check':
+    script, out = pathlib.Path(args[0]), pathlib.Path(args[1]); d = json.loads(script.read_text())
+    out.mkdir(parents=True, exist_ok=True); (out / f"{d['id']}.scenes.v1.json").write_text(json.dumps(d['scenes']))
+elif what == 'render':
+    out = pathlib.Path(args[0]); (out / 'clips').mkdir(parents=True, exist_ok=True); (out / 'work').mkdir(exist_ok=True)
+    (out / 'work' / 'frames.bin').write_bytes(b'f' * 300000); (out / 'clips' / 's01.mp4').write_bytes(b'c' * 200000)
+    (out / 'godot').mkdir(exist_ok=True); (out / 'godot' / 's01.tscn').write_text('scene as the step made it')
+elif what == 'deliver':
+    name, script, out = args[1], json.loads(pathlib.Path(args[2]).read_text()), pathlib.Path(args[3])
+    if script['id'] != name or not (out / f'{name}.scenes.v1.json').exists():
+        sys.exit(f"deliver: the script is {script['id']}, the job says {name}")
+    (out / f'{name}_1080p.mp4').write_bytes((out / 'clips' / 's01.mp4').read_bytes() + b'!')
+    (out / f'{name}.manifest.json').write_text(json.dumps({'outputs': []}))
+"""
+
+
+def small_film(folder, pid, title, out=None):
+    here = Path(folder); here.mkdir(parents=True)
+    (here / 'steps.py').write_text(STEPS)
+    (here / 'script.json').write_text(json.dumps({'format': 'video_script.v1', 'id': pid, 'title': title, 'scenes': [{'id': 's01', 'vo': 'One two three.'}]}))
+    for f, b in (('pictures/hero/front.png', b'png'), ('sound_edits/voice_s01.wav', b'wav'), ('vfx/s01.ecproj', b'ec'),
+                 ('models_edit/hero.glb', b'glTF'), ('bones/hero.json', b'{}')):
+        (here / f).parent.mkdir(parents=True, exist_ok=True); (here / f).write_bytes(b)
+    try:                                           # a real picture, so that the Projects page shows one
+        from PIL import Image
+        Image.new('RGB', (160, 90), (200, 120, 40)).save(here / 'pictures' / 'hero' / 'front.png')
+    except ImportError:
+        pass
+    st = lambda i, cmd, outs, ins=(): {'id': i, 'tool': 'python', 'cmd': ['{py}', '{here}/steps.py', *cmd], 'inputs': list(ins), 'outputs': outs, 'review': False}
+    job = {'format': 'pipeline_job.v1', 'name': pid, 'title': title, 'out': out or '{env:STUDIO_OUT}/projects/' + pid, 'stages': [
+        st('check', ['check', '{here}/script.json', '{out}'], [f'{{out}}/{pid}.scenes.v1.json'], ['{here}/script.json']),
+        st('render', ['render', '{out}'], ['{out}/clips/*.mp4', '{out}/godot/*.tscn'], [f'{{out}}/{pid}.scenes.v1.json']),
+        st('deliver', ['deliver', '--name', pid, '{here}/script.json', '{out}'], [f'{{out}}/{pid}_1080p.mp4', f'{{out}}/{pid}.manifest.json'],
+           ['{out}/clips/s01.mp4'])]}
+    (here / 'job.json').write_text(json.dumps(job, indent=1))
+    return here
+
+
+def run_job(folder):
+    return sp.run([PY, '-I', str(STUDIO / 'tools' / 'pipeline.py'), 'run', str(Path(folder) / 'job.json')], capture_output=True, text=True, cwd=STUDIO)
+
+
+def tree(folder, but=()):
+    """every file under a folder with its sha-like content, links followed"""
+    import hashlib
+    root = Path(folder)
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob('*')) if p.is_file() and not any(p.relative_to(root).as_posix().startswith(b) for b in but)}
+
+
+def out_of(folder):
+    job, _, out, _ = PL.load_job(Path(folder) / 'job.json')
+    return out
+
+
+class Manage(unittest.TestCase):
+    def setUp(self):
+        self.f = Folder()
+        self.film = small_film(self.f.mine / 'fox_film', 'fox_film', 'Fox film')
+
+    def tearDown(self):
+        self.f.close()
+
+    def test_p4_copy_has_its_own_id_and_out_and_runs_to_deliver(self):
+        r = run_job(self.film); self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        before = tree(self.film)
+        desk = D.Desk(self.f.b / 'job.json')
+        got = desk.copy_project(self.film.as_posix())
+        self.assertTrue(got['ok'], got)
+        cp = Path(got['folder'])
+        self.assertEqual(cp, self.f.mine / 'fox_film_copy')
+        self.assertEqual(got['out'], f'Copied "Fox film" as "Fox film (copy)" in {cp.as_posix()}. Open runs it.')
+        job = json.loads((cp / 'job.json').read_text()); script = json.loads((cp / 'script.json').read_text())
+        self.assertEqual((job['name'], script['id'], job['title'], script['title']), ('fox_film_copy',) * 2 + ('Fox film (copy)',) * 2)
+        self.assertEqual(job['out'], '{env:STUDIO_OUT}/projects/fox_film_copy')
+        self.assertIn('{out}/fox_film_copy_1080p.mp4', job['stages'][2]['outputs'])
+        self.assertEqual(job['stages'][2]['cmd'][3:5], ['--name', 'fox_film_copy'])
+        for f in ('pictures/hero/front.png', 'sound_edits/voice_s01.wav', 'vfx/s01.ecproj', 'models_edit/hero.glb', 'bones/hero.json', 'steps.py'):
+            self.assertTrue((cp / f).is_file(), f)
+        self.assertNotEqual(out_of(cp), out_of(self.film))
+        self.assertFalse((out_of(cp) / PL.STATUS_JSON).exists(), 'no run records come along')
+        r = run_job(cp); self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        self.assertTrue((out_of(cp) / 'fox_film_copy_1080p.mp4').exists(), 'the copy delivers')
+        self.assertEqual(tree(self.film), before, 'the project copied is as it was')
+        self.assertTrue(desk.copy_project(self.film.as_posix())['folder'].endswith('fox_film_copy_2'))
+        self.assertEqual(desk.here, self.f.b, 'the desk stays where it is')
+
+    def test_p4_a_copy_of_a_project_with_its_out_folder_inside(self):
+        film = small_film(self.f.mine / 'inside', 'inside', 'Inside', out='{here}/out')
+        self.assertEqual(run_job(film).returncode, 0)
+        cp = SD.copy_project(film)
+        self.assertEqual(json.loads((cp / 'job.json').read_text())['out'], '{here}/out')
+        self.assertFalse((cp / 'out').exists(), 'the out folder of the old one is not copied')
+        r = run_job(cp); self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        self.assertTrue((cp / 'out' / 'inside_copy_1080p.mp4').exists())
+
+    def test_p5_rename_keeps_every_step_done(self):
+        for out in (None, '{here}/out'):
+            film = small_film(self.f.mine / 'plain', 'plain', 'Plain', out=out) if out else self.film
+            r = run_job(film); self.assertEqual(r.returncode, 0, r.stdout[-800:])
+            desk = D.Desk(film / 'job.json')
+            s = desk.load(); s['edits'][(out_of(film) / 'godot' / 's01.tscn').as_posix()] = {'status': 'saved', 'rerun': 'render'}; desk.save(s)
+            times = {k: v['started_ts'] for k, v in PL.load_recs(out_of(film)).items()}
+            got = desk.rename_project(film.as_posix(), 'The sly fox')
+            self.assertTrue(got['ok'], got); self.assertTrue(got['reload'])
+            new = Path(got['folder'])
+            self.assertEqual(new.name, 'the_sly_fox')
+            self.assertFalse(film.exists()); self.assertEqual(desk.here, new, 'the open project is followed')
+            self.assertEqual(json.loads((new / 'job.json').read_text())['title'], 'The sly fox')
+            self.assertEqual(SD.project_card(new)['title'], 'The sly fox')
+            r = run_job(new); self.assertEqual(r.returncode, 0, r.stdout[-800:])
+            self.assertEqual(r.stdout.count('skipped (outputs up to date)'), 3, r.stdout[-1500:])
+            self.assertEqual({k: v['started_ts'] for k, v in PL.load_recs(out_of(new)).items()}, times, 'no step ran again')
+            self.assertIn((out_of(new) / 'godot' / 's01.tscn').as_posix(), desk.load()['edits'], 'the record of edits follows')
+            self.assertEqual((self.f.home / 'last_project').read_text().strip(), str(new))
+            SD.rename_project(new, 'Done ' + new.name)          # out of the way for the second round
+
+    def test_p6_put_away_and_bring_back_the_same_files(self):
+        run_job(self.film)
+        before = tree(self.film)
+        desk = D.Desk(self.f.b / 'job.json')
+        self.assertFalse(desk.put_away(self.f.b.as_posix())['ok'], 'not the open project')
+        got = desk.put_away(self.film.as_posix())
+        self.assertTrue(got['ok'], got)
+        self.assertFalse(self.film.exists())
+        data = desk.projects_data()
+        self.assertNotIn(self.film.as_posix(), [c['folder'] for c in data['projects']])
+        self.assertEqual([x['name'] for x in data['put_away']], ['fox_film'])
+        self.assertEqual(data['put_away'][0]['title'], 'Fox film')
+        self.assertEqual(tree(self.f.mine / 'put_away' / 'fox_film'), before)
+        got = desk.bring_back('fox_film')
+        self.assertTrue(got['ok']); self.assertEqual(Path(got['folder']), self.film)
+        self.assertEqual(tree(self.film), before)
+        self.assertEqual(desk.projects_data()['put_away'], [])
+        self.assertIn(self.film.as_posix(), [c['folder'] for c in desk.projects_data()['projects']])
+        self.assertEqual(run_job(self.film).stdout.count('skipped'), 3, 'its run records are still right')
+
+    def test_p6_nothing_deletes_a_project(self):
+        page = (STUDIO / 'tools' / 'review_desk' / 'desk.html').read_text(encoding='utf-8')
+        code = (STUDIO / 'tools' / 'review_desk.py').read_text(encoding='utf-8')
+        import re
+        paths = set(re.findall(r"'/api/[a-z_]+'", code)) | set(re.findall(r"'/api/[a-z_]+'", page))
+        self.assertTrue(paths)
+        self.assertEqual([p for p in paths if re.search(r'delet|remove_project|trash|erase', p)], [])
+        self.assertNotRegex(page, r'>\s*Delete')
+
+    def test_p7_disk_space_and_free_space(self):
+        self.assertEqual(run_job(self.film).returncode, 0)
+        out = out_of(self.film)
+        (out / 'review').mkdir(exist_ok=True); (out / 'review' / 'notes.md').write_text('## render\n- [ ] warmer light\n')
+        (out / 'shotcut').mkdir(exist_ok=True); (out / 'shotcut' / 'fox_film.mlt').write_text('<mlt/>')
+        desk = D.Desk(self.film / 'job.json')
+        tscn = (out / 'godot' / 's01.tscn').as_posix()
+        s = desk.load(); s['edits'][tscn] = {'status': 'saved', 'rerun': 'render'}; desk.save(s)
+        (out / 'godot' / 's01.tscn').write_text('my own edit in Godot')
+        card = next(c for c in desk.projects_data()['projects'] if c['folder'] == self.film.as_posix())
+        self.assertGreater(card['bytes'], 500000); self.assertGreater(card['free_bytes'], 500000)
+        self.assertLess(card['free_bytes'], card['bytes'])
+        mine = tree(self.film) | {f'out/{k}': v for k, v in tree(out).items() if k.startswith(('review/notes', 'shotcut/', 'godot/'))}
+        got = desk.free_space(self.film.as_posix())
+        self.assertTrue(got['ok'], got); self.assertIn('Freed 700 KB in 8 files', got['out'])
+        self.assertEqual(tree(self.film) | {f'out/{k}': v for k, v in tree(out).items() if k.startswith(('review/notes', 'shotcut/', 'godot/'))}, mine,
+                         'script, pictures, own sounds, edits and notes are untouched')
+        for f in ('clips/s01.mp4', 'work/frames.bin', 'fox_film_1080p.mp4', 'fox_film.scenes.v1.json'):
+            self.assertFalse((out / f).exists(), f)
+        card = next(c for c in desk.projects_data()['projects'] if c['folder'] == self.film.as_posix())
+        self.assertEqual(card['free_bytes'], 0)
+        self.assertNotIn('failed', card['state'])
+        r = run_job(self.film); self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        self.assertTrue((out / 'fox_film_1080p.mp4').exists(), 'a run brings the film back')
+
+    def test_p4_to_p7_by_command(self):
+        sd = lambda *a: sp.run([PY, '-I', str(STUDIO / 'tools' / 'start_desk.py'), *a], capture_output=True, text=True, cwd=STUDIO)
+        r = sd('--copy', str(self.film), '--title', 'By command'); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        cp = Path(r.stdout.split('COPY ', 1)[1].strip()); self.assertEqual(SD.project_card(cp)['title'], 'By command')
+        r = sd('--rename', str(cp), 'Named again'); self.assertIn('RENAMED', r.stdout)
+        r = sd('--put-away', str(self.f.mine / 'named_again')); self.assertIn('PUT AWAY', r.stdout)
+        r = sd('--list'); self.assertIn('put away: named_again', r.stdout)
+        r = sd('--bring-back', 'named_again'); self.assertIn('BROUGHT BACK', r.stdout)
+        run_job(self.film)
+        r = sd('--free', str(self.film)); self.assertIn('FREED', r.stdout)
+        r = sd('--rename', str(STUDIO / 'projects' / 'last_ferry'), 'Mine now'); self.assertEqual(r.returncode, 2)
+        self.assertIn('is an example', r.stdout)
+
+
+class Examples(unittest.TestCase):
+    def setUp(self):
+        self.f = Folder()
+
+    def tearDown(self):
+        self.f.close()
+
+    def git_status(self):
+        return sp.run(['git', 'status', '--porcelain', '--', '.'], capture_output=True, text=True, cwd=STUDIO).stdout
+
+    def test_p8_an_example_opens_as_a_copy_with_everything(self):
+        ex = (STUDIO / 'projects' / 'last_ferry').resolve()
+        self.assertIn(ex, SD.examples())
+        self.assertNotIn(self.f.a, SD.examples())
+        card = SD.project_card(ex); self.assertTrue(card['example'])
+        clean = self.git_status()
+        desk = D.Desk(self.f.b / 'job.json')
+        got = desk.open_project(ex.as_posix())
+        self.assertTrue(got['ok'], got)
+        cp = Path(got['folder'])
+        self.assertEqual(cp, self.f.mine / 'my_last_ferry')
+        self.assertIn('a copy of the example', got['out'])
+        self.assertEqual(desk.here, cp)
+        self.assertEqual(set(tree(cp)), set(tree(ex)), 'every file of the example is in the copy')
+        job = json.loads((cp / 'job.json').read_text())
+        self.assertEqual((job['name'], job['title']), ('my_last_ferry', json.loads((ex / 'job.json').read_text())['title']))
+        self.assertEqual(json.loads((cp / 'script.json').read_text())['id'], 'my_last_ferry')
+        s = desk.script(); s['title'] = 'My own last ferry'
+        self.assertTrue(desk.script_save(s)['ok'])
+        self.assertEqual(self.git_status(), clean, 'opening and saving leave git status as it was')
+        for what in (desk.rename_project, desk.put_away, desk.free_space):
+            with self.assertRaises(ValueError):
+                what(ex.as_posix(), *(['x'] if what == desk.rename_project else []))
+        r = sp.run([PY, '-I', str(STUDIO / 'tools' / 'pipeline.py'), 'run', str(cp / 'job.json'), '--only', 'check'], capture_output=True, text=True, cwd=STUDIO)
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-500:])
+
+    def test_p8_new_projects_go_outside_the_repo(self):
+        os.environ.pop('VIDEO_LAB_PROJECTS')
+        try:
+            self.assertEqual(SD.projects(), Path.home() / 'video-lab-projects')
+            self.assertNotIn(STUDIO.parent.resolve(), SD.projects().resolve().parents)
+        finally:
+            os.environ['VIDEO_LAB_PROJECTS'] = str(self.f.mine)
 
 
 if __name__ == '__main__':

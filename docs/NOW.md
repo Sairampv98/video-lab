@@ -10,15 +10,16 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
   S1 to S12), batches 89 and 90 (desk-run R1 to R11), batches 96 and 97 (learning T1 to T7), batch 91 (direction D1 to D3),
   batch 92 (desk-projects P1 to P3: the first page lists every project with title, picture, date, length and state, a
   broken one with its reason; Open turns the desk to another project without a restart, and a page still drawn for the
-  old one saves nothing; a run going in the old one keeps going or is stopped, as you choose, with Stop on the list).
-- Batch 92 was done by a fresh session, started on SAI's yes after batch 91.
-- Batches 84 to 91, 96 and 97 were merged into `linux-validation` on 2 January 2027 after the tests on Windows; batch 92
-  waits for SAI's Windows computer. Nothing goes to `linux-validation` or `main` from the cloud.
+  old one saves nothing; a run going in the old one keeps going or is stopped, as you choose, with Stop on the list),
+  batch 93 (desk-projects P4 to P8: Copy with its own id and out folder, Rename without new renders, Put away and Bring
+  back, the disk each project uses and Free space, examples open as a copy; new projects go to ~/video-lab-projects).
+- Batches 92 and 93 were done by a fresh session, started on SAI's yes after batch 91.
+- Batches 84 to 91, 96 and 97 were merged into `linux-validation` on 2 January 2027 after the tests on Windows; batches 92
+  and 93 wait for SAI's Windows computer. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
-- Batches 93 (desk-projects P4 to P8), 94 and 95 (library) in the order of spec/CLOUD_START.md, each after SAI's yes.
-- Until batch 93, an example such as `last_ferry` opens in place: a save there changes files that git tracks.
+- Batches 94 and 95 (library) in the order of spec/CLOUD_START.md, each after SAI's yes.
 - What the batches left open: spec/OPEN.md.
 
 ## Waits for SAI
@@ -27,7 +28,8 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
 - The learning record is off after a fresh clone, SAI's computer too: one click on Set up ("Record my choices") turns it on.
 - K12 (a Windows setup without a keyboard never starts a large download) and the Windows side of P1 to P8
   (`tests/test_desk_projects.py` runs there too). Stop on Windows (R1) was tested and mended there on 2 January 2027.
-- The open questions in spec/OPEN.md marked "ask SAI" (new: should the desk open on the Projects list).
+- The open questions in spec/OPEN.md marked "ask SAI" (new: should the desk open on the Projects list; is
+  ~/video-lab-projects the right folder for new projects).
 
 ## Not ours here
 

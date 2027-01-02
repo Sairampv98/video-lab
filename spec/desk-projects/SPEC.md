@@ -1,8 +1,15 @@
 # Desk-projects: more than one film
 
-State: **approved** by SAI on 1 January 2027; P1 to P3 built in batch 92 (2 January), P4 to P8 next. Index: [../INDEX.md](../INDEX.md). Needs: K5, R1.
+State: **approved** by SAI on 1 January 2027; P1 to P3 built in batch 92 and P4 to P8 in batch 93 (2 January); the Windows side waits for SAI's computer. Index: [../INDEX.md](../INDEX.md). Needs: K5, R1.
 
 Batch 92: the list is the first entry of the menu, "Projects and New video" (`start_desk.list_projects`, the desk's `open_project`, `stop_project`); the length is the finished film's, or reckoned from the script's words; every page request names its project, and a page drawn for another project saves nothing (`tests/test_desk_projects.py`).
+
+Batch 93: Copy gives the copy a new id (`<id>_copy`, an example's `my_<id>`) in script.json, job.json and every step's file
+names, and a new out folder; Rename keeps the id, so no step runs again; Put away moves the folder to
+`VIDEO_LAB_PROJECTS/put_away` (its out folder stays), Bring back moves it back; Free space removes the steps' outputs, their
+`work` folder and logs in the out folder, never the project folder, `review/`, `thumbnails/`, an editor's project or a file
+the desk opened for an edit. An example is a folder of `studio/projects` whose job.json git keeps; it is never renamed, put
+away or freed in place. So that git status stays clean, VIDEO_LAB_PROJECTS now defaults to `~/video-lab-projects`.
 
 ## Why
 

@@ -57,6 +57,12 @@ DESK_HTML = HERE / 'review_desk' / 'desk.html'
 VIEW_KINDS = {'video', 'audio', 'model', 'image', 'data', 'text'}
 
 
+def mb(n):
+    """bytes in words: 820 KB, 14 MB, 2.3 GB"""
+    n = float(n or 0)
+    return f'{n / 1e9:.1f} GB' if n >= 1e9 else f'{n / 1e6:.0f} MB' if n >= 1e6 else f'{max(1, round(n / 1e3))} KB' if n else '0 KB'
+
+
 def file_hash(p):
     """sha256 of a file, or '' when it is missing: a save that changed nothing, or a run that rewrote the file the same,
     is not an edit"""
@@ -717,7 +723,8 @@ class Desk:
         self.listed = {Path(c['picture']).resolve() for c in cards if c.get('picture')}
         for c in cards:
             c['open'] = c['job'] == self.job_path.as_posix()
-        return {'ok': True, 'projects': cards, 'open': self.here.as_posix()}
+        return {'ok': True, 'projects': cards, 'open': self.here.as_posix(), 'put_away': start_desk.put_away_list(),
+                'folder': start_desk.projects().as_posix()}
 
     def _listed(self, folder):
         import start_desk
@@ -734,6 +741,16 @@ class Desk:
             return {'ok': False, 'error': f'"{card["title"]}" cannot be opened: {card["broken"]}'}
         import start_desk
         job = Path(card['job'])
+        copied = ''
+        if card.get('example'):              # P8: an example that came with video-lab opens as a copy, never in place
+            going = (self.proc is not None and self.proc.poll() is None) or PL.alive((PL.read_run(self.out) or {}).get('pid'))
+            if going and run not in ('keep', 'stop'):
+                mine = self.job.get('title') or self.job.get('name') or self.here.name
+                return {'ok': False, 'ask': 'run', 'title': mine,
+                        'error': f'A run is going in "{mine}". Keep it going, or stop it, before "{card["title"]}" opens.'}
+            job = start_desk.copy_project(card['folder']) / 'job.json'
+            copied = f' It is a copy of the example, in {job.parent.as_posix()}; the example stays as it came.'
+            card = start_desk.project_card(job.parent, self.runs_going())
         if job == self.job_path:
             return {'ok': True, 'out': f'"{card["title"]}" is open already.'}
         mine = self.job.get('title') or self.job.get('name') or self.here.name
@@ -753,7 +770,56 @@ class Desk:
         self.__init__(job)
         start_desk.remember(job)
         self.append_log(f'[{now()}] opened in the desk' + (f' (left "{mine}" with its run {"going" if run == "keep" else "stopped"})' if going else ''))
-        return {'ok': True, 'folder': job.parent.as_posix(), 'out': f'Opened "{card["title"]}".' + said}
+        return {'ok': True, 'folder': job.parent.as_posix(), 'out': f'Opened "{card["title"]}".' + copied + said}
+
+    def copy_project(self, folder, title=None):
+        """P4: a new project with its own name and out folder, on the list; the desk stays where it is"""
+        import start_desk
+        card = self._listed(folder)
+        if card['broken']:
+            return {'ok': False, 'error': f'"{card["title"]}" cannot be copied: {card["broken"]}'}
+        dst = start_desk.copy_project(card['folder'], title)
+        t = start_desk.project_card(dst)['title']
+        return {'ok': True, 'folder': dst.as_posix(), 'out': f'Copied "{card["title"]}" as "{t}" in {dst.as_posix()}. Open runs it.'}
+
+    def rename_project(self, folder, title):
+        """P5: a new name and folder; the open project is followed to its new place"""
+        import start_desk
+        card = self._listed(folder)
+        was_open = card['job'] == self.job_path.as_posix()
+        if was_open and self.proc is not None and self.proc.poll() is None:
+            return {'ok': False, 'error': 'A run is going in this project: stop it first.'}
+        dst = start_desk.rename_project(card['folder'], title)
+        if was_open:
+            self.__init__(dst / 'job.json')
+            start_desk.remember(dst / 'job.json')
+        return {'ok': True, 'folder': dst.as_posix(), 'reload': was_open,
+                'out': f'"{card["title"]}" is "{title.strip()}" now, in {dst.as_posix()}. The next run makes nothing again that did not change.'}
+
+    def put_away(self, folder):
+        """P6: the project moves to the put_away folder; Bring back returns it. Never the open one"""
+        import start_desk
+        card = self._listed(folder)
+        if card['job'] == self.job_path.as_posix():
+            return {'ok': False, 'error': 'This project is open: open another one first, then put it away.'}
+        name = start_desk.put_away(card['folder'])
+        return {'ok': True, 'out': f'"{card["title"]}" is put away in {(start_desk.put_away_folder() / name).as_posix()}. '
+                                   'Bring back, below the list, returns it.'}
+
+    def bring_back(self, name):
+        import start_desk
+        dst = start_desk.bring_back(str(name or ''))
+        return {'ok': True, 'folder': dst.as_posix(), 'out': f'Brought back to {dst.as_posix()}.'}
+
+    def free_space(self, folder):
+        """P7: removes only the files a run makes again"""
+        import start_desk
+        card = self._listed(folder)
+        if card['job'] in self.runs_going():
+            return {'ok': False, 'error': 'A run is going in this project: stop it first.'}
+        n, b = start_desk.free_space(card['folder'])
+        return {'ok': True, 'out': f'Freed {mb(b)} in {n} files that a run makes again. The script, pictures, your sounds and edits '
+                                   'are as they were; Run on makes the film again.'}
 
     def stop_project(self, folder):
         """P3: Stop for a project on the list, the open one or another: its run and every program it started end"""
@@ -2278,6 +2344,16 @@ def make_handler(desk, key):
                     return self.send(200, desk.open_project(d.get('folder'), d.get('run')))
                 if u.path == '/api/stop_project':
                     return self.send(200, desk.stop_project(d.get('folder')))
+                if u.path == '/api/copy_project':
+                    return self.send(200, desk.copy_project(d.get('folder'), d.get('title')))
+                if u.path == '/api/rename_project':
+                    return self.send(200, desk.rename_project(d.get('folder'), str(d.get('title') or '')))
+                if u.path == '/api/put_away':
+                    return self.send(200, desk.put_away(d.get('folder')))
+                if u.path == '/api/bring_back':
+                    return self.send(200, desk.bring_back(d.get('name')))
+                if u.path == '/api/free_space':
+                    return self.send(200, desk.free_space(d.get('folder')))
                 if u.path == '/api/new':
                     return self.send(200, desk.new_video(str(d.get('title') or '').strip(), d.get('seed') or None))
                 if u.path == '/api/seeds':
@@ -2302,7 +2378,8 @@ def make_handler(desk, key):
 
 
 # desk-projects P2: what any page may ask, whichever project it was drawn for (the rest must be drawn for the open one)
-PROJECT_WIDE = {'/api/projects', '/api/open_project', '/api/stop_project', '/api/new', '/api/seeds', '/api/setup', '/api/looks_fake'}
+PROJECT_WIDE = {'/api/projects', '/api/open_project', '/api/stop_project', '/api/new', '/api/seeds', '/api/setup', '/api/looks_fake',
+                '/api/copy_project', '/api/rename_project', '/api/put_away', '/api/bring_back', '/api/free_space'}
 
 LOOKS_FAKE = Path(__file__).resolve().parents[2] / '.claude' / 'skills' / 'film' / 'looks_fake.md'   # the film skill's checklist
 

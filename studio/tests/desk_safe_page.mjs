@@ -193,6 +193,45 @@ const CASES = {
     c.answer = { status: (await answer).status() }; await sleep(1500);
     page.off('request', seen); c.asked = asked;
   },
+  // S6, S7: choose a kind in "into the next scene": which fields show, what the length box says, then Save (c.kind, tests/test_desk_joins.py)
+  async join_kind(page, c, spec) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await set(page, '[data-sf="scenes.0"][data-path="transition.type"]', spec.kind); await sleep(300);
+    c.shown = await page.$$eval('[data-sf="scenes.0"][data-path^="transition."]', (es) => [...new Set(es.map((e) => e.dataset.path.slice(11)))].filter((k) => k !== 'type'));
+    c.length_box = await page.$eval('[data-sf="scenes.0"][data-path="transition.length_s"][type="number"]', (e) => e.value).catch(() => null);
+    c.usual = await page.$eval('[data-sf="scenes.0"][data-path="transition.length_s"]', (e) => e.closest('td').querySelector('[data-usual]')?.textContent || '').catch(() => '');
+    c.answer = await save(page, '#sfsave', '/api/script_save'); c.problems = c.answer.body?.problems;
+  },
+  // S9: every camera field but keys, set in the desk; the usual value beside each is read first
+  async camera_fields(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    const F = (k) => `[data-sf="scenes.0"][data-path="camera.${k}"]`;
+    await set(page, F('shot'), 'close'); await sleep(300);
+    c.usual = await page.$$eval('[data-sf="scenes.0"][data-path^="camera."]', (es) => Object.fromEntries(es.map((e) => [e.dataset.path, e.closest('td').querySelector('[data-usual]')?.textContent || ''])));
+    await set(page, `${F('lens')}[type="number"]`, '85'); await set(page, `${F('side_deg')}[type="number"]`, '30');
+    await set(page, `${F('push')}[type="number"]`, '-0.2'); await set(page, F('focus_on'), 'hero');
+    await set(page, `${F('f_stop')}[type="number"]`, '2'); await set(page, `${F('motion_blur')}[type="number"]`, '4');
+    c.answer = await save(page, '#sfsave', '/api/script_save'); c.problems = c.answer.body?.problems;
+  },
+  // S10: an over-the-shoulder shot asks whose shoulder; the problem shows until it is chosen
+  async camera_over_shoulder(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await set(page, '[data-sf="scenes.0"][data-path="camera.shot"]', 'over_shoulder'); await sleep(300);
+    c.first_problems = (await save(page, '#sfsave', '/api/script_save')).body?.problems;
+    await set(page, '[data-sf="scenes.0"][data-path="camera.from"]', 'hero');
+    c.answer = await save(page, '#sfsave', '/api/script_save'); c.problems = c.answer.body?.problems;
+  },
+  // S10: a keys shot asks for keys: two added, the second moved and given a lens
+  async camera_keys(page, c) {
+    await nav(page, 'Script:'); await page.waitForSelector('#sfsave');
+    await set(page, '[data-sf="scenes.0"][data-path="camera.shot"]', 'keys'); await sleep(300);
+    c.first_problems = (await save(page, '#sfsave', '/api/script_save')).body?.problems;
+    await page.click('[data-keyadd="scenes.0"]'); await sleep(200); await page.click('[data-keyadd="scenes.0"]'); await sleep(200);
+    await set(page, '[data-key="scenes.0"][data-i="1"][data-f="t"]', '2.5');
+    await set(page, '[data-key="scenes.0"][data-i="1"][data-f="position"][data-n="0"]', '1.5');
+    await set(page, '[data-key="scenes.0"][data-i="1"][data-f="lens"]', '50');
+    c.answer = await save(page, '#sfsave', '/api/script_save'); c.problems = c.answer.body?.problems;
+  },
   // S5: open and save a real film's script: nothing changes
   async open_and_save(page, c) {
     await nav(page, 'Script:'); await page.waitForSelector('#sfsave'); await sleep(500);
@@ -222,7 +261,7 @@ try {
     try {
       if (c.script) fs.writeFileSync(spec.script, JSON.stringify(c.script, null, 1) + '\n');
       await page.goto(url); await page.waitForSelector('#nav button');
-      await CASES[c.name](page, res);
+      await CASES[c.do || c.name](page, res, c);
     } catch (e) { res.error = String(e); }
     res.after = fs.existsSync(spec.script) ? JSON.parse(fs.readFileSync(spec.script, 'utf-8')) : null;
     out.cases[c.name] = res;

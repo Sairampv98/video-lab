@@ -305,6 +305,22 @@ class Script:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
         e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d) + MI.problems(d) + RN.problems(d)
         e += SC.reference_problems(d, self.path, self.pictures)
+        e += SC.later_problems(d, self.stand_in)          # what a later step would refuse, said now (spec desk-script S11)
+
+    def stand_in(self, cid):
+        """True when "models" would make a plain stand-in for this character: no model of yours, no ready character
+        that is here, no generator, and not the pictures sheet3d needs"""
+        c = self.characters.get(cid) or {}
+        if ME.edited_model(self.path, cid) or c.get('model_from') not in (None, 'pictures'):
+            return False
+        if c.get('shelf'):
+            try:
+                if SH.path(c['shelf']):
+                    return False
+            except ValueError:
+                pass
+        pdir = Path(self.pictures).absolute() if self.pictures else self.path.parent / 'pictures'
+        return not can_build('character', find_views(pdir, cid))
 
     def ok(self):
         return not self.errors
@@ -1509,6 +1525,13 @@ def glb_bounds(path):
 
 # ---------------------------------------------------------------- narration list
 
+def join_of(sc):
+    """a scene's way into the next one, as the join reads it: the usual 0.5 s dissolve when it names none, and a cut or
+    match with no length joins with length 0 (a blend without a length is refused by "check": script_check.later_problems)"""
+    t = sc.get('transition') or {'type': 'dissolve', 'length_s': 0.5}
+    return dict(t, length_s=0) if t.get('type') in SC.HARD and 'length_s' not in t else t
+
+
 def vo_lines(s, sc):
     """vo for tools/voice.py: a string, or lines with each speaker's voice filled in from the script's voices"""
     v = sc['vo']
@@ -1522,7 +1545,7 @@ def cmd_vo(s, a):
     out = Path(a.out)
     narrator = s.d.get('voices', {}).get('Narrator') or s.d.get('voice', 'am_michael')
     doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': s.d.get('fps', 24),
-           'scenes': [dict({'id': sc['id'], 'duration_s': 1.0, 'transition': sc.get('transition', {'type': 'dissolve', 'length_s': 0.5}),
+           'scenes': [dict({'id': sc['id'], 'duration_s': 1.0, 'transition': join_of(sc),
                             'vo': vo_lines(s, sc)}, **({} if isinstance(sc['vo'], list) else {'voice': narrator}))
                       for sc in s.scenes]}
     jsave(out / f'{s.d["id"]}.vo.json', doc)
@@ -1855,7 +1878,7 @@ def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
     if shot == 'keys':
         return [{'t': round(k['t'] + head, 3), 'position': k['position'], 'target': k['target'], 'lens': k.get('lens', 35),
                  'easing': k.get('easing', 'in_out_sine'), **lens_of(k, cam, subjects)} for k in cam['keys']]
-    lens = cam.get('lens') or {'establishing': 22, 'wide': 28, 'two_shot': 35, 'medium': 45, 'close': 60, 'over_shoulder': 40, 'orbit': 32}[shot]
+    lens = cam.get('lens') or SC.LENS_USUAL[shot]       # the usual lens of each shot, written beside the form's field too
     side = math.radians(float(cam.get('side_deg', 0)))
     away = (math.sin(side), -math.cos(side))          # from the subject toward the camera
     follow = shot in ('medium', 'close', 'over_shoulder', 'two_shot')
@@ -1987,8 +2010,8 @@ def cmd_shots(s, a):
         wav = out / 'voice' / f'{sc["id"]}.wav'
         vo_s = wav_seconds(wav) if wav.exists() else len(vo_text(sc).split()) / (s.d.get('wpm', 150) / 60)
         lead = 0.0 if i == 0 else 0.35
-        trans = sc.get('transition', {'type': 'dissolve', 'length_s': 0.5})
-        prev_t = sc_list[i - 1].get('transition', {'type': 'dissolve', 'length_s': 0.5}) if i else {'length_s': 0}
+        trans = join_of(sc)
+        prev_t = join_of(sc_list[i - 1]) if i else {'length_s': 0}
         dur = round(vo_s - lead + 0.45 + float(sc.get('hold_s', s.d.get('hold_s', 1.0))), 2)   # pacing: the script's hold_s, or the scene's own
         head = round(float(prev_t.get('length_s', 0)) + 0.1, 2) if i else 0.0
         tail = round(float(trans.get('length_s', 0)) + 0.1, 2)

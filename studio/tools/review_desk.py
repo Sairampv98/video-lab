@@ -1152,7 +1152,10 @@ class Desk:
                 return False
         ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
                   'here': here(k)} for k, v in SH.entries().items()]
-        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'voices': kokoro_voices(), 'problems': self.script_check(d)['problems']}
+        import script_check as SC
+        joins = {k: {'fields': SC.transition_fields(k), 'usual': SC.transition_usual(k)} for k in SC.TRANSITION_KINDS}
+        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'voices': kokoro_voices(), 'problems': self.script_check(d)['problems'],
+                'joins': joins, 'lens_usual': SC.LENS_USUAL}
 
     def script_check(self, d):
         """every mistake script3d.py check would name in d, without saving it: it is written beside script.json for a moment,
@@ -1348,6 +1351,38 @@ class Desk:
         import json_patch
         keep_version(sp)
         sp.write_text(json_patch.update(raw, path, changes), encoding='utf-8')
+
+    def transitions_back(self):
+        """S12: the transitions changed in the video editor go into script.json too, so that the Script form shows them and
+        a run from the start makes the same film (editor_import.py writes them only into the out folder). From the import
+        report editor_import.py just wrote. Returns what changed, in words"""
+        import json_patch
+        import script_check as SC
+        rp, sp = self.out / 'import.report.json', self.here / 'script.json'
+        if not rp.exists() or not sp.exists():
+            return []
+        changed = (json.loads(rp.read_text(encoding='utf-8')).get('transitions') or {}).get('changed') or []
+        raw = sp.read_text(encoding='utf-8')
+        doc = json.loads(raw)
+        ids = {sc.get('id') for sc in doc.get('scenes', [])}
+        said = []
+        for t in changed:
+            new = {k: v for k, v in (t.get('new') or {}).items() if k in ('type', *SC.TRANSITION_FIELDS_ALL)}
+            sc = next((x for x in doc.get('scenes', []) if x.get('id') == t.get('from')), None)
+            if sc is None or not new.get('type') or t.get('from') not in ids:
+                continue
+            new = {k: v for k, v in new.items() if k == 'type' or k in SC.transition_fields(new['type'])}
+            if new['type'] in SC.HARD:
+                new['length_s'] = 0
+            if sc.get('transition') == new:
+                continue
+            raw = json_patch.update(raw, ['scenes', f'id={sc["id"]}'], {'transition': new})
+            sc['transition'] = new
+            said.append(f'scene {sc["id"]}: {new["type"]}' + (f' {new["length_s"]:g} s' if new['type'] not in SC.HARD else ''))
+        if said:
+            keep_version(sp)
+            sp.write_text(raw, encoding='utf-8')
+        return said
 
     def models_save(self, group, aid, fields):
         sp = self.here / 'script.json'
@@ -1794,6 +1829,10 @@ class Desk:
                        '--name', self.job.get('name', Path(f).stem)]
                 rr = subprocess.run(cmd, capture_output=True, text=True)
                 self.append_log(f'[{now()}] editor import ({Path(f).suffix}): exit {rr.returncode}\n' + (rr.stdout + rr.stderr)[-1500:])
+                if rr.returncode == 0:
+                    back = self.transitions_back()
+                    if back:
+                        self.append_log(f'[{now()}] the transitions changed in the editor are in script.json now: ' + '; '.join(back))
         start = start or (rerun[0] if rerun else None)
         recs = PL.load_recs(self.out)
         for sid in (rerun or ([start] if start else [])):

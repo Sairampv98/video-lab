@@ -10,7 +10,7 @@ Change this file in the same commit when something new can be done (spec/memory 
 - **Review desk**: one window for the whole film; stops at each step for a look, notes, Edit buttons that open the right program. Files: `review_desk.py`, `review_desk/`, `review.py`. Desk: it is the desk.
 - **Start without a command line**: double-click start file, opens the desk, the Set up page when something is missing. `start_desk.py`. Desk: yes.
 - **New project**: a folder that runs at once (script, look, job). `new_project.py`. Desk: yes (New video, with story outlines).
-- **Script form**: about 100 of 445 script fields; dialogue lines (speaker, words, voice, speed, Listen); the last ten versions can be restored (Earlier versions, the desk's `keep_version`); Undo remove. `script3d.py` (check and 9 other steps), `script_check.py`. Cannot: notice many wrong values (audit faults 10, 22). Desk: partly.
+- **Script form**: about 115 of 445 script fields; dialogue lines (speaker, words, voice, speed, Listen); transitions with a working length and the fields of their kind; all camera fields and keys; the last ten versions can be restored (Earlier versions, the desk's `keep_version`); Undo remove. One check for the form and the step "check" says what a later step would refuse (faults 1, 10, 19, 22). `script3d.py` (check and 9 other steps), `script_check.py`. Cannot: a person inside a rock. Desk: partly.
 - **Running the steps**: runs only what changed, review stops, notes, draft. `pipeline.py`. Cannot: time limit, live output; a killed step stays "running". Desk: run, draft, stop mode yes; stop, one step, repeat a note no.
 - **Driver**: a language model takes the review stops with your key. `driver.py`. Cannot: a server error ends it with a raw message. Desk: yes, after a key in studio.env.
 - **New computer**: one start file, pinned programs, checks by checksum; what is missing in plain words. `setup_windows.ps1`, `install_toolchain.ps1`, `linux/` (Ubuntu and the cloud machine), `setup_check.py`, `newpc_check.py`, `check_pins.py`, `build_toolchain_bundle.py`. Cannot: needs Git and Chrome first; much free disk. Desk: Set up page.
@@ -57,16 +57,16 @@ Change this file in the same commit when something new can be done (spec/memory 
 
 ## Pictures, pages, film
 
-- **Camera and lens**: 8 kinds of shot, follow, lens, depth of field, push. `lens.py`. Cannot: keys and over-the-shoulder need extra fields. Desk: kind, focus and people yes.
+- **Camera and lens**: 8 kinds of shot, follow, lens, depth of field, push. `lens.py`. Desk: every field, with its usual value beside it; keys with time, position, target and lens.
 - **Drawn pages**: map with routes, words, film strip, end card, papers, sketches; cards; hand-drawn SVG brought back. `pages.py`, `vector_bridge.py`, `story/`, `page.css`, `motion.js`, `vclock.js`. Cannot: upright film (1920 x 1080 only). Desk: no.
 - **Flat effects**: splash, ripples, dust, sparkle, glow, flash, rain, snow, split pictures, words on screen, as an EffectCraft project. `vfx.py`. Cannot: behind people. Desk: no.
 - **Anime look**: painted backgrounds, smear and impact frames. `paint.py`. Desk: no.
-- **Join and grade**: scenes in time in whole frames, joined, one colour look for the film. `plan_timeline.py`, `join.py`, `transitions.py`, `handles.py`, `grade.py`. Cannot: a look for one scene (fault 25). Desk: no.
+- **Join and grade**: scenes in time in whole frames, joined, one colour look for the film. `plan_timeline.py`, `join.py`, `transitions.py`, `handles.py`, `grade.py`. Cannot: a look for one scene (fault 25). Desk: the 21 transitions yes (Script), the grade no.
 - **Captions**: srt, vtt, burned-in, chapters, description. `captions.py`. Cannot: loose files keep lines of 38 letters (fault 33). Desk: words and times yes.
 - **Thumbnail**: 3 or 4 designs in layers, one picked, hand edits read back. `thumbnail.py`, `thumb_designs.py`, `thumbs.mjs`. Desk: choose yes.
 - **Deliver**: 1080p and 720p mp4, contact sheet, checksums, cut list. `deliver.py`. Desk: by the run.
 - **Checks of a finished film**: stills, motion jumps, sliding feet, loudness; every shot framed, not hidden, no flicker; two runs compared. `film.py`, `shot_check.py`, `rebuild_check.py`. Desk: no.
-- **Outside editors, both ways**: Shotcut, OpenTimelineIO, FilmCraft; the cut comes back and is rendered. `editor_bridge.py`, `editor_export.py`, `editor_import.py`, `render_composition.py`, `mcp/`. Cannot: speed, filters, titles, clip loudness come back from Shotcut. Desk: buttons yes.
+- **Outside editors, both ways**: Shotcut, OpenTimelineIO, FilmCraft; the cut comes back and is rendered; a changed transition goes into script.json too. `editor_bridge.py`, `editor_export.py`, `editor_import.py`, `render_composition.py`, `mcp/`. Cannot: speed, filters, titles, clip loudness come back from Shotcut. Desk: buttons yes.
 - **Where pictures come from**: each supplied picture with its source and licence. `image_source.py`. Desk: no.
 
 ## Internal

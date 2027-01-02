@@ -11,7 +11,10 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 85 | desk-safe | A reload or a closed window does not ask first: only the browser's own dialog could, and K5 says no browser dialog | ask SAI |
 | 85 | desk-safe | On Movements, Models and Choices one row's Save clears the "not saved" mark of the whole page | a mark for each row |
 | 85 | desk-safe | Undo (K6) is on the Script page only; a caption removed with ✕ comes back only by not saving | K6 for Captions, if wanted |
-| 86 | memory | The checks of M1 and M3 need a fresh session: ask it the questions in spec/memory/questions.md | SAI's next new session |
 | 86 | memory | Check 6 names each tool file and folder of studio/tools, not the tools inside its folders | enough for now |
 | 87 | desk-script | Listen on Choices plays a speaker's first line; Listen on Script plays any line: two buttons for one thing | ask SAI |
 | 87 | desk-script | A whole film with two speakers was checked up to the vo step here, not rendered (the voice step is heavy on this machine) | SAI's computer |
+| 88 | desk-script | S10 says the form "cannot save" an over-the-shoulder shot without whose shoulder, or keys without keys. It saves, as with every problem (nothing typed is lost), names the problem, and "check" stops the run | ask SAI |
+| 88 | desk-script | Fault 10's "a person inside a rock" is not checked: it needs the rock's size from the 3D place | direction or desk-place |
+| 88 | desk-script | S8 reckons a scene's length from its words, as "shots" does before the voice; a slow voice makes it longer, so the check can refuse a long transition a little early | enough for now |
+| 88 | desk-script | `projects/anim_check` passes "check" only with its pictures (`run.sh` copies the walker's): without them Sam's cape is refused (fault 19). `tests/test_script_check.py` now gives it them | enough for now |

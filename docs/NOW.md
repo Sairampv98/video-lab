@@ -14,7 +14,7 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
   split by film), batch 91 (direction D1 to D3: blur gets a renderer that can blur, lens and focus
   refused, a person inside a set piece warned).
 - The fresh-session check of memory passed on 2 January (9 of 11; a stale answer in spec/memory/questions.md fixed).
-- Not merged: SAI's Windows computer tests `desk-spec` and merges. Nothing goes to `linux-validation` or `main` from the cloud.
+- Merged into `linux-validation` on 2 January 2027 after the tests on Windows. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
@@ -26,8 +26,8 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
 
 - A yes before each batch.
 - The learning record is off after a fresh clone, SAI's computer too: one click on Set up ("Record my choices") turns it on.
-- K12 (a Windows setup without a keyboard never starts a large download) and the Windows side of R1 (Stop with
-  `taskkill /T`) and P1 to P8.
+- K12 (a Windows setup without a keyboard never starts a large download) and the Windows side of P1 to P8. Stop on Windows
+  (R1) was tested and mended there on 2 January 2027.
 - The open questions in spec/OPEN.md marked "ask SAI" (new: S10 saves with the problem named, or refuses to save).
 
 ## Not ours here

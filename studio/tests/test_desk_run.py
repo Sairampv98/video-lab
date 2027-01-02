@@ -96,7 +96,6 @@ def run(job_path, *more, slow=0):
                   env=dict(os.environ, SLOW_S=str(slow)), cwd=STUDIO)
 
 
-@unittest.skipUnless(sys.platform.startswith('linux'), 'Linux: the Windows side of R1 is tested on Windows')
 class Stop(unittest.TestCase):
     def setUp(self):
         self.keep = tempfile.TemporaryDirectory()
@@ -150,7 +149,7 @@ class Stop(unittest.TestCase):
         pids = wait_for(out / 'pids.json')
         r = sp.run([PY, '-I', str(STUDIO / 'tools' / 'pipeline.py'), 'stop', str(job_path)], capture_output=True, text=True, cwd=STUDIO)
         self.assertEqual(r.returncode, 0); self.assertIn("stopped the run at 'render'", r.stdout)
-        self.assertEqual(p.wait(20), 130)
+        self.assertEqual(p.wait(20), 1 if os.name == 'nt' else 130)      # Windows: taskkill ends it, it cannot answer
         self.all_gone(pids)
         self.after_stop(job_path, out)
         r = sp.run([PY, '-I', str(STUDIO / 'tools' / 'pipeline.py'), 'stop', str(job_path)], capture_output=True, text=True, cwd=STUDIO)
@@ -162,7 +161,7 @@ class Stop(unittest.TestCase):
         pids = wait_for(out / 'pids.json')
         for q in [p.pid] + pids:                           # as a closed window or a crash would: no chance to say anything
             try:
-                os.kill(q, signal.SIGKILL)
+                os.kill(q, getattr(signal, 'SIGKILL', signal.SIGTERM))
             except OSError:
                 pass
         p.wait()
@@ -327,7 +326,7 @@ class Steps(unittest.TestCase):
         self.assertIn('is not approved', self.pl('unapprove', 'render').stdout)
 
 
-@unittest.skipUnless(have_browser() and sys.platform.startswith('linux'), 'needs Chrome, node and npm packages')
+@unittest.skipUnless(have_browser(), 'needs Chrome, node and npm packages')
 class LivePage(unittest.TestCase):
     """R9, R10, R6 to R8 on the page"""
     def test_the_buttons_and_the_live_line(self):

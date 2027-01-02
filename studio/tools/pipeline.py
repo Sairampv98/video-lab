@@ -356,6 +356,8 @@ def stop_run(job, out, ctx, grace=8.0):
             t = time.time() + grace
             while time.time() < t and alive(pid):
                 time.sleep(0.1)
+        if os.name == 'nt':                        # the run first: left alive, it would see its step end and mark it failed
+            end_tree(pid)
         end_tree(step, leader=True)
         end_tree(pid)
         said = f"stopped the run at '{run.get('step') or 'a step'}'"

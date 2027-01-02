@@ -1,6 +1,8 @@
 # Desk-projects: more than one film
 
-State: **approved** by SAI on 1 January 2027. Index: [../INDEX.md](../INDEX.md). Needs: K5, R1.
+State: **approved** by SAI on 1 January 2027; P1 to P3 built in batch 92 (2 January), P4 to P8 next. Index: [../INDEX.md](../INDEX.md). Needs: K5, R1.
+
+Batch 92: the list is the first entry of the menu, "Projects and New video" (`start_desk.list_projects`, the desk's `open_project`, `stop_project`); the length is the finished film's, or reckoned from the script's words; every page request names its project, and a page drawn for another project saves nothing (`tests/test_desk_projects.py`).
 
 ## Why
 

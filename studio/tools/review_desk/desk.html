@@ -68,6 +68,11 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 const KEY = '__KEY__';
 const START_PAGE = new URLSearchParams(location.search).get('page');
 let S = null, cur = null, A = null, B = null, layout = 'single', flip = 'A';
+// desk-projects P2: the project this page was drawn for. Every request says it, and the desk saves nothing for another one;
+// when the desk shows another project (Open here, or in a second window), the page loads again with it
+let PROJECT = null;
+const hdr = (json = true) => Object.assign(json ? {'Content-Type': 'application/json'} : {}, {'X-Desk-Key': KEY}, PROJECT ? {'X-Desk-Project': encodeURIComponent(PROJECT)} : {});
+const fresh = () => { location.search = `?k=${KEY}`; };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const furl = p => `/f?k=${KEY}&p=${encodeURIComponent(p)}&t=${Date.now() >> 12}`;
@@ -75,6 +80,7 @@ const furl = p => `/f?k=${KEY}&p=${encodeURIComponent(p)}&t=${Date.now() >> 12}`
 async function ask(path, init) {
   let r;
   try { r = await fetch(path, init); } catch (e) { return {ok: false, error: 'The desk did not answer, so nothing was saved. Is its window still open? Try again.'}; }
+  if (r.status === 409) setTimeout(fresh, 2500);             // P2: drawn for another project: nothing saved, the page loads again
   return r.json().catch(() => ({ok: false, error: `The desk answered ${r.status} without words, so nothing was saved. Try again.`}));
 }
 // spec/learning T2: a save takes the reason typed in the header with it, and the box is emptied once it is kept
@@ -83,16 +89,18 @@ function addWhy(path, body) { const why = WHY_SAVES.includes(path) && $('#learnw
 function whyKept(path, j) { if (WHY_SAVES.includes(path) && $('#learnwhy') && !(j.error || j.ok === false)) $('#learnwhy').value = ''; return j; }
 async function api(path, body, raw) {
   if (!raw) body = addWhy(path, body);
-  const j = saved(path, await ask(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})}));
+  const j = saved(path, await ask(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: hdr(!raw), body: raw || JSON.stringify(body || {})}));
   if (!raw) whyKept(path, j);
   if (j.error || j.ok === false) toast(j.error || j.out || 'failed'); else if (j.out) toast(j.out.split('\n').filter(Boolean).slice(-2).join('\n'));
   await load(); return j;
 }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 5000); }
 function soft() {               // the header, the log and the step list: redrawn on every refresh, they hold nothing you type
+  if (!PROJECT) PROJECT = S.project; else if (S.project && S.project !== PROJECT) return fresh();     // P2
   $('#title').textContent = 'Review: ' + (S.title || S.job);
   const L = S.live;           // R9: the step, the time so far and its newest log line, while it runs
   $('#headline').textContent = (L ? `running '${L.step}' for ${mins(L.seconds || 0)}${L.line ? ': ' + L.line : ''}` : S.headline + (S.running ? '  ·  re-rendering…' : ''))
+    + (S.others_running && S.others_running.length ? `  ·  also running: ${S.others_running.join(', ')}` : '')      // P3: never out of sight
     + (S.dry ? '  ·  dry run (programs are not opened)' : '');
   if ($('#stoprun')) $('#stoprun').style.display = S.running ? '' : 'none';     // R1: Stop while a run goes
   if ($('#learnwhy')) $('#learnwhy').style.display = S.learning ? '' : 'none';             // spec/learning T2: only while choices are recorded
@@ -157,7 +165,7 @@ function drawNav() {
   const n = $('#nav'); n.innerHTML = '';
   const mk = (id, label, cls, num) => { const b = document.createElement('button'); b.className = cur === id ? 'on' : '';
     b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => go(id); n.append(b); };
-  mk('__new', 'New video', '', '+');                       // R3: first on every page
+  mk('__new', 'Projects and New video', '', '+');          // R3: first on every page; desk-projects P1: every project
   S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : s.state === 'stopped' ? 'notes' : (s.review?.state || ''), i + 1));
   mk('__script', 'Script: story, characters, places', '', '✎');
   mk('__pictures', 'Pictures and prompts', '', '★');
@@ -450,7 +458,7 @@ async function drawCaptions(m, keep) {
   redraw();
 }
 // ---- Choices: decisions that are taste, changed and tried any time (the thumbnail at once; voices and pacing with a run)
-const post = async (path, body) => whyKept(path, saved(path, await ask(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(addWhy(path, body))})));
+const post = async (path, body) => whyKept(path, saved(path, await ask(path, {method: 'POST', headers: hdr(), body: JSON.stringify(addWhy(path, body))})));
 const VOICE_GROUPS = [['af_', 'American English, female'], ['am_', 'American English, male'], ['bf_', 'British English, female'], ['bm_', 'British English, male'],
   ['hf_', 'Hindi, female'], ['hm_', 'Hindi, male'], ['', 'Other languages']];
 async function drawChoices(m) {
@@ -506,14 +514,14 @@ async function drawChoices(m) {
 // and one used by only some steps is amber, so neither looks like a fault.
 // R3: a new video: a title, then a project folder that runs (script.json with one scene and a stand-in, look.json, job.json)
 function drawNew(m) {
-  m.innerHTML = `<h2>New video</h2><div id="newvideo">
+  m.innerHTML = `<h2>Projects</h2><div id="openask"></div><div id="projects" class="dim">loading…</div><h2>New video</h2><div id="newvideo">
    <div class="help">A new project folder that runs at once: one scene with a stand-in character, ready to change on the Script page.
    The desk then turns to it; this project stays where it is.</div>
    <div class="row"><label>Start from <select id="newseed"><option value="">one empty scene</option></select></label></div>
    <div class="help dim" id="newhook"></div>
    <div class="row"><input id="newtitle" placeholder="Title of the video" size="40" maxlength="120"> <button id="newgo" class="primary">Make it</button></div></div>`;
   // batch 32: the ready story outlines (templates/story_seeds.json): hook, turn and end, with scenes, places and characters
-  fetch('/api/seeds', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'}).then(r => r.json()).then(d => {
+  fetch('/api/seeds', {method: 'POST', headers: hdr(), body: '{}'}).then(r => r.json()).then(d => {
     const sel = $('#newseed'); if (!sel || cur !== '__new') return;
     for (const x of d.seeds || []) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; o.dataset.hook = x.hook; sel.append(o); }
     sel.onchange = () => { const o = sel.selectedOptions[0]; $('#newhook').textContent = o.dataset.hook || '';
@@ -524,6 +532,37 @@ function drawNew(m) {
     const j = await api('/api/new', {title: t, seed: $('#newseed').value || null});
     if (j.ok) { cur = null; location.search = `?k=${KEY}`; }
   };
+  drawProjects();
+}
+// desk-projects P1 to P3: every project with a picture, its date, length and state; Open turns the desk to it, Stop ends its run
+const length = c => c.seconds == null ? 'length not known yet' : c.length_from === 'film' ? mins(c.seconds) : `about ${mins(c.seconds)} (from the words)`;
+let PROJS = 0;
+async function drawProjects() {
+  const j = await ask('/api/projects', {method: 'POST', headers: hdr(), body: '{}'}); PROJS = Date.now();
+  const box = $('#projects'); if (!box || cur !== '__new') return;
+  if (!j.projects) { box.textContent = j.error || 'The desk did not answer.'; return; }
+  box.className = '';
+  box.innerHTML = `<table class="cues projects">${j.projects.map((c, i) => `<tr data-proj="${esc(c.folder)}" class="${c.open ? 'now' : ''}">
+    <td style="width:130px">${c.picture ? `<img src="${furl(c.picture)}" alt="" style="width:120px;height:68px;object-fit:cover;border-radius:4px;background:#000">` : '<span class="dim">no picture yet</span>'}</td>
+    <td><b class="ptitle">${esc(c.title)}</b> <span class="dim">${esc(c.name)}</span>${c.open ? ' <span class="chip approved">open</span>' : ''}${c.running ? ' <span class="chip waiting prun">running</span>' : ''}
+      <br><span class="dim">${esc(c.date || '')}${c.date ? ' · ' : ''}${esc(length(c))}</span>
+      <br>${c.broken ? `<span class="pbroken" style="color:var(--bad)">Cannot be opened: ${esc(c.broken)}</span>` : `<span class="pstate">${esc(c.state)}</span>`}</td>
+    <td style="white-space:nowrap">${c.open || c.broken ? '' : `<button class="popen" data-i="${i}">Open</button>`}
+      ${c.running ? `<button class="pstop" data-i="${i}" title="Ends this project's run and every program it started">Stop</button>` : ''}</td></tr>`).join('')}</table>`;
+  box.querySelectorAll('.popen').forEach(b => b.onclick = () => openProject(j.projects[+b.dataset.i]));
+  box.querySelectorAll('.pstop').forEach(b => b.onclick = async () => { b.disabled = true; await api('/api/stop_project', {folder: j.projects[+b.dataset.i].folder}); drawProjects(); });
+}
+async function openProject(c, run) {
+  const j = await ask('/api/open_project', {method: 'POST', headers: hdr(), body: JSON.stringify({folder: c.folder, run: run || null})});
+  const bar = $('#openask'); if (bar) bar.innerHTML = '';
+  if (j.ask === 'run' && bar) {          // P3: the person chooses what happens to the run that goes here
+    bar.innerHTML = `<div class="help" style="border-color:var(--warn,#d9a13b)"><b>${esc(j.error)}</b>
+      <button id="runkeep" class="primary">Keep it going</button> <button id="runstop">Stop it</button> <button id="runstay">Stay here</button></div>`;
+    $('#runkeep').onclick = () => openProject(c, 'keep'); $('#runstop').onclick = () => openProject(c, 'stop'); $('#runstay').onclick = () => { bar.innerHTML = ''; };
+    return;
+  }
+  if (!j.ok) return toast(j.error || 'It did not open.');
+  sessionStorage.setItem('vl_opened', j.out || ''); cur = null; fresh();
 }
 // the film skill's checklist (.claude/skills/film/looks_fake.md), loaded once and shown on every stage page
 let FAKE = null;
@@ -1276,12 +1315,14 @@ async function runOn(body) {     // say what will run and how long it took last 
 $('#rerender').onclick = () => runOn({mode: $('#mode').value, draft: $('#draft').checked});
 $('#stoprun').onclick = async () => { $('#stoprun').disabled = true; await api('/api/stop', {}); $('#stoprun').disabled = false; };
 load(); setInterval(() => { if (!document.hidden) load_light(); }, 2000);
+if (sessionStorage.getItem('vl_opened')) { toast(sessionStorage.getItem('vl_opened')); sessionStorage.removeItem('vl_opened'); }
 // every 2 s (R9): the header, log and step list follow the run; the page itself is drawn again only when what it shows
 // changed, and not while you are typing in it
 async function load_light() {
   const got = await ask(`/api/state?k=${KEY}`);
   if (!got.stages) { $('#headline').textContent = got.error || 'The desk did not answer.'; return; }    // said once, on the top line
   S = got; soft();
+  if (cur === '__new' && $('#projects') && Date.now() - PROJS > 4000) drawProjects();    // P3: a run that ends or starts shows
   if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver' || cur === '__setup') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;

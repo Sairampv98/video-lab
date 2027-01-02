@@ -10,6 +10,9 @@ the first entry on every page of the desk.
 
 The last project is kept in a small file: VIDEO_LAB_HOME/last_project (default ~/.video-lab). New projects go into
 VIDEO_LAB_PROJECTS (default studio/projects).
+
+desk-projects P1: list_projects() is what the desk's first page shows: every folder with a job.json under studio/projects
+and under VIDEO_LAB_PROJECTS, with title, a picture, date, length and state, a broken one with its reason. It only reads.
 """
 import argparse
 import json
@@ -65,6 +68,127 @@ def new_project(title, folder=None, seed=None):
     if r.returncode != 0 or not (p / 'job.json').exists():
         raise RuntimeError(f'could not make the project {p}: {(r.stdout + r.stderr)[-400:]}')
     return p
+
+
+# ---------------------------------------------------------------- desk-projects P1: every project, on the first page
+PICTURE = ('.png', '.jpg', '.jpeg', '.webp')
+
+
+def project_folders():
+    """every folder with a job.json directly under studio/projects and under the user's project folder, each once"""
+    seen, found = set(), []
+    for root in (STUDIO / 'projects', projects()):
+        try:
+            kids = sorted(Path(root).iterdir(), key=lambda p: p.name.lower())
+        except OSError:
+            continue
+        for d in kids:
+            try:
+                key = d.resolve()
+                ok = d.is_dir() and (d / 'job.json').is_file()
+            except OSError:
+                continue
+            if ok and key not in seen:
+                seen.add(key)
+                found.append(key)
+    return found
+
+
+def _when(ts):
+    import time
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(ts)) if ts else ''
+
+
+def _picture(out, here, name):
+    """a picture of the film: its thumbnail, the finished film's contact sheet, the newest step's sheet, or the first
+    picture of the project folder"""
+    for p in (out / 'thumbnail.jpg', out / 'thumbnail.png', out / f'{name}_sheet.jpg'):
+        if p.is_file():
+            return p
+    sheets = sorted((out / 'review').glob('*/sheet.jpg'), key=lambda p: p.stat().st_mtime, reverse=True) if (out / 'review').is_dir() else []
+    if sheets:
+        return sheets[0]
+    if (here / 'pictures').is_dir():
+        pics = sorted(p for p in (here / 'pictures').rglob('*') if p.suffix.lower() in PICTURE and p.is_file())
+        if pics:
+            return pics[0]
+    return None
+
+
+def _seconds(out, name, script):
+    """the length: the finished film's, or the script's reckoned from its words (as the check does). -> (seconds, how)"""
+    man = out / f'{name}.manifest.json'
+    try:
+        for o in json.loads(man.read_text(encoding='utf-8')).get('outputs', []):
+            s = (o.get('probe') or {}).get('duration_s')
+            if s:
+                return round(float(s), 1), 'film'
+    except (OSError, ValueError, AttributeError):
+        pass
+    if isinstance(script, dict) and isinstance(script.get('scenes'), list) and script['scenes']:
+        import script_check as SC
+        try:
+            return round(sum(SC.scene_seconds(script, i) for i in range(len(script['scenes'])))), 'words'
+        except Exception:  # noqa: BLE001  - a script the check cannot reckon has no length yet
+            return None, ''
+    return None, ''
+
+
+def project_card(folder, running=()):
+    """what the Projects page shows of one folder: title, picture, date, length, state; a broken one with its reason.
+    Reads only: no out folder is made (pipeline.load_job would make one)."""
+    import pipeline as PL
+    here = Path(folder).resolve()
+    job_path = here / 'job.json'
+    card = {'folder': here.as_posix(), 'job': job_path.as_posix(), 'name': here.name, 'title': here.name, 'picture': None,
+            'date': '', 'seconds': None, 'length_from': '', 'state': '', 'running': False, 'broken': ''}
+    try:
+        job = json.loads(job_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        card['broken'] = f'job.json cannot be read: {e}'
+        return card
+    if not isinstance(job, dict) or not isinstance(job.get('stages'), list) or not job['stages']:
+        card['broken'] = 'job.json has no steps ("stages")'
+        return card
+    if not isinstance(job.get('out'), str):
+        card['broken'] = 'job.json does not say where the film goes ("out")'
+        return card
+    script, sp = None, here / 'script.json'
+    if sp.exists():
+        try:
+            script = json.loads(sp.read_text(encoding='utf-8'))
+        except (OSError, ValueError) as e:
+            card['broken'] = f'script.json cannot be read: {e}'
+    card['title'] = job.get('title') or (script or {}).get('title') or here.name
+    name = job.get('name') or here.name
+    ctx = {'py': sys.executable.replace('\\', '/'), 'studio': STUDIO.as_posix(), 'here': here.as_posix()}
+    try:
+        out = Path(PL.expand(job['out'], ctx))
+        ctx['out'] = out.as_posix()
+    except Exception as e:  # noqa: BLE001
+        card['broken'] = card['broken'] or f'the out folder cannot be worked out: {e}'
+        return card
+    card['out'] = out.as_posix()
+    times = [p.stat().st_mtime for p in (job_path, sp, out / PL.STATUS_JSON) if p.exists()]
+    card['date'] = _when(max(times) if times else 0)
+    pic = _picture(out, here, name)
+    card['picture'] = pic.as_posix() if pic else None
+    card['seconds'], card['length_from'] = _seconds(out, name, script)
+    card['running'] = job_path.as_posix() in running or PL.alive((PL.read_run(out) or {}).get('pid'))
+    if (out / PL.STATUS_JSON).exists():
+        try:
+            card['state'] = PL.build_status(job, out, ctx, PL.load_recs(out))['headline']
+        except Exception as e:  # noqa: BLE001
+            card['state'] = f'the state cannot be read: {e}'
+    else:
+        card['state'] = 'not run yet'
+    return card
+
+
+def list_projects(running=()):
+    """desk-projects P1: every project, newest first, broken ones too"""
+    cards = [project_card(f, running) for f in project_folders()]
+    return sorted(cards, key=lambda c: c['date'], reverse=True)
 
 
 def needs_setup(job):

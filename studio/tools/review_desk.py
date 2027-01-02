@@ -24,6 +24,10 @@ come back with the old ones beside them). Pictures: the desk shows your original
 of each character, prop and place; change the description, save it to the script, make new pictures in your image
 model with the new prompts, drop them on the desk, and re-render from the models.
 
+Projects (spec desk-projects P1 to P3): the first page lists every project; Open turns the desk to another one without
+starting it again, and a run going in the old one keeps going or is stopped, as the person chooses. Every request of a page
+says the project it was drawn for (X-Desk-Project); a page drawn for another project saves nothing.
+
 Nothing here talks to the internet. The page can only open the programs above on files of this job.
 """
 import argparse
@@ -678,7 +682,10 @@ class Desk:
         self.here = self.job_path.parent
         self.state_path = self.out / 'review' / 'desk.json'
         self.lock = threading.Lock()
-        self.proc = None
+        self.procs = getattr(self, 'procs', {})          # desk-projects P3: one run per project, kept when another opens
+        self.procs.setdefault(self.job_path.as_posix(), None)
+        self.listed = getattr(self, 'listed', set())     # the pictures the Projects page shows (P1)
+        self.left = getattr(self, 'left', {})            # P3: job file -> out folder of projects left with their run going
         self.log_path = self.out / 'review' / 'desk_run.log'
         self.dry = bool(os.environ.get('REVIEW_DESK_DRYRUN'))
         self.roots = [self.out.resolve(), self.here.resolve(), (STUDIO / 'node_modules' / 'three').resolve()]
@@ -688,6 +695,99 @@ class Desk:
         pics = self.here / 'pictures'
         if pics.exists():
             self.roots.append(pics.resolve())
+
+    @property
+    def proc(self):
+        """the run this desk started for the open project (P3: other projects keep theirs in self.procs)"""
+        return self.procs.get(self.job_path.as_posix())
+
+    @proc.setter
+    def proc(self, p):
+        self.procs[self.job_path.as_posix()] = p
+
+    # desk-projects P1 to P3 ----------------------------------------------
+    def runs_going(self):
+        """the job files whose run, started by this desk, still goes"""
+        return {k for k, p in self.procs.items() if p is not None and p.poll() is None}
+
+    def projects_data(self):
+        """P1: every project with its title, picture, date, length and state; P3: which of them run"""
+        import start_desk
+        cards = start_desk.list_projects(self.runs_going())
+        self.listed = {Path(c['picture']).resolve() for c in cards if c.get('picture')}
+        for c in cards:
+            c['open'] = c['job'] == self.job_path.as_posix()
+        return {'ok': True, 'projects': cards, 'open': self.here.as_posix()}
+
+    def _listed(self, folder):
+        import start_desk
+        f = Path(str(folder or '')).resolve()
+        if f not in start_desk.project_folders():
+            raise ValueError(f'{folder} is not one of the projects on the Projects page')
+        return start_desk.project_card(f, self.runs_going())
+
+    def open_project(self, folder, run=None):
+        """P2: turn the desk to another project without starting it again; P3: a run that goes in this one keeps going
+        (run='keep') or is stopped (run='stop'), as the person chooses; without a choice the desk asks"""
+        card = self._listed(folder)
+        if card['broken']:
+            return {'ok': False, 'error': f'"{card["title"]}" cannot be opened: {card["broken"]}'}
+        import start_desk
+        job = Path(card['job'])
+        if job == self.job_path:
+            return {'ok': True, 'out': f'"{card["title"]}" is open already.'}
+        mine = self.job.get('title') or self.job.get('name') or self.here.name
+        going = (self.proc is not None and self.proc.poll() is None) or PL.alive((PL.read_run(self.out) or {}).get('pid'))
+        said = ''
+        if going:
+            if run not in ('keep', 'stop'):
+                return {'ok': False, 'ask': 'run', 'title': mine,
+                        'error': f'A run is going in "{mine}". Keep it going, or stop it, before "{card["title"]}" opens.'}
+            if run == 'stop':
+                self.stop()
+                said = f' The run in "{mine}" is stopped; Run on starts its step again.'
+            else:
+                said = f' The run in "{mine}" keeps going; the Projects page shows it, with Stop.'
+                self.left[self.job_path.as_posix()] = self.out
+        self.append_log(f'[{now()}] opened the project {job.parent.as_posix()}')
+        self.__init__(job)
+        start_desk.remember(job)
+        self.append_log(f'[{now()}] opened in the desk' + (f' (left "{mine}" with its run {"going" if run == "keep" else "stopped"})' if going else ''))
+        return {'ok': True, 'folder': job.parent.as_posix(), 'out': f'Opened "{card["title"]}".' + said}
+
+    def stop_project(self, folder):
+        """P3: Stop for a project on the list, the open one or another: its run and every program it started end"""
+        card = self._listed(folder)
+        if card['job'] == self.job_path.as_posix():
+            return self.stop()
+        job, _, out, ctx = PL.load_job(card['job'])
+        said = PL.stop_run(job, out, ctx)
+        p = self.procs.get(card['job'])
+        if p is not None and p.poll() is None:
+            PL.end_tree(p.pid)
+            try:
+                p.wait(10)
+            except subprocess.TimeoutExpired:
+                pass
+            said = 'stopped the run'
+        recs = PL.load_recs(out)
+        if PL.reconcile(job, out, ctx, recs):
+            PL.write_status(job, out, ctx, recs)
+        return {'ok': True, 'out': f'"{card["title"]}": ' + (said + '.' if said != 'nothing was running' else 'nothing was running.')}
+
+    def others_running(self):
+        """P3: the titles of the other projects whose run this desk started and that still go, for the top line"""
+        names, going = [], self.runs_going()
+        for k, out in list(self.left.items()):               # a run started by command counts too (pipeline_run.json)
+            if k not in going and not PL.alive((PL.read_run(out) or {}).get('pid')):
+                del self.left[k]
+        for k in sorted((going | set(self.left)) - {self.job_path.as_posix()}):
+            try:
+                j = json.loads(Path(k).read_text(encoding='utf-8'))
+                names.append(j.get('title') or j.get('name') or Path(k).parent.name)
+            except (OSError, ValueError):
+                names.append(Path(k).parent.name)
+        return names
 
     def new_video(self, title, seed=None):
         """R3: "New video" makes a project folder that runs (tools/start_desk.py), from a story outline when seed names one
@@ -720,7 +820,7 @@ class Desk:
             rp = Path(p).resolve()
         except OSError:
             return False
-        if any(rp == r or r in rp.parents for r in self.roots):
+        if any(rp == r or r in rp.parents for r in self.roots) or rp in self.listed:
             return True
         # the user's own pictures may be links to files elsewhere: allow pictures by where they are listed
         lex = Path(os.path.normpath(os.path.abspath(p)))
@@ -783,6 +883,7 @@ class Desk:
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
                     proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
                     log=self.tail(), dry=self.dry, live=PL.live(self.out), learning=learning_on(),
+                    project=self.here.as_posix(), others_running=self.others_running(),
                     mark_ask=self.mark_ask(recs, mine))
 
     def tail(self, n=40):
@@ -2073,6 +2174,12 @@ def make_handler(desk, key):
                 return self.send(413, {'error': 'too big'})
             raw = self.rfile.read(n)
             u = urllib.parse.urlparse(self.path)
+            # desk-projects P2: a page drawn for another project (open in a second window, or from before Open) saves nothing
+            drawn = urllib.parse.unquote(self.headers.get('X-Desk-Project', ''))
+            if drawn and u.path not in PROJECT_WIDE and drawn != desk.here.as_posix():
+                return self.send(409, {'ok': False, 'project': desk.here.as_posix(),
+                                       'error': f'This page was drawn for the project {Path(drawn).name}; the desk shows '
+                                                f'{desk.here.name} now. Nothing was saved. The page loads again with {desk.here.name}.'})
             try:
                 if u.path == '/api/model_upload':
                     q = urllib.parse.parse_qs(u.query)
@@ -2165,6 +2272,12 @@ def make_handler(desk, key):
                     return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/setup':
                     return self.send(200, setup_list())
+                if u.path == '/api/projects':
+                    return self.send(200, desk.projects_data())
+                if u.path == '/api/open_project':
+                    return self.send(200, desk.open_project(d.get('folder'), d.get('run')))
+                if u.path == '/api/stop_project':
+                    return self.send(200, desk.stop_project(d.get('folder')))
                 if u.path == '/api/new':
                     return self.send(200, desk.new_video(str(d.get('title') or '').strip(), d.get('seed') or None))
                 if u.path == '/api/seeds':
@@ -2187,6 +2300,9 @@ def make_handler(desk, key):
             return {'ok': r.returncode == 0, 'out': (r.stdout + r.stderr)[-2000:]}
     return H
 
+
+# desk-projects P2: what any page may ask, whichever project it was drawn for (the rest must be drawn for the open one)
+PROJECT_WIDE = {'/api/projects', '/api/open_project', '/api/stop_project', '/api/new', '/api/seeds', '/api/setup', '/api/looks_fake'}
 
 LOOKS_FAKE = Path(__file__).resolve().parents[2] / '.claude' / 'skills' / 'film' / 'looks_fake.md'   # the film skill's checklist
 

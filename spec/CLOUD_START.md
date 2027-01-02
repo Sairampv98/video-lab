@@ -23,8 +23,10 @@ For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics c
 | 93 | desk-projects | P4 to P8 | open | |
 | 94 | library | A1, A2, A4, A5, A8, A11, A12 | open | |
 | 95 | library | A3, A6, A7, A9, A10, A13 | open | |
+| 96 | learning | T1, T2, T5, T6 | open; do it right after batch 90 | |
+| 97 | learning | T3, T4, T7 | open; right after 96 | |
 
-K12 and the Windows side of R1 and P1 to P8 are done on SAI's computer, because they need Windows.
+K12 and the Windows side of R1 and P1 to P8 are done on SAI's computer, because they need Windows. T8 is done there too.
 
 A batch may start only if its part is **approved** in `spec/INDEX.md`. If the next one is not approved, take the next approved one whose needs are done. If there is none, stop and say so.
 

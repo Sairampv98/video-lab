@@ -81,7 +81,9 @@ async function api(path, body, raw) {
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 5000); }
 function soft() {               // the header, the log and the step list: redrawn on every refresh, they hold nothing you type
   $('#title').textContent = 'Review: ' + (S.title || S.job);
-  $('#headline').textContent = S.headline + (S.running ? '  ·  re-rendering…' : '') + (S.dry ? '  ·  dry run (programs are not opened)' : '');
+  const L = S.live;           // R9: the step, the time so far and its newest log line, while it runs
+  $('#headline').textContent = (L ? `running '${L.step}' for ${mins(L.seconds || 0)}${L.line ? ': ' + L.line : ''}` : S.headline + (S.running ? '  ·  re-rendering…' : ''))
+    + (S.dry ? '  ·  dry run (programs are not opened)' : '');
   if ($('#stoprun')) $('#stoprun').style.display = S.running ? '' : 'none';     // R1: Stop while a run goes
   $('#rerender').disabled = S.running;
   const lg = $('#log'), atEnd = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 4;
@@ -101,7 +103,7 @@ function pageSig() {
   if (cur === '__parts') return 'parts';
   if (cur === '__new') return 'new';
   const s = S.stages.find(x => x.id === cur);
-  return JSON.stringify(s ? [s.state, s.reason, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
+  return JSON.stringify(s ? [s.state, s.reason, s.out_of_date, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
 }
 // a redraw keeps what you were doing: the half-typed note, where the cursor was, the players' time and the scroll
@@ -195,7 +197,10 @@ function draw() {
   const assets = s.assets;
   if (!A && assets.length) A = (assets.find(x => ['video', 'model', 'image', 'audio'].includes(x.kind)) || assets[0]).id;
   m.innerHTML = `<h2>${esc(s.id)} ${s.title && s.title !== s.id ? `<small class="dim">${esc(s.title)}</small>` : ''} <span class="chip ${esc(rv.state || '')}">${esc(rv.state || 'not reviewed')}</span>
-     <button id="approve" class="primary">Looks right</button></h2>
+     ${rv.state === 'approved' ? '<button id="takeback" title="The step waits for your look again">Take back</button>' : '<button id="approve" class="primary">Looks right</button>'}
+     <button id="runonly" title="Makes this step again, and nothing else; later steps that use it are then out of date">Run only this step</button>
+     <button id="runfrom" title="Makes this step again, and every later step that needs it">Run from here</button></h2>
+   ${s.out_of_date ? `<div class="help" id="stale" style="border-color:var(--warn,#d9a13b)"><b>Out of date:</b> something it is made from changed; Run on makes it again.</div>` : ''}
    ${s.reason ? `<div class="help" id="why" style="border-color:var(--bad,#c55)"><b>${s.state === 'stopped' ? 'Stopped' : 'Why it stopped'}:</b> ${esc(s.reason)}
      ${s.tail.length ? `<pre class="tail">${esc(s.tail.join('\n'))}</pre>` : ''}</div>` : ''}
    ${s.help ? `<div class="help"><b>What this step does:</b> ${esc(s.help)}</div>` : ''}
@@ -204,13 +209,20 @@ function draw() {
    ${s.sources.length ? `<div class="row" id="sources"><b>Made from:</b></div>` : ''}
    <div class="row"><input type="text" id="note" size="60" placeholder="what should change here? (a fix note)"> <button id="addnote">Add fix note</button></div>
    ${s.changed.length ? `<ul class="changed">${s.changed.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-   ${s.notes.length ? `<ul class="notes">${s.notes.map((n, i) => `<li class="${n.done ? 'done' : 'open'}">${esc(n.text)}</li>`).join('')}</ul>` : ''}
+   ${s.notes.length ? `<ul class="notes">${(() => { let k = 0; return s.notes.map(n => `<li class="${n.done ? 'done' : 'open'}">${esc(n.text)}${n.done ? ''
+     : ` <button data-fixnote="${esc(s.id)}" title="Makes this step again with its open notes (pipeline.py fix --stage ${esc(s.id)} --again)">Run again with this note</button>
+       <button data-closenote="${++k}" title="Ticks the note off without running anything">Close the note</button>`}</li>`).join(''); })()}</ul>` : ''}
    <div class="row"><b>Look at:</b> <button data-l="single">one</button><button data-l="split">two side by side</button><button data-l="flip">flip A/B (space)</button>
      <button id="sync">play both</button> <span class="dim">click A or B on an asset to put it in that pane</span></div>
    <div class="viewer ${layout === 'split' ? 'split' : ''}" id="viewer"></div>
    <div class="assets" id="assets"></div>
    ${s.sheet ? `<details class="sheet" ${assets.length ? '' : 'open'}><summary>Contact sheet${s.prev ? ' (and the one before)' : ''}</summary><img src="${furl(s.sheet)}">${s.prev ? `<p class="dim">before:</p><img src="${furl(s.prev)}">` : ''}</details>` : '<p class="dim">No contact sheet yet: run the pipeline with --review.</p>'}`;
-  $('#approve').onclick = () => api('/api/approve', {stage: s.id});
+  if ($('#approve')) $('#approve').onclick = () => api('/api/approve', {stage: s.id});
+  if ($('#takeback')) $('#takeback').onclick = () => api('/api/unapprove', {stage: s.id});           // R8
+  $('#runonly').onclick = () => api('/api/run_step', {stage: s.id, how: 'only', mode: $('#mode').value, draft: $('#draft').checked});   // R6
+  $('#runfrom').onclick = () => api('/api/run_step', {stage: s.id, how: 'from', mode: $('#mode').value, draft: $('#draft').checked});
+  m.querySelectorAll('[data-fixnote]').forEach(b => b.onclick = () => api('/api/fix_note', {stage: s.id}));        // R7
+  m.querySelectorAll('[data-closenote]').forEach(b => b.onclick = () => api('/api/resolve', {stage: s.id, n: +b.dataset.closenote}));
   if ($('#gopics')) $('#gopics').onclick = () => go('__pictures');
   $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) { $('#note').value = ''; api('/api/note', {stage: s.id, text: t}); } };
   fakeList();
@@ -1196,16 +1208,19 @@ async function runOn(body) {     // say what will run and how long it took last 
   const p = await post('/api/plan', body);
   if (p.ok === false || p.error) return toast(p.error || 'The desk could not plan the run.');
   if (p.steps && p.steps.length) {
-    const lines = p.steps.map(x => `  ${x.id}${x.last_s ? '  (' + mins(x.last_s) + ' last time)' : ''}`).join('\n');
+    const lines = p.steps.map(x => `  ${x.id}  (${x.last_s == null ? 'not known yet' : mins(x.last_s) + ' last time'})`).join('\n');
+    const known = p.steps.length - (p.unknown || []).length;     // R10: a time only where a run measured one (fault 11)
+    const howLong = !known ? 'how long it takes is not known yet' : known === p.steps.length ? `about ${mins(p.total_s)} in all`
+      : `about ${mins(p.total_s)} for the ${known} step${known > 1 ? 's' : ''} run before; the others are not known yet`;
     const why = p.edits && p.edits.length ? `Your saved edits: ${p.edits.join(', ')}\n\n` : '';
-    if (!confirm(`${why}This runs ${p.steps.length} step${p.steps.length > 1 ? 's' : ''}${p.from ? ' from ' + p.from : ''}, about ${mins(p.total_s)} in all:\n${lines}\n\nGo on?`)) return;
+    if (!confirm(`${why}This runs ${p.steps.length} step${p.steps.length > 1 ? 's' : ''}${p.from ? ' from ' + p.from : ''}, ${howLong}:\n${lines}\n\nGo on?`)) return;
   }
   return api('/api/rerender', body);
 }
 $('#rerender').onclick = () => runOn({mode: $('#mode').value, draft: $('#draft').checked});
 $('#stoprun').onclick = async () => { $('#stoprun').disabled = true; await api('/api/stop', {}); $('#stoprun').disabled = false; };
-load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
-// every 2.5 s: the header, log and step list follow the run; the page itself is drawn again only when what it shows
+load(); setInterval(() => { if (!document.hidden) load_light(); }, 2000);
+// every 2 s (R9): the header, log and step list follow the run; the page itself is drawn again only when what it shows
 // changed, and not while you are typing in it
 async function load_light() {
   const got = await ask(`/api/state?k=${KEY}`);

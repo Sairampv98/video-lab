@@ -769,6 +769,7 @@ class Desk:
             summ = self.out / 'review' / v['id'] / 'summary.json'
             stages.append(dict(id=v['id'], title=v['title'], tool=v['tool'], state=v['state'], review=v.get('review'),
                                reason=v.get('reason') or (v['detail'] if v['state'] in ('failed', 'stopped', 'drift') else ''),
+                               out_of_date=bool(v.get('out_of_date')),
                                tail=(v.get('tail') or []) if v['state'] in ('failed', 'stopped', 'drift') else [],
                                sheet=(self.out / 'review' / v['id'] / 'sheet.jpg').as_posix()
                                if (self.out / 'review' / v['id'] / 'sheet.jpg').exists() else None,
@@ -781,7 +782,7 @@ class Desk:
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
                     proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
-                    log=self.tail(), dry=self.dry)
+                    log=self.tail(), dry=self.dry, live=PL.live(self.out))
 
     def tail(self, n=40):
         if not self.log_path.exists():
@@ -1802,12 +1803,13 @@ class Desk:
         steps, total = [], 0.0
         for i in todo:
             st = self.stage(i)
-            last = float((recs.get(i) or {}).get('wall_s') or 0)
-            if draft and st.get('draft_args') is not None and i == 'grade':
-                last = min(last, 70.0)
-            steps.append({'id': i, 'last_s': round(last, 1)}); total += last
+            last = (recs.get(i) or {}).get('wall_s')       # R10: no earlier run, no time: None, never a guess
+            if last is not None and draft and st.get('draft_args') is not None and i == 'grade':
+                last = min(float(last), 70.0)
+            steps.append({'id': i, 'last_s': None if last is None else round(float(last), 1)}); total += float(last or 0)
         why = sorted({Path(f).name for f, r in mine['edits'].items() if r.get('status') == 'saved'})
-        return {'ok': True, 'from': start, 'steps': steps, 'total_s': round(total), 'edits': why}
+        return {'ok': True, 'from': start, 'steps': steps, 'total_s': round(total), 'edits': why,
+                'unknown': [x['id'] for x in steps if x['last_s'] is None]}
 
     def rerender(self, mode='end', start=None, draft=False):
         if self.proc is not None and self.proc.poll() is None:
@@ -1853,10 +1855,41 @@ class Desk:
         self.append_log(f'\n[{now()}] ' + (f're-render from {start}: ' if start else 'run on: ') + ' '.join(cmd[2:]))
         if self.dry:
             return {'ok': True, 'from': start, 'dry': True}
+        self.launch(cmd)
+        return {'ok': True, 'from': start}
+
+    def launch(self, cmd):
+        """start pipeline.py as a program of its own, its output into the desk's log; Stop ends it and its steps (R1)"""
         fh = open(self.log_path, 'a', encoding='utf-8')
         kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
-        self.proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(STUDIO), **kw)     # Stop ends it and its steps (R1)
-        return {'ok': True, 'from': start}
+        self.proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(STUDIO), **kw)
+        fh.close()
+
+    def run_step(self, sid, how, mode='end', draft=False):
+        """R6: "Run only this step" (pipeline.py run --only S --redo S) or "Run from here" (--from S --redo S)"""
+        if self.stage(sid) is None or how not in ('only', 'from'):
+            raise ValueError('no such step')
+        if self.proc is not None and self.proc.poll() is None:
+            return {'ok': False, 'error': 'a run is going already'}
+        cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'run', str(self.job_path), '--only' if how == 'only' else '--from', sid,
+               '--redo', sid, '--review', mode if mode in ('stop', 'end') else 'end'] + (['--draft'] if draft else [])
+        self.append_log(f'\n[{now()}] ' + ('run only ' if how == 'only' else 'run from ') + f'{sid}: ' + ' '.join(cmd[2:]))
+        if not self.dry:
+            self.launch(cmd)
+        return {'ok': True, 'out': (f'Running only {sid}; the later steps that use it will show "out of date".' if how == 'only'
+                                    else f'Running from {sid} on.'), 'dry': self.dry}
+
+    def fix_note(self, sid):
+        """R7: "Run again with this note": pipeline.py fix --stage S --again, the stage made again with its open notes"""
+        if self.stage(sid) is None:
+            raise ValueError('no such step')
+        if self.proc is not None and self.proc.poll() is None:
+            return {'ok': False, 'error': 'a run is going already'}
+        cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'fix', str(self.job_path), '--stage', sid, '--again']
+        self.append_log(f'\n[{now()}] run {sid} again with its notes: ' + ' '.join(cmd[2:]))
+        if not self.dry:
+            self.launch(cmd)
+        return {'ok': True, 'out': f'Making {sid} again with its open notes.', 'dry': self.dry}
 
     def stop(self):
         """desk-run R1: end the run and every program it started, and no others; its step shows as stopped (R2) and
@@ -1991,6 +2024,12 @@ def make_handler(desk, key):
                     return self.send(200, self.pipe('resolve', d['stage'], str(int(d.get('n', 1)))))
                 if u.path == '/api/plan':
                     return self.send(200, desk.run_plan(d.get('from'), bool(d.get('draft'))))
+                if u.path == '/api/run_step':
+                    return self.send(200, desk.run_step(d['stage'], d.get('how'), d.get('mode', 'end'), bool(d.get('draft'))))
+                if u.path == '/api/fix_note':
+                    return self.send(200, desk.fix_note(d['stage']))
+                if u.path == '/api/unapprove':
+                    return self.send(200, self.pipe('unapprove', d['stage']))
                 if u.path == '/api/stop':
                     return self.send(200, desk.stop())
                 if u.path == '/api/rerender':

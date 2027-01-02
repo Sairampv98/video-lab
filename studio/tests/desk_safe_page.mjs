@@ -232,6 +232,23 @@ const CASES = {
     await set(page, '[data-key="scenes.0"][data-i="1"][data-f="lens"]', '50');
     c.answer = await save(page, '#sfsave', '/api/script_save'); c.problems = c.answer.body?.problems;
   },
+  // R6 to R10 (tests/test_desk_run.py): Run on with its plan, the live top line twice, 2.2 s apart, then the buttons of a step
+  async run_live(page, c) {
+    page.on('dialog', async (d) => { c.plan = d.message(); await d.accept(); });
+    const head = () => page.$eval('#headline', (e) => e.textContent);
+    await page.click('#rerender');
+    const t = Date.now() + 60000;
+    while (Date.now() < t && !/^running 'render' for .*frame/.test(await head())) await sleep(200);
+    c.lines = [await head()]; await sleep(2200); c.lines.push(await head());
+    while (Date.now() < t + 60000 && (await head()).startsWith('running')) await sleep(500);
+    for (const b of await page.$$('#nav button')) if ((await b.evaluate((e) => e.textContent)).endsWith('render')) { await b.click(); break; }
+    await page.waitForSelector('#note'); await set(page, '#note', 'more light'); await page.click('#addnote'); await sleep(1500);
+    await page.waitForSelector('[data-fixnote]', { timeout: 20000 });
+    c.buttons = await page.$$eval('#main h2 button, #main .notes button', (bs) => bs.map((b) => b.textContent.trim()).filter((x) => x !== 'Looks right'));
+    await page.click('#approve'); await page.waitForSelector('#takeback', { timeout: 20000 });
+    c.buttons.push(await page.$eval('#takeback', (b) => b.textContent.trim()));
+    c.answer = { status: 200 };
+  },
   // R4 (tests/test_desk_run.py): a failed step's page shows the reason first, then the last lines of its log
   async failed_step(page, c) {
     await page.waitForSelector('#nav button');

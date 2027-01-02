@@ -17,6 +17,8 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 88 | desk-script | S10 says the form "cannot save" an over-the-shoulder shot without whose shoulder, or keys without keys. It saves, as with every problem (nothing typed is lost), names the problem, and "check" stops the run | ask SAI |
 | 88 | desk-script | Fault 10's "a person inside a rock" is not checked: it needs the rock's size from the 3D place | direction or desk-place |
 | 88 | desk-script | S8 reckons a scene's length from its words, as "shots" does before the voice; a slow voice makes it longer, so the check can refuse a long transition a little early | enough for now |
+| 90 | desk-run | After `fix` with the review at the end, the new contact sheet replaces the step's review, so the list of notes already tried is lost: a second plain `fix` runs the same notes again, as `fix --again` does | a fix in `make_sheet`, or ask SAI |
+| 90 | desk-run | The desk's notes buttons act on the whole step: "Run again with this note" makes the step again with all its open notes, as `fix --stage S --again` does | enough for now |
 | 89 | desk-run | R1 on Windows: Stop ends the run with `taskkill /T`, so the run cannot mark its step itself; the desk and the next run then mark it stopped. Not tested here | SAI's computer |
 | 89 | desk-run | A program that leaves its parent on purpose (starts itself again in the background and its starter ends) is not found by Stop on Linux, unless it stays in the step's group | enough for now; none of our steps does it |
 | 89 | desk-run | The top line also says "next: 'x'" when nothing runs and nothing failed, where it said "running / next" before | enough for now |

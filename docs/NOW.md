@@ -8,14 +8,16 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
   `linux-validation`). One session at a time on that branch; each batch waits for SAI's yes before the next.
 - Done on `desk-spec`: batch 84 and 85 (desk-safe K1 to K11), batch 86 (memory M1 to M5), batch 87 (desk-script S1 to S5:
   dialogue), batch 88 (desk-script S6 to S12: transitions and camera in the form, one check for form and step, Shotcut
-  transitions back into script.json), batch 89 (desk-run R1 to R5: Stop, stopped steps, half-made files, the reason
-  first, the top line).
+  transitions back into script.json), batches 89 and 90 (desk-run R1 to R11: Stop, stopped steps, half-made files, the
+  reason first, the top line, one step or from a step, notes run again or closed, approvals taken back, the live line,
+  no invented times, --only exit code).
 - The fresh-session check of memory passed on 2 January (9 of 11; a stale answer in spec/memory/questions.md fixed).
 - Not merged: SAI's Windows computer tests `desk-spec` and merges. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
-- Batch 90: desk-run R6 to R11. Then 91 to 95 in the order of spec/CLOUD_START.md.
+- SAI's order (2 January): merge origin/linux-validation into desk-spec, then batches 96 and 97 (spec/learning), then
+  91 to 95 in the order of spec/CLOUD_START.md.
 - What the batches left open: spec/OPEN.md.
 
 ## Waits for SAI

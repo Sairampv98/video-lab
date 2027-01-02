@@ -64,7 +64,7 @@ def project(folder):
 
 
 def run_pages(here, cases, **more):
-    env = dict(os.environ, REVIEW_DESK_DRYRUN='1', **more)
+    env = dict(os.environ, REVIEW_DESK_DRYRUN='1'); env.update(more)      # more may turn the dry run off
     srv = sp.Popen([sys.executable, '-I', str(STUDIO / 'tools' / 'review_desk.py'), str(here / 'job.json'), '--port', '0', '--no-window'],
                    stdout=sp.PIPE, stderr=sp.STDOUT, text=True, env=env)
     try:

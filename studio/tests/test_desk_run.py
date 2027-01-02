@@ -1,4 +1,4 @@
-"""Spec desk-run (spec/desk-run/SPEC.md), batch 89: a person controls the run.
+"""Spec desk-run (spec/desk-run/SPEC.md), batches 89 and 90: a person controls the run.
 
 R1  "Stop" ends the run and all the programs it started (one that put itself in a group of its own, like a browser, too),
     and no others: a program that was running before still runs. By the desk's Stop and by pipeline.py stop
@@ -6,6 +6,12 @@ R2  a stopped step, or one whose run was killed from outside, shows as "stopped"
 R3  the half-made files of a stopped step are not used: after a stop and Run on, the film equals one made without a stop
 R4  a failed step keeps one sentence with the reason, shown first on its page, then the last lines of its log (fault 1)
 R5  the top line says what the film waits for: a failure, a stop, an open note, your look, or nothing (fault 23)
+R6  "Run only this step" and "Run from here" work, and say which later steps are now out of date
+R7  "Run again with this note" and "Close the note" do what pipeline.py fix --again and resolve do
+R8  an approval can be taken back: the step waits again
+R9  while it runs, the top line shows the step, the time so far and the newest log line, renewed at least every 2 s
+R10 the plan before a run invents no time: "not known yet" (fault 11)
+R11 pipeline.py run --only ends with 0 when the chosen steps worked (fault 28)
 
 Linux here; the Windows side of R1 (taskkill /T) is tested on SAI's computer. The page case runs in headless Chrome.
 Run: <venv python> -m unittest tests.test_desk_run
@@ -37,12 +43,16 @@ import json, os, subprocess as sp, sys, time, pathlib
 out, slow = pathlib.Path(sys.argv[1]), float(os.environ.get('SLOW_S', '0'))
 (out / 'slow.txt').write_text('half')
 if slow:
-    a = sp.Popen([sys.executable, '-c', 'import time; time.sleep(300)'], start_new_session=True)
-    b = sp.Popen([sys.executable, '-c', 'import subprocess as s, sys, time; p = s.Popen([sys.executable, "-c", "import time; time.sleep(300)"]); print(p.pid, flush=True); time.sleep(300)'],
-                 stdout=sp.PIPE, text=True)
+    nap = f'import time; time.sleep({slow})'            # they live as long as the step works, and hold none of its output
+    a = sp.Popen([sys.executable, '-c', nap], start_new_session=True, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+    b = sp.Popen([sys.executable, '-c', f'import subprocess as s, sys, time; p = s.Popen([sys.executable, "-c", "{nap}"]); print(p.pid, flush=True); time.sleep({slow})'],
+                 stdout=sp.PIPE, stderr=sp.DEVNULL, text=True)
     grand = int(b.stdout.readline())
     (out / 'pids.json').write_text(json.dumps([os.getpid(), a.pid, b.pid, grand]))
-    time.sleep(slow)
+    t0 = time.time()
+    while time.time() - t0 < slow:
+        print(f'frame {int((time.time() - t0) * 4)}', flush=True)
+        time.sleep(0.25)
 (out / 'slow.txt').write_text('the whole film')
 '''
 
@@ -222,6 +232,120 @@ class TopLine(unittest.TestCase):
             self.assertEqual(PL.build_status(job, out, ctx, recs)['headline'], "waiting for your review of 'join'")
             recs['join'] = dict(recs['join'], state='failed', reason='the disk is full')
             self.assertEqual(PL.build_status(job, out, ctx, recs)['headline'], "failed at 'join': the disk is full")
+
+
+def wait_run(desk, s=120):
+    t = time.time() + s
+    while time.time() < t and desk.proc is not None and desk.proc.poll() is None:
+        time.sleep(0.2)
+    return desk.proc.returncode
+
+
+class Steps(unittest.TestCase):
+    """R6, R7, R8, R10, R11"""
+    def setUp(self):
+        self.keep = tempfile.TemporaryDirectory()
+        self.job, self.out = job_in(self.keep.name)
+
+    def tearDown(self):
+        self.keep.cleanup()
+
+    def pl(self, *args):
+        return sp.run([PY, '-I', str(STUDIO / 'tools' / 'pipeline.py'), args[0], str(self.job), *args[1:]], capture_output=True, text=True,
+                      cwd=STUDIO, env=dict(os.environ, SLOW_S='0'))
+
+    def test_r10_no_time_before_a_first_run(self):
+        desk = D.Desk(self.job)
+        p = desk.run_plan()
+        self.assertEqual([x['last_s'] for x in p['steps']], [None, None, None])
+        self.assertEqual(p['unknown'], ['first', 'render', 'join'])
+        self.assertEqual(run(self.job).returncode, 0)
+        p = desk.run_plan('first')
+        self.assertTrue(all(isinstance(x['last_s'], float) for x in p['steps']) and p['unknown'] == [])
+
+    def test_r11_only_ends_with_0_when_the_chosen_steps_worked(self):
+        self.assertEqual(run(self.job).returncode, 0)
+        r = self.pl('run', '--only', 'render', '--redo', 'render')
+        self.assertEqual(r.returncode, 0, r.stdout[-800:])
+        (self.job.parent / 'slow_step.py').write_text('import sys; print("ERROR the render broke"); sys.exit(3)')
+        r = self.pl('run', '--only', 'render', '--redo', 'render')
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(state(self.job, 'render')['reason'], 'the render broke')
+
+    def test_r6_run_only_this_step_and_from_here(self):
+        self.assertEqual(run(self.job).returncode, 0)
+        time.sleep(1.2)
+        desk = D.Desk(self.job); desk.dry = False
+        before = PL.load_recs(self.out)
+        r = desk.run_step('render', 'only')
+        self.assertTrue(r['ok']); self.assertIn('out of date', r['out'])
+        self.assertEqual(wait_run(desk), 0)
+        recs = PL.load_recs(self.out)
+        self.assertGreater(recs['render']['started_ts'], before['render']['started_ts'], 'render was made again')
+        self.assertEqual(recs['join']['started_ts'], before['join']['started_ts'], 'join was not')
+        self.assertTrue(state(self.job, 'join')['out_of_date'])
+        self.assertIn('now out of date (Run on makes them again): join', desk.log_path.read_text())
+        s = next(x for x in desk.snapshot()['stages'] if x['id'] == 'join')
+        self.assertTrue(s['out_of_date'])
+        self.assertTrue(desk.run_step('render', 'from')['ok'])
+        self.assertEqual(wait_run(desk), 0)
+        recs2 = PL.load_recs(self.out)
+        self.assertGreater(recs2['render']['started_ts'], recs['render']['started_ts'])
+        self.assertGreater(recs2['join']['started_ts'], recs['join']['started_ts'], 'from here: the later step too')
+        self.assertFalse(state(self.job, 'join')['out_of_date'])
+        self.assertEqual((self.out / 'film.txt').read_text(), 'the whole film!')
+        with self.assertRaises(ValueError):
+            desk.run_step('nothing', 'only')
+
+    def test_r7_run_again_with_the_note_and_close_it(self):
+        self.assertEqual(run(self.job).returncode, 0)
+        self.assertEqual(self.pl('note', 'render', 'more light').returncode, 0)
+        before = PL.load_recs(self.out)['render']['started_ts']
+        desk = D.Desk(self.job); desk.dry = False
+        self.assertTrue(desk.fix_note('render')['ok'])
+        self.assertEqual(wait_run(desk), 0)
+        rec = PL.load_recs(self.out)['render']
+        self.assertGreater(rec['started_ts'], before)
+        # run again with the same note: fix --again makes it again, as many times as it is pressed
+        t = rec['started_ts']
+        self.assertTrue(desk.fix_note('render')['ok']); self.assertEqual(wait_run(desk), 0)
+        self.assertGreater(PL.load_recs(self.out)['render']['started_ts'], t)
+        # close the note: what the desk's button sends is pipeline.py resolve
+        self.assertEqual(self.pl('resolve', 'render', '1').returncode, 0)
+        import review as RV
+        self.assertEqual(RV.open_notes(self.out), {})
+        self.assertNotIn('note', status(self.job)['headline'])
+
+    def test_r8_take_an_approval_back(self):
+        self.assertEqual(run(self.job).returncode, 0)
+        self.assertEqual(self.pl('approve', '--all').returncode, 0)
+        self.assertEqual(state(self.job, 'render')['review']['state'], 'approved')
+        r = self.pl('unapprove', 'render')
+        self.assertEqual(r.returncode, 0); self.assertIn('waits for your look again', r.stdout)
+        self.assertEqual(state(self.job, 'render')['review']['state'], 'waiting')
+        self.assertEqual(status(self.job)['headline'], "waits for your look at 'render'")
+        self.assertIn('is not approved', self.pl('unapprove', 'render').stdout)
+
+
+@unittest.skipUnless(have_browser() and sys.platform.startswith('linux'), 'needs Chrome, node and npm packages')
+class LivePage(unittest.TestCase):
+    """R9, R10, R6 to R8 on the page"""
+    def test_the_buttons_and_the_live_line(self):
+        with tempfile.TemporaryDirectory() as t:
+            job_path, out = job_in(t)
+            os.environ['SLOW_S'] = '12'
+            try:
+                got = run_pages(job_path.parent, [{'name': 'run_live', 'script': None}], SLOW_S='12', REVIEW_DESK_DRYRUN='')
+            finally:
+                os.environ.pop('SLOW_S', None)
+            c = got['cases']['run_live']
+            self.assertNotIn('error', c, c.get('error'))
+            self.assertIn('not known yet', c['plan']); self.assertNotIn('about 1 s', c['plan'])
+            self.assertTrue(c['lines'][0].startswith("running 'render' for"), c['lines'])
+            self.assertRegex(c['lines'][0], r': frame \d+')
+            self.assertNotEqual(c['lines'][0], c['lines'][1], 'renewed within 2 s')
+            self.assertEqual(c['buttons'], ['Run only this step', 'Run from here', 'Run again with this note', 'Close the note', 'Take back'])
+            self.assertEqual(got['errors'], [])
 
 
 @unittest.skipUnless(have_browser(), 'needs Chrome, node and npm packages')

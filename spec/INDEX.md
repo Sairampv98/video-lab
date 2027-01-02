@@ -6,7 +6,7 @@
 |---|---|---|---|
 | [desk-safe](desk-safe/SPEC.md) | K | done here: K1 to K11; K12 on SAI's Windows computer | the desk never destroys work and never hides a problem |
 | [desk-script](desk-script/SPEC.md) | S | done: S1 to S12 | dialogue, transitions and camera in the form |
-| [desk-run](desk-run/SPEC.md) | R | building: R1 to R5 done (R1 on Windows waits for SAI's computer) | stop a run, run one step, repeat a note, see why it stopped |
+| [desk-run](desk-run/SPEC.md) | R | done: R1 to R11 (R1 on Windows waits for SAI's computer) | stop a run, run one step, repeat a note, see why it stopped |
 | [desk-projects](desk-projects/SPEC.md) | P | approved | open, copy, rename and put away projects |
 | [direction](direction/SPEC.md) | D | D1 to D3 approved, the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | done; the fresh-session check passed on 2 January (9 of 11, one stale answer fixed) | how a new session learns what exists |

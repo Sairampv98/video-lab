@@ -17,7 +17,7 @@ For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics c
 | 87 | desk-script | S1 to S5 | done | 1 January, f5f8901: lines with speaker, words, voice, speed, Listen; move, add, remove; text and lines keep the words; last_ferry saves unchanged |
 | 88 | desk-script | S6 to S12 | done | 2 January, e44a200: transition kinds show their fields with 0.5 s, camera fields with their usual values and keys, one check for form and step (faults 1, 10, 19, 22), Shotcut markers back into script.json (`tests/test_desk_joins.py`, pages in Chrome too) |
 | 89 | desk-run | R1 to R5 | done | 2 January, d15edbb: Stop in the desk and `pipeline.py stop` end the run and all it started; stopped or killed steps show "stopped", lose their half-made files and run again; the reason first on a failed step's page; the top line says what the film waits for (`tests/test_desk_run.py`) |
-| 90 | desk-run | R6 to R11 | open | |
+| 90 | desk-run | R6 to R11 | done | 2 January, COMMIT: Run only this step and Run from here (`--redo`), later steps marked out of date; Run again with this note and Close the note; Take back (`unapprove`); the running step, its time and newest log line on the top line every 2 s; "not known yet" in the plan; `--only` ends with 0 when the chosen steps worked (`tests/test_desk_run.py`) |
 | 91 | direction | D1 to D3 | open | |
 | 92 | desk-projects | P1 to P3 | open | |
 | 93 | desk-projects | P4 to P8 | open | |

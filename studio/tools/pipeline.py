@@ -5,7 +5,10 @@ Kokoro -> mix -> grade -> captions -> deliver). This wrapper records where the j
 handoff and writes a board: OUT/status.html (open in a browser) and OUT/pipeline_status.json.
 
 Usage:
-  python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--keep-going] [--draft]
+  python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--redo STAGE] [--keep-going] [--draft]
+                                  --redo makes that step again even when it is up to date (the desk's "Run only this
+                                  step" is --only S --redo S, "Run from here" is --from S --redo S); --only ends with 0
+                                  when the chosen steps worked
   python -I tools/pipeline.py status JOB.json [--no-write]      # print the table; rewrite status files
   python -I tools/pipeline.py check JOB.json                    # verify outputs of finished stages
   python -I tools/pipeline.py stop JOB.json                     # end the run and every program it started (desk-run R1)
@@ -17,10 +20,12 @@ Review stops (a person, or an LLM, looks at each stage before the job goes on):
   run JOB.json --review end     run every stage, then make every sheet and the review page for fix notes
   review JOB.json [--stage S]   (re)build sheets and OUT/review/index.html without running anything
   approve JOB.json [S|--all]    accept a stage (the one waiting if S is left out); run --review stop goes on
+  unapprove JOB.json S          take an approval back: the stage waits for a look again (desk-run R8)
   note JOB.json S "what to fix" add a fix note to OUT/review/notes.md (the file can also be edited by hand)
   notes JOB.json [--json]       list the open notes (for the LLM that makes the fixes)
   resolve JOB.json S [N|--all]  tick note N (from 1) of stage S, or all of them
   fix JOB.json [--review stop]  re-run from the first stage with open notes not yet tried, forcing those stages
+                                [--again] with the notes already tried too; [--stage S] only the notes of stage S
   desk JOB.json                 a desktop window for all of this, with Edit buttons that open Godot, EffectCraft,
                                 Shotcut, Blender, Audacity on the exact file (tools/review_desk.py)
 Each sheet is OUT/review/<stage>/sheet.jpg (frames, waveforms, clay model renders, numbers; see tools/review.py).
@@ -64,6 +69,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))   # tools/: paths.P for
 STATUS_JSON = 'pipeline_status.json'
 STATUS_HTML = 'status.html'
 RUN_JSON = 'pipeline_run.json'      # while a run goes: its pid, the step and the step's pid (desk-run R1)
+RUN_LOGS = 'run_logs'                # each step's log, written while it runs (desk-run R9)
 
 
 def now():
@@ -210,9 +216,17 @@ def tree(pid):
     return got
 
 
-def end_tree(pid, grace=3.0):
-    """end a program and all that it started, and nothing else (R1): asked first, then made to"""
+def end_tree(pid, grace=3.0, leader=False):
+    """end a program and all that it started, and nothing else (R1): asked first, then made to. leader: the pid started
+    a group of its own (a step, run_step), so what is left in that group goes too, even when the step itself has ended"""
     if not alive(pid):
+        if leader and os.name != 'nt' and pid:
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(int(pid), sig)
+                except OSError:
+                    break
+                time.sleep(0.3)
         return
     if os.name == 'nt':
         subprocess.run(['taskkill', '/T', '/F', '/PID', str(pid)], capture_output=True)
@@ -247,11 +261,21 @@ def end_tree(pid, grace=3.0):
 def run_step(cmd, out, sid):
     """run one step as a group of its own, so that Stop can end it and all it starts (R1); -> (exit code, log)"""
     kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', **kw)
-    (out / RUN_JSON).write_text(json.dumps({'pid': os.getpid(), 'step': sid, 'step_pid': p.pid, 'started': now()}), encoding='utf-8')
+    logp = out / RUN_LOGS / f'{sid}.log'                # R9: the newest line is seen while the step runs
+    logp.parent.mkdir(parents=True, exist_ok=True)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
+                         env=dict(os.environ, PYTHONUNBUFFERED='1'), **kw)
+    (out / RUN_JSON).write_text(json.dumps({'pid': os.getpid(), 'step': sid, 'step_pid': p.pid, 'started': now(), 'started_ts': time.time(),
+                                            'log': logp.as_posix()}), encoding='utf-8')
+    parts = []
     try:
-        log, _ = p.communicate()
-        return p.returncode, log or ''
+        with open(logp, 'w', encoding='utf-8') as fh:
+            for line in p.stdout:
+                parts.append(line)
+                fh.write(line); fh.flush()
+        p.wait()
+        (out / RUN_JSON).write_text(json.dumps({'pid': os.getpid(), 'step': None, 'step_pid': p.pid}), encoding='utf-8')   # between steps
+        return p.returncode, ''.join(parts)
     except BaseException:                  # Stop (SIGTERM), Ctrl-C: the step and its programs end too
         end_tree(p.pid)
         try:
@@ -293,6 +317,22 @@ def reconcile(job, out, ctx, recs):
     return changed
 
 
+def live(out):
+    """R9: while a run goes: its step, the seconds so far and the newest line of the step's log; None when nothing runs"""
+    run = read_run(out) or {}
+    if not alive(run.get('pid')) or not run.get('step'):
+        return None
+    line = ''
+    try:
+        with open(run.get('log') or '', 'rb') as f:
+            f.seek(max(0, os.path.getsize(f.name) - 4000))
+            lines = [x.strip() for x in f.read().decode('utf-8', 'replace').replace('\r', '\n').splitlines() if x.strip()]
+            line = lines[-1][:200] if lines else ''
+    except OSError:
+        pass
+    return {'step': run['step'], 'seconds': round(time.time() - float(run.get('started_ts') or time.time())), 'line': line}
+
+
 def read_run(out):
     try:
         return json.loads((Path(out) / RUN_JSON).read_text(encoding='utf-8'))
@@ -316,9 +356,9 @@ def stop_run(job, out, ctx, grace=8.0):
             t = time.time() + grace
             while time.time() < t and alive(pid):
                 time.sleep(0.1)
-        end_tree(step)
+        end_tree(step, leader=True)
         end_tree(pid)
-        said = f"stopped the run at '{run.get('step')}'"
+        said = f"stopped the run at '{run.get('step') or 'a step'}'"
     recs = load_recs(out)
     if reconcile(job, out, ctx, recs):
         write_status(job, out, ctx, recs)
@@ -367,6 +407,8 @@ def stage_view(stage, ctx, rec):
         view_state, detail = 'failed', rec.get('reason') or rec.get('error') or f"exit {rec.get('exit')}"
     elif state == 'done':
         view_state, detail = ('done', '') if ok else ('drift', 'outputs missing: ' + ', '.join(missing))
+        if view_state == 'done' and rec.get('started_ts', 0) < newest_input(stage, ctx) - 1.0:
+            detail = 'out of date: something it is made from changed; Run on makes it again'      # R6
     elif ok and files:
         view_state, detail = 'present', 'outputs present but not recorded by this wrapper'
     else:
@@ -376,6 +418,7 @@ def stage_view(stage, ctx, rec):
                 wall_s=(rec or {}).get('wall_s'), exit=(rec or {}).get('exit'),
                 started=(rec or {}).get('started'), ended=(rec or {}).get('ended'),
                 tail=(rec or {}).get('tail') or [], review=(rec or {}).get('review'), reason=(rec or {}).get('reason'),
+                out_of_date=detail.startswith('out of date'),
                 outputs=[p.as_posix() for p in files], missing_outputs=missing,
                 input_missing=inputs_missing(stage, ctx))
 
@@ -610,7 +653,7 @@ def run_job(job, out, ctx, a, job_path=None):
 def _run_job(job, out, ctx, a, job_path, recs):
     stages = job['stages']
     only = set(a.only.split(',')) if a.only else None
-    force_ids = set(getattr(a, 'force_ids', None) or [])
+    force_ids = set(getattr(a, 'force_ids', None) or []) | set(getattr(a, 'redo', None) or [])
     force_ids |= {sid for sid, r in recs.items() if ((r or {}).get('review') or {}).get('rerun')}   # left by fix
     mode = getattr(a, 'review', None)
     started_from = False
@@ -744,6 +787,12 @@ def _run_job(job, out, ctx, a, job_path, recs):
     if drafted:
         print(f"DRAFT: {', '.join(drafted)} made in draft (the colour grade skipped). Run again without --draft for the final look.")
     all_done = stt['progress']['done'] == stt['progress']['total']
+    if only:                                  # R11: --only asks about the chosen steps, not the whole film
+        stale = [v['id'] for v in stt['stages'] if v.get('out_of_date') and v['id'] not in only]
+        if stale:
+            print('now out of date (Run on makes them again): ' + ', '.join(stale))
+        chosen = [recs.get(s, {}).get('state') == 'done' for s in only if s in stage_ids(job)]
+        return 0 if chosen and all(chosen) and not selected_failed else 1
     return 0 if (all_done and not selected_failed) else 1
 
 
@@ -802,6 +851,20 @@ def approve_cmd(job, job_path, out, ctx, a):
         RV.write_notes(out, notes, job.get('name', 'job'), ids)
         print(f'  ticked {ticked} open notes on the approved stages')
     write_review_page(job, job_path, out, ctx, recs)
+    return 0
+
+
+def unapprove_cmd(job, job_path, out, ctx, a):
+    """R8: take an approval back: the stage waits for a look again"""
+    if a.stage not in stage_ids(job):
+        print(f'no stage {a.stage!r} in this job'); return 2
+    recs = load_recs(out)
+    rv = (recs.get(a.stage) or {}).get('review') or {}
+    if rv.get('state') != 'approved':
+        print(f'{a.stage} is not approved'); return 0
+    recs[a.stage]['review'] = dict({k: v for k, v in rv.items() if k not in ('approved', 'auto')}, state='waiting', pause=False, taken_back=now())
+    write_review_page(job, job_path, out, ctx, recs)
+    print(f'  taken back: {a.stage} waits for your look again')
     return 0
 
 
@@ -882,6 +945,8 @@ def fix_cmd(job, job_path, out, ctx, a):
     notes = RV.open_notes(out)
     todo = []
     for sid in stage_ids(job):
+        if getattr(a, 'stage', None) and sid != a.stage:
+            continue
         rv = (recs.get(sid) or {}).get('review') or {}
         untried = [n['text'] for n in notes.get(sid, []) if a.again or n['text'] not in rv.get('tried', [])]
         if untried:
@@ -942,6 +1007,7 @@ def main():
     p = sub.add_parser('run'); p.add_argument('job')
     p.add_argument('--from', dest='start_from', default=None); p.add_argument('--only', default=None)
     p.add_argument('--force', action='store_true'); p.add_argument('--keep-going', dest='keep_going', action='store_true')
+    p.add_argument('--redo', action='append', default=[], help='make this step again even when it is up to date (may be given more than once)')
     p.add_argument('--draft', action='store_true', help='quick run: stages with draft_args (the grade) skip their slow part')
     p.add_argument('--review', choices=['stop', 'end'], default=None,
                    help='stop: pause after each stage with its contact sheet; end: run through, then build every sheet')
@@ -951,6 +1017,7 @@ def main():
     p = sub.add_parser('review'); p.add_argument('job'); p.add_argument('--stage', default=None)
     p = sub.add_parser('approve'); p.add_argument('job'); p.add_argument('stage', nargs='?'); p.add_argument('--all', action='store_true')
     p = sub.add_parser('note'); p.add_argument('job'); p.add_argument('stage'); p.add_argument('text', nargs='+')
+    p = sub.add_parser('unapprove'); p.add_argument('job'); p.add_argument('stage')
     p = sub.add_parser('notes'); p.add_argument('job'); p.add_argument('--json', action='store_true')
     p = sub.add_parser('resolve'); p.add_argument('job'); p.add_argument('stage'); p.add_argument('n', nargs='?')
     p.add_argument('--all', action='store_true')
@@ -958,6 +1025,7 @@ def main():
     p.add_argument('--port', default='8770'); p.add_argument('--no-window', dest='no_window', action='store_true')
     p = sub.add_parser('fix'); p.add_argument('job'); p.add_argument('--review', choices=['stop', 'end'], default=None)
     p.add_argument('--keep-going', dest='keep_going', action='store_true'); p.add_argument('--again', action='store_true')
+    p.add_argument('--stage', default=None, help='only the notes of this stage')
     a = ap.parse_args()
     if a.cmd == 'desk':
         import review_desk
@@ -978,7 +1046,7 @@ def main():
     if a.cmd == 'stop':
         print(stop_run(job, out, ctx))
         return 0
-    return {'review': review_cmd, 'approve': approve_cmd, 'note': note_cmd, 'notes': notes_cmd,
+    return {'review': review_cmd, 'approve': approve_cmd, 'unapprove': unapprove_cmd, 'note': note_cmd, 'notes': notes_cmd,
             'resolve': resolve_cmd, 'fix': fix_cmd}[a.cmd](job, job_path, out, ctx, a)
 
 

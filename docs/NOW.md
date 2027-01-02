@@ -8,19 +8,21 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
   `linux-validation`). One session at a time on that branch; each batch waits for SAI's yes before the next.
 - Done on `desk-spec`: batch 84 and 85 (desk-safe K1 to K11), batch 86 (memory M1 to M5), batch 87 (desk-script S1 to S5:
   dialogue), batch 88 (desk-script S6 to S12: transitions and camera in the form, one check for form and step, Shotcut
-  transitions back into script.json).
+  transitions back into script.json), batch 89 (desk-run R1 to R5: Stop, stopped steps, half-made files, the reason
+  first, the top line).
 - The fresh-session check of memory passed on 2 January (9 of 11; a stale answer in spec/memory/questions.md fixed).
 - Not merged: SAI's Windows computer tests `desk-spec` and merges. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
-- Batch 89: desk-run R1 to R5. Then 90 to 95 in the order of spec/CLOUD_START.md.
+- Batch 90: desk-run R6 to R11. Then 91 to 95 in the order of spec/CLOUD_START.md.
 - What the batches left open: spec/OPEN.md.
 
 ## Waits for SAI
 
 - A yes before each batch.
-- K12 (a Windows setup without a keyboard never starts a large download) and the Windows side of R1 and P1 to P8.
+- K12 (a Windows setup without a keyboard never starts a large download) and the Windows side of R1 (Stop with
+  `taskkill /T`) and P1 to P8.
 - The open questions in spec/OPEN.md marked "ask SAI" (new: S10 saves with the problem named, or refuses to save).
 
 ## Not ours here

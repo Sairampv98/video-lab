@@ -735,7 +735,7 @@ class Desk:
         st = PL.build_status(self.job, self.out, self.ctx, recs)
         notes = RV.read_notes(self.out)
         mine = self.load()
-        running = self.proc is not None and self.proc.poll() is None
+        running = (self.proc is not None and self.proc.poll() is None) or PL.alive((PL.read_run(self.out) or {}).get('pid'))
         stages = []
         for v in st['stages']:
             s = self.stage(v['id'])
@@ -768,6 +768,8 @@ class Desk:
                     e['status'] = rec['status']
             summ = self.out / 'review' / v['id'] / 'summary.json'
             stages.append(dict(id=v['id'], title=v['title'], tool=v['tool'], state=v['state'], review=v.get('review'),
+                               reason=v.get('reason') or (v['detail'] if v['state'] in ('failed', 'stopped', 'drift') else ''),
+                               tail=(v.get('tail') or []) if v['state'] in ('failed', 'stopped', 'drift') else [],
                                sheet=(self.out / 'review' / v['id'] / 'sheet.jpg').as_posix()
                                if (self.out / 'review' / v['id'] / 'sheet.jpg').exists() else None,
                                prev=(self.out / 'review' / v['id'] / 'prev.jpg').as_posix()
@@ -1852,8 +1854,26 @@ class Desk:
         if self.dry:
             return {'ok': True, 'from': start, 'dry': True}
         fh = open(self.log_path, 'a', encoding='utf-8')
-        self.proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(STUDIO))
+        kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
+        self.proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(STUDIO), **kw)     # Stop ends it and its steps (R1)
         return {'ok': True, 'from': start}
+
+    def stop(self):
+        """desk-run R1: end the run and every program it started, and no others; its step shows as stopped (R2) and
+        its half-made files go (R3). The same as pipeline.py stop"""
+        said = PL.stop_run(self.job, self.out, self.ctx)
+        if self.proc is not None and self.proc.poll() is None:
+            PL.end_tree(self.proc.pid)
+            try:
+                self.proc.wait(10)
+            except subprocess.TimeoutExpired:
+                pass
+            said = 'stopped the run'
+        recs = PL.load_recs(self.out)
+        if PL.reconcile(self.job, self.out, self.ctx, recs):
+            PL.write_status(self.job, self.out, self.ctx, recs)
+        self.append_log(f'[{now()}] Stop: {said}')
+        return {'ok': True, 'out': said[0].upper() + said[1:] + '. Run on starts that step again.' if said != 'nothing was running' else 'Nothing was running.'}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -1971,6 +1991,8 @@ def make_handler(desk, key):
                     return self.send(200, self.pipe('resolve', d['stage'], str(int(d.get('n', 1)))))
                 if u.path == '/api/plan':
                     return self.send(200, desk.run_plan(d.get('from'), bool(d.get('draft'))))
+                if u.path == '/api/stop':
+                    return self.send(200, desk.stop())
                 if u.path == '/api/rerender':
                     return self.send(200, desk.rerender(d.get('mode', 'end'), d.get('from'), bool(d.get('draft'))))
                 if u.path == '/api/folder':

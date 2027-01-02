@@ -232,6 +232,17 @@ const CASES = {
     await set(page, '[data-key="scenes.0"][data-i="1"][data-f="lens"]', '50');
     c.answer = await save(page, '#sfsave', '/api/script_save'); c.problems = c.answer.body?.problems;
   },
+  // R4 (tests/test_desk_run.py): a failed step's page shows the reason first, then the last lines of its log
+  async failed_step(page, c) {
+    await page.waitForSelector('#nav button');
+    const bs = await page.$$('#nav button');
+    for (const b of bs) if ((await b.evaluate((e) => e.textContent)).endsWith('check')) { await b.click(); break; }
+    await page.waitForSelector('#why', { timeout: 30000 });
+    c.why = await page.$eval('#why', (e) => e.textContent.replace(/\s+/g, ' ').trim());
+    c.why_first = await page.$eval('#why', (e) => e.previousElementSibling?.tagName === 'H2');
+    c.headline = await page.$eval('#headline', (e) => e.textContent);
+    c.answer = { status: 200 };
+  },
   // S5: open and save a real film's script: nothing changes
   async open_and_save(page, c) {
     await nav(page, 'Script:'); await page.waitForSelector('#sfsave'); await sleep(500);

@@ -9,6 +9,12 @@ T5  off, nothing is written; a pretend key, a home path, a recording and a pictu
     Set up page switches it on in this computer's settings file, and the header then has the box for the reason
 T6  each line names its source and licence; a change the driver's closed model made, and a script written by one, are
     marked and left out of the export unless asked
+Batch 97:
+T3  after a render that made the finished film the desk asks good, usable or bad: one click marks the film, with a reason;
+    Not now hides it until the next render; learn.py mark does the same by command
+T4  only lines with a person's mark, a person's change or a passed verify step are exported; failures (bad, changed, thrown
+    away) are kept and marked; the export says how many of each and how many it left out
+T7  one film in five is set aside by film: no film is on both sides, and a film always falls on the same side
 
 The Set up and Choices pages are opened in headless Chrome (tests/desk_learn_page.mjs); skipped without Chrome.
 Run: <venv python> -m unittest tests.test_learn
@@ -208,13 +214,59 @@ class Learn(unittest.TestCase):
         (here / 'script.json').write_text(json.dumps(d, indent=1), encoding='utf-8')
         LR.note_film(here, self.d / 'out', job)
         self.assertTrue(self.open_line('camera s02')['closed_ai'])
-        out = self.d / 'export.jsonl'
+        LR.mark(LR.film_id(d, job), 'usable')
+        out = self.d / 'export'
         r = LR.export(out)
-        got = [json.loads(x) for x in out.read_text(encoding='utf-8').splitlines()]
+        got = [json.loads(x) for f in ('train', 'test') for x in (out / f'{f}.jsonl').read_text(encoding='utf-8').splitlines()]
         self.assertEqual(r['left_out_closed_ai'], 2)
         self.assertFalse([x for x in got if x['closed_ai']])
-        self.assertEqual(len(got) + 2, len(self.lines()))
-        self.assertEqual(LR.export(out, with_closed=True)['written'], len(self.lines()))
+        decisions = [x for x in self.lines() if x['kind'] != 'mark']
+        self.assertEqual(len(got) + 2, len(decisions))
+        r = LR.export(out, with_closed=True)
+        self.assertEqual(r['train'] + r['test'], len(decisions))
+
+    # ---------------------------------------------------------------- T3, T4, T7
+    def test_mark_by_command(self):
+        here, job = self.project()
+        r = sp.run([sys.executable, '-I', str(STUDIO / 'tools' / 'learn.py'), 'mark', str(here / 'job.json'), 'bad', '--why', 'the fox floats'],
+                   capture_output=True, text=True, env=self.env(), cwd=STUDIO)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        m = LR.last_mark('chase_test')
+        self.assertEqual((m['choice'], m['why'], m['who'], m['choices']), ('bad', 'the fox floats', 'person', ['good', 'usable', 'bad']))
+        LR.mark('chase_test', 'usable')
+        self.assertEqual(LR.last_mark('chase_test')['choice'], 'usable')
+        self.assertEqual(next(x for x in self.lines() if x['id'] == m['id'])['outcome']['state'], 'changed')
+
+    def test_export_counts_and_split_by_film(self):
+        films = [f'film{i:02d}' for i in range(30)]
+        for f in films:
+            for k in ('camera s01', 'camera s02', 'voice Narrator'):
+                LR.record(f, 'camera', k, 'a shot', ['wide', 'close'], 'wide', 'person', 'script.json', 'own work')
+        marks = {'film00': 'good', 'film01': 'usable', 'film02': 'bad', 'film03': 'good'}
+        for f, m in marks.items():
+            LR.mark(f, m)
+        LR.checked('film04', 'verify')
+        LR.record('film05', 'camera', 'camera s01', 'a shot', ['wide', 'close'], 'close', 'person (desk)', 'script.json', 'own work')
+        LR.record('film06', 'camera', 'camera s01', 'a shot', ['wide', 'close'], 'close', 'model: app:anthropic:claude', 'script.json', 'x')
+        for f in films[7:]:
+            LR.mark(f, 'good')
+        out = self.d / 'export'
+        c = LR.export(out)
+        self.assertEqual((c['good'], c['usable'], c['bad'], c['passed check']), (3 * (2 + 23), 3, 3, 3))
+        self.assertEqual(c['changed by a person'], 1)              # film05's first camera; film06's was changed by a model
+        self.assertEqual(c['failures'], 3 + 1)
+        self.assertEqual(c['left_out_closed_ai'], 1)
+        self.assertEqual(c['left_out_unmarked'], 3 + 3)             # film05 and film06: the lines of films nobody marked
+        train = [json.loads(x) for x in (out / 'train.jsonl').read_text(encoding='utf-8').splitlines()]
+        test = [json.loads(x) for x in (out / 'test.jsonl').read_text(encoding='utf-8').splitlines()]
+        self.assertFalse({x['film'] for x in train} & {x['film'] for x in test}, 'no film is on both sides')
+        self.assertTrue(test, 'some films are set aside')
+        self.assertTrue(all(LR.side(x['film']) == 'test' for x in test) and all(LR.side(x['film']) == 'train' for x in train))
+        n = len({x['film'] for x in test}) / len({x['film'] for x in train + test})
+        self.assertTrue(0.05 < n < 0.4, n)
+        self.assertTrue(all(x['failure'] for x in train + test if x['quality'] in ('bad', 'changed by a person')))
+        self.assertEqual(json.loads((out / 'counts.json').read_text(encoding='utf-8'))['train'], len(train))
+        self.assertIn('1 changed', LR.said(c))
 
     # ---------------------------------------------------------------- the desk's pages (T5 switch, T2 reason box)
     @unittest.skipUnless(have_browser(), 'needs Chrome, node and npm packages')
@@ -225,6 +277,9 @@ class Learn(unittest.TestCase):
         settings.write_text(''.join(ln + '\n' for ln in src.read_text(encoding='utf-8').splitlines() if not ln.startswith('STUDIO_LEARN=')),
                             encoding='utf-8')
         env = {k: v for k, v in dict(self.env(), REVIEW_DESK_DRYRUN='1', STUDIO_ENV=str(settings)).items() if k != 'STUDIO_LEARN'}
+        (self.d / 'out').mkdir(exist_ok=True)              # a render that made the finished film (T3)
+        (self.d / 'out' / 'pipeline_status.json').write_text(json.dumps({'stages': {'deliver': {
+            'state': 'done', 'exit': 0, 'started': '2027-01-02 01:00:00', 'ended': '2027-01-02 01:01:00'}}}), encoding='utf-8')
         srv = sp.Popen([sys.executable, '-I', str(STUDIO / 'tools' / 'review_desk.py'), str(here / 'job.json'), '--port', '0', '--no-window'],
                        stdout=sp.PIPE, stderr=sp.STDOUT, text=True, env=env)
         try:
@@ -249,6 +304,12 @@ class Learn(unittest.TestCase):
         old = next(x for x in self.lines() if x['key'] == 'voice Narrator' and x['outcome'])
         self.assertEqual((old['outcome']['state'], old['outcome']['why']), ('changed', 'warmer for a children\'s story'))
         self.assertEqual((v['choice'], v['who']), (got['voice'], 'person (desk)'))
+        self.assertIn('How is "Chase test"?', got['bar'])
+        self.assertFalse(got['bar_after'], 'the question goes once answered')
+        m = LR.last_mark('chase_test')
+        self.assertEqual((m['choice'], m['why'], m['who']), ('good', 'the chase reads well', 'person (desk)'))
+        self.assertIn('lines to train on', got['counts'])
+        self.assertTrue((self.d / 'learning' / 'export' / 'train.jsonl').exists())
 
 
 if __name__ == '__main__':

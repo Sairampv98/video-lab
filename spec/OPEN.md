@@ -28,3 +28,7 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 96 | learning | "tool" lines name the program of each step; only the model generator (`model_from`) and the clip source are real alternatives today, so the other steps' lines teach little until a step can choose | enough for now |
 | 96 | learning | A draft run keeps nothing: only a real run whose deliver step is done marks the film's open lines kept | enough for now |
 | 96 | world | On the cloud machine the env step fails for the alpine story outlines (the_gift, rescue): "unknown species `limestone_talus`" from rootcause | not ours: sheet3d |
+| 97 | learning | A film's side comes from a hash of its id, so about one film in five is set aside, not exactly one in five; a film never changes side between exports | enough for now |
+| 97 | learning | The question after a render comes only while recording is on and only for a real (not draft) render; a film made by command is marked with `learn.py mark` | enough for now |
+| 97 | learning | A person's new choice counts as quality data only once the film gets a mark or passes verify; until then it is left out as unmarked | ask SAI |
+| 97 | desk-safe | `test_desk_safe` K5 ("leave_asks") fails about one run in three with "Node is detached from document", on the code before batch 96 too (7ebe359): the page test types while the page redraws | a wait in `desk_safe_page.mjs` |

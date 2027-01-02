@@ -11,7 +11,7 @@
 | [direction](direction/SPEC.md) | D | D1 to D3 approved, the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | done; the fresh-session check passed on 2 January (9 of 11, one stale answer fixed) | how a new session learns what exists |
 | [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |
-| [learning](learning/SPEC.md) | T | building: T1, T2, T5, T6 done (batch 96) | record good work, so that a small model can learn from it |
+| [learning](learning/SPEC.md) | T | done: T1 to T7 (batches 96, 97); T8 on SAI's computer | record good work, so that a small model can learn from it |
 | desk-place | L | not written | set pieces and people on a map |
 | scene-editors | E | waits for test results | Doop and the Manim editors: a person edits web and Manim scenes |
 | people | F | waits for test results | skin maps, head page, hair, clothes, Humanoit, our own versions of Epic's files |

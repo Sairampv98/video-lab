@@ -10,14 +10,15 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
   dialogue), batch 88 (desk-script S6 to S12: transitions and camera in the form, one check for form and step, Shotcut
   transitions back into script.json), batches 89 and 90 (desk-run R1 to R11: Stop, stopped steps, half-made files, the
   reason first, the top line, one step or from a step, notes run again or closed, approvals taken back, the live line,
-  no invented times, --only exit code), batch 96 (learning T1, T2, T5, T6: the learning record of choices, `tools/learn.py`).
+  no invented times, --only exit code), batches 96 and 97 (learning T1 to T7: the learning record of choices, `tools/learn.py`, the mark after a render, the export
+  split by film).
 - The fresh-session check of memory passed on 2 January (9 of 11; a stale answer in spec/memory/questions.md fixed).
 - Not merged: SAI's Windows computer tests `desk-spec` and merges. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
-- SAI's order (2 January): batch 97 (learning T3, T4, T7: the mark after a render, the counts, the split by film), then
-  91 to 95 in the order of spec/CLOUD_START.md. The merge of origin/linux-validation is in (7ebe359).
+- SAI (2 January): after batch 97, wait; do not start 91 until SAI says so. Then 91 to 95 in the order of spec/CLOUD_START.md.
+  The merge of origin/linux-validation is in (7ebe359).
 - What the batches left open: spec/OPEN.md.
 
 ## Waits for SAI

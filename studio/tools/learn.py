@@ -4,9 +4,11 @@ later learn to choose a template, a voice, an asset or a tool from what was chos
     python -I tools/learn.py status                  on or off, the folder, how many lines
     python -I tools/learn.py on | off                switch it on or off for this computer (the desk's Set up page does the same)
     python -I tools/learn.py film JOB.json           write the choices of one film that have no line yet (the run does this after each step)
-    python -I tools/learn.py export FILE [--with-closed-ai]   the lines to train on; text from a closed AI model is left out
+    python -I tools/learn.py mark JOB.json good|usable|bad [--why ...]   the person's mark for the film (the desk asks after a render)
+    python -I tools/learn.py export FOLDER [--with-closed-ai]   the quality lines, train.jsonl and test.jsonl split by film, and
+                                                                counts.json; unmarked lines and text from a closed AI model stay out
 
-The file lies outside the repo, in STUDIO_LEARN_DIR (default: a folder video-lab-learning in the home folder), a setting of this
+The file lies outside the repo (spec/learning T1 to T7), in STUDIO_LEARN_DIR (default: a folder video-lab-learning in the home folder), a setting of this
 computer like the output folder. Recording is off until STUDIO_LEARN=on (studio.local.env, or the Set up page). It never uploads.
 Before a line is written, keys, home paths and recordings or pictures are taken out of it (T5).
 """
@@ -161,15 +163,15 @@ def closed(who, source=''):
     return bool(CLOSED.search(f'{who} {source}'))
 
 
-def _line(film, kind, key, request, choices, choice, who, source, licence):
+def _line(film, kind, key, request, choices, choice, who, source, licence, why=''):
     shut = closed(who, source)
-    return scrub({'id': uuid.uuid4().hex[:12], 'time': datetime.now().isoformat(timespec='seconds'), 'film': film, 'kind': kind,
+    return scrub({**({'why': ' '.join(str(why).split())[:300]} if why else {}), 'id': uuid.uuid4().hex[:12], 'time': datetime.now().isoformat(timespec='seconds'), 'film': film, 'kind': kind,
                   'key': key, 'request': request, 'choices': list(choices or []), 'choice': choice, 'who': who,
                   'source': source, 'licence': licence, 'closed_ai': shut, 'train': not shut, 'video_lab': version(),
                   'outcome': None})
 
 
-def record(film, kind, key, request, choices, choice, who, source='', licence='', force=False):
+def record(film, kind, key, request, choices, choice, who, source='', licence='', force=False, why=''):
     """T1: one line for a decision. A choice that is already the open line for this film and key adds nothing; a different one
     closes the open line as changed (T2) and starts a new one. Returns the line, or None when recording is off or nothing changed."""
     if not enabled():
@@ -182,8 +184,8 @@ def record(film, kind, key, request, choices, choice, who, source='', licence=''
         if last and last.get('choice') == scrub(choice) and not force:
             return None
         if last and not last.get('outcome'):
-            last['outcome'] = scrub({'state': 'changed', 'to': choice, 'who': who, 'why': '', 'time': datetime.now().isoformat(timespec='seconds')})
-        new = _line(film, kind, key, request, choices, choice, who, source, licence)
+            last['outcome'] = scrub({'state': 'changed', 'to': choice, 'who': who, 'why': why if kind == 'mark' else '', 'time': datetime.now().isoformat(timespec='seconds')})
+        new = _line(film, kind, key, request, choices, choice, who, source, licence, why)
         lines.append(new)
         _write(lines)
         return new
@@ -211,7 +213,7 @@ def keep_all(film, who='program: deliver'):
     with _Lock(log_path()):
         lines, n = read(), 0
         for x in lines:
-            if x.get('film') == film and not x.get('outcome'):
+            if x.get('film') == film and not x.get('outcome') and x.get('kind') != 'mark':
                 x['outcome'] = {'state': 'kept', 'who': who, 'why': '', 'time': datetime.now().isoformat(timespec='seconds')}
                 n += 1
         if n:
@@ -353,7 +355,7 @@ def gone(film, keys_now, who='person', why=''):
     with _Lock(log_path()):
         lines, n = read(), 0
         for x in lines:
-            if x.get('film') == film and not x.get('outcome') and x.get('key') not in keys_now and x.get('kind') != 'template':
+            if x.get('film') == film and not x.get('outcome') and x.get('key') not in keys_now and x.get('kind') not in ('template', 'mark'):
                 x['outcome'] = scrub({'state': 'thrown_away', 'who': who, 'why': why, 'time': datetime.now().isoformat(timespec='seconds')})
                 n += 1
         if n:
@@ -384,11 +386,88 @@ def changed(here, out, old_doc, new_doc, who='person', why='', job=None):
     return n
 
 
+MARKS = ('good', 'usable', 'bad')
+
+
+def mark(film, m, why='', who='person'):
+    """T3: the person's mark for a whole film, good, usable or bad, with an optional reason; a new mark replaces the old one"""
+    if m not in MARKS:
+        raise ValueError(f'the mark is one of {", ".join(MARKS)}')
+    return record(film, 'mark', 'mark', f'how good is the film {film}', list(MARKS), m, who, 'the person', 'own work', force=True, why=why)
+
+
+def checked(film, name):
+    """T4: a check the film passed (the verify step): its lines count as quality data without a mark"""
+    return record(film, 'mark', f'check {name}', f'does the film {film} pass the {name} step', ['passed', 'failed'], 'passed',
+                  f'program: {name}', f'the {name} step', 'own work')
+
+
+def last_mark(film, lines=None):
+    """the newest mark a person gave this film, as its line, or None"""
+    return next((x for x in reversed(lines if lines is not None else read()) if x.get('film') == film and x.get('key') == 'mark'), None)
+
+
+def side(film):
+    """T7: one film in five is set aside for the test, by the film and never by the line; the same film always falls on the same side"""
+    import hashlib
+    return 'test' if int(hashlib.sha256(str(film).encode('utf-8')).hexdigest()[:8], 16) % 5 == 0 else 'train'
+
+
+def quality(x, marks, checks):
+    """T4: what a line is worth for training, with whether it is a failure; None when nobody marked it and no check passed"""
+    o = x.get('outcome') or {}
+    if o.get('state') in ('changed', 'thrown_away') and str(o.get('who', '')).startswith('person'):      # not a program's or a model's
+        return ('changed by a person' if o['state'] == 'changed' else 'thrown away by a person'), True
+    m = marks.get(x.get('film'))
+    if m:
+        return m, m == 'bad'
+    if x.get('film') in checks:
+        return 'passed check', False
+    return None, False
+
+
 def export(dest, with_closed=False):
-    """the lines to train on, to a file the person names (T6): text from a closed AI model stays out unless asked"""
-    lines = [x for x in read() if with_closed or x.get('train', True)]
-    Path(dest).write_text(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in lines), encoding='utf-8')
-    return {'written': len(lines), 'left_out_closed_ai': 0 if with_closed else sum(1 for x in read() if not x.get('train', True))}
+    """T4, T6, T7: the lines that count as quality data, into dest/train.jsonl and dest/test.jsonl, split by film, with the counts
+    in dest/counts.json; unmarked lines and text from a closed AI model stay out (the latter unless asked)"""
+    lines = read()
+    marks = {}
+    for x in lines:
+        if x.get('key') == 'mark':
+            marks[x.get('film')] = x.get('choice')
+    checks = {x.get('film') for x in lines if str(x.get('key', '')).startswith('check ') and x.get('choice') == 'passed'}
+    sides = {'train': [], 'test': []}
+    counts = {k: 0 for k in MARKS + ('passed check', 'changed by a person', 'thrown away by a person')}
+    counts.update(failures=0, left_out_unmarked=0, left_out_closed_ai=0)
+    for x in lines:
+        if x.get('kind') == 'mark':
+            continue
+        if not with_closed and not x.get('train', True):
+            counts['left_out_closed_ai'] += 1
+            continue
+        q, failed = quality(x, marks, checks)
+        if q is None:
+            counts['left_out_unmarked'] += 1
+            continue
+        counts[q] += 1
+        counts['failures'] += failed
+        sides[side(x.get('film'))].append(dict(x, quality=q, failure=failed, mark=marks.get(x.get('film'))))
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    for k, v in sides.items():
+        (dest / f'{k}.jsonl').write_text(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in v), encoding='utf-8')
+    counts.update({k: len(v) for k, v in sides.items()})
+    counts.update({f'films_{k}': len({x['film'] for x in v}) for k, v in sides.items()})
+    (dest / 'counts.json').write_text(json.dumps(counts, indent=1) + '\n', encoding='utf-8')
+    return counts
+
+
+def said(c):
+    """the counts of an export in words"""
+    films = lambda n: f"{n} film{'' if n == 1 else 's'}"          # noqa: E731
+    return (f"{c['train']} lines to train on ({films(c['films_train'])}) and {c['test']} set aside to test ({films(c['films_test'])}): "
+            f"{c['good']} good, {c['usable']} usable, {c['bad']} bad, {c['passed check']} passed the check, "
+            f"{c['changed by a person']} changed and {c['thrown away by a person']} thrown away by a person; {c['failures']} of them failures. "
+            f"Left out: {c['left_out_unmarked']} with no mark, {c['left_out_closed_ai']} written by a closed AI model")
 
 
 def main(argv=None):
@@ -397,7 +476,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('status'); sub.add_parser('on'); sub.add_parser('off')
     f = sub.add_parser('film'); f.add_argument('job')
-    e = sub.add_parser('export'); e.add_argument('file'); e.add_argument('--with-closed-ai', action='store_true')
+    e = sub.add_parser('export'); e.add_argument('folder'); e.add_argument('--with-closed-ai', action='store_true')
+    m = sub.add_parser('mark'); m.add_argument('job'); m.add_argument('mark', choices=MARKS); m.add_argument('--why', default='')
     a = ap.parse_args(argv)
     if a.cmd in ('on', 'off'):
         s = switch(a.cmd == 'on')
@@ -416,8 +496,18 @@ def main(argv=None):
         print(f'LEARN {n} new lines in {scrub(str(log_path()))}')
         return 0
     if a.cmd == 'export':
-        r = export(a.file, a.with_closed_ai)
-        print(f"LEARN {r['written']} lines written; {r['left_out_closed_ai']} lines by a closed AI model left out")
+        r = export(a.folder, a.with_closed_ai)
+        print(f'LEARN {said(r)}. In {scrub(str(Path(a.folder).resolve()))}: train.jsonl, test.jsonl, counts.json')
+        return 0
+    if a.cmd == 'mark':
+        if not enabled():
+            print('LEARN recording is off: no mark kept (python -I tools/learn.py on)'); return 1
+        import pipeline as PL
+        job, _, out, _ = PL.load_job(Path(a.job))
+        sp = Path(a.job).resolve().parent / 'script.json'
+        film = film_id(json.loads(sp.read_text(encoding='utf-8')) if sp.exists() else None, job)
+        mark(film, a.mark, a.why)
+        print(f'LEARN {film} is marked {a.mark}' + (f' ({a.why})' if a.why else ''))
         return 0
 
 

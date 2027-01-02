@@ -782,7 +782,8 @@ class Desk:
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
                     proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
-                    log=self.tail(), dry=self.dry, live=PL.live(self.out), learning=learning_on())
+                    log=self.tail(), dry=self.dry, live=PL.live(self.out), learning=learning_on(),
+                    mark_ask=self.mark_ask(recs, mine))
 
     def tail(self, n=40):
         if not self.log_path.exists():
@@ -1114,6 +1115,44 @@ class Desk:
         self.save(st)
         return {'ok': True, 'out': f'{what}, saved in script.json' + ''.join(f'; {x}' for x in said) + '; press Run on / re-render to hear and see it'
                                   + (' (tick "draft" for a quick check)' if rerun else '')}
+
+    def mark_ask(self, recs, mine):
+        """T3: after a render that made the finished film (deliver done, not a draft), the desk asks once: good, usable or bad.
+        None when recording is off, the film already has a newer mark, or the person pressed Not now for this render"""
+        try:
+            dl = recs.get('deliver') or {}
+            if dl.get('state') != 'done' or dl.get('draft') or not learning_on():
+                return None
+            if mine.get('mark_not_now') == dl.get('ended'):
+                return None
+            import learn as LR
+            film = LR.film_id(self.script(), self.job)
+            m = LR.last_mark(film)
+            if m and m.get('time', '').replace('T', ' ') >= str(dl.get('ended') or ''):
+                return None
+            return {'film': film, 'title': self.job.get('title') or film, 'rendered': dl.get('ended'), 'was': (m or {}).get('choice')}
+        except Exception:  # noqa: BLE001
+            return None
+
+    def mark_film(self, d):
+        """T3: one click gives the film its mark (the reason may stay empty); Not now hides the question until the next render"""
+        import learn as LR
+        recs = PL.load_recs(self.out)
+        if d.get('not_now'):
+            st = self.load(); st['mark_not_now'] = (recs.get('deliver') or {}).get('ended'); self.save(st)
+            return {'ok': True}
+        if not LR.enabled():
+            return {'ok': False, 'error': 'Your choices are not recorded, so the mark was not kept. Switch it on on the Set up page.'}
+        film = LR.film_id(self.script(), self.job)
+        LR.mark(film, str(d.get('mark')), str(d.get('why') or ''), who='person (desk)')
+        return {'ok': True, 'out': f'Marked {d.get("mark")}' + (f': {d.get("why")}' if d.get('why') else '') + '. Kept in the learning record.'}
+
+    def learn_export(self):
+        """T4, T7: the quality lines split by film, into export/ in the learning folder, with the counts in words"""
+        import learn as LR
+        dest = LR.folder() / 'export'
+        c = LR.export(dest)
+        return {'ok': True, 'counts': c, 'folder': LR.scrub(str(dest)), 'out': LR.said(c) + '.'}
 
     def learn_thumbnail(self, was, pick, why=''):
         try:
@@ -2100,6 +2139,10 @@ def make_handler(desk, key):
                     if res.get('ok', True):
                         desk.learn_changes(before, d.get('why'))
                     return self.send(200, res)
+                if u.path == '/api/mark':
+                    return self.send(200, desk.mark_film(d))
+                if u.path == '/api/learn_export':
+                    return self.send(200, desk.learn_export())
                 if u.path == '/api/learn':
                     return self.send(200, desk.learn_switch(d.get('on')))
                 if u.path == '/api/models':

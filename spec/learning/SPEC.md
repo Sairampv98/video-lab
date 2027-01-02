@@ -1,6 +1,6 @@
 # Learning: video-lab records good work, so that a small model can learn from it
 
-State: **building**, approved by SAI on 2 January 2027; T1, T2, T5, T6 done in batch 96. Index: [../INDEX.md](../INDEX.md)
+State: **done here**, approved by SAI on 2 January 2027; T1, T2, T5, T6 done in batch 96, T3, T4, T7 in batch 97; T8 on SAI's computer. Index: [../INDEX.md](../INDEX.md)
 
 ## Why
 
@@ -8,7 +8,7 @@ SAI: start recording quality data from video-lab now, so that we can train our o
 
 ## What already exists
 
-Render times in `timings.jsonl`, scripts and timelines of each film, the asset library (approved, not built), the private repo `video-lab-training`. Since batch 96, `tools/learn.py` writes `decisions.jsonl`: the run adds a film's choices after each step (`pipeline.py`), the desk's saves add their outcome with the reason from the header box, the driver's `set` is a choice of its model, `new_project.py` records the template. The settings are `STUDIO_LEARN` (on or off) and `STUDIO_LEARN_DIR` (default: video-lab-learning in the home folder) in this computer's settings file; a script's optional `written_by` names who wrote its words. Nothing yet asks whether SAI liked the result (T3).
+Render times in `timings.jsonl`, scripts and timelines of each film, the asset library (approved, not built), the private repo `video-lab-training`. Since batch 96, `tools/learn.py` writes `decisions.jsonl`: the run adds a film's choices after each step (`pipeline.py`), the desk's saves add their outcome with the reason from the header box, the driver's `set` is a choice of its model, `new_project.py` records the template. The settings are `STUDIO_LEARN` (on or off) and `STUDIO_LEARN_DIR` (default: video-lab-learning in the home folder) in this computer's settings file; a script's optional `written_by` names who wrote its words. Since batch 97 the desk asks good, usable or bad after a render that made the finished film (a bar with a reason and Not now; `learn.py mark`), the verify step is a passed check, and `learn.py export FOLDER` (Export for training on Set up) writes train.jsonl, test.jsonl and counts.json. A film's side comes from a hash of its id: about one film in five, the same side every time.
 
 ## Two models, two kinds of data
 

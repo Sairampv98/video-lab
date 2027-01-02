@@ -799,7 +799,8 @@ def _run_job(job, out, ctx, a, job_path, recs):
 
 def learned(job, ctx, out, sid, draft=False, recs=None):
     """spec/learning T1, T2: after each step, the film's choices that have no line yet go into decisions.jsonl; a delivered
-    film (not a draft) keeps its open lines. Only when recording is switched on; it never stops the run"""
+    film (not a draft) keeps its open lines, and its verify step is a passed check (T4). Only when recording is switched on;
+    it never stops the run"""
     try:
         import learn as LR
         if not LR.enabled():
@@ -808,6 +809,8 @@ def learned(job, ctx, out, sid, draft=False, recs=None):
         if sid in ('deliver', 'verify') and not draft and ((recs or {}).get('deliver') or {}).get('state') == 'done':
             d = json.loads((Path(ctx['here']) / 'script.json').read_text(encoding='utf-8'))
             LR.keep_all(LR.film_id(d, job))
+            if sid == 'verify':                  # T4: a film that passed its checks counts as quality data without a mark
+                LR.checked(LR.film_id(d, job), 'verify')
     except Exception as e:  # noqa: BLE001
         print(f'LEARN could not record this step\'s choices: {e}')
 

@@ -49,6 +49,7 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 .cues tr.now{background:#1a2638}.cues textarea.t{width:100%;box-sizing:border-box;resize:vertical;font:inherit;min-height:2.6em}.cues input.n{width:76px}
 #wavebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#05080c}
 #wave{display:block;width:100%;height:90px;cursor:pointer}
+#markbar{position:fixed;left:246px;bottom:160px;background:#16202c;border:1px solid var(--acc);padding:8px 12px;border-radius:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:720px;z-index:5}
 .toast{position:fixed;right:16px;bottom:160px;background:#1f2a37;border:1px solid #2b3644;padding:8px 12px;border-radius:8px;max-width:420px}
 </style></head>
 <body>
@@ -62,6 +63,7 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 <nav id="nav"></nav>
 <main id="main"></main>
 <footer id="log"></footer>
+<div id="markbar" style="display:none"></div>
 <script type="module">
 const KEY = '__KEY__';
 const START_PAGE = new URLSearchParams(location.search).get('page');
@@ -94,6 +96,7 @@ function soft() {               // the header, the log and the step list: redraw
     + (S.dry ? '  ·  dry run (programs are not opened)' : '');
   if ($('#stoprun')) $('#stoprun').style.display = S.running ? '' : 'none';     // R1: Stop while a run goes
   if ($('#learnwhy')) $('#learnwhy').style.display = S.learning ? '' : 'none';             // spec/learning T2: only while choices are recorded
+  drawMark();
   $('#rerender').disabled = S.running;
   const lg = $('#log'), atEnd = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 4;
   lg.textContent = S.log.join('\n'); if (atEnd) lg.scrollTop = 1e9;
@@ -552,6 +555,22 @@ async function drawSetup(m) {
   $('#setupagain').onclick = () => drawSetup(m);
   wireLearn();
 }
+// spec/learning T3: after a render that made the finished film, one click gives it a mark; Not now waits for the next render
+let MARKED = null;
+function drawMark() {
+  const bar = $('#markbar'), A = S.mark_ask;
+  if (!A || MARKED === A.rendered) { bar.style.display = 'none'; bar.dataset.for = ''; return; }
+  if (bar.dataset.for === A.rendered) { bar.style.display = 'flex'; return; }     // keeps a reason being typed
+  bar.dataset.for = A.rendered;
+  bar.innerHTML = `<b>How is "${esc(A.title)}"?</b> <button data-mark="good">Good</button> <button data-mark="usable">Usable</button>
+    <button data-mark="bad">Bad</button> <input type="text" id="markwhy" placeholder="why (optional)" size="20" maxlength="300">
+    <button id="marknot" class="dim" title="Ask again after the next render">Not now</button>`;
+  bar.style.display = 'flex';
+  bar.querySelectorAll('[data-mark]').forEach(b => b.onclick = async () => {
+    const r = await post('/api/mark', {mark: b.dataset.mark, why: $('#markwhy').value.trim()}); toast(r.out || r.error);
+    if (r.ok) { MARKED = A.rendered; drawMark(); } });
+  $('#marknot').onclick = async () => { await post('/api/mark', {not_now: true}); MARKED = A.rendered; drawMark(); };
+}
 // spec/learning T5: the record of choices (tools/learn.py) is on this computer only, and can be switched off here
 function learnBox(L) {
   if (!L) return '';
@@ -560,7 +579,9 @@ function learnBox(L) {
     <p class="dim">When it is on, each choice of a template, voice, model, camera, transition and program goes into one file on this
     computer, with what else was offered and whether you kept it, so that a small model can learn from it later. No keys, no home
     folder names, no sounds or pictures. Nothing is uploaded.</p>
-    <button id="learnswitch" class="${L.on ? '' : 'primary'}">${L.on ? 'Stop recording' : 'Record my choices'}</button></div>`;
+    <button id="learnswitch" class="${L.on ? '' : 'primary'}">${L.on ? 'Stop recording' : 'Record my choices'}</button>
+    ${L.on ? `<button id="learnexport" title="Writes train.jsonl and test.jsonl into the learning folder: only marked lines, one film in five set aside to test. Nothing is uploaded.">Export for training</button>` : ''}
+    <p id="learncounts" class="dim"></p></div>`;
 }
 function wireLearn() {
   const b = $('#learnswitch'); if (!b) return;
@@ -568,6 +589,10 @@ function wireLearn() {
     const on = !S.learning;
     const j = await api('/api/learn', {on});
     if (j.ok && $('#learnbox')) $('#learnbox').outerHTML = learnBox(j), wireLearn();
+  };
+  if ($('#learnexport')) $('#learnexport').onclick = async () => {       // T4, T7: how many of each, where the files are
+    const j = await post('/api/learn_export', {});
+    $('#learncounts').textContent = j.ok ? `${j.out} In ${j.folder}.` : (j.error || 'failed');
   };
 }
 // ---- Parts (batch 71, "See the parts" in docs/ASSET_EDITOR_PLAN.md): every model of this job, from tools/asset_parts.py,

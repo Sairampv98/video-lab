@@ -23,3 +23,8 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 89 | desk-run | A program that leaves its parent on purpose (starts itself again in the background and its starter ends) is not found by Stop on Linux, unless it stays in the step's group | enough for now; none of our steps does it |
 | 89 | desk-run | The top line also says "next: 'x'" when nothing runs and nothing failed, where it said "running / next" before | enough for now |
 | 88 | desk-script | `projects/anim_check` passes "check" only with its pictures (`run.sh` copies the walker's): without them Sam's cape is refused (fault 19). `tests/test_script_check.py` now gives it them | enough for now |
+| 96 | learning | The record is off after a fresh clone, and the code cannot tell SAI's computer from one: SAI switches it on once on Set up (spec said "on for SAI's computer") | SAI's computer |
+| 96 | learning | A script made before recording, or written elsewhere, is taken as the person's words unless its `written_by` names the writer (T6): scripts Claude wrote in a chat need `written_by` set | ask SAI |
+| 96 | learning | "tool" lines name the program of each step; only the model generator (`model_from`) and the clip source are real alternatives today, so the other steps' lines teach little until a step can choose | enough for now |
+| 96 | learning | A draft run keeps nothing: only a real run whose deliver step is done marks the film's open lines kept | enough for now |
+| 96 | world | On the cloud machine the env step fails for the alpine story outlines (the_gift, rescue): "unknown species `limestone_talus`" from rootcause | not ours: sheet3d |

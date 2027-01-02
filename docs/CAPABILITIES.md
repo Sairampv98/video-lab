@@ -1,6 +1,6 @@
 # What video-lab can do
 
-Updated 1 January 2027, from the audit's section 6 and appendix A ([the audit](research/2027-01-01-audit/AUDIT.md)). At most 150 lines.
+Updated 2 January 2027 (learning record, batch 96), from the audit's section 6 and appendix A ([the audit](research/2027-01-01-audit/AUDIT.md)). At most 150 lines.
 Each line: what it can do, where, what it cannot, and whether a person reaches it in the desk (no file, no command).
 Every file and folder of `studio/tools` is named once: as an ability below, or under Internal. The new-computer check checks that.
 Change this file in the same commit when something new can be done (spec/memory M5).
@@ -13,6 +13,7 @@ Change this file in the same commit when something new can be done (spec/memory 
 - **Script form**: about 115 of 445 script fields; dialogue lines (speaker, words, voice, speed, Listen); transitions with a working length and the fields of their kind; all camera fields and keys; the last ten versions can be restored (Earlier versions, the desk's `keep_version`); Undo remove. One check for the form and the step "check" says what a later step would refuse (faults 1, 10, 19, 22). `script3d.py` (check and 9 other steps), `script_check.py`. Cannot: a person inside a rock. Desk: partly.
 - **Running the steps**: runs only what changed, review stops, notes, draft; Stop ends the run and every program it started (`pipeline.py stop` too); a stopped or killed step shows "stopped", its half-made files go, and it runs again; a failed step keeps its reason in one sentence; the top line says what the film waits for, and while a step runs its time so far and newest log line; run one step or from a step (`--redo`), out-of-date later steps named; a note run again or closed; an approval taken back (`unapprove`); the plan says "not known yet" for a step never run. `pipeline.py`. Cannot: time limit. Desk: all of these yes.
 - **Driver**: a language model takes the review stops with your key. `driver.py`. Cannot: a server error ends it with a raw message. Desk: yes, after a key in studio.env.
+- **Learning record**: every choice of a film (template, voice per speaker, model source, clip source, landscape, camera, transition, thumbnail, the program of each step) gets one line in `decisions.jsonl` with the request, what else was offered, who chose and the version; later its outcome (kept, changed to what with your reason, thrown away). Keys, home paths, sounds and pictures are taken out; text from a closed AI model is marked and left out of the export. On this computer only, in a folder outside the repo; off until switched on. `learn.py`. Cannot yet: the good/usable/bad mark, counts, the split by film (batch 97). Desk: switch on Set up, the reason box in the header.
 - **New computer**: one start file, pinned programs, checks by checksum; what is missing in plain words. `setup_windows.ps1`, `install_toolchain.ps1`, `linux/` (Ubuntu and the cloud machine), `setup_check.py`, `newpc_check.py`, `check_pins.py`, `build_toolchain_bundle.py`. Cannot: needs Git and Chrome first; much free disk. Desk: Set up page.
 
 ## People and models

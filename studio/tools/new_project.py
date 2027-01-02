@@ -116,6 +116,17 @@ def write_job(path, job):
     path.write_text(json.dumps(head, ensure_ascii=False, indent=1)[:-2] + ',\n "stages": [\n' + rows + '\n ]\n}\n', encoding='utf-8')
 
 
+def learned(d, seed, title):
+    """spec/learning T1: which story outline a new video started from (or the plain starter) is a choice of template"""
+    try:
+        import learn as LR
+        if LR.enabled():
+            LR.record(d['id'], 'template', 'template', f'a new video: {title or d.get("title") or d["id"]}', ['starter'] + list(seeds()),
+                      seed or 'starter', 'person', 'templates/story_seeds.json' if seed else 'new_project.py', 'video-lab (this repo)')
+    except Exception as e:  # noqa: BLE001
+        print(f'LEARN could not record the template: {e}')
+
+
 def main(argv):
     ap = argparse.ArgumentParser(prog='script3d.py new', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('folder', nargs='?')
@@ -144,6 +155,7 @@ def main(argv):
         d = from_seed(pid, a.title, a.seed) if a.seed else starter(pid, a.title or pid.replace('_', ' ').capitalize())
         script.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
         print(f'NEW wrote {script}')
+        learned(d, a.seed, a.title)
     elif a.title:
         print('NEW: script.json is there already, so --title was not used; change "title" in it')
     import script3d as S

@@ -23,7 +23,7 @@ For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics c
 | 93 | desk-projects | P4 to P8 | open | |
 | 94 | library | A1, A2, A4, A5, A8, A11, A12 | open | |
 | 95 | library | A3, A6, A7, A9, A10, A13 | open | |
-| 96 | learning | T1, T2, T5, T6 | open; do it right after batch 90 | |
+| 96 | learning | T1, T2, T5, T6 | done | 2 January, COMMIT: `tools/learn.py` writes decisions.jsonl outside the repo (off until Set up switches it on): template, voices, models and what the models step made of them, clip sources, landscapes, camera, transitions, thumbnail and each step's program, added by the run after each step; the desk's saves give the old line its new choice and the reason from the header box, removed scenes are thrown away, a delivered film keeps the rest; no keys, home paths, sounds or pictures; closed-AI text marked and left out of the export (`tests/test_learn.py`, pages in Chrome too) |
 | 97 | learning | T3, T4, T7 | open; right after 96 | |
 
 K12 and the Windows side of R1 and P1 to P8 are done on SAI's computer, because they need Windows. T8 is done there too.

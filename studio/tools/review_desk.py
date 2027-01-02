@@ -782,7 +782,7 @@ class Desk:
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
                     proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
-                    log=self.tail(), dry=self.dry, live=PL.live(self.out))
+                    log=self.tail(), dry=self.dry, live=PL.live(self.out), learning=learning_on())
 
     def tail(self, n=40):
         if not self.log_path.exists():
@@ -1056,10 +1056,32 @@ class Desk:
         return {'ok': True, 'sample': wav.as_posix() if wav.exists() else None,
                 'out': None if wav.exists() else 'dry run: nothing is spoken'}
 
+    # ---- spec/learning: the record of choices (tools/learn.py), switched on or off on the Set up page
+    def learn_changes(self, before, why=''):
+        """T2: each choice a save changed gets its outcome and a new line made by the person; a fault here never stops a save"""
+        try:
+            import learn as LR
+            if LR.enabled():
+                LR.changed(self.here, self.out, before, self.script(), who='person (desk)', why=why or '', job=self.job)
+        except Exception as e:  # noqa: BLE001
+            self.append_log(f'the learning record could not take this change: {e}')
+
+    def learn_switch(self, on):
+        import learn as LR
+        if on is not None:
+            LR.switch(bool(on))
+        s = LR.status()
+        return dict(s, ok=True, out=(f"Your choices are recorded for learning, in {s['file']}. Nothing leaves this computer."
+                                     if s['on'] else 'Your choices are not recorded.') if on is not None else None)
+
     def choice_save(self, kind, d):
         if kind == 'thumbnail':
+            was = (json.loads((self.out / 'thumbnail.json').read_text(encoding='utf-8')).get('pick')
+                   if (self.out / 'thumbnail.json').exists() else None)
             r = subprocess.run([sys.executable, '-I', str(HERE / 'thumbnail.py'), 'pick', str(self.out), str(d['design'])],
                                capture_output=True, text=True)
+            if r.returncode == 0 and was != d['design']:
+                self.learn_thumbnail(was, str(d['design']), d.get('why'))
             return {'ok': r.returncode == 0, 'out': (r.stdout + r.stderr)[-600:] if r.returncode else
                     f'{d["design"]} is the thumbnail now (thumbnail.jpg updated; no re-render needed)'}
         sp = self.here / 'script.json'
@@ -1092,6 +1114,22 @@ class Desk:
         self.save(st)
         return {'ok': True, 'out': f'{what}, saved in script.json' + ''.join(f'; {x}' for x in said) + '; press Run on / re-render to hear and see it'
                                   + (' (tick "draft" for a quick check)' if rerun else '')}
+
+    def learn_thumbnail(self, was, pick, why=''):
+        try:
+            import learn as LR
+            if not LR.enabled():
+                return
+            doc = self.script() or {}
+            film = LR.film_id(doc, self.job)
+            designs = [x['id'] for x in json.loads((self.out / 'thumbnail.json').read_text(encoding='utf-8')).get('designs', [])]
+            ask = f'the thumbnail of {doc.get("title") or film}'
+            if was and not any(x.get('film') == film and x.get('key') == 'thumbnail' for x in LR.read()):
+                LR.record(film, 'asset', 'thumbnail', ask, designs, was, 'program: thumbnail.py', 'thumbnail.json', 'own work')
+            LR.outcome(film, 'thumbnail', 'changed', to=pick, who='person (desk)', why=why or '')
+            LR.record(film, 'asset', 'thumbnail', ask, designs, pick, 'person (desk)', 'thumbnail.json', 'own work')
+        except Exception as e:  # noqa: BLE001
+            self.append_log(f'the learning record could not take this change: {e}')
 
     # ---- the LLM driver (tools/driver.py, studio/DRIVING.md): the LLM set in studio.env takes the review stops
     def driver_data(self):
@@ -2050,22 +2088,26 @@ def make_handler(desk, key):
                     return self.send(200, desk.line_sample(d.get('text'), str(d.get('voice')), d.get('speed')))
                 if u.path == '/api/script_versions':
                     return self.send(200, desk.script_versions())
-                if u.path == '/api/script_restore':
-                    return self.send(200, desk.script_restore(str(d.get('name'))))
-                if u.path == '/api/script_save':
-                    return self.send(200, desk.script_save(d.get('script')))
+                saves = {'/api/script_restore': lambda: desk.script_restore(str(d.get('name'))),
+                         '/api/script_save': lambda: desk.script_save(d.get('script')),
+                         '/api/models_save': lambda: desk.models_save(d['group'], d['id'], d['fields']),
+                         '/api/moves_save': lambda: desk.moves_save(d), '/api/bends_save': lambda: desk.bends_save(d),
+                         '/api/choice': lambda: desk.choice_save(d['kind'], d),
+                         '/api/fields': lambda: save_fields(desk.here, d['group'], d['id'], d['fields']) or {'ok': True}}
+                if u.path in saves:                       # spec/learning T2: what a save changed goes into the learning record
+                    before = desk.script()
+                    res = saves[u.path]()
+                    if res.get('ok', True):
+                        desk.learn_changes(before, d.get('why'))
+                    return self.send(200, res)
+                if u.path == '/api/learn':
+                    return self.send(200, desk.learn_switch(d.get('on')))
                 if u.path == '/api/models':
                     return self.send(200, desk.models_data())
                 if u.path == '/api/parts':
                     return self.send(200, desk.parts_data())
-                if u.path == '/api/models_save':
-                    return self.send(200, desk.models_save(d['group'], d['id'], d['fields']))
                 if u.path == '/api/moves':
                     return self.send(200, desk.moves_data())
-                if u.path == '/api/moves_save':
-                    return self.send(200, desk.moves_save(d))
-                if u.path == '/api/bends_save':
-                    return self.send(200, desk.bends_save(d))
                 if u.path == '/api/model_unupload':
                     return self.send(200, desk.model_unupload(d['id']))
                 if u.path == '/api/driver':
@@ -2074,8 +2116,6 @@ def make_handler(desk, key):
                     return self.send(200, desk.driver_start(d.get('steps', 20)))
                 if u.path == '/api/choices':
                     return self.send(200, desk.choices_data())
-                if u.path == '/api/choice':
-                    return self.send(200, desk.choice_save(d['kind'], d))
                 if u.path == '/api/voice_sample':
                     return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/setup':
@@ -2087,9 +2127,6 @@ def make_handler(desk, key):
                     return self.send(200, {'ok': True, 'seeds': [{'id': k, 'name': o['name'], 'hook': o['hook']} for k, o in NP.seeds().items()]})
                 if u.path == '/api/looks_fake':
                     return self.send(200, {'ok': True, 'text': LOOKS_FAKE.read_text(encoding='utf-8') if LOOKS_FAKE.exists() else ''})
-                if u.path == '/api/fields':
-                    save_fields(desk.here, d['group'], d['id'], d['fields'])
-                    return self.send(200, {'ok': True})
             except (KeyError, ValueError) as e:
                 return self.send(400, {'ok': False, 'error': str(e)})
             except Exception as e:                                # K7: any other fault is said in words, and the desk goes on
@@ -2109,11 +2146,21 @@ def make_handler(desk, key):
 LOOKS_FAKE = Path(__file__).resolve().parents[2] / '.claude' / 'skills' / 'film' / 'looks_fake.md'   # the film skill's checklist
 
 
+def learning_on():
+    """spec/learning T5: whether this computer records choices (tools/learn.py)"""
+    try:
+        import learn as LR
+        return LR.enabled()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def setup_list():
     """The Set up page: what this computer has and needs (tools/setup_check.py --json), run fresh each time."""
     r = subprocess.run([sys.executable, '-I', str(HERE / 'setup_check.py'), '--json'], capture_output=True, text=True, timeout=300)
     try:
-        return dict(json.loads(r.stdout), ok_run=True)
+        import learn as LR
+        return dict(json.loads(r.stdout), ok_run=True, learning=LR.status())
     except ValueError:
         return {'ok': False, 'error': 'setup_check.py did not answer: ' + (r.stderr or r.stdout)[-600:]}
 

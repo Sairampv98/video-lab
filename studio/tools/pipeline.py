@@ -743,6 +743,7 @@ def _run_job(job, out, ctx, a, job_path, recs):
                 recs[sid]['review'].pop('rerun', None)
             ran.append(sid)
             print(f'[{i}/{len(stages)}] {sid}: done in {wall}s  ({len(files)} outputs)' + ('  DRAFT' if draft else ''))
+            learned(job, ctx, out, sid, draft, recs)
             if mode == 'stop':
                 if reviewable(st, ctx):
                     rv = make_sheet(st, ctx, out, recs, pause=True)
@@ -794,6 +795,21 @@ def _run_job(job, out, ctx, a, job_path, recs):
         chosen = [recs.get(s, {}).get('state') == 'done' for s in only if s in stage_ids(job)]
         return 0 if chosen and all(chosen) and not selected_failed else 1
     return 0 if (all_done and not selected_failed) else 1
+
+
+def learned(job, ctx, out, sid, draft=False, recs=None):
+    """spec/learning T1, T2: after each step, the film's choices that have no line yet go into decisions.jsonl; a delivered
+    film (not a draft) keeps its open lines. Only when recording is switched on; it never stops the run"""
+    try:
+        import learn as LR
+        if not LR.enabled():
+            return
+        LR.note_film(ctx['here'], out, job)
+        if sid in ('deliver', 'verify') and not draft and ((recs or {}).get('deliver') or {}).get('state') == 'done':
+            d = json.loads((Path(ctx['here']) / 'script.json').read_text(encoding='utf-8'))
+            LR.keep_all(LR.film_id(d, job))
+    except Exception as e:  # noqa: BLE001
+        print(f'LEARN could not record this step\'s choices: {e}')
 
 
 def stage_ids(job):

@@ -9,6 +9,7 @@
     "format": {"const": "video_script.v1"},
     "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
     "title": {"type": "string"},
+    "written_by": {"type": "string", "description": "who wrote the script's words when not the person, e.g. an AI model by name; the learning record (tools/learn.py, spec/learning T6) marks them and leaves text of a closed model out of training"},
     "style": {"type": "string", "description": "one line for every picture prompt, for example 'stylised 3D render, like a 3D animated film'"},
     "fps": {"type": "integer", "default": 24},
     "on_twos": {"type": "boolean", "default": false, "description": "anime timing: characters' clips hold each pose for two frames (12 drawings a second at 24 fps) while the camera, rain and effects move on every frame; a scene can say otherwise"},

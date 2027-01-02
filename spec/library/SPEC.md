@@ -1,6 +1,8 @@
 # Library: every asset is kept once and can be found again
 
-State: **approved** by SAI on 1 January 2027. Index: [../INDEX.md](../INDEX.md). Needs: P1, M1.
+State: **approved** by SAI on 1 January 2027; A1, A2, A4, A5, A8, A11, A12 built in batch 94 (2 January). Index: [../INDEX.md](../INDEX.md). Needs: P1, M1.
+
+Batch 94: `studio/tools/library.py` (keep, find, show, index, check), the folder from `paths.library()` (VIDEO_LAB_LIBRARY, else `video-lab-library` beside the projects folder), "Keep in library" on each model, picture and sound of a step's page, and the desk's Library page (`tests/test_library.py`). Search: words of name, title, words, kind, notes and films, weighted in that order; a plural, a start of a word, one typing mistake (two in a long word) and two words written as one are forgiven; ties go to the card whose title names it first. 30 of the 30 searches in the test are right; 2,038 cards answer in about 70 ms here, cold.
 
 ## Why
 

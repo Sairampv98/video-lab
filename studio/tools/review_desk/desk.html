@@ -122,6 +122,7 @@ function pageSig() {
   if (cur === '__setup') return 'setup';
   if (cur === '__parts') return 'parts';
   if (cur === '__new') return 'new';
+  if (cur === '__library') return 'library';
   const s = S.stages.find(x => x.id === cur);
   return JSON.stringify(s ? [s.state, s.reason, s.out_of_date, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
@@ -159,6 +160,7 @@ async function load() {
   if (cur === '__setup' && $('#setup')) return;            // and the Set up page
   if (cur === '__parts' && $('#parts')) return;            // and the Parts page
   if (cur === '__new' && $('#newvideo')) return;           // and the New video page
+  if (cur === '__library' && $('#library')) return;        // and the Library page
   keepUI(draw); SIG = pageSig();
 }
 function drawNav() {
@@ -175,6 +177,7 @@ function drawNav() {
   mk('__moves', 'Movements: clips for each character', '', '★');
   mk('__parts', 'Parts: every model, part by part', '', '★');
   mk('__driver', 'Driver: an LLM at the review stops', '', '★');
+  mk('__library', 'Library: every asset kept, found by words', '', '▤');     // spec/library A4
   mk('__setup', 'Set up: what this computer needs', '', '⚙');
 }
 // K5: a page with changes that are not saved says so before another page opens. DIRTY = {page, save}: save is the page's
@@ -212,6 +215,7 @@ function draw() {
   if (cur === '__setup') return drawSetup(m);
   if (cur === '__parts') return drawParts(m);
   if (cur === '__new') return drawNew(m);
+  if (cur === '__library') return drawLibrary(m);
   const s = S.stages.find(x => x.id === cur); if (!s) return;
   const rv = s.review || {};
   const assets = s.assets;
@@ -255,9 +259,10 @@ function draw() {
   for (const a of assets) {
     const d = document.createElement('div'); d.className = 'asset' + (a.id === A ? ' a' : '') + (a.id === B ? ' b' : '');
     d.innerHTML = `<div class="row"><span class="name">${esc(a.name)}</span><span class="dim">${esc(a.kind)}${a.standin ? ', stand-in' : ''}${a.edited_copy ? ', your copy in sound_edits/ is used' : ''}</span>
-        <button data-p="A">A</button><button data-p="B">B</button></div><div class="eds"></div>`;
+        <button data-p="A">A</button><button data-p="B">B</button>${['model', 'image', 'audio'].includes(a.kind) ? ' <button class="keeplib" title="Keeps it in the library, for every film; you correct the card first">Keep in library</button>' : ''}</div><div class="eds"></div>`;
     d.querySelector('[data-p=A]').onclick = () => { A = a.id; draw(); };
     d.querySelector('[data-p=B]').onclick = () => { B = a.id; if (layout === 'single') layout = 'split'; draw(); };
+    if (d.querySelector('.keeplib')) d.querySelector('.keeplib').onclick = () => libCard(a.id);
     const eds = d.querySelector('.eds');
     for (const e of a.edits) {
       const st = e.status || '';
@@ -533,6 +538,74 @@ function drawNew(m) {
     if (j.ok) { cur = null; location.search = `?k=${KEY}`; }
   };
   drawProjects();
+}
+// spec/library A2, A8: "Keep in library": the desk fills in the card, you correct it, Keep. A panel of its own, so that a
+// redraw of the step's page never takes what you typed
+async function libCard(id) {
+  const j = await post('/api/library_card', {asset: id});
+  if (!j.card) return toast(j.error || 'The desk could not fill in the card.');
+  $('#libbox')?.remove();
+  const c = j.card, box = document.createElement('div'); box.id = 'libbox'; box.className = 'help';
+  box.style.cssText = 'position:fixed;right:16px;top:64px;width:460px;z-index:6;background:#16202c;border-color:var(--acc)';
+  const kinds = c.kinds.map(k => `<option ${k === c.kind ? 'selected' : ''}>${k}</option>`).join('');
+  box.innerHTML = j.same ? `<b>It is in the library already</b> as ${esc(j.same.name)} v${j.same.version}, "${esc(j.same.title)}".
+      The same file is never kept twice. <div class="row"><button id="libopen">Show it in the Library</button> <button id="libno">Close</button></div>`
+    : `<b>Keep ${esc(c.file)} in the library</b> <span class="dim">(${size(c.bytes)}, made for ${esc(c.made_for)})</span>
+      <div class="row"><label>kind <select id="libkind">${kinds}</select></label></div>
+      <div class="row"><label>name <input id="libname" size="38" value="${esc(c.name)}"></label></div>
+      <div class="dim">kind/what-variant, small letters a to z, numbers and -: what it is, never the film or the date</div>
+      <div class="row"><label>title <input id="libtitle" size="38" value="${esc(c.title)}"></label></div>
+      <div class="row"><label>words to find it by <input id="libwords" size="38" value="${esc(c.words)}"></label></div>
+      <div class="row"><label>licence <input id="liblicence" size="20" value="${esc(c.licence)}"></label>
+        <label><input type="checkbox" id="libprivate" ${c.private ? 'checked' : ''}> private</label></div>
+      <div class="dim">An unknown licence stays unknown, and counts as private.</div>
+      <div class="row"><label>notes <input id="libnotes" size="38" value=""></label></div>
+      <div class="row"><button id="libkeep" class="primary">Keep</button> <button id="libno">Cancel</button></div>`;
+  document.body.append(box);
+  $('#libno').onclick = () => box.remove();
+  if ($('#libopen')) $('#libopen').onclick = () => { box.remove(); LIBQ = j.same.name; go('__library'); };
+  if ($('#libkind')) $('#libkind').onchange = () => { const n = $('#libname'); n.value = $('#libkind').value + '/' + n.value.split('/').slice(1).join('/'); };
+  if ($('#libkeep')) $('#libkeep').onclick = async () => {
+    $('#libkeep').disabled = true;
+    const card = {kind: $('#libkind').value, name: $('#libname').value.trim(), title: $('#libtitle').value.trim(), words: $('#libwords').value,
+      licence: $('#liblicence').value.trim() || 'unknown', private: $('#libprivate').checked, notes: $('#libnotes').value};
+    const r = await post('/api/library_keep', {asset: id, card});
+    if (r.error || r.ok === false) { $('#libkeep').disabled = false; return toast(r.error || 'It was not kept.'); }
+    toast(r.out); box.remove();
+  };
+}
+// spec/library A4, A5: the Library page: search by words (small mistakes forgiven), filters, pictures, sizes, used in
+let LIBQ = '';
+function drawLibrary(m) {
+  m.innerHTML = `<h2>Library</h2><div id="library">
+    <div class="help">Every model, picture and sound kept for all films. Search by words; a small typing mistake is forgiven.
+      Keep something from a step's page with "Keep in library".</div>
+    <div class="row"><input id="libq" size="40" placeholder="words, such as red fox" value="${esc(LIBQ)}">
+      <select id="libfkind"><option value="">every kind</option></select> <select id="libflic"><option value="">every licence</option></select>
+      <select id="libffilm"><option value="">every film</option></select> <span class="dim" id="libtook"></span></div>
+    <div id="libres" class="dim">loading…</div></div>`;
+  let t = null, first = true;
+  const run = async () => {
+    const q = $('#libq').value; LIBQ = q;
+    const j = await post('/api/library_find', {q, kind: $('#libfkind').value, licence: $('#libflic').value, film: $('#libffilm').value});
+    if (cur !== '__library' || !$('#libres')) return;
+    if (!j.results) { $('#libres').textContent = j.error || 'The desk did not answer.'; return; }
+    if (first) { first = false;
+      for (const [sel, list] of [['#libfkind', j.kinds], ['#libflic', j.licences], ['#libffilm', j.films]])
+        for (const v of list) { const o = document.createElement('option'); o.value = o.textContent = v; $(sel).append(o); } }
+    $('#libtook').textContent = `${j.results.length} of ${j.count} · ${j.took_ms} ms · ${j.library}`;
+    $('#libres').className = '';
+    $('#libres').innerHTML = j.results.length ? `<table class="cues librows">${j.results.map(e => `<tr data-lib="${esc(e.name)}">
+      <td style="width:130px">${e.preview ? `<img src="${furl(e.preview)}" alt="" style="width:120px;height:68px;object-fit:contain;background:#000;border-radius:4px">` : '<span class="dim">no picture</span>'}</td>
+      <td><b class="libname">${esc(e.name)}</b> <span class="dim">v${e.version}${e.versions > 1 ? ` (${e.versions} versions)` : ''}</span> ${esc(e.title)}
+        <br><span class="chip">${esc(e.kind)}</span> <span class="dim">${esc(e.licence)}${e.private ? ', private' : ''} · ${size(e.bytes)} · kept ${esc(e.kept)}
+        ${e.used_in.length ? ` · used in ${esc(e.used_in.join(', '))}` : ''}</span>
+        <br><span class="dim">${esc((e.words || []).join(' '))}</span></td></tr>`).join('')}</table>`
+      : `<p class="dim">Nothing in the library fits${q ? ` "${esc(q)}"` : ''} yet.</p>`;
+  };
+  $('#libq').oninput = () => { clearTimeout(t); t = setTimeout(run, 150); };
+  for (const x of ['#libfkind', '#libflic', '#libffilm']) $(x).onchange = run;
+  run();
 }
 // desk-projects P1 to P3: every project with a picture, its date, length and state; Open turns the desk to it, Stop ends its run
 const size = n => !n ? '0 KB' : n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
@@ -1353,7 +1426,7 @@ async function load_light() {
   if (!got.stages) { $('#headline').textContent = got.error || 'The desk did not answer.'; return; }    // said once, on the top line
   S = got; soft();
   if (cur === '__new' && $('#projects') && Date.now() - PROJS > 4000) drawProjects();    // P3: a run that ends or starts shows
-  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver' || cur === '__setup') return;
+  if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver' || cur === '__setup' || cur === '__library') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;
   keepUI(draw); SIG = sig;

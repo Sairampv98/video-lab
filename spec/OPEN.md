@@ -43,3 +43,9 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 93 | desk-projects | Put away moves the project folder only; an out folder outside it (STUDIO_OUT/projects/<id>) stays, and Free space cannot reach it while the project is put away | enough for now |
 | 93 | desk-projects | Free space removes what the steps say they make, their `work` folder and logs; files a step makes without naming them (some programs' caches) stay | enough for now |
 | 93 | desk-projects | Files of the project folder that name the old id (such as `vfx/*.auto.json`) are copied as they are; the steps make them again | enough for now |
+| 94 | library | "Keep in library" is on each model, picture and sound that a step made; the person's own pictures on the Pictures page and an uploaded model on the Models page have no button yet | batch 95, or ask SAI |
+| 94 | library | A model's preview is the character's first picture, else the step's contact sheet, else none: the library makes no 3D picture of a model | enough for now |
+| 94 | library | "Used in" shows the film each asset was made for; films that use it come with "Use in this film" (A6) | batch 95 |
+| 94 | library | The 0.3 s of A4 was timed on the cloud machine (about 70 ms cold for 2,038 cards), not on SAI's laptop | SAI's computer |
+| 94 | library | The words are English: plurals and starts of words are forgiven in English only | enough for now |
+| 94 | world | On this cloud machine the Godot tests of chain3d, scene_builder (kitchen), face_cues (a head alone) and tinynedo fail the same way on the code before batch 94: Godot cannot make user://shader_cache and writes no video. Batch 94 changes nothing they use | not ours: Godot on the cloud machine |

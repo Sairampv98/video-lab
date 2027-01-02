@@ -10,7 +10,7 @@
 | [desk-projects](desk-projects/SPEC.md) | P | done here: P1 to P8 (batches 92, 93); Windows on SAI's computer | open, copy, rename and put away projects |
 | [direction](direction/SPEC.md) | D | done: D1 to D3 (batch 91); the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | done; the fresh-session check passed on 2 January (9 of 11, one stale answer fixed) | how a new session learns what exists |
-| [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |
+| [library](library/SPEC.md) | A | building: A1, A2, A4, A5, A8, A11, A12 done here (batch 94); the rest in batch 95 | every asset kept once, named, and found again |
 | [learning](learning/SPEC.md) | T | done: T1 to T7 (batches 96, 97); T8 on SAI's computer | record good work, so that a small model can learn from it |
 | desk-place | L | not written | set pieces and people on a map |
 | scene-editors | E | waits for test results | Doop and the Manim editors: a person edits web and Manim scenes |

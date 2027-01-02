@@ -30,6 +30,17 @@ def P(name, default=None):
     return v
 
 
+def library():
+    """spec/library A1: the one library folder of this computer, for all films, outside the repo: VIDEO_LAB_LIBRARY (an
+    environment variable or a line in studio.env / studio.local.env), else video-lab-library beside the projects folder
+    (VIDEO_LAB_PROJECTS, default ~/video-lab-projects). It may be missing or empty: nothing is kept there yet."""
+    v = os.environ.get('VIDEO_LAB_LIBRARY') or _file.get('VIDEO_LAB_LIBRARY')
+    if v:
+        return Path(v)
+    projects = os.environ.get('VIDEO_LAB_PROJECTS') or _file.get('VIDEO_LAB_PROJECTS') or str(Path.home() / 'video-lab-projects')
+    return Path(projects).parent / 'video-lab-library'
+
+
 def out_dir(*parts):
     d = Path(P('STUDIO_OUT')).joinpath(*parts); d.mkdir(parents=True, exist_ok=True); return d
 

@@ -821,6 +821,80 @@ class Desk:
         return {'ok': True, 'out': f'Freed {mb(b)} in {n} files that a run makes again. The script, pictures, your sounds and edits '
                                    'are as they were; Run on makes the film again.'}
 
+    # spec/library A2, A4, A8 ---------------------------------------------
+    def library_asset(self, asset_id):
+        """the file of a model, picture or sound that a step made, by the id the page shows (never a path from the page)"""
+        sid = str(asset_id).split(':', 1)[0]
+        s = self.stage(sid)
+        if not s:
+            raise ValueError('no such step')
+        a = next((x for x in assets_for(self.job, self.ctx, s, self.out, self.here) if x['id'] == asset_id), None)
+        if a is None or a['kind'] not in ('model', 'image', 'audio'):
+            raise ValueError('only a model, a picture or a sound of a step can be kept in the library')
+        return s, a
+
+    def library_card(self, asset_id):
+        """A2: the card the desk fills in for "Keep in library"; A8: or the asset that is kept already"""
+        import library as LB
+        s, a = self.library_asset(asset_id)
+        f = Path(a['path'])
+        same = LB.same_files([LB.sha256(f)])
+        d = self.script() or {}
+        item = next((x for x in d.get('characters', []) + d.get('props', []) if x.get('id') == f.stem), None)
+        place = next((x for x in d.get('environments', []) if x.get('id') in (f.stem, f.parent.name)), None)
+        prompt = ''
+        if a['kind'] == 'model':
+            kind = 'character' if item in d.get('characters', []) else 'prop' if item else 'place' if place else 'prop'
+            what = (item or place or {}).get('name') or f.stem.replace('_', ' ')
+            prompt = (item or place or {}).get('model_prompt') or (item or place or {}).get('look') or ''
+        elif a['kind'] == 'image':
+            kind, what = 'picture', f.stem.replace('_', ' ')
+        else:
+            kind = 'voice' if f.parent.name == 'voice' else 'music' if 'music' in f.as_posix().lower() else 'sound'
+            what = f.stem.replace('_', ' ')
+        stop = {'a', 'an', 'the', 'and', 'with', 'of', 'in', 'on', 'to', 'for', 'at', 'his', 'her', 'its', 'their', 'is', 'are'}
+        words = []
+        for w in LB.tokens(f'{what} {prompt}'):
+            if w not in stop and w not in words and not w.isdigit():
+                words.append(w)
+        base = f'{kind}/' + (LB.slug(what) or 'asset')
+        pics = sorted(p for p in (self.here / 'pictures' / f.stem).glob('*') if p.suffix.lower() in LB.PICTURE) if item else []
+        card = {'kind': kind, 'name': LB.free_name(base), 'title': what[:1].upper() + what[1:], 'words': ' '.join(words[:14]),
+                'licence': 'unknown', 'private': True, 'notes': '', 'made_for': self.job.get('name') or self.here.name,
+                'made_by': {k: v for k, v in (('tool', s.get('tool', '')), ('step', s['id']), ('prompt', prompt),
+                                              ('source_pictures', [p.name for p in pics])) if v},
+                'file': f.name, 'bytes': f.stat().st_size, 'kinds': list(LB.KINDS)}
+        return {'ok': True, 'card': card, 'same': same, 'library': LB.root().as_posix(),
+                'out': (f'It is in the library already as {same["name"]} v{same["version"]} ("{same["title"]}").' if same else '')}
+
+    def library_keep(self, asset_id, card):
+        """A2: keep the file with the card as corrected on the page; A8: the same file again answers with the one kept"""
+        import library as LB
+        s, a = self.library_asset(asset_id)
+        c = dict(card or {})
+        f = Path(a['path'])
+        pics = sorted(p for p in (self.here / 'pictures' / f.stem).glob('*') if p.suffix.lower() in LB.PICTURE)
+        sheet = self.out / 'review' / s['id'] / 'sheet.jpg'
+        preview = pics[0] if pics else (sheet if a['kind'] == 'model' and sheet.exists() else None)
+        made_by = self.library_card(asset_id)['card']['made_by']
+        r = LB.keep([f], str(c.get('kind') or ''), str(c.get('name') or '').strip(), str(c.get('title') or ''), str(c.get('words') or ''),
+                    str(c.get('licence') or 'unknown'), bool(c.get('private', True)), self.job.get('name') or self.here.name,
+                    made_by, str(c.get('source') or ''), str(c.get('credit') or ''), str(c.get('notes') or ''), preview,
+                    bool(c.get('next_version')))
+        self.append_log(f'[{now()}] library: {r["out"]}')
+        return r
+
+    def library_find(self, q='', kind=None, licence=None, film=None):
+        """A4: the Library page's search, with the lists its filters offer and how long it took"""
+        import library as LB
+        t0 = time.perf_counter()
+        got = LB.find(str(q or ''), kind or None, licence or None, film or None, n=60)
+        took = (time.perf_counter() - t0) * 1000
+        es = LB.entries()
+        return {'ok': True, 'results': [{k: v for k, v in e.items() if k != 'files'} for e in got], 'took_ms': round(took, 1),
+                'count': len({e['name'] for e in es}), 'kinds': list(LB.KINDS), 'licences': sorted({e['licence'] for e in es}),
+                'films': sorted({f for e in es for f in e['used_in']}), 'library': LB.root().as_posix()}
+
     def stop_project(self, folder):
         """P3: Stop for a project on the list, the open one or another: its run and every program it started end"""
         card = self._listed(folder)
@@ -887,6 +961,10 @@ class Desk:
         except OSError:
             return False
         if any(rp == r or r in rp.parents for r in self.roots) or rp in self.listed:
+            return True
+        import library as LB                                 # spec/library A4: the pictures and files of the library
+        lib = LB.root().resolve()
+        if lib in rp.parents:
             return True
         # the user's own pictures may be links to files elsewhere: allow pictures by where they are listed
         lex = Path(os.path.normpath(os.path.abspath(p)))
@@ -2344,6 +2422,12 @@ def make_handler(desk, key):
                     return self.send(200, desk.open_project(d.get('folder'), d.get('run')))
                 if u.path == '/api/stop_project':
                     return self.send(200, desk.stop_project(d.get('folder')))
+                if u.path == '/api/library_find':
+                    return self.send(200, desk.library_find(d.get('q'), d.get('kind'), d.get('licence'), d.get('film')))
+                if u.path == '/api/library_card':
+                    return self.send(200, desk.library_card(d.get('asset')))
+                if u.path == '/api/library_keep':
+                    return self.send(200, desk.library_keep(d.get('asset'), d.get('card')))
                 if u.path == '/api/copy_project':
                     return self.send(200, desk.copy_project(d.get('folder'), d.get('title')))
                 if u.path == '/api/rename_project':
@@ -2379,7 +2463,7 @@ def make_handler(desk, key):
 
 # desk-projects P2: what any page may ask, whichever project it was drawn for (the rest must be drawn for the open one)
 PROJECT_WIDE = {'/api/projects', '/api/open_project', '/api/stop_project', '/api/new', '/api/seeds', '/api/setup', '/api/looks_fake',
-                '/api/copy_project', '/api/rename_project', '/api/put_away', '/api/bring_back', '/api/free_space'}
+                '/api/copy_project', '/api/rename_project', '/api/library_find', '/api/put_away', '/api/bring_back', '/api/free_space'}
 
 LOOKS_FAKE = Path(__file__).resolve().parents[2] / '.claude' / 'skills' / 'film' / 'looks_fake.md'   # the film skill's checklist
 

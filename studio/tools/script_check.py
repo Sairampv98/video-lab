@@ -8,7 +8,7 @@ what is allowed. Used by tools/script3d.py (every command) and tools/pages.py. N
   wrong type, so the checks of names between parts (script3d.py) can still run and all mistakes show up in one go.
 - job_problems(data, folder): what the project's job.json names that the script doesn't have.
 """
-import copy, difflib, json, re
+import copy, difflib, json, math, re
 from pathlib import Path
 
 SCHEMA = Path(__file__).resolve().parent.parent / 'schemas' / 'video_script.v1.json'
@@ -510,6 +510,73 @@ def _voice_problem(v, where):
         return (f'{where}: "{v}" is not a voice; a voice is named like am_michael or bf_emma '
                 '(a = American, b = British, then f or m, then the name; the Choices page lists the voices here)')
     return None
+
+
+CANNOT_BLUR = ('compatibility', 'gl_compatibility')     # Godot's OpenGL renderer draws no depth of field (spec direction D1)
+
+
+def _cameras(sc):
+    cam = sc.get('camera') if isinstance(sc.get('camera'), dict) else {}
+    keys = [k for k in cam.get('keys', []) if isinstance(k, dict)] if isinstance(cam.get('keys'), list) else []
+    return [cam] + keys
+
+
+def blur_scenes(d):
+    """D1: the ids of the scenes that ask for background blur: a focus (focus_on, focus_m) or an aperture (f_stop)"""
+    return [sc.get('id') for sc in d.get('scenes', []) if isinstance(sc, dict)
+            and any(x.get(k) not in (None, '') for x in _cameras(sc) for k in ('focus_on', 'focus_m', 'f_stop'))]
+
+
+def blur_note(d, renderer=None):
+    """D1: a sentence when the script (or the command) forces a renderer that cannot blur, though scenes ask for blur"""
+    r, want = renderer or d.get('renderer'), blur_scenes(d)
+    if r in CANNOT_BLUR and want:
+        return (f'scene{"s" if len(want) > 1 else ""} {", ".join(map(str, want))} ask{"" if len(want) > 1 else "s"} for background blur '
+                f'(a focus or an aperture), but the renderer "{r}" cannot blur, so the blur will be lost; leave "renderer" out '
+                '(the blur then gets forward_plus) or set it to forward_plus')
+    return None
+
+
+SOLID = ('prop', 'sculta', 'rock', 'loverocks')           # set pieces a person cannot stand in; rooms, ponds and soft beds can be entered
+
+
+def piece_radius(p):
+    """about half the width of a set piece on the ground, from its size_m (the 3D shape is not known before the env step)"""
+    n = p.get('size_m')
+    if isinstance(n, (int, float)) and not isinstance(n, bool) and n > 0:
+        return float(n) / 2
+    return 1.0 if ('rock' in p or 'loverocks' in p) else 0.3      # a rock is 2 m unless it says (script3d.py env)
+
+
+def inside_notes(d):
+    """D3: a sentence for each character that starts or walks to a spot inside a solid set piece of its place. A warning only"""
+    out, people = [], {c.get('id') for c in d.get('characters', []) if isinstance(c, dict)}
+    envs = {e.get('id'): e for e in d.get('environments', []) if isinstance(e, dict)}
+    xy = lambda v: isinstance(v, list) and len(v) >= 2 and all(isinstance(a, (int, float)) and not isinstance(a, bool) for a in v[:2])
+    for sc in d.get('scenes', []):
+        if not isinstance(sc, dict):
+            continue
+        env = envs.get(sc.get('environment')) or {}
+        on = {c.get('on') for c in sc.get('contacts', []) if isinstance(c, dict)} if isinstance(sc.get('contacts'), list) else set()
+        pieces = [p for p in env.get('set_pieces', []) if isinstance(p, dict) and xy(p.get('at')) and any(k in p for k in SOLID)
+                  and not p.get('soft') and not any(k in p for k in ('room', 'floor_plan', 'water')) and p.get('id') not in on]
+        for c in sc.get('cast', []) if isinstance(sc.get('cast'), list) else []:
+            if not isinstance(c, dict) or c.get('id') not in people:
+                continue
+            for how, pt in (('stands', c.get('at')), ('walks to a spot', c.get('move_to'))):
+                if not xy(pt):
+                    continue
+                for p in pieces:
+                    r, dist = piece_radius(p), math.hypot(pt[0] - p['at'][0], pt[1] - p['at'][1])
+                    if dist < r:
+                        out.append(f'scene {sc.get("id")}: {c["id"]} {how} inside the set piece "{p["id"]}" ({dist:.1f} m from its middle; '
+                                   f'it is about {2 * r:.1f} m across); move one of them, unless it is meant')
+    return out
+
+
+def later_notes(d):
+    """warnings that never stop a run (spec direction D1, D3)"""
+    return [x for x in [blur_note(d)] if x] + inside_notes(d)
 
 
 def later_problems(d, stand_in=None):

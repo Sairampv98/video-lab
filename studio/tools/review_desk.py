@@ -1234,7 +1234,7 @@ class Desk:
                   'here': here(k)} for k, v in SH.entries().items()]
         import script_check as SC
         joins = {k: {'fields': SC.transition_fields(k), 'usual': SC.transition_usual(k)} for k in SC.TRANSITION_KINDS}
-        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'voices': kokoro_voices(), 'problems': self.script_check(d)['problems'],
+        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'voices': kokoro_voices(), **{k: v for k, v in self.script_check(d).items() if k in ('problems', 'notes')},
                 'joins': joins, 'lens_usual': SC.LENS_USUAL}
 
     def script_check(self, d):
@@ -1249,12 +1249,13 @@ class Desk:
             tmp.write_text(json.dumps(d, indent=1), encoding='utf-8')
             import contextlib, io
             with contextlib.redirect_stdout(io.StringIO()):
-                found = list(S3.Script(tmp).errors)
+                sc = S3.Script(tmp)
+                found, notes = list(sc.errors), list(sc.notes)
         except SystemExit as e:
-            found = [str(e)]
+            found, notes = [str(e)], []
         finally:
             tmp.unlink(missing_ok=True)
-        return {'ok': True, 'problems': found}
+        return {'ok': True, 'problems': found, 'notes': notes}     # notes are warnings: the video can still be made (direction D1, D3)
 
     def script_save(self, d):
         """write the form's script as script.json (the old one kept as script.json.bak and in versions/); when job.json no longer fits it, write
@@ -1265,10 +1266,11 @@ class Desk:
         sp = self.here / 'script.json'
         keep_version(sp)
         sp.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
-        problems = self.script_check(d)['problems']
+        checked = self.script_check(d)
+        problems = checked['problems']
         said = self.refit_job(d, sp, problems)
         self.mark_saved(f'{sp.as_posix()}#script', self.job['stages'][0]['id'])
-        return {'ok': True, 'problems': problems, 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
+        return {'ok': True, 'problems': problems, 'notes': checked['notes'], 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
                 + '; press Run on / re-render to make the video'}
 
     def refit_job(self, d, sp, problems=None):

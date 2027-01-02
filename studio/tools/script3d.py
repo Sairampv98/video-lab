@@ -306,6 +306,7 @@ class Script:
         e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d) + MI.problems(d) + RN.problems(d)
         e += SC.reference_problems(d, self.path, self.pictures)
         e += SC.later_problems(d, self.stand_in)          # what a later step would refuse, said now (spec desk-script S11)
+        self.notes += SC.later_notes(d)                   # warnings that never stop a run (spec direction D1, D3)
 
     def stand_in(self, cid):
         """True when "models" would make a plain stand-in for this character: no model of yours, no ready character
@@ -2176,7 +2177,9 @@ DEFAULT_RENDERER = 'compatibility'   # OpenGL: about 25% faster and half the mem
 
 
 def renderer_of(s, a=None):
-    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) or MI.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device; mist needs volumetric fog
+    # cloth and hair need a GPU device; mist needs volumetric fog; a focus or an aperture needs depth of field (spec direction D1)
+    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or \
+        ('forward_plus' if BE.wanted(s.d) or MI.wanted(s.d) or SC.blur_scenes(s.d) else DEFAULT_RENDERER)
     if r not in RENDERERS:
         r = {v[0]: k for k, v in RENDERERS.items()}.get(r, DEFAULT_RENDERER)
     return r
@@ -2244,6 +2247,9 @@ def cmd_godot(s, a):
     proj = out / 'godot'
     proj.mkdir(parents=True, exist_ok=True)
     method, feature = RENDERERS[renderer_of(s, a)]
+    lost = SC.blur_note(s.d, renderer_of(s, a))
+    if lost:
+        print(f'GODOT WARN: {lost}')
     if BE.wanted(s.d) and renderer_of(s, a) == 'compatibility':
         print('GODOT: capes, hair, flags, sheets and soft balls need --renderer forward_plus'); return 1
     fog = 'environment/volumetric_fog/volume_size=128\nenvironment/volumetric_fog/volume_depth=96\n' if MI.wanted(s.d) else ''   # finer shafts in mist

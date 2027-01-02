@@ -1,6 +1,6 @@
 # Direction: choose the shot before paying for it
 
-State: D1 to D3 **approved** by SAI on 1 January 2027; D4 to D10 draft. Index: [../INDEX.md](../INDEX.md)
+State: D1 to D3 **done** (batch 91, 2 January 2027; approved by SAI on 1 January); D4 to D10 draft. Index: [../INDEX.md](../INDEX.md)
 
 ## Why
 
@@ -20,6 +20,7 @@ Before the full render you see one still of every scene on one page, with other 
 | Hidden, cut-off and floating subjects | `shot_check.py` |
 | The brief, grey build and six stills | `.claude/skills/film/SKILL.md` |
 | Side-by-side pictures, a page for choices | `film.py side`, the desk's Choices page |
+| Blur gets forward_plus, a forced renderer that cannot blur is named; lens and focus refused; a person inside a solid set piece warned (batch 91) | `script_check.py` `blur_scenes`, `blur_note`, `inside_notes`; `script3d.py` `renderer_of`; the Script page's warnings |
 
 ## Requirements
 

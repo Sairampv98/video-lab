@@ -8,7 +8,7 @@
 | [desk-script](desk-script/SPEC.md) | S | done: S1 to S12 | dialogue, transitions and camera in the form |
 | [desk-run](desk-run/SPEC.md) | R | done: R1 to R11 (R1 on Windows waits for SAI's computer) | stop a run, run one step, repeat a note, see why it stopped |
 | [desk-projects](desk-projects/SPEC.md) | P | approved | open, copy, rename and put away projects |
-| [direction](direction/SPEC.md) | D | D1 to D3 approved, the rest draft | camera, light and focus chosen before the costly steps |
+| [direction](direction/SPEC.md) | D | done: D1 to D3 (batch 91); the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | done; the fresh-session check passed on 2 January (9 of 11, one stale answer fixed) | how a new session learns what exists |
 | [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |
 | [learning](learning/SPEC.md) | T | done: T1 to T7 (batches 96, 97); T8 on SAI's computer | record good work, so that a small model can learn from it |

@@ -11,14 +11,15 @@ Updated: 2027-01-02. Replaced at the end of every batch, never added to (spec/me
   transitions back into script.json), batches 89 and 90 (desk-run R1 to R11: Stop, stopped steps, half-made files, the
   reason first, the top line, one step or from a step, notes run again or closed, approvals taken back, the live line,
   no invented times, --only exit code), batches 96 and 97 (learning T1 to T7: the learning record of choices, `tools/learn.py`, the mark after a render, the export
-  split by film).
+  split by film), batch 91 (direction D1 to D3: blur gets a renderer that can blur, lens and focus
+  refused, a person inside a set piece warned).
 - The fresh-session check of memory passed on 2 January (9 of 11; a stale answer in spec/memory/questions.md fixed).
 - Not merged: SAI's Windows computer tests `desk-spec` and merges. Nothing goes to `linux-validation` or `main` from the cloud.
 
 ## Next
 
-- SAI (2 January): after batch 97, wait; do not start 91 until SAI says so. Then 91 to 95 in the order of spec/CLOUD_START.md.
-  The merge of origin/linux-validation is in (7ebe359).
+- Batches 92 to 95 in the order of spec/CLOUD_START.md, each after SAI's yes. This session has done three batches (96, 97, 91):
+  the batch rules ask for a fresh session for the next one. The merge of origin/linux-validation is in (7ebe359).
 - What the batches left open: spec/OPEN.md.
 
 ## Waits for SAI

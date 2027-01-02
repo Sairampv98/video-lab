@@ -909,7 +909,7 @@ function sfDraw(m) {
     <h2>The video</h2><div class="sfbox"><table class="cues">${FORM.top.map(p => sfField('top', p, d, 'top')).join('')}</table></div>
     ${sec('characters', 'characters', 'Character')}${sec('props', 'props', 'Prop')}${sec('environments', 'environments', 'Place')}${sec('scenes', 'scenes', 'Scene')}
     <style>#scriptform .sfbox{border:1px solid var(--line,#444);border-radius:8px;padding:8px 10px;margin:8px 0} #scriptform h4{margin:8px 0 4px}</style></div>`;
-  sfProblems(SF.problems);
+  sfProblems(SF.problems, SF.notes);
   const at = (where) => where === 'top' ? d : where.split('.').reduce((o, k) => o[/^\d+$/.test(k) ? +k : k], d);
   m.querySelectorAll('[data-sf]').forEach(el => el.oninput = el.onchange = (ev) => {
     const o = at(el.dataset.sf), path = el.dataset.path, sch = sfProp(o === d ? 'top' : sfGroup(el.dataset.sf), path);
@@ -978,7 +978,7 @@ function sfDraw(m) {
 }
 async function sfSave() {
   const r = await post('/api/script_save', {script: SF.script}); if ($('#sfsaid')) $('#sfsaid').textContent = r.out || r.error || '';
-  if (r.problems) sfProblems(r.problems);
+  if (r.problems) sfProblems(r.problems, r.notes);
   if (r.ok) { if (DIRTY?.page === '__script') DIRTY = null; SFUNDO = []; if ($('#sfundo')) { $('#sfundo').disabled = true; $('#sfundo').textContent = 'Undo remove'; } sfVersions($('#main')); }
   else toast(r.error || 'not saved');
   await load();
@@ -1003,11 +1003,13 @@ function sfRename(group, old, now) {           // a new id is used wherever the 
   }
   for (const p of d.props || []) if (group === 'characters' && typeof p.goes_on === 'string' && p.goes_on.split(',')[0].trim() === old) p.goes_on = p.goes_on.replace(old, now);
 }
-function sfLater() { clearTimeout(sfLater.t); sfLater.t = setTimeout(async () => { const r = await post('/api/script_check', {script: SF.script}); sfProblems(r.problems || []); }, 400); }
-function sfProblems(list) {
+function sfLater() { clearTimeout(sfLater.t); sfLater.t = setTimeout(async () => { const r = await post('/api/script_check', {script: SF.script}); sfProblems(r.problems || [], r.notes || []); }, 400); }
+function sfProblems(list, notes) {
   const box = $('#sfproblems'); if (!box) return;
-  box.innerHTML = list.length ? `<div class="help" style="border-color:var(--bad,#c55)"><b>${list.length} problem${list.length > 1 ? 's' : ''}</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
-    : '<div class="help">No problems: the script can be made into a video.</div>';
+  box.innerHTML = (list.length ? `<div class="help" style="border-color:var(--bad,#c55)"><b>${list.length} problem${list.length > 1 ? 's' : ''}</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+    : '<div class="help">No problems: the script can be made into a video.</div>')
+    // spec direction D1, D3: warnings, which never stop a run
+    + ((notes || []).length ? `<div class="help" id="sfnotes" style="border-color:var(--warn)"><b>${notes.length} warning${notes.length > 1 ? 's' : ''}</b> <span class="dim">(the video can still be made)</span><ul>${notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
 }
 // ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
 const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['script', 'motion scripts (people only)'], ['unimate', 'UniMate (from words, not for commercial use)']];

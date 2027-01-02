@@ -15,7 +15,7 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 87 | desk-script | Listen on Choices plays a speaker's first line; Listen on Script plays any line: two buttons for one thing | ask SAI |
 | 87 | desk-script | A whole film with two speakers was checked up to the vo step here, not rendered (the voice step is heavy on this machine) | SAI's computer |
 | 88 | desk-script | S10 says the form "cannot save" an over-the-shoulder shot without whose shoulder, or keys without keys. It saves, as with every problem (nothing typed is lost), names the problem, and "check" stops the run | ask SAI |
-| 88 | desk-script | Fault 10's "a person inside a rock" is not checked: it needs the rock's size from the 3D place | direction or desk-place |
+| 88 | desk-script | Fault 10's "a person inside a rock" is warned since batch 91 (D3), from the set piece's size_m: a rock of another shape, or a prop with no size_m (taken as 0.6 m across), can be missed or warned wrongly | direction or desk-place |
 | 88 | desk-script | S8 reckons a scene's length from its words, as "shots" does before the voice; a slow voice makes it longer, so the check can refuse a long transition a little early | enough for now |
 | 90 | desk-run | After `fix` with the review at the end, the new contact sheet replaces the step's review, so the list of notes already tried is lost: a second plain `fix` runs the same notes again, as `fix --again` does | a fix in `make_sheet`, or ask SAI |
 | 90 | desk-run | The desk's notes buttons act on the whole step: "Run again with this note" makes the step again with all its open notes, as `fix --stage S --again` does | enough for now |
@@ -32,3 +32,6 @@ Faults in the audit stay in [the audit](../docs/research/2027-01-01-audit/AUDIT.
 | 97 | learning | The question after a render comes only while recording is on and only for a real (not draft) render; a film made by command is marked with `learn.py mark` | enough for now |
 | 97 | learning | A person's new choice counts as quality data only once the film gets a mark or passes verify; until then it is left out as unmarked | ask SAI |
 | 97 | desk-safe | `test_desk_safe` K5 ("leave_asks") fails about one run in three with "Node is detached from document", on the code before batch 96 too (7ebe359): the page test types while the page redraws | a wait in `desk_safe_page.mjs` |
+| 91 | direction | The Mobile renderer is taken as able to blur and is not warned; only compatibility is. Not tested here | SAI's computer |
+| 91 | direction | A scene with a focus or an aperture now renders with forward_plus: about twice as slow on this machine (1.28 s a frame against 0.62 s for one close shot at 1080p; SAI's answer to question 2) | enough for now |
+| 91 | desk-script | The Script page now shows warnings too, under the problems: also the schema's "is not a field of the script", which it did not show before | enough for now |

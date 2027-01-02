@@ -15,6 +15,10 @@ still apply:**
 
 The GCP project is used only for the login (OAuth client and quota project). Colab runtimes are not billed to it.
 
+## Change of 2 January 2027: Personal mode
+
+The sign-in now uses a new project made with Google's **Personal** mode (https://console.cloud.google.com/auth/overview/personal), with a Desktop app client and the Colab API switched on. The name of that project's ID stands in the token helper as `x-goog-user-project`. It needs no branding, no test users and no verification. Listing runtimes, making a T4 and running code were tested on that day. Google says that its sign-ins do not have the 7-day limit of Testing mode; we have not waited long enough to see it. The sections below describe the older project, which still works as a backup for 7 days at a time.
+
 ## What was set up
 
 | Item | Value |

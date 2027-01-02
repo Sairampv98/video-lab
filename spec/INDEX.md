@@ -18,8 +18,10 @@
 | models-3d | G | waits for test results | Kandinsky3D against sheet3d and the other generators |
 | look | C | waits for test results | relighting, colour |
 | world, movement, sound | W, B, V | not written | shore, sky, glass; acting, falling; voices, effects, music |
+| [templates](templates/SPEC.md) | U | recorded, not approved | kinds of video that SAI likes, as starting points for new films |
+| [splats](splats/SPEC.md) | Y | recorded, not approved | Gaussian splats beside meshes, perhaps for the next version |
 
-States: not written, waits for test results, draft, approved, building, done. The order of the work and the text to paste for the cloud machine: [CLOUD_START.md](CLOUD_START.md).
+States: not written, recorded, waits for test results, draft, approved, building, done. The order of the work and the text to paste for the cloud machine: [CLOUD_START.md](CLOUD_START.md).
 
 ## Rules
 

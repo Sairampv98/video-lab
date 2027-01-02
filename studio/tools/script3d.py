@@ -269,7 +269,8 @@ class Script:
             if isinstance(s.get('vo'), (str, list)) and not vo_text(s).strip() and all(new(x, 'text') for x in s['vo'] if isinstance(x, dict)):
                 e.append(f'scene {sid}: vo (the narration) is empty')
             for n, ln in enumerate(s['vo'] if isinstance(s.get('vo'), list) else [], 1):
-                if isinstance(ln, dict) and ln.get('who') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
+                if isinstance(ln, dict) and ln.get('who') not in (None, '', 'Narrator') and not ln.get('voice') and ln['who'] not in d.get('voices', {}):
+                    # the narrator speaks with the script's voice, as vo_lines gives it
                     e.append(f'scene {sid}, vo line {n}: there is no voice for "{ln["who"]}"; add it to "voices"')
             if kind == 'page':
                 if 'page' not in s and new(s, 'page'):
@@ -304,6 +305,23 @@ class Script:
                     e.append(f'scene {sid}: camera {missing(i, cast + pieces, "in this scene (its cast or the set pieces of its place)")}')
         e += CS.problems(d) + HD.problems(d) + CT.problems(d) + BE.problems(d) + CE.problems(d, self.path.parent) + SH.problems(d) + MD.problems(d) + MI.problems(d) + RN.problems(d)
         e += SC.reference_problems(d, self.path, self.pictures)
+        e += SC.later_problems(d, self.stand_in)          # what a later step would refuse, said now (spec desk-script S11)
+        self.notes += SC.later_notes(d)                   # warnings that never stop a run (spec direction D1, D3)
+
+    def stand_in(self, cid):
+        """True when "models" would make a plain stand-in for this character: no model of yours, no ready character
+        that is here, no generator, and not the pictures sheet3d needs"""
+        c = self.characters.get(cid) or {}
+        if ME.edited_model(self.path, cid) or c.get('model_from') not in (None, 'pictures'):
+            return False
+        if c.get('shelf'):
+            try:
+                if SH.path(c['shelf']):
+                    return False
+            except ValueError:
+                pass
+        pdir = Path(self.pictures).absolute() if self.pictures else self.path.parent / 'pictures'
+        return not can_build('character', find_views(pdir, cid))
 
     def ok(self):
         return not self.errors
@@ -1508,6 +1526,13 @@ def glb_bounds(path):
 
 # ---------------------------------------------------------------- narration list
 
+def join_of(sc):
+    """a scene's way into the next one, as the join reads it: the usual 0.5 s dissolve when it names none, and a cut or
+    match with no length joins with length 0 (a blend without a length is refused by "check": script_check.later_problems)"""
+    t = sc.get('transition') or {'type': 'dissolve', 'length_s': 0.5}
+    return dict(t, length_s=0) if t.get('type') in SC.HARD and 'length_s' not in t else t
+
+
 def vo_lines(s, sc):
     """vo for tools/voice.py: a string, or lines with each speaker's voice filled in from the script's voices"""
     v = sc['vo']
@@ -1521,7 +1546,7 @@ def cmd_vo(s, a):
     out = Path(a.out)
     narrator = s.d.get('voices', {}).get('Narrator') or s.d.get('voice', 'am_michael')
     doc = {'format': 'scenes.v1', 'episode': s.d['title'], 'fps': s.d.get('fps', 24),
-           'scenes': [dict({'id': sc['id'], 'duration_s': 1.0, 'transition': sc.get('transition', {'type': 'dissolve', 'length_s': 0.5}),
+           'scenes': [dict({'id': sc['id'], 'duration_s': 1.0, 'transition': join_of(sc),
                             'vo': vo_lines(s, sc)}, **({} if isinstance(sc['vo'], list) else {'voice': narrator}))
                       for sc in s.scenes]}
     jsave(out / f'{s.d["id"]}.vo.json', doc)
@@ -1854,7 +1879,7 @@ def camera_keys(sc, subjects, g, total, head, dur, aspect=16 / 9):
     if shot == 'keys':
         return [{'t': round(k['t'] + head, 3), 'position': k['position'], 'target': k['target'], 'lens': k.get('lens', 35),
                  'easing': k.get('easing', 'in_out_sine'), **lens_of(k, cam, subjects)} for k in cam['keys']]
-    lens = cam.get('lens') or {'establishing': 22, 'wide': 28, 'two_shot': 35, 'medium': 45, 'close': 60, 'over_shoulder': 40, 'orbit': 32}[shot]
+    lens = cam.get('lens') or SC.LENS_USUAL[shot]       # the usual lens of each shot, written beside the form's field too
     side = math.radians(float(cam.get('side_deg', 0)))
     away = (math.sin(side), -math.cos(side))          # from the subject toward the camera
     follow = shot in ('medium', 'close', 'over_shoulder', 'two_shot')
@@ -1986,8 +2011,8 @@ def cmd_shots(s, a):
         wav = out / 'voice' / f'{sc["id"]}.wav'
         vo_s = wav_seconds(wav) if wav.exists() else len(vo_text(sc).split()) / (s.d.get('wpm', 150) / 60)
         lead = 0.0 if i == 0 else 0.35
-        trans = sc.get('transition', {'type': 'dissolve', 'length_s': 0.5})
-        prev_t = sc_list[i - 1].get('transition', {'type': 'dissolve', 'length_s': 0.5}) if i else {'length_s': 0}
+        trans = join_of(sc)
+        prev_t = join_of(sc_list[i - 1]) if i else {'length_s': 0}
         dur = round(vo_s - lead + 0.45 + float(sc.get('hold_s', s.d.get('hold_s', 1.0))), 2)   # pacing: the script's hold_s, or the scene's own
         head = round(float(prev_t.get('length_s', 0)) + 0.1, 2) if i else 0.0
         tail = round(float(trans.get('length_s', 0)) + 0.1, 2)
@@ -2152,7 +2177,9 @@ DEFAULT_RENDERER = 'compatibility'   # OpenGL: about 25% faster and half the mem
 
 
 def renderer_of(s, a=None):
-    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or ('forward_plus' if BE.wanted(s.d) or MI.wanted(s.d) else DEFAULT_RENDERER)      # cloth and hair need a GPU device; mist needs volumetric fog
+    # cloth and hair need a GPU device; mist needs volumetric fog; a focus or an aperture needs depth of field (spec direction D1)
+    r = (getattr(a, 'renderer', None) if a else None) or s.d.get('renderer') or \
+        ('forward_plus' if BE.wanted(s.d) or MI.wanted(s.d) or SC.blur_scenes(s.d) else DEFAULT_RENDERER)
     if r not in RENDERERS:
         r = {v[0]: k for k, v in RENDERERS.items()}.get(r, DEFAULT_RENDERER)
     return r
@@ -2220,6 +2247,9 @@ def cmd_godot(s, a):
     proj = out / 'godot'
     proj.mkdir(parents=True, exist_ok=True)
     method, feature = RENDERERS[renderer_of(s, a)]
+    lost = SC.blur_note(s.d, renderer_of(s, a))
+    if lost:
+        print(f'GODOT WARN: {lost}')
     if BE.wanted(s.d) and renderer_of(s, a) == 'compatibility':
         print('GODOT: capes, hair, flags, sheets and soft balls need --renderer forward_plus'); return 1
     fog = 'environment/volumetric_fog/volume_size=128\nenvironment/volumetric_fog/volume_depth=96\n' if MI.wanted(s.d) else ''   # finer shafts in mist

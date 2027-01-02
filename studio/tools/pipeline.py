@@ -5,9 +5,13 @@ Kokoro -> mix -> grade -> captions -> deliver). This wrapper records where the j
 handoff and writes a board: OUT/status.html (open in a browser) and OUT/pipeline_status.json.
 
 Usage:
-  python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--keep-going] [--draft]
+  python -I tools/pipeline.py run JOB.json [--from STAGE] [--only a,b] [--force] [--redo STAGE] [--keep-going] [--draft]
+                                  --redo makes that step again even when it is up to date (the desk's "Run only this
+                                  step" is --only S --redo S, "Run from here" is --from S --redo S); --only ends with 0
+                                  when the chosen steps worked
   python -I tools/pipeline.py status JOB.json [--no-write]      # print the table; rewrite status files
   python -I tools/pipeline.py check JOB.json                    # verify outputs of finished stages
+  python -I tools/pipeline.py stop JOB.json                     # end the run and every program it started (desk-run R1)
 Before the first stage, run checks that the computer has what those stages need (tools/setup_check.py) and stops
 with exit code 4 and a next step for each missing thing; nothing runs then.
 
@@ -16,10 +20,12 @@ Review stops (a person, or an LLM, looks at each stage before the job goes on):
   run JOB.json --review end     run every stage, then make every sheet and the review page for fix notes
   review JOB.json [--stage S]   (re)build sheets and OUT/review/index.html without running anything
   approve JOB.json [S|--all]    accept a stage (the one waiting if S is left out); run --review stop goes on
+  unapprove JOB.json S          take an approval back: the stage waits for a look again (desk-run R8)
   note JOB.json S "what to fix" add a fix note to OUT/review/notes.md (the file can also be edited by hand)
   notes JOB.json [--json]       list the open notes (for the LLM that makes the fixes)
   resolve JOB.json S [N|--all]  tick note N (from 1) of stage S, or all of them
   fix JOB.json [--review stop]  re-run from the first stage with open notes not yet tried, forcing those stages
+                                [--again] with the notes already tried too; [--stage S] only the notes of stage S
   desk JOB.json                 a desktop window for all of this, with Edit buttons that open Godot, EffectCraft,
                                 Shotcut, Blender, Audacity on the exact file (tools/review_desk.py)
 Each sheet is OUT/review/<stage>/sheet.jpg (frames, waveforms, clay model renders, numbers; see tools/review.py).
@@ -47,7 +53,9 @@ Resume: a stage whose outputs exist and whose record is newer than its newest in
 stage its promised outputs are checked; a missing output marks the stage failed.
 """
 import argparse
+import os
 import re
+import signal
 import html
 import json
 import subprocess
@@ -60,6 +68,8 @@ STUDIO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # tools/: paths.P for {env:NAME}
 STATUS_JSON = 'pipeline_status.json'
 STATUS_HTML = 'status.html'
+RUN_JSON = 'pipeline_run.json'      # while a run goes: its pid, the step and the step's pid (desk-run R1)
+RUN_LOGS = 'run_logs'                # each step's log, written while it runs (desk-run R9)
 
 
 def now():
@@ -153,6 +163,228 @@ def load_job(path):
     return job, job_path, out, ctx
 
 
+# ---------------------------------------------------------------- stopping a run (spec desk-run R1 to R3)
+class Stopped(Exception):
+    pass
+
+
+def alive(pid):
+    """True while the program with this pid runs (not a zombie)"""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    if os.name == 'nt':
+        import ctypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(h, ctypes.byref(code))
+        k.CloseHandle(h)
+        return bool(ok) and code.value == 259         # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:
+        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+    except OSError:
+        return True
+
+
+def tree(pid):
+    """the pid and every program it started, and they started (Linux: from the parent of each process in /proc). This
+    finds the browsers and servers that put themselves in a group of their own, which a process group would miss"""
+    kids = {}
+    for d in Path('/proc').glob('[0-9]*'):
+        try:
+            kids.setdefault(int(d.joinpath('stat').read_text().rsplit(')', 1)[1].split()[1]), []).append(int(d.name))
+        except (OSError, ValueError, IndexError):
+            continue
+    got, todo = [], [int(pid)]
+    while todo:
+        p = todo.pop()
+        if p not in got:
+            got.append(p)
+            todo += kids.get(p, [])
+    return got
+
+
+def end_tree(pid, grace=3.0, leader=False):
+    """end a program and all that it started, and nothing else (R1): asked first, then made to. leader: the pid started
+    a group of its own (a step, run_step), so what is left in that group goes too, even when the step itself has ended"""
+    if not alive(pid):
+        if leader and os.name != 'nt' and pid:
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(int(pid), sig)
+                except OSError:
+                    break
+                time.sleep(0.3)
+        return
+    if os.name == 'nt':
+        subprocess.run(['taskkill', '/T', '/F', '/PID', str(pid)], capture_output=True)
+        return
+    pids = tree(pid) if Path('/proc').is_dir() else [int(pid)]
+    try:
+        group = os.getpgid(int(pid))
+    except OSError:
+        group = None
+    group = group if group not in (None, os.getpgrp()) and group == int(pid) else None      # only a group the step leads
+
+    def send(sig):
+        for p in pids:
+            try:
+                os.kill(p, sig)
+            except OSError:
+                pass
+        if group:
+            try:
+                os.killpg(group, sig)
+            except OSError:
+                pass
+    send(signal.SIGTERM)
+    t = time.time() + grace
+    while time.time() < t and any(alive(p) for p in pids):
+        time.sleep(0.1)
+    if Path('/proc').is_dir():
+        pids = list(dict.fromkeys(pids + [q for p in pids if alive(p) for q in tree(p)]))
+    send(signal.SIGKILL)
+
+
+def run_step(cmd, out, sid):
+    """run one step as a group of its own, so that Stop can end it and all it starts (R1); -> (exit code, log)"""
+    kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
+    logp = out / RUN_LOGS / f'{sid}.log'                # R9: the newest line is seen while the step runs
+    logp.parent.mkdir(parents=True, exist_ok=True)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
+                         env=dict(os.environ, PYTHONUNBUFFERED='1'), **kw)
+    (out / RUN_JSON).write_text(json.dumps({'pid': os.getpid(), 'step': sid, 'step_pid': p.pid, 'started': now(), 'started_ts': time.time(),
+                                            'log': logp.as_posix()}), encoding='utf-8')
+    parts = []
+    try:
+        with open(logp, 'w', encoding='utf-8') as fh:
+            for line in p.stdout:
+                parts.append(line)
+                fh.write(line); fh.flush()
+        p.wait()
+        (out / RUN_JSON).write_text(json.dumps({'pid': os.getpid(), 'step': None, 'step_pid': p.pid}), encoding='utf-8')   # between steps
+        return p.returncode, ''.join(parts)
+    except BaseException:                  # Stop (SIGTERM), Ctrl-C: the step and its programs end too
+        end_tree(p.pid)
+        try:
+            p.wait(10)
+        except Exception:  # noqa: BLE001
+            pass
+        raise
+
+
+def drop_half_made(stage, ctx, rec):
+    """the outputs a stopped step wrote in its run are half made: take them away, so no later step uses them (R3).
+    Outputs from before the run stay"""
+    t0 = float((rec or {}).get('started_ts') or 0)
+    gone = []
+    for f in outputs_state(stage, ctx)[1]:
+        try:
+            if t0 and Path(f).stat().st_mtime >= t0 - 0.5:
+                Path(f).unlink() if Path(f).is_file() else None
+                gone.append(Path(f).name)
+        except OSError:
+            pass
+    return gone
+
+
+STOPPED_WHY = 'it was stopped before it finished; Run on makes it again'
+
+
+def reconcile(job, out, ctx, recs):
+    """a step still marked running whose run has ended (stopped, closed, killed from outside) is stopped (R2), and its
+    half-made files go (R3). True when something changed"""
+    changed = False
+    for st in job['stages']:
+        rec = recs.get(st['id'])
+        if rec and rec.get('state') == 'running' and not alive(rec.get('pid')):
+            rec.update(state='stopped', ended=now(), reason=STOPPED_WHY, dropped=drop_half_made(st, ctx, rec))
+            changed = True
+    if changed and not alive((read_run(out) or {}).get('pid')):
+        (out / RUN_JSON).unlink(missing_ok=True)
+    return changed
+
+
+def live(out):
+    """R9: while a run goes: its step, the seconds so far and the newest line of the step's log; None when nothing runs"""
+    run = read_run(out) or {}
+    if not alive(run.get('pid')) or not run.get('step'):
+        return None
+    line = ''
+    try:
+        with open(run.get('log') or '', 'rb') as f:
+            f.seek(max(0, os.path.getsize(f.name) - 4000))
+            lines = [x.strip() for x in f.read().decode('utf-8', 'replace').replace('\r', '\n').splitlines() if x.strip()]
+            line = lines[-1][:200] if lines else ''
+    except OSError:
+        pass
+    return {'step': run['step'], 'seconds': round(time.time() - float(run.get('started_ts') or time.time())), 'line': line}
+
+
+def read_run(out):
+    try:
+        return json.loads((Path(out) / RUN_JSON).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def stop_run(job, out, ctx, grace=8.0):
+    """end the run of this job and every program it started (R1): the run is asked to stop, so that it marks the step
+    stopped itself; if it does not end in time, it and its step are ended. -> what was stopped, in words"""
+    run = read_run(out) or {}
+    pid, step = run.get('pid'), run.get('step_pid')
+    if not alive(pid) and not alive(step):
+        said = 'nothing was running'
+    else:
+        if os.name != 'nt' and alive(pid):
+            try:
+                os.kill(int(pid), signal.SIGTERM)
+            except OSError:
+                pass
+            t = time.time() + grace
+            while time.time() < t and alive(pid):
+                time.sleep(0.1)
+        end_tree(step, leader=True)
+        end_tree(pid)
+        said = f"stopped the run at '{run.get('step') or 'a step'}'"
+    recs = load_recs(out)
+    if reconcile(job, out, ctx, recs):
+        write_status(job, out, ctx, recs)
+    (out / RUN_JSON).unlink(missing_ok=True)
+    return said
+
+
+def reason_of(log, rc, missing=()):
+    """one sentence: why a step failed (R4), from its own words where it gave some"""
+    lines = [l.strip() for l in (log or '').splitlines() if l.strip()]
+    if rc == 0 and missing:
+        return 'it ended without making ' + ', '.join(Path(m).name for m in missing)
+    pick = None
+    if any(l.startswith('Traceback') for l in lines):
+        pick = lines[-1]
+    for i, l in enumerate(lines):
+        if pick:
+            break
+        if l.endswith('has problems:') and i + 1 < len(lines):
+            pick = lines[i + 1]
+        elif re.match(r'^(ERROR|FAILED|error|fatal)\b', l) or re.search(r'\bFAILED\b', l):
+            pick = re.sub(r'^(ERROR|error|fatal)[:\s]+', '', l)
+    pick = pick or (lines[-1] if lines else f'it ended with exit code {rc} and said nothing')
+    return pick[:300]
+
+
 def load_recs(out):
     p = out / STATUS_JSON
     if p.exists():
@@ -167,12 +399,16 @@ def stage_view(stage, ctx, rec):
     """Derive the live state of a stage from its record and the files on disk."""
     ok, files, missing = outputs_state(stage, ctx)
     state = rec.get('state') if rec else None
-    if state == 'running' and not rec.get('ended'):
+    if state == 'running' and not rec.get('ended') and alive(rec.get('pid')):
         view_state, detail = 'running', 'started ' + str(rec.get('started', ''))
+    elif state in ('running', 'stopped'):                  # R2: a run that ended, or was stopped, before the step did
+        view_state, detail = 'stopped', rec.get('reason') or STOPPED_WHY
     elif state == 'failed':
-        view_state, detail = 'failed', rec.get('error') or f"exit {rec.get('exit')}"
+        view_state, detail = 'failed', rec.get('reason') or rec.get('error') or f"exit {rec.get('exit')}"
     elif state == 'done':
         view_state, detail = ('done', '') if ok else ('drift', 'outputs missing: ' + ', '.join(missing))
+        if view_state == 'done' and rec.get('started_ts', 0) < newest_input(stage, ctx) - 1.0:
+            detail = 'out of date: something it is made from changed; Run on makes it again'      # R6
     elif ok and files:
         view_state, detail = 'present', 'outputs present but not recorded by this wrapper'
     else:
@@ -181,7 +417,8 @@ def stage_view(stage, ctx, rec):
                 handoff=stage.get('handoff', ''), state=view_state, detail=detail,
                 wall_s=(rec or {}).get('wall_s'), exit=(rec or {}).get('exit'),
                 started=(rec or {}).get('started'), ended=(rec or {}).get('ended'),
-                tail=(rec or {}).get('tail') or [], review=(rec or {}).get('review'),
+                tail=(rec or {}).get('tail') or [], review=(rec or {}).get('review'), reason=(rec or {}).get('reason'),
+                out_of_date=detail.startswith('out of date'),
                 outputs=[p.as_posix() for p in files], missing_outputs=missing,
                 input_missing=inputs_missing(stage, ctx))
 
@@ -193,17 +430,43 @@ def build_status(job, out, ctx, recs):
     current = next((v['id'] for v in views if v['state'] not in ('done', 'present')), None)
     waiting = next((v for v in views if (v.get('review') or {}).get('state') in ('waiting', 'notes', 'stale')
                     and v['state'] in ('done', 'present')), None)
-    if failed:
-        headline = f"stopped at '{failed['id']}'"
-    elif waiting and (waiting.get('review') or {}).get('pause'):
-        headline = f"waiting for your review of '{waiting['id']}'"
-    elif current:
-        headline = f"running / next: '{current}'"
-    else:
-        headline = 'complete'
+    headline = waits_for(views, out, failed, waiting, current)
     return dict(format='pipeline_status.v1', name=job.get('name', 'job'), title=job.get('title', ''),
                 out=out.as_posix(), updated=now(), progress=dict(done=done, total=len(views)),
                 headline=headline, current=current, stages=views)
+
+
+def waits_for(views, out, failed, waiting, current):
+    """the top line: what the film waits for: a failure, a stop, an open note, your look, or nothing (R5)"""
+    def short(t, n=90):
+        t = str(t or '').strip()
+        return t if len(t) <= n else t[:n - 3] + '...'
+    running = next((v for v in views if v['state'] == 'running'), None)
+    stopped = next((v for v in views if v['state'] == 'stopped'), None)
+    looks = [v for v in views if (v.get('review') or {}).get('state') in ('waiting', 'stale') and v['state'] in ('done', 'present')]
+    try:
+        import review as RV
+        notes = RV.open_notes(out)
+    except Exception:  # noqa: BLE001
+        notes = {}
+    order = [v['id'] for v in views]
+    noted = sorted((s for s in notes if s in order), key=order.index)
+    if failed:
+        return f"failed at '{failed['id']}': {short(failed['detail'])}"
+    if running:
+        return f"running '{running['id']}'"
+    if stopped:
+        return f"stopped at '{stopped['id']}' before it finished; Run on makes it again"
+    if waiting and (waiting.get('review') or {}).get('pause'):
+        return f"waiting for your review of '{waiting['id']}'"
+    if noted:
+        more = sum(len(notes[s]) for s in noted) - 1
+        return f"waits for the note on '{noted[0]}': \"{short(notes[noted[0]][0]['text'], 70)}\"" + (f' and {more} more' if more else '')
+    if current:
+        return f"next: '{current}'"
+    if looks:
+        return f"waits for your look at '{looks[0]['id']}'" + (f' and {len(looks) - 1} more' if len(looks) > 1 else '')
+    return 'complete: nothing waits'
 
 
 def size_of(path):
@@ -216,7 +479,7 @@ def size_of(path):
 
 REVIEW_COLORS = {'approved': '#2ec46b', 'waiting': '#3fb8ff', 'notes': '#ffb020', 'stale': '#c792ea'}
 COLORS = {'done': '#2ec46b', 'present': '#2ec46b', 'running': '#3fb8ff', 'failed': '#ff5d5d',
-          'drift': '#ffb020', 'pending': '#6b7280'}
+          'drift': '#ffb020', 'pending': '#6b7280', 'stopped': '#ffb020'}
 
 
 def render_html(st):
@@ -368,9 +631,29 @@ def pause_message(stage, out, job_path, rv):
 
 def run_job(job, out, ctx, a, job_path=None):
     recs = load_recs(out)
+    reconcile(job, out, ctx, recs)             # a run that was stopped or killed: its steps are stopped, not running (R2)
+    if os.name != 'nt':                        # Stop (pipeline.py stop, the desk) asks with SIGTERM: the step is marked stopped
+        def ask_stop(*_):
+            raise Stopped()
+        signal.signal(signal.SIGTERM, ask_stop)
+    try:
+        return _run_job(job, out, ctx, a, job_path, recs)
+    except (Stopped, KeyboardInterrupt):
+        for st in job['stages']:
+            rec = recs.get(st['id'])
+            if rec and rec.get('state') == 'running':
+                rec.update(state='stopped', ended=now(), reason=STOPPED_WHY, dropped=drop_half_made(st, ctx, rec))
+                print(f"{st['id']}: STOPPED" + (f" (half-made files taken away: {', '.join(rec['dropped'])})" if rec['dropped'] else ''), flush=True)
+        write_status(job, out, ctx, recs)
+        return 130
+    finally:
+        (out / RUN_JSON).unlink(missing_ok=True)
+
+
+def _run_job(job, out, ctx, a, job_path, recs):
     stages = job['stages']
     only = set(a.only.split(',')) if a.only else None
-    force_ids = set(getattr(a, 'force_ids', None) or [])
+    force_ids = set(getattr(a, 'force_ids', None) or []) | set(getattr(a, 'redo', None) or [])
     force_ids |= {sid for sid, r in recs.items() if ((r or {}).get('review') or {}).get('rerun')}   # left by fix
     mode = getattr(a, 'review', None)
     started_from = False
@@ -437,15 +720,16 @@ def run_job(job, out, ctx, a, job_path=None):
             continue
         cmd = [expand(c, ctx) for c in st['cmd'] + (st.get('draft_args', []) if draft else [])]
         old_review = rec.get('review')
-        recs[sid] = dict(state='running', started=now(), started_ts=time.time())
+        recs[sid] = dict(state='running', started=now(), started_ts=time.time(), pid=os.getpid())
         if old_review:
             recs[sid]['review'] = old_review
         write_status(job, out, ctx, recs)
         print(f'[{i}/{len(stages)}] {sid}: running ({st.get("tool", "tool")}) ...', flush=True)
         t0 = time.time()
         try:
-            r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
-            rc, log = r.returncode, (r.stdout or '') + (r.stderr or '')
+            rc, log = run_step(cmd, out, sid)
+        except (Stopped, KeyboardInterrupt):
+            raise
         except Exception as e:  # noqa: BLE001
             rc, log = 99, 'ERROR: ' + str(e)
         wall = round(time.time() - t0, 1)
@@ -459,6 +743,7 @@ def run_job(job, out, ctx, a, job_path=None):
                 recs[sid]['review'].pop('rerun', None)
             ran.append(sid)
             print(f'[{i}/{len(stages)}] {sid}: done in {wall}s  ({len(files)} outputs)' + ('  DRAFT' if draft else ''))
+            learned(job, ctx, out, sid, draft, recs)
             if mode == 'stop':
                 if reviewable(st, ctx):
                     rv = make_sheet(st, ctx, out, recs, pause=True)
@@ -469,8 +754,9 @@ def run_job(job, out, ctx, a, job_path=None):
         else:
             err = (f'exit {rc}' if rc != 0 else 'expected outputs missing: ' + ', '.join(missing))
             recs[sid] = dict(state='failed', exit=rc, wall_s=wall, error=err, started=recs[sid]['started'],
-                             started_ts=recs[sid]['started_ts'], ended=now(), tail=tail, review=old_review)
-            print(f'[{i}/{len(stages)}] {sid}: FAILED ({err}) after {wall}s')
+                             started_ts=recs[sid]['started_ts'], ended=now(), tail=tail, review=old_review,
+                             reason=reason_of(log, rc, missing))
+            print(f'[{i}/{len(stages)}] {sid}: FAILED ({err}) after {wall}s: {recs[sid]["reason"]}')
             for l in tail[-6:]:
                 print('      ' + l[:200])
             write_status(job, out, ctx, recs)
@@ -502,7 +788,31 @@ def run_job(job, out, ctx, a, job_path=None):
     if drafted:
         print(f"DRAFT: {', '.join(drafted)} made in draft (the colour grade skipped). Run again without --draft for the final look.")
     all_done = stt['progress']['done'] == stt['progress']['total']
+    if only:                                  # R11: --only asks about the chosen steps, not the whole film
+        stale = [v['id'] for v in stt['stages'] if v.get('out_of_date') and v['id'] not in only]
+        if stale:
+            print('now out of date (Run on makes them again): ' + ', '.join(stale))
+        chosen = [recs.get(s, {}).get('state') == 'done' for s in only if s in stage_ids(job)]
+        return 0 if chosen and all(chosen) and not selected_failed else 1
     return 0 if (all_done and not selected_failed) else 1
+
+
+def learned(job, ctx, out, sid, draft=False, recs=None):
+    """spec/learning T1, T2: after each step, the film's choices that have no line yet go into decisions.jsonl; a delivered
+    film (not a draft) keeps its open lines, and its verify step is a passed check (T4). Only when recording is switched on;
+    it never stops the run"""
+    try:
+        import learn as LR
+        if not LR.enabled():
+            return
+        LR.note_film(ctx['here'], out, job)
+        if sid in ('deliver', 'verify') and not draft and ((recs or {}).get('deliver') or {}).get('state') == 'done':
+            d = json.loads((Path(ctx['here']) / 'script.json').read_text(encoding='utf-8'))
+            LR.keep_all(LR.film_id(d, job))
+            if sid == 'verify':                  # T4: a film that passed its checks counts as quality data without a mark
+                LR.checked(LR.film_id(d, job), 'verify')
+    except Exception as e:  # noqa: BLE001
+        print(f'LEARN could not record this step\'s choices: {e}')
 
 
 def stage_ids(job):
@@ -560,6 +870,20 @@ def approve_cmd(job, job_path, out, ctx, a):
         RV.write_notes(out, notes, job.get('name', 'job'), ids)
         print(f'  ticked {ticked} open notes on the approved stages')
     write_review_page(job, job_path, out, ctx, recs)
+    return 0
+
+
+def unapprove_cmd(job, job_path, out, ctx, a):
+    """R8: take an approval back: the stage waits for a look again"""
+    if a.stage not in stage_ids(job):
+        print(f'no stage {a.stage!r} in this job'); return 2
+    recs = load_recs(out)
+    rv = (recs.get(a.stage) or {}).get('review') or {}
+    if rv.get('state') != 'approved':
+        print(f'{a.stage} is not approved'); return 0
+    recs[a.stage]['review'] = dict({k: v for k, v in rv.items() if k not in ('approved', 'auto')}, state='waiting', pause=False, taken_back=now())
+    write_review_page(job, job_path, out, ctx, recs)
+    print(f'  taken back: {a.stage} waits for your look again')
     return 0
 
 
@@ -640,6 +964,8 @@ def fix_cmd(job, job_path, out, ctx, a):
     notes = RV.open_notes(out)
     todo = []
     for sid in stage_ids(job):
+        if getattr(a, 'stage', None) and sid != a.stage:
+            continue
         rv = (recs.get(sid) or {}).get('review') or {}
         untried = [n['text'] for n in notes.get(sid, []) if a.again or n['text'] not in rv.get('tried', [])]
         if untried:
@@ -700,14 +1026,17 @@ def main():
     p = sub.add_parser('run'); p.add_argument('job')
     p.add_argument('--from', dest='start_from', default=None); p.add_argument('--only', default=None)
     p.add_argument('--force', action='store_true'); p.add_argument('--keep-going', dest='keep_going', action='store_true')
+    p.add_argument('--redo', action='append', default=[], help='make this step again even when it is up to date (may be given more than once)')
     p.add_argument('--draft', action='store_true', help='quick run: stages with draft_args (the grade) skip their slow part')
     p.add_argument('--review', choices=['stop', 'end'], default=None,
                    help='stop: pause after each stage with its contact sheet; end: run through, then build every sheet')
     p = sub.add_parser('status'); p.add_argument('job'); p.add_argument('--no-write', dest='no_write', action='store_true')
     p = sub.add_parser('check'); p.add_argument('job')
+    p = sub.add_parser('stop', help='end the run of this job and every program it started'); p.add_argument('job')
     p = sub.add_parser('review'); p.add_argument('job'); p.add_argument('--stage', default=None)
     p = sub.add_parser('approve'); p.add_argument('job'); p.add_argument('stage', nargs='?'); p.add_argument('--all', action='store_true')
     p = sub.add_parser('note'); p.add_argument('job'); p.add_argument('stage'); p.add_argument('text', nargs='+')
+    p = sub.add_parser('unapprove'); p.add_argument('job'); p.add_argument('stage')
     p = sub.add_parser('notes'); p.add_argument('job'); p.add_argument('--json', action='store_true')
     p = sub.add_parser('resolve'); p.add_argument('job'); p.add_argument('stage'); p.add_argument('n', nargs='?')
     p.add_argument('--all', action='store_true')
@@ -715,6 +1044,7 @@ def main():
     p.add_argument('--port', default='8770'); p.add_argument('--no-window', dest='no_window', action='store_true')
     p = sub.add_parser('fix'); p.add_argument('job'); p.add_argument('--review', choices=['stop', 'end'], default=None)
     p.add_argument('--keep-going', dest='keep_going', action='store_true'); p.add_argument('--again', action='store_true')
+    p.add_argument('--stage', default=None, help='only the notes of this stage')
     a = ap.parse_args()
     if a.cmd == 'desk':
         import review_desk
@@ -732,7 +1062,10 @@ def main():
         return 0
     if a.cmd == 'check':
         return check_job(job, out, ctx)
-    return {'review': review_cmd, 'approve': approve_cmd, 'note': note_cmd, 'notes': notes_cmd,
+    if a.cmd == 'stop':
+        print(stop_run(job, out, ctx))
+        return 0
+    return {'review': review_cmd, 'approve': approve_cmd, 'unapprove': unapprove_cmd, 'note': note_cmd, 'notes': notes_cmd,
             'resolve': resolve_cmd, 'fix': fix_cmd}[a.cmd](job, job_path, out, ctx, a)
 
 

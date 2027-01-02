@@ -614,6 +614,25 @@ def kokoro_voices():
     return kokoro_voices.v
 
 
+VERSIONS = 10
+
+
+def keep_version(sp):
+    """keep script.json as it is now, before it is written again: as script.json.bak and in versions/ (the last ten, K11)"""
+    sp = Path(sp)
+    if not sp.exists():
+        return None
+    shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+    vd = sp.parent / 'versions'
+    vd.mkdir(exist_ok=True)
+    nums = [int(m[1]) for f in vd.glob('script.*.json') if (m := re.match(r'script\.(\d+)\.', f.name))]
+    name = f'script.{max(nums, default=0) + 1:06d}.{time.strftime("%Y%m%d-%H%M%S")}.json'     # the number keeps the order
+    shutil.copyfile(sp, vd / name)
+    for old in sorted(vd.glob('script.[0-9]*.json'))[:-VERSIONS]:
+        old.unlink()
+    return vd / name
+
+
 def save_fields(here, group, iid, fields):
     sp = Path(here) / 'script.json'
     raw = sp.read_text(encoding='utf-8')
@@ -627,7 +646,7 @@ def save_fields(here, group, iid, fields):
     else:
         raise KeyError(f'{group}/{iid} not in the script')
     indent = 1 if raw.startswith('{\n "') else 2
-    shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+    keep_version(sp)
     sp.write_text(json.dumps(d, indent=indent, ensure_ascii=False) + '\n', encoding='utf-8')
 
 
@@ -716,7 +735,7 @@ class Desk:
         st = PL.build_status(self.job, self.out, self.ctx, recs)
         notes = RV.read_notes(self.out)
         mine = self.load()
-        running = self.proc is not None and self.proc.poll() is None
+        running = (self.proc is not None and self.proc.poll() is None) or PL.alive((PL.read_run(self.out) or {}).get('pid'))
         stages = []
         for v in st['stages']:
             s = self.stage(v['id'])
@@ -749,6 +768,9 @@ class Desk:
                     e['status'] = rec['status']
             summ = self.out / 'review' / v['id'] / 'summary.json'
             stages.append(dict(id=v['id'], title=v['title'], tool=v['tool'], state=v['state'], review=v.get('review'),
+                               reason=v.get('reason') or (v['detail'] if v['state'] in ('failed', 'stopped', 'drift') else ''),
+                               out_of_date=bool(v.get('out_of_date')),
+                               tail=(v.get('tail') or []) if v['state'] in ('failed', 'stopped', 'drift') else [],
                                sheet=(self.out / 'review' / v['id'] / 'sheet.jpg').as_posix()
                                if (self.out / 'review' / v['id'] / 'sheet.jpg').exists() else None,
                                prev=(self.out / 'review' / v['id'] / 'prev.jpg').as_posix()
@@ -760,7 +782,8 @@ class Desk:
         return dict(job=self.job.get('name'), title=self.job.get('title'), headline=st['headline'], stages=stages,
                     edits=mine['edits'], prompts=prompt_sets(self.here, self.out), running=running,
                     proxies=len(self.__dict__.get('_proxy_q', [])), captions=(self.out / 'captions.generated.json').exists() or (self.out / 'captions.srt').exists(),
-                    log=self.tail(), dry=self.dry)
+                    log=self.tail(), dry=self.dry, live=PL.live(self.out), learning=learning_on(),
+                    mark_ask=self.mark_ask(recs, mine))
 
     def tail(self, n=40):
         if not self.log_path.exists():
@@ -921,11 +944,23 @@ class Desk:
         gen, mine, _ = self.captions_files()
         g = json.loads(gen.read_text(encoding='utf-8'))
         clean = []
+
+        def time(c, i, k):
+            v = c.get(k)
+            try:
+                t = float(v)
+            except (TypeError, ValueError):
+                t = float('nan')
+            if t != t or t < 0:                                # K7: said in words, naming the caption
+                raise ValueError(f'caption {i + 1}: the {k} "{"" if v is None else v}" is not a time; write it like 0:01.50. '
+                                 'Nothing was saved')
+            return t
         for i, c in enumerate(cues):
-            st, en, tx = float(c['start']), float(c['end']), str(c.get('text', ''))[:400]
+            st, en, tx = time(c, i, 'start'), time(c, i, 'end'), str(c.get('text', ''))[:400]
             if en <= st:
-                raise ValueError(f'caption {i + 1} ends before it starts')
-            clean.append({'was': str(c.get('was', g['cues'][i]['text'] if i < len(g['cues']) else '')), 'start': round(st, 3),
+                raise ValueError(f'caption {i + 1} ends before it starts. Nothing was saved')
+            kept = {k: v for k, v in c.items() if k not in ('was', 'start', 'end', 'text')}    # K1: what the page does not show
+            clean.append({**kept, 'was': str(c.get('was', g['cues'][i]['text'] if i < len(g['cues']) else '')), 'start': round(st, 3),
                           'end': round(en, 3), 'text': tx.strip()})
         if mine.exists():
             shutil.copyfile(mine, mine.with_suffix('.json.bak'))
@@ -998,10 +1033,56 @@ class Desk:
                 return {'ok': False, 'error': (r.stdout + r.stderr)[-400:]}
         return {'ok': True, 'sample': wav.as_posix(), 'line': line}
 
+    def line_sample(self, text, voice, speed=1.0):
+        """S3: one line of a dialogue spoken with its voice and speed, for Listen on the Script page; nothing else is run"""
+        text = ' '.join(str(text or '').split())[:400]
+        if not text:
+            raise ValueError('this line has no words yet')
+        if voice not in kokoro_voices():
+            raise ValueError(f'no Kokoro voice {voice}')
+        try:
+            speed = round(float(speed or 1.0), 2)
+        except (TypeError, ValueError):
+            raise ValueError(f'the speed {speed!r} is not a number')
+        if not 0.5 <= speed <= 2.0:
+            raise ValueError('the speed is 0.5 to 2')
+        key = hashlib.sha256(f'{text}|{voice}|{speed}'.encode()).hexdigest()[:12]
+        wav = self.out / 'review' / 'voices' / f'line_{key}.wav'
+        if not wav.exists() and not self.dry:
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            r = subprocess.run([sys.executable, '-I', str(HERE / 'voice.py'), 'text', text, str(wav), '--voice', voice, '--speed', str(speed)],
+                               capture_output=True, text=True, timeout=300)
+            if r.returncode != 0 or not wav.exists():
+                return {'ok': False, 'error': 'the voice could not speak it: ' + (r.stdout + r.stderr)[-300:]}
+        return {'ok': True, 'sample': wav.as_posix() if wav.exists() else None,
+                'out': None if wav.exists() else 'dry run: nothing is spoken'}
+
+    # ---- spec/learning: the record of choices (tools/learn.py), switched on or off on the Set up page
+    def learn_changes(self, before, why=''):
+        """T2: each choice a save changed gets its outcome and a new line made by the person; a fault here never stops a save"""
+        try:
+            import learn as LR
+            if LR.enabled():
+                LR.changed(self.here, self.out, before, self.script(), who='person (desk)', why=why or '', job=self.job)
+        except Exception as e:  # noqa: BLE001
+            self.append_log(f'the learning record could not take this change: {e}')
+
+    def learn_switch(self, on):
+        import learn as LR
+        if on is not None:
+            LR.switch(bool(on))
+        s = LR.status()
+        return dict(s, ok=True, out=(f"Your choices are recorded for learning, in {s['file']}. Nothing leaves this computer."
+                                     if s['on'] else 'Your choices are not recorded.') if on is not None else None)
+
     def choice_save(self, kind, d):
         if kind == 'thumbnail':
+            was = (json.loads((self.out / 'thumbnail.json').read_text(encoding='utf-8')).get('pick')
+                   if (self.out / 'thumbnail.json').exists() else None)
             r = subprocess.run([sys.executable, '-I', str(HERE / 'thumbnail.py'), 'pick', str(self.out), str(d['design'])],
                                capture_output=True, text=True)
+            if r.returncode == 0 and was != d['design']:
+                self.learn_thumbnail(was, str(d['design']), d.get('why'))
             return {'ok': r.returncode == 0, 'out': (r.stdout + r.stderr)[-600:] if r.returncode else
                     f'{d["design"]} is the thumbnail now (thumbnail.jpg updated; no re-render needed)'}
         sp = self.here / 'script.json'
@@ -1024,6 +1105,7 @@ class Desk:
         else:
             raise ValueError(f'unknown choice {kind}')
         self.write_script(sp, raw, [], {k: doc.get(k) for k in ('voices', 'voice', 'hold_s')})
+        said = self.refit_job(json.loads(sp.read_text(encoding='utf-8')), sp)
         if rerun not in stage_index(self.job):
             rerun = 'shots' if 'shots' in stage_index(self.job) else None
         st = self.load()
@@ -1031,8 +1113,62 @@ class Desk:
         st['edits'][key] = dict(status='saved', stage=rerun, editor='choices_page', rerun=rerun,
                                 opened_at=now(), saved_at=now(), opened_mtime=0)
         self.save(st)
-        return {'ok': True, 'out': f'{what}, saved in script.json; press Run on / re-render to hear and see it'
+        return {'ok': True, 'out': f'{what}, saved in script.json' + ''.join(f'; {x}' for x in said) + '; press Run on / re-render to hear and see it'
                                   + (' (tick "draft" for a quick check)' if rerun else '')}
+
+    def mark_ask(self, recs, mine):
+        """T3: after a render that made the finished film (deliver done, not a draft), the desk asks once: good, usable or bad.
+        None when recording is off, the film already has a newer mark, or the person pressed Not now for this render"""
+        try:
+            dl = recs.get('deliver') or {}
+            if dl.get('state') != 'done' or dl.get('draft') or not learning_on():
+                return None
+            if mine.get('mark_not_now') == dl.get('ended'):
+                return None
+            import learn as LR
+            film = LR.film_id(self.script(), self.job)
+            m = LR.last_mark(film)
+            if m and m.get('time', '').replace('T', ' ') >= str(dl.get('ended') or ''):
+                return None
+            return {'film': film, 'title': self.job.get('title') or film, 'rendered': dl.get('ended'), 'was': (m or {}).get('choice')}
+        except Exception:  # noqa: BLE001
+            return None
+
+    def mark_film(self, d):
+        """T3: one click gives the film its mark (the reason may stay empty); Not now hides the question until the next render"""
+        import learn as LR
+        recs = PL.load_recs(self.out)
+        if d.get('not_now'):
+            st = self.load(); st['mark_not_now'] = (recs.get('deliver') or {}).get('ended'); self.save(st)
+            return {'ok': True}
+        if not LR.enabled():
+            return {'ok': False, 'error': 'Your choices are not recorded, so the mark was not kept. Switch it on on the Set up page.'}
+        film = LR.film_id(self.script(), self.job)
+        LR.mark(film, str(d.get('mark')), str(d.get('why') or ''), who='person (desk)')
+        return {'ok': True, 'out': f'Marked {d.get("mark")}' + (f': {d.get("why")}' if d.get('why') else '') + '. Kept in the learning record.'}
+
+    def learn_export(self):
+        """T4, T7: the quality lines split by film, into export/ in the learning folder, with the counts in words"""
+        import learn as LR
+        dest = LR.folder() / 'export'
+        c = LR.export(dest)
+        return {'ok': True, 'counts': c, 'folder': LR.scrub(str(dest)), 'out': LR.said(c) + '.'}
+
+    def learn_thumbnail(self, was, pick, why=''):
+        try:
+            import learn as LR
+            if not LR.enabled():
+                return
+            doc = self.script() or {}
+            film = LR.film_id(doc, self.job)
+            designs = [x['id'] for x in json.loads((self.out / 'thumbnail.json').read_text(encoding='utf-8')).get('designs', [])]
+            ask = f'the thumbnail of {doc.get("title") or film}'
+            if was and not any(x.get('film') == film and x.get('key') == 'thumbnail' for x in LR.read()):
+                LR.record(film, 'asset', 'thumbnail', ask, designs, was, 'program: thumbnail.py', 'thumbnail.json', 'own work')
+            LR.outcome(film, 'thumbnail', 'changed', to=pick, who='person (desk)', why=why or '')
+            LR.record(film, 'asset', 'thumbnail', ask, designs, pick, 'person (desk)', 'thumbnail.json', 'own work')
+        except Exception as e:  # noqa: BLE001
+            self.append_log(f'the learning record could not take this change: {e}')
 
     # ---- the LLM driver (tools/driver.py, studio/DRIVING.md): the LLM set in studio.env takes the review stops
     def driver_data(self):
@@ -1089,9 +1225,17 @@ class Desk:
         if d is None:
             return {'ok': False, 'error': 'No script.json next to the job: python -I tools/script3d.py new FOLDER makes one.'}
         schema = json.loads((STUDIO / 'schemas' / 'video_script.v1.json').read_text(encoding='utf-8'))
-        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None}
-                 for k, v in SH.entries().items()]
-        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'problems': self.script_check(d)['problems']}
+        def here(k):
+            try:
+                return bool(SH.path(k))
+            except ValueError:
+                return False
+        ready = [{'id': k, 'name': v['name'], 'body': v['rig'], 'picture': SH.picture(k).as_posix() if SH.picture(k) else None,
+                  'here': here(k)} for k, v in SH.entries().items()]
+        import script_check as SC
+        joins = {k: {'fields': SC.transition_fields(k), 'usual': SC.transition_usual(k)} for k in SC.TRANSITION_KINDS}
+        return {'ok': True, 'script': d, 'schema': schema, 'shelf': ready, 'voices': kokoro_voices(), **{k: v for k, v in self.script_check(d).items() if k in ('problems', 'notes')},
+                'joins': joins, 'lens_usual': SC.LENS_USUAL}
 
     def script_check(self, d):
         """every mistake script3d.py check would name in d, without saving it: it is written beside script.json for a moment,
@@ -1105,39 +1249,74 @@ class Desk:
             tmp.write_text(json.dumps(d, indent=1), encoding='utf-8')
             import contextlib, io
             with contextlib.redirect_stdout(io.StringIO()):
-                found = list(S3.Script(tmp).errors)
+                sc = S3.Script(tmp)
+                found, notes = list(sc.errors), list(sc.notes)
         except SystemExit as e:
-            found = [str(e)]
+            found, notes = [str(e)], []
         finally:
             tmp.unlink(missing_ok=True)
-        return {'ok': True, 'problems': found}
+        return {'ok': True, 'problems': found, 'notes': notes}     # notes are warnings: the video can still be made (direction D1, D3)
 
     def script_save(self, d):
-        """write the form's script as script.json (the old one kept as script.json.bak); when job.json no longer fits it, write
+        """write the form's script as script.json (the old one kept as script.json.bak and in versions/); when job.json no longer fits it, write
         that again from the script too (the old one kept, as script3d.py new --job does). Saved with mistakes too, so nothing
-        typed is lost; the first step of the run names them"""
-        import script_check as SC
-        import new_project as NP
+        typed is lost; the first step of the run names them. The script it replaces is kept (keep_version)"""
         if not isinstance(d, dict) or not isinstance(d.get('scenes'), list):
             raise ValueError('the script must be an object with scenes')
         sp = self.here / 'script.json'
-        if sp.exists():
-            shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        keep_version(sp)
         sp.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
-        problems = self.script_check(d)['problems']
-        said = []
-        if not problems and SC.job_problems(d, sp) and self.job_path.name == 'job.json':
-            old, n = self.here / 'job.old.json', 2
-            while old.exists():
-                old, n = self.here / f'job.old{n}.json', n + 1
-            self.job_path.replace(old)
-            fresh = NP.make_job(d, self.here)
-            fresh['out'] = self.job.get('out', fresh['out'])                # the old job's out folder is kept
-            NP.write_job(self.job_path, fresh)
-            self.job, _, self.out, self.ctx = PL.load_job(self.job_path)
-            said.append(f'job.json written again to fit the script (the old one is {old.name})')
+        checked = self.script_check(d)
+        problems = checked['problems']
+        said = self.refit_job(d, sp, problems)
         self.mark_saved(f'{sp.as_posix()}#script', self.job['stages'][0]['id'])
-        return {'ok': True, 'problems': problems, 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
+        return {'ok': True, 'problems': problems, 'notes': checked['notes'], 'out': '; '.join(['script saved' + (f' with {len(problems)} problem(s)' if problems else '')] + said)
+                + '; press Run on / re-render to make the video'}
+
+    def refit_job(self, d, sp, problems=None):
+        """write job.json again from the script when it no longer fits it (the old one kept, as script3d.py new --job does);
+        left alone while the script has mistakes. Returns what it did, in words"""
+        import script_check as SC
+        import new_project as NP
+        if problems is None:
+            problems = self.script_check(d)['problems']
+        if problems or not SC.job_problems(d, sp) or self.job_path.name != 'job.json':
+            return []
+        old, n = self.here / 'job.old.json', 2
+        while old.exists():
+            old, n = self.here / f'job.old{n}.json', n + 1
+        self.job_path.replace(old)
+        fresh = NP.make_job(d, self.here)
+        fresh['out'] = self.job.get('out', fresh['out'])                # the old job's out folder is kept
+        NP.write_job(self.job_path, fresh)
+        self.job, _, self.out, self.ctx = PL.load_job(self.job_path)
+        return [f'job.json written again to fit the script (the old one is {old.name})']
+
+    def script_versions(self):
+        """K11: the kept versions of script.json, newest first, with what tells them apart"""
+        vd, out = self.here / 'versions', []
+        for f in sorted(vd.glob('script.[0-9]*.json'), reverse=True) if vd.is_dir() else []:
+            try:
+                d = json.loads(f.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                d = {}
+            out.append({'name': f.name, 'when': time.strftime('%d %b %H:%M:%S', time.localtime(f.stat().st_mtime)),
+                        'title': d.get('title', ''), 'scenes': len(d.get('scenes') or []), 'characters': len(d.get('characters') or [])})
+        return {'ok': True, 'versions': out}
+
+    def script_restore(self, name):
+        """K11: put a kept version back as script.json; what it replaces is kept as a version too, so a restore can be undone"""
+        names = {v['name'] for v in self.script_versions()['versions']}
+        if name not in names:
+            raise ValueError(f'there is no kept version {name!r}')
+        src, sp = self.here / 'versions' / name, self.here / 'script.json'
+        d = json.loads(src.read_text(encoding='utf-8'))
+        data = src.read_bytes()
+        keep_version(sp)
+        sp.write_bytes(data)
+        said = self.refit_job(d, sp)
+        self.mark_saved(f'{sp.as_posix()}#script', self.job['stages'][0]['id'])
+        return {'ok': True, 'out': '; '.join([f'the script "{d.get("title", "")}" is back; the one it replaced is kept too'] + said)
                 + '; press Run on / re-render to make the video'}
 
     def parts_data(self):
@@ -1252,8 +1431,40 @@ class Desk:
     def write_script(self, sp, raw, path, changes):
         """save script.json with only these keys changed, its own layout kept (tools/json_patch.py)"""
         import json_patch
-        shutil.copyfile(sp, sp.with_suffix('.json.bak'))
+        keep_version(sp)
         sp.write_text(json_patch.update(raw, path, changes), encoding='utf-8')
+
+    def transitions_back(self):
+        """S12: the transitions changed in the video editor go into script.json too, so that the Script form shows them and
+        a run from the start makes the same film (editor_import.py writes them only into the out folder). From the import
+        report editor_import.py just wrote. Returns what changed, in words"""
+        import json_patch
+        import script_check as SC
+        rp, sp = self.out / 'import.report.json', self.here / 'script.json'
+        if not rp.exists() or not sp.exists():
+            return []
+        changed = (json.loads(rp.read_text(encoding='utf-8')).get('transitions') or {}).get('changed') or []
+        raw = sp.read_text(encoding='utf-8')
+        doc = json.loads(raw)
+        ids = {sc.get('id') for sc in doc.get('scenes', [])}
+        said = []
+        for t in changed:
+            new = {k: v for k, v in (t.get('new') or {}).items() if k in ('type', *SC.TRANSITION_FIELDS_ALL)}
+            sc = next((x for x in doc.get('scenes', []) if x.get('id') == t.get('from')), None)
+            if sc is None or not new.get('type') or t.get('from') not in ids:
+                continue
+            new = {k: v for k, v in new.items() if k == 'type' or k in SC.transition_fields(new['type'])}
+            if new['type'] in SC.HARD:
+                new['length_s'] = 0
+            if sc.get('transition') == new:
+                continue
+            raw = json_patch.update(raw, ['scenes', f'id={sc["id"]}'], {'transition': new})
+            sc['transition'] = new
+            said.append(f'scene {sc["id"]}: {new["type"]}' + (f' {new["length_s"]:g} s' if new['type'] not in SC.HARD else ''))
+        if said:
+            keep_version(sp)
+            sp.write_text(raw, encoding='utf-8')
+        return said
 
     def models_save(self, group, aid, fields):
         sp = self.here / 'script.json'
@@ -1266,15 +1477,16 @@ class Desk:
         reg = gen3d.registry()
         ch = {}
         mf = str(fields.get('model_from') or 'pictures')
-        if mf != 'pictures' and mf not in reg:
+        if mf != 'pictures' and mf not in reg and mf != item.get('model_from'):     # one from another computer stays as it is
             raise ValueError(f'no generator {mf}')
         ch['model_from'] = None if mf == 'pictures' else mf
         ch['model_prompt'] = str(fields['model_prompt'])[:600] if fields.get('model_prompt') else None
         ed = fields.get('model_edit') or {}
         if ed.get('with') and ed.get('prompt'):
-            if ed['with'] not in reg or 'edit_3d' not in reg[ed['with']]['tasks']:
+            same = ed == {k: (item.get('model_edit') or {}).get(k) for k in ('with', 'prompt')}
+            if not same and (ed['with'] not in reg or 'edit_3d' not in reg[ed['with']]['tasks']):
                 raise ValueError(f'{ed["with"]} does not change models with words')
-            ch['model_edit'] = {'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
+            ch['model_edit'] = {**(item.get('model_edit') or {}), 'with': str(ed['with']), 'prompt': str(ed['prompt'])[:600]}
         else:
             ch['model_edit'] = None
         if 'layers' in fields and group == 'characters':
@@ -1286,11 +1498,11 @@ class Desk:
                     raise ValueError('pick at least one colour part as clothes or hair')
                 ch['layers'] = ly
             else:
-                ch['layers'] = ly if ly in ('base', 'none') else None
+                ch['layers'] = ly if ly in ('base', 'none') else 'auto' if item.get('layers') == 'auto' else None   # the default, kept if written
         if 'head' in fields and group == 'characters':
             if fields['head'] not in ('carved', 'gnm'):
                 raise ValueError(f'a head is carved or gnm, not {fields["head"]}')
-            ch['head'] = 'gnm' if fields['head'] == 'gnm' else None
+            ch['head'] = 'gnm' if fields['head'] == 'gnm' else 'carved' if item.get('head') == 'carved' else None
         if 'shelf' in fields and group == 'characters':
             import shelf as SH
             pick = str(fields['shelf'] or '').strip()
@@ -1307,6 +1519,11 @@ class Desk:
                 if src['from'] not in ('materialcraft', 'comfyui', 'maps'):
                     raise ValueError(f'a material comes from materialcraft, comfyui or maps')
                 keep = {k: src[k] for k in ('from', 'file', 'folder', 'workflow', 'prompt', 'image', 'tile') if src.get(k) not in (None, '')}
+                old = ((item.get('materials') or {}).get(piece) or {})
+                if old.get('from') == keep['from']:                   # K1: what the page does not show stays
+                    keep = {**{k: v for k, v in old.items() if k not in ('file', 'folder', 'workflow', 'prompt', 'image', 'tile')}, **keep}
+                    if 'tile' not in old and str(keep.get('tile')) in ('0.3', '0.30'):
+                        keep.pop('tile')                              # the box shows the usual 0.3; it is not written unasked
                 if 'tile' in keep:
                     keep['tile'] = round(float(keep['tile']), 3)
                     if not 0.01 <= keep['tile'] <= 20:
@@ -1315,7 +1532,7 @@ class Desk:
                 if need not in keep:
                     raise ValueError(f'{piece}: choose the {need}')
                 mats[piece] = keep
-            ch['materials'] = mats or None
+            ch['materials'] = mats or ({} if item.get('materials') == {} else None)
         ch = {k: v for k, v in ch.items() if v != item.get(k)}
         if not ch:
             return {'ok': True, 'out': f'{aid}: nothing changed'}
@@ -1512,11 +1729,17 @@ class Desk:
             item = next((c for c in sc.get('cast', []) if c.get('id') == cid), None)
         else:
             at = ['characters', f'id={cid}']
-            an = {k: str(d[k]) for k in ('from', 'body', 'style') if d.get(k)}
-            if an.get('from') == 'preset':
-                an.pop('from')
-            ch, what = {'animation': an or None}, cid
             item = next((c for c in new.get('characters', []) if c.get('id') == cid), None)
+            an = dict((item or {}).get('animation') or {})                   # K1: what the page does not send stays
+            for k in ('from', 'body', 'style'):
+                if k in d:
+                    if d[k]:
+                        an[k] = str(d[k])
+                    else:
+                        an.pop(k, None)
+            if an.get('from') == 'preset' and ((item or {}).get('animation') or {}).get('from') != 'preset':
+                an.pop('from')                                                # the usual one is not written
+            ch, what = {'animation': an or None}, cid
         if item is None:
             raise KeyError(f'{what} is not in the script')
         if all(item.get(k) == v for k, v in ch.items()):
@@ -1659,12 +1882,13 @@ class Desk:
         steps, total = [], 0.0
         for i in todo:
             st = self.stage(i)
-            last = float((recs.get(i) or {}).get('wall_s') or 0)
-            if draft and st.get('draft_args') is not None and i == 'grade':
-                last = min(last, 70.0)
-            steps.append({'id': i, 'last_s': round(last, 1)}); total += last
+            last = (recs.get(i) or {}).get('wall_s')       # R10: no earlier run, no time: None, never a guess
+            if last is not None and draft and st.get('draft_args') is not None and i == 'grade':
+                last = min(float(last), 70.0)
+            steps.append({'id': i, 'last_s': None if last is None else round(float(last), 1)}); total += float(last or 0)
         why = sorted({Path(f).name for f, r in mine['edits'].items() if r.get('status') == 'saved'})
-        return {'ok': True, 'from': start, 'steps': steps, 'total_s': round(total), 'edits': why}
+        return {'ok': True, 'from': start, 'steps': steps, 'total_s': round(total), 'edits': why,
+                'unknown': [x['id'] for x in steps if x['last_s'] is None]}
 
     def rerender(self, mode='end', start=None, draft=False):
         if self.proc is not None and self.proc.poll() is None:
@@ -1688,6 +1912,10 @@ class Desk:
                        '--name', self.job.get('name', Path(f).stem)]
                 rr = subprocess.run(cmd, capture_output=True, text=True)
                 self.append_log(f'[{now()}] editor import ({Path(f).suffix}): exit {rr.returncode}\n' + (rr.stdout + rr.stderr)[-1500:])
+                if rr.returncode == 0:
+                    back = self.transitions_back()
+                    if back:
+                        self.append_log(f'[{now()}] the transitions changed in the editor are in script.json now: ' + '; '.join(back))
         start = start or (rerun[0] if rerun else None)
         recs = PL.load_recs(self.out)
         for sid in (rerun or ([start] if start else [])):
@@ -1706,9 +1934,58 @@ class Desk:
         self.append_log(f'\n[{now()}] ' + (f're-render from {start}: ' if start else 'run on: ') + ' '.join(cmd[2:]))
         if self.dry:
             return {'ok': True, 'from': start, 'dry': True}
-        fh = open(self.log_path, 'a', encoding='utf-8')
-        self.proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(STUDIO))
+        self.launch(cmd)
         return {'ok': True, 'from': start}
+
+    def launch(self, cmd):
+        """start pipeline.py as a program of its own, its output into the desk's log; Stop ends it and its steps (R1)"""
+        fh = open(self.log_path, 'a', encoding='utf-8')
+        kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
+        self.proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, cwd=str(STUDIO), **kw)
+        fh.close()
+
+    def run_step(self, sid, how, mode='end', draft=False):
+        """R6: "Run only this step" (pipeline.py run --only S --redo S) or "Run from here" (--from S --redo S)"""
+        if self.stage(sid) is None or how not in ('only', 'from'):
+            raise ValueError('no such step')
+        if self.proc is not None and self.proc.poll() is None:
+            return {'ok': False, 'error': 'a run is going already'}
+        cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'run', str(self.job_path), '--only' if how == 'only' else '--from', sid,
+               '--redo', sid, '--review', mode if mode in ('stop', 'end') else 'end'] + (['--draft'] if draft else [])
+        self.append_log(f'\n[{now()}] ' + ('run only ' if how == 'only' else 'run from ') + f'{sid}: ' + ' '.join(cmd[2:]))
+        if not self.dry:
+            self.launch(cmd)
+        return {'ok': True, 'out': (f'Running only {sid}; the later steps that use it will show "out of date".' if how == 'only'
+                                    else f'Running from {sid} on.'), 'dry': self.dry}
+
+    def fix_note(self, sid):
+        """R7: "Run again with this note": pipeline.py fix --stage S --again, the stage made again with its open notes"""
+        if self.stage(sid) is None:
+            raise ValueError('no such step')
+        if self.proc is not None and self.proc.poll() is None:
+            return {'ok': False, 'error': 'a run is going already'}
+        cmd = [sys.executable, '-I', str(HERE / 'pipeline.py'), 'fix', str(self.job_path), '--stage', sid, '--again']
+        self.append_log(f'\n[{now()}] run {sid} again with its notes: ' + ' '.join(cmd[2:]))
+        if not self.dry:
+            self.launch(cmd)
+        return {'ok': True, 'out': f'Making {sid} again with its open notes.', 'dry': self.dry}
+
+    def stop(self):
+        """desk-run R1: end the run and every program it started, and no others; its step shows as stopped (R2) and
+        its half-made files go (R3). The same as pipeline.py stop"""
+        said = PL.stop_run(self.job, self.out, self.ctx)
+        if self.proc is not None and self.proc.poll() is None:
+            PL.end_tree(self.proc.pid)
+            try:
+                self.proc.wait(10)
+            except subprocess.TimeoutExpired:
+                pass
+            said = 'stopped the run'
+        recs = PL.load_recs(self.out)
+        if PL.reconcile(self.job, self.out, self.ctx, recs):
+            PL.write_status(self.job, self.out, self.ctx, recs)
+        self.append_log(f'[{now()}] Stop: {said}')
+        return {'ok': True, 'out': said[0].upper() + said[1:] + '. Run on starts that step again.' if said != 'nothing was running' else 'Nothing was running.'}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -1826,6 +2103,14 @@ def make_handler(desk, key):
                     return self.send(200, self.pipe('resolve', d['stage'], str(int(d.get('n', 1)))))
                 if u.path == '/api/plan':
                     return self.send(200, desk.run_plan(d.get('from'), bool(d.get('draft'))))
+                if u.path == '/api/run_step':
+                    return self.send(200, desk.run_step(d['stage'], d.get('how'), d.get('mode', 'end'), bool(d.get('draft'))))
+                if u.path == '/api/fix_note':
+                    return self.send(200, desk.fix_note(d['stage']))
+                if u.path == '/api/unapprove':
+                    return self.send(200, self.pipe('unapprove', d['stage']))
+                if u.path == '/api/stop':
+                    return self.send(200, desk.stop())
                 if u.path == '/api/rerender':
                     return self.send(200, desk.rerender(d.get('mode', 'end'), d.get('from'), bool(d.get('draft'))))
                 if u.path == '/api/folder':
@@ -1840,20 +2125,34 @@ def make_handler(desk, key):
                     return self.send(200, desk.script_form())
                 if u.path == '/api/script_check':
                     return self.send(200, desk.script_check(d.get('script')))
-                if u.path == '/api/script_save':
-                    return self.send(200, desk.script_save(d.get('script')))
+                if u.path == '/api/line_sample':
+                    return self.send(200, desk.line_sample(d.get('text'), str(d.get('voice')), d.get('speed')))
+                if u.path == '/api/script_versions':
+                    return self.send(200, desk.script_versions())
+                saves = {'/api/script_restore': lambda: desk.script_restore(str(d.get('name'))),
+                         '/api/script_save': lambda: desk.script_save(d.get('script')),
+                         '/api/models_save': lambda: desk.models_save(d['group'], d['id'], d['fields']),
+                         '/api/moves_save': lambda: desk.moves_save(d), '/api/bends_save': lambda: desk.bends_save(d),
+                         '/api/choice': lambda: desk.choice_save(d['kind'], d),
+                         '/api/fields': lambda: save_fields(desk.here, d['group'], d['id'], d['fields']) or {'ok': True}}
+                if u.path in saves:                       # spec/learning T2: what a save changed goes into the learning record
+                    before = desk.script()
+                    res = saves[u.path]()
+                    if res.get('ok', True):
+                        desk.learn_changes(before, d.get('why'))
+                    return self.send(200, res)
+                if u.path == '/api/mark':
+                    return self.send(200, desk.mark_film(d))
+                if u.path == '/api/learn_export':
+                    return self.send(200, desk.learn_export())
+                if u.path == '/api/learn':
+                    return self.send(200, desk.learn_switch(d.get('on')))
                 if u.path == '/api/models':
                     return self.send(200, desk.models_data())
                 if u.path == '/api/parts':
                     return self.send(200, desk.parts_data())
-                if u.path == '/api/models_save':
-                    return self.send(200, desk.models_save(d['group'], d['id'], d['fields']))
                 if u.path == '/api/moves':
                     return self.send(200, desk.moves_data())
-                if u.path == '/api/moves_save':
-                    return self.send(200, desk.moves_save(d))
-                if u.path == '/api/bends_save':
-                    return self.send(200, desk.bends_save(d))
                 if u.path == '/api/model_unupload':
                     return self.send(200, desk.model_unupload(d['id']))
                 if u.path == '/api/driver':
@@ -1862,8 +2161,6 @@ def make_handler(desk, key):
                     return self.send(200, desk.driver_start(d.get('steps', 20)))
                 if u.path == '/api/choices':
                     return self.send(200, desk.choices_data())
-                if u.path == '/api/choice':
-                    return self.send(200, desk.choice_save(d['kind'], d))
                 if u.path == '/api/voice_sample':
                     return self.send(200, desk.voice_sample(d['who'], d['voice']))
                 if u.path == '/api/setup':
@@ -1875,11 +2172,13 @@ def make_handler(desk, key):
                     return self.send(200, {'ok': True, 'seeds': [{'id': k, 'name': o['name'], 'hook': o['hook']} for k, o in NP.seeds().items()]})
                 if u.path == '/api/looks_fake':
                     return self.send(200, {'ok': True, 'text': LOOKS_FAKE.read_text(encoding='utf-8') if LOOKS_FAKE.exists() else ''})
-                if u.path == '/api/fields':
-                    save_fields(desk.here, d['group'], d['id'], d['fields'])
-                    return self.send(200, {'ok': True})
             except (KeyError, ValueError) as e:
                 return self.send(400, {'ok': False, 'error': str(e)})
+            except Exception as e:                                # K7: any other fault is said in words, and the desk goes on
+                import traceback
+                desk.append_log(f'{u.path} failed: ' + traceback.format_exc(limit=4))
+                return self.send(500, {'ok': False, 'error': f'That did not work ({type(e).__name__}: {e}), so nothing was saved. '
+                                                             'The desk log at the bottom has the details.'})
             return self.send(404, {'error': 'not found'})
 
         def pipe(self, *args):
@@ -1892,11 +2191,21 @@ def make_handler(desk, key):
 LOOKS_FAKE = Path(__file__).resolve().parents[2] / '.claude' / 'skills' / 'film' / 'looks_fake.md'   # the film skill's checklist
 
 
+def learning_on():
+    """spec/learning T5: whether this computer records choices (tools/learn.py)"""
+    try:
+        import learn as LR
+        return LR.enabled()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def setup_list():
     """The Set up page: what this computer has and needs (tools/setup_check.py --json), run fresh each time."""
     r = subprocess.run([sys.executable, '-I', str(HERE / 'setup_check.py'), '--json'], capture_output=True, text=True, timeout=300)
     try:
-        return dict(json.loads(r.stdout), ok_run=True)
+        import learn as LR
+        return dict(json.loads(r.stdout), ok_run=True, learning=LR.status())
     except ValueError:
         return {'ok': False, 'error': 'setup_check.py did not answer: ' + (r.stderr or r.stdout)[-600:]}
 

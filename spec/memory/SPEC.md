@@ -10,6 +10,8 @@ SAI: after clearing a session the progress seems lost, and new sessions start bu
 
 `AGENTS.md` with five rules, loaded in every session. Private notes on SAI's computer, which the cloud machine cannot see. Long hand-over files that nobody reads to the end. Since today: the audit and these specs.
 
+Since batch 86: `docs/CAPABILITIES.md` (M1), `docs/NOW.md` (M2), rule 6 in `AGENTS.md` (M3), check 6 in `studio/tools/newpc_check.py` with `studio/tests/test_memory.py` (M4), the rule in `spec/CLOUD_START.md` (M5). The fresh-session checks of M1 and M3 use [questions.md](questions.md). On 2 January 2027 the session of batch 88 answered 9 of the 11 from these files alone, one partly (it could not name `keep_version`); answer 2 was stale after batch 87 and was corrected. It said what exists before building (M3).
+
 ## Requirements
 
 | No. | Requirement | Check |

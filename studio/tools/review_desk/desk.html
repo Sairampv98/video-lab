@@ -49,16 +49,21 @@ ul{margin:4px 0;padding-left:18px}.changed{color:#ffd27a}.notes .done{color:#6b7
 .cues tr.now{background:#1a2638}.cues textarea.t{width:100%;box-sizing:border-box;resize:vertical;font:inherit;min-height:2.6em}.cues input.n{width:76px}
 #wavebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#05080c}
 #wave{display:block;width:100%;height:90px;cursor:pointer}
+#markbar{position:fixed;left:246px;bottom:160px;background:#16202c;border:1px solid var(--acc);padding:8px 12px;border-radius:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:720px;z-index:5}
 .toast{position:fixed;right:16px;bottom:160px;background:#1f2a37;border:1px solid #2b3644;padding:8px 12px;border-radius:8px;max-width:420px}
 </style></head>
 <body>
 <header><h1 id="title">Review desk</h1><span class="dim" id="headline"></span>
   <label class="dim">after re-render <select id="mode"><option value="end">run through, then review</option><option value="stop">stop after each stage</option></select></label>
   <label class="dim" title="Skips the slow colour grade and encodes the final files quickly, to check edits. Run again without it for the final look."><input type="checkbox" id="draft"> draft</label>
-  <button class="primary" id="rerender" title="Runs the pipeline on: from your saved edits if there are any, otherwise from where it stopped">Run on / re-render</button></header>
+  <button class="primary" id="rerender" title="Runs the pipeline on: from your saved edits if there are any, otherwise from where it stopped">Run on / re-render</button>
+  <input type="text" id="learnwhy" placeholder="why I change it (optional)" size="24" maxlength="300" style="display:none"
+    title="The reason for your next change, kept with it in the learning record (Set up, Learning). Leave it empty if you like.">
+  <button id="stoprun" title="Ends the run and every program it started (Godot, the browser, ffmpeg); the step runs again next time" style="display:none">Stop</button></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <footer id="log"></footer>
+<div id="markbar" style="display:none"></div>
 <script type="module">
 const KEY = '__KEY__';
 const START_PAGE = new URLSearchParams(location.search).get('page');
@@ -66,16 +71,32 @@ let S = null, cur = null, A = null, B = null, layout = 'single', flip = 'A';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const furl = p => `/f?k=${KEY}&p=${encodeURIComponent(p)}&t=${Date.now() >> 12}`;
+// K7: what a request answers, always an object; a desk that does not answer, or answers without words, is said in words
+async function ask(path, init) {
+  let r;
+  try { r = await fetch(path, init); } catch (e) { return {ok: false, error: 'The desk did not answer, so nothing was saved. Is its window still open? Try again.'}; }
+  return r.json().catch(() => ({ok: false, error: `The desk answered ${r.status} without words, so nothing was saved. Try again.`}));
+}
+// spec/learning T2: a save takes the reason typed in the header with it, and the box is emptied once it is kept
+const WHY_SAVES = ['/api/script_save', '/api/script_restore', '/api/models_save', '/api/moves_save', '/api/bends_save', '/api/choice', '/api/fields'];
+function addWhy(path, body) { const why = WHY_SAVES.includes(path) && $('#learnwhy') ? $('#learnwhy').value.trim() : ''; return why ? {...(body || {}), why} : body; }
+function whyKept(path, j) { if (WHY_SAVES.includes(path) && $('#learnwhy') && !(j.error || j.ok === false)) $('#learnwhy').value = ''; return j; }
 async function api(path, body, raw) {
-  const r = await fetch(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})});
-  const j = await r.json().catch(() => ({ok: false, error: r.status}));
+  if (!raw) body = addWhy(path, body);
+  const j = saved(path, await ask(path + (raw ? `&k=${KEY}` : ''), {method: 'POST', headers: raw ? {'X-Desk-Key': KEY} : {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: raw || JSON.stringify(body || {})}));
+  if (!raw) whyKept(path, j);
   if (j.error || j.ok === false) toast(j.error || j.out || 'failed'); else if (j.out) toast(j.out.split('\n').filter(Boolean).slice(-2).join('\n'));
   await load(); return j;
 }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 5000); }
 function soft() {               // the header, the log and the step list: redrawn on every refresh, they hold nothing you type
   $('#title').textContent = 'Review: ' + (S.title || S.job);
-  $('#headline').textContent = S.headline + (S.running ? '  ·  re-rendering…' : '') + (S.dry ? '  ·  dry run (programs are not opened)' : '');
+  const L = S.live;           // R9: the step, the time so far and its newest log line, while it runs
+  $('#headline').textContent = (L ? `running '${L.step}' for ${mins(L.seconds || 0)}${L.line ? ': ' + L.line : ''}` : S.headline + (S.running ? '  ·  re-rendering…' : ''))
+    + (S.dry ? '  ·  dry run (programs are not opened)' : '');
+  if ($('#stoprun')) $('#stoprun').style.display = S.running ? '' : 'none';     // R1: Stop while a run goes
+  if ($('#learnwhy')) $('#learnwhy').style.display = S.learning ? '' : 'none';             // spec/learning T2: only while choices are recorded
+  drawMark();
   $('#rerender').disabled = S.running;
   const lg = $('#log'), atEnd = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 4;
   lg.textContent = S.log.join('\n'); if (atEnd) lg.scrollTop = 1e9;
@@ -94,7 +115,7 @@ function pageSig() {
   if (cur === '__parts') return 'parts';
   if (cur === '__new') return 'new';
   const s = S.stages.find(x => x.id === cur);
-  return JSON.stringify(s ? [s.state, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
+  return JSON.stringify(s ? [s.state, s.reason, s.out_of_date, s.review, s.notes, s.changed, s.sheet, s.prev, s.sources.map(e => e.status),
     s.assets.map(a => [a.id, a.mtime, a.proxy_ready, a.edited_copy, a.edits.map(e => [e.status, e.ready])])] : null);
 }
 // a redraw keeps what you were doing: the half-typed note, where the cursor was, the players' time and the scroll
@@ -115,7 +136,9 @@ function keepUI(fn) {
 }
 let SIG = null;
 async function load() {
-  S = await (await fetch(`/api/state?k=${KEY}`)).json();
+  const got = await ask(`/api/state?k=${KEY}`);
+  if (!got.stages) { if (S) toast(got.error || 'The desk did not answer.'); return; }
+  S = got;
   if (!cur && START_PAGE) cur = '__' + START_PAGE;          // ?page=setup: tools/start_desk.py opens here when something is missing
   if (!cur) cur = (S.stages.find(s => ['waiting', 'notes', 'stale'].includes(s.review?.state)) || S.stages[0]).id;
   soft();
@@ -133,9 +156,9 @@ async function load() {
 function drawNav() {
   const n = $('#nav'); n.innerHTML = '';
   const mk = (id, label, cls, num) => { const b = document.createElement('button'); b.className = cur === id ? 'on' : '';
-    b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => { cur = id; A = B = null; drawNav(); draw(); SIG = pageSig(); }; n.append(b); };
+    b.innerHTML = `<span class="n">${num ?? ''}</span><span class="dot ${cls}"></span><span>${esc(label)}</span>`; b.onclick = () => go(id); n.append(b); };
   mk('__new', 'New video', '', '+');                       // R3: first on every page
-  S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : (s.review?.state || ''), i + 1));
+  S.stages.forEach((s, i) => mk(s.id, s.id, s.state === 'failed' ? 'failed' : s.state === 'stopped' ? 'notes' : (s.review?.state || ''), i + 1));
   mk('__script', 'Script: story, characters, places', '', '✎');
   mk('__pictures', 'Pictures and prompts', '', '★');
   if (S.captions) mk('__captions', 'Captions', '', '★');
@@ -145,6 +168,29 @@ function drawNav() {
   mk('__parts', 'Parts: every model, part by part', '', '★');
   mk('__driver', 'Driver: an LLM at the review stops', '', '★');
   mk('__setup', 'Set up: what this computer needs', '', '⚙');
+}
+// K5: a page with changes that are not saved says so before another page opens. DIRTY = {page, save}: save is the page's
+// own Save, or null on pages with a Save on each row
+let DIRTY = null;
+function changed(save) { if (!DIRTY || DIRTY.page !== cur) DIRTY = {page: cur, save: save || null}; }
+function go(id) {
+  if (DIRTY && DIRTY.page === cur && id !== cur) return leaveBar(id);
+  $('#leavebar')?.remove(); DIRTY = null; cur = id; A = B = null; drawNav(); draw(); SIG = pageSig();
+}
+// pages with a Save on each row: a change there marks the page until a save of it works
+$('#main').addEventListener('input', ev => { if (['__moves', '__models', '__choices'].includes(cur) && !ev.target.closest('#leavebar')) changed(null); });
+const saved = (path, j) => { if (j && j.ok !== false && !j.error && /_save|\/api\/choice$|\/api\/fields$/.test(path) && DIRTY && !DIRTY.save) DIRTY = null; return j; };
+function leaveBar(id) {
+  $('#leavebar')?.remove();
+  const bar = document.createElement('div'); bar.id = 'leavebar'; bar.className = 'help';
+  bar.style.cssText = 'position:sticky;top:0;z-index:5;border-color:var(--warn,#d9a13b)';
+  bar.innerHTML = `<b>This page has changes that are not saved.</b> ${DIRTY.save ? '' : 'Press the Save next to what you changed, or leave without it.'}
+    ${DIRTY.save ? '<button id="leavesave" class="primary">Save</button>' : ''} <button id="leavedrop">Throw away</button> <button id="leavestay">Stay</button>`;
+  $('#main').prepend(bar);
+  $('#leavestay').onclick = () => bar.remove();
+  $('#leavedrop').onclick = () => { DIRTY = null; go(id); };
+  if ($('#leavesave')) $('#leavesave').onclick = async () => { const page = DIRTY.page; await DIRTY.save();
+    if (DIRTY && DIRTY.page === page) return toast('It was not saved, so you are still here.'); go(id); };
 }
 function draw() {
   const m = $('#main');
@@ -163,21 +209,33 @@ function draw() {
   const assets = s.assets;
   if (!A && assets.length) A = (assets.find(x => ['video', 'model', 'image', 'audio'].includes(x.kind)) || assets[0]).id;
   m.innerHTML = `<h2>${esc(s.id)} ${s.title && s.title !== s.id ? `<small class="dim">${esc(s.title)}</small>` : ''} <span class="chip ${esc(rv.state || '')}">${esc(rv.state || 'not reviewed')}</span>
-     <button id="approve" class="primary">Looks right</button></h2>
+     ${rv.state === 'approved' ? '<button id="takeback" title="The step waits for your look again">Take back</button>' : '<button id="approve" class="primary">Looks right</button>'}
+     <button id="runonly" title="Makes this step again, and nothing else; later steps that use it are then out of date">Run only this step</button>
+     <button id="runfrom" title="Makes this step again, and every later step that needs it">Run from here</button></h2>
+   ${s.out_of_date ? `<div class="help" id="stale" style="border-color:var(--warn,#d9a13b)"><b>Out of date:</b> something it is made from changed; Run on makes it again.</div>` : ''}
+   ${s.reason ? `<div class="help" id="why" style="border-color:var(--bad,#c55)"><b>${s.state === 'stopped' ? 'Stopped' : 'Why it stopped'}:</b> ${esc(s.reason)}
+     ${s.tail.length ? `<pre class="tail">${esc(s.tail.join('\n'))}</pre>` : ''}</div>` : ''}
    ${s.help ? `<div class="help"><b>What this step does:</b> ${esc(s.help)}</div>` : ''}
    <details class="fake" id="fakelist"><summary>What makes a shot look made by a computer (the film skill's list)</summary><div class="dim">loading…</div></details>
    ${s.id === 'pictures' ? `<div class="row"><button id="gopics" class="primary">Open the Pictures and prompts page</button></div>` : ''}
    ${s.sources.length ? `<div class="row" id="sources"><b>Made from:</b></div>` : ''}
    <div class="row"><input type="text" id="note" size="60" placeholder="what should change here? (a fix note)"> <button id="addnote">Add fix note</button></div>
    ${s.changed.length ? `<ul class="changed">${s.changed.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-   ${s.notes.length ? `<ul class="notes">${s.notes.map((n, i) => `<li class="${n.done ? 'done' : 'open'}">${esc(n.text)}</li>`).join('')}</ul>` : ''}
+   ${s.notes.length ? `<ul class="notes">${(() => { let k = 0; return s.notes.map(n => `<li class="${n.done ? 'done' : 'open'}">${esc(n.text)}${n.done ? ''
+     : ` <button data-fixnote="${esc(s.id)}" title="Makes this step again with its open notes (pipeline.py fix --stage ${esc(s.id)} --again)">Run again with this note</button>
+       <button data-closenote="${++k}" title="Ticks the note off without running anything">Close the note</button>`}</li>`).join(''); })()}</ul>` : ''}
    <div class="row"><b>Look at:</b> <button data-l="single">one</button><button data-l="split">two side by side</button><button data-l="flip">flip A/B (space)</button>
      <button id="sync">play both</button> <span class="dim">click A or B on an asset to put it in that pane</span></div>
    <div class="viewer ${layout === 'split' ? 'split' : ''}" id="viewer"></div>
    <div class="assets" id="assets"></div>
    ${s.sheet ? `<details class="sheet" ${assets.length ? '' : 'open'}><summary>Contact sheet${s.prev ? ' (and the one before)' : ''}</summary><img src="${furl(s.sheet)}">${s.prev ? `<p class="dim">before:</p><img src="${furl(s.prev)}">` : ''}</details>` : '<p class="dim">No contact sheet yet: run the pipeline with --review.</p>'}`;
-  $('#approve').onclick = () => api('/api/approve', {stage: s.id});
-  if ($('#gopics')) $('#gopics').onclick = () => { cur = '__pictures'; drawNav(); draw(); };
+  if ($('#approve')) $('#approve').onclick = () => api('/api/approve', {stage: s.id});
+  if ($('#takeback')) $('#takeback').onclick = () => api('/api/unapprove', {stage: s.id});           // R8
+  $('#runonly').onclick = () => api('/api/run_step', {stage: s.id, how: 'only', mode: $('#mode').value, draft: $('#draft').checked});   // R6
+  $('#runfrom').onclick = () => api('/api/run_step', {stage: s.id, how: 'from', mode: $('#mode').value, draft: $('#draft').checked});
+  m.querySelectorAll('[data-fixnote]').forEach(b => b.onclick = () => api('/api/fix_note', {stage: s.id}));        // R7
+  m.querySelectorAll('[data-closenote]').forEach(b => b.onclick = () => api('/api/resolve', {stage: s.id, n: +b.dataset.closenote}));
+  if ($('#gopics')) $('#gopics').onclick = () => go('__pictures');
   $('#addnote').onclick = () => { const t = $('#note').value.trim(); if (t) { $('#note').value = ''; api('/api/note', {stage: s.id, text: t}); } };
   fakeList();
   m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { layout = b.dataset.l; draw(); });
@@ -204,7 +262,7 @@ function draw() {
         ${e.blocked ? `<small class="how"><b>Not offered:</b> ${esc(e.blocked)}</small>` : ''}
         ${!e.ready && !e.blocked ? `<small>${esc(e.program)} is not installed on this computer.${e.get ? ` <a href="#" class="get">Get ${esc(e.program)}</a>,` : ''} then
           ${e.setting ? `set <b>${esc(e.setting)}=</b> to its .exe in studio.env (a default install is found by itself)` : 'try again'}.</small>` : ''}`;
-      row.querySelector('button').onclick = () => e.editor === 'captions_page' ? (cur = '__captions', drawNav(), draw()) : api('/api/open', {asset: a.id, file: e.file});
+      row.querySelector('button').onclick = () => e.editor === 'captions_page' ? go('__captions') : api('/api/open', {asset: a.id, file: e.file});
       if (row.querySelector('.keep')) row.querySelector('.keep').onclick = () => api('/api/decide', {file: e.file, status: 'kept'});
       if (row.querySelector('.copy')) row.querySelector('.copy').onclick = () => navigator.clipboard.writeText(e.where || e.file).then(() => toast('path copied'));
       if (row.querySelector('.folder')) row.querySelector('.folder').onclick = () => api('/api/folder', {asset: a.id, file: e.file});
@@ -323,8 +381,8 @@ let CAP = null, WZ = 1;          // WZ: how far the sound wave is zoomed in (1 =
 const fmt = t => { const m = Math.floor(t / 60), x = (t - 60 * m).toFixed(2).padStart(5, '0'); return `${m}:${x}`; };
 const unfmt = v => { const p = String(v).split(':'); return p.length > 1 ? 60 * +p[0] + +p[1] : +v; };
 async function drawCaptions(m, keep) {
-  const r = await fetch('/api/captions', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'});
-  const d = await r.json();
+  const d = await post('/api/captions', {});
+  if (cur !== '__captions') return;
   if (!d.ok) { m.innerHTML = `<h2>Captions</h2><div class="help">${esc(d.error)}</div>`; return; }
   CAP = keep || d.cues.map((c, i) => ({...c, was: c.was ?? (d.generated[i] || {}).text}));
   m.innerHTML = `<h2>Captions <small class="dim">${esc(d.state)}</small></h2>
@@ -338,23 +396,31 @@ async function drawCaptions(m, keep) {
       <p class="dim">The sound wave with each caption as a box; click to jump. <label>zoom <input type="range" id="wz" min="1" max="12" step="1" value="${WZ}"></label></p></div>
     <div style="max-height:70vh;overflow:auto"><table class="cues" id="cues"></table></div></div>`;
   const poll = () => setTimeout(async () => { if (cur !== '__captions') return;
-    const n = await (await fetch('/api/captions', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+    const n = await post('/api/captions', {});
     if (n.making) return poll(); drawCaptions(m, CAP); }, 2000);
   $('#mkprev').onclick = async () => { await api('/api/captions_preview', {}); m.querySelector('.row .dim').textContent = 'making it now…'; poll(); };
   if (d.making) poll();
-  $('#savecap').onclick = async () => {        // saved without redrawing the page: the video keeps playing where it was
-    const r = await (await fetch('/api/captions_save', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify({cues: CAP})})).json();
-    toast(r.error || r.out || 'saved');
-    S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft(); };
+  const saveCap = async () => {        // saved without redrawing the page: the video keeps playing where it was
+    const send = CAP.map(({typed, ...c}) => ({...c, ...(typed || {})}));
+    const r = await post('/api/captions_save', {cues: send});
+    toast(r.error || r.out || 'saved'); if (r.ok && DIRTY?.page === '__captions') DIRTY = null;
+    const st = await ask(`/api/state?k=${KEY}`); if (st.stages) { S = st; soft(); } };
+  $('#savecap').onclick = saveCap;
+  $('#cues').addEventListener('input', () => changed(saveCap)); $('#cues').addEventListener('change', () => changed(saveCap));
   const v = $('#cv');
   const tb = $('#cues');
   const row = (c, i) => { const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td><input class="n s" value="${fmt(c.start)}"><br><input class="n e" value="${fmt(c.end)}"></td>
       <td><textarea class="t" rows="${Math.min(4, Math.max(1, Math.ceil(c.text.length / 42)))}">${esc(c.text)}</textarea><br><small class="dim">${c.was && c.was !== c.text ? 'was: ' + esc(c.was) : ''}</small></td><td><button class="del" title="remove this caption">✕</button></td>`;
     tr.onclick = ev => { if (v && ev.target.tagName !== 'INPUT' && ev.target.tagName !== 'BUTTON') { v.currentTime = c.start + 0.01; v.play(); } };
-    tr.querySelector('.s').onchange = ev => { c.start = unfmt(ev.target.value); track(); wave(); };
-    tr.querySelector('.e').onchange = ev => { c.end = unfmt(ev.target.value); track(); wave(); };
+    const time = (k, ev) => { const v = unfmt(ev.target.value); c.typed = {...(c.typed || {})}; delete c.typed[k];
+      if (ev.target.value.trim() === '' || Number.isNaN(v)) { c.typed[k] = ev.target.value; ev.target.style.outline = '2px solid var(--bad,#c55)';
+        toast(`Caption ${i + 1}: "${ev.target.value}" is not a time. Write it like 0:01.50.`); }
+      else { c[k] = v; ev.target.style.outline = ''; }
+      if (!Object.keys(c.typed).length) delete c.typed; track(); wave(); };
+    tr.querySelector('.s').onchange = ev => time('start', ev);
+    tr.querySelector('.e').onchange = ev => time('end', ev);
     tr.querySelector('.t').oninput = ev => { c.text = ev.target.value; track(); };
-    tr.querySelector('.del').onclick = () => { CAP.splice(i, 1); redraw(); };
+    tr.querySelector('.del').onclick = () => { CAP.splice(i, 1); changed(saveCap); redraw(); };
     return tr; };
   const redraw = () => { tb.innerHTML = ''; CAP.forEach((c, i) => tb.append(row(c, i))); track(); wave(); };
   function track() { if (!v) return; [...v.querySelectorAll('track')].forEach(t => t.remove());
@@ -384,11 +450,14 @@ async function drawCaptions(m, keep) {
   redraw();
 }
 // ---- Choices: decisions that are taste, changed and tried any time (the thumbnail at once; voices and pacing with a run)
-const post = async (path, body) => (await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
+const post = async (path, body) => whyKept(path, saved(path, await ask(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(addWhy(path, body))})));
 const VOICE_GROUPS = [['af_', 'American English, female'], ['am_', 'American English, male'], ['bf_', 'British English, female'], ['bm_', 'British English, male'],
   ['hf_', 'Hindi, female'], ['hm_', 'Hindi, male'], ['', 'Other languages']];
 async function drawChoices(m) {
+  if (cur !== '__choices') return;
   const d = await post('/api/choices', {});
+  if (cur !== '__choices') return;
+  if (!d.ok) { m.innerHTML = `<div id="choices"><h2>Choices</h2><p>${esc(d.error)}</p></div>`; return; }
   const T = d.thumbnail, V = d.voices, P = d.pacing;
   const opts = (sel) => VOICE_GROUPS.map(([pre, label], gi) => {
     const vs = V.all.filter(v => pre ? v.startsWith(pre) : !VOICE_GROUPS.slice(0, -1).some(([p]) => v.startsWith(p)));
@@ -445,7 +514,7 @@ function drawNew(m) {
    <div class="row"><input id="newtitle" placeholder="Title of the video" size="40" maxlength="120"> <button id="newgo" class="primary">Make it</button></div></div>`;
   // batch 32: the ready story outlines (templates/story_seeds.json): hook, turn and end, with scenes, places and characters
   fetch('/api/seeds', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'}).then(r => r.json()).then(d => {
-    const sel = $('#newseed'); if (!sel) return;
+    const sel = $('#newseed'); if (!sel || cur !== '__new') return;
     for (const x of d.seeds || []) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; o.dataset.hook = x.hook; sel.append(o); }
     sel.onchange = () => { const o = sel.selectedOptions[0]; $('#newhook').textContent = o.dataset.hook || '';
       if (o.value && !$('#newtitle').value.trim()) $('#newtitle').value = o.textContent; };
@@ -460,14 +529,14 @@ function drawNew(m) {
 let FAKE = null;
 async function fakeList() {
   const el = $('#fakelist'); if (!el) return;
-  if (FAKE === null) FAKE = (await (await fetch('/api/looks_fake', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json()).text || '';
+  if (FAKE === null) FAKE = (await post('/api/looks_fake', {})).text || '';
   const lines = FAKE.split('\n').filter(l => l.trim() && !l.startsWith('# '));
   el.querySelector('div').outerHTML = '<div class="fake-body">' + lines.map(l => l.startsWith('## ') ? `<h4>${esc(l.slice(3))}</h4>` :
     l.startsWith('- ') ? `<p>• ${esc(l.slice(2).replace(/\*\*/g, ''))}</p>` : `<p class="dim">${esc(l)}</p>`).join('') + '</div>';
 }
 async function drawSetup(m) {
   m.innerHTML = '<div id="setup"><h2>Set up</h2><div class="dim">Checking this computer…</div></div>';
-  const d = await (await fetch('/api/setup', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/setup', {});
   if (cur !== '__setup') return;
   if (!d.ok_run) { m.innerHTML = `<div id="setup"><h2>Set up</h2><p>${esc(d.error)}</p><button id="setupagain">Check again</button></div>`;
     $('#setupagain').onclick = () => drawSetup(m); return; }
@@ -481,14 +550,56 @@ async function drawSetup(m) {
       <td><span class="setup-state">${word[state(x)]}</span> · ${esc(x.what)}${x.found ? `<br><small class="dim">${esc(x.where)}</small>` :
         `<br><span class="setup-next">${esc(x.next)}</span>${x.where ? ` <small class="dim">(${esc(x.where)})</small>` : ''}`}</td></tr>`).join('')}</table>
     <h3>This computer</h3><ul>${d.computer.map(c => `<li class="${c.ok ? '' : 'setup-note'}">${esc(c.text)}</li>`).join('')}</ul>
+    <h3>Learning</h3>${learnBox(d.learning)}
     <p class="dim">Settings file: ${esc(d.settings)}. Versions are checked by tools/check_pins.py.</p></div>`;
   $('#setupagain').onclick = () => drawSetup(m);
+  wireLearn();
+}
+// spec/learning T3: after a render that made the finished film, one click gives it a mark; Not now waits for the next render
+let MARKED = null;
+function drawMark() {
+  const bar = $('#markbar'), A = S.mark_ask;
+  if (!A || MARKED === A.rendered) { bar.style.display = 'none'; bar.dataset.for = ''; return; }
+  if (bar.dataset.for === A.rendered) { bar.style.display = 'flex'; return; }     // keeps a reason being typed
+  bar.dataset.for = A.rendered;
+  bar.innerHTML = `<b>How is "${esc(A.title)}"?</b> <button data-mark="good">Good</button> <button data-mark="usable">Usable</button>
+    <button data-mark="bad">Bad</button> <input type="text" id="markwhy" placeholder="why (optional)" size="20" maxlength="300">
+    <button id="marknot" class="dim" title="Ask again after the next render">Not now</button>`;
+  bar.style.display = 'flex';
+  bar.querySelectorAll('[data-mark]').forEach(b => b.onclick = async () => {
+    const r = await post('/api/mark', {mark: b.dataset.mark, why: $('#markwhy').value.trim()}); toast(r.out || r.error);
+    if (r.ok) { MARKED = A.rendered; drawMark(); } });
+  $('#marknot').onclick = async () => { await post('/api/mark', {not_now: true}); MARKED = A.rendered; drawMark(); };
+}
+// spec/learning T5: the record of choices (tools/learn.py) is on this computer only, and can be switched off here
+function learnBox(L) {
+  if (!L) return '';
+  return `<div id="learnbox" class="help"><p><b>${L.on ? 'Your choices are recorded' : 'Your choices are not recorded'}</b>.
+    ${L.on ? `${L.lines} choice${L.lines === 1 ? '' : 's'} so far, in <span class="where">${esc(L.file)}</span>.` : ''}</p>
+    <p class="dim">When it is on, each choice of a template, voice, model, camera, transition and program goes into one file on this
+    computer, with what else was offered and whether you kept it, so that a small model can learn from it later. No keys, no home
+    folder names, no sounds or pictures. Nothing is uploaded.</p>
+    <button id="learnswitch" class="${L.on ? '' : 'primary'}">${L.on ? 'Stop recording' : 'Record my choices'}</button>
+    ${L.on ? `<button id="learnexport" title="Writes train.jsonl and test.jsonl into the learning folder: only marked lines, one film in five set aside to test. Nothing is uploaded.">Export for training</button>` : ''}
+    <p id="learncounts" class="dim"></p></div>`;
+}
+function wireLearn() {
+  const b = $('#learnswitch'); if (!b) return;
+  b.onclick = async () => {
+    const on = !S.learning;
+    const j = await api('/api/learn', {on});
+    if (j.ok && $('#learnbox')) $('#learnbox').outerHTML = learnBox(j), wireLearn();
+  };
+  if ($('#learnexport')) $('#learnexport').onclick = async () => {       // T4, T7: how many of each, where the files are
+    const j = await post('/api/learn_export', {});
+    $('#learncounts').textContent = j.ok ? `${j.out} In ${j.folder}.` : (j.error || 'failed');
+  };
 }
 // ---- Parts (batch 71, "See the parts" in docs/ASSET_EDITOR_PLAN.md): every model of this job, from tools/asset_parts.py,
 // opened one at a time in the same 3D view as a stage's model: a tick for each part, a slider for each face shape, a clip
 async function drawParts(m, pick) {
   m.innerHTML = '<div id="parts"><h2>Parts</h2><div class="dim">Looking for models…</div></div>';
-  const d = await (await fetch('/api/parts', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/parts', {});
   if (cur !== '__parts') return;
   const word = {character: 'Characters', prop: 'Props', place: 'Places', unreadable: "Can't be read"};
   const list = d.models || [];
@@ -517,8 +628,10 @@ async function drawParts(m, pick) {
   if (first >= 0) open(first);
 }
 async function drawModels(m) {
+  if (cur !== '__models') return;
   m.innerHTML = '<div id="models"><h2>Models</h2><div class="dim">Looking for generators and accelerators…</div></div>';
-  const d = await (await fetch('/api/models', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/models', {});
+  if (cur !== '__models') return;
   if (!d.ok) { m.innerHTML = `<div id="models"><h2>Models</h2><p>${esc(d.error)}</p></div>`; return; }
   const ready = d.generators.filter(g => g.ready);
   const makers = ['pictures', ...ready.filter(g => g.tasks.some(t => t !== 'edit_3d')).map(g => g.id)];
@@ -621,6 +734,8 @@ function editRow(a, i) {
       <input id="ev${i}" size="40" placeholder='e.g. {"walk": [{"stride": 0.9}]}'> <input id="ew${i}" size="18" placeholder="in words (optional)">
       <button data-eadd="${i}">Add</button></div></td></tr>`;
 }
+// S7: the fields a transition can have; each kind shows only those it uses (SF.joins, from tools/script_check.py)
+const JOIN_FIELDS = ['length_s', 'anchor', 'direction', 'color', 'amount', 'push', 'seed'];
 // ---- Script: a form that writes script.json (studio/WITHOUT_AN_LLM.md step 4). It is drawn from the schema: a closed list
 // is a menu, a number a slider, words a box. Only the fields below are shown; the rest of the script is kept as it is.
 const FORM = {
@@ -628,16 +743,60 @@ const FORM = {
   characters: ['id', 'name', 'kind', 'height_m', 'shelf', 'look', 'clothes', 'hair_or_fur', 'tail', 'notes'],
   props: ['id', 'name', 'height_m', 'look', 'goes_on'],
   environments: ['id', 'name', 'look', 'biome', 'terrain', 'time_of_day', 'sky', 'sun_from', 'seed'],
-  scenes: ['id', 'vo', 'environment', 'camera.shot', 'camera.on', 'transition.type', 'time_of_day', 'sun_from'],
+  scenes: ['id', 'vo', 'environment', 'camera.shot', 'camera.on', 'camera.from', 'camera.keys', 'camera.lens', 'camera.side_deg', 'camera.push',
+    'camera.focus_on', 'camera.f_stop', 'camera.motion_blur', 'transition.type', ...JOIN_FIELDS.map(k => 'transition.' + k), 'time_of_day', 'sun_from'],
   cast: ['id', 'at', 'move_to', 'face_deg'],
 };
 const DEF = {characters: 'character', props: 'prop', environments: 'environment', scenes: 'scene', cast: 'placement'};
 // numbers the schema gives no ends for: the ends of their sliders (metres, degrees)
-const RANGE = {height_m: [0.1, 12, 0.05], at: [-8, 8, 0.25], move_to: [-8, 8, 0.25], face_deg: [-180, 180, 5], seed: [0, 999, 1], fps: [12, 60, 1]};
+const RANGE = {height_m: [0.1, 12, 0.05], at: [-8, 8, 0.25], move_to: [-8, 8, 0.25], face_deg: [-180, 180, 5], seed: [0, 999, 1], fps: [12, 60, 1],
+  'camera.lens': [8, 300, 1], 'camera.side_deg': [-180, 180, 5], 'camera.push': [-0.5, 0.5, 0.05], 'camera.f_stop': [1.4, 22, 0.1], 'camera.motion_blur': [2, 16, 1],
+  'transition.length_s': [0.1, 3, 0.05], 'transition.amount': [0, 1, 0.02], 'transition.push': [0, 0.5, 0.02], 'transition.seed': [0, 9999, 1]};
 const LONG = new Set(['look', 'style', 'vo', 'notes', 'clothes', 'hair_or_fur', 'tail']);
-const WORDS = {environment: 'place', id: 'id (small letters, digits, _)', vo: 'what the narrator says', height_m: 'height (m)', at: 'stands at (x, y m)', move_to: 'walks to (x, y m)',
-  face_deg: 'faces (degrees; 0 = the camera)', 'camera.shot': 'camera shot', 'camera.on': 'camera frames', 'transition.type': 'into the next scene', shelf: 'ready character'};
-let SF = null, SFT = null;
+const WORDS = {environment: 'place', id: 'id (small letters, digits, _)', vo: 'what is said', height_m: 'height (m)', at: 'stands at (x, y m)', move_to: 'walks to (x, y m)',
+  face_deg: 'faces (degrees; 0 = the camera)', 'camera.shot': 'camera shot', 'camera.on': 'camera frames', 'transition.type': 'into the next scene', shelf: 'ready character',
+  'camera.from': 'whose shoulder', 'camera.keys': 'camera keys', 'camera.lens': 'lens (mm)', 'camera.side_deg': 'side (degrees around)', 'camera.push': 'push (moves in)',
+  'camera.focus_on': 'focus on', 'camera.f_stop': 'aperture (f-stop)', 'camera.motion_blur': 'motion blur', 'transition.length_s': 'length (s)',
+  'transition.anchor': 'where the blend sits', 'transition.direction': 'direction', 'transition.color': 'colour', 'transition.amount': 'amount',
+  'transition.push': 'push', 'transition.seed': 'seed'};
+// S9: what a camera field is when it is left empty, written beside it
+function sfUsual(path, obj) {
+  const cam = obj.camera || {}, t = obj.transition || {};
+  if (path.startsWith('transition.')) { const u = ((SF.joins || {})[t.type] || {}).usual || {}, k = path.slice(11); return u[k] == null ? '' : `usual: ${u[k]}${k === 'length_s' ? ' s' : ''}`; }
+  return {'camera.lens': `usual: ${(SF.lens_usual || {})[cam.shot] ?? 45} mm for ${String(cam.shot || 'medium').replaceAll('_', ' ')} shots`, 'camera.side_deg': 'usual: 0, from the front',
+    'camera.push': 'usual: 0.1 (a tenth of the way in; below 0 pulls out)', 'camera.focus_on': 'usual: nothing, all sharp', 'camera.f_stop': 'usual: 2.8 when something is in focus',
+    'camera.motion_blur': 'usual: off (4 is plenty; the render takes that many times longer)', 'camera.from': 'needed for this shot'}[path] || '';
+}
+function sfUsualNumber(path, obj) {     // where a slider stands while its box is empty: at the usual value
+  if (path.startsWith('transition.')) return (((SF.joins || {})[(obj.transition || {}).type] || {}).usual || {})[path.slice(11)];
+  return {'camera.lens': (SF.lens_usual || {})[(obj.camera || {}).shot], 'camera.f_stop': 2.8}[path];
+}
+// S7, S10: a field that only some kinds use is shown with those kinds
+function sfShown(group, path, obj) {
+  if (group !== 'scenes') return true;
+  const shot = (obj.camera || {}).shot, t = obj.transition || {};
+  if (path === 'camera.from') return shot === 'over_shoulder';
+  if (path === 'camera.keys') return shot === 'keys';
+  if (path.startsWith('transition.') && path !== 'transition.type') return !!t.type && (((SF.joins || {})[t.type] || {}).fields || []).includes(path.slice(11));
+  return true;
+}
+// S6: a kind chosen gets a length that works (0.5 s, 0 for a cut) and keeps the old values it can still use (script_check.transition_for)
+function sfJoin(kind, old) {
+  const j = (SF.joins || {})[kind] || {fields: []}, t = {type: kind};
+  for (const k of j.fields) if (old && old[k] != null) t[k] = old[k];
+  t.length_s = j.fields.includes('length_s') ? (t.length_s || 0.5) : 0;
+  return t;
+}
+// S10: the keys of a "keys" shot: time, where the camera is, what it looks at, and a lens
+function sfKeys(sc, where) {
+  const keys = (sc.camera || {}).keys || [], xyz = (k, i, f) => ['x', 'y', 'z'].map((a, n) => `${a} <input type="number" step="0.1" data-key="${esc(where)}" data-i="${i}" data-f="${f}" data-n="${n}" value="${(k[f] || [])[n] ?? ''}" style="width:58px">`).join(' ');
+  return `<table class="cues">${keys.map((k, i) => `<tr><td>at <input type="number" step="0.1" min="0" data-key="${esc(where)}" data-i="${i}" data-f="t" value="${k.t ?? ''}" style="width:58px"> s</td>
+      <td>camera ${xyz(k, i, 'position')}</td><td>looks at ${xyz(k, i, 'target')}</td>
+      <td>lens <input type="number" step="1" min="8" max="300" data-key="${esc(where)}" data-i="${i}" data-f="lens" value="${k.lens ?? ''}" placeholder="35" style="width:58px"> mm</td>
+      <td><button data-keydel="${esc(where)}" data-i="${i}">Remove</button></td></tr>`).join('')}</table>
+    <button data-keyadd="${esc(where)}">Add a key</button> <span class="dim">in stage metres; the camera moves from key to key</span>`;
+}
+let SF = null, SFT = null, SFUNDO = [];
 const sfRes = (n) => { while (n && n.$ref) n = n.$ref.split('/').slice(1).reduce((o, k) => o[k], SF.schema); return n || {}; };
 function sfProp(group, path) {
   let n = group === 'top' ? {properties: SF.schema.properties} : sfRes(SF.schema.$defs[DEF[group]]);
@@ -660,23 +819,70 @@ function sfField(group, path, obj, where) {
   const ids = (list) => (SF.script[list] || []).map(x => x.id);
   if (path === 'environment') input = `<select ${at}>${['', ...ids('environments')].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (group === 'cast' && path === 'id') input = `<select ${at}>${['', ...ids('characters'), ...ids('props')].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
-  else if (path === 'camera.on') input = ids('characters').map(x => `<label><input type="checkbox" ${at} data-multi="${esc(x)}" ${(v || []).includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join(' ') || '<span class="dim">no characters</span>';
+  else if (path === 'camera.from' || path === 'camera.focus_on') {
+    const here = [...(obj.cast || []).map(c => c.id), ...(path === 'camera.from' ? [] : (((SF.script.environments || []).find(e => e.id === obj.environment) || {}).set_pieces || []).map(p => p.id))]
+      .filter(x => x && (path === 'camera.focus_on' || (SF.script.characters || []).some(c => c.id === x)));
+    input = `<select ${at}><option value="">${path === 'camera.from' ? 'choose whose shoulder' : 'nothing: all sharp'}</option>${[...here, ...(v && !here.includes(v) ? [v] : [])].map(x =>
+      `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+  else if (path === 'camera.keys') input = sfKeys(obj, where);
+  else if (path === 'transition.anchor') input = `<select ${at}>${['', 'before', 'center', 'after'].map(x => `<option value="${x}" ${x === (v ?? '') ? 'selected' : ''}>${x || '(usual)'}</option>`).join('')}</select>`;
+  else if (path === 'transition.color') input = `<input type="color" ${at} value="${esc(v || sfUsual(path, obj).replace('usual: ', '') || '#ffffff')}">`;
+  else if (path === 'camera.on') input = sfFramed(obj, v).map(([x, what]) => `<label><input type="checkbox" ${at} data-multi="${esc(x)}" ${(v || []).includes(x) ? 'checked' : ''}> ${esc(x)}${what ? ` <span class="dim">(${what})</span>` : ''}</label>`).join(' ') || '<span class="dim">no characters</span>';
   else if (path === 'shelf') { const r = SF.shelf.find(x => x.id === v);
     input = `<select ${at}><option value="">none: build it from its pictures</option>${SF.shelf.map(x => `<option value="${esc(x.id)}" ${x.id === v ? 'selected' : ''}>${esc(x.name)} (${esc(x.body)})</option>`).join('')}</select>`
-      + (r && r.picture ? ` <img src="${furl(r.picture)}" style="height:90px;vertical-align:middle">` : ''); }
+      + (r && r.picture ? ` <img src="${furl(r.picture)}" style="height:90px;vertical-align:middle">` : '')
+      + (r && !r.here ? `<div class="shelf-missing" style="color:var(--warn,#d9a13b)">${esc(r.name)} is not on this computer. The run builds this character
+        from its pictures instead, or as a plain blue figure when it has none. To get it: <code>python tools/shelf.py get ${esc(r.id)}</code></div>` : ''); }
   else if (sch.enum) input = `<select ${at}>${(req ? [] : [undefined]).concat(sch.enum).map(x => `<option value="${x ?? ''}" ${x === v ? 'selected' : ''}>${x ?? '(default' + (sch.default != null ? ': ' + esc(sch.default) : '') + ')'}</option>`).join('')}</select>`;
   else if (sch.type === 'number' || sch.type === 'integer' || (sch.type === 'array' && sch.items?.type === 'number')) {
-    const r = RANGE[name] || [sch.minimum ?? 0, sch.maximum ?? 10, sch.type === 'integer' ? 1 : 0.1], one = (k, val) =>
-      `<input type="range" min="${r[0]}" max="${r[1]}" step="${r[2]}" value="${val ?? sch.default ?? (r[0] < 0 ? 0 : r[0])}" ${at} data-k="${k}" style="width:150px">
+    const r = RANGE[path] || RANGE[name] || [sch.minimum ?? 0, sch.maximum ?? 10, sch.type === 'integer' ? 1 : 0.1], one = (k, val) =>
+      `<input type="range" min="${r[0]}" max="${r[1]}" step="${r[2]}" value="${val ?? sch.default ?? (group === 'scenes' ? sfUsualNumber(path, obj) : undefined) ?? (r[0] < 0 ? 0 : r[0])}" ${at} data-k="${k}" style="width:150px">
        <input type="number" step="${r[2]}" value="${val ?? ''}" placeholder="${sch.default ?? ''}" ${at} data-k="${k}" style="width:70px">`;
     input = sch.type === 'array' ? `x ${one(0, (v || [])[0])} y ${one(1, (v || [])[1])}` : one(-1, v);
   }
+  else if (path === 'vo' && group === 'scenes') input = sfVo(obj, where, at);       // S1: a narrator text or lines with speakers
   else if (LONG.has(name)) input = `<textarea ${at} rows="${name === 'vo' ? 3 : 2}" style="width:100%">${esc(v ?? '')}</textarea>`;
   else input = `<input type="text" ${at} value="${esc(v ?? '')}"${path === 'id' ? ` data-was="${esc(v ?? '')}"` : ''} style="width:100%">`;
-  return `<tr><td style="width:170px"${tip}>${esc(label)}${req ? ' <span class="dim">*</span>' : ''}</td><td>${input}</td></tr>`;
+  const usual = group === 'scenes' ? sfUsual(path, obj) : '';
+  return `<tr><td style="width:170px"${tip}>${esc(label)}${req ? ' <span class="dim">*</span>' : ''}</td><td>${input}${usual ? ` <span class="dim" data-usual>${esc(usual)}</span>` : ''}</td></tr>`;
+}
+// S1 to S4: a scene's words: a narrator text, or lines with a speaker, words, voice and speed each
+const VOSTASH = new WeakMap();        // scene -> [its lines, their words joined]: lines to text and back gives the same lines
+function sfVo(sc, where, at) {
+  const v = sc.vo, lines = Array.isArray(v), d = SF.script;
+  const radio = (val, label) => `<label><input type="radio" name="vm-${esc(where)}" data-vomode="${esc(where)}" value="${val}" ${(lines ? 'lines' : 'text') === val ? 'checked' : ''}> ${label}</label>`;
+  let body;
+  if (!lines) body = `<textarea ${at} rows="3" style="width:100%">${esc(v ?? '')}</textarea>`;
+  else {
+    const people = (sc.cast || []).map(c => c.id).filter(id => (d.characters || []).some(x => x.id === id));
+    const who = ['Narrator', ...people], voices = SF.voices || [];
+    body = `<table class="cues">${v.map((ln, i) => { const k = `${where}.vo.${i}`, w = ln.who || 'Narrator';
+      const whoOpts = [...who, ...(who.includes(w) ? [] : [w])].map(x => `<option value="${esc(x)}" ${x === w ? 'selected' : ''}>${esc(x)}${who.includes(x) ? '' : ' (not in this scene)'}</option>`).join('');
+      const usual = (d.voices || {})[w] || d.voice || 'am_michael', vs = [...voices, ...(ln.voice && !voices.includes(ln.voice) ? [ln.voice] : [])];
+      return `<tr><td><select data-vo="${k}" data-f="who" title="who says it">${whoOpts}</select></td>
+        <td style="width:48%"><input type="text" data-vo="${k}" data-f="text" value="${esc(ln.text ?? '')}" placeholder="what is said" style="width:100%"></td>
+        <td><select data-vo="${k}" data-f="voice" title="the voice; usual: the speaker's voice on the Choices page"><option value="">usual (${esc(usual)})</option>${vs.map(x => `<option ${x === ln.voice ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+          speed <input type="number" data-vo="${k}" data-f="speed" min="0.5" max="2" step="0.05" placeholder="1.0" value="${ln.speed ?? ''}" style="width:62px"></td>
+        <td style="white-space:nowrap"><button data-volisten="${k}" title="hear this line">Listen</button> <button data-voup="${k}" title="move up" ${i ? '' : 'disabled'}>↑</button><button data-vodown="${k}" title="move down" ${i < v.length - 1 ? '' : 'disabled'}>↓</button> <button data-vodel="${k}">Remove</button></td></tr>`; }).join('')}</table>
+      <button data-voadd="${esc(where)}">Add a line</button> <audio data-voplay="${esc(where)}" controls style="height:28px;vertical-align:middle;display:none"></audio>`;
+  }
+  return `<div data-voscene="${esc(where)}">${radio('text', 'narrator text')} ${radio('lines', 'lines with speakers')}<div style="margin-top:4px">${body}</div></div>`;
+}
+function sfVoMode(sc, mode) {
+  if (mode === 'lines' && !Array.isArray(sc.vo)) { const t = sc.vo ?? '', kept = VOSTASH.get(sc);
+    sc.vo = kept && kept[1] === t ? structuredClone(kept[0]) : [{who: 'Narrator', text: t}]; }
+  else if (mode === 'text' && Array.isArray(sc.vo)) { const t = sc.vo.map(x => String(x.text ?? '').trim()).filter(Boolean).join(' ');
+    VOSTASH.set(sc, [structuredClone(sc.vo), t]); sc.vo = t; }
+}
+function sfFramed(sc, on) {     // [id, what it is]: characters, props, the set pieces of the scene's place, then any other name it frames now
+  const d = SF.script, env = (d.environments || []).find(e => e.id === sc.environment), seen = new Set(), out = [];
+  const add = (x, what) => { if (x && !seen.has(x)) { seen.add(x); out.push([x, what]); } };
+  (d.characters || []).forEach(x => add(x.id, '')); (d.props || []).forEach(x => add(x.id, 'prop'));
+  ((env || {}).set_pieces || []).forEach(x => add(x.id, 'set piece')); (on || []).forEach(x => add(x, 'not in this place'));
+  return out;
 }
 function sfItem(group, list, i, item, label) {
-  const rows = FORM[group].map(p => sfField(group, p, item, `${list}.${i}`)).join('');
+  const rows = FORM[group].filter(p => sfShown(group, p, item)).map(p => sfField(group, p, item, `${list}.${i}`)).join('');
   let cast = '';
   if (group === 'scenes') cast = `<h4>Who is in it</h4>${(item.cast || []).map((c, k) => `<div class="sfbox"><table class="cues">${FORM.cast.map(p => sfField('cast', p, c, `${list}.${i}.cast.${k}`)).join('')}</table>
       <button data-sfdel="${list}.${i}.cast.${k}">Take out of the scene</button></div>`).join('')}<button data-sfadd="${list}.${i}.cast">Add someone to the scene</button>`;
@@ -684,7 +890,9 @@ function sfItem(group, list, i, item, label) {
     <button data-sfdel="${list}.${i}">Remove this ${esc(label.toLowerCase())}</button></div>`;
 }
 async function drawScript(m) {
-  SF = await post('/api/script_form', {});
+  const f = await post('/api/script_form', {});
+  if (cur !== '__script') return;
+  SF = f; SFUNDO = [];
   if (!SF.ok) { m.innerHTML = `<div id="scriptform"><h2>Script</h2><p>${esc(SF.error)}</p></div>`; return; }
   sfDraw(m);
 }
@@ -693,25 +901,29 @@ function sfDraw(m) {
       <button data-sfadd="${list}">Add a ${label.toLowerCase()}</button>`;
   m.innerHTML = `<div id="scriptform"><h2>Script <small class="dim">the whole video, without the JSON</small></h2>
     <div class="help">Change anything below; it is checked as you type and the problems show here. <b>Save</b> writes script.json (the old one is
-      kept as script.json.bak), then <b>Run on / re-render</b> makes the video. Fields not shown here stay as they are in script.json
+      kept, with the nine before it, under Earlier versions), then <b>Run on / re-render</b> makes the video. Fields not shown here stay as they are in script.json
       (templates/VIDEO_SCRIPT.md explains every field).</div>
     <div id="sfproblems"></div>
-    <p><button id="sfsave" class="primary">Save</button> <span id="sfsaid" class="dim"></span></p>
+    <p><button id="sfsave" class="primary">Save</button> <button id="sfundo" ${SFUNDO.length ? '' : 'disabled'}>Undo remove${SFUNDO.length ? ` (${SFUNDO.length})` : ''}</button> <span id="sfsaid" class="dim"></span></p>
+    <div id="sfversions"></div>
     <h2>The video</h2><div class="sfbox"><table class="cues">${FORM.top.map(p => sfField('top', p, d, 'top')).join('')}</table></div>
     ${sec('characters', 'characters', 'Character')}${sec('props', 'props', 'Prop')}${sec('environments', 'environments', 'Place')}${sec('scenes', 'scenes', 'Scene')}
     <style>#scriptform .sfbox{border:1px solid var(--line,#444);border-radius:8px;padding:8px 10px;margin:8px 0} #scriptform h4{margin:8px 0 4px}</style></div>`;
-  sfProblems(SF.problems);
+  sfProblems(SF.problems, SF.notes);
   const at = (where) => where === 'top' ? d : where.split('.').reduce((o, k) => o[/^\d+$/.test(k) ? +k : k], d);
   m.querySelectorAll('[data-sf]').forEach(el => el.oninput = el.onchange = (ev) => {
     const o = at(el.dataset.sf), path = el.dataset.path, sch = sfProp(o === d ? 'top' : sfGroup(el.dataset.sf), path);
     let v;
-    if (el.dataset.multi != null) v = [...m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"]`)].filter(x => x.checked).map(x => x.dataset.multi);
+    if (el.dataset.multi != null) { const now = [...m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"]`)].filter(x => x.checked).map(x => x.dataset.multi),
+      was = sfGet(o, path) || []; v = [...was.filter(x => now.includes(x)), ...now.filter(x => !was.includes(x))]; }    // the old order stays
     else if (el.dataset.k != null) {
       const num = el.value === '' ? undefined : (sch.type === 'integer' ? parseInt(el.value) : parseFloat(el.value));
       m.querySelectorAll(`[data-sf="${el.dataset.sf}"][data-path="${path}"][data-k="${el.dataset.k}"]`).forEach(x => { if (x !== el) x.value = el.value; });
       if (el.dataset.k === '-1') v = num; else { v = [...(sfGet(o, path) || [0, 0])]; v[+el.dataset.k] = num ?? 0; }
     } else v = el.value === '' ? undefined : el.value;
-    sfSet(o, path, v);
+    sfSet(o, path, v); changed(sfSave);
+    if (path === 'transition.type') { if (v === undefined) delete o.transition; else o.transition = sfJoin(v, o.transition); }   // S6, S7
+    if (path === 'transition.type' || path === 'camera.shot') { clearTimeout(SFT); SFT = setTimeout(() => sfDraw(m), 0); }
     if (path === 'id' && el.tagName !== 'SELECT') {        // a new name for it: the scenes follow once the typing is done
       if (ev.type !== 'change') return sfLater();
       if (el.dataset.was && v && el.dataset.was !== v) sfRename(sfGroup(el.dataset.sf), el.dataset.was, v);
@@ -727,10 +939,59 @@ function sfDraw(m) {
       props: {id: `prop_${n}`, name: `Prop ${n}`, height_m: 0.3, look: ''}, environments: {id: `place_${n}`, name: `Place ${n}`, biome: 'temperate', look: ''},
       scenes: {id: `s${String(n).padStart(2, '0')}`, vo: '', environment: (d.environments || [{}])[0].id, cast: [], camera: {shot: 'medium'}},
       cast: {id: (d.characters || [{}])[0].id, at: [0, 0]}}[key];
-    list.push(fresh); sfDraw(m); sfLater(); });
-  m.querySelectorAll('[data-sfdel]').forEach(b => b.onclick = () => { const ks = b.dataset.sfdel.split('.'), i = +ks.pop(), o = at(ks.join('.')); o.splice(i, 1); sfDraw(m); sfLater(); });
-  $('#sfsave').onclick = async () => { const r = await post('/api/script_save', {script: d}); $('#sfsaid').textContent = r.out || r.error || '';
-    if (r.problems) sfProblems(r.problems); await load(); };
+    list.push(fresh); changed(sfSave); sfDraw(m); sfLater(); });
+  // K6: each Remove can be undone until the next save
+  m.querySelectorAll('[data-sfdel]').forEach(b => b.onclick = () => { SFUNDO.push(structuredClone(SF.script));
+    const ks = b.dataset.sfdel.split('.'), i = +ks.pop(), o = at(ks.join('.')); o.splice(i, 1); changed(sfSave); sfDraw(m); sfLater(); });
+  // S1 to S4: the dialogue of each scene
+  const line = key => { const ks = key.split('.'), i = +ks.pop(); ks.pop(); const sc = at(ks.join('.')); return [sc, i]; };
+  m.querySelectorAll('[data-vomode]').forEach(r => r.onchange = () => { sfVoMode(at(r.dataset.vomode), r.value); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-vo]').forEach(el => el.oninput = el.onchange = ev => { const [sc, i] = line(el.dataset.vo), ln = sc.vo[i], f = el.dataset.f;
+    if (f === 'text') ln.text = el.value;
+    else if (el.value.trim() === '') delete ln[f];
+    else ln[f] = f === 'speed' ? +el.value : el.value;
+    changed(sfSave); sfLater(); if (f === 'who' && ev.type === 'change') sfDraw(m); });
+  m.querySelectorAll('[data-voadd]').forEach(b => b.onclick = () => { at(b.dataset.voadd).vo.push({who: 'Narrator', text: ''}); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-vodel]').forEach(b => b.onclick = () => { SFUNDO.push(structuredClone(SF.script)); const [sc, i] = line(b.dataset.vodel);
+    sc.vo.splice(i, 1); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-voup],[data-vodown]').forEach(b => b.onclick = () => { const [sc, i] = line(b.dataset.voup || b.dataset.vodown), j = b.dataset.voup ? i - 1 : i + 1;
+    if (j < 0 || j >= sc.vo.length) return; [sc.vo[i], sc.vo[j]] = [sc.vo[j], sc.vo[i]]; changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-volisten]').forEach(b => b.onclick = async () => { const [sc, i] = line(b.dataset.volisten), ln = sc.vo[i], d = SF.script;
+    const voice = ln.voice || (d.voices || {})[ln.who || 'Narrator'] || d.voice || 'am_michael';
+    b.disabled = true; const r = await post('/api/line_sample', {text: ln.text ?? '', voice, speed: ln.speed ?? 1}); b.disabled = false;
+    const au = m.querySelector(`[data-voplay="${CSS.escape(b.dataset.volisten.split('.vo.')[0])}"]`);
+    if (r.sample && au) { au.style.display = ''; au.src = furl(r.sample); au.play().catch(() => {}); } else toast(r.error || r.out || 'nothing to hear'); });
+  // S10: the camera keys
+  const keyOf = el => at(el.dataset.key || el.dataset.keyadd || el.dataset.keydel);
+  m.querySelectorAll('[data-key]').forEach(el => el.oninput = el.onchange = () => { const sc = keyOf(el), k = sc.camera.keys[+el.dataset.i], f = el.dataset.f;
+    const num = el.value === '' ? undefined : parseFloat(el.value);
+    if (el.dataset.n != null) { k[f] = [...(k[f] || [0, 0, 0])]; k[f][+el.dataset.n] = num ?? 0; }
+    else if (num === undefined && f !== 't') delete k[f]; else k[f] = num ?? 0;
+    changed(sfSave); sfLater(); });
+  m.querySelectorAll('[data-keyadd]').forEach(b => b.onclick = () => { const sc = keyOf(b), keys = sc.camera.keys = sc.camera.keys || [], last = keys[keys.length - 1];
+    keys.push(last ? structuredClone({...last, t: +(last.t + 2).toFixed(2)}) : {t: 0, position: [0, -4, 1.6], target: [0, 0, 1.2]}); changed(sfSave); sfDraw(m); sfLater(); });
+  m.querySelectorAll('[data-keydel]').forEach(b => b.onclick = () => { SFUNDO.push(structuredClone(SF.script)); const sc = keyOf(b);
+    sc.camera.keys.splice(+b.dataset.i, 1); changed(sfSave); sfDraw(m); sfLater(); });
+  $('#sfundo').onclick = () => { if (!SFUNDO.length) return; SF.script = SFUNDO.pop(); changed(sfSave); sfDraw(m); sfLater(); };
+  $('#sfsave').onclick = sfSave;
+  sfVersions(m);
+}
+async function sfSave() {
+  const r = await post('/api/script_save', {script: SF.script}); if ($('#sfsaid')) $('#sfsaid').textContent = r.out || r.error || '';
+  if (r.problems) sfProblems(r.problems, r.notes);
+  if (r.ok) { if (DIRTY?.page === '__script') DIRTY = null; SFUNDO = []; if ($('#sfundo')) { $('#sfundo').disabled = true; $('#sfundo').textContent = 'Undo remove'; } sfVersions($('#main')); }
+  else toast(r.error || 'not saved');
+  await load();
+}
+// K11: the last ten versions of script.json, each can be put back
+async function sfVersions(m) {
+  const box = $('#sfversions'); if (!box) return;
+  const v = await post('/api/script_versions', {}); if (cur !== '__script' || !v.ok) return;
+  box.innerHTML = v.versions.length ? `<details><summary>Earlier versions (${v.versions.length}, newest first): each save keeps the script it replaced</summary>
+    <ul>${v.versions.map(x => `<li>${esc(x.when)}: "${esc(x.title)}", ${x.scenes} scene${x.scenes === 1 ? '' : 's'}, ${x.characters} character${x.characters === 1 ? '' : 's'}
+      <button data-restore="${esc(x.name)}">Restore</button></li>`).join('')}</ul></details>` : '<span class="dim">No earlier versions yet: each save keeps the script it replaces.</span>';
+  box.querySelectorAll('[data-restore]').forEach(b => b.onclick = async () => { const r = await post('/api/script_restore', {name: b.dataset.restore});
+    toast(r.out || r.error); if (r.ok) { DIRTY = null; await drawScript(m); } });
 }
 const sfGroup = (where) => { const ks = where.split('.'); return ks.includes('cast') ? 'cast' : ks[0]; };
 function sfRename(group, old, now) {           // a new id is used wherever the script named the old one
@@ -742,16 +1003,20 @@ function sfRename(group, old, now) {           // a new id is used wherever the 
   }
   for (const p of d.props || []) if (group === 'characters' && typeof p.goes_on === 'string' && p.goes_on.split(',')[0].trim() === old) p.goes_on = p.goes_on.replace(old, now);
 }
-function sfLater() { clearTimeout(sfLater.t); sfLater.t = setTimeout(async () => { const r = await post('/api/script_check', {script: SF.script}); sfProblems(r.problems || []); }, 400); }
-function sfProblems(list) {
+function sfLater() { clearTimeout(sfLater.t); sfLater.t = setTimeout(async () => { const r = await post('/api/script_check', {script: SF.script}); sfProblems(r.problems || [], r.notes || []); }, 400); }
+function sfProblems(list, notes) {
   const box = $('#sfproblems'); if (!box) return;
-  box.innerHTML = list.length ? `<div class="help" style="border-color:var(--bad,#c55)"><b>${list.length} problem${list.length > 1 ? 's' : ''}</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
-    : '<div class="help">No problems: the script can be made into a video.</div>';
+  box.innerHTML = (list.length ? `<div class="help" style="border-color:var(--bad,#c55)"><b>${list.length} problem${list.length > 1 ? 's' : ''}</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+    : '<div class="help">No problems: the script can be made into a video.</div>')
+    // spec direction D1, D3: warnings, which never stop a run
+    + ((notes || []).length ? `<div class="help" id="sfnotes" style="border-color:var(--warn)"><b>${notes.length} warning${notes.length > 1 ? 's' : ''}</b> <span class="dim">(the video can still be made)</span><ul>${notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
 }
 // ---- Movements: where each character's clips come from, and what it does in each scene (tools/clip_source.py)
 const SOURCES = [['preset', 'our presets'], ['mesh2motion', 'Mesh2Motion (ready-made, CC0)'], ['script', 'motion scripts (people only)'], ['unimate', 'UniMate (from words, not for commercial use)']];
 async function drawMoves(m) {
+  if (cur !== '__moves') return;
   const d = await post('/api/moves', {});
+  if (cur !== '__moves') return;
   if (!d.ok) { m.innerHTML = `<div id="moves"><h2>Movements</h2><p>${esc(d.error)}</p></div>`; return; }
   const who = Object.fromEntries(d.people.map(p => [p.id, p])), key = (s, c) => `${s}|${c}`;
   // things in people's hands (tools/handling.py): what is done to a prop, or a prop held while a clip plays
@@ -784,11 +1049,13 @@ async function drawMoves(m) {
   // things that bend (tools/bends.py): a cape and hair on a character, flags, sheets and soft balls in a place, and the wind
   const B = d.bends, BENDY = [['flag', 'a flag'], ['sheet', 'a sheet'], ['soft_ball', 'a soft ball']];
   const field = (attr, v, w, title, kind = 'number', step = 0.05) => `<input type="${kind}" ${attr} ${kind === 'number' ? `step="${step}" min="0"` : ''} style="width:${w}px" title="${esc(title)}" placeholder="usual" value="${esc(v ?? '')}">`;
-  const colour = (attr, v) => `<input type="color" ${attr} data-was="${esc(v || '')}" value="${esc(v || '#888888')}" title="colour; left grey: the usual one">`;
-  const picked = x => x && (x.dataset.was || x.value !== '#888888') ? x.value : '';
+  const colour = (attr, v) => `<input type="color" ${attr} data-was="${esc(v || '')}" value="${esc(v || '#888888')}" oninput="this.dataset.touched=1" title="colour; left grey: the usual one">`;
+  const picked = x => !x ? '' : x.dataset.touched ? x.value : x.dataset.was;         // untouched: as the script has it, even a colour the box cannot show
+  const unshown = (was, shown) => Object.fromEntries(Object.entries(was || {}).filter(([k]) => !shown.includes(k)));   // K1: kept as they are
   const bendRow = (c, kind, x) => `<label><input type="checkbox" data-bk="${kind}" ${x ? 'checked' : ''}> ${kind === 'cape' ? 'a cape' : 'hair'}</label>
     ${colour(`data-bf="${kind}.color"`, x?.color)} ${field(`data-bf="${kind}.length_m"`, x?.length_m, 58, 'length in metres')} m long
-    ${kind === 'cape' ? field(`data-bf="cape.width_m"`, x?.width_m, 58, 'width in metres') + ' m wide' : field(`data-bf="hair.strands"`, x?.strands, 64, 'strands, 10 to 3000', 'number', 10) + ' strands'}`;
+    ${kind === 'cape' ? field(`data-bf="cape.width_m"`, x?.width_m, 58, 'width in metres') + ' m wide, weighs ' + field(`data-bf="cape.weight"`, x?.weight, 58, 'its weight in kg; empty: 0.4') + ' kg'
+      : field(`data-bf="hair.strands"`, x?.strands, 64, 'strands, 10 to 3000', 'number', 10) + ' strands'}`;
   const pieceRow = (e, p, i) => { const s_ = p.settings || {}, flat = p.kind !== 'soft_ball';
     return `<tr data-brow="${esc(e)}" data-i="${i}"><td>${menu('data-g="kind"', BENDY, p.kind)} called ${field('data-g="id"', p.id, 90, 'its name in the script', 'text')}</td>
       <td>at ${field('data-g="x"', p.at?.[0], 58, 'x in metres', 'number', 0.1)} ${field('data-g="y"', p.at?.[1], 58, 'y in metres', 'number', 0.1)}</td>
@@ -796,7 +1063,8 @@ async function drawMoves(m) {
         : `${field('data-g="size"', s_.size_m, 52, 'how big across, in metres')} m across`}
         ${p.kind === 'flag' ? `on a pole ${field('data-g="pole_m"', s_.pole_m, 52, 'how tall its pole is, in metres')} m` : `from ${field('data-g="up_m"', s_.up_m, 52, 'how high it starts, in metres')} m up,
         let go at ${field('data-g="drop"', s_.drop_at === undefined ? '' : Math.round(s_.drop_at * 100), 52, 'when, in % of the scene; empty: it already lies there', 'number', 5)}%,
-        falls on ${field('data-g="on"', (s_.on || []).join(', '), 110, 'set pieces and characters it falls on, by name, with commas', 'text')}`}</td>
+        falls on ${field('data-g="on"', (s_.on || []).join(', '), 110, 'set pieces and characters it falls on, by name, with commas', 'text')}`}${p.kind === 'soft_ball' ? `, stiffness ${field('data-g="stiffness"', s_.stiffness, 70, 'how hard it is to squash; empty: 20000', 'number', 1000)}`
+          : `, weighs ${field('data-g="weight"', s_.weight, 52, `its weight in kg; empty: ${p.kind === 'flag' ? 0.08 : 0.2}`, 'number', 0.01)} kg`}</td>
       <td><button data-bdel>Remove</button></td></tr>`; };
   const bendsHtml = () => `<h3>Things that bend <small class="dim">capes, hair, flags, sheets, soft balls and the wind; made with the shots</small></h3>
     <div class="help">These move in Godot as it renders (our plugin for tinyNeDO), so they need the Forward+ renderer. An empty box takes the usual value.
@@ -811,13 +1079,17 @@ async function drawMoves(m) {
   const bendsRead = e => [...m.querySelectorAll(`[data-brow="${CSS.escape(e)}"]`)].map(r => { const g = n => r.querySelector(`[data-g="${n}"]`)?.value ?? '', kind = g('kind');
     const st = {}; if (picked(r.querySelector('[data-g="color"]'))) st.color = picked(r.querySelector('[data-g="color"]'));
     if (kind === 'soft_ball') { if (g('size') !== '') st.size_m = +g('size'); } else if (g('w') !== '' && g('h') !== '') st.size_m = [+g('w'), +g('h')];
+    if (kind === 'soft_ball') { if (g('stiffness') !== '') st.stiffness = +g('stiffness'); } else if (g('weight') !== '') st.weight = +g('weight');
     if (kind === 'flag') { if (g('pole_m') !== '') st.pole_m = +g('pole_m'); }
     else { if (g('up_m') !== '') st.up_m = +g('up_m'); if (g('drop') !== '') st.drop_at = +g('drop') / 100; if (g('on').trim()) st.on = g('on').split(',').map(t => t.trim()).filter(Boolean); }
-    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: st}; });
+    const was = (B.places.find(x => x.id === e) || {pieces: []}).pieces[+r.dataset.i];
+    return {kind, id: g('id').trim(), at: [+(g('x') || 0), +(g('y') || 0)], settings: {...(was && was.kind === kind ? unshown(was.settings, ['color', 'size_m', 'pole_m', 'up_m', 'drop_at', 'on', 'weight', 'stiffness']) : {}), ...st}}; });
   const bendsWire = () => {
     m.querySelectorAll('[data-bcsave]').forEach(b => b.onclick = async () => { const r = b.closest('tr'), out = {};
       for (const kind of ['cape', 'hair']) { if (!r.querySelector(`[data-bk="${kind}"]`).checked) continue;
-        out[kind] = Object.fromEntries([...r.querySelectorAll(`[data-bf^="${kind}."]`)].map(x => [x.dataset.bf.split('.')[1], x.type === 'color' ? picked(x) : x.value]).filter(([, v]) => v !== '')); }
+        const shown = [...r.querySelectorAll(`[data-bf^="${kind}."]`)];
+        out[kind] = {...unshown((B.characters.find(x => x.id === b.dataset.bcsave) || {bends: {}}).bends[kind], shown.map(x => x.dataset.bf.split('.')[1])),
+          ...Object.fromEntries(shown.map(x => [x.dataset.bf.split('.')[1], x.type === 'color' ? picked(x) : x.value]).filter(([, v]) => v !== ''))}; }
       await api('/api/bends_save', {character: b.dataset.bcsave, bends: out}); });
     m.querySelectorAll('[data-btable]').forEach(t => { const e = t.dataset.btable, place = B.places.find(x => x.id === e);
       const redrawB = () => { t.innerHTML = place.pieces.map((p, i) => pieceRow(e, p, i)).join('') || '<tr><td class="dim">nothing that bends</td></tr>'; };
@@ -903,19 +1175,20 @@ async function drawMoves(m) {
   const read = k => { acts[k] = [...m.querySelectorAll(`[data-row="${CSS.escape(k)}"]`)].map(r => { const f = n => r.querySelector(`[data-f="${n}"]`)?.value || '', was = acts[k][+r.dataset.i] || {};
     if (f('from') === 'prop') { const same = f('do') === was.do, start = Math.min(+f('a') / 100, 0.95), does = DOES.some(x => x[0] === f('do')) ? f('do') : 'pick_up';
       return {...(same ? was : {}), from: 'prop', do: does, prop: f('prop'), during: [start, Math.min(1, Math.max(start + 0.05, was.during?.[1] ?? 1))], ...(f('to') ? {to: f('to')} : same && Array.isArray(was.to) ? {to: was.to} : {to: undefined})}; }
-    return {...(f('prop') ? {prop: f('prop')} : {}), do: f('do') + (f('style') && f('do') ? '+' + f('style') : ''), ...(f('from') ? {from: f('from')} : {}), during: [+f('a') / 100, +f('b') / 100], ...(f('loops') ? {loops: f('loops') === '1'} : {})}; }); return acts[k]; };
+    const rest = Object.fromEntries(Object.entries(was).filter(([n]) => !['prop', 'do', 'from', 'during', 'loops', 'source'].includes(n)));
+    return {...rest, ...(f('prop') ? {prop: f('prop')} : {}), do: f('do') + (f('style') && f('do') ? '+' + f('style') : ''), ...(f('from') ? {from: f('from')} : {}), during: [+f('a') / 100, +f('b') / 100], ...(f('loops') ? {loops: f('loops') === '1'} : {})}; }); return acts[k]; };
   const all = () => Object.keys(acts).forEach(k => { read(k); redraw(k); });
   const style = c => m.querySelector(`[data-style="${CSS.escape(c)}"]`);
   m.querySelectorAll('[data-from],[data-body]').forEach(x => x.onchange = () => { all(); d.people.forEach(p => { style(p.id).style.display = usual(p.id) === 'script' ? '' : 'none'; }); });
   m.querySelectorAll('[data-csave]').forEach(b => b.onclick = async () => { const c = b.dataset.csave;
     await api('/api/moves_save', {character: c, from: usual(c), body: m.querySelector(`[data-body="${CSS.escape(c)}"]`).value,
-    style: usual(c) === 'script' ? style(c).value : ''}); });
+    ...(usual(c) === 'script' ? {style: style(c).value} : {})}); });
   m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add; read(k); const last = Math.max(0, ...acts[k].map(a => a.during[1]));
     acts[k].push({do: '', during: last < 0.95 ? [last || 0.2, last ? 1 : 0.8] : [0.2, 0.8]}); redraw(k); });
   m.querySelectorAll('[data-asave]').forEach(b => b.onclick = async () => { const k = b.dataset.asave, [s, c] = k.split('|');
     const has = m.querySelector(`[data-holds="${CSS.escape(k)}"]`), too = m.querySelector(`[data-holds2="${CSS.escape(k)}"]`);
     // the source of a clip a prop is thrown with stays as the script has it; 'prop' is only this page's word
-    await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(a => a.from === 'prop' ? {...a, from: undefined, ...(a.source ? {from: a.source} : {})} : a), ...(has ? {holds: [has.value, too?.value || '']} : {})}); });
+    await api('/api/moves_save', {scene: s, character: c, actions: read(k).map(({source, ...a}) => a.from === 'prop' ? {...a, from: undefined, ...(source ? {from: source} : {})} : a), ...(has ? {holds: [has.value, too?.value || '']} : {})}); });
   m.querySelectorAll('[data-cadd]').forEach(b => b.onclick = () => { const s = b.dataset.cadd, sc = d.scenes.find(y => y.id === s); conRead(s);
     const soft = sc.pieces.find(p => p.kind === 'soft'), wet = sc.pieces.find(p => p.kind === 'water');
     cons[s].push({do: soft || !wet ? 'bounce' : 'leap', who: sc.cast[0].id, on: (soft || wet || {}).id || '', during: [0.2, 0.6]}); conRedraw(s); });
@@ -931,7 +1204,8 @@ async function drawMoves(m) {
 }
 // the LLM driver (studio/DRIVING.md): the same actions a coding CLI takes in a git clone, logged the same way
 async function drawDriver(m) {
-  const d = await (await fetch('/api/driver', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: '{}'})).json();
+  const d = await post('/api/driver', {});
+  if (cur !== '__driver') return;
   if (!d.ok) { m.innerHTML = `<div id="driver"><h2>Driver</h2><p>${esc(d.error)}</p></div>`; return; }
   const st = d.status;
   m.innerHTML = `<div id="driver"><h2>Driver <small class="dim">an LLM at the review stops</small></h2>
@@ -958,8 +1232,9 @@ function matStatus(d) {
   return `${mc} ${cu}<div class="help">MaterialCraft files and folders of maps go in <span class="where">${esc(d.materials_folder)}</span>. A ComfyUI workflow is offered once ComfyUI runs with its nodes and models and you have exported it (studio/MATERIALS.md).</div>${wf}`;
 }
 function matChoices(d, from, cur) {
-  const list = from === 'materialcraft' ? d.library.materialcraft : from === 'maps' ? d.library.maps
+  const found = from === 'materialcraft' ? d.library.materialcraft : from === 'maps' ? d.library.maps
     : from === 'comfyui' ? d.materials.comfyui.workflows.filter(w => w.ready || w.id === cur).map(w => w.id) : [];
+  const list = cur && !found.includes(cur) ? [cur, ...found] : found;      // K1: a file named on another computer stays chosen
   return list.length ? list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('') : '<option value="">none yet</option>';
 }
 function matRow(a, i, d) {
@@ -986,20 +1261,27 @@ function layerRow(a, i) {
 }
 const mins = x => x < 90 ? `${Math.max(1, Math.round(x))} s` : `${Math.round(x / 60)} min`;
 async function runOn(body) {     // say what will run and how long it took last time, before it starts
-  const p = await (await fetch('/api/plan', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Key': KEY}, body: JSON.stringify(body)})).json();
+  const p = await post('/api/plan', body);
+  if (p.ok === false || p.error) return toast(p.error || 'The desk could not plan the run.');
   if (p.steps && p.steps.length) {
-    const lines = p.steps.map(x => `  ${x.id}${x.last_s ? '  (' + mins(x.last_s) + ' last time)' : ''}`).join('\n');
+    const lines = p.steps.map(x => `  ${x.id}  (${x.last_s == null ? 'not known yet' : mins(x.last_s) + ' last time'})`).join('\n');
+    const known = p.steps.length - (p.unknown || []).length;     // R10: a time only where a run measured one (fault 11)
+    const howLong = !known ? 'how long it takes is not known yet' : known === p.steps.length ? `about ${mins(p.total_s)} in all`
+      : `about ${mins(p.total_s)} for the ${known} step${known > 1 ? 's' : ''} run before; the others are not known yet`;
     const why = p.edits && p.edits.length ? `Your saved edits: ${p.edits.join(', ')}\n\n` : '';
-    if (!confirm(`${why}This runs ${p.steps.length} step${p.steps.length > 1 ? 's' : ''}${p.from ? ' from ' + p.from : ''}, about ${mins(p.total_s)} in all:\n${lines}\n\nGo on?`)) return;
+    if (!confirm(`${why}This runs ${p.steps.length} step${p.steps.length > 1 ? 's' : ''}${p.from ? ' from ' + p.from : ''}, ${howLong}:\n${lines}\n\nGo on?`)) return;
   }
   return api('/api/rerender', body);
 }
 $('#rerender').onclick = () => runOn({mode: $('#mode').value, draft: $('#draft').checked});
-load(); setInterval(() => { if (!document.hidden) load_light(); }, 2500);
-// every 2.5 s: the header, log and step list follow the run; the page itself is drawn again only when what it shows
+$('#stoprun').onclick = async () => { $('#stoprun').disabled = true; await api('/api/stop', {}); $('#stoprun').disabled = false; };
+load(); setInterval(() => { if (!document.hidden) load_light(); }, 2000);
+// every 2 s (R9): the header, log and step list follow the run; the page itself is drawn again only when what it shows
 // changed, and not while you are typing in it
 async function load_light() {
-  S = await (await fetch(`/api/state?k=${KEY}`)).json(); soft();
+  const got = await ask(`/api/state?k=${KEY}`);
+  if (!got.stages) { $('#headline').textContent = got.error || 'The desk did not answer.'; return; }    // said once, on the top line
+  S = got; soft();
   if (cur === '__captions' || cur === '__choices' || cur === '__models' || cur === '__script' || cur === '__moves' || cur === '__driver' || cur === '__setup') return;
   const typing = document.activeElement && $('#main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const sig = pageSig(); if (sig === SIG || typing) return;

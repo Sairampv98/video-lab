@@ -193,6 +193,8 @@ def act(job, action, args, who=None):
         if r.returncode:
             sp_.write_text(raw, encoding='utf-8')
             res += f'\nput back: the script did not pass its check\n{(r.stdout + r.stderr)[-600:]}'
+        else:
+            learned(jp, out, j, raw, new, who)
     elif action == 'ask':
         d = Path(out) / 'driver'; d.mkdir(parents=True, exist_ok=True)
         with open(d / 'questions.md', 'a', encoding='utf-8') as f:
@@ -202,6 +204,16 @@ def act(job, action, args, who=None):
         go, res = False, f'done: {args.get("summary", "")}'
     log_act(out, who, action, args, res)
     return go, res
+
+
+def learned(jp, out, j, raw, new, who):
+    """spec/learning T1, T2: a value the driver set is a choice made by its model; never stops the driver"""
+    try:
+        import learn as LR
+        if LR.enabled():
+            LR.changed(Path(jp).parent, out, json.loads(raw), json.loads(new), who=f'model: {who}', job=j)
+    except Exception as e:  # noqa: BLE001
+        print(f'LEARN could not record the change: {e}')
 
 
 # ---------------------------------------------------------------- the LLM set in the app

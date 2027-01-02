@@ -1,6 +1,6 @@
 # Learning: video-lab records good work, so that a small model can learn from it
 
-State: **approved** by SAI on 2 January 2027. Index: [../INDEX.md](../INDEX.md)
+State: **done here**, approved by SAI on 2 January 2027; T1, T2, T5, T6 done in batch 96, T3, T4, T7 in batch 97; T8 on SAI's computer. Index: [../INDEX.md](../INDEX.md)
 
 ## Why
 
@@ -8,7 +8,7 @@ SAI: start recording quality data from video-lab now, so that we can train our o
 
 ## What already exists
 
-Render times in `timings.jsonl`, scripts and timelines of each film, the asset library (approved, not built), the private repo `video-lab-training`. Nothing records which choice was made, what else was possible, or whether SAI liked the result.
+Render times in `timings.jsonl`, scripts and timelines of each film, the asset library (approved, not built), the private repo `video-lab-training`. Since batch 96, `tools/learn.py` writes `decisions.jsonl`: the run adds a film's choices after each step (`pipeline.py`), the desk's saves add their outcome with the reason from the header box, the driver's `set` is a choice of its model, `new_project.py` records the template. The settings are `STUDIO_LEARN` (on or off) and `STUDIO_LEARN_DIR` (default: video-lab-learning in the home folder) in this computer's settings file; a script's optional `written_by` names who wrote its words. Since batch 97 the desk asks good, usable or bad after a render that made the finished film (a bar with a reason and Not now; `learn.py mark`), the verify step is a passed check, and `learn.py export FOLDER` (Export for training on Set up) writes train.jsonl, test.jsonl and counts.json. A film's side comes from a hash of its id: about one film in five, the same side every time.
 
 ## Two models, two kinds of data
 
@@ -38,7 +38,7 @@ It does not upload anything. Exports go to the private training repo only after 
 
 T1, T2, T5 and T6 first: every film made before that teaches us nothing. Then T3, T4 and T7. T8 is done on SAI's computer, after the router test of 2 January 2027.
 
-The file lies in a folder outside the repo, a setting of this computer like the output folder. On for SAI's computer, off after a fresh clone until the person switches it on in the desk.
+The file lies in a folder outside the repo, a setting of this computer like the output folder. Off after a fresh clone until the person switches it on in the desk (Set up, Learning). The code cannot tell SAI's computer from a fresh clone, so SAI's is switched on there once too.
 
 ## Questions for SAI
 

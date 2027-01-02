@@ -126,9 +126,17 @@ class T(unittest.TestCase):
                 self.assertEqual(r.returncode, 2); self.assertNotIn('Traceback', r.stdout + r.stderr); self.assertIn('SCRIPT has problems', r.stdout)
 
     def test_projects_in_the_repo(self):
-        for p in sorted((HERE.parent / 'projects').glob('*/script.json')):
-            s = S.Script(p)
-            self.assertEqual(s.errors + SC.job_problems(s.d, p), [], p)
+        with tempfile.TemporaryDirectory() as td:
+            # anim_check is run with the CC0 walker's pictures as Sam's and Mia's (projects/anim_check/run.sh): without them Sam is a
+            # stand-in, and the check refuses his cape (fault 19)
+            walker = sorted((HERE.parent / 'projects' / 'cc0_sample' / 'sample_pictures' / 'walker').glob('walker_*.png'))
+            for who in ('sam', 'mia'):
+                (Path(td) / who).mkdir()
+                for f in walker:
+                    (Path(td) / who / f.name.replace('walker', who)).write_bytes(f.read_bytes())
+            for p in sorted((HERE.parent / 'projects').glob('*/script.json')):
+                s = S.Script(p, td if p.parent.name == 'anim_check' else None)
+                self.assertEqual(s.errors + SC.job_problems(s.d, p), [], p)
 
     def test_new_project(self):
         with tempfile.TemporaryDirectory() as td:

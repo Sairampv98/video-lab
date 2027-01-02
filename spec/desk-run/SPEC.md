@@ -16,6 +16,10 @@ Today a run cannot be stopped in the desk. When it stops by itself, the reason i
 
 The desk starts `pipeline.py` as its own program. Keep it that way: everything below must also work by command.
 
+Since batch 89: each step runs as a group of its own (`pipeline.py`: `run_step`); `stop_run` and `end_tree` end the run and every program it started, found through their parents (Linux) or `taskkill /T` (Windows); `pipeline.py stop JOB`; the desk's Stop (`review_desk.py`: `stop`, `/api/stop`). `reconcile` marks a step whose run ended as stopped and `drop_half_made` takes away what it wrote in that run. `reason_of` keeps a failed step's reason; `waits_for` writes the top line. Tests: `studio/tests/test_desk_run.py`.
+
+Since batch 90: `run --redo STEP` and the desk's `run_step` (R6), `stage_view`'s `out_of_date`; `fix --stage S --again` and the desk's `fix_note`, Close the note through `resolve` (R7); `pipeline.py unapprove` (R8); each step's log in `OUT/run_logs/` while it runs and `live` for the top line, the desk asks every 2 s (R9); `run_plan` gives `last_s` None for a step never run (R10); `--only` asks only about the chosen steps (R11).
+
 ## Requirements
 
 | No. | Requirement | Check |

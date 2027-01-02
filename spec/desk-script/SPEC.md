@@ -10,6 +10,10 @@ Of 445 script fields, 95 are in the desk. The three groups below stop a person m
 
 The script rules know all of it already (`studio/schemas/video_script.v1.json`: `vo`, `transition`, `camera`). The steps behind it work: `voice.py` with several speakers, `mouth.py`, `join.py`, `camera_keys` in `script3d.py`, `lens.py`. Only the form and some checks are missing. The form is drawn from the schema, so new fields go into `FORM`, `WORDS` and the field drawing, not into a new page.
 
+Since batch 87: the dialogue editor (`desk.html`: `sfVo`, `sfVoMode`; `review_desk.py`: `line_sample`), tested in `studio/tests/test_desk_script.py`. The check now lets a line of "Narrator" speak with the script's voice, as the vo step does.
+
+Since batch 88: `script_check.later_problems` is the one check (S11), called by `script3d.Script`, which both the form and "check" use; `transition_fields`, `transition_for`, `transition_usual` and `LENS_USUAL` there are what the form shows (`desk.html`: `sfShown`, `sfJoin`, `sfUsual`, `sfKeys`). `script3d.join_of` gives a cut without a length 0. `review_desk.transitions_back` writes the editor's changed transitions into `script.json` after the import (S12). Tests: `studio/tests/test_desk_joins.py`.
+
 ## Requirements: dialogue
 
 | No. | Requirement | Check |

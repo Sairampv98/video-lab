@@ -32,3 +32,25 @@ def P(name, default=None):
 
 def out_dir(*parts):
     d = Path(P('STUDIO_OUT')).joinpath(*parts); d.mkdir(parents=True, exist_ok=True); return d
+
+
+def settings():
+    """this computer's settings as the files give them (the environment not included)"""
+    return dict(_file)
+
+
+def local_file():
+    """the file where this computer's own settings go: the one STUDIO_ENV names, or studio.local.env (never committed)"""
+    return _env_file if 'STUDIO_ENV' in os.environ else STUDIO / 'studio.local.env'
+
+
+def set_local(name, value):
+    """write NAME=value into this computer's settings file, in place of an earlier line of that name, and use it from now on"""
+    f = local_file()
+    lines = f.read_text(encoding='utf-8').splitlines() if f.exists() else []
+    keep = [ln for ln in lines if ln.split('=', 1)[0].strip() != name]
+    f.write_text('\n'.join(keep + [f'{name}={value}']) + '\n', encoding='utf-8')
+    _file[name] = str(value)
+    if name in os.environ and os.environ[name] != str(value):
+        os.environ[name] = str(value)      # a setting made now wins over the one this program started with
+    return f

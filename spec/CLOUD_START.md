@@ -11,20 +11,20 @@ For the cloud machine (4 processor cores, 16 GB memory, Ubuntu 24, no graphics c
 
 | No. | Part | Requirements | State | Result |
 |---|---|---|---|---|
-| 84 | desk-safe | K1, K2, K3, K7, K8 | open | |
-| 85 | desk-safe | K4, K5, K6, K9, K10, K11 | open | |
-| 86 | memory | M1 to M5 | open | |
-| 87 | desk-script | S1 to S5 | open | |
-| 88 | desk-script | S6 to S12 | open | |
-| 89 | desk-run | R1 to R5 | open | |
-| 90 | desk-run | R6 to R11 | open | |
-| 91 | direction | D1 to D3 | open | |
+| 84 | desk-safe | K1, K2, K3, K7, K8 | done | 1 January, 699dc2d: saves keep unshown fields, dialogue box locked, camera frames offers props and set pieces, errors in words, no late page over another (`tests/test_desk_safe.py`) |
+| 85 | desk-safe | K4, K5, K6, K9, K10, K11 | done | 1 January, 4f59acc: weight and stiffness boxes, a bar before leaving a changed page, Undo remove, Choices refits job.json, a mark for a ready character not here, ten kept versions with Restore |
+| 86 | memory | M1 to M5 | done | 1 January, 806b57b: docs/CAPABILITIES.md, docs/NOW.md, AGENTS.md rule 6, check 6 in newpc_check.py, the ten questions for a fresh session |
+| 87 | desk-script | S1 to S5 | done | 1 January, f5f8901: lines with speaker, words, voice, speed, Listen; move, add, remove; text and lines keep the words; last_ferry saves unchanged |
+| 88 | desk-script | S6 to S12 | done | 2 January, e44a200: transition kinds show their fields with 0.5 s, camera fields with their usual values and keys, one check for form and step (faults 1, 10, 19, 22), Shotcut markers back into script.json (`tests/test_desk_joins.py`, pages in Chrome too) |
+| 89 | desk-run | R1 to R5 | done | 2 January, d15edbb: Stop in the desk and `pipeline.py stop` end the run and all it started; stopped or killed steps show "stopped", lose their half-made files and run again; the reason first on a failed step's page; the top line says what the film waits for (`tests/test_desk_run.py`) |
+| 90 | desk-run | R6 to R11 | done | 2 January, 96f732d: Run only this step and Run from here (`--redo`), later steps marked out of date; Run again with this note and Close the note; Take back (`unapprove`); the running step, its time and newest log line on the top line every 2 s; "not known yet" in the plan; `--only` ends with 0 when the chosen steps worked (`tests/test_desk_run.py`) |
+| 91 | direction | D1 to D3 | done | 2 January, 3e3a80f: a scene with a focus or an aperture gets forward_plus without naming a renderer; a forced compatibility renderer is named by the check and the godot step; lens and focus refused ("lampp", 900 mm, since batch 88); a character standing or walking inside a solid set piece is warned, from its size_m; warnings shown on the Script page (`tests/test_direction.py`, the page in Chrome too) |
 | 92 | desk-projects | P1 to P3 | open | |
 | 93 | desk-projects | P4 to P8 | open | |
 | 94 | library | A1, A2, A4, A5, A8, A11, A12 | open | |
 | 95 | library | A3, A6, A7, A9, A10, A13 | open | |
-| 96 | learning | T1, T2, T5, T6 | open; do it right after batch 90 | |
-| 97 | learning | T3, T4, T7 | open; right after 96 | |
+| 96 | learning | T1, T2, T5, T6 | done | 2 January, 5a5ae75: `tools/learn.py` writes decisions.jsonl outside the repo (off until Set up switches it on): template, voices, models and what the models step made of them, clip sources, landscapes, camera, transitions, thumbnail and each step's program, added by the run after each step; the desk's saves give the old line its new choice and the reason from the header box, removed scenes are thrown away, a delivered film keeps the rest; no keys, home paths, sounds or pictures; closed-AI text marked and left out of the export (`tests/test_learn.py`, pages in Chrome too) |
+| 97 | learning | T3, T4, T7 | done | 2 January, e280c7c: after a real render the desk asks good, usable or bad in one click, with a reason and Not now (`learn.py mark` too); the verify step is a passed check; `learn.py export` and Export for training on Set up keep only lines a person marked or changed or whose film passed verify, failures marked, with how many of each, into train.jsonl and test.jsonl, one film in five set aside by film (`tests/test_learn.py`, pages in Chrome too) |
 
 K12 and the Windows side of R1 and P1 to P8 are done on SAI's computer, because they need Windows. T8 is done there too.
 
@@ -37,10 +37,10 @@ A batch may start only if its part is **approved** in `spec/INDEX.md`. If the ne
 - **Add to what is there.** Each spec names the functions. No new framework, no second desk, no new package. If one seems needed, stop and write why.
 - **The desk works without an LLM, and everything works by command too.**
 - **Words on the page** are plain and short. Say what happened, and what to do next.
-- **Done** means: the new tests pass, the tests that name `review_desk`, `pipeline`, `script_check` or the changed file pass, `newpc_check.py` says NEW COMPUTER OK, the GitHub job "New computer" is green, and you looked at one picture of each changed page.
-- After a batch: fill in its row (commit, one line of result), change the spec where the truth changed, commit files by name, push `desk-spec` only. Never merge, never force-push, never push to `linux-validation` or `main`. SAI's computer tests on Windows and merges.
+- **Done** means: `docs/NOW.md` is replaced and, when something new can be done, `docs/CAPABILITIES.md` is changed, in the same commit (spec/memory M5); the new tests pass, the tests that name `review_desk`, `pipeline`, `script_check` or the changed file pass, `newpc_check.py` says NEW COMPUTER OK, the GitHub job "New computer" is green, and you looked at one picture of each changed page.
+- After a batch: fill in its row (commit, one line of result), add what it left open to [OPEN.md](OPEN.md), change the spec where the truth changed, commit files by name, push `desk-spec` only. Never merge, never force-push, never push to `linux-validation` or `main`. SAI's computer tests on Windows and merges.
 - **Blocked or twice as big as it looked?** Commit what works, write the reason in the row, take the next one.
-- **Not yours:** `sheet3d/`, the Godot plugin in `studio/tools/tinynedo`, generators, look and colour. Tests for those are running elsewhere. Other faults you notice go into your report, one line each.
+- **Not yours:** `sheet3d/`, the Godot plugin in `studio/tools/tinynedo`, generators, look and colour. Tests for those are running elsewhere. Other faults you notice go into your report, one line each, and into [OPEN.md](OPEN.md).
 - The repo is public: no keys, no names of private people, no pictures of real people, nothing that Epic's licence covers.
 - Setup on a new machine: `bash studio/tools/linux/cloud.sh` must end with READY; then `. ~/video-lab-linux/env.sh` in every shell.
 - After about three batches, or when the context grows long, stop and ask SAI to open a new session with the same text.

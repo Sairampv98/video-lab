@@ -11,6 +11,7 @@
 | [direction](direction/SPEC.md) | D | D1 to D3 approved, the rest draft | camera, light and focus chosen before the costly steps |
 | [memory](memory/SPEC.md) | M | approved | how a new session learns what exists |
 | [library](library/SPEC.md) | A | approved | every asset kept once, named, and found again |
+| [learning](learning/SPEC.md) | T | approved | record good work, so that a small model can learn from it |
 | desk-place | L | not written | set pieces and people on a map |
 | scene-editors | E | waits for test results | Doop and the Manim editors: a person edits web and Manim scenes |
 | people | F | waits for test results | skin maps, head page, hair, clothes, Humanoit, our own versions of Epic's files |
